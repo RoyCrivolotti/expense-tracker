@@ -71,9 +71,11 @@ jobs:
       # The PR's base branch, read by the steps below as "$BASE_REF" rather than interpolated
       # into the shell text, so a branch name can never become shell syntax.
       BASE_REF: ${{ github.base_ref }}
-    # Without `always()` a failed job above would skip this one, and a skipped job reads as
-    # passing to anything that requires it.
-    if: always()
+    # Runs when a job above failed, since a failed job would otherwise skip this one and a skipped
+    # job reads as passing to anything that requires it. `cancelled()` is true only when the whole
+    # run was cancelled (a newer run replaced it), not when one job failed or timed out; then this
+    # job does not run, and GitHub lists it as cancelled with the rest instead of as a failed gate.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Every job above must have passed
