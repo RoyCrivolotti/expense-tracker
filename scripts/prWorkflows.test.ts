@@ -9,6 +9,8 @@ const ROOT = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
 const ci = read('ci.yml')
 const screenshots = read('pr-screenshots.yml')
+const verify = read('verify.yml')
+const baseChange = read('verify-base-change.yml')
 
 /** A workflow without its comments, which may name what the code must not do. */
 const code = (workflow: string) => workflow.replace(/^ *#.*\n/gm, '')
@@ -49,6 +51,36 @@ describe('ci.yml', () => {
     expect(gate).toContain('if: ${{ !cancelled() }}')
     expect(gate).toContain("for result in ${{ join(needs.*.result, ' ') }}; do")
     expect(gate).toContain('[ "$result" = success ] || exit 1')
+  })
+})
+
+// Verify used to run on every `edited` event too. It still runs on everything else, and the one edit that can change a
+// check in ci.yml, a change of base branch, runs it from verify-base-change.yml.
+describe('verify.yml', () => {
+  it('runs ci.yml on every push and reopen, with no condition that could skip it', () => {
+    expect(pullRequestTypes(verify)).toEqual(['opened', 'synchronize', 'reopened'])
+    expect(conditions(verify)).toEqual([])
+    expect(verify).toContain('uses: ./.github/workflows/ci.yml')
+  })
+
+  it('lets a newer push replace a run on the same PR', () => {
+    expect(verify).toContain('group: expense-tracker-verify-${{ github.event.pull_request.number }}')
+    expect(verify).toContain('cancel-in-progress: true')
+  })
+})
+
+describe('verify-base-change.yml', () => {
+  it('runs ci.yml on an edit that changed the base branch, and only then', () => {
+    expect(pullRequestTypes(baseChange)).toEqual(['edited'])
+    expect(conditions(baseChange)).toEqual(['github.event.changes.base'])
+    expect(baseChange).toContain('uses: ./.github/workflows/ci.yml')
+  })
+
+  it('joins Verify’s group on a base change, and on any other edit takes one of its own so it cancels nothing', () => {
+    expect(baseChange).toContain(
+      "group: ${{ github.event.changes.base && format('expense-tracker-verify-{0}', github.event.pull_request.number) || format('expense-tracker-edit-{0}', github.run_id) }}",
+    )
+    expect(baseChange).toContain('cancel-in-progress: true')
   })
 })
 

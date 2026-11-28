@@ -137,10 +137,13 @@ gh workflow run deploy-dev.yml --ref <branch>
 It deploys to the same per-branch URL but has no PR description to post into, which is
 what the comment at the end of `deploy-dev.yml` is about.
 
-Both PR workflows run on every PR regardless of base, so a stacked PR gets checks and a
-preview without waiting for the one under it. Only `verify.yml` re-runs on `edited`, so
-retargeting a stacked PR or adding the screenshot restarts the checks; `deploy-dev.yml`
-deliberately stays out of that, since retitling a PR is no reason to redeploy it.
+The PR workflows run on every PR regardless of base, so a stacked PR gets checks and a
+preview without waiting for the one under it. `verify.yml` runs on a push and not on an
+edit, so re-pinning the screenshot links or editing the description starts no second run.
+Retargeting a stacked PR re-runs the same checks from `verify-base-change.yml`, because
+diff coverage depends on the base; on any other edit that workflow shows one skipped job
+and cancels nothing. `pr-screenshots.yml` re-runs on every push and edit. `deploy-dev.yml`
+reacts to no edit at all, since retitling a PR is no reason to redeploy it.
 
 ## Verify and CI gates
 
