@@ -4,21 +4,22 @@ on:
   # No `branches:` filter on purpose. That filter matches the PR's *base*, so
   # `branches: [main]` silently gave zero CI to every stacked PR — B on top of A
   # ran nothing until A merged, which is exactly when review is too late to help.
-  # Every check in ci.yml is already base-agnostic: both scripts diff against the
-  # live tip of the PR's own base branch (origin/<base_ref>), so they measure the
+  # Every check in ci.yml is already base-agnostic: diff coverage diffs against the
+  # live tip of the PR's own base branch (origin/<base_ref>), so it measures the
   # PR's own diff whatever it is stacked on. Not the event's base.sha: that is
   # frozen when the PR is opened, while the checkout is the PR merged into the base
   # as it is now, so once another PR merges into the base the stored SHA blames
   # this PR for that merge's files.
   #
-  # `edited` fires on a base change (retargeting a stacked PR to main, where the
-  # diff coverage baseline really does move) and on a description edit, which is
-  # the channel check:pr-screenshots reads — adding the screenshot re-runs the
-  # check instead of needing a close/reopen.
+  # Not `edited`: a title or description edit changes neither the code nor the base,
+  # and re-running here cancelled the run the push had just started on the same
+  # commit. A change of base branch does move the diff coverage baseline, so
+  # verify-base-change.yml runs these checks again then, in this same concurrency
+  # group. The screenshot check, which reads the description, is pr-screenshots.yml.
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
 
-# A burst of description edits should not queue N full CI runs.
+# A newer push replaces a run still checking the commit before it.
 concurrency:
   group: expense-tracker-verify-${{ github.event.pull_request.number }}
   cancel-in-progress: true
