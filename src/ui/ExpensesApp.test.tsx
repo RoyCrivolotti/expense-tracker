@@ -240,7 +240,7 @@ describe('ExpensesApp tab wiring', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Log check-in' }))
 
-    // The Goals tab is a lazy chunk, and CI takes longer than the default second to load it.
+    // The Goals tab is a lazy chunk, and CI can take longer than the default 5 s to load it.
     expect(await screen.findByRole('button', { name: 'Save check-in' }, { timeout: 15_000 })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Progress' })).toHaveAttribute('aria-selected', 'true')
   }, 20_000)
@@ -353,7 +353,7 @@ describe('ExpensesApp Analytics handoffs', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
 
     fireEvent.click(nav('Analytics'))
-    // Analytics is a lazy chunk, and CI takes longer than the default second to load it.
+    // Analytics is a lazy chunk, and CI can take longer than the default 5 s to load it.
     fireEvent.click(await screen.findByRole('tab', { name: 'Spending' }, { timeout: 15_000 }))
     fireEvent.click(await screen.findByRole('button', { name: /Groceries/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Open in Transactions' }))
@@ -521,7 +521,7 @@ describe('ExpensesApp while selecting transactions', () => {
 
     const refresh = screen.getByRole('button', { name: 'Refresh data' })
     fireEvent.click(refresh)
-    await waitFor(() => expect(refresh).toBeEnabled(), { timeout: 3000 })
+    await waitFor(() => expect(refresh).toBeEnabled())
 
     expect(previous().parentElement).toHaveTextContent('July 2026')
     expect(screen.getByText('Row 2')).toBeInTheDocument()
