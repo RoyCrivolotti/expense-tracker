@@ -1,0 +1,44 @@
+name: PR screenshots
+
+# A PR that changes what the app shows must carry before/after images in its description (CLAUDE.md, "PR
+# screenshots"). The answer depends on the PR's files and on its description, so this runs on a push, on a change of
+# base branch and on an edit of the description, where adding the images by an edit alone re-checks it. It is a
+# workflow of its own so that a description edit does not re-run the rest of the checks.
+#
+# No concurrency group on purpose. A cancelled run stays on the PR's commit as a red mark beside the newer one, while
+# this job takes seconds and reads the description from the API when it runs, so two runs close together agree.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    env:
+      # Read as "$BASE_REF" rather than interpolated into the shell text, so a branch name can never become shell syntax.
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The check diffs against the merge-base with the PR's base branch.
+          fetch-depth: 0
+
+      # The script and its helpers use only Node's own modules, so this needs Node and no `npm ci`.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      # The live tip of the base branch, not `github.event.pull_request.base.sha`: the checkout is the PR merged into
+      # the base as it is now, and once another PR merges into the base the stored SHA blames this PR for that merge's
+      # files.
+      - name: Fetch the PR's base branch
+        run: git fetch origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+
+      - name: Require screenshots on UI-facing PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run check:pr-screenshots -- --base "origin/$BASE_REF" --pr ${{ github.event.pull_request.number }}
