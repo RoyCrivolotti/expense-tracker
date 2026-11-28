@@ -195,9 +195,10 @@ A full-screen `WKWebView` reports the same insets, so none of this goes away in 
 wrapper.
 
 **PR screenshots.** Any PR touching `src/ui/**` or a `.module.css` must embed before/after
-images in its description; CI enforces it. Commit them under
-`docs/pr-screenshots/<slug>/` and reference them by `raw.githubusercontent.com` URL —
-GitHub has no API for uploading into a PR body. Pin that URL to a commit SHA, not the
+images in its description; the `PR screenshots` check (`pr-screenshots.yml`) enforces it,
+and an edit of the description re-runs it, so images added after a push need no new push.
+Commit them under `docs/pr-screenshots/<slug>/` and reference them by `raw.githubusercontent.com` URL,
+since GitHub has no API for uploading into a PR body. Pin that URL to a commit SHA, not the
 branch name: merged branches are deleted automatically, and an image pinned to its branch
 404s the moment the branch goes. Merges here are true merge commits, so a commit on the
 branch stays reachable afterwards; rebasing replaces it, so re-pin after a rebase.

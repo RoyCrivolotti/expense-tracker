@@ -2,16 +2,39 @@
 // What the workflows promise about when each check runs on a pull request. A job or step skipped by its `if:` reads
 // as passing on GitHub, so every condition is written down here: adding, loosening or dropping one fails a test. So
 // does anything that lets a failing check end green, such as `continue-on-error` or `|| true` after its command.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
 const ci = read('ci.yml')
+const screenshots = read('pr-screenshots.yml')
 
 /** A workflow without its comments, which may name what the code must not do. */
 const code = (workflow: string) => workflow.replace(/^ *#.*\n/gm, '')
+
+/**
+ * The activity types a workflow's `pull_request` trigger lists. The trigger must hold nothing else: a `branches:`
+ * filter matches the PR's base, so it would give a stacked PR no checks, and `paths:` would skip them for some files.
+ */
+function pullRequestTypes(workflow: string): string[] {
+  const trigger = /\n {2}pull_request:\n((?: {4}.*\n)*)/.exec(code(workflow))?.[1]
+  expect(trigger, 'pull_request trigger').toBeDefined()
+  const types = /^ {4}types: \[([^\]]*)\]\n$/.exec(trigger ?? '')?.[1]
+  expect(types, `pull_request trigger is its types alone:\n${trigger}`).toBeDefined()
+  return (types ?? '').split(',').map((type) => type.trim())
+}
+
+/** Every `run:` line in a workflow that mentions this script, as written. */
+const runs = (
+  workflow: string,
+  script: string,
+) =>
+  code(workflow)
+    .split('\n')
+    .filter((line) => /^ *(?:- )?run: /.test(line) && line.includes(script))
+    .map((line) => line.trim())
 
 /** Every `if:` in a workflow, in order. */
 const conditions = (workflow: string) => Array.from(workflow.matchAll(/^ *(?:- )?if: (.+)$/gm), (m) => m[1])
@@ -28,10 +51,9 @@ function job(
 }
 
 describe('ci.yml', () => {
-  it('has no condition but the gate’s and the three that keep base-branch work to pull requests', () => {
+  it('has no condition but the gate’s and the two that keep base-branch work to pull requests', () => {
     expect(conditions(ci)).toEqual([
       '${{ !cancelled() }}',
-      "github.event_name == 'pull_request'",
       "github.event_name == 'pull_request'",
       "github.event_name == 'pull_request'",
     ])
@@ -47,5 +69,47 @@ describe('ci.yml', () => {
 
   it('lets no job or step fail without failing the run', () => {
     expect(code(ci)).not.toContain('continue-on-error')
+  })
+
+  it('measures diff coverage against the live tip of the PR’s base branch, and nothing can excuse a failure', () => {
+    expect(runs(ci, 'coverage:diff')).toEqual(['run: npm run coverage:diff -- --base "origin/$BASE_REF"'])
+  })
+})
+
+describe('pr-screenshots.yml', () => {
+  it('runs on a push, a reopen, and any edit, the base and the description included', () => {
+    expect(pullRequestTypes(screenshots)).toEqual(['opened', 'synchronize', 'reopened', 'edited'])
+  })
+
+  it('has no condition, no step allowed to fail, and no concurrency group that could cancel a run', () => {
+    expect(conditions(screenshots)).toEqual([])
+    expect(code(screenshots)).not.toContain('continue-on-error')
+    expect(code(screenshots)).not.toContain('concurrency')
+  })
+
+  it('checks the PR against the live tip of its base branch, with the history to find the merge-base', () => {
+    expect(screenshots).toContain('fetch-depth: 0')
+    expect(screenshots).toContain('BASE_REF: ${{ github.base_ref }}')
+    expect(screenshots).toContain('run: git fetch origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"')
+    expect(runs(screenshots, 'check:pr-screenshots')).toEqual([
+      'run: npm run check:pr-screenshots -- --base "origin/$BASE_REF" --pr ${{ github.event.pull_request.number }}',
+    ])
+  })
+
+  it('is the only workflow that runs the check', () => {
+    const runners = readdirSync(join(ROOT, '.github/workflows')).filter((file) =>
+      code(read(file)).includes('check:pr-screenshots'),
+    )
+    expect(runners).toEqual(['pr-screenshots.yml'])
+  })
+})
+
+describe('every workflow', () => {
+  // The checkout of a pull_request event is the PR merged into its base as it is now, while base.sha is the base as it
+  // was at the PR's last push or retarget; diffing against it blames the PR for whatever merged into the base since.
+  it('diffs against the live base branch, never the base.sha stored on the event', () => {
+    for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+      expect(code(read(file)), file).not.toContain('pull_request.base.sha')
+    }
   })
 })
