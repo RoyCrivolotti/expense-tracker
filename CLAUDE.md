@@ -226,6 +226,10 @@ it back on.
 
 **Formatting** is Prettier (`.prettierrc.json`): run `npm run format` before committing; `npm run verify` fails on unformatted code. A function with two or more parameters wraps one parameter per line, whatever its length, except a callback passed directly as an argument. Prettier cannot do that itself, so `scripts/prettierWrapParams.mjs` adds it: it is the one place a Prettier upgrade needs care, and `scripts/prettierWrapParams.test.ts` fails if the add-on stops working. The commit that first applied the formatter is in `.git-blame-ignore-revs`, which `git blame`, GitHub and the two PR gates (diff coverage, screenshots) all skip; do not add real changes to a commit you list there.
 
+**Imports** that would climb two folders or more (`'../../domain/types'`) name the file from a root in
+`package.json` `"imports"` instead, extension included: `'#src/domain/types.ts'`. Lint refuses the climbing form;
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the roots and why the extension is written.
+
 **Comments** explain why this code is the way it is, not how it came to be. History belongs
 in git. A comment earns its place when it stops the next reader breaking something.
 

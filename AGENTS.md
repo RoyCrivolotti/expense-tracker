@@ -97,6 +97,8 @@ a migration says so in its first sentence.
   breaking something?
 - Follow existing patterns — check nearby files before inventing new abstractions.
 - Prefer editing existing files over creating new ones.
+- Import from another folder tree through a root, not by climbing: `'#src/domain/types.ts'`, not
+  `'../../domain/types'`. Lint enforces it; `docs/ARCHITECTURE.md` lists the roots.
 - See `docs/ARCHITECTURE.md` for the layering rules (ports-and-adapters / hexagonal).
 
 ## Privacy
