@@ -170,6 +170,30 @@ export default defineConfig([
     rules: { 'max-lines-per-function': ['error', { max, skipBlankLines: true, skipComments: true }] },
   })),
   {
+    // A module path that climbs two folders or more ('../../domain/types') names its file from a root in package.json
+    // "imports" instead ('#src/domain/types.ts'): it reads the same from any folder and survives a move. One climb is
+    // fine. CSS is not linted; scripts/eslintImportRoots.test.ts checks its `composes ... from`.
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          'ImportDeclaration > Literal.source',
+          'ExportNamedDeclaration > Literal.source',
+          'ExportAllDeclaration > Literal.source',
+          'ImportExpression > Literal.source',
+          'TSImportType Literal',
+          "CallExpression[callee.object.name='vi'] > Literal.arguments:first-child",
+          'CallExpression[callee.name=/^(tsImport|require)$/] > Literal.arguments:first-child',
+        ].map((node) => ({
+          selector: `${node}[value=/^\\.\\.\\/\\.\\.\\//]`,
+          message:
+            'Name the file from a root instead of climbing two folders: \'#src/…/file.ts\' (package.json "imports").',
+        })),
+      ],
+    },
+  },
+  {
     // Tests and config files exercise more setup; relax size limits.
     files: ['**/*.test.{ts,tsx}', '**/test/**', '*.config.{ts,js}'],
     rules: {
