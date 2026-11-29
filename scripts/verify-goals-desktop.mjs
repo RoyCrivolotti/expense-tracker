@@ -3974,12 +3974,13 @@ async function checkMilestonePhoneView(
       list.arrows.length === 2 && list.arrows.every((a) => a >= 44),
       JSON.stringify(list.arrows),
     )
-    // Stepping to the end brings the chip of that milestone into view.
-    for (let i = 0; i < 12; i++)
-      await matrixCard(page)
-        .getByRole('button', { name: 'Next milestone' })
-        .tap({ timeout: 2000 })
-        .catch(() => {})
+    // Stepping to the end brings the chip of that milestone into view. The button is disabled on
+    // the last milestone, so step while it is not: a tap on a disabled button waits out its timeout.
+    const next = matrixCard(page).getByRole('button', { name: 'Next milestone' })
+    // It must be on to start with, or the loop below would do nothing and still end on a disabled button.
+    check(where, '(p2) by goal: the next button is on at the first milestone', await next.isEnabled())
+    for (let i = 0; i < 12 && (await next.isEnabled()); i++) await next.tap({ timeout: 2000 }).catch(() => {})
+    check(where, '(p2) by goal: the arrows step to the last milestone', !(await next.isEnabled()))
     await page.waitForTimeout(300)
     const chip = await page.evaluate(() => {
       const group = document.querySelector('[role="radiogroup"][aria-label="Milestone"]').getBoundingClientRect()
