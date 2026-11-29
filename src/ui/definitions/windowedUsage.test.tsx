@@ -1,3 +1,4 @@
+// @test-stylesheets full
 /**
  * The Settings screens over a model that holds a window: what names a record is the server's count, which says more than the
  * rows held and takes time. A count that is not known is never shown as zero and never decides a delete.

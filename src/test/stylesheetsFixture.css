@@ -1,0 +1,9 @@
+/* For src/test/stylesheets*.test.tsx. A plain stylesheet, not a module, so the PR screenshot check
+   does not read it as a screen change; the cutting does not care which kind it is. */
+.fixtureHidden {
+  display: none;
+  color: rgb(255, 0, 0);
+}
+.fixtureInk {
+  color: rgb(0, 0, 255);
+}

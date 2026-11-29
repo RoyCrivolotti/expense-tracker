@@ -110,6 +110,18 @@ The coverage floors are checked once, by the gate, on all four shards merged. Th
 
 **On a laptop.** `npm run verify` runs the same checks one after another, except the formatting check, lint and the type check, which run side by side (`scripts/side-by-side.mjs`): each one's output is printed whole when it ends, and the run fails naming every one that failed. Lint there keeps ESLint's cache (`npm run lint:cached`), so a second run with nothing changed takes seconds. The cache re-checks a file only when that file changes, while some rules read types from other files, so clear it with `rm -rf node_modules/.cache/eslint` after changing a type or export other files use, after switching branches or rebasing, or whenever lint passes locally and fails in CI. CI never uses it: `npm run lint:cached` drops the cache when `CI` or `GITHUB_ACTIONS` is set, and `ci.yml` runs plain `npm run lint` (`scripts/ciParity.test.ts` checks both).
 
+## Stylesheets in screen tests
+
+Screen tests load each component's stylesheet cut down to the properties that decide what is shown, how it is named and whether it takes clicks (`display`, `visibility`, `pointer-events`, `opacity`), the ones the app's scroll and sticky code reads (`position`, `top`, `bottom`, `row-gap`, `scroll-padding-top`), and custom properties. jsdom spends most of a role lookup matching stylesheet rules against elements, and this drops about 60% of the rules. The list is in `scripts/testStylesheetProperties.mjs`, the cutting in `scripts/vitestStylesheets.mjs`.
+
+A kept property computes exactly as it would with the full sheets, since CSS chooses each property's value on its own. Reading anything else from the page's styles throws, naming the property, as does reading `document.styleSheets`. A test that needs a colour, a size or the rules themselves starts with this line, which loads the full sheets for that file only:
+
+```ts
+// @test-stylesheets full
+```
+
+`TEST_STYLESHEETS=full npm test` loads them everywhere, to rule the cut-down sheets out when a test and the app disagree.
+
 ## Coverage gate
 
 Two separate checks, both run in CI (`.github/workflows/verify.yml`) on every PR:

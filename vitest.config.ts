@@ -2,6 +2,7 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import DurationSequencer from './scripts/testSequencer.mjs'
+import { testStylesheets } from './scripts/vitestStylesheets.mjs'
 
 // scripts/ is included so the migration-safety test can run. Those files stay out
 // of `coverage.include` below — they are build/ops tooling, not shipped code.
@@ -16,7 +17,9 @@ const NODE_TESTS = [
 ]
 
 export default defineConfig({
-  plugins: [react()],
+  // Screen tests load only the style rules that decide what is shown; a file asks for the full
+  // sheets with `// @test-stylesheets full`. See scripts/vitestStylesheets.mjs.
+  plugins: [react(), testStylesheets()],
   resolve: {
     alias: {
       // VitePWA is not loaded here, so its virtual module has to come from somewhere.
@@ -29,7 +32,8 @@ export default defineConfig({
     // five to nine times slower than a laptop, which took ordinary tests past the 5 s default.
     // A test that hangs now reports "Test timed out in 15000ms" after 15 s.
     testTimeout: 15_000,
-    setupFiles: ['./src/test/setup.ts'],
+    // stylesheets.ts first: it decides which stylesheets the file gets before anything imports CSS.
+    setupFiles: ['./src/test/stylesheets.ts', './src/test/setup.ts'],
     css: true,
     // Deals files between CI's `--shard` jobs by recorded duration rather than by count.
     sequence: { sequencer: DurationSequencer },

@@ -1,3 +1,4 @@
+// @test-stylesheets full
 /**
  * The Transactions tab over a list read in pages (ledger mode), as a reader sees it: the header, the dimming while
  * a filter changes, the words when a page could not be read, the footer and the rows that stay through a write.
