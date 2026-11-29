@@ -6127,8 +6127,8 @@ async function checkLayoutFaults(
 /**
  * Every section of the default run, in the order it runs. Each opens its own browser contexts,
  * so any subset can run alone, which `SHARD` relies on. A new section goes in this list or it
- * does not run in CI. `weight` is roughly the seconds the section takes on a CI runner; it only
- * balances the shards (see shardUnits.mjs).
+ * does not run in CI. `weight` is roughly the seconds the section takes in Safari on a CI runner, the
+ * slowest of the jobs (the median of recent runs); it only balances the shards (see shardUnits.mjs).
  */
 /**
  * The comparison table, "Scenarios side by side" (check group compare-table). The demo's paths all start on
@@ -6691,42 +6691,42 @@ async function checkStartLater(
 const SECTIONS = [
   ...SCREENS.map((screen) => ({
     name: `screen ${screen.name}`,
-    weight: screen.width === 1024 ? 2 : 18,
+    weight: screen.width === 1024 ? 6 : 37,
     run: (
       browser,
       engine,
     ) => checkScreen(browser, screen, engine),
   })),
-  { name: 'Tabs', weight: 15, run: checkTabs },
-  { name: 'LeverFocus', weight: 50, run: checkLeverFocus },
-  { name: 'ThemesAndZoom', weight: 3, run: checkThemesAndZoom },
-  { name: 'LineColours', weight: 3, run: checkLineColours },
-  { name: 'Breakpoint', weight: 3, run: checkBreakpoint },
-  { name: 'Touch', weight: 2, run: checkTouch },
-  { name: 'TouchTargets', weight: 9, run: checkTouchTargets },
-  { name: 'ToastPlace', weight: 20, run: checkToastPlace },
-  { name: 'OtherViews', weight: 3, run: checkOtherViews },
-  { name: 'LeaveGuard', weight: 2, run: checkLeaveGuard },
-  { name: 'BrowserPrompt', weight: 4, run: checkBrowserPrompt },
-  { name: 'PointDecimal', weight: 4, run: checkPointDecimal },
-  { name: 'FirstDraft', weight: 7, run: checkFirstDraft },
-  { name: 'SaveReason', weight: 29, run: checkSaveReason },
-  { name: 'TouchLeftovers', weight: 11, run: checkTouchLeftovers },
-  { name: 'StarOverlap', weight: 14, run: checkStarOverlap },
-  { name: 'MilestoneTable', weight: 95, run: checkMilestoneTable },
-  { name: 'Timeline', weight: 22, run: checkTimeline },
-  { name: 'FromTodayMilestones', weight: 23, run: checkFromTodayMilestones },
-  { name: 'FromTodayTimeline', weight: 4, run: checkFromTodayTimeline },
-  { name: 'LaterStartMilestones', weight: 6, run: checkLaterStartMilestones },
-  { name: 'LaterStartTimeline', weight: 4, run: checkLaterStartTimeline },
-  { name: 'ComparisonTable', weight: 6, run: checkComparisonTable },
-  { name: 'LaterChart', weight: 6, run: checkLaterChart },
-  { name: 'StartLater', weight: 6, run: checkStartLater },
-  { name: 'SettingsNumbers', weight: 3, run: checkSettingsNumbers },
-  { name: 'HeroSheet', weight: 11, run: checkHeroSheet },
-  { name: 'HeroSheetFloat', weight: 10, run: checkHeroSheetFloat },
-  { name: 'SpreadCard', weight: 8, run: checkSpreadCard },
-  { name: 'LayoutFaults', weight: 14, run: checkLayoutFaults },
+  { name: 'Tabs', weight: 23, run: checkTabs },
+  { name: 'LeverFocus', weight: 80, run: checkLeverFocus },
+  { name: 'ThemesAndZoom', weight: 7, run: checkThemesAndZoom },
+  { name: 'LineColours', weight: 8, run: checkLineColours },
+  { name: 'Breakpoint', weight: 7, run: checkBreakpoint },
+  { name: 'Touch', weight: 4, run: checkTouch },
+  { name: 'TouchTargets', weight: 21, run: checkTouchTargets },
+  { name: 'ToastPlace', weight: 45, run: checkToastPlace },
+  { name: 'OtherViews', weight: 5, run: checkOtherViews },
+  { name: 'LeaveGuard', weight: 5, run: checkLeaveGuard },
+  { name: 'BrowserPrompt', weight: 9, run: checkBrowserPrompt },
+  { name: 'PointDecimal', weight: 7, run: checkPointDecimal },
+  { name: 'FirstDraft', weight: 10, run: checkFirstDraft },
+  { name: 'SaveReason', weight: 40, run: checkSaveReason },
+  { name: 'TouchLeftovers', weight: 23, run: checkTouchLeftovers },
+  { name: 'StarOverlap', weight: 35, run: checkStarOverlap },
+  { name: 'MilestoneTable', weight: 105, run: checkMilestoneTable },
+  { name: 'Timeline', weight: 47, run: checkTimeline },
+  { name: 'FromTodayMilestones', weight: 44, run: checkFromTodayMilestones },
+  { name: 'FromTodayTimeline', weight: 8, run: checkFromTodayTimeline },
+  { name: 'LaterStartMilestones', weight: 9, run: checkLaterStartMilestones },
+  { name: 'LaterStartTimeline', weight: 8, run: checkLaterStartTimeline },
+  { name: 'ComparisonTable', weight: 15, run: checkComparisonTable },
+  { name: 'LaterChart', weight: 19, run: checkLaterChart },
+  { name: 'StartLater', weight: 20, run: checkStartLater },
+  { name: 'SettingsNumbers', weight: 5, run: checkSettingsNumbers },
+  { name: 'HeroSheet', weight: 20, run: checkHeroSheet },
+  { name: 'HeroSheetFloat', weight: 26, run: checkHeroSheetFloat },
+  { name: 'SpreadCard', weight: 13, run: checkSpreadCard },
+  { name: 'LayoutFaults', weight: 32, run: checkLayoutFaults },
 ]
 
 async function main() {
