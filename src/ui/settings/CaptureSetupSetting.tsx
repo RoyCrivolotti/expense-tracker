@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
-import { devicePlatform, isAppleTouch } from '../../config/device'
+import { devicePlatform, isAppleTouch } from '#src/config/device.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { useAccountOwner } from '../hooks/accountOwner'
 import tabStyles from '../tabs/tabs.module.css'

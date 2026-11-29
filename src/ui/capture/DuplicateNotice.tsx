@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { linkRecommendation } from '../../data/recommendationDecisionsApi'
-import type { TxnType } from '../../types'
+import { linkRecommendation } from '#src/data/recommendationDecisionsApi.ts'
+import type { TxnType } from '#src/types.ts'
 import type { DuplicateOffer } from '../actions'
 import { Money } from '../components/Money'
 import { formatDayLabel } from '../format'

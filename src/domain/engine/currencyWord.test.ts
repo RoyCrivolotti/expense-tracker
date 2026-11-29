@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CURRENCIES } from '../../ui/settings/moneyOptions'
+import { CURRENCIES } from '#src/ui/settings/moneyOptions.ts'
 import { EU_MONEY_FORMAT, currencyWord, resolveMoneyFormat } from './money'
 
 describe('currencyWord', () => {

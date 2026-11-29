@@ -1,4 +1,4 @@
-import { dateAtYears, shortMonthFullYearLabel } from '../../../engine'
+import { dateAtYears, shortMonthFullYearLabel } from '#src/engine/index.ts'
 
 /**
  * Financial independence as a month, "around Jan 2042", from a plan's start date and the fractional years at which it

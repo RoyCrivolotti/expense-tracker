@@ -6,12 +6,12 @@
  * `descriptionNormWrites.test.ts` in `_shared` reads the source for a statement nobody drove here.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { normalizeDesc } from '../../../../src/domain/engine/recurringDetect'
-import { shiftBudgetMonth } from '../../../../src/domain/engine/dates'
-import { AWKWARD_DESCRIPTIONS } from '../../../../src/testing/awkwardDescriptions'
-import { migratedDatabase, sqliteD1 } from '../../../../src/testing/sqliteD1'
-import { createExpenseWorld, pinClock, type World } from '../../../_shared/testing/expenseWorld'
-import { seedLedger, type SeededIds } from '../../../_shared/testing/seedLedger'
+import { normalizeDesc } from '#src/domain/engine/recurringDetect.ts'
+import { shiftBudgetMonth } from '#src/domain/engine/dates.ts'
+import { AWKWARD_DESCRIPTIONS } from '#src/testing/awkwardDescriptions.ts'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestGet as getDataset } from '../index'
 import { onRequestPost as postPlan } from '../installment-plans/index'
 import { onRequestPatch as patchBulk, onRequestPost as postBulk } from './bulk'

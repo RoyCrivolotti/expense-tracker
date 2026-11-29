@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { reloadRecommendations } from '../../data/recommendationsApi'
+import { reloadRecommendations } from '#src/data/recommendationsApi.ts'
 
 // The same string as `REVIEW_CHANGED` in the worker, which the app does not import.
 const REVIEW_CHANGED = 'review-changed'

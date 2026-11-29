@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { formatCents } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
-import { useToast } from '../../hooks/useToast'
+import { formatCents } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { useToast } from '#src/ui/hooks/useToast.ts'
 
 /**
  * Said out loud as well: a measured spend equal to the plan's changes nothing on screen. Told once per arrival, when the

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MarketBounceSetting } from './MarketBounceSetting'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 
 function deferred() {
   let resolve!: () => void

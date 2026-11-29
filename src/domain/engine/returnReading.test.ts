@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeScenario, makeTransaction, makeWealthAccount, makeWealthCheckin } from '../../testing/factories'
+import { makeScenario, makeTransaction, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
 import { distinctCheckins } from './wealthTracking'
 import { portfolioReturn, readReturn } from './portfolioReturn'
 

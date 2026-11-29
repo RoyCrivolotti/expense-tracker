@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DefaultAccountSetting } from './DefaultAccountSetting'
-import { defaultExpenseSettings } from '../../engine'
-import type { Account, Category } from '../../types'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import type { Account, Category } from '#src/types.ts'
 
 const accounts: Account[] = [
   { id: 1, name: 'Main', kind: 'debit', settlement: 'immediate', active: true },

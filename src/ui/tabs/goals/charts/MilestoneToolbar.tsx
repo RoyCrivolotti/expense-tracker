@@ -1,4 +1,4 @@
-import { SegmentedControl } from '../../../components/SegmentedControl'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 import type { YearsUnit } from './milestoneTable'
 import styles from '../goals.module.css'
 

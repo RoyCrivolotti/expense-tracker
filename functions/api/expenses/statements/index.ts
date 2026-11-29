@@ -1,6 +1,6 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { parseIsoDate } from '../../../domain/engine/dates'
-import { HttpError, json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { parseIsoDate } from '#src/domain/engine/dates.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
 
 interface SetPaidBody {
   accountId: number

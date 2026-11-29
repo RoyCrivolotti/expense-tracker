@@ -1,16 +1,16 @@
-import type { NewTransaction } from '../../data/dataSource'
-import type { RecommendationInfo } from '../../data/recommendationsApi'
-import type { SeriesHint } from '../../domain/capture/seriesMatch'
-import { cleanText } from '../../domain/capture/text'
-import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '../../domain/capture/review'
+import type { NewTransaction } from '#src/data/dataSource.ts'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
+import { cleanText } from '#src/domain/capture/text.ts'
+import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
 import {
   messageDating,
   otherBudgetDays,
   paymentClock,
   type MessageDating,
   type PaymentClock,
-} from '../../domain/capture/reviewDates'
-import type { TxnType } from '../../types'
+} from '#src/domain/capture/reviewDates.ts'
+import type { TxnType } from '#src/types.ts'
 import type { SeedCard, TransactionSeed } from '../actions'
 import { suggestBudgetMonth } from '../components/transactionFormState'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'

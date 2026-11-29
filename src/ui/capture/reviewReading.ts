@@ -1,5 +1,5 @@
-import type { RecommendationInfo } from '../../data/recommendationsApi'
-import { merchantHistory, type MerchantHistory, type MerchantIndex } from '../../domain/capture/review'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import { merchantHistory, type MerchantHistory, type MerchantIndex } from '#src/domain/capture/review.ts'
 import type { ExpenseModel } from '../useExpenseData'
 
 /** The category and account the person's own history and settings give a payment, each null unless still in use. */

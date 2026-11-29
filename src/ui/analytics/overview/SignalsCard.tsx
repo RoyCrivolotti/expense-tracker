@@ -1,8 +1,8 @@
-import type { AnalyticsSignal } from '../../../engine'
-import { formatCentsCompact, fullMonthLabel } from '../../../engine'
-import type { MoneyFormat } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
-import { Card } from '../../components/primitives'
+import type { AnalyticsSignal } from '#src/engine/index.ts'
+import { formatCentsCompact, fullMonthLabel } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { Card } from '#src/ui/components/primitives.tsx'
 import type { AnalyticsView } from '../analyticsView'
 import styles from './overview.module.css'
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { planFromToday, planValueAtDate, realToNominal } from '../../../../engine'
-import { makeScenario } from '../../../../testing/factories'
+import { planFromToday, planValueAtDate, realToNominal } from '#src/engine/index.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import {
   buildRows,
   calendarYear,

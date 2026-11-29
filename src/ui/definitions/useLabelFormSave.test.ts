@@ -1,6 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { initialLabelDraft, useLabelFormSave } from './useLabelFormSave'
 

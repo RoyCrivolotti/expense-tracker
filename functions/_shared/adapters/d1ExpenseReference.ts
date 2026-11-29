@@ -1,4 +1,4 @@
-import type { ExpenseRepository } from '../../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
 import { createFlag, deleteFlag, updateFlag } from '../dbFlags'
 import { createLabel, deleteLabel, setTransactionLabels, updateLabel } from '../dbLabels'

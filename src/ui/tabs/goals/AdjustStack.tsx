@@ -1,4 +1,4 @@
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { AdjustSectionNav } from './AdjustSectionNav'
 import type { UnsavedActions } from './UnsavedGroup'
 import { NetWorthMiniChart } from './charts/NetWorthMiniChart'

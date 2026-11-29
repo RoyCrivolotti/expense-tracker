@@ -3,7 +3,7 @@ import { Card, SectionTitle } from '../components/primitives'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { shortDayLabel } from '../format'
 import tabStyles from '../tabs/tabs.module.css'
-import type { CaptureKeyInfo } from '../../data/captureKeysApi'
+import type { CaptureKeyInfo } from '#src/data/captureKeysApi.ts'
 import styles from './CaptureKeySetting.module.css'
 import { useCaptureKeys } from './useCaptureKeys'
 

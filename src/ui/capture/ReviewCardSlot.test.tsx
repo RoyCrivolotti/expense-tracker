@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeRecommendation } from '../../testing/reviewKit'
+import { makeRecommendation } from '#src/testing/reviewKit.ts'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { ReviewCardSlot } from './ReviewCardSlot'
 import { ReviewContext, type ReviewCore } from './reviewContext'

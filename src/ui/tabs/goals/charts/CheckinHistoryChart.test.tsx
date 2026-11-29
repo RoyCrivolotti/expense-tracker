@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CheckinHistoryChart } from './CheckinHistoryChart'
 import { nearestScatter, nearestScatterValue, buildCheckinTooltip, realCheckinPoints } from './checkinChartUtils'
-import { makeScenario } from '../../../../testing/factories'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
+import { makeScenario } from '#src/testing/factories.ts'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { formatMoneyShort } from '../chartTheme'
-import type { WealthAccount, WealthCheckin } from '../../../../types'
-import { DEFAULT_INFLATION_RATE, resolveMoneyFormat } from '../../../../engine'
-import { MoneyFormatContext } from '../../../hooks/moneyFormatContext'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
+import { DEFAULT_INFLATION_RATE, resolveMoneyFormat } from '#src/engine/index.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {

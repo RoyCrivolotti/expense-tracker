@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DATASET_FORMAT, datasetEtag, ifNoneMatchMatches } from './datasetEtag'
 import { onRequestGet } from '../api/expenses/index'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OWNER, createExpenseWorld, pinClock } from './testing/expenseWorld'
 import { seedLedger } from './testing/seedLedger'
 

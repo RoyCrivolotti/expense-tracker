@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { MAX_CAPTURE_CARDS, type CaptureCard } from '../../../src/domain/ports/captureCards'
-import { type CaptureRepository } from '../../../src/domain/ports/captureRepository'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { MAX_CAPTURE_CARDS, type CaptureCard } from '#src/domain/ports/captureCards.ts'
+import { type CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
 
 const ALICE = 'alice@example.com'

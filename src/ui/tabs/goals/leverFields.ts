@@ -1,4 +1,4 @@
-import type { LeverKey } from '../../../engine'
+import type { LeverKey } from '#src/engine/index.ts'
 
 export type LeverKind = 'money' | 'percent' | 'years' | 'purchaseYear'
 

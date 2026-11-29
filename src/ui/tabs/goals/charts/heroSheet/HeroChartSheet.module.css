@@ -85,7 +85,7 @@
 }
 
 .floatCard {
-  composes: popoverEnter from '../../../../components/popoverMotion.module.css';
+  composes: popoverEnter from '#src/ui/components/popoverMotion.module.css';
   position: relative;
   display: flex;
   flex-direction: column;
@@ -99,7 +99,7 @@
 }
 
 .floatLeaving {
-  composes: popoverLeaving from '../../../../components/popoverMotion.module.css';
+  composes: popoverLeaving from '#src/ui/components/popoverMotion.module.css';
 }
 
 /* The grip is the whole bar bar the cross: a drag can start anywhere along it. */

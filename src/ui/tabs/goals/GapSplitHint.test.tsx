@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../engine/money'
-import type { GapSplit } from '../../../engine'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import type { GapSplit } from '#src/engine/index.ts'
 import { GapSplitHint } from './GapSplitHint'
 
 const split: GapSplit = {

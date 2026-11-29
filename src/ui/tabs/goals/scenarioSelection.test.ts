@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeScenario } from '../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { activePlan, initialEditorScenario, lastAddedScenario } from './scenarioSelection'
 
 const scenario = (

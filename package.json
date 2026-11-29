@@ -7,6 +7,13 @@
     "node": ">=22.13.0"
   },
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#functions/*": "./functions/*",
+    "#workers/*": "./workers/*",
+    "#scripts/*": "./scripts/*",
+    "#fixtures/*": "./fixtures/*"
+  },
   "scripts": {
     "dev": "vite",
     "dev:local": "node scripts/dev-local.mjs",

@@ -1,7 +1,7 @@
-import type { SpendingGroupDetail } from '../../../engine'
-import { formatCents, formatCentsCompact, shortMonthLabel } from '../../../engine'
-import type { ExpenseModel } from '../../useExpenseData'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import type { SpendingGroupDetail } from '#src/engine/index.ts'
+import { formatCents, formatCentsCompact, shortMonthLabel } from '#src/engine/index.ts'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from './spending.module.css'
 
 function Stat({ label, value }: { label: string; value: string }) {

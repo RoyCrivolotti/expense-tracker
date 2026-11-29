@@ -1,5 +1,5 @@
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { formatCents, shortMonthYearLabel, type MoneyFormat } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { formatCents, shortMonthYearLabel, type MoneyFormat } from '#src/engine/index.ts'
 
 type Contributing = Pick<NewGoalScenario, 'monthlyContributionCents' | 'contributionSchedule'>
 

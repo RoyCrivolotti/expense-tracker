@@ -6,9 +6,9 @@ import {
   NEW_PLAN_RETIREMENT_YEARS,
   NEW_PLAN_WITHDRAWAL_RATE,
   recommendedWithdrawalRate,
-} from '../../../engine'
-import { makeDataset, makeWealthAccount, makeWealthCheckin } from '../../../testing/factories'
-import { todayIso } from '../../components/transactionFormState'
+} from '#src/engine/index.ts'
+import { makeDataset, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { draftFromDataset } from './goalsDefaults'
 
 describe('draftFromDataset', () => {

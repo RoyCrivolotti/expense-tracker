@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
-import { samplePlan } from '../../../testing/samplePlan'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 
 let media: ReturnType<typeof installFakeMatchMedia>
 beforeAll(() => {

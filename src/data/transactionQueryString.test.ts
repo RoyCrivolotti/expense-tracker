@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseTransactionQuery } from '../../functions/_shared/transactionQueryParams'
+import { parseTransactionQuery } from '#functions/_shared/transactionQueryParams.ts'
 import { validateTxnFilter } from '../domain/application/transactionQueryService'
 import type { TxnFilter } from '../domain/engine/transactions'
 import { awkwardLedger } from '../testing/transactionQueryKit'

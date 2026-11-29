@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { GROUP_WINDOW_MS, sameMovement } from '../../../src/domain/capture'
-import type { GroupablePush } from '../../../src/domain/capture'
-import type { CaptureEvent } from '../../../src/domain/ports/captureEvents'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
-import type { TemplateDecision } from '../../../src/domain/ports/captureTemplates'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
+import { GROUP_WINDOW_MS, sameMovement } from '#src/domain/capture/index.ts'
+import type { GroupablePush } from '#src/domain/capture/index.ts'
+import type { CaptureEvent } from '#src/domain/ports/captureEvents.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
+import type { TemplateDecision } from '#src/domain/ports/captureTemplates.ts'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
 
 /*

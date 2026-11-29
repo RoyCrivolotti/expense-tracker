@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { GoalScenario } from '../../../../types'
+import type { GoalScenario } from '#src/types.ts'
 import {
   planFromToday,
   projectNetWorth,
@@ -9,11 +9,11 @@ import {
   suggestedStart,
   valueOnAxisAt,
   yearsBetween,
-} from '../../../../engine'
-import { installFakeIntersectionObserver } from '../../../../testing/fakeIntersectionObserver'
-import { installFakeMatchMedia } from '../../../../testing/fakeMatchMedia'
-import { SAMPLE_MILESTONES, samplePlan } from '../../../../testing/samplePlan'
-import { AssumedInflationContext } from '../../../hooks/assumedInflationContext'
+} from '#src/engine/index.ts'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { NARROW_MQ } from '../useGoalsNarrow'
 import { NetWorthChart } from './NetWorthChart'
@@ -22,7 +22,7 @@ import { createHeroLegendStore } from './heroLegendStore'
 import { useChartLegendState } from './heroLegendState'
 import { pickCrossings } from './milestonePick'
 import { PHONE_MQ } from './sheetOrientation'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 
 /**
  * A plan that starts on 1 January 2026, and a copy of it that starts on 1 July 2027 from its own line's

@@ -1,5 +1,5 @@
-import { ExpandIcon } from '../../../../icons'
-import goalsStyles from '../../goals.module.css'
+import { ExpandIcon } from '#src/ui/icons.tsx'
+import goalsStyles from '#src/ui/tabs/goals/goals.module.css'
 import styles from './HeroChartSheet.module.css'
 
 /** The hero card's title, with the button that opens the full-screen chart at its end. */

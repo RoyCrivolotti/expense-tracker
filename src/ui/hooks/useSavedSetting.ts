@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import { failureMessage } from './useFailureToast'
 
 type Save = (patch: Partial<ExpenseSettings>) => void | Promise<void>

@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeDataset } from '../../testing/factories'
+import { makeDataset } from '#src/testing/factories.ts'
 import { PreferencesSetting } from './PreferencesSetting'
 
 const TRIGGER = 'Budget month starts on day'

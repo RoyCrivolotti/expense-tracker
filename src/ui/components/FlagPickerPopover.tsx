@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useDismissOnOutsidePointer } from '../charts/useDismissOnOutsidePointer'
 import { usePopoverMotion } from '../hooks/usePopoverMotion'

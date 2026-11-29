@@ -1,4 +1,4 @@
-import type { MoneyFormat } from '../../../../engine'
+import type { MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 import styles from '../goals.module.css'
 import { milestoneNote, type PickRow } from './milestonePick'

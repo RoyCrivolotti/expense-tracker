@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeLabel } from '../../testing/factories'
+import { makeLabel } from '#src/testing/factories.ts'
 import { LabelField } from './LabelField'
 
 const trip = makeLabel({ id: 1, name: 'Japan trip' })

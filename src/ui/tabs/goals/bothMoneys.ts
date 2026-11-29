@@ -1,4 +1,4 @@
-import type { MoneyFormat } from '../../../engine/money'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { planMoneyLabel } from './planMoneyLabel'
 import { yearLabel } from './yearLabel'
 

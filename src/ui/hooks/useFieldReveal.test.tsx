@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import {
   PHONE_LAYOUT,
   REVEAL_EDGE_GAP_PX,

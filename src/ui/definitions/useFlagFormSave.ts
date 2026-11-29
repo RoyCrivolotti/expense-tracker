@@ -1,4 +1,4 @@
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { useEntityFormSave } from './useEntityFormSave'
 

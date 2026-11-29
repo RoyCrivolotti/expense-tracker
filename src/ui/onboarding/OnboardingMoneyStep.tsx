@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatCents, resolveMoneyFormat } from '../../engine'
+import { formatCents, resolveMoneyFormat } from '#src/engine/index.ts'
 import { CURRENCIES, CURRENCY_DISPLAY_ONLY_HINT, NUMBER_STYLES } from '../settings/moneyOptions'
 import styles from './OnboardingWizard.module.css'
 

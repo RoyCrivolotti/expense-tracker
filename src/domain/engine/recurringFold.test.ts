@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adversarialLedger } from '../../testing/adversarialLedger'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
 import type { Transaction } from '../types'
 import { foldNewerRows } from './recurringFold'
 import { groupKeyString, groupTransactions } from './recurringDetect'

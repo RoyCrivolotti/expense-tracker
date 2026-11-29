@@ -1,5 +1,5 @@
-import type { GoalScenario, Transaction, WealthAccount, WealthCheckin } from '../../../types'
-import { splitGap, trackStatus, type GapReading, type TrackStatus } from '../../../engine'
+import type { GoalScenario, Transaction, WealthAccount, WealthCheckin } from '#src/types.ts'
+import { splitGap, trackStatus, type GapReading, type TrackStatus } from '#src/engine/index.ts'
 import { behindFromTheMarket } from './gapRows'
 
 /** Where the latest check-in stands against the plan, and where the gap to it comes from; neither without a plan to read against. */

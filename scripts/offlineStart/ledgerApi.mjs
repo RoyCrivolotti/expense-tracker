@@ -4,7 +4,7 @@
  */
 import { tsImport } from 'tsx/esm/api'
 
-const { inMemoryLedgerParts } = await tsImport('../../src/data/inMemoryLedgerParts.ts', import.meta.url)
+const { inMemoryLedgerParts } = await tsImport('#src/data/inMemoryLedgerParts.ts', import.meta.url)
 
 export function serveLedgerParts(
   site,

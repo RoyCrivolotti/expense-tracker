@@ -1,5 +1,5 @@
-import { formatPercent, type SpreadResult, type YearPoint } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
+import { formatPercent, type SpreadResult, type YearPoint } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { runsOfHundred } from './retirementOddsLine'
 
 /** A tenth of the runs below nothing is worth saying; one in twenty is not yet. */

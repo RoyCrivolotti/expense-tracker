@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import type { ExpenseModel } from '../../useExpenseData'
-import { sumsOf } from '../../modelSums'
-import { computeYearlyOverview, formatCents, fullMonthLabel } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { sumsOf } from '#src/ui/modelSums.ts'
+import { computeYearlyOverview, formatCents, fullMonthLabel } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from './mobile.module.css'
 
 export function YearlyOverviewMobile({ model }: { model: ExpenseModel }) {

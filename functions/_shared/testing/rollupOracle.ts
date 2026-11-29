@@ -5,7 +5,7 @@
  * rows. The only SQL that reads the rollup is {@link cubeFromCellsSql}, which stands in for the reader the
  * next change will ship, and it is held to those two answers.
  */
-import { buildCells, partitionPinned } from '../../domain/ledger'
+import { buildCells, partitionPinned } from '#src/domain/ledger/index.ts'
 import { loadDataset } from '../db'
 import type { Env } from '../env'
 import { PINNED_SQL, UNPINNED_SQL, cubeSql } from '../ledgerPartsSql'

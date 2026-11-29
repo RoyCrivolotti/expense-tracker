@@ -7,16 +7,22 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { LedgerSession } from '../../../src/data/ledgerSession'
-import { onWriteReceipt } from '../../../src/data/writeReceipts'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../../../src/domain/ledger'
-import { patchAfterSettings } from '../../../src/ui/referencePatches'
-import { patchAfterTransactionCreate } from '../../../src/ui/datasetPatches'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { LedgerSession } from '#src/data/ledgerSession.ts'
+import { onWriteReceipt } from '#src/data/writeReceipts.ts'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '#src/domain/ledger/index.ts'
+import { patchAfterSettings } from '#src/ui/referencePatches.ts'
+import { patchAfterTransactionCreate } from '#src/ui/datasetPatches.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
 import { onRequestGet as getReference } from './reference'
 import { onRequestPut as putSettings } from './settings/index'

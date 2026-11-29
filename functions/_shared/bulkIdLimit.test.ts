@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { migratedDatabase, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { AMOUNT_SIGN_MESSAGE } from '../domain/data/amountSign'
 import { attachmentKeysForTransactions } from './dbAttachments'
 import { backfillInstallments } from './dbInstallmentBackfill'

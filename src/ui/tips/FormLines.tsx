@@ -1,4 +1,4 @@
-import { showBudgetMonthLine, showDescriptionLine, showFirstPaymentLine } from '../../domain/onboarding/formTips'
+import { showBudgetMonthLine, showDescriptionLine, showFirstPaymentLine } from '#src/domain/onboarding/formTips.ts'
 import type { FormFields } from '../components/transactionFormState'
 import type { ExpenseModel } from '../useExpenseData'
 import { useHeldWhen } from '../hooks/usePresence'

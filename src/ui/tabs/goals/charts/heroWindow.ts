@@ -1,4 +1,4 @@
-import type { ChartSeries } from '../../../charts/LinearChart'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 
 /**
  * How many years of the projection the hero chart shows. Thirty years of compounding

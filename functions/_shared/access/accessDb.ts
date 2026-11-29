@@ -1,4 +1,4 @@
-import type { AccessRequest, AllowedUser } from '../../domain/ports/accessRepository'
+import type { AccessRequest, AllowedUser } from '#src/domain/ports/accessRepository.ts'
 
 interface AllowedUserRow {
   email: string

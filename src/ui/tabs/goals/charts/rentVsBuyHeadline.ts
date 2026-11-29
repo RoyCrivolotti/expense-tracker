@@ -1,4 +1,4 @@
-import type { RentVsBuyPoint, RentVsBuyVerdict } from '../../../../engine'
+import type { RentVsBuyPoint, RentVsBuyVerdict } from '#src/engine/index.ts'
 
 type Standing = Pick<RentVsBuyPoint, 'year' | 'rentNetWorthCents' | 'buyNetWorthCents'>
 

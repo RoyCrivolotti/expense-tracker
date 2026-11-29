@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { flagDeleteMessage } from '../components/flagPickerOptions'
 import { Presence } from '../components/Presence'

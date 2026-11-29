@@ -1,8 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MilestonesSetting } from './MilestonesSetting'
-import { defaultExpenseSettings, defaultMilestones, MILESTONE_MAX_CENTS, MILESTONE_MAX_COUNT } from '../../engine'
-import type { ExpenseSettings, Milestone } from '../../types'
+import {
+  defaultExpenseSettings,
+  defaultMilestones,
+  MILESTONE_MAX_CENTS,
+  MILESTONE_MAX_COUNT,
+} from '#src/engine/index.ts'
+import type { ExpenseSettings, Milestone } from '#src/types.ts'
 
 // The native date field, so a change event carries the value straight through.
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))

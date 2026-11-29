@@ -1,4 +1,4 @@
-import type { TransactionAttachment } from '../../types'
+import type { TransactionAttachment } from '#src/types.ts'
 import { EXIT_MS } from '../hooks/motion'
 import { ConfirmSheet } from './ConfirmSheet'
 import { Presence, PresenceValue } from './Presence'

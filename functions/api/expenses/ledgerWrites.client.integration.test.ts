@@ -6,20 +6,26 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { withLedgerWrites } from '../../../src/data/apiLedgerWrites'
-import { ApiError } from '../../../src/data/apiClient'
-import { LedgerSession } from '../../../src/data/ledgerSession'
-import { TransactionPager } from '../../../src/data/transactionPager'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../../../src/domain/ledger'
-import { patchAfterBulkDelete, patchAfterBulkUpdate, patchAfterTransactionCreate } from '../../../src/ui/datasetPatches'
-import { BULK_REVISION_MESSAGE } from '../../../src/domain/data/bulkEdit'
-import type { MatchingTarget } from '../../../src/domain/data/dataSource'
-import type { TxnFilter } from '../../../src/domain/engine/transactions'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { withLedgerWrites } from '#src/data/apiLedgerWrites.ts'
+import { ApiError } from '#src/data/apiClient.ts'
+import { LedgerSession } from '#src/data/ledgerSession.ts'
+import { TransactionPager } from '#src/data/transactionPager.ts'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '#src/domain/ledger/index.ts'
+import { patchAfterBulkDelete, patchAfterBulkUpdate, patchAfterTransactionCreate } from '#src/ui/datasetPatches.ts'
+import { BULK_REVISION_MESSAGE } from '#src/domain/data/bulkEdit.ts'
+import type { MatchingTarget } from '#src/domain/data/dataSource.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
 import { onRequestGet as getReference } from './reference'
 import { onRequestPut as putSettings } from './settings/index'

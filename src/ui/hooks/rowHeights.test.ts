@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../types'
-import type { TransactionListRow } from '../../engine'
+import type { Transaction } from '#src/types.ts'
+import type { TransactionListRow } from '#src/engine/index.ts'
 import { createRowHeights, rowKey, rowShape } from './rowHeights'
 
 function txnRow(

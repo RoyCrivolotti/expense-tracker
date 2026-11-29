@@ -1,9 +1,9 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CheckinList } from './CheckinList'
-import { makeScenario } from '../../../testing/factories'
-import type { ExpenseActions } from '../../actions'
-import type { WealthAccount, WealthCheckin } from '../../../types'
+import { makeScenario } from '#src/testing/factories.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 
 function makeAccount(
   id: number,

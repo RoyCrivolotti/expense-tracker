@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as decisionsApi from '../../data/recommendationDecisionsApi'
-import { buildMerchantIndex } from '../../domain/capture/review'
-import { makeDataset, makeFlag, makeLabel, makeTransaction } from '../../testing/factories'
-import { makeActions } from '../../testing/makeActions'
-import { makeRecommendation, makeReviewModel } from '../../testing/reviewKit'
-import type { SeriesFit, SeriesHint } from '../../domain/capture/seriesMatch'
+import * as decisionsApi from '#src/data/recommendationDecisionsApi.ts'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { makeDataset, makeFlag, makeLabel, makeTransaction } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
+import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation } from '../capture/reviewFields'
@@ -19,7 +19,7 @@ import pagerStyles from './QueuePager.module.css'
 
 // The card question is a lazy chunk; nothing here has a card to ask about.
 vi.mock('../capture/CardQuestion', () => ({ default: () => null }))
-vi.mock('../../data/recommendationDecisionsApi', () => ({
+vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
   linkRecommendation: vi.fn(),
 }))

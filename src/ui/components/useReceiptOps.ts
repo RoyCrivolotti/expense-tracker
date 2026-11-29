@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
-import { RECEIPT_CLIENT_POLICY } from '../../data/receiptClientPolicy'
-import { removeStaged, stageReceipts, type PendingReceipt } from '../../data/pendingReceipts'
+import { RECEIPT_CLIENT_POLICY } from '#src/data/receiptClientPolicy.ts'
+import { removeStaged, stageReceipts, type PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseActions } from '../actions'
 
 function errText(

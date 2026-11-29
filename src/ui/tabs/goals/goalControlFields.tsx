@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
-import { formatMoneyInput, tryParseDecimal, tryParseMoneyToCents } from '../../../engine'
-import { DateInput } from '../../components/DateInput'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import { formatMoneyInput, tryParseDecimal, tryParseMoneyToCents } from '#src/engine/index.ts'
+import { DateInput } from '#src/ui/components/DateInput.tsx'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from './goals.module.css'
-import stepperStyles from '../../components/PercentStepper.module.css'
+import stepperStyles from '#src/ui/components/PercentStepper.module.css'
 
 interface MoneyFieldProps {
   label: string

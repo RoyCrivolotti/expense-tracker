@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { wholeYearsToAmount } from './milestoneOutlook'
 import { crossingRange, growthFor, percentile, replayMarket, SPREAD_MAX_YEARS, SPREAD_SEED } from './marketSpread'
 import { DRAW_YEARS, normalDraws } from './rng'

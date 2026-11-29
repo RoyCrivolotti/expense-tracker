@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { useNearViewport } from '../../../hooks/useNearViewport'
+import { useNearViewport } from '#src/ui/hooks/useNearViewport.ts'
 
 /** How far from the screen a card still counts as near: far enough to be ready before a scroll reaches it. */
 const NEAR_PX = 500

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import type { Milestone } from '../../../../types'
-import { fireNumber, projectNetWorth, replayMarket, scenarioToParams } from '../../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { Milestone } from '#src/types.ts'
+import { fireNumber, projectNetWorth, replayMarket, scenarioToParams } from '#src/engine/index.ts'
 import { spreadKey } from './spreadModel'
 
 /** The plan's own line and the market replay around it, with the FI target the replay looks for. */

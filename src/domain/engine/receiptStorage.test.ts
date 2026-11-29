@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeAttachment } from '../../testing/factories'
+import { makeAttachment } from '#src/testing/factories.ts'
 import { computeReceiptStorage, formatStorageSize } from './receiptStorage'
 
 const LIMIT = 2_147_483_648

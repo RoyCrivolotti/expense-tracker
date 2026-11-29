@@ -3,7 +3,7 @@ import { planFromToday, planFromTodayAt } from './planFromToday'
 import { projectNetWorth } from './projection'
 import { scenarioToParams } from './scenarioProjection'
 import { DEFAULT_INFLATION_RATE } from './projectionConstants'
-import { makeScenario } from '../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 const plan = makeScenario({
   id: 1,

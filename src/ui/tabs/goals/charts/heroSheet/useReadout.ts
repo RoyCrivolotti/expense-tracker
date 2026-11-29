@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { useMoneyFormat } from '../../../../hooks/moneyFormatContext'
-import { formatMoneyShort } from '../../chartTheme'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { formatMoneyShort } from '#src/ui/tabs/goals/chartTheme.ts'
 import { useChartLegendState, withFromToday } from '../heroLegendState'
-import { yearLabel } from '../../yearLabel'
+import { yearLabel } from '#src/ui/tabs/goals/yearLabel.ts'
 import { readoutSentence } from './heroReadout'
 import type { HeroSheetModel } from './heroSheetModel'
 

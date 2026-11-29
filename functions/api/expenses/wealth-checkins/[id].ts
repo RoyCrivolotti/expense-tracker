@@ -1,9 +1,9 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewWealthCheckin } from '../../../domain/data/dataSource'
-import { patchWealthCheckin, removeWealthCheckin } from '../../../domain/application/wealthService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { json, readJson } from '../../../_shared/http'
-import { parseNumericId } from '../../../_shared/params'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewWealthCheckin } from '#src/domain/data/dataSource.ts'
+import { patchWealthCheckin, removeWealthCheckin } from '#src/domain/application/wealthService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
+import { parseNumericId } from '#functions/_shared/params.ts'
 
 export const onRequestPatch: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const id = parseNumericId(context.params, 'id')

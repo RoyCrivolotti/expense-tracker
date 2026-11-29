@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ReadBook } from './readBook'
-import { fetchRecommendations, onRecommendationsChanged, type RecommendationInfo } from '../../data/recommendationsApi'
+import {
+  fetchRecommendations,
+  onRecommendationsChanged,
+  type RecommendationInfo,
+} from '#src/data/recommendationsApi.ts'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong'

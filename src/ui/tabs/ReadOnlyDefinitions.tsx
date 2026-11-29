@@ -1,5 +1,5 @@
 import type { ExpenseModel } from '../useExpenseData'
-import { resolveDefaultAccountId } from '../../data/defaultAccount'
+import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { Money } from '../components/Money'
 import { Card, Pill, SectionTitle } from '../components/primitives'
 import styles from './tabs.module.css'

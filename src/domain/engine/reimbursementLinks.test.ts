@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '../types'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 import { buildReimbursementLinks } from './reimbursementLinks'
 
 const payment = makeTransaction({ id: 99, type: 'refund', amountCents: 12_000, date: '2026-06-14' })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Account } from '../../types'
+import type { Account } from '#src/types.ts'
 import type { SeedCard } from '../actions'
 import { otherCardsOf, useCardLinks } from './cardLinks'
 import styles from './Review.module.css'

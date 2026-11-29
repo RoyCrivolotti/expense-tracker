@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 
 /**
  * The draft a user with nothing saved started from, so that editing it can be told from not

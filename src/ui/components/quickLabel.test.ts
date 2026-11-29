@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeLabel } from '../../testing/factories'
+import { makeLabel } from '#src/testing/factories.ts'
 import type { ExpenseActions } from '../actions'
 import { createLabelInPlace, duplicateLabelName, quickLabelDraft } from './quickLabel'
 

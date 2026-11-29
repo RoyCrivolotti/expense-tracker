@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { RecommendationInfo } from '../../data/recommendationsApi'
-import { buildMerchantIndex } from '../../domain/capture/review'
-import { makeRecommendation, makeReviewModel, pushAt } from '../../testing/reviewKit'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { makeRecommendation, makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
 import { describeRecommendation } from './reviewFields'
 import { billPairs, pairSides, tiedOrder, totalsOf } from './reviewPairs'
 

@@ -1,6 +1,6 @@
-import type { InstallmentPlan, TxnType } from '../../types'
-import type { NewInstallmentPlan } from '../../data/dataSource'
-import { formatMoneyInput, parseMoneyToCents, type MoneyFormat } from '../../engine/money'
+import type { InstallmentPlan, TxnType } from '#src/types.ts'
+import type { NewInstallmentPlan } from '#src/data/dataSource.ts'
+import { formatMoneyInput, parseMoneyToCents, type MoneyFormat } from '#src/engine/money.ts'
 
 export const TXN_TYPES: TxnType[] = ['expense', 'income', 'investment', 'refund']
 

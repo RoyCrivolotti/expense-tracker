@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { ExpenseDataset, GoalScenario } from '../../../types'
-import type { ExpenseActions } from '../../actions'
+import type { ExpenseDataset, GoalScenario } from '#src/types.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
 import {
   defaultBudgetMonth,
   formatCents,
@@ -9,15 +9,15 @@ import {
   type MoneyFormat,
   type PlanFromToday,
   type Rebaseline,
-} from '../../../engine'
-import { ConfirmSheet } from '../../components/ConfirmSheet'
-import { Presence } from '../../components/Presence'
-import { todayIso } from '../../components/transactionFormState'
-import { EXIT_MS } from '../../hooks/motion'
-import { failureMessage } from '../../hooks/useFailureToast'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
-import { useToast } from '../../hooks/useToast'
+} from '#src/engine/index.ts'
+import { ConfirmSheet } from '#src/ui/components/ConfirmSheet.tsx'
+import { Presence } from '#src/ui/components/Presence.tsx'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
+import { EXIT_MS } from '#src/ui/hooks/motion.ts'
+import { failureMessage } from '#src/ui/hooks/useFailureToast.ts'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { useToast } from '#src/ui/hooks/useToast.ts'
 import { formatCheckinDate, type InvestedSnapshot } from './checkinDate'
 import { ProgressView } from './ProgressView'
 import type { ScenarioEditor } from './useScenarioEditor'

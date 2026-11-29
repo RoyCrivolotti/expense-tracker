@@ -4,7 +4,7 @@
  * trigger cannot survive on luck. This file is about what pins a row; rollupScenariosShape.ts about the rest.
  */
 import { expect } from 'vitest'
-import { onRequestDelete as deleteOne } from '../../api/expenses/transactions/[id]'
+import { onRequestDelete as deleteOne } from '#functions/api/expenses/transactions/[id].ts'
 import { OTHER, OWNER } from './expenseWorld'
 import { CUBE_FROM_CELLS_SQL } from './rollupOracle'
 import { assertRollup, call, countRollupWrites, idsOf, rows } from './rollupKit'

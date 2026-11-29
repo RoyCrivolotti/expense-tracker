@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ReimbursementDraft } from '../../domain/engine/reimbursementDraft'
-import { formatMoneyInput, type MoneyFormat } from '../../engine/money'
+import type { ReimbursementDraft } from '#src/domain/engine/reimbursementDraft.ts'
+import { formatMoneyInput, type MoneyFormat } from '#src/engine/money.ts'
 import { todayIso } from '../components/transactionFormState'
 import { usePopoverTrapPause } from '../hooks/usePopoverTrapPause'
 

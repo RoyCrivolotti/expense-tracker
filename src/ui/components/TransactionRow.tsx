@@ -1,4 +1,4 @@
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { Lookup } from '../format'
 import { useLongPress } from '../hooks/useLongPress'
 import { CloseIcon } from '../icons'

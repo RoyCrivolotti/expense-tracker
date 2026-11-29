@@ -6,7 +6,7 @@ import {
   type AccessGroupMeta,
   type ActiveAccessUser,
   type AccessGroupId,
-} from '../../data/accessApi'
+} from '#src/data/accessApi.ts'
 import { Card, Pill } from '../components/primitives'
 import { formatDateTime, formatRelativeTime } from './formatRelativeTime'
 import styles from './AccessScreen.module.css'

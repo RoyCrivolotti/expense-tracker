@@ -1,4 +1,4 @@
-import { applySymbol, formatCents, type MoneyFormat } from '../../../engine'
+import { applySymbol, formatCents, type MoneyFormat } from '#src/engine/index.ts'
 
 /** The minus goes in front of the whole amount, symbol included, as `formatCents` puts it. */
 function withSign(

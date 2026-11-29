@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 
-import { samplePlan } from '../../../testing/samplePlan'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import { TrackingFields } from './TrackingFields'
 
 function draftWith(over: Parameters<typeof samplePlan>[0]) {

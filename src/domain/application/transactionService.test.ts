@@ -13,8 +13,8 @@ import {
   validateBulkUpdatePatch,
   validateNewTransaction,
 } from './transactionValidation'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
-import type { ExpenseRepositorySeed } from '../../testing/inMemoryStore'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import type { ExpenseRepositorySeed } from '#src/testing/inMemoryStore.ts'
 
 const validTxn = {
   date: '2026-01-01',

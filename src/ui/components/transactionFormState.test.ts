@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { TransactionSeed } from '../actions'
-import { EU_MONEY_FORMAT, parseMoneyToCents } from '../../engine/money'
-import { defaultExpenseSettings } from '../../engine'
+import { EU_MONEY_FORMAT, parseMoneyToCents } from '#src/engine/money.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { initialFields } from './transactionFormState'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 
 function minimalModel(): ExpenseModel {
   return {

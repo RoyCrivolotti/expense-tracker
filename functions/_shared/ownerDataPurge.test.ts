@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { purgeOwnerData } from './ownerDataPurge'
 import type { Env } from './env'
 

@@ -1,4 +1,4 @@
-import type { Milestone } from '../../../../types'
+import type { Milestone } from '#src/types.ts'
 import { scenarioInk } from '../scenarioInk'
 import type { MilestoneRow } from './milestoneModel'
 import { DOT_Y, ROW_HEIGHT, type RowLayout } from './timelineModel'

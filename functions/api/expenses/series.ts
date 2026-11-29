@@ -1,7 +1,7 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { singleParams } from '../../_shared/ledgerPartParams'
-import { servePart } from '../../_shared/ledgerPartResponse'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { singleParams } from '#functions/_shared/ledgerPartParams.ts'
+import { servePart } from '#functions/_shared/ledgerPartResponse.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * The owner's recurring series over the whole history, newest first, in the shape the detectors take

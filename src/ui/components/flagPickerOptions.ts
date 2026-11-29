@@ -1,4 +1,4 @@
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 
 /**
  * Flags offered by a picker, for a control whose current value is `value`.

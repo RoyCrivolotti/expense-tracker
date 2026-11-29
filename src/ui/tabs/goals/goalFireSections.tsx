@@ -1,5 +1,5 @@
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { MoneyField } from './goalControlFields'
 import { PercentField } from './goalSliderFields'
 import { Disclosure } from './Disclosure'

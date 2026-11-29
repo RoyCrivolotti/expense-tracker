@@ -1,5 +1,5 @@
 import type { CategoryDraft } from './onboardingDrafts'
-import { CATEGORY_PRESETS } from '../../domain/onboarding/presets'
+import { CATEGORY_PRESETS } from '#src/domain/onboarding/presets.ts'
 import { CategoryIcon } from '../components/CategoryIcon'
 import styles from './OnboardingWizard.module.css'
 

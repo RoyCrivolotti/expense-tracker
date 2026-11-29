@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { computeCashReconciliation } from '../../engine'
+import { computeCashReconciliation } from '#src/engine/index.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { sumsOf } from '../modelSums'
 

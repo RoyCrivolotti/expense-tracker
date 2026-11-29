@@ -1,4 +1,4 @@
-import { TIP_IDS } from '../../domain/onboarding/tips'
+import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { useTips } from './tipsContext'
 

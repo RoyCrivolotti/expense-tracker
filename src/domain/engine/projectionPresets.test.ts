@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeScenario } from '../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { SCENARIO_NAME_MAX_LENGTH } from './projectionConstants'
 import { copyName, duplicateScenario, pickScenarioColor, saveAsNewName } from './projectionPresets'
 

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
-import type { BulkTransactionPatch } from '../../data/dataSource'
+import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
 import type { ExpenseActions } from '../actions'
 import type { ToastApi } from '../hooks/useToast'
 import { bulkOutcomeCopy } from './selectionCopy'

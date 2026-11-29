@@ -17,10 +17,10 @@ import {
   recurringFixedGroups,
   recurringFixedGroupsFromSeries,
   type RecurringSeries,
-} from '../../src/domain/engine'
-import { seedDataset } from '../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+} from '#src/domain/engine/index.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
 const OWNER = 'owner@example.com'

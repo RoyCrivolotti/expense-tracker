@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import type { TransactionAttachment } from '../../types'
-import type { PendingReceipt } from '../../data/pendingReceipts'
+import type { TransactionAttachment } from '#src/types.ts'
+import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseActions } from '../actions'
 import { Overlays } from './ReceiptOverlays'
 import { ReceiptFileInput, ReceiptItems, ReceiptMessages } from './ReceiptStripParts'

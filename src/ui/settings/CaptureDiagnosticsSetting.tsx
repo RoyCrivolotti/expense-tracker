@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchCaptureStatus, type SourceDiagnostics, type SourceStatus } from '../../data/captureStatusApi'
+import { fetchCaptureStatus, type SourceDiagnostics, type SourceStatus } from '#src/data/captureStatusApi.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import { ratesOf } from './captureDiagnostics'

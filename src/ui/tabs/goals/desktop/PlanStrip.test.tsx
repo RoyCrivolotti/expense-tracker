@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import { makeScenario } from '../../../../testing/factories'
-import { AssumedInflationContext } from '../../../hooks/assumedInflationContext'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { makeScenario } from '#src/testing/factories.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { PlanStrip } from './PlanStrip'
 

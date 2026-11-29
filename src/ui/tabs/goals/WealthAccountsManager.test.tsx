@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { WealthAccountsManager } from './WealthAccountsManager'
-import type { ExpenseActions } from '../../actions'
-import type { WealthAccount, WealthCheckin } from '../../../types'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 
 function makeAccount(id: number): WealthAccount {
   return { id, name: `Broker ${id}`, kind: 'investment', sortOrder: id, archived: false }

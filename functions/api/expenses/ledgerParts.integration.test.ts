@@ -15,11 +15,11 @@ import {
   MAX_ROWS_PER_REQUEST,
   type MonthRowsPart,
   type ReferencePart,
-} from '../../../src/domain/data/ledgerParts'
-import { buildCells, partitionPinned } from '../../../src/domain/ledger'
-import { shiftBudgetMonth } from '../../../src/domain/engine'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
+} from '#src/domain/data/ledgerParts.ts'
+import { buildCells, partitionPinned } from '#src/domain/ledger/index.ts'
+import { shiftBudgetMonth } from '#src/domain/engine/index.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import {
   OTHER,
   OWNER,
@@ -27,9 +27,9 @@ import {
   pinClock,
   type Handler,
   type World,
-} from '../../_shared/testing/expenseWorld'
-import { expense, uploadForm } from '../../_shared/testing/seedBodies'
-import { seedLedger, type SeededIds } from '../../_shared/testing/seedLedger'
+} from '#functions/_shared/testing/expenseWorld.ts'
+import { expense, uploadForm } from '#functions/_shared/testing/seedBodies.ts'
+import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestPost as postTransaction } from './transactions/index'
 import { onRequestPut as putSettings } from './settings/index'
 import { onRequestPost as postAttachment } from './attachments/index'

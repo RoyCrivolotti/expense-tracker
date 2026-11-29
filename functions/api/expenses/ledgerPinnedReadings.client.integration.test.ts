@@ -9,10 +9,10 @@
  * model of the whole dataset (`GET /api/expenses`), on a synthetic ledger, the adversarial one and random ones.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { apiLedgerParts } from '../../../src/data/apiLedgerParts'
-import { type HeldLedger, ledgerOfHeld, receiptsToRead } from '../../../src/data/ledgerHold'
-import { LedgerSession } from '../../../src/data/ledgerSession'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { apiLedgerParts } from '#src/data/apiLedgerParts.ts'
+import { type HeldLedger, ledgerOfHeld, receiptsToRead } from '#src/data/ledgerHold.ts'
+import { LedgerSession } from '#src/data/ledgerSession.ts'
 import {
   buildExpenseReport,
   buildFlagGroup,
@@ -26,23 +26,29 @@ import {
   receiptsOnlyReport,
   reportReceipts,
   summarizeFlagGroups,
-} from '../../../src/domain/engine'
-import { sortedMonths } from '../../../src/domain/engine/dates'
-import type { BulkTransactionPatch } from '../../../src/domain/data/dataSource'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, settlementPaymentIds } from '../../../src/domain/ledger'
-import type { ExpenseDataset, TransactionAttachment } from '../../../src/domain/types'
-import { adversarialLedger } from '../../../src/testing/adversarialLedger'
-import { linkedOutputs } from '../../../src/testing/rowOutputs'
-import { type Context, plain } from '../../../src/testing/outputContext'
-import { randomLedger } from '../../../src/testing/randomLedger'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { buildExpenseModel } from '../../../src/ui/buildExpenseModel'
-import { buildLedgerModel } from '../../../src/ui/buildLedgerModel'
-import { patchAfterBulkUpdate } from '../../../src/ui/datasetPatches'
-import type { ExpenseModel } from '../../../src/ui/useExpenseData'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+} from '#src/domain/engine/index.ts'
+import { sortedMonths } from '#src/domain/engine/dates.ts'
+import type { BulkTransactionPatch } from '#src/domain/data/dataSource.ts'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, settlementPaymentIds } from '#src/domain/ledger/index.ts'
+import type { ExpenseDataset, TransactionAttachment } from '#src/domain/types.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { linkedOutputs } from '#src/testing/rowOutputs.ts'
+import { type Context, plain } from '#src/testing/outputContext.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { buildLedgerModel } from '#src/ui/buildLedgerModel.ts'
+import { patchAfterBulkUpdate } from '#src/ui/datasetPatches.ts'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getAttachments } from './attachments/index'
 import { onRequestGet as getCube } from './cube'
 import { onRequestGet as getDataset } from './index'

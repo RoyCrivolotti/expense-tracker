@@ -1,6 +1,6 @@
 import { Money } from './Money'
 import { Pill } from './primitives'
-import type { BudgetStatus } from '../../engine/categoryBudget'
+import type { BudgetStatus } from '#src/engine/categoryBudget.ts'
 import { CategoryIcon } from '../components/CategoryIcon'
 import styles from './BudgetBar.module.css'
 

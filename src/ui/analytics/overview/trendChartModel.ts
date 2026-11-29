@@ -1,5 +1,5 @@
-import type { OverviewKpis } from '../../../engine'
-import { chartAxis } from '../../charts/chartLayout'
+import type { OverviewKpis } from '#src/engine/index.ts'
+import { chartAxis } from '#src/ui/charts/chartLayout.ts'
 
 export interface TrendPoint {
   month: string

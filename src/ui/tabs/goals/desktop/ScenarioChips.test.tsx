@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeScenario } from '../../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { createHeroLegendStore, type HeroLegendStore } from '../charts/heroLegendStore'
 import type { ScenarioLegendItem } from '../charts/ScenarioSeriesLegend'
 import { ScenarioChips } from './ScenarioChips'

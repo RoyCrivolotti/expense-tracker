@@ -4,7 +4,7 @@ import {
   fetchPendingAccessRequests,
   type ActiveAccessUser,
   type PendingAccessRequest,
-} from '../../data/accessApi'
+} from '#src/data/accessApi.ts'
 import { SectionTitle } from '../components/primitives'
 import { ActiveUsersSection } from './ActiveUsersSection'
 import { PendingRequestsSection } from './PendingRequestsSection'

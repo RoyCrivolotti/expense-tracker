@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import type { LeverSpec } from '../leverFields'
 import { LeverBody } from './LeverBody'
 import { StarButton } from './StarButton'

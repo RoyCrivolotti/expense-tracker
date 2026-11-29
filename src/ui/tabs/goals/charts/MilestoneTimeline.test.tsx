@@ -1,8 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../../../testing/fakeMatchMedia'
-import { makeScenario } from '../../../../testing/factories'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import { MilestoneMatrix } from './MilestoneMatrix'
 import { NARROW_MQ } from '../useGoalsNarrow'
 

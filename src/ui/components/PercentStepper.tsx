@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { formatPercent, formatPercentInput, tryParsePercentToFraction } from '../../engine'
+import { formatPercent, formatPercentInput, tryParsePercentToFraction } from '#src/engine/index.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import styles from './PercentStepper.module.css'
 

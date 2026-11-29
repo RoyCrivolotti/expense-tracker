@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import type { LeverKey } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { LeverKey } from '#src/engine/index.ts'
 
 /**
  * What each section of the controls holds, apart from the frame it sits in: the phone's

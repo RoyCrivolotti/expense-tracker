@@ -3,7 +3,7 @@ import {
   announceRecommendationsChanged,
   PossibleDuplicateError,
   type PossibleMatch,
-} from '../../data/recommendationsApi'
+} from '#src/data/recommendationsApi.ts'
 import type { DuplicateOffer, TransactionSeed } from '../actions'
 import { useToast } from '../hooks/useToast'
 

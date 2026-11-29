@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
-import type { Recommendation } from '../../../src/domain/ports/captureRecommendations'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
+import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
 import { MATCH_CANDIDATES_SQL } from './captureMatchesSql'
 

@@ -2,7 +2,7 @@
  * Plain-text output for the command line: the plan, the per-route table and the comparison of two runs.
  * Pure, so each is tested as a string.
  */
-import type { RouteResult } from '../../functions/_shared/measure/records'
+import type { RouteResult } from '#functions/_shared/measure/records.ts'
 import { CAPS, FREE_PLAN, readPassEstimate, type SeedBudget } from './budget'
 
 const n = (value: number): string => value.toLocaleString('en-US')

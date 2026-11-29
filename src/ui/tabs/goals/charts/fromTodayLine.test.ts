@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { planFromToday, projectNetWorth, scenarioToParams } from '../../../../engine'
-import { samplePlan, SAMPLE_INFLATION } from '../../../../testing/samplePlan'
+import { planFromToday, projectNetWorth, scenarioToParams } from '#src/engine/index.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { fromTodayPoints } from './fromTodayLine'
 
 const plan = samplePlan({ id: 1, isActive: true, housePurchaseYear: null })

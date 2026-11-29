@@ -8,9 +8,9 @@
  * pinned-row read that stops going through `idx_txn_pinned`.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, planOf, queryDb, type QueryDb } from '../../src/testing/transactionQueryKit'
-import type { ExpenseRepository } from '../../src/domain/ports/expenseRepository'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { PINNED_SQL, paymentsSql, pinnedSql } from './ledgerPartsSql'
 

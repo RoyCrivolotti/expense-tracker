@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { InstallmentPlan, Transaction } from '../../domain/types'
+import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
-import { makeActions } from '../../testing/makeActions'
-import { makeDataset, makeLookup, makeTransaction } from '../../testing/factories'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeDataset, makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { InstallmentPlansModal } from './InstallmentPlansModal'
 import styles from './InstallmentPlansManager.module.css'
 

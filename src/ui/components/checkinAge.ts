@@ -1,5 +1,5 @@
-import type { ExpenseDataset } from '../../types'
-import { DAY_MS, latestCheckin, utcDateMs } from '../../engine'
+import type { ExpenseDataset } from '#src/types.ts'
+import { DAY_MS, latestCheckin, utcDateMs } from '#src/engine/index.ts'
 
 /** Days since the latest check-in, or null with none yet. */
 export function daysSinceCheckin(

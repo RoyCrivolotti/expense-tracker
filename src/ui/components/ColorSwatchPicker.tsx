@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { SCENARIO_COLORS } from '../../engine'
+import { SCENARIO_COLORS } from '#src/engine/index.ts'
 import styles from './ColorSwatchPicker.module.css'
 
 function normalizeHex(color: string): string {

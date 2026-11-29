@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ValidationError } from '../domain/application/validationError'
 import { validateTxnFilter } from '../domain/application/transactionQueryService'
 import type { TxnFilter } from '../domain/engine/transactions'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { filterStream, vocabularyOf } from '../../src/testing/randomTransactionFilters'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { filterStream, vocabularyOf } from '#src/testing/randomTransactionFilters.ts'
 import { parseTransactionQuery } from './transactionQueryParams'
 
 const parse = (query: string) => parseTransactionQuery(new URL(`https://expenses.test/api?${query}`))

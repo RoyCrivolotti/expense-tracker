@@ -1,5 +1,5 @@
-import type { MoneyFormat } from '../../../../engine'
-import { RETURN_BAND_SPREAD } from '../../../../engine'
+import type { MoneyFormat } from '#src/engine/index.ts'
+import { RETURN_BAND_SPREAD } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 import type { HintText } from './ChartHint'
 import type { ChartKeyMarks } from './ChartKeys'

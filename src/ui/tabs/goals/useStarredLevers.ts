@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '../../../engine'
-import { UNDO_SHORTCUT } from '../../components/toastShortcuts'
-import { useToast } from '../../hooks/useToast'
+import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '#src/engine/index.ts'
+import { UNDO_SHORTCUT } from '#src/ui/components/toastShortcuts.ts'
+import { useToast } from '#src/ui/hooks/useToast.ts'
 import { LEVER_SPECS } from './leverFields'
 import { sameList, writeLevers, type Save } from './leverSaveQueue'
 

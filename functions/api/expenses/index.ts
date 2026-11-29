@@ -1,7 +1,7 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { ifNoneMatchMatches } from '../../_shared/datasetEtag'
-import { readDatasetEtag } from '../../_shared/dbRevision'
-import { json } from '../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { ifNoneMatchMatches } from '#functions/_shared/datasetEtag.ts'
+import { readDatasetEtag } from '#functions/_shared/dbRevision.ts'
+import { json } from '#functions/_shared/http.ts'
 
 /**
  * `no-cache` lets the browser keep the body but makes it ask first. A 304 costs two rows read and

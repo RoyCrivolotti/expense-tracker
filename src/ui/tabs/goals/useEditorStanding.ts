@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { ExpenseDataset, GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { ExpenseDataset, GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { differsFrom, hasUnsavedEdits } from './scenarioDraft'
 import { useBlankDraft } from './useBlankDraft'
 import { useHiddenLines } from './useHiddenLines'

@@ -1,5 +1,11 @@
-import { formatCentsCompact, projectNetWorth, scenarioToParams, yearsToFi, type MoneyFormat } from '../../../engine'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import {
+  formatCentsCompact,
+  projectNetWorth,
+  scenarioToParams,
+  yearsToFi,
+  type MoneyFormat,
+} from '#src/engine/index.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { bothMoneys, type BothMoneys } from './bothMoneys'
 import { planMoneyLabel } from './planMoneyLabel'
 

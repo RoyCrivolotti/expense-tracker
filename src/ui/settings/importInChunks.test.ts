@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../data/apiClient'
+import { ApiError } from '#src/data/apiClient.ts'
 import { IMPORT_CHUNK, ImportStopped, importInChunks } from './importInChunks'
 
 const rows = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1)

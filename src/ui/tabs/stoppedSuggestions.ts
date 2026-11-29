@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
-import type { StoppedSeries } from '../../engine'
+import type { StoppedSeries } from '#src/engine/index.ts'
 import { OWNER_KEYS, ownerKey, useAccountOwner } from '../hooks/accountOwner'
 
 /** A series the owner told the Upcoming card to stop suggesting. */

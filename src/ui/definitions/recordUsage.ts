@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo } from 'react'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataset } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 
 export type UsageKind = 'category' | 'account' | 'flag' | 'label'

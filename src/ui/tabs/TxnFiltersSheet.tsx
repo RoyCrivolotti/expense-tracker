@@ -1,4 +1,4 @@
-import type { Account, Category, Flag, Label, TxnType } from '../../types'
+import type { Account, Category, Flag, Label, TxnType } from '#src/types.ts'
 import { Modal } from '../components/Modal'
 import { FilterFields } from './TxnFilterFields'
 import { DateScopeRow, LockShield } from './TxnFilterRows'

@@ -8,10 +8,10 @@ import {
   suggestedStart,
   valueOnAxisAt,
   yearsBetween,
-} from '../../../../engine'
-import type { GoalScenario } from '../../../../types'
-import { makeScenario } from '../../../../testing/factories'
-import { samplePlan, SAMPLE_INFLATION } from '../../../../testing/samplePlan'
+} from '#src/engine/index.ts'
+import type { GoalScenario } from '#src/types.ts'
+import { makeScenario } from '#src/testing/factories.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { scenarioToDraft } from '../scenarioDraft'
 import { comparisonOrigin, restYear, type Placed } from './comparisonCalendar'
 import { comparisonRows } from './comparisonRows'

@@ -1,5 +1,5 @@
-import { dateAtYears, yearOffsetFromDate } from '../../../engine'
-import type { GoalScenario } from '../../../types'
+import { dateAtYears, yearOffsetFromDate } from '#src/engine/index.ts'
+import type { GoalScenario } from '#src/types.ts'
 import { formatCheckinDate } from './checkinDate'
 
 /**

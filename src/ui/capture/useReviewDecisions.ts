@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { PossibleDuplicateError, type PossibleMatch } from '../../data/recommendationsApi'
+import { PossibleDuplicateError, type PossibleMatch } from '#src/data/recommendationsApi.ts'
 import { UNDO_SHORTCUT } from '../components/toastShortcuts'
 import { useToast } from '../hooks/useToast'
 import { UNDO_MS, usePendingAction } from './usePendingAction'

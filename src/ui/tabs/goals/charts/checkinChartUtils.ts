@@ -1,8 +1,8 @@
-import type { ScatterPoint } from '../../../charts/linearScale'
-import type { TooltipLine } from '../../../charts/ChartTooltip'
-import type { MoneyFormat } from '../../../../engine/money'
-import { checkinInvestedCents, nominalToReal, shortDateLabel, yearOffsetFromDate } from '../../../../engine'
-import type { WealthAccount, WealthCheckin } from '../../../../types'
+import type { ScatterPoint } from '#src/ui/charts/linearScale.ts'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
+import type { MoneyFormat } from '#src/engine/money.ts'
+import { checkinInvestedCents, nominalToReal, shortDateLabel, yearOffsetFromDate } from '#src/engine/index.ts'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 import { formatMoneyShort } from '../chartTheme'
 
 /**
@@ -48,7 +48,7 @@ export function nearestScatter(
   return { value: best.value, on: bestDist <= 0.5 ? null : (best.label ?? null) }
 }
 
-export { pointSeriesValueAt } from '../../../charts/linearScale'
+export { pointSeriesValueAt } from '#src/ui/charts/linearScale.ts'
 
 /** A tooltip label, with the reading's date when it is not the step's own. */
 export function readingLabel(

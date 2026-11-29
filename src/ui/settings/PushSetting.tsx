@@ -1,5 +1,5 @@
-import { PUSH_MODES, type PushMode } from '../../domain/ports/pushRepository'
-import type { PushDeviceInfo } from '../../data/pushApi'
+import { PUSH_MODES, type PushMode } from '#src/domain/ports/pushRepository.ts'
+import type { PushDeviceInfo } from '#src/data/pushApi.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { shortDayLabel } from '../format'
 import { usePushDevice, type PushDevice } from '../push/usePushDevice'

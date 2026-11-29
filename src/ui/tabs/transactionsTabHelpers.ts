@@ -1,4 +1,4 @@
-import type { StatementPaymentRow } from '../../engine'
+import type { StatementPaymentRow } from '#src/engine/index.ts'
 import type { ExpenseModel } from '../useExpenseData'
 
 /** "1 item", "0 items", "2 items", for the cards that count what they hold. */

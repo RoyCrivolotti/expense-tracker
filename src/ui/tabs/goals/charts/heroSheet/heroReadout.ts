@@ -1,4 +1,4 @@
-import { withEnded } from '../../../../charts/withEnded'
+import { withEnded } from '#src/ui/charts/withEnded.ts'
 import type { ScenarioLegendItem } from '../ScenarioSeriesLegend'
 
 /**

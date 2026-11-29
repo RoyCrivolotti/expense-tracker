@@ -6,8 +6,8 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { EXPORT_TABLES, type ExportTable } from '../domain/data/exportTables'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, planOf, queryDb, type QueryDb } from '../../src/testing/transactionQueryKit'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { CHECKIN_ENTRIES_SQL, exportSql } from './exportSql'
 
 const TABLES: Record<ExportTable, string> = {

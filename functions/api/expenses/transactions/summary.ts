@@ -1,10 +1,10 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { summarizeTransactions } from '../../../domain/application/transactionQueryService'
-import { ValidationError } from '../../../domain/application/validationError'
-import { readOwnerRevision } from '../../../_shared/dbRevision'
-import { json } from '../../../_shared/http'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { parseTransactionQuery } from '../../../_shared/transactionQueryParams'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { summarizeTransactions } from '#src/domain/application/transactionQueryService.ts'
+import { ValidationError } from '#src/domain/application/validationError.ts'
+import { readOwnerRevision } from '#functions/_shared/dbRevision.ts'
+import { json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { parseTransactionQuery } from '#functions/_shared/transactionQueryParams.ts'
 
 /**
  * Count (capped) and net spend for the filter fields; paging parameters are not accepted. The body

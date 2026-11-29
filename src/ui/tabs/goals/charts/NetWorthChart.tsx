@@ -1,6 +1,6 @@
 import { memo } from 'react'
-import { Card } from '../../../components/primitives'
-import { LinearChart } from '../../../charts/LinearChart'
+import { Card } from '#src/ui/components/primitives.tsx'
+import { LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import styles from '../goals.module.css'
 import { ChartHint } from './ChartHint'
 import { ChartKeys } from './ChartKeys'

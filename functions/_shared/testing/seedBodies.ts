@@ -2,8 +2,8 @@
  * Request bodies the seeded ledger and the tests around it send: a goal scenario, a receipt upload and an
  * expense, each with every field filled.
  */
-import type { NewGoalScenario } from '../../domain/data/dataSource'
-import { DEFAULT_HOME_CARRY_RATE, DEFAULT_RETIREMENT_YEARS } from '../../domain/engine/projectionConstants'
+import type { NewGoalScenario } from '#src/domain/data/dataSource.ts'
+import { DEFAULT_HOME_CARRY_RATE, DEFAULT_RETIREMENT_YEARS } from '#src/domain/engine/projectionConstants.ts'
 
 export function scenarioInput(overrides: Partial<NewGoalScenario> = {}): NewGoalScenario {
   return {

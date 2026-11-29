@@ -1,4 +1,4 @@
-import type { EmailSender } from '../../domain/ports/emailSender'
+import type { EmailSender } from '#src/domain/ports/emailSender.ts'
 
 export interface EmailFrom {
   address: string

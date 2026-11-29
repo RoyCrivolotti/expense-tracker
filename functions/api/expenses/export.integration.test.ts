@@ -6,11 +6,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { EXPORT_CHUNK_ROWS, EXPORT_FORMAT, EXPORT_TABLES } from '../../../src/domain/data/exportTables'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { loadDataset } from '../../_shared/db'
-import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '../../_shared/testing/expenseWorld'
-import { seedLedger } from '../../_shared/testing/seedLedger'
+import { EXPORT_CHUNK_ROWS, EXPORT_FORMAT, EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { loadDataset } from '#functions/_shared/db.ts'
+import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { seedLedger } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getExport } from './export'
 

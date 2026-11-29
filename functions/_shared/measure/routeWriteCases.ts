@@ -2,13 +2,13 @@
  * The write requests of a measurement run. They run after the reads, on rows they create themselves, and only
  * when asked.
  */
-import { onRequestDelete as deleteOne } from '../../api/expenses/transactions/[id]'
-import { onRequestPost as postOne } from '../../api/expenses/transactions/index'
+import { onRequestDelete as deleteOne } from '#functions/api/expenses/transactions/[id].ts'
+import { onRequestPost as postOne } from '#functions/api/expenses/transactions/index.ts'
 import {
   onRequestDelete as deleteBulk,
   onRequestPatch as patchBulk,
   onRequestPost as postBulk,
-} from '../../api/expenses/transactions/bulk'
+} from '#functions/api/expenses/transactions/bulk.ts'
 import type { Case, State } from './routeCases'
 
 const today = (): string => new Date().toISOString().slice(0, 10)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TransactionAttachment } from '../../types'
+import type { TransactionAttachment } from '#src/types.ts'
 
 /** Which receipt is open in the viewer or up for removal, and the focus trap told when either changes. */
 export function useReceiptOverlays(onTrapPausedChange: ((paused: boolean) => void) | undefined) {

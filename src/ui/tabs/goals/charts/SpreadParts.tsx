@@ -1,5 +1,5 @@
-import { ChartLegend } from '../../../charts/ChartLegend'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import { ChartLegend } from '#src/ui/charts/ChartLegend.tsx'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { ScrollRegion } from './ScrollRegion'
 import type { MilestoneRow } from './spreadModel'
 import styles from '../goals.module.css'

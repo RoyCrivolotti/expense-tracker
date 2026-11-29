@@ -9,15 +9,15 @@ import {
   MAX_SUGGEST_LIMIT,
   MAX_SUGGEST_PREFIX,
   type DescriptionMatch,
-} from '../../../../src/domain/data/descriptionSuggest'
-import type { ExpenseDataset } from '../../../../src/domain/types'
-import { descriptionDataset, keyed } from '../../../../src/testing/descriptionLedger'
-import { makeDataset, makeTransaction } from '../../../../src/testing/factories'
-import { seedDataset } from '../../../../src/testing/seedSqlite'
-import { migratedDatabase, sqliteD1 } from '../../../../src/testing/sqliteD1'
-import { syntheticAccounts, syntheticCategories } from '../../../../src/testing/syntheticReference'
-import { shifted } from '../../../../src/testing/transactionQueryKit'
-import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '../../../_shared/testing/expenseWorld'
+} from '#src/domain/data/descriptionSuggest.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { descriptionDataset, keyed } from '#src/testing/descriptionLedger.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticAccounts, syntheticCategories } from '#src/testing/syntheticReference.ts'
+import { shifted } from '#src/testing/transactionQueryKit.ts'
+import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestPost as postTransaction } from '../transactions/index'
 import { onRequestGet } from './suggest'
 

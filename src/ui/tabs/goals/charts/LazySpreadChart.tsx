@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { ChunkBoundary } from '../../../components/ChunkBoundary'
+import { ChunkBoundary } from '#src/ui/components/ChunkBoundary.tsx'
 import { ChartShell } from './ChartShell'
 import type { SpreadChartProps } from './SpreadChart'
 import { loadSpreadChart } from './spreadChartLoader'

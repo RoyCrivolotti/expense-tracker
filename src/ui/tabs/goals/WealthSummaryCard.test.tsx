@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { WealthSummaryCard } from './WealthSummaryCard'
-import { planValueAtDate, realToNominal, trackStatus, DEFAULT_INFLATION_RATE } from '../../../engine'
-import { EU_MONEY_FORMAT } from '../../../engine/money'
+import { planValueAtDate, realToNominal, trackStatus, DEFAULT_INFLATION_RATE } from '#src/engine/index.ts'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { formatMoneyShort } from './chartTheme'
-import { makeScenario, makeTransaction } from '../../../testing/factories'
-import { samplePlan } from '../../../testing/samplePlan'
-import { planLineOf, planValueAt, planValueBefore, projectNetWorth, scenarioToParams } from '../../../engine'
-import type { WealthAccount, WealthCheckin } from '../../../types'
+import { makeScenario, makeTransaction } from '#src/testing/factories.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
+import { planLineOf, planValueAt, planValueBefore, projectNetWorth, scenarioToParams } from '#src/engine/index.ts'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 
 function makeAccount(
   id: number,

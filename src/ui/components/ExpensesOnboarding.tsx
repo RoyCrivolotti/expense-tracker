@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { ExpenseDataset } from '#src/types.ts'
 import { useAccountOwner } from '../hooks/accountOwner'
 import { EXIT_MS } from '../hooks/motion'
 import { patchAfterSettings } from '../referencePatches'

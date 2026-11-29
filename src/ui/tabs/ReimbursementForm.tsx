@@ -4,8 +4,8 @@ import {
   paymentForSelection,
   selectedTotalCents,
   type ReimbursementDraft,
-} from '../../domain/engine/reimbursementDraft'
-import { formatCents, type MoneyFormat } from '../../engine/money'
+} from '#src/domain/engine/reimbursementDraft.ts'
+import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { Field } from '../components/TransactionFields'
 import formStyles from '../components/TransactionForm.module.css'
 import type { ExpenseModel } from '../useExpenseData'

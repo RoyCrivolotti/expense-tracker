@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT, planFromToday, planValueAtDate, realToNominal } from '../../../../engine'
-import { makeScenario } from '../../../../testing/factories'
+import { EU_MONEY_FORMAT, planFromToday, planValueAtDate, realToNominal } from '#src/engine/index.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import { scenarioToDraft } from '../scenarioDraft'
 import { comparisonRows } from './comparisonRows'
 

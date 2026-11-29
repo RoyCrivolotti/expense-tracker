@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Flag, Label } from '../../types'
+import type { Flag, Label } from '#src/types.ts'
 import { ChevronIcon } from '../icons'
 import { LabelPickerPopover } from '../components/LabelPickerPopover'
 import { Presence } from '../components/Presence'

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { migratedDatabase } from '../../src/testing/sqliteD1'
+import { migratedDatabase } from '#src/testing/sqliteD1.ts'
 import { datasetDeleteWrites } from './budget'
 import { OWNER_TABLES, NOT_OWNER_SCOPED, cleanUp, ownerRowCounts, tableDeletes, transactionChunk } from './cleanup'
 import { SYNTHETIC_OWNER, assertStatementAllowed } from './guard'

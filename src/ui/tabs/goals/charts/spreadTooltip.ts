@@ -1,5 +1,5 @@
-import type { TooltipLine } from '../../../charts/ChartTooltip'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { yearLabel } from '../yearLabel'
 
 /** The tooltip at year `i`: the four lines the chart draws, from the luckiest tenth down. */

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { summarize } from '../../functions/_shared/measure/records'
+import { summarize } from '#functions/_shared/measure/records.ts'
 import { measuredDb } from './d1Adapter'
 import { SYNTHETIC_OWNER } from './guard'
 import { BudgetExceeded } from './spend'

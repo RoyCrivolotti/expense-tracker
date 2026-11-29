@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeScenario } from '../../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { buildRows, type MilestoneRow } from './milestoneModel'
 import { describeCell } from './milestoneGaps'
 import {

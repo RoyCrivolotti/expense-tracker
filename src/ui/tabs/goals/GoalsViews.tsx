@@ -1,5 +1,5 @@
-import type { ExpenseDataset } from '../../../types'
-import type { ExpenseActions } from '../../actions'
+import type { ExpenseDataset } from '#src/types.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
 import { ProgressPane } from './ProgressPane'
 import { AssumptionsView } from './AssumptionsView'
 import { PlanView } from './PlanView'

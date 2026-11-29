@@ -11,7 +11,7 @@ import type { BackupAlerts } from '../domain/ports/backupAlerts'
 import type { BackupStore } from '../domain/ports/backupStore'
 import type { ExpenseRepository } from '../domain/ports/expenseRepository'
 import type { ExpenseDataset } from '../domain/types'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import type { BackupPolicy } from './backupPolicy'
 import { runAllBackups, runScheduledBackup, type BackupDeps } from './backupService'
 

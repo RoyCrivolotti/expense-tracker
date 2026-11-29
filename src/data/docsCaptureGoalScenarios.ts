@@ -1,7 +1,7 @@
 import type { GoalScenario } from '../types'
 import { DEFAULT_HOME_CARRY_RATE, DEFAULT_RETIREMENT_YEARS, SCENARIO_COLORS, shiftBudgetMonth } from '../engine'
 import { todayIso } from '../ui/components/transactionFormState'
-import seed from '../../fixtures/demo-goal-scenarios.json'
+import seed from '#fixtures/demo-goal-scenarios.json'
 
 /** Three-path comparison set for README / docs screenshots (DOCS_CAPTURE only). */
 export function docsCaptureGoalScenarios(): GoalScenario[] {

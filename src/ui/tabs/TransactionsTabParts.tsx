@@ -1,6 +1,6 @@
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
-import type { StatementPaymentRow } from '../../engine'
+import type { StatementPaymentRow } from '#src/engine/index.ts'
 import { TransactionList } from '../components/TransactionList'
 import { ListStats } from './ListStats'
 import { TxnFilters } from './TxnFilters'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeScenario, makeTransaction, makeWealthAccount, makeWealthCheckin } from '../../testing/factories'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
+import { makeScenario, makeTransaction, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { plannedMonthlyAt } from './contributionSchedule'
 import { dateAtYears } from './dates'
 import { splitGap, startExplainsGap, wholeEuros, type GapSplit } from './gapSplit'

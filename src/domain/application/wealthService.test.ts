@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import {
   createWealthAccount,
   createWealthCheckin,

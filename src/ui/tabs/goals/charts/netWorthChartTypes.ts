@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import type { GoalScenario, Milestone } from '../../../../types'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import type { MoneyFormat, PlanFromToday } from '../../../../engine'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import type { GoalScenario, Milestone } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { MoneyFormat, PlanFromToday } from '#src/engine/index.ts'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import type { HeroLegendStore } from './heroLegendStore'
 
 export interface NetWorthChartProps {

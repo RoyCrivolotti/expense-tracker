@@ -4,11 +4,11 @@
  * 30 days of outcomes, and the Worker's address. For the signed-in person alone, and reads only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { onRequestGet as status } from './index'
 
 let world: World

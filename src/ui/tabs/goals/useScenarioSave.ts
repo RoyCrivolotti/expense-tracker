@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
-import type { GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import type { ExpenseActions } from '../../actions'
-import { useToast } from '../../hooks/useToast'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import { useToast } from '#src/ui/hooks/useToast.ts'
 import { openFormCount } from './openForms'
 import { editedPatch } from './scenarioDraft'
 

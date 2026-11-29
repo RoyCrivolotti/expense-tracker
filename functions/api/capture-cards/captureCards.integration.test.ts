@@ -4,12 +4,12 @@
  * of theirs, written once however often it is sent, and never shows its digits in an error or a log.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { MAX_CAPTURE_CARDS } from '../../../src/domain/ports/captureCards'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { MAX_CAPTURE_CARDS } from '#src/domain/ports/captureCards.ts'
 import { onRequestDelete as remove, onRequestGet as list, onRequestPost as link } from './index'
 
 let world: World

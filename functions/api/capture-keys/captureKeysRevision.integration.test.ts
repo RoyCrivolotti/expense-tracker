@@ -1,10 +1,10 @@
 // @vitest-environment node
 /** Making, listing and revoking a capture key leaves the dataset revision alone, so no cached ledger misses for it. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OWNER, createExpenseWorld, type Handler, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import { onRequestPost as createLabel } from '../expenses/labels/index'
 import { onRequestDelete as revoke } from './[id]'
 import { onRequestGet as list, onRequestPost as create } from './index'

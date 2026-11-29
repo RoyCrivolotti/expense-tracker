@@ -1,5 +1,5 @@
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { formatCentsCompact, housePriceAtPurchaseCents, type MoneyFormat } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { formatCentsCompact, housePriceAtPurchaseCents, type MoneyFormat } from '#src/engine/index.ts'
 import { aboutOnAccount, bothMoneys } from './bothMoneys'
 import { planMoneyLabel } from './planMoneyLabel'
 import { ADJUST_LABELS } from './adjustSections'

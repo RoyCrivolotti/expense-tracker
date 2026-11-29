@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewWealthCheckin } from '../../../domain/data/dataSource'
-import { createWealthCheckin } from '../../../domain/application/wealthService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewWealthCheckin } from '#src/domain/data/dataSource.ts'
+import { createWealthCheckin } from '#src/domain/application/wealthService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
 
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const input = await readJson<NewWealthCheckin>(context.request)

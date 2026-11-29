@@ -21,10 +21,16 @@ are both adapters around it.
 
 `src/engine/` and `src/types.ts` are re-export barrels over `src/domain/`, and most of what the UI and data layers import
 comes through them. Both paths reach the same code. The implementation is always in `src/domain/`, so that is where new
-logic goes. Functions reach `src/domain` and `config/`
-through the symlinks `functions/domain` and `functions/config`, because Cloudflare's Pages Functions bundler ignores
-Wrangler `alias`. `npm run verify` recreates them (`scripts/ensure-function-symlinks.mjs`), while the Vite app uses the
-`@domain/*` and `@config/*` aliases.
+logic goes.
+
+A module path that would climb two folders or more names its file from a root declared once in `package.json`
+`"imports"`: `#src/`, `#functions/`, `#workers/`, `#scripts/` and `#fixtures/`, each the top-level folder of that
+name. Write the file's own extension (`'#src/domain/engine/money.ts'`, `'#src/engine/index.ts'` for a folder,
+`'#src/ui/components/Modal.module.css'`): TypeScript and Node read these exactly, which is what lets Vite, Vitest,
+wrangler and the scripts all share the one declaration with no alias of their own. `./x` and `../x` stay relative.
+Lint refuses a new `'../../x'`. Some single-climb imports in `functions/` still reach `src/domain` and `config/` through
+the symlinks `functions/domain` and `functions/config` (Cloudflare's Pages Functions bundler ignores Wrangler
+`alias`), which `npm run verify` recreates (`scripts/ensure-function-symlinks.mjs`).
 
 ## Rules
 

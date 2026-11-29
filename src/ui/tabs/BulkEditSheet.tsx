@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { BulkTransactionPatch } from '../../data/dataSource'
+import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
 import { offScreenNote } from './selectionCopy'

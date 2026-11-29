@@ -1,14 +1,14 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '../../../../engine'
-import { makeScenario } from '../../../../testing/factories'
-import { EXIT_MS, setMotionDisabledForTests } from '../../../hooks/motion'
+import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '#src/engine/index.ts'
+import { makeScenario } from '#src/testing/factories.ts'
+import { EXIT_MS, setMotionDisabledForTests } from '#src/ui/hooks/motion.ts'
 import { SECTION_KEYS } from '../leverFields'
 import type { StarredLevers } from '../useStarredLevers'
 import { AllInputsPanel } from './AllInputsPanel'
 
-vi.mock('../../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 
 function makeDraft() {
   const { id, ...rest } = makeScenario()

@@ -6,12 +6,6 @@
     "module": "esnext",
     "types": ["@cloudflare/workers-types"],
     "skipLibCheck": true,
-    "ignoreDeprecations": "6.0",
-    "baseUrl": ".",
-    "paths": {
-      "@domain/*": ["functions/domain/*", "src/domain/*"],
-      "@config/*": ["functions/config/*", "config/*"]
-    },
 
     "moduleResolution": "bundler",
     "resolveJsonModule": true,

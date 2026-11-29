@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as device from '../../config/device'
-import * as api from '../../data/pushApi'
+import * as device from '#src/config/device.ts'
+import * as api from '#src/data/pushApi.ts'
 import { AccountOwnerContext } from '../hooks/accountOwner'
 import { PushSetting } from './PushSetting'
 
-vi.mock('../../data/pushApi')
-vi.mock('../../config/device', async (importOriginal) => ({
+vi.mock('#src/data/pushApi.ts')
+vi.mock('#src/config/device.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof device>()),
   devicePlatform: vi.fn(() => 'iphone' as const),
 }))

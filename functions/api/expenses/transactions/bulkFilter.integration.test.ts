@@ -14,12 +14,12 @@ import {
   bulkCountMessage,
   bulkTooManyLinksMessage,
   bulkTooManyMessage,
-} from '../../../../src/domain/data/bulkEdit'
-import { seedDataset } from '../../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../../src/testing/syntheticLedger'
-import { shifted } from '../../../../src/testing/transactionQueryKit'
-import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '../../../_shared/testing/expenseWorld'
+} from '#src/domain/data/bulkEdit.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { shifted } from '#src/testing/transactionQueryKit.ts'
+import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDataset } from '../index'
 import { onRequestPut as putSettings } from '../settings/index'
 import { onRequestDelete as deleteBulk, onRequestPatch as patchBulk } from './bulk'

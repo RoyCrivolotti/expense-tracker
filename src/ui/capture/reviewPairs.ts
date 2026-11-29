@@ -1,5 +1,5 @@
-import { sameBillPairs, type BillPair } from '../../domain/capture/pairs'
-import { waitingTotals, type WaitingTotals } from '../../domain/capture/totals'
+import { sameBillPairs, type BillPair } from '#src/domain/capture/pairs.ts'
+import { waitingTotals, type WaitingTotals } from '#src/domain/capture/totals.ts'
 import type { ReviewView } from './reviewFields'
 import type { PairSide } from './reviewWhy'
 

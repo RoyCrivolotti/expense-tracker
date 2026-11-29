@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { BulkTransactionPatch } from '../../data/dataSource'
-import type { Transaction } from '../../types'
+import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { useToast } from '../hooks/useToast'
 import { toggleDateSelection } from './selectionUtils'

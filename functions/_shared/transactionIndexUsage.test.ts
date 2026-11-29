@@ -11,8 +11,8 @@
  * Each index costs a written row on every insert, and Cloudflare's Free plan allows 100,000 a day.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, planOf, queryDb, type QueryDb, type RecordedStatement } from '../../src/testing/transactionQueryKit'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, planOf, queryDb, type QueryDb, type RecordedStatement } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
 const USED_INDEX = /USING (?:COVERING )?INDEX (\w+)/

@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { AssumptionsView } from './AssumptionsView'
 import { GoalsExplainer } from './GoalsExplainer'
 import { GoalsTab } from './GoalsTab'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { defaultExpenseSettings, fireNumber, replayRetirement, resolveMoneyFormat } from '../../../engine'
-import { MoneyFormatContext } from '../../hooks/moneyFormatContext'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { defaultExpenseSettings, fireNumber, replayRetirement, resolveMoneyFormat } from '#src/engine/index.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import { SPREAD_RUNS } from './charts/spreadModel'
 import { ODDS_RUNS, runsOfHundred } from './charts/retirementOddsLine'
-import { makeDataset } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
+import { makeDataset } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 
 // "Assumptions" is the name of a tab, holding what Progress is measured with. The Scenarios
 // controls are not assumptions, or someone looking for the return rate opens the wrong tab.

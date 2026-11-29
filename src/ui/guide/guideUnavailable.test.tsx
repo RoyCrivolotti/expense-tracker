@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GUIDE_TITLE } from '../../guide/guideTitle'
+import { GUIDE_TITLE } from '#src/guide/guideTitle.ts'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { GuideHost } from './GuideHost'
 import { useGuide } from './guideContext'

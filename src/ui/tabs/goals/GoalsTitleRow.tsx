@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { ExpenseActions } from '../../actions'
-import { SectionTitle } from '../../components/primitives'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import { SectionTitle } from '#src/ui/components/primitives.tsx'
 import { ScenarioActions } from './desktop/ScenarioActions'
 import type { ScenarioEditor } from './useScenarioEditor'
 import styles from './goals.module.css'

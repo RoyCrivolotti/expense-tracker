@@ -1,5 +1,5 @@
-import { currencyWord, formatCentsCompact, type MoneyFormat } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import { currencyWord, formatCentsCompact, type MoneyFormat } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { onAccountCents } from './bothMoneys'
 import { guideText } from './retirementGuide'
 import styles from './goals.module.css'

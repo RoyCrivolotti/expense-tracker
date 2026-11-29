@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { devicePlatform } from '../../config/device'
-import type { PushMode } from '../../domain/ports/pushRepository'
+import { devicePlatform } from '#src/config/device.ts'
+import type { PushMode } from '#src/domain/ports/pushRepository.ts'
 import {
   fetchPushConfig,
   fetchPushDevices,
@@ -8,7 +8,7 @@ import {
   savePushChoice,
   savePushDevice,
   type PushDevices,
-} from '../../data/pushApi'
+} from '#src/data/pushApi.ts'
 import { OWNER_KEYS, ownerKey, useAccountOwner } from '../hooks/accountOwner'
 import { applicationServerKey, deviceLabel, pushSupportFrom, type PushSupport } from './pushSupport'
 

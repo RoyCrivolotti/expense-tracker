@@ -1,4 +1,4 @@
-import type { PushRepository } from '../../../src/domain/ports/pushRepository'
+import type { PushRepository } from '#src/domain/ports/pushRepository.ts'
 import type { Env } from '../env'
 import {
   DELETE_SUBSCRIPTION_SQL,

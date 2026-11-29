@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Account, AccountStatement, ExpenseDataset, InstallmentPlan, Transaction } from '../../types'
+import type { Account, AccountStatement, ExpenseDataset, InstallmentPlan, Transaction } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import pills from '../components/primitives.module.css'
 import { InstallmentsCard } from './InstallmentsCard'
 

@@ -9,7 +9,7 @@ import type { Env, ExpensesData } from '../_shared/env'
 import { createD1ExpenseRepository } from '../_shared/adapters/d1ExpenseRepository'
 import { invokeExpenseApiRoute } from '../_shared/testing/invokeExpenseApiRoute'
 import { OTHER, OWNER, createExpenseWorld, type World } from '../_shared/testing/expenseWorld'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
 type Handler = PagesFunction<Env, string, ExpensesData>
 

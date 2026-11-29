@@ -5,10 +5,10 @@
  * the triggers, and rows the API cannot make now.
  */
 import { expect } from 'vitest'
-import { onRequestDelete as deleteFlag } from '../../api/expenses/flags/[id]'
-import { onRequestDelete as deleteCategory } from '../../api/expenses/categories/[id]'
-import { onRequestDelete as deleteOne } from '../../api/expenses/transactions/[id]'
-import { onRequestDelete as deleteBulk } from '../../api/expenses/transactions/bulk'
+import { onRequestDelete as deleteFlag } from '#functions/api/expenses/flags/[id].ts'
+import { onRequestDelete as deleteCategory } from '#functions/api/expenses/categories/[id].ts'
+import { onRequestDelete as deleteOne } from '#functions/api/expenses/transactions/[id].ts'
+import { onRequestDelete as deleteBulk } from '#functions/api/expenses/transactions/bulk.ts'
 import { emptyTables, restoreStatements } from '../restoreSql'
 import { OTHER, OWNER } from './expenseWorld'
 import { assertRollup, call, countRollupWrites, idsOf, newCategory, rows, type Kit } from './rollupKit'

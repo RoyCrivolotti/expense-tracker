@@ -9,7 +9,7 @@ import {
   filterTransactions,
   netSpendCents,
   type TxnFilter,
-} from '../../engine'
+} from '#src/engine/index.ts'
 import { useIsMobile } from '../hooks/useIsMobile'
 import type { ListView, SelectionHook } from '../transactionListView'
 import { useTxnListFilters } from './useTxnListFilters'

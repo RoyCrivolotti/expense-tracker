@@ -1,4 +1,4 @@
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 
 /** The flags the filter can offer, or null when there is nothing to filter by. */
 export function shownFlagOptions(

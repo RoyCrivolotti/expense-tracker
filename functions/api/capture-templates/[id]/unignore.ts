@@ -1,9 +1,9 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { createD1CaptureRepository } from '../../../_shared/adapters/d1CaptureRepository'
-import { unignoreCaptureTemplate } from '../../../domain/application/captureTemplateService'
-import { HttpError, json } from '../../../_shared/http'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { routeParam } from '../../../_shared/params'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { unignoreCaptureTemplate } from '#src/domain/application/captureTemplateService.ts'
+import { HttpError, json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { routeParam } from '#functions/_shared/params.ts'
 
 /** The template's pushes make recommendations again. Another person's template, or no template, is a 404. No body. */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {

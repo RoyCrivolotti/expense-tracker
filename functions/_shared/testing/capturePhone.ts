@@ -5,8 +5,8 @@
  */
 import { createD1AccessRepository } from '../adapters/d1AccessRepository'
 import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
-import { createCaptureKey } from '../../../src/domain/application/captureKeyService'
-import { handleCapture } from '../../../workers/capture/src/handle'
+import { createCaptureKey } from '#src/domain/application/captureKeyService.ts'
+import { handleCapture } from '#workers/capture/src/handle.ts'
 
 export interface CapturePhone {
   /** Sends one push and answers the id of the recommendation it made, or null when it made none. */

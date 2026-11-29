@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ApiError } from '../../data/apiClient'
+import { ApiError } from '#src/data/apiClient.ts'
 import type { ToastApi } from './useToast'
 
 /** What to tell the user about a failure nobody caught. */

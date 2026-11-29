@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ScenarioComparison } from './ScenarioComparison'
 import { comparisonRows } from './comparisonRows'
-import { makeScenario } from '../../../../testing/factories'
-import { EU_MONEY_FORMAT, DEFAULT_INFLATION_RATE, planFromToday } from '../../../../engine'
+import { makeScenario } from '#src/testing/factories.ts'
+import { EU_MONEY_FORMAT, DEFAULT_INFLATION_RATE, planFromToday } from '#src/engine/index.ts'
 
 const { id, isActive, ...draft } = makeScenario({ name: 'Path D: Draft', housePurchaseYear: null })
 void id

@@ -1,7 +1,7 @@
-import { formatCentsCompact } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
-import type { RentVsBuyPoint } from '../../../../engine'
-import type { TooltipLine } from '../../../charts/ChartTooltip'
+import { formatCentsCompact } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
+import type { RentVsBuyPoint } from '#src/engine/index.ts'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { formatMoneyShort } from '../chartTheme'
 
 /** A change in what the buyer invests that is worth saying the year before's figure for: a quarter, and a hundred euros. */

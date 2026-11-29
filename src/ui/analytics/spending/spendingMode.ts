@@ -1,4 +1,4 @@
-import type { SpendingSort } from '../../../engine'
+import type { SpendingSort } from '#src/engine/index.ts'
 
 export type SpendingMode = 'list' | 'grid'
 

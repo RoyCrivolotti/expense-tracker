@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { GoalsCard } from './GoalsCard'
-import { DEFAULT_INFLATION_RATE, planValueAtDate, realToNominal, resolveMoneyFormat } from '../../engine'
+import { DEFAULT_INFLATION_RATE, planValueAtDate, realToNominal, resolveMoneyFormat } from '#src/engine/index.ts'
 import { MoneyFormatContext } from '../hooks/moneyFormatContext'
 import {
   makeDataset,
@@ -9,8 +9,8 @@ import {
   makeTransaction,
   makeWealthAccount,
   makeWealthCheckin,
-} from '../../testing/factories'
-import { samplePlan } from '../../testing/samplePlan'
+} from '#src/testing/factories.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 
 /** The local calendar date `n` days ago; the card counts days in local time too. */
 function daysAgoIso(n: number): string {

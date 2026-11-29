@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MAX_BULK_LABELS, MAX_BULK_LABEL_LINKS, MAX_FILTER_EDIT_ROWS, bulkTooManyMessage } from '../data/bulkEdit'
 import { MAX_BULK_DELETE } from '../data/transactionIds'
 import { SUMMARY_COUNT_CAP } from '../data/transactionQuery'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import {
   addLabelsToTransactions,
   bulkUpdateTransactionsByFilter,

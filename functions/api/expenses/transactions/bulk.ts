@@ -1,20 +1,20 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import {
   bulkCreateTransactions,
   bulkDeleteTransactions,
   bulkUpdateTransactions,
-} from '../../../domain/application/transactionService'
+} from '#src/domain/application/transactionService.ts'
 import {
   bulkUpdateTransactionsByFilter,
   isFilterBody,
   parseBulkFilterEdit,
-} from '../../../domain/application/bulkEditService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { assertRevisionUnchanged } from '../../../_shared/revisionPrecondition'
-import { receiptStore } from '../../../_shared/receiptStoreFactory'
-import { deleteWithReceipts } from '../../../_shared/receiptService'
-import { BULK_CREATE_BODY_BYTES, json, readJson } from '../../../_shared/http'
-import { parseDeleteTransactionIds } from '../../../domain/data/transactionIds'
+} from '#src/domain/application/bulkEditService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { assertRevisionUnchanged } from '#functions/_shared/revisionPrecondition.ts'
+import { receiptStore } from '#functions/_shared/receiptStoreFactory.ts'
+import { deleteWithReceipts } from '#functions/_shared/receiptService.ts'
+import { BULK_CREATE_BODY_BYTES, json, readJson } from '#functions/_shared/http.ts'
+import { parseDeleteTransactionIds } from '#src/domain/data/transactionIds.ts'
 
 interface BulkDeleteBody {
   ids: unknown

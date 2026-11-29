@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { makeAttachment } from '../../testing/factories'
+import { makeAttachment } from '#src/testing/factories.ts'
 import { ReceiptStorageSetting } from './ReceiptStorageSetting'
 
 const GB = 1_000_000_000

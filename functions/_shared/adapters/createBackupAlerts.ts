@@ -1,4 +1,4 @@
-import type { BackupAlerts } from '../../domain/ports/backupAlerts'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
 import { createEmailBackupAlerts, consoleBackupAlerts } from './backupAlertsFactory'
 import { createCloudflareEmailSender } from './cloudflareEmailSender'
 import type { Env } from '../env'

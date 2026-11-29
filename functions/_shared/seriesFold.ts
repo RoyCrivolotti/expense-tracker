@@ -7,8 +7,8 @@
  * another account, category or type is another series), so only the runs of one description are kept
  * at a time.
  */
-import { MIN_OCCURRENCES } from '../../src/domain/engine/recurringDetect'
-import { SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS, type RecurringSeries } from '../../src/domain/engine/recurringSeries'
+import { MIN_OCCURRENCES } from '#src/domain/engine/recurringDetect.ts'
+import { SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS, type RecurringSeries } from '#src/domain/engine/recurringSeries.ts'
 import type { SeriesTuple } from './seriesSql'
 
 interface Run {

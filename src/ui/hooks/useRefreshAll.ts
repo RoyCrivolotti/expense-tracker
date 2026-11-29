@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { reloadRecommendations } from '../../data/recommendationsApi'
+import { reloadRecommendations } from '#src/data/recommendationsApi.ts'
 
 /**
  * What the header button and a pull do: read the dataset again, and the payments waiting for a look, which are read by

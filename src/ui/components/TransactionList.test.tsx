@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../types'
-import type { TransactionListRow } from '../../engine'
+import type { Transaction } from '#src/types.ts'
+import type { TransactionListRow } from '#src/engine/index.ts'
 import { buildLookup } from '../format'
-import { makeDataset, makeLabel } from '../../testing/factories'
+import { makeDataset, makeLabel } from '#src/testing/factories.ts'
 import { TransactionList } from './TransactionList'
 
 const lookup = buildLookup(

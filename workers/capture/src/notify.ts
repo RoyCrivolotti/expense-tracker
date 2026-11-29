@@ -1,4 +1,4 @@
-import type { PushRepository, PushTarget } from '../../../src/domain/ports/pushRepository'
+import type { PushRepository, PushTarget } from '#src/domain/ports/pushRepository.ts'
 import type { CaptureEnv } from './env'
 import { consolePushLogger } from './pushLog'
 import type { PushLogLine, PushLogger } from './pushLog'

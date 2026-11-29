@@ -1,4 +1,4 @@
-import type { SourceStatus } from '../../data/captureStatusApi'
+import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { lastCaptureText, overall, sourceState, type SourceState } from './captureSetup'
 import styles from './CaptureSetupSetting.module.css'
 import type { useCaptureSetup } from './useCaptureSetup'

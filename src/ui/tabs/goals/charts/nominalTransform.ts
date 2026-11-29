@@ -1,5 +1,5 @@
-import type { ChartSeries } from '../../../charts/LinearChart'
-import { drawnValuesOf } from '../../../charts/steppedPoints'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import { drawnValuesOf } from '#src/ui/charts/steppedPoints.ts'
 
 function factor(
   yearOffset: number,

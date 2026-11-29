@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Card } from '../../components/primitives'
+import { Card } from '#src/ui/components/primitives.tsx'
 import styles from './shared.module.css'
 
 /**

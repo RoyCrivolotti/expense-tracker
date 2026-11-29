@@ -1,7 +1,7 @@
-import type { NewInstallmentPlan, NewTransaction } from '../../data/dataSource'
-import type { Transaction } from '../../types'
+import type { NewInstallmentPlan, NewTransaction } from '#src/data/dataSource.ts'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
-import { splitInstallmentCents } from '../../domain/engine/installments'
+import { splitInstallmentCents } from '#src/domain/engine/installments.ts'
 import type { InstallmentIntent } from './installmentIntent'
 
 /** Day-of-month (1-31) from an ISO date, or null when unparseable. */

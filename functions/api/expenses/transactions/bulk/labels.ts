@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../../_shared/env'
-import { addLabelsToTransactions, parseBulkLabelRequest } from '../../../../domain/application/bulkEditService'
-import { json, readJson } from '../../../../_shared/http'
-import { mapAppError } from '../../../../_shared/mapAppError'
-import { assertRevisionUnchanged } from '../../../../_shared/revisionPrecondition'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { addLabelsToTransactions, parseBulkLabelRequest } from '#src/domain/application/bulkEditService.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { assertRevisionUnchanged } from '#functions/_shared/revisionPrecondition.ts'
 
 /**
  * Adds labels to many transactions, keeping the labels they already have (the single-row PUT replaces the

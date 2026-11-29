@@ -1,5 +1,5 @@
-import { shortMonthLabel } from '../../engine'
-import { formatCents } from '../../engine/money'
+import { shortMonthLabel } from '#src/engine/index.ts'
+import { formatCents } from '#src/engine/money.ts'
 import type { Lookup } from '../format'
 import { formatDayLabel, shortDayLabel } from '../format'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

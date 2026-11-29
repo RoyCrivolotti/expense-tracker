@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as cardsApi from '../../data/captureCardsApi'
-import * as decisions from '../../data/recommendationDecisionsApi'
-import * as api from '../../data/recommendationsApi'
-import { makeActions } from '../../testing/makeActions'
-import { makeTransaction } from '../../testing/factories'
-import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '../../testing/reviewKit'
+import * as cardsApi from '#src/data/captureCardsApi.ts'
+import * as decisions from '#src/data/recommendationDecisionsApi.ts'
+import * as api from '#src/data/recommendationsApi.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeTransaction } from '#src/testing/factories.ts'
+import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { ExpenseActions } from '../actions'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { ToastContext } from '../hooks/useToast'
@@ -15,15 +15,15 @@ import { useReviewApi } from './useReviewApi'
 import { UNDO_SHORTCUT } from '../components/toastShortcuts'
 import { UNDO_MS } from './usePendingAction'
 
-vi.mock('../../data/captureCardsApi', async (original) => ({
+vi.mock('#src/data/captureCardsApi.ts', async (original) => ({
   ...(await original<typeof cardsApi>()),
   linkCard: vi.fn(),
 }))
-vi.mock('../../data/recommendationsApi', async (original) => ({
+vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
   ...(await original<typeof api>()),
   fetchRecommendations: vi.fn(),
 }))
-vi.mock('../../data/recommendationDecisionsApi', () => ({
+vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
   linkRecommendation: vi.fn(),
 }))

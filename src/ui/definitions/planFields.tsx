@@ -1,4 +1,4 @@
-import type { Account, Category, TxnType } from '../../types'
+import type { Account, Category, TxnType } from '#src/types.ts'
 import { MonthInput } from '../components/MonthInput'
 import { optionLabel } from '../components/pickerOptions'
 import formStyles from '../components/TransactionForm.module.css'

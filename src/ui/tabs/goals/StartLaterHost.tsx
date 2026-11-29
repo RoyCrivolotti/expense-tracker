@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Presence } from '../../components/Presence'
-import { EXIT_MS } from '../../hooks/motion'
+import { Presence } from '#src/ui/components/Presence.tsx'
+import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import { StartLaterSheet, type StartLater } from './StartLaterSheet'
 
 /** The sheet, held through its exit so it leaves the way it came, whichever way it is closed. */

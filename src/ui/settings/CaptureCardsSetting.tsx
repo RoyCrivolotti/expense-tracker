@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchCardLinks, unlinkCard, type CardLink, type CardLinks, type CardSource } from '../../data/captureCardsApi'
-import { announceRecommendationsChanged } from '../../data/recommendationsApi'
+import {
+  fetchCardLinks,
+  unlinkCard,
+  type CardLink,
+  type CardLinks,
+  type CardSource,
+} from '#src/data/captureCardsApi.ts'
+import { announceRecommendationsChanged } from '#src/data/recommendationsApi.ts'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'

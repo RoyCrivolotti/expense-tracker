@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeBars } from '../../testing/fakeBars'
+import { installFakeBars } from '#src/testing/fakeBars.ts'
 import { capHeight, chooseSide, pickSide, roomAround, useTooltipSide, visibleBand } from './useTooltipSide'
 
 const BAR = 60

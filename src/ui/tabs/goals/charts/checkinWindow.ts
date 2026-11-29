@@ -5,7 +5,7 @@ import {
   shiftBudgetMonth,
   shortMonthYearLabel,
   type PlanPoint,
-} from '../../../../engine'
+} from '#src/engine/index.ts'
 
 /**
  * How much of the plan the Actual vs plan chart shows. A thirty-year projection

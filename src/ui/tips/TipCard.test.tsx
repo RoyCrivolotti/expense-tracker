@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import { TipCard } from './TipCard'
 import { TipLink } from './TipLink'
 import { TipsProvider } from './TipsProvider'

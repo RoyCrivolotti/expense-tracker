@@ -1,5 +1,5 @@
 import { yearLabel } from '../yearLabel'
-import { sparseLabels } from '../../../charts/linearScale'
+import { sparseLabels } from '#src/ui/charts/linearScale.ts'
 
 const MONTH_YEAR = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 

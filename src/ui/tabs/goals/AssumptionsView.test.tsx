@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AssumptionsView } from './AssumptionsView'
-import { defaultExpenseSettings } from '../../../engine'
-import { makeWealthAccount } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import { makeWealthAccount } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 import type { AssumptionsFocus } from './goalsView'
 
 function renderAssumptions(focus?: AssumptionsFocus | null) {

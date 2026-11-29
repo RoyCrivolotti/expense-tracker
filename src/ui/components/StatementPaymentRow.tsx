@@ -1,5 +1,5 @@
-import type { StatementPaymentRow as StatementPaymentRowData } from '../../engine'
-import { fullMonthLabel } from '../../engine'
+import type { StatementPaymentRow as StatementPaymentRowData } from '#src/engine/index.ts'
+import { fullMonthLabel } from '#src/engine/index.ts'
 import { StatementSummaryRow } from './StatementSummaryRow'
 
 interface Props {

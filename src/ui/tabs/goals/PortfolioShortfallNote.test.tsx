@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeScenario } from '../../../testing/factories'
-import { AssumedInflationContext } from '../../hooks/assumedInflationContext'
+import { makeScenario } from '#src/testing/factories.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { PortfolioShortfallNote } from './PortfolioShortfallNote'
 
 // A 400.000 € house takes 80.000 € down. With 20.000 € and 500 € a month the portfolio holds about 62.500 € by year 5.

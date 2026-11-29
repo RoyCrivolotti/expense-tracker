@@ -1,7 +1,7 @@
-import type { GoalScenario, Milestone } from '../../../../types'
-import type { PlanFromToday } from '../../../../engine'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import { crossingYears, scenarioToParams, wholeYearsToAmount, yearsBetween } from '../../../../engine'
+import type { GoalScenario, Milestone } from '#src/types.ts'
+import type { PlanFromToday } from '#src/engine/index.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { crossingYears, scenarioToParams, wholeYearsToAmount, yearsBetween } from '#src/engine/index.ts'
 
 export { yearsBetween }
 import { tableName } from '../scenarioNames'

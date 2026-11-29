@@ -1,4 +1,4 @@
-import { formatCents, type MoneyFormat } from '../../engine'
+import { formatCents, type MoneyFormat } from '#src/engine/index.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 
 /** Money with no symbol; a dash for exact zero to keep wide tables readable. */

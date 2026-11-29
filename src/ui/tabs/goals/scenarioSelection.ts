@@ -1,4 +1,4 @@
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 
 /** The owner's plan: what Progress and the dashboard measure against. Null until chosen. */
 export function activePlan(scenarios: readonly GoalScenario[]): GoalScenario | null {

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { ToastApi } from '../hooks/useToast'
-import { finalBudgetMonth } from '../../engine'
-import { shortMonthFullYearLabel } from '../../engine/dates'
+import { finalBudgetMonth } from '#src/engine/index.ts'
+import { shortMonthFullYearLabel } from '#src/engine/dates.ts'
 
 /** "Installment 21/24 · Last payment Nov 2026" for a plan-linked edit. */
 export function installmentNote(

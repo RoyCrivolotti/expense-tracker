@@ -6,12 +6,12 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '../../config/ledgerMode'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import { type FakeIndexedDb, installFakeIndexedDb } from '../../testing/fakeIndexedDb'
-import { installFakeMatchMedia } from '../../testing/fakeMatchMedia'
-import { memorySource } from '../../testing/ledgerSource'
-import { syntheticLedger } from '../../testing/syntheticLedger'
+import { LEDGER_MODE_KEY } from '#src/config/ledgerMode.ts'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import { type FakeIndexedDb, installFakeIndexedDb } from '#src/testing/fakeIndexedDb.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { memorySource } from '#src/testing/ledgerSource.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { AccessGate } from './AccessGate'
 

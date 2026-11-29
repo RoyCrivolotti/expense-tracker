@@ -5,12 +5,12 @@
  * suggested again from its next push.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
-import { capturePhone } from '../../_shared/testing/capturePhone'
-import { MAX_IGNORED_LISTED } from '../../../src/domain/ports/captureTemplates'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { capturePhone } from '#functions/_shared/testing/capturePhone.ts'
+import { MAX_IGNORED_LISTED } from '#src/domain/ports/captureTemplates.ts'
 import { onRequestPost as createLabel } from '../expenses/labels/index'
 import { onRequestPost as dismiss } from '../recommendations/[id]/dismiss'
 import { onRequestGet as list } from './index'

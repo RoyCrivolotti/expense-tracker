@@ -6,15 +6,15 @@
  * the dataset move together.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Env, ExpensesData } from '../../_shared/env'
-import { HttpError } from '../../_shared/http'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
-import { purgeOwnerData } from '../../_shared/ownerDataPurge'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER } from '../../domain/data/writeReceipt'
-import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '../../_shared/testing/expenseWorld'
-import { scenarioInput, uploadForm } from '../../_shared/testing/seedBodies'
-import { seedLedger, type SeededIds } from '../../_shared/testing/seedLedger'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { HttpError } from '#functions/_shared/http.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { purgeOwnerData } from '#functions/_shared/ownerDataPurge.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER } from '#src/domain/data/writeReceipt.ts'
+import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { scenarioInput, uploadForm } from '#functions/_shared/testing/seedBodies.ts'
+import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestGet } from './index'
 
 type Handler = PagesFunction<Env, string, ExpensesData>

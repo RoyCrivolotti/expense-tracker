@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../engine/money'
-import { makeRecommendation, makeReviewModel, pushAt } from '../../testing/reviewKit'
-import { buildMerchantIndex } from '../../domain/capture/review'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { makeRecommendation, makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { describeRecommendation } from './reviewFields'
 import {
   detailLine,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readPushSlots } from '../../../src/domain/capture'
-import type { Slot } from '../../../src/domain/capture'
+import { readPushSlots } from '#src/domain/capture/index.ts'
+import type { Slot } from '#src/domain/capture/index.ts'
 import { slotsJson } from './store'
 
 const code = (index: number): Slot => ({ kind: 'code', index })

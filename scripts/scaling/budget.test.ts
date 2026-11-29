@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { migratedDatabase } from '../../src/testing/sqliteD1'
-import { seedDataset } from '../../src/testing/seedSqlite'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+import { migratedDatabase } from '#src/testing/sqliteD1.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import {
   CAPS,
   FREE_PLAN,

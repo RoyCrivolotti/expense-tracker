@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { TIP_IDS } from '../../domain/onboarding/tips'
+import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
 import { TipCard } from '../tips/TipCard'
 import { TipLink } from '../tips/TipLink'
 import { useTips } from '../tips/tipsContext'

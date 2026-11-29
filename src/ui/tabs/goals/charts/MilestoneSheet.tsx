@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Milestone } from '../../../../types'
+import type { Milestone } from '#src/types.ts'
 import { MilestoneGrid, type CellRef } from './MilestoneGrid'
 import { MilestoneReadout } from './MilestoneReadout'
 import { MilestoneToolbar } from './MilestoneToolbar'

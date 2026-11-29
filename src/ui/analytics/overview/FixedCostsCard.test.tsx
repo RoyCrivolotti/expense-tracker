@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { FixedCostItem } from '../../../engine'
+import type { FixedCostItem } from '#src/engine/index.ts'
 import { FixedCostsCard } from './FixedCostsCard'
 
 const rent: FixedCostItem = {

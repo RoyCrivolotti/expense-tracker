@@ -1,10 +1,10 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { revokeCaptureKey } from '../../domain/application/captureKeyService'
-import { CAPTURE_KEY_ID_PATTERN } from '../../domain/capture/captureKey'
-import { HttpError, json } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
-import { routeParam } from '../../_shared/params'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { revokeCaptureKey } from '#src/domain/application/captureKeyService.ts'
+import { CAPTURE_KEY_ID_PATTERN } from '#src/domain/capture/captureKey.ts'
+import { HttpError, json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { routeParam } from '#functions/_shared/params.ts'
 
 /** Takes effect on the next request the key makes. Another person's key, a revoked one and an unknown one all answer 404. */
 export const onRequestDelete: PagesFunction<Env, string, ExpensesData> = async (context) => {

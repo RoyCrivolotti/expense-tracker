@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useDismissOnOutsidePointer } from '../charts/useDismissOnOutsidePointer'
 import { usePopoverMotion } from '../hooks/usePopoverMotion'

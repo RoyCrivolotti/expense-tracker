@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ExpenseDataset } from '../../types'
-import { formatMoneyInput, parseMoneyToCents, resolveMoneyFormat } from '../../engine/money'
+import type { ExpenseDataset } from '#src/types.ts'
+import { formatMoneyInput, parseMoneyToCents, resolveMoneyFormat } from '#src/engine/money.ts'
 import type { MoneyDraft } from './OnboardingMoneyStep'
 import { buildSelectedPresets, useAccountsDraft, useCategoryDrafts } from './onboardingDrafts'
 import { canFinishAccountsStep, canNextCategoriesStep, effectiveAddDebit, initialMoneyDraft } from './onboardingRules'

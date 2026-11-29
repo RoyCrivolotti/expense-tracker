@@ -1,5 +1,5 @@
-import type { Transaction } from '../../types'
-import type { ExpenseReport } from '../../domain/engine/expenseReport'
+import type { Transaction } from '#src/types.ts'
+import type { ExpenseReport } from '#src/domain/engine/expenseReport.ts'
 import { formatDayLabel, type Lookup } from '../format'
 import styles from './ExpenseReportView.module.css'
 

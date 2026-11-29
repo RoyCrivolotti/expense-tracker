@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCENARIO_COLORS } from '../../../engine'
+import { SCENARIO_COLORS } from '#src/engine/index.ts'
 import { contrastRatio, inkOn, scenarioInk } from './scenarioInk'
 
 const LIGHT = '#eeeeec'

@@ -1,6 +1,6 @@
-import { currencyWord, formatPercent } from '../../../../engine'
-import type { RentVsBuyResult } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
+import { currencyWord, formatPercent } from '#src/engine/index.ts'
+import type { RentVsBuyResult } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 
 /**
  * What the chart says about itself, in two parts. The lead is what a reader needs on first sight and what stops a wrong

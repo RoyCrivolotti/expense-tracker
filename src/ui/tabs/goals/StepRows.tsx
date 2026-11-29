@@ -1,5 +1,10 @@
-import type { ContributionStep } from '../../../types'
-import { CONTRIBUTION_STEP_MAX_COUNT, shortDateLabel, shortMonthYearLabel, type MoneyFormat } from '../../../engine'
+import type { ContributionStep } from '#src/types.ts'
+import {
+  CONTRIBUTION_STEP_MAX_COUNT,
+  shortDateLabel,
+  shortMonthYearLabel,
+  type MoneyFormat,
+} from '#src/engine/index.ts'
 import { StepForm } from './StepForm'
 import { amountLabel, firstMonthAfter } from './stepMonths'
 import type { StepsProps } from './ContributionSteps'

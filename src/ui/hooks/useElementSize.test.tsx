@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { Profiler, useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { resizeObservers } from '../../test/setup'
+import { resizeObservers } from '#src/test/setup.ts'
 import { useElementSize } from './useElementSize'
 
 let commits = 0

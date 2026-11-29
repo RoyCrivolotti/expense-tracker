@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import { Card } from '../components/primitives'
 import { failureMessage } from '../hooks/useFailureToast'
 import { parseMonths } from './parseMonths'

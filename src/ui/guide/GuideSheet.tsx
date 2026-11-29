@@ -1,5 +1,5 @@
-import { GUIDE_SECTIONS, type GuideBlock } from '../../guide/gettingStarted'
-import { GUIDE_TITLE } from '../../guide/guideTitle'
+import { GUIDE_SECTIONS, type GuideBlock } from '#src/guide/gettingStarted.ts'
+import { GUIDE_TITLE } from '#src/guide/guideTitle.ts'
 import { Modal } from '../components/Modal'
 import styles from './GuideSheet.module.css'
 

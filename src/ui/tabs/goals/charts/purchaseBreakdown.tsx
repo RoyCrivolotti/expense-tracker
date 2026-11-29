@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { currencyWord, type PurchaseYearBreakdown } from '../../../../engine'
-import { SeriesSwatch } from '../../../charts/LiveLegend'
+import { currencyWord, type PurchaseYearBreakdown } from '#src/engine/index.ts'
+import { SeriesSwatch } from '#src/ui/charts/LiveLegend.tsx'
 import { formatMoneyShort, formatSignedMoneyShort } from '../chartTheme'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from './ScenarioSeriesLegend.module.css'
 
 export interface ScenarioLegendBreakdown {

@@ -1,5 +1,5 @@
-import { createBackupDeps, runScheduledBackup } from '../../../functions/_shared/backupService'
-import type { Env } from '../../../functions/_shared/env'
+import { createBackupDeps, runScheduledBackup } from '#functions/_shared/backupService.ts'
+import type { Env } from '#functions/_shared/env.ts'
 
 export default {
   async scheduled(

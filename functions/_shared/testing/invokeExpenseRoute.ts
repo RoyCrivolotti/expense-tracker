@@ -1,8 +1,8 @@
 import type { EventContext } from '@cloudflare/workers-types'
 import type { Env, ExpensesData } from '../env'
-import type { ExpenseRepository } from '../../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { HttpError, error } from '../http'
-import { RepoHttpError } from '../../../src/testing/repoHttpError'
+import { RepoHttpError } from '#src/testing/repoHttpError.ts'
 
 type RouteHandler = PagesFunction<Env, string, ExpensesData>
 type HandlerContext = EventContext<Env, string, ExpensesData>

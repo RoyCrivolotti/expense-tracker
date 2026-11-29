@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { projectNetWorth } from './projection'
 import { planLineOf, planValueAt, planValueBefore } from './planLine'
 import { scenarioToParams } from './scenarioProjection'

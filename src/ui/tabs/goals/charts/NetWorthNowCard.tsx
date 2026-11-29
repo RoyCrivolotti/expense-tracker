@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import type { Milestone } from '../../../../types'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { Milestone } from '#src/types.ts'
 import {
   fireNumber,
   formatCents,
@@ -8,13 +8,13 @@ import {
   nominalToReal,
   scenarioToParams,
   yearsToFi,
-} from '../../../../engine'
+} from '#src/engine/index.ts'
 import { fiTargetsLine } from './fiTargetsLine'
 import { fiTargetMoneyNote, worthInPlanMoneyNote } from './nowCardMoney'
 import { formatMoneyShort } from '../chartTheme'
-import { Card } from '../../../components/primitives'
-import { useAssumedInflation } from '../../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import { Card } from '#src/ui/components/primitives.tsx'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCheckinDate, type InvestedSnapshot } from '../checkinDate'
 import styles from '../goals.module.css'
 

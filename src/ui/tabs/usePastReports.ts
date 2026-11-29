@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 
 export interface PastReportsState {
   /** Whether the list of past reports is open. */

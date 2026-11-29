@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { fullMonthLabel } from '../../engine'
+import { fullMonthLabel } from '#src/engine/index.ts'
 import styles from './analytics.module.css'
 
 export interface LedgerColumn<R> {

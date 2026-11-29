@@ -5,7 +5,7 @@
  * methods the app calls exist: `prepare`, `bind`, `first`, `all`, `raw`, `run` and `batch`.
  */
 import type { D1Database } from '@cloudflare/workers-types'
-import { newRecorder, type Recorder } from '../../functions/_shared/measure/records'
+import { newRecorder, type Recorder } from '#functions/_shared/measure/records.ts'
 import { assertStatementAllowed, classifyStatement } from './guard'
 import type { SpendLedger } from './spend'
 import type { D1Reply, Statement, Transport } from './transport'

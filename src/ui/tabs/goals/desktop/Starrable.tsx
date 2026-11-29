@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LeverKey } from '../../../../engine'
+import type { LeverKey } from '#src/engine/index.ts'
 import { LEVER_SPECS } from '../leverFields'
 import type { StarredLevers } from '../useStarredLevers'
 import { StarButton } from './StarButton'

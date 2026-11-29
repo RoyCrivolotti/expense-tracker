@@ -18,7 +18,7 @@ import {
   idsWhere,
   smallLedger,
   type SmallLedger,
-} from '../../src/testing/smallLedgerDb'
+} from '#src/testing/smallLedgerDb.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { guardSql } from './batchGuard'
 import { bulkUpdateTransactions } from './dbTransactionBulkWrite'

@@ -5,10 +5,10 @@
  */
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { AccessFailure } from './AccessFailure'
 
-vi.mock('../../data/savedCopy', () => {
+vi.mock('#src/data/savedCopy.ts', () => {
   throw new Error('Failed to fetch dynamically imported module')
 })
 

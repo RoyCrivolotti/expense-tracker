@@ -3,12 +3,12 @@
  * no row is returned twice and no row that was there from the first fetch to the last is missed.
  */
 import { describe, expect, it } from 'vitest'
-import type { TransactionKey } from '../../src/domain/data/transactionQuery'
-import type { TxnFilter } from '../../src/domain/engine/transactions'
-import { mulberry32 } from '../../src/domain/engine/rng'
-import type { Transaction } from '../../src/domain/types'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, queryDb } from '../../src/testing/transactionQueryKit'
+import type { TransactionKey } from '#src/domain/data/transactionQuery.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import type { Transaction } from '#src/domain/types.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
 const FILTERS: TxnFilter[] = [{}, { month: '2026-08' }, { type: 'expense', status: 'posted' }]

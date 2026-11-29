@@ -1,5 +1,5 @@
-import type { ExpenseReport } from '../../domain/engine/expenseReport'
-import { formatCents, type MoneyFormat } from '../../engine/money'
+import type { ExpenseReport } from '#src/domain/engine/expenseReport.ts'
+import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { formatDayLabel } from '../format'
 import { EditablePurpose, EditableTitle } from './ReportInlineEdit'
 import styles from './ExpenseReportView.module.css'

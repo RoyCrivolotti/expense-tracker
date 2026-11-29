@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { bootstrapEditor } from './scenarioDraft'
 import type * as ScenarioDraft from './scenarioDraft'
 import { useScenarioEditor, type ScenarioEditor } from './useScenarioEditor'
-import type { GoalScenario } from '../../../types'
-import { makeDataset, makeScenario } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
+import type { GoalScenario } from '#src/types.ts'
+import { makeDataset, makeScenario } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 
 // Counts how often the first draft is built; it is still the real thing.
 vi.mock('./scenarioDraft', async (importOriginal) => {

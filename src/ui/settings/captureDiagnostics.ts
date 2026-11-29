@@ -1,4 +1,4 @@
-import type { SourceDiagnostics } from '../../data/captureStatusApi'
+import type { SourceDiagnostics } from '#src/data/captureStatusApi.ts'
 
 /** The three rates the panel shows, as whole percentages of the decided recommendations. */
 export interface DiagnosticRates {

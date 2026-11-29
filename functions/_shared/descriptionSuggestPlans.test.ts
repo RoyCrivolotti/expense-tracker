@@ -7,9 +7,9 @@
  * condition on a column the index does not hold would make every step read table rows.
  */
 import { describe, expect, it } from 'vitest'
-import { D1_MAX_BOUND_PARAMETERS } from '../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, planOf, queryDb } from '../../src/testing/transactionQueryKit'
+import { D1_MAX_BOUND_PARAMETERS } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, planOf, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
 const SHAPES = [

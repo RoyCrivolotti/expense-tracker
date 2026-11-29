@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_LEVERS, formatCentsCompact, type MoneyFormat } from '../../../../engine'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import { installFakeMatchMedia } from '../../../../testing/fakeMatchMedia'
-import { makeScenario } from '../../../../testing/factories'
-import { AssumedInflationContext } from '../../../hooks/assumedInflationContext'
-import { MoneyFormatContext } from '../../../hooks/moneyFormatContext'
+import { DEFAULT_LEVERS, formatCentsCompact, type MoneyFormat } from '#src/engine/index.ts'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeScenario } from '#src/testing/factories.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import { LeversBar } from './LeversBar'
 
 function makeDraft(overrides = {}) {

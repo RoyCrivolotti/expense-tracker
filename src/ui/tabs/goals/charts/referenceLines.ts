@@ -1,5 +1,5 @@
-import type { Milestone } from '../../../../types'
-import type { ChartRefCurve } from '../../../charts/LinearChart'
+import type { Milestone } from '#src/types.ts'
+import type { ChartRefCurve } from '#src/ui/charts/LinearChart.tsx'
 
 type RefCurve = ChartRefCurve
 

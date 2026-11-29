@@ -5,7 +5,7 @@ import type {
   IncompleteBackupDetails,
   InconsistentBackupDetails,
   LargeSnapshotDetails,
-} from '../../domain/ports/backupAlerts'
+} from '#src/domain/ports/backupAlerts.ts'
 
 /** Logs backup alert events to the Worker/Pages Function log stream. */
 export const consoleBackupAlerts: BackupAlerts = {

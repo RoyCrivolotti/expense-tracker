@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '../../engine'
+import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
 
 export interface AnalyticsFilters {
   basis: AnalyticsBasis

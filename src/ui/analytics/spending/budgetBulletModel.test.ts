@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SpendingGroupRow } from '../../../engine'
+import type { SpendingGroupRow } from '#src/engine/index.ts'
 import { buildBulletModel } from './budgetBulletModel'
 
 function row(partial: Partial<SpendingGroupRow>): SpendingGroupRow {

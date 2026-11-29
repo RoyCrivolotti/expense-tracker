@@ -1,5 +1,5 @@
-import { fiTargetsCents, formatPercent } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
+import { fiTargetsCents, formatPercent } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 
 /** What the same spending needs saved up at 4%, 3,5% and 3%, in a sentence; null when there is no spending to cover. */
 export function fiTargetsLine(

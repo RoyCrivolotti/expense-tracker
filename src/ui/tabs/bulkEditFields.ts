@@ -1,5 +1,5 @@
-import type { Transaction, TxnType } from '../../types'
-import type { BulkTransactionPatch } from '../../data/dataSource'
+import type { Transaction, TxnType } from '#src/types.ts'
+import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
 
 /**
  * Each bulk-editable field is a checkbox plus a value: unchecked means "leave

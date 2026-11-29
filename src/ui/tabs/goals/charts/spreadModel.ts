@@ -3,11 +3,11 @@
  * middle half as a band, the tenth and the ninetieth rank as dashed lines), the sentence on top, the years each
  * milestone is reached in, and what is assumed. The replay itself is the engine's (`replayMarket`).
  */
-import { milestoneLabelWithAmount, type SpreadResult, type YearPoint } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import type { Milestone } from '../../../../types'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import { milestoneLabelWithAmount, type SpreadResult, type YearPoint } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { Milestone } from '#src/types.ts'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { yearLabel } from '../yearLabel'
 import { inflateSeries } from './nominalTransform'

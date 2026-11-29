@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_LEVERS, type LeverKey } from '../../../engine'
-import { ToastContext } from '../../hooks/useToast'
+import { DEFAULT_LEVERS, type LeverKey } from '#src/engine/index.ts'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
 import { LEVER_SPECS } from './leverFields'
 import { useStarredLevers } from './useStarredLevers'
 

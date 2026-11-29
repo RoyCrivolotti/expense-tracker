@@ -1,11 +1,11 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { createR2ReceiptStore } from '../../../_shared/adapters/r2ReceiptStore'
-import { singleParams } from '../../../_shared/ledgerPartParams'
-import { serveList } from '../../../_shared/ledgerPartResponse'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { receiptLimits } from '../../../_shared/receiptPolicy'
-import { storeReceipt } from '../../../_shared/receiptService'
-import { HttpError, json, readFormData } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createR2ReceiptStore } from '#functions/_shared/adapters/r2ReceiptStore.ts'
+import { singleParams } from '#functions/_shared/ledgerPartParams.ts'
+import { serveList } from '#functions/_shared/ledgerPartResponse.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { receiptLimits } from '#functions/_shared/receiptPolicy.ts'
+import { storeReceipt } from '#functions/_shared/receiptService.ts'
+import { HttpError, json, readFormData } from '#functions/_shared/http.ts'
 
 /**
  * A form entry is `string | File`, and `File` is a type but not a value in

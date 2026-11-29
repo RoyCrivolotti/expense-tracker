@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeFlag } from '../../testing/factories'
+import { makeFlag } from '#src/testing/factories.ts'
 import type { ExpenseActions } from '../actions'
 import { createFlagInPlace, duplicateFlagName, quickFlagDraft } from './quickFlag'
 

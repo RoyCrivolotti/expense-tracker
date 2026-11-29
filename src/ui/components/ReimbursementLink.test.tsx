@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeLookup, makeTransaction } from '../../testing/factories'
+import { makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { ReimbursementLink } from './ReimbursementLink'
 import type { Lookup } from '../format'

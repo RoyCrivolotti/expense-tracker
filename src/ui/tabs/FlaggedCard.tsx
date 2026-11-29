@@ -1,6 +1,6 @@
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
-import { groupTransactionsByFlag, summarizeFlagGroups, type FlagGroup } from '../../domain/engine/flagGroups'
+import { groupTransactionsByFlag, summarizeFlagGroups, type FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { FlaggedTip } from '../tips/TransactionsTips'
 import { Money } from '../components/Money'

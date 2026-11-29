@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
-import { nearestIndex } from '../../charts/useChartFocus'
+import { nearestIndex } from '#src/ui/charts/useChartFocus.ts'
 import type { TrendPoint } from './trendChartModel'
 
 /** The click and Enter handlers of the trend chart. */

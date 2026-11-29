@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { ToastContext } from '../../hooks/useToast'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
-import { defaultExpenseSettings, planValueAtDate, DEFAULT_INFLATION_RATE } from '../../../engine'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { defaultExpenseSettings, planValueAtDate, DEFAULT_INFLATION_RATE } from '#src/engine/index.ts'
 
 let media: ReturnType<typeof installFakeMatchMedia>
 

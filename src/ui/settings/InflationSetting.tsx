@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { INFLATION_MAX, INFLATION_MIN, currencyWord } from '../../engine'
-import type { ExpenseSettings } from '../../types'
+import { INFLATION_MAX, INFLATION_MIN, currencyWord } from '#src/engine/index.ts'
+import type { ExpenseSettings } from '#src/types.ts'
 import { Card } from '../components/primitives'
 import { PercentStepper } from '../components/PercentStepper'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

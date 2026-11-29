@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { migratedDatabase, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { planLinkColumns } from './dbPlanLink'
 import type { Env } from './env'
 

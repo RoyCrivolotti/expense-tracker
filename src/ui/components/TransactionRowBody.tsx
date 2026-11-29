@@ -1,5 +1,5 @@
-import type { Label, Transaction } from '../../types'
-import { fullMonthLabel, shortMonthYearLabel } from '../../engine'
+import type { Label, Transaction } from '#src/types.ts'
+import { fullMonthLabel, shortMonthYearLabel } from '#src/engine/index.ts'
 import { STATUS_LABEL, shortDayLabel, type Lookup } from '../format'
 import { Money } from './Money'
 import { Pill } from './primitives'

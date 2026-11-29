@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { NetWorthHistoryChart } from './NetWorthHistoryChart'
-import type { WealthAccount, WealthCheckin } from '../../../../types'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {

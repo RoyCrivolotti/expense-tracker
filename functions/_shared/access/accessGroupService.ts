@@ -7,7 +7,7 @@ import {
   listAccessGroupMeta,
   type AccessGroupId,
   type GroupGrants,
-} from '../../domain/accessGroups'
+} from '#src/domain/accessGroups.ts'
 import { isOwnerEmail, requireOwnerEmail } from './accessAuthorizer'
 import type { AccessServiceDeps } from './accessService'
 

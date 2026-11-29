@@ -1,5 +1,5 @@
-import type { Account, Category, Flag, Label, TxnType } from '../../types'
-import type { MoneyFormat } from '../../engine/money'
+import type { Account, Category, Flag, Label, TxnType } from '#src/types.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import type { StatusFilter } from './TxnFilters'
 import { amountChipLabel } from './txnAmountFilter'
 import { isSecondaryDateScope, scopeChipLabel, type TxnDateScope } from './txnDateScope'

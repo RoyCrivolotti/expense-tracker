@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Transaction } from '../types'
-import { makeFlag } from '../../testing/factories'
+import { makeFlag } from '#src/testing/factories.ts'
 import {
   buildReimbursementDraft,
   dominantCategoryId,

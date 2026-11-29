@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Account, Category, Flag, Label, TxnStatus, TxnType } from '../../types'
+import type { Account, Category, Flag, Label, TxnStatus, TxnType } from '#src/types.ts'
 import styles from './tabs.module.css'
 import { ActiveFilterChips } from './ActiveFilterChips'
 import { buildActiveFilterChips } from './txnFilterChips'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { OverviewKpis } from '../../../engine'
+import type { OverviewKpis } from '#src/engine/index.ts'
 import { buildTrendModel } from './trendChartModel'
 
 function series(

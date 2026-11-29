@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AccessRepository } from '../../domain/ports/accessRepository'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import { isEmailAllowed } from './accessAuthorizer'
 import type { Env } from '../env'
 

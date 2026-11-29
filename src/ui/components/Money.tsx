@@ -1,5 +1,5 @@
-import { formatCents } from '../../engine/money'
-import type { TxnType } from '../../types'
+import { formatCents } from '#src/engine/money.ts'
+import type { TxnType } from '#src/types.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import styles from './Money.module.css'
 

@@ -1,5 +1,5 @@
-import type { ReimbursementDraft } from '../../domain/engine/reimbursementDraft'
-import { formatCents, type MoneyFormat } from '../../engine/money'
+import type { ReimbursementDraft } from '#src/domain/engine/reimbursementDraft.ts'
+import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { DateInput } from '../components/DateInput'
 import { Field } from '../components/TransactionFields'
 import { optionLabel, selectableOptions } from '../components/pickerOptions'

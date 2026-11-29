@@ -4,7 +4,7 @@ import {
   type PushDevice,
   type PushSettings,
   type PushTarget,
-} from '../../../src/domain/ports/pushRepository'
+} from '#src/domain/ports/pushRepository.ts'
 
 /**
  * The cap is checked inside the insert, so two devices saved at once cannot both pass it, and it counts the owner's

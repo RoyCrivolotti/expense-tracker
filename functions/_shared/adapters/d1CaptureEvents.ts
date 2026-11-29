@@ -1,4 +1,4 @@
-import type { CaptureCounters, CaptureEventLog } from '../../../src/domain/ports/captureEvents'
+import type { CaptureCounters, CaptureEventLog } from '#src/domain/ports/captureEvents.ts'
 import {
   eventParams,
   BUMP_COUNTER_SQL,

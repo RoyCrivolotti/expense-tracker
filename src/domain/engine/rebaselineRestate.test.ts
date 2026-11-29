@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
-import { makeScenario } from '../../testing/factories'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import { dateAtYears, yearsBetween } from './dates'
 import { projectNetWorth } from './projection'
 import { EU_MONEY_FORMAT } from './money'

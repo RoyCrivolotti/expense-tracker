@@ -1,4 +1,4 @@
-import type { Milestone } from '../../../../types'
+import type { Milestone } from '#src/types.ts'
 import { calendarYear, type MilestoneRow } from './milestoneModel'
 import { atStartText, beyondText, yearsText } from './milestoneText'
 

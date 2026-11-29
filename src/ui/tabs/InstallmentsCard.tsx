@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
-import { nextInstallmentSuggestion, paidInstallmentInMonth } from '../../engine'
+import { nextInstallmentSuggestion, paidInstallmentInMonth } from '#src/engine/index.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { Presence } from '../components/Presence'
 import { InstallmentPlansModal } from '../definitions/InstallmentPlansModal'

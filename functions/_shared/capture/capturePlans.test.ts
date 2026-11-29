@@ -14,7 +14,7 @@ import {
   UNLINK_CARD_SQL,
   WAITING_CARDS_SQL,
 } from './captureCardsSql'
-import { migratedDatabase } from '../../../src/testing/sqliteD1'
+import { migratedDatabase } from '#src/testing/sqliteD1.ts'
 import {
   BLANK_OLD_TEXT_SQL,
   BUMP_COUNTER_SQL,

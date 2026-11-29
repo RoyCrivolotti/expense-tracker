@@ -1,5 +1,5 @@
-import type { GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   EU_MONEY_FORMAT,
   fiYearsExact,
@@ -12,7 +12,7 @@ import {
   yearsToFi,
   type MoneyFormat,
   type PlanFromToday,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 import { fiAround } from './fiAround'
 import { planMoneyLabel } from './planMoneyLabel'
 

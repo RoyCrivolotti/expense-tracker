@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { captureStatus } from '../../domain/application/captureStatusService'
-import { json } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { captureStatus } from '#src/domain/application/captureStatusService.ts'
+import { json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * What the setup screen needs to say whether a phone is sending: the last capture and the week's counts per bank app,

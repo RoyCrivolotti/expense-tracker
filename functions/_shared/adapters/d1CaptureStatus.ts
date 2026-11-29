@@ -1,4 +1,4 @@
-import type { CaptureStatusReads } from '../../../src/domain/ports/captureStatusReads'
+import type { CaptureStatusReads } from '#src/domain/ports/captureStatusReads.ts'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from '../capture/captureStatusSql'
 import { rows } from './d1CaptureSupport'
 

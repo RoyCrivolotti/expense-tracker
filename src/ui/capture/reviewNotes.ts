@@ -1,4 +1,4 @@
-import { paymentDirection } from '../../domain/capture/direction'
+import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { SeedNote } from '../actions'
 import type { ReviewView } from './reviewFields'
 import { dueOn, foreignAmount } from './reviewFormat'

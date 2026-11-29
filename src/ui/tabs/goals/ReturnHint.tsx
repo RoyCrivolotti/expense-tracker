@@ -1,7 +1,7 @@
-import type { GoalScenario } from '../../../types'
-import type { PortfolioReturn, ReturnReading } from '../../../engine'
-import { formatCents, formatPercent, plannedMonthlyAt } from '../../../engine'
-import type { MoneyFormat } from '../../../engine/money'
+import type { GoalScenario } from '#src/types.ts'
+import type { PortfolioReturn, ReturnReading } from '#src/engine/index.ts'
+import { formatCents, formatPercent, plannedMonthlyAt } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { formatCheckinDate } from './checkinDate'
 import { hintStyle } from './hintStyle'
 

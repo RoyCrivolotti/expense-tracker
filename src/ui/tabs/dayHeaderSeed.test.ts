@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultExpenseSettings } from '../../engine'
-import { makeDataset, makeTransaction } from '../../testing/factories'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { dayHeaderSeed } from './dayHeaderSeed'
 

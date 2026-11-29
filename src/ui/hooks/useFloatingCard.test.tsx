@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Profiler, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resizeObservers } from '../../test/setup'
+import { resizeObservers } from '#src/test/setup.ts'
 import { LOWER_RIGHT, type Placement, type Turn } from './cardPlacement'
 import { useFloatingCard } from './useFloatingCard'
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 import type { DiscardPrompt } from './useScenarioEditor'
 
 /**

@@ -1,4 +1,4 @@
-import { MALFORMED_SOURCE } from '../../../src/domain/capture/source'
+import { MALFORMED_SOURCE } from '#src/domain/capture/source.ts'
 
 /**
  * What the setup and diagnostics screens read about a person's pushes. Counts only: nothing here returns a push's

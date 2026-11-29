@@ -1,4 +1,4 @@
-import { currencyWord, type MoneyFormat } from '../../../engine/money'
+import { currencyWord, type MoneyFormat } from '#src/engine/money.ts'
 
 /**
  * What the plan's money is called: the money of the year the plan starts ("2026 euros", "2026 US dollars",

@@ -5,11 +5,11 @@
  * migrated from before the column is: every row waiting.
  */
 import { describe, expect, it } from 'vitest'
-import { normalizeDesc } from '../../src/domain/engine/recurringDetect'
-import { AWKWARD_DESCRIPTIONS, awkwardRows, withAwkwardRows } from '../../src/testing/awkwardDescriptions'
-import { makeDataset, makeTransaction } from '../../src/testing/factories'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, queryDb } from '../../src/testing/transactionQueryKit'
+import { normalizeDesc } from '#src/domain/engine/recurringDetect.ts'
+import { AWKWARD_DESCRIPTIONS, awkwardRows, withAwkwardRows } from '#src/testing/awkwardDescriptions.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
 import {
   BACKFILL_CHARS,
   BACKFILL_PASSES,

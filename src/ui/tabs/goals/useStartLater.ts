@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import type { ExpenseDataset } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { checkinInvestedCents } from '../../../engine'
+import type { ExpenseDataset } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { checkinInvestedCents } from '#src/engine/index.ts'
 import type { StartLater } from './StartLaterSheet'
 
 /** What the "Start a copy later…" sheet reads from the editor: the draft as it stands, every check-in's invested total, and the create path. */

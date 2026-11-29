@@ -1,4 +1,4 @@
-import type { PlanFromToday } from '../../../engine'
+import type { PlanFromToday } from '#src/engine/index.ts'
 
 /** The plan carried on from the latest check-in, when the plan is not the scenario loaded in the editor; else null. */
 export function otherPlanOf(

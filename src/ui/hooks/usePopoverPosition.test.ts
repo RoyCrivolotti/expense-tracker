@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, beforeEach } from 'vitest'
-import { resizeObservers } from '../../test/setup'
+import { resizeObservers } from '#src/test/setup.ts'
 import { getSafeAreaProbe, usePopoverPosition } from './usePopoverPosition'
 
 function elementWithRect(rect: Partial<DOMRect>): HTMLElement {

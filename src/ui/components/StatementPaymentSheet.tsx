@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fullMonthLabel } from '../../engine'
+import { fullMonthLabel } from '#src/engine/index.ts'
 import { todayLocalIso } from '../dates'
 import { failureMessage } from '../hooks/useFailureToast'
 import { usePopoverTrapPause } from '../hooks/usePopoverTrapPause'

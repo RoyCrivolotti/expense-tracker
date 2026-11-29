@@ -1,11 +1,11 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewTransaction } from '../../../domain/data/dataSource'
-import { patchTransaction, removeTransaction } from '../../../domain/application/transactionService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { receiptStore } from '../../../_shared/receiptStoreFactory'
-import { deleteWithReceipts } from '../../../_shared/receiptService'
-import { HttpError, json, readJson } from '../../../_shared/http'
-import { parseNumericId } from '../../../_shared/params'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewTransaction } from '#src/domain/data/dataSource.ts'
+import { patchTransaction, removeTransaction } from '#src/domain/application/transactionService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { receiptStore } from '#functions/_shared/receiptStoreFactory.ts'
+import { deleteWithReceipts } from '#functions/_shared/receiptService.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { parseNumericId } from '#functions/_shared/params.ts'
 
 /** One transaction as the dataset carries it. A row that is not the caller's reads as missing. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {

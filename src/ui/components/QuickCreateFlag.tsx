@@ -1,4 +1,4 @@
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { useQuickCreateFlag } from './useQuickCreateFlag'
 import styles from './FlagPicker.module.css'
 

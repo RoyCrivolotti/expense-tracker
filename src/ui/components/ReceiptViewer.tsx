@@ -1,4 +1,4 @@
-import type { TransactionAttachment } from '../../types'
+import type { TransactionAttachment } from '#src/types.ts'
 import { Modal } from './Modal'
 import styles from './ReceiptStrip.module.css'
 

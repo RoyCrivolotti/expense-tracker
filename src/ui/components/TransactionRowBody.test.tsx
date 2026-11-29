@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeLookup, makeTransaction } from '../../testing/factories'
+import { makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { TransactionRowBody } from './TransactionRowBody'
 

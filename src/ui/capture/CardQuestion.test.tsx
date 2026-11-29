@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as api from '../../data/captureCardsApi'
-import type { Account } from '../../types'
+import * as api from '#src/data/captureCardsApi.ts'
+import type { Account } from '#src/types.ts'
 import type { SeedCard } from '../actions'
 import CardQuestion from './CardQuestion'
 import { otherCardsOf } from './cardLinks'
 
-vi.mock('../../data/captureCardsApi', async (original) => ({
+vi.mock('#src/data/captureCardsApi.ts', async (original) => ({
   ...(await original<typeof api>()),
   fetchCardLinks: vi.fn(),
 }))

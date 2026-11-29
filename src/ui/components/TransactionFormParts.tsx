@@ -1,5 +1,5 @@
-import type { Transaction } from '../../types'
-import type { PendingReceipt } from '../../data/pendingReceipts'
+import type { Transaction } from '#src/types.ts'
+import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions, DuplicateOffer, TransactionSeed } from '../actions'
 import { SaveButtons } from './TransactionSaveButtons'

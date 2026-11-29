@@ -1,4 +1,4 @@
-import { shortMonthYearLabel } from '../../../../engine'
+import { shortMonthYearLabel } from '#src/engine/index.ts'
 import type { MilestoneRow } from './milestoneModel'
 
 /** The phrases the years-to-milestone table and its timeline both build their sentences from. */

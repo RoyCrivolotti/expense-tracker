@@ -1,4 +1,4 @@
-import { paymentDirection } from '../../domain/capture/direction'
+import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { SeedNotice } from '../actions'
 import type { ReviewView } from './reviewFields'
 import { weekdayDay } from './reviewFormat'

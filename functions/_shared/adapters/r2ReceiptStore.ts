@@ -1,4 +1,4 @@
-import type { ReceiptStore } from '../../domain/ports/receiptStore'
+import type { ReceiptStore } from '#src/domain/ports/receiptStore.ts'
 
 // R2 rejects the whole call above this, not just the excess — and the revoke sweep
 // swallows errors, so an unchunked call would delete nothing, silently.

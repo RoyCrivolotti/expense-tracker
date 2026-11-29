@@ -1,5 +1,5 @@
-import type { LabeledMarker } from '../../../charts/linearChartParts'
-import type { RentVsBuyResult } from '../../../../engine'
+import type { LabeledMarker } from '#src/ui/charts/linearChartParts.tsx'
+import type { RentVsBuyResult } from '#src/engine/index.ts'
 
 /**
  * The turning points the chart names: when owning starts to cost the buyer less a month than renting

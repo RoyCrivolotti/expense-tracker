@@ -3,7 +3,7 @@ import { ChunkBoundary } from '../components/ChunkBoundary'
 import { Modal } from '../components/Modal'
 import { Presence } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
-import { GUIDE_TITLE } from '../../guide/guideTitle'
+import { GUIDE_TITLE } from '#src/guide/guideTitle.ts'
 import { GuideContext, type GuideOpener } from './guideContext'
 
 // Its own chunk, fetched when the guide is first opened: most sessions never open it.

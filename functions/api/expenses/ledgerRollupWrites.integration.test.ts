@@ -12,11 +12,11 @@ import {
   onRequestPatch as patchBulk,
   onRequestPost as postBulk,
 } from './transactions/bulk'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OWNER } from '../../_shared/testing/expenseWorld'
-import { call, countRollupWrites, idsOf, type Kit } from '../../_shared/testing/rollupKit'
-import { newKit } from '../../_shared/testing/rollupWorld'
-import { make } from '../../_shared/testing/rollupScenarioKit'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OWNER } from '#functions/_shared/testing/expenseWorld.ts'
+import { call, countRollupWrites, idsOf, type Kit } from '#functions/_shared/testing/rollupKit.ts'
+import { newKit } from '#functions/_shared/testing/rollupWorld.ts'
+import { make } from '#functions/_shared/testing/rollupScenarioKit.ts'
 
 afterEach(() => vi.useRealTimers())
 

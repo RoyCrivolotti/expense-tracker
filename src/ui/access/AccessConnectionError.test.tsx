@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { AccessConnectionError } from './AccessConnectionError'
 
 const NETWORK = 'Load failed'

@@ -1,5 +1,5 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore, type RefObject } from 'react'
-import type { ListDayGroup } from '../../engine'
+import type { ListDayGroup } from '#src/engine/index.ts'
 import { useElementWidth } from './useElementWidth'
 import { createRowHeights, rowKey, rowShape, type RowHeights } from './rowHeights'
 import { readChrome, readSamples } from './windowDom'

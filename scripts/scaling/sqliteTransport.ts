@@ -5,7 +5,7 @@
  * caps and the plumbing. It does enforce D1's limit of 100 bound parameters.
  */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
-import { D1_MAX_BOUND_PARAMETERS } from '../../src/testing/sqliteD1'
+import { D1_MAX_BOUND_PARAMETERS } from '#src/testing/sqliteD1.ts'
 import type { D1Reply, Statement, Transport } from './transport'
 
 const RETURNS_ROWS = /^\s*(select|with|pragma|explain)\b|\breturning\b/i

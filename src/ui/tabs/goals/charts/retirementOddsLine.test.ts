@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import type { RetirementOdds } from '../../../../engine'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import type { RetirementOdds } from '#src/engine/index.ts'
 import { retirementOddsLine, runsOfHundred } from './retirementOddsLine'
 
 const odds = (

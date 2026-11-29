@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { shortDateLabel } from '../../engine/dates'
+import { shortDateLabel } from '#src/engine/dates.ts'
 import { isNativeDatePicker } from '../hooks/isNativeDatePicker'
 import { EXIT_MS } from '../hooks/motion'
 import { NativeDateOverlay } from './NativeDateOverlay'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CubePart, MonthRowsPart, ReferencePart } from '../data/ledgerParts'
-import { makeDataset, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { assembleRows } from './assemble'
 import { buildLedger } from './build'
 import { ledgerFromParts } from './fromParts'

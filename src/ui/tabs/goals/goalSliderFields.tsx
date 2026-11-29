@@ -1,6 +1,6 @@
-import { formatPercent } from '../../../engine'
-import { PercentStepper } from '../../components/PercentStepper'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import { formatPercent } from '#src/engine/index.ts'
+import { PercentStepper } from '#src/ui/components/PercentStepper.tsx'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { purchaseYearLabel } from './leverFields'
 import styles from './goals.module.css'
 

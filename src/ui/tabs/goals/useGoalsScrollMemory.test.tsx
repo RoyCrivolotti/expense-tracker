@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { ADJUST_SECTIONS, adjustSectionId, openAdjustSections } from './adjustSections'
 import { NARROW_MQ } from './useGoalsNarrow'
 import { useGoalsScrollMemory } from './useGoalsScrollMemory'

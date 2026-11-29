@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ToastContext } from '../../hooks/useToast'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
 import { UnsavedGroup } from './UnsavedGroup'
 
 const HINT = 'Give the scenario a name to save it'

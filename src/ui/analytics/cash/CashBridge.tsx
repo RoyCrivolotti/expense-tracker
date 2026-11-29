@@ -1,6 +1,6 @@
-import type { BridgeSegment, CashRow } from '../../../engine'
-import { cashBridge, formatCents } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import type { BridgeSegment, CashRow } from '#src/engine/index.ts'
+import { cashBridge, formatCents } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from './cash.module.css'
 
 function barFor(

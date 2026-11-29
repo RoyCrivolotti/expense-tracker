@@ -1,5 +1,5 @@
-import type { GoalScenario } from '../../../../types'
-import type { NewGoalScenario } from '../../../../data/dataSource'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   lineValues,
   onAxis,
@@ -10,9 +10,9 @@ import {
   valueOnAxisAt,
   type MoneyFormat,
   type YearPoint,
-} from '../../../../engine'
+} from '#src/engine/index.ts'
 import { planMoneyLabel } from '../planMoneyLabel'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { scenarioInk } from '../scenarioInk'
 import { monthYear } from './heroAxisText'
 import { NO_HIDDEN, type LineReading, type ScenarioLine } from './heroLegendState'

@@ -1,8 +1,8 @@
-import { createAccessDeps } from '../../../../../_shared/access/createAccessDeps'
-import { updateUserGroupGrants } from '../../../../../_shared/access/accessGroupService'
-import type { Env, ExpensesData } from '../../../../../_shared/env'
-import { HttpError, json, readJson } from '../../../../../_shared/http'
-import type { AccessGroupId } from '../../../../../domain/accessGroups'
+import { createAccessDeps } from '#functions/_shared/access/createAccessDeps.ts'
+import { updateUserGroupGrants } from '#functions/_shared/access/accessGroupService.ts'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import type { AccessGroupId } from '#src/domain/accessGroups.ts'
 
 export const onRequestPatch: PagesFunction<Env, 'email', ExpensesData> = async (context) => {
   const email = decodeURIComponent(String(context.params.email ?? ''))

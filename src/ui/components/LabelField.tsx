@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import { EXIT_MS } from '../hooks/motion'
 import { useToggleIds } from '../hooks/useToggleIds'
 import { LabelPickerPopover } from './LabelPickerPopover'

@@ -5,15 +5,18 @@
  * The three raw statements stand for rows the routes cannot make any more (a payment recorded before its
  * covered count was kept) or only make in one shape.
  */
-import { onRequestGet as getDataset } from '../../api/expenses/index'
-import { onRequestDelete as deleteAccount } from '../../api/expenses/accounts/[id]'
-import { onRequestDelete as deleteCategory } from '../../api/expenses/categories/[id]'
-import { onRequestDelete as deleteFlag } from '../../api/expenses/flags/[id]'
-import { onRequestPost as postPlan } from '../../api/expenses/installment-plans/index'
-import { onRequestDelete as deletePlan, onRequestPatch as patchPlan } from '../../api/expenses/installment-plans/[id]'
-import { onRequestPut as putLabels } from '../../api/expenses/transactions/[id]/labels'
-import { onRequestPost as postBulkLabels } from '../../api/expenses/transactions/bulk/labels'
-import { onRequestPatch as patchBulk } from '../../api/expenses/transactions/bulk'
+import { onRequestGet as getDataset } from '#functions/api/expenses/index.ts'
+import { onRequestDelete as deleteAccount } from '#functions/api/expenses/accounts/[id].ts'
+import { onRequestDelete as deleteCategory } from '#functions/api/expenses/categories/[id].ts'
+import { onRequestDelete as deleteFlag } from '#functions/api/expenses/flags/[id].ts'
+import { onRequestPost as postPlan } from '#functions/api/expenses/installment-plans/index.ts'
+import {
+  onRequestDelete as deletePlan,
+  onRequestPatch as patchPlan,
+} from '#functions/api/expenses/installment-plans/[id].ts'
+import { onRequestPut as putLabels } from '#functions/api/expenses/transactions/[id]/labels.ts'
+import { onRequestPost as postBulkLabels } from '#functions/api/expenses/transactions/bulk/labels.ts'
+import { onRequestPatch as patchBulk } from '#functions/api/expenses/transactions/bulk.ts'
 import { loadDataset } from '../db'
 import { fillDescriptionNorm } from '../descriptionNormBackfill'
 import { purgeOwnerData } from '../ownerDataPurge'

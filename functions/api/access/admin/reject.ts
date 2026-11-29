@@ -1,7 +1,7 @@
-import { createAccessDeps } from '../../../_shared/access/createAccessDeps'
-import { rejectAccessRequestById } from '../../../_shared/access/accessService'
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { HttpError, json, readJson } from '../../../_shared/http'
+import { createAccessDeps } from '#functions/_shared/access/createAccessDeps.ts'
+import { rejectAccessRequestById } from '#functions/_shared/access/accessService.ts'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
 
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const body = await readJson<{ requestId?: string }>(context.request)

@@ -1,5 +1,5 @@
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { SCENARIO_NAME_MAX_LENGTH, dateAtYears, isCalendarDate } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { SCENARIO_NAME_MAX_LENGTH, dateAtYears, isCalendarDate } from '#src/engine/index.ts'
 import type { InvestedSnapshot } from './checkinDate'
 
 /** The check-in to start from: the latest on or before the date. One after it says nothing about the date. */

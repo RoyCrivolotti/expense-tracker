@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   formatCentsCompact,
   planFromTodayAt,
@@ -8,10 +8,10 @@ import {
   valueOnAxisAt,
   yearsBetween,
   type PlanFromToday,
-} from '../../../engine'
-import { todayIso } from '../../components/transactionFormState'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+} from '#src/engine/index.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCheckinDate } from './checkinDate'
 import { planMoneyLabel } from './planMoneyLabel'
 import { ownsHouseBy } from './startLaterRules'

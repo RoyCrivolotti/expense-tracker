@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { EU_MONEY_FORMAT, type MoneyFormat } from '../../engine/money'
+import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/money.ts'
 
 export const MoneyFormatContext = createContext<MoneyFormat>(EU_MONEY_FORMAT)
 

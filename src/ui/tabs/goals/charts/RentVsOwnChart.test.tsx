@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeScenario } from '../../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { RentVsOwnChart } from './RentVsOwnChart'
 
 function draftOf(overrides: Parameters<typeof makeScenario>[0]) {

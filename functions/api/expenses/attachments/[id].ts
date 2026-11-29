@@ -1,11 +1,11 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { ReceiptContentType } from '../../../domain/data/receiptRules'
-import { serveHeaders } from '../../../domain/data/receiptRules'
-import { createR2ReceiptStore } from '../../../_shared/adapters/r2ReceiptStore'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { parseNumericId } from '../../../_shared/params'
-import { removeReceipt } from '../../../_shared/receiptService'
-import { error, HttpError, json } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { ReceiptContentType } from '#src/domain/data/receiptRules.ts'
+import { serveHeaders } from '#src/domain/data/receiptRules.ts'
+import { createR2ReceiptStore } from '#functions/_shared/adapters/r2ReceiptStore.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { parseNumericId } from '#functions/_shared/params.ts'
+import { removeReceipt } from '#functions/_shared/receiptService.ts'
+import { error, HttpError, json } from '#functions/_shared/http.ts'
 
 /**
  * Serve the bytes.

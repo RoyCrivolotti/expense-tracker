@@ -1,5 +1,5 @@
-import { formatMoneyInput, tryParseDecimal } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine'
+import { formatMoneyInput, tryParseDecimal } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/index.ts'
 
 /** Whole amounts without the cents, so a seven-figure balance fits a bar column. */
 export function moneyText(

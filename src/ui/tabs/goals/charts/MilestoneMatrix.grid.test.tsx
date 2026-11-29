@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFakeMatchMedia } from '../../../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { NARROW_MQ } from '../useGoalsNarrow'
 import { MilestoneMatrix } from './MilestoneMatrix'
-import { makeScenario } from '../../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 const draft = makeScenario({ id: 0, name: 'Draft' })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Env } from '../../../_shared/env'
-import { invokePagesRoute } from '../../../_shared/invokePagesRoute'
+import type { Env } from '#functions/_shared/env.ts'
+import { invokePagesRoute } from '#functions/_shared/invokePagesRoute.ts'
 import { onRequestPost } from './index'
 import { onRequestPatch } from './[id]'
 

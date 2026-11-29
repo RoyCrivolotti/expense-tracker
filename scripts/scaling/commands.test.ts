@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { MeasureOptions, RouteResult } from '../../functions/_shared/measure/records'
+import type { MeasureOptions, RouteResult } from '#functions/_shared/measure/records.ts'
 import { parseArgs } from './args'
 import { datasetDeleteWrites, datasetInsertWrites, referenceInsertWrites } from './budget'
 import { execute } from './commands'

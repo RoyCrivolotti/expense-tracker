@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GapSplit } from '../../../engine'
+import type { GapSplit } from '#src/engine/index.ts'
 import { behindFromTheMarket, gapRows } from './gapRows'
 
 const split = (

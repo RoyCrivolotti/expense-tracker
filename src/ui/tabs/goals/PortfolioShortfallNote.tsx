@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { formatCentsCompact, portfolioShortfall, scenarioToParams } from '../../../engine'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { formatCentsCompact, portfolioShortfall, scenarioToParams } from '#src/engine/index.ts'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { planMoneyLabel } from './planMoneyLabel'
 import styles from './goals.module.css'
 

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeDataset, makeFlag, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeFlag, makeTransaction } from '#src/testing/factories.ts'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { FlaggedCard } from '../tabs/FlaggedCard'
 import { TransactionsTips } from './TransactionsTips'

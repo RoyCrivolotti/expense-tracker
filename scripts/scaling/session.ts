@@ -13,7 +13,7 @@ import {
   productionDatabaseIds,
   type DevConfig,
 } from './guard'
-import type { MeasureOptions, RouteResult } from '../../functions/_shared/measure/records'
+import type { MeasureOptions, RouteResult } from '#functions/_shared/measure/records.ts'
 import type { Args } from './args'
 import type { AccountUsage, D1Reply, RestOptions, Statement, Transport } from './transport'
 

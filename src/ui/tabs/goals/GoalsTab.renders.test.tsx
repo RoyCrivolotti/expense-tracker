@@ -4,10 +4,10 @@ import { memo, type ComponentType } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeScenario } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeScenario } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 
 // The charts are memoised so that anything in the tab that is not about the draft leaves them
 // alone. Each is wrapped in a memo of its own, so a count is a render that GoalsTab's props

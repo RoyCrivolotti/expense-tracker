@@ -5,7 +5,7 @@
  * allow-list like the expense routes.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OTHER, OWNER, createExpenseWorld, type World } from '../_shared/testing/expenseWorld'
 import { onRequestGet as getStatus } from './access/status'
 import { onRequestGet as getGroups } from './access/groups'

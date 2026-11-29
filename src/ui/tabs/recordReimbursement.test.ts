@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { NewTransaction } from '../../data/dataSource'
-import { makeActions } from '../../testing/makeActions'
-import { makeTransaction } from '../../testing/factories'
+import type { NewTransaction } from '#src/data/dataSource.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeTransaction } from '#src/testing/factories.ts'
 import {
   ReimbursementSettleError,
   buildSettlementPatch,

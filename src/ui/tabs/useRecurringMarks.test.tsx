@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReviewCore } from '../capture/reviewContext'
-import { makeRecommendation, makeSeriesModel } from '../../testing/reviewKit'
+import { makeRecommendation, makeSeriesModel } from '#src/testing/reviewKit.ts'
 
 // The capture code that reads pushes, held back until the test lets it arrive, as on a slow network. Its own file so
 // the module the hook keeps once fetched starts empty.

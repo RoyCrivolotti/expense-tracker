@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { isPinned, settlementPaymentIds } from '../../src/domain/ledger'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, awkwardLedger, queryDb } from '../../src/testing/transactionQueryKit'
+import { isPinned, settlementPaymentIds } from '#src/domain/ledger/index.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, awkwardLedger, queryDb } from '#src/testing/transactionQueryKit.ts'
 import {
   PINNED_SQL,
   UNPINNED_SQL,

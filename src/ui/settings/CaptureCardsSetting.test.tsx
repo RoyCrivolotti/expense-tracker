@@ -1,16 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as api from '../../data/captureCardsApi'
-import * as recs from '../../data/recommendationsApi'
-import { makeReviewModel } from '../../testing/reviewKit'
+import * as api from '#src/data/captureCardsApi.ts'
+import * as recs from '#src/data/recommendationsApi.ts'
+import { makeReviewModel } from '#src/testing/reviewKit.ts'
 import { CaptureCardsSetting } from './CaptureCardsSetting'
 
-vi.mock('../../data/captureCardsApi', async (original) => ({
+vi.mock('#src/data/captureCardsApi.ts', async (original) => ({
   ...(await original<typeof api>()),
   fetchCardLinks: vi.fn(),
   unlinkCard: vi.fn(),
 }))
-vi.mock('../../data/recommendationsApi', async (original) => ({
+vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
   ...(await original<typeof recs>()),
   announceRecommendationsChanged: vi.fn(),
 }))

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { BulkEditSheet } from './BulkEditSheet'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 
 // The date and month fields are the form's pickers: a native input on a phone, a trigger
 // button with a popover elsewhere. Most tests type into the native input, which jsdom

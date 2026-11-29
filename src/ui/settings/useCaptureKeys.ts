@@ -6,7 +6,7 @@ import {
   revokeCaptureKey,
   type CaptureKeyInfo,
   type CreatedCaptureKey,
-} from '../../data/captureKeysApi'
+} from '#src/data/captureKeysApi.ts'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong'

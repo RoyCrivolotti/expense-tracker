@@ -1,5 +1,5 @@
-import { afterRender, scrollBehavior } from '../../../hooks/scrollTiming'
-import { PINNED_AIR_PX, stickyBottom } from '../../../hooks/stickyScroll'
+import { afterRender, scrollBehavior } from '#src/ui/hooks/scrollTiming.ts'
+import { PINNED_AIR_PX, stickyBottom } from '#src/ui/hooks/stickyScroll.ts'
 
 /** The bar the panel opens under (LeversBar). */
 const BAR = '[data-levers-bar]'

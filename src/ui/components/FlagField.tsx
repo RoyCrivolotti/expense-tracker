@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { EXIT_MS } from '../hooks/motion'
 import { Field } from './TransactionFields'
 import { FlagPickerPopover } from './FlagPickerPopover'

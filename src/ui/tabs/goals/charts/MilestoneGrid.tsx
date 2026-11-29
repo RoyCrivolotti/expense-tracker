@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import type { Milestone } from '../../../../types'
+import type { Milestone } from '#src/types.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { CELL_MOVES, moveCell, type CellMove, type CellRef, type YearsUnit } from './milestoneTable'
 import { longestHorizon, type MilestoneRow } from './milestoneModel'

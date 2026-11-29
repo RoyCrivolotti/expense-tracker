@@ -2,11 +2,11 @@ import { cleanup, render, screen, within, fireEvent } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { FormFields } from './transactionFormState'
-import { defaultExpenseSettings } from '../../engine'
-import { makeActions } from '../../testing/makeActions'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 import type { ExpenseActions } from '../actions'
 import { Fields } from './TransactionFieldsForm'
 

@@ -1,4 +1,4 @@
-import { SegmentedControl } from '../../../components/SegmentedControl'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 import type { HeroWindowKey, heroWindowsFor } from './heroWindow'
 
 /** The hero's window buttons: how many years of the projection are drawn. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import { projectNetWorth, replayMarket, scenarioToParams } from '../../../../engine'
-import { samplePlan, SAMPLE_INFLATION } from '../../../../testing/samplePlan'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { projectNetWorth, replayMarket, scenarioToParams } from '#src/engine/index.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { type Replayed, fiRow, milestoneRows, rangeLabel, spreadKey, spreadSeries } from './spreadModel'
 import { spreadCaption, spreadHeadline, spreadWarning } from './spreadText'
 

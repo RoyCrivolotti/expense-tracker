@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeDataset } from '../../testing/factories'
+import { makeDataset } from '#src/testing/factories.ts'
 import { ReportNameSetting } from './ReportNameSetting'
 
 function renderSetting(claimantName = '') {

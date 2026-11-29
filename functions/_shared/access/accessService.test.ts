@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import type { AccessRepository } from '../../domain/ports/accessRepository'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import {
   approveAccessRequestById,
   getAccessStatus,
@@ -11,7 +11,7 @@ import {
 import { getGroupGrantsForUser, updateUserGroupGrants } from './accessGroupService'
 import type { AccessServiceDeps } from './accessService'
 import { HttpError } from '../http'
-import type { AccessGroupId } from '../../../src/domain/accessGroups'
+import type { AccessGroupId } from '#src/domain/accessGroups.ts'
 
 /** The same repository seen as its mocks, so an assertion reads the mock and not an unbound method. */
 type RepoMocks = Record<keyof AccessRepository, Mock>

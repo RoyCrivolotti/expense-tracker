@@ -1,7 +1,7 @@
-import { createAccessDeps } from '../../../_shared/access/createAccessDeps'
-import { listActiveAccessUsers } from '../../../_shared/access/accessService'
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { json } from '../../../_shared/http'
+import { createAccessDeps } from '#functions/_shared/access/createAccessDeps.ts'
+import { listActiveAccessUsers } from '#functions/_shared/access/accessService.ts'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { json } from '#functions/_shared/http.ts'
 
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const deps = createAccessDeps(context.env)

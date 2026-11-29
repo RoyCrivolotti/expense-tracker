@@ -1,5 +1,5 @@
-import type { SpendingGroupBy, SpendingSort } from '../../../engine'
-import { SegmentedControl } from '../../components/SegmentedControl'
+import type { SpendingGroupBy, SpendingSort } from '#src/engine/index.ts'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 import { GroupByControl } from './GroupByControl'
 import { MODE_OPTIONS, SORT_OPTIONS, type SpendingMode } from './spendingMode'
 import styles from './spending.module.css'

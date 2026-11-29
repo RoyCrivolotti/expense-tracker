@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { samplePlan } from '../../../../testing/samplePlan'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import { LazySpreadChart } from './LazySpreadChart'
 
 // The chunk is fetched once for the whole file and stays loaded, so what a test sees of the placeholder depends on

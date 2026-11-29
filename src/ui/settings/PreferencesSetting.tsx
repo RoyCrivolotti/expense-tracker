@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ExpenseSettings } from '../../types'
-import { formatCents, resolveMoneyFormat } from '../../engine'
+import type { ExpenseSettings } from '#src/types.ts'
+import { formatCents, resolveMoneyFormat } from '#src/engine/index.ts'
 import { DayOfMonthInput } from '../components/DayOfMonthInput'
 import { Card, SectionTitle } from '../components/primitives'
 import { CURRENCIES, CURRENCY_DISPLAY_ONLY_HINT, NUMBER_STYLES } from './moneyOptions'

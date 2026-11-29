@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makeScenario } from '../../../../testing/factories'
-import { AssumedInflationContext } from '../../../hooks/assumedInflationContext'
-import { MarketVolatilityContext } from '../../../hooks/marketVolatilityContext'
-import { fireNumber, replayRetirement } from '../../../../engine'
+import { makeScenario } from '#src/testing/factories.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
+import { MarketVolatilityContext } from '#src/ui/hooks/marketVolatilityContext.ts'
+import { fireNumber, replayRetirement } from '#src/engine/index.ts'
 import { runsOfHundred } from './retirementOddsLine'
 import { formatMoneyShort } from '../chartTheme'
 import { onAccountCents } from '../bothMoneys'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { FireChart } from './FireChart'
 
 function draftOf(overrides: Parameters<typeof makeScenario>[0]) {

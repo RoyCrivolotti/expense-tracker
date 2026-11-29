@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchCaptureKeys, onCaptureKeysChanged, type CaptureKeyInfo } from '../../data/captureKeysApi'
-import { fetchCaptureStatus, type CaptureStatus } from '../../data/captureStatusApi'
+import { fetchCaptureKeys, onCaptureKeysChanged, type CaptureKeyInfo } from '#src/data/captureKeysApi.ts'
+import { fetchCaptureStatus, type CaptureStatus } from '#src/data/captureStatusApi.ts'
 import { useAccountOwner } from '../hooks/accountOwner'
 import {
   adoptUnownedSetup,

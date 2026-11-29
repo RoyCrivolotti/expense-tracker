@@ -1,5 +1,5 @@
-import type { MoneyFormat, PurchaseYearBreakdown } from '../../../engine'
-import type { TooltipLine } from '../../charts/ChartTooltip'
+import type { MoneyFormat, PurchaseYearBreakdown } from '#src/engine/index.ts'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { formatMoneyShort, formatSignedMoneyShort } from './chartTheme'
 
 /** Tooltip lines explaining growth → contribution → purchase withdrawal at one year. */

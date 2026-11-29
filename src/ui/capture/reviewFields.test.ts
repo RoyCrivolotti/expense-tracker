@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { makeTransaction } from '../../testing/factories'
-import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '../../testing/reviewKit'
-import { buildMerchantIndex } from '../../domain/capture/review'
+import { makeTransaction } from '#src/testing/factories.ts'
+import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation, seedOf, transactionOf } from './reviewFields'
 

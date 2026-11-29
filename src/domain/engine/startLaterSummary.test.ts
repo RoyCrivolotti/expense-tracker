@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION as I } from '../../testing/samplePlan'
+import { samplePlan, SAMPLE_INFLATION as I } from '#src/testing/samplePlan.ts'
 import type { GoalScenario } from '../types'
 import { EU_MONEY_FORMAT } from './money'
 import { startLater, suggestedStart } from './startLater'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ExpenseModel } from '../../useExpenseData'
-import type { ExpenseActions } from '../../actions'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
 import { GoalsViewSwitch } from './GoalsViewSwitch'
 import { GoalsPanel } from './GoalsPanel'
 import { GoalsViews } from './GoalsViews'

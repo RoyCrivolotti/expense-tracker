@@ -1,5 +1,5 @@
-import { formatPercent, type RetirementOdds } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
+import { formatPercent, type RetirementOdds } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 
 /** How many runs the chance is worked out from: the spread card's, so the two come from the same futures. */
 export const ODDS_RUNS = 10_000

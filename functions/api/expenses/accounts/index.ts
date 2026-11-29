@@ -1,6 +1,6 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewAccount } from '../../../domain/data/dataSource'
-import { HttpError, json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewAccount } from '#src/domain/data/dataSource.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
 
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const input = await readJson<NewAccount>(context.request)

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { DEFAULT_INFLATION_RATE } from '../../engine'
+import { DEFAULT_INFLATION_RATE } from '#src/engine/index.ts'
 
 /**
  * The owner's assumed inflation, provided once for the whole app from their settings. The

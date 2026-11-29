@@ -1,4 +1,4 @@
-import { SegmentedControl } from '../../components/SegmentedControl'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 import { GoalsMobileNav } from './GoalsMobileNav'
 import {
   GOALS_VIEW_TABS,

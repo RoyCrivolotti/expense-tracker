@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../../types'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeTransaction } from '../../../testing/factories'
+import type { Transaction } from '#src/types.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { OverviewView } from './OverviewView'
 
 beforeAll(() => {

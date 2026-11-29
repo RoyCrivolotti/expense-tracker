@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Flag, Label } from '../../types'
+import type { Flag, Label } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { selectableLabels } from '../components/labelPickerOptions'
 import { createLabelInPlace } from '../components/quickLabel'

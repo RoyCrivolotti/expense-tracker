@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
-import type { DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 
 export function moveHighlight(
   current: number,

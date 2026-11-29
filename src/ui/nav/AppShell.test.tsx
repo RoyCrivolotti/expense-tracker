@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { emptyGroupGrants } from '../../domain/accessGroups'
+import { emptyGroupGrants } from '#src/domain/accessGroups.ts'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { ReviewContext, type ReviewCore } from '../capture/reviewContext'
 import { AppShell } from './AppShell'

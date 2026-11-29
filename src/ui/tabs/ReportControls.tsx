@@ -1,4 +1,4 @@
-import type { ExpenseReport } from '../../domain/engine/expenseReport'
+import type { ExpenseReport } from '#src/domain/engine/expenseReport.ts'
 import { SegmentedControl } from '../components/SegmentedControl'
 import styles from './ExpenseReportView.module.css'
 

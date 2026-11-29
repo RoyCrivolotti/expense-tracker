@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 
 /**
  * A loaded scenario with no edits is drawn as the editing line, so a hidden flag on it would leave

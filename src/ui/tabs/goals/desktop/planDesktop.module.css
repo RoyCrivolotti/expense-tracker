@@ -516,7 +516,7 @@
 
 /* The scenario's options, in the same popover the app's other pickers use. */
 .menu {
-  composes: popoverEnter from '../../../components/popoverMotion.module.css';
+  composes: popoverEnter from '#src/ui/components/popoverMotion.module.css';
   position: fixed;
   z-index: 1000;
   display: grid;
@@ -543,7 +543,7 @@
 }
 
 .menuLeaving {
-  composes: popoverLeaving from '../../../components/popoverMotion.module.css';
+  composes: popoverLeaving from '#src/ui/components/popoverMotion.module.css';
 }
 
 .menuRow {

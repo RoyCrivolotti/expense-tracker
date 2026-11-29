@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ExpenseActions } from '../actions'
-import type { FlagGroup } from '../../domain/engine/flagGroups'
-import type { NewTransaction } from '../../data/dataSource'
+import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
+import type { NewTransaction } from '#src/data/dataSource.ts'
 import { recordReimbursement, reimbursementFailureCopy } from './recordReimbursement'
 
 export interface Reimbursement {

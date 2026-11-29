@@ -1,4 +1,4 @@
-import { shortMonthYearLabel } from '../../../../engine'
+import { shortMonthYearLabel } from '#src/engine/index.ts'
 import { calendarYear, type MilestoneRow } from './milestoneModel'
 import { atStartText, beyondText, yearsText } from './milestoneText'
 

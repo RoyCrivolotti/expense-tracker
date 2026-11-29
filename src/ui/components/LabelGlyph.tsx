@@ -1,4 +1,4 @@
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import styles from './LabelGlyph.module.css'
 
 /**
