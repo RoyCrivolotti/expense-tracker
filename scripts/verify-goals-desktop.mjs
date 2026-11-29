@@ -658,17 +658,34 @@ async function checkEdit(
   )
 
   // The figure only: the line under it (leverResultNote) has "leverResult" in its class too.
-  const result = page.locator('[class*="leverResult"]:not([class*="leverResultNote"])')
+  const resultSelector = '[class*="leverResult"]:not([class*="leverResultNote"])'
+  const result = page.locator(resultSelector)
   const resultBefore = await result.textContent()
   const slider = page.getByRole('slider', { name: 'Real return (%/yr, after inflation)' })
   await slider.focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(500)
+  // The result reads the deferred copy of the draft (useDeferredValue in useScenarioEditor), so
+  // it follows the slider a render later: about 100ms on a laptop, and past half a second for a
+  // page just opened in Safari on a CI runner. So wait for the figure to change, not a set time.
+  const moved = await page
+    .waitForFunction(
+      ([selector, before]) => {
+        // A figure that is not there is not a figure that moved.
+        const figure = document.querySelector(selector)
+        return figure !== null && figure.textContent !== before
+      },
+      [resultSelector, resultBefore],
+      { timeout: 5000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    )
   check(
     where,
     '(j) moving a slider with the keyboard moves the net worth at the horizon',
-    (await result.textContent()) !== resultBefore,
+    moved,
     `still ${resultBefore}`,
   )
   await page.getByRole('button', { name: 'Discard changes' }).click()
