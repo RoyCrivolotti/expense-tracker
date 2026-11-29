@@ -91,7 +91,9 @@ jsdom lays nothing out, so the unit tests for the Goals phone navigation and the
 
 ## How CI runs the checks
 
-`.github/workflows/ci.yml` runs the checks as parallel jobs: lint, a static job (types, build, budgets), four test shards, and a gate that merges the shards' coverage and runs the two PR checks below.
+`.github/workflows/ci.yml` runs the checks as parallel jobs: lint, a static job (types, build, budgets), four test shards, and a gate that merges the shards' coverage and runs the two coverage checks below. The screenshot check for UI-facing PRs (CLAUDE.md, "PR screenshots") runs on its own in `.github/workflows/pr-screenshots.yml`, since its answer depends on the PR's description as well as its files, and an edit of the description re-runs it.
+
+**When they run.** `verify.yml` calls `ci.yml` when a PR is opened, reopened or pushed to, and a newer push cancels a run still checking the commit before it. A title or description edit does not start it, since neither the code nor the base moved. A change of base branch does move the diff coverage baseline, so `verify-base-change.yml` calls `ci.yml` again then, joining Verify's concurrency group. Any other edit leaves a grey "Verify after a base change / ci" entry, skipped, in the PR's checks: that is expected and harmless, since it ran nothing and cancels nothing. `scripts/prWorkflows.test.ts` pins every trigger and every `if:` in these workflows, because a job skipped by its condition reads as passing on GitHub.
 
 **Installed packages.** Every job sets up through `.github/actions/setup-node-deps`, which restores `node_modules` from GitHub's cache when one was saved for the same `package.json`, lockfile, `.npmrc`, Node version and runner (image, operating system and processor), and runs `npm ci` and saves the result otherwise. `package.json` is in the key because a restore skips `npm ci`, and with it the check that `package.json` and the lockfile agree. Only an exact match is restored, so a PR that changes either file installs afresh on its first run and restores from then on. A PR reads the caches its base branch saved, so after a lockfile change lands on `main` the next PR's first run restores too. If a run fails in a way that smells of a broken install, bump the `v1` in the key to start over.
 
@@ -102,7 +104,7 @@ gh run download <run-id> -p 'vitest-blob-*' -D .tmp/blobs
 npm run test:durations -- .tmp/blobs
 ```
 
-The coverage floors are checked once, by the gate, on all four shards merged.
+The coverage floors are checked once, by the gate, on all four shards merged. The gate runs after a failed job too, so the failure reaches it, and does not run when the whole run was cancelled, so a run that a newer one replaced lists its gate as cancelled, not failed.
 
 **Time limits.** Each test has 15 s (`testTimeout` in `vitest.config.ts`) and each `findBy*` or `waitFor` 5 s (`src/test/setup.ts`), on a laptop and in CI alike: a shared runner has run single tests five to nine times slower than a laptop. A test that hangs fails after 15 s with "Test timed out in 15000ms" in that shard's log, and an element that never appears fails after 5 s with the screen printed. Give a test its own longer limit only when it does a lot of work on purpose (the sweeps and parity tests do), not to get past a slow runner.
 

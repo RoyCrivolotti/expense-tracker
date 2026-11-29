@@ -1,0 +1,21 @@
+name: Verify after a base change
+
+# Runs the checks in ci.yml again when a PR's base branch changes, for example when a stacked PR is retargeted to main
+# after the PR under it merged: diff coverage measures the PR against its base, so its answer moves with the base.
+# verify.yml does not listen to `edited`, since the same event fires for every title and description edit.
+#
+# GitHub fills `changes.base` only for a base change. On any other edit the job is skipped and the run takes a group of
+# its own, so it cannot cancel anything. On a base change it joins Verify's group, so it replaces a Verify still
+# checking the PR against the old base, and a later push replaces it.
+on:
+  pull_request:
+    types: [edited]
+
+concurrency:
+  group: ${{ github.event.changes.base && format('expense-tracker-verify-{0}', github.event.pull_request.number) || format('expense-tracker-edit-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    if: github.event.changes.base
+    uses: ./.github/workflows/ci.yml

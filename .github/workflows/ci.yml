@@ -2,7 +2,9 @@ name: CI
 
 # Everything that has to be true before a change is merged or shipped, as parallel jobs.
 # verify.yml calls it on a PR and deploy.yml on main, so the two cannot drift apart.
-# `gate` is the one job to depend on or require: it fails unless every job above it passed.
+# `gate` is the one job to depend on or require: it fails unless every job above it passed. A PR
+# also has to pass the screenshot check in pr-screenshots.yml, and the browser checks whose paths
+# it touches.
 #
 # `npm run verify` is the same list of checks run in one go on a laptop. A check added there
 # has to be added here too; scripts/ciParity.test.ts fails when one is missing.
@@ -71,9 +73,11 @@ jobs:
       # The PR's base branch, read by the steps below as "$BASE_REF" rather than interpolated
       # into the shell text, so a branch name can never become shell syntax.
       BASE_REF: ${{ github.base_ref }}
-    # Without `always()` a failed job above would skip this one, and a skipped job reads as
-    # passing to anything that requires it.
-    if: always()
+    # Runs when a job above failed, since a failed job would otherwise skip this one and a skipped
+    # job reads as passing to anything that requires it. `cancelled()` is true only when the whole
+    # run was cancelled (a newer run replaced it), not when one job failed or timed out; then this
+    # job does not run, and GitHub lists it as cancelled with the rest instead of as a failed gate.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Every job above must have passed
@@ -85,7 +89,7 @@ jobs:
 
       - uses: actions/checkout@v5
         with:
-          # Both PR checks below need the merge-base with the PR's base branch.
+          # The diff coverage check below needs the merge-base with the PR's base branch.
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-deps
 
@@ -94,7 +98,7 @@ jobs:
       # was opened or last retargeted. Once another PR merges into the base, `<stale>...HEAD`
       # includes that PR's files too and this PR goes red for changes it did not make (PR 550,
       # 2026-11-18). The live tip of the base branch has the right merge-base whatever the PR
-      # is stacked on, so both checks diff against that instead.
+      # is stacked on, so the diff coverage check diffs against that instead.
       - name: Fetch the PR's base branch
         if: github.event_name == 'pull_request'
         run: git fetch origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
@@ -114,8 +118,5 @@ jobs:
         if: github.event_name == 'pull_request'
         run: npm run coverage:diff -- --base "origin/$BASE_REF"
 
-      - name: Require screenshots on UI-facing PRs
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run check:pr-screenshots -- --base "origin/$BASE_REF" --pr ${{ github.event.pull_request.number }}
+      # The screenshot check's answer depends on the PR's description too, so it runs in
+      # pr-screenshots.yml, which a description edit starts, and not here.
