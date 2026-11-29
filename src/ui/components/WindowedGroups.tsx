@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { ListDayGroup } from '../../engine'
+import type { ListDayGroup } from '#src/engine/index.ts'
 import { rowKey, rowShape } from '../hooks/rowHeights'
 import { useFoldedSlice } from '../hooks/useFoldedSlice'
 import { useWindowedList } from '../hooks/useWindowedList'

@@ -1,5 +1,5 @@
-import type { ExpenseDataset } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { ExpenseDataset } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   DEFAULT_ANNUAL_SPEND_CENTS,
   DEFAULT_DOWN_PAYMENT_FRACTION,
@@ -16,10 +16,10 @@ import {
   checkinInvestedCents,
   latestCheckin,
   pickScenarioColor,
-} from '../../../engine'
-import { todayIso } from '../../components/transactionFormState'
+} from '#src/engine/index.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
 
-export { duplicateScenario } from '../../../engine'
+export { duplicateScenario } from '#src/engine/index.ts'
 
 /**
  * A fresh draft starts where the owner actually is: the latest check-in's invested

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { planFromToday, projectNetWorth, scenarioToParams, valueOnAxisAt, yearsBetween } from '../../../engine'
-import { samplePlan, SAMPLE_INFLATION } from '../../../testing/samplePlan'
-import { AssumedInflationContext } from '../../hooks/assumedInflationContext'
+import { planFromToday, projectNetWorth, scenarioToParams, valueOnAxisAt, yearsBetween } from '#src/engine/index.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { scenarioToDraft } from './scenarioDraft'
 import { TrackingFields } from './TrackingFields'
 

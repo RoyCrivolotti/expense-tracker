@@ -1,4 +1,4 @@
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 
 /** What the delete question says is lost, and what that does to Progress when it is the plan. */
 export function deleteMessage(scenario: GoalScenario): string[] {

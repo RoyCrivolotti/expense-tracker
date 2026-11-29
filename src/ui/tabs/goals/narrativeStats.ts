@@ -1,6 +1,6 @@
-import type { NewGoalScenario } from '../../../data/dataSource'
-import type { Milestone } from '../../../types'
-import { fireNumber, projectNetWorth, scenarioToParams, wholeYearsToAmount, yearsToFi } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { Milestone } from '#src/types.ts'
+import { fireNumber, projectNetWorth, scenarioToParams, wholeYearsToAmount, yearsToFi } from '#src/engine/index.ts'
 
 export interface MilestoneStat {
   milestone: Milestone

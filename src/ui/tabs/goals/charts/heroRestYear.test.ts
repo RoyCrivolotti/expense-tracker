@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { scenarioToParams } from '../../../../engine'
-import { samplePlan } from '../../../../testing/samplePlan'
+import { scenarioToParams } from '#src/engine/index.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import type { ScenarioLine } from './heroLegendState'
 import { axisSpans, chipsAboveHint, restNote, restYear } from './heroRestYear'
 

@@ -1,5 +1,5 @@
-import type { CashRow, MonthCloseStatus } from '../../../engine'
-import { firstCountedMonth, monthCloseStatus, shortMonthLabel } from '../../../engine'
+import type { CashRow, MonthCloseStatus } from '#src/engine/index.ts'
+import { firstCountedMonth, monthCloseStatus, shortMonthLabel } from '#src/engine/index.ts'
 import styles from './cash.module.css'
 
 const STATUS_GLYPH: Record<MonthCloseStatus, string> = {

@@ -1,10 +1,10 @@
-import type { ExpenseDataSource } from '../../data/dataSource'
-import type { AccessStatusResponse } from '../../data/accessApi'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ExpensesApp } from '../ExpensesApp'
 import { NoExpenseAccessScreen } from './NoExpenseAccessScreen'
 import { RequestAccessScreen } from './RequestAccessScreen'
-import { lacksExpenseAccess } from '../../hubNavItems'
-import { allGroupsGranted } from '../../domain/accessGroups'
+import { lacksExpenseAccess } from '#src/hubNavItems.ts'
+import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 
 export function AllowedAccessView({ access, source }: { access: AccessStatusResponse; source: ExpenseDataSource }) {
   if (lacksExpenseAccess(access)) return <NoExpenseAccessScreen email={access.email} />

@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
-import { trackScrollPadding } from '../../../hooks/scrollPadding'
-import { PINNED_AIR_PX, stickyBottom } from '../../../hooks/stickyScroll'
+import { trackScrollPadding } from '#src/ui/hooks/scrollPadding.ts'
+import { PINNED_AIR_PX, stickyBottom } from '#src/ui/hooks/stickyScroll.ts'
 
 /** The air between the bar and the bottom edge of the screen while it is held there (planDesktop.module.css). */
 const BOTTOM_AIR_PX = 12

@@ -3,7 +3,7 @@
  * one exercise may spend of it, and what a seed of N transactions costs in rows written. Pure, so the plan
  * can be printed and checked without a token. See docs/MEASURING.md.
  */
-import type { ExpenseDataset, Transaction } from '../../src/domain/types'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
 
 /** The documented Free plan limits that bind a run. Cloudflare states the daily ones for the account. */
 export const FREE_PLAN = {

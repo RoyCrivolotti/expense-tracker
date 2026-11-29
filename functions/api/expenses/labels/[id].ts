@@ -1,9 +1,9 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewLabel } from '../../../domain/data/dataSource'
-import { patchLabel, removeLabel } from '../../../domain/application/labelService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { parseNumericId } from '../../../_shared/params'
-import { json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewLabel } from '#src/domain/data/dataSource.ts'
+import { patchLabel, removeLabel } from '#src/domain/application/labelService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { parseNumericId } from '#functions/_shared/params.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
 
 export const onRequestPatch: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const id = parseNumericId(context.params, 'id')

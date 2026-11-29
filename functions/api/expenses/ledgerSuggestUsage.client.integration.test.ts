@@ -7,23 +7,29 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { apiLedgerParts } from '../../../src/data/apiLedgerParts'
-import { LedgerUsage } from '../../../src/data/ledgerUsage'
+import { apiLedgerParts } from '#src/data/apiLedgerParts.ts'
+import { LedgerUsage } from '#src/data/ledgerUsage.ts'
 import {
   buildDescriptionIndex,
   mergeDescriptionMatches,
   normalizeDescriptionKey,
   suggestDescriptionsOf,
-} from '../../../src/data/descriptionIndex'
-import { MAX_SUGGEST_KEYS } from '../../../src/domain/data/descriptionSuggest'
-import { usageFromDataset } from '../../../src/domain/engine/recordUsage'
-import type { ExpenseDataset } from '../../../src/domain/types'
-import { descriptionDataset } from '../../../src/testing/descriptionLedger'
-import { makeTransaction } from '../../../src/testing/factories'
-import { randomLedger } from '../../../src/testing/randomLedger'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+} from '#src/data/descriptionIndex.ts'
+import { MAX_SUGGEST_KEYS } from '#src/domain/data/descriptionSuggest.ts'
+import { usageFromDataset } from '#src/domain/engine/recordUsage.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { descriptionDataset } from '#src/testing/descriptionLedger.ts'
+import { makeTransaction } from '#src/testing/factories.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDescriptions } from './descriptions/suggest'
 import { onRequestGet as getDataset } from './index'
 import { onRequestPatch as patchBulk } from './transactions/bulk'

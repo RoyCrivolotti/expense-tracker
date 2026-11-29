@@ -1,7 +1,7 @@
-import { paymentDirection } from '../../domain/capture/direction'
-import { wholeEuros, type WaitingTotals } from '../../domain/capture/totals'
-import { formatCents, formatCentsCompact, type MoneyFormat } from '../../engine/money'
-import type { TxnType } from '../../types'
+import { paymentDirection } from '#src/domain/capture/direction.ts'
+import { wholeEuros, type WaitingTotals } from '#src/domain/capture/totals.ts'
+import { formatCents, formatCentsCompact, type MoneyFormat } from '#src/engine/money.ts'
+import type { TxnType } from '#src/types.ts'
 import { shortDayLabel } from '../format'
 import type { ReviewView } from './reviewFields'
 

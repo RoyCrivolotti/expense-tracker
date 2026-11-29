@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { WealthAccount, WealthAccountKind } from '../../../types'
-import type { ExpenseActions } from '../../actions'
+import type { WealthAccount, WealthAccountKind } from '#src/types.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
 import styles from './progress.module.css'
 import goalStyles from './goals.module.css'
 

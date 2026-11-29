@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type FakeIndexedDb, installFakeIndexedDb } from '../../testing/fakeIndexedDb'
+import { type FakeIndexedDb, installFakeIndexedDb } from '#src/testing/fakeIndexedDb.ts'
 import { AccountSetting } from './AccountSetting'
 
 let idb: FakeIndexedDb
@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.doUnmock('../../data/savedCopy')
+  vi.doUnmock('#src/data/savedCopy.ts')
   vi.useRealTimers()
   idb.uninstall()
   vi.unstubAllGlobals()
@@ -82,7 +82,7 @@ describe('Sign out', () => {
 
   it('goes to the sign-out address when the lookup chunk cannot be loaded', async () => {
     // A build deployed since the app was last open, with no network to fetch the chunk the old page names.
-    vi.doMock('../../data/savedCopy', () => {
+    vi.doMock('#src/data/savedCopy.ts', () => {
       throw new Error('Failed to fetch dynamically imported module')
     })
     render(<AccountSetting email="a@example.com" />)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXPORT_CHUNK_ROWS, EXPORT_TABLES } from '../data/exportTables'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { parseExportRequest, readExport } from './exportService'
 
 const refused = (run: () => unknown): string => {

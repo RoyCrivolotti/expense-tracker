@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { samplePlan } from '../../../../testing/samplePlan'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import { LazySpreadChart } from './LazySpreadChart'
 
 // The card's code is fetched on its own when the card is first shown, which can fail: a connection that

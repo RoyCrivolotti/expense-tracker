@@ -4,7 +4,7 @@
  * when somebody does, and when any file outside the capture code starts to touch a key's hash.
  */
 import { describe, expect, it } from 'vitest'
-import { EXPORT_TABLES } from '../../domain/data/exportTables'
+import { EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
 import { exportSql } from '../exportSql'
 
 const CAPTURE_TABLE = /capture_\w+|\brecommendations\b/

@@ -1,4 +1,4 @@
-import type { DevicePlatform } from '../../config/device'
+import type { DevicePlatform } from '#src/config/device.ts'
 
 /**
  * Whether this browser can take a push subscription. On an iPhone or iPad only a web app added to the Home Screen can

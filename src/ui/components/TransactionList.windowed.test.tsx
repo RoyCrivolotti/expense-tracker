@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../types'
-import type { TransactionListRow } from '../../engine'
+import type { Transaction } from '#src/types.ts'
+import type { TransactionListRow } from '#src/engine/index.ts'
 import { buildLookup } from '../format'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { WINDOW_FROM_ROWS } from '../hooks/windowLayout'
-import { makeDataset } from '../../testing/factories'
+import { makeDataset } from '#src/testing/factories.ts'
 import { TransactionList } from './TransactionList'
 
 const lookup = buildLookup(

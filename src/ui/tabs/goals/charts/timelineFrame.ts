@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import type { Milestone } from '../../../../types'
-import { milestoneLabelWithAmount, type MoneyFormat } from '../../../../engine'
+import type { Milestone } from '#src/types.ts'
+import { milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { GUTTER } from './timelineModel'
 

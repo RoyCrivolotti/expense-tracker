@@ -2,7 +2,7 @@
  * The seed's reference tables, one builder each: categories, accounts, labels, flags, card statements, cash
  * actuals and instalment plans, with every id moved into its table's block.
  */
-import type { ExpenseDataset } from '../../src/domain/types'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { bit, jsonInsert, type IdBases, type Row, type SeedStep } from './seedStatement'
 
 const step = (

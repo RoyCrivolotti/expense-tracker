@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeDataset, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { computeMonthlyTotals } from '../engine/monthlyTotals'
 import type { Account, AccountStatement, ExpenseDataset, Transaction } from '../types'
 import { assembleRows, ledgerDataset, ledgerMonths, ledgerRowCount } from './assemble'

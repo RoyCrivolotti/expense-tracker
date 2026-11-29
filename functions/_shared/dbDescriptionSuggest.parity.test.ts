@@ -10,15 +10,15 @@ import {
   mergeDescriptionMatches,
   normalizeDescriptionKey,
   suggestDescriptionsOf,
-} from '../../src/data/descriptionIndex'
-import { MAX_SUGGEST_KEYS, type DescriptionMatch } from '../../src/domain/data/descriptionSuggest'
-import { mulberry32 } from '../../src/domain/engine/rng'
-import type { ExpenseDataset } from '../../src/domain/types'
-import { descriptionDataset, keyed, prefixesFor } from '../../src/testing/descriptionLedger'
-import { makeDataset, makeTransaction } from '../../src/testing/factories'
-import { inMemoryExpenseRepository } from '../../src/testing/inMemoryExpenseRepository'
-import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '../../src/testing/transactionQueryKit'
-import { unicodeLedger } from '../../src/testing/unicodeLedger'
+} from '#src/data/descriptionIndex.ts'
+import { MAX_SUGGEST_KEYS, type DescriptionMatch } from '#src/domain/data/descriptionSuggest.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { descriptionDataset, keyed, prefixesFor } from '#src/testing/descriptionLedger.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '#src/testing/transactionQueryKit.ts'
+import { unicodeLedger } from '#src/testing/unicodeLedger.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { loadDataset } from './db'
 

@@ -1,5 +1,5 @@
-import type { Transaction } from '../../types'
-import { formatCents } from '../../engine/money'
+import type { Transaction } from '#src/types.ts'
+import { formatCents } from '#src/engine/money.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { formatDayLabel, type Lookup } from '../format'
 import styles from './TransactionForm.module.css'

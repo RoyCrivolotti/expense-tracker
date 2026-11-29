@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '../types'
-import { makeFlag, makeTransaction } from '../../testing/factories'
+import { makeFlag, makeTransaction } from '#src/testing/factories.ts'
 import { listPastReports, pastReportDrifted } from './pastReports'
 
 const WORK = makeFlag({ id: 4, name: 'Work travel' })

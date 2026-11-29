@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION } from '../../../../testing/samplePlan'
-import { crossingYears, dateAtYears, resolveMoneyFormat, scenarioToParams } from '../../../../engine'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
+import { crossingYears, dateAtYears, resolveMoneyFormat, scenarioToParams } from '#src/engine/index.ts'
 import { endNoteFor, inText, pickCrossings, type PickLine } from './milestonePick'
 
 const I = SAMPLE_INFLATION

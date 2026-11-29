@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { projectNetWorthBand, scenarioToParams } from './scenarioProjection'
-import { makeScenario } from '../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { DEFAULT_INFLATION_RATE } from './projectionConstants'
 
 describe('projectNetWorthBand', () => {

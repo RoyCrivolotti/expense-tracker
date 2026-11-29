@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { ExpenseModel } from '../../useExpenseData'
-import { sumsOf } from '../../modelSums'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { sumsOf } from '#src/ui/modelSums.ts'
 import {
   averageMonthlyCents,
   checkinInvestedCents,
@@ -9,7 +9,7 @@ import {
   milestonesReached,
   monthlyFlows,
   planFromToday,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 import type { InvestedSnapshot } from './checkinDate'
 import { activePlan } from './scenarioSelection'
 

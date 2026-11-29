@@ -6,8 +6,8 @@ import { FireChart } from './FireChart'
 import { NetWorthChart } from './NetWorthChart'
 import { RentVsOwnChart } from './RentVsOwnChart'
 import { SavingsRateChart } from './SavingsRateChart'
-import { defaultMilestones, planFromToday } from '../../../../engine'
-import { makeScenario } from '../../../../testing/factories'
+import { defaultMilestones, planFromToday } from '#src/engine/index.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()

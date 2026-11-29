@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ProgressView } from './ProgressView'
-import { makeScenario, makeWealthAccount, makeWealthCheckin } from '../../../testing/factories'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { makeActions } from '../../../testing/makeActions'
-import { planValueAtDate, DEFAULT_INFLATION_RATE } from '../../../engine'
+import { makeScenario, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { planValueAtDate, DEFAULT_INFLATION_RATE } from '#src/engine/index.ts'
 
 beforeAll(() => {
   // The check-in chart's tooltip reads a media query; jsdom has no matchMedia.

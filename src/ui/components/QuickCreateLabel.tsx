@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import { duplicateLabelName, quickLabelDraft } from './quickLabel'
 import styles from './FlagPicker.module.css'
 

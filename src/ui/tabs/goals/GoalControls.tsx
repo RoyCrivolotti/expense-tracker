@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import type { PlanFromToday } from '../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { PlanFromToday } from '#src/engine/index.ts'
 import type { InvestedSnapshot } from './checkinDate'
 import { ADJUST_LABELS, adjustSectionId, type AdjustSection } from './adjustSections'
 import { ChangesFields, EventsFields, PortfolioFields } from './goalControlSections'

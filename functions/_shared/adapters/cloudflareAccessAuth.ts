@@ -1,5 +1,5 @@
 import { resolveAuthenticatedEmail } from '../access/resolveAuthenticated'
-import type { AuthConfig, AuthProvider } from '../../domain/ports/authProvider'
+import type { AuthConfig, AuthProvider } from '#src/domain/ports/authProvider.ts'
 import { HttpError } from '../http'
 
 /** Cloudflare Access adapter — reads the authenticated-user header Access injects. */

@@ -3,9 +3,9 @@
  * ledger, with ids that collide with a fresh synthetic seed's, the way a development database does.
  */
 import type { DatabaseSync } from 'node:sqlite'
-import { migratedDatabase } from '../../src/testing/sqliteD1'
-import { seedDataset } from '../../src/testing/seedSqlite'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+import { migratedDatabase } from '#src/testing/sqliteD1.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { CHUNK, readIdBases, seedSteps } from './seedSql'
 import { ledgerOfAbout } from './ledgerSize'
 import { runSeed } from './runSeed'

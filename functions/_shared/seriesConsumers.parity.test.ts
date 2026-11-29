@@ -19,17 +19,17 @@ import {
   sortedMonths,
   stillStopped,
   type RecurringSeries,
-} from '../../src/domain/engine'
-import { addDaysIso } from '../../src/domain/engine/dates'
-import { makeDataset } from '../../src/testing/factories'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, ledgerFor } from '../../src/domain/ledger'
-import type { ExpenseDataset } from '../../src/domain/types'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { LATER, fingerprint, openAt, outputs, wholeLedger, type Clock } from '../../src/testing/engineOutputs'
-import { GLOBAL_DIFFERENCES } from '../../src/testing/intendedDifferences'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { OWNER, queryDb } from '../../src/testing/transactionQueryKit'
-import { spelledSeries, unicodeLedger } from '../../src/testing/unicodeLedger'
+} from '#src/domain/engine/index.ts'
+import { addDaysIso } from '#src/domain/engine/dates.ts'
+import { makeDataset } from '#src/testing/factories.ts'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, ledgerFor } from '#src/domain/ledger/index.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { LATER, fingerprint, openAt, outputs, wholeLedger, type Clock } from '#src/testing/engineOutputs.ts'
+import { GLOBAL_DIFFERENCES } from '#src/testing/intendedDifferences.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
+import { spelledSeries, unicodeLedger } from '#src/testing/unicodeLedger.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }

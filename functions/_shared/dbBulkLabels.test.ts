@@ -8,7 +8,7 @@ import {
   bulkTooManyMessage,
 } from '../domain/data/bulkEdit'
 import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import { inMemoryExpenseRepository } from '../../src/testing/inMemoryExpenseRepository'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import {
   OTHER,
   OTHER_IDS,
@@ -17,7 +17,7 @@ import {
   beforeEachBatch,
   smallLedger,
   type SmallLedger,
-} from '../../src/testing/smallLedgerDb'
+} from '#src/testing/smallLedgerDb.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { loadDataset } from './db'
 

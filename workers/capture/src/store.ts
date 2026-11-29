@@ -7,14 +7,14 @@ import {
   shapeId,
   signedDirection,
   spanText,
-} from '../../../src/domain/capture'
-import type { PushInstant } from '../../../src/domain/capture'
-import type { PushReading, RawPush, Slot } from '../../../src/domain/capture'
-import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '../../../src/domain/ports/captureEvents'
-import type { CaptureKey } from '../../../src/domain/ports/captureKeys'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
-import type { NewRecommendation } from '../../../src/domain/ports/captureRecommendations'
-import type { TemplateDecision } from '../../../src/domain/ports/captureTemplates'
+} from '#src/domain/capture/index.ts'
+import type { PushInstant } from '#src/domain/capture/index.ts'
+import type { PushReading, RawPush, Slot } from '#src/domain/capture/index.ts'
+import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '#src/domain/ports/captureEvents.ts'
+import type { CaptureKey } from '#src/domain/ports/captureKeys.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
+import type { NewRecommendation } from '#src/domain/ports/captureRecommendations.ts'
+import type { TemplateDecision } from '#src/domain/ports/captureTemplates.ts'
 import { hmacHex } from './hmac'
 import type { CreatedPayment } from './notify'
 import { decideTemplate, mutes } from './templates'

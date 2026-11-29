@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { useToast } from '../../hooks/useToast'
+import { useToast } from '#src/ui/hooks/useToast.ts'
 import styles from './goals.module.css'
 
 /** Why a scenario with no name cannot be saved. */

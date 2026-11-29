@@ -1,4 +1,4 @@
-import type { Recommendation } from '../../../src/domain/ports/captureRecommendations'
+import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import {
   candidateSpan,
   possibleMatchesFor,
@@ -6,7 +6,7 @@ import {
   type PaymentToMatch,
   type PossibleMatch,
   type TypedRow,
-} from '../../../src/domain/capture/duplicate'
+} from '#src/domain/capture/duplicate.ts'
 import { MATCH_CANDIDATES_SQL } from '../capture/captureMatchesSql'
 import { rows } from './d1CaptureSupport'
 

@@ -1,4 +1,4 @@
-import { onAxis, planFromTodayAt, projectNetWorth, scenarioToParams, type PlanFromToday } from '../../../../engine'
+import { onAxis, planFromTodayAt, projectNetWorth, scenarioToParams, type PlanFromToday } from '#src/engine/index.ts'
 
 /**
  * The points of the plan-from-today line, for the plan's own axis. The restarted plan is in the euros

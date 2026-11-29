@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import type { GoalScenario } from '../../../../types'
-import { useRadioGroupKeys } from '../../../hooks/useRadioGroupKeys'
+import type { GoalScenario } from '#src/types.ts'
+import { useRadioGroupKeys } from '#src/ui/hooks/useRadioGroupKeys.ts'
 import { useHeroLegend, type HeroLegendStore } from '../charts/heroLegendStore'
 import type { ScenarioLegendItem } from '../charts/ScenarioSeriesLegend'
 import { Chip } from './ScenarioChip'

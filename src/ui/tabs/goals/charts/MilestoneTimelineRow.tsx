@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
-import { shortMonthYearLabel } from '../../../../engine'
+import { shortMonthYearLabel } from '#src/engine/index.ts'
 import { scenarioInk } from '../scenarioInk'
 import type { MilestoneRow } from './milestoneModel'
 import { describeCell } from './milestoneGaps'

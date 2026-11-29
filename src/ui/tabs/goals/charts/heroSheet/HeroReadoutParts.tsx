@@ -1,5 +1,5 @@
-import chartStyles from '../../../../charts/charts.module.css'
-import { useDebouncedAnnouncement } from '../../../../hooks/useDebouncedAnnouncement'
+import chartStyles from '#src/ui/charts/charts.module.css'
+import { useDebouncedAnnouncement } from '#src/ui/hooks/useDebouncedAnnouncement.ts'
 import { ScenarioSeriesLegend } from '../ScenarioSeriesLegend'
 import type { Readout } from './useReadout'
 

@@ -1,5 +1,5 @@
-import type { NewGoalScenario } from '../../../../data/dataSource'
-import { currencyWord, dateAtYears, type MoneyFormat, type PlanFromToday } from '../../../../engine'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { currencyWord, dateAtYears, type MoneyFormat, type PlanFromToday } from '#src/engine/index.ts'
 import { formatCheckinDate } from '../checkinDate'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { monthOf, offsetOf } from './comparisonCalendar'

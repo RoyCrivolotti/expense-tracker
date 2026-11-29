@@ -1,5 +1,10 @@
-import { MARKET_VOLATILITY_MAX, MARKET_VOLATILITY_MIN, MARKET_VOLATILITY_PRESETS, formatPercent } from '../../engine'
-import type { ExpenseSettings } from '../../types'
+import {
+  MARKET_VOLATILITY_MAX,
+  MARKET_VOLATILITY_MIN,
+  MARKET_VOLATILITY_PRESETS,
+  formatPercent,
+} from '#src/engine/index.ts'
+import type { ExpenseSettings } from '#src/types.ts'
 import { Card } from '../components/primitives'
 import { PercentStepper } from '../components/PercentStepper'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

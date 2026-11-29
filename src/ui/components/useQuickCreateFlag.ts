@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { duplicateFlagName, quickFlagDraft } from './quickFlag'
 
 /** The name, the reimbursable tick and the create call of the inline flag form. */

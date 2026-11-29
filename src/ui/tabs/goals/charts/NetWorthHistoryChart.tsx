@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { WealthAccount, WealthCheckin } from '../../../../types'
-import { Card } from '../../../components/primitives'
-import { SegmentedControl } from '../../../components/SegmentedControl'
-import { LinearChart, type ChartSeries } from '../../../charts/LinearChart'
-import type { ScatterPoint } from '../../../charts/linearScale'
-import { ChartLegend } from '../../../charts/ChartLegend'
-import type { TooltipLine } from '../../../charts/ChartTooltip'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
+import { Card } from '#src/ui/components/primitives.tsx'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import type { ScatterPoint } from '#src/ui/charts/linearScale.ts'
+import { ChartLegend } from '#src/ui/charts/ChartLegend.tsx'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import {
   checkinAssetsCents,
   checkinInvestedCents,
@@ -13,10 +13,10 @@ import {
   hasDebtEntries,
   shortDateLabel,
   currencyWord,
-} from '../../../../engine'
-import { todayIso } from '../../../components/transactionFormState'
+} from '#src/engine/index.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { nearestScatter, readingLabel } from './checkinChartUtils'
 import { HISTORY_WINDOWS, defaultHistoryWindow, historyAxis, xIndexFor, type HistoryWindowKey } from './historyWindow'

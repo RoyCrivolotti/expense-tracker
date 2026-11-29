@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../data/apiClient'
-import * as api from '../../data/captureKeysApi'
+import { ApiError } from '#src/data/apiClient.ts'
+import * as api from '#src/data/captureKeysApi.ts'
 import { CaptureKeySetting } from './CaptureKeySetting'
 
-vi.mock('../../data/captureKeysApi')
+vi.mock('#src/data/captureKeysApi.ts')
 
 // An invented key: the repo is public.
 const KEY = `xpk_0123456789abcdef_${'ab'.repeat(32)}`

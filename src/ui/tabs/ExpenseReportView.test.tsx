@@ -1,16 +1,16 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataset, Transaction } from '../../types'
-import { makeAttachment, makeDataset, makeFlag } from '../../testing/factories'
+import type { ExpenseDataset, Transaction } from '#src/types.ts'
+import { makeAttachment, makeDataset, makeFlag } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { Presence } from '../components/Presence'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import { deliverReceipts } from '../../data/receiptDownload'
+import { deliverReceipts } from '#src/data/receiptDownload.ts'
 import { ExpenseReportView } from './ExpenseReportView'
 
-vi.mock('../../data/receiptDownload', () => ({ deliverReceipts: vi.fn() }))
+vi.mock('#src/data/receiptDownload.ts', () => ({ deliverReceipts: vi.fn() }))
 
 const work = makeFlag({ id: 1, name: 'Work travel', description: 'Reimbursable — submit monthly' })
 

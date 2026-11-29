@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { buildExpenseModel } from '../buildExpenseModel'
-import { makeDataset, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { MonthlySummaryGrid } from './MonthlySummaryGrid'
 
 function model() {

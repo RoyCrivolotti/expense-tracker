@@ -1,4 +1,4 @@
-import type { RecommendationInfo, RecommendationPage } from '../../data/recommendationsApi'
+import type { RecommendationInfo, RecommendationPage } from '#src/data/recommendationsApi.ts'
 
 /**
  * What the list hook remembers between reads: how many rows are showing, so a read brings back as many, and which rows

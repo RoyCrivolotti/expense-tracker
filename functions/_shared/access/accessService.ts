@@ -1,8 +1,8 @@
-import type { AccessRepository } from '../../domain/ports/accessRepository'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import type { Env } from '../env'
 import { HttpError } from '../http'
 import { purgeOwnerData } from '../ownerDataPurge'
-import { ACCESS_GROUP_IDS, DEFAULT_APPROVE_GROUPS, type GroupGrants } from '../../domain/accessGroups'
+import { ACCESS_GROUP_IDS, DEFAULT_APPROVE_GROUPS, type GroupGrants } from '#src/domain/accessGroups.ts'
 import { resolveGroupGrants } from './accessGroupService'
 import { isEmailAllowed, isOwnerEmail, requireOwnerEmail } from './accessAuthorizer'
 

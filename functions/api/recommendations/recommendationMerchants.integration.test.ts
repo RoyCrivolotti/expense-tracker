@@ -4,12 +4,12 @@
  * same database the routes read, and each decision goes through the real middleware and route.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OWNER, createExpenseWorld, type Handler, type World } from '../../_shared/testing/expenseWorld'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { learnAfterDecision } from '../../../src/domain/application/recommendationLearning'
-import { MAX_CAPTURE_MERCHANTS } from '../../../src/domain/capture'
-import { capturePhone } from '../../_shared/testing/capturePhone'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { learnAfterDecision } from '#src/domain/application/recommendationLearning.ts'
+import { MAX_CAPTURE_MERCHANTS } from '#src/domain/capture/index.ts'
+import { capturePhone } from '#functions/_shared/testing/capturePhone.ts'
 import { onRequestPost as postAccount } from '../expenses/accounts/index'
 import { onRequestPost as postCategory } from '../expenses/categories/index'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'

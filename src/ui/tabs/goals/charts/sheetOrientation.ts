@@ -1,4 +1,4 @@
-import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { useMediaQuery } from '#src/ui/hooks/useMediaQuery.ts'
 
 /**
  * A phone held upright, by touch: the milestone sheet is drawn on its side there, for a phone

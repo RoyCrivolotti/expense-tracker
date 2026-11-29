@@ -2,9 +2,9 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setMotionDisabledForTests } from '../../hooks/motion'
-import { ToastProvider } from '../../hooks/ToastProvider'
-import { ToastContext } from '../../hooks/useToast'
+import { setMotionDisabledForTests } from '#src/ui/hooks/motion.ts'
+import { ToastProvider } from '#src/ui/hooks/ToastProvider.tsx'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
 import { NAME_HINT, SaveButton } from './SaveButton'
 
 function setup(props: { unnamed: boolean; disabled?: boolean }) {

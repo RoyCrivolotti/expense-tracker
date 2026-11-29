@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Env } from '../../_shared/env'
-import { createInMemoryAccessDb } from '../../_shared/testing/inMemoryAccessDb'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { inMemoryExpenseRepository } from '../../../src/testing/inMemoryExpenseRepository'
-import type { WealthAccount, WealthCheckin } from '../../../src/types'
+import type { Env } from '#functions/_shared/env.ts'
+import { createInMemoryAccessDb } from '#functions/_shared/testing/inMemoryAccessDb.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 import { onRequestPost as createWealthAccountHandler } from './wealth-accounts/index'
 import {
   onRequestPatch as patchWealthAccountHandler,

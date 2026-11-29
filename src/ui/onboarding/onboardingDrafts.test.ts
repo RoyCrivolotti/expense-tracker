@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_PRESETS } from '../../domain/onboarding/presets'
+import { CATEGORY_PRESETS } from '#src/domain/onboarding/presets.ts'
 import { useCategoryDrafts } from './onboardingDrafts'
 
 describe('useCategoryDrafts', () => {

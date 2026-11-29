@@ -1,8 +1,14 @@
 import { useState } from 'react'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import { foldChangesAtOrBefore, formatCents, rebaseline, rebaselineSummary, type PlanFromToday } from '../../../engine'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import {
+  foldChangesAtOrBefore,
+  formatCents,
+  rebaseline,
+  rebaselineSummary,
+  type PlanFromToday,
+} from '#src/engine/index.ts'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCheckinDate, type InvestedSnapshot } from './checkinDate'
 import { DateField } from './goalControlFields'
 import { FutureStartNotes } from './FutureStartNotes'

@@ -1,5 +1,5 @@
-import type { GoalScenario } from '../../../../types'
-import { scenarioAxis } from '../../../../engine'
+import type { GoalScenario } from '#src/types.ts'
+import { scenarioAxis } from '#src/engine/index.ts'
 import { yearLabel } from '../yearLabel'
 import type { ScenarioLine } from './heroLegendState'
 

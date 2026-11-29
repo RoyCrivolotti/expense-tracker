@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
-import { TIP_IDS } from '../../domain/onboarding/tips'
-import { needsOnboarding } from '../../domain/onboarding/needsOnboarding'
+import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
+import { needsOnboarding } from '#src/domain/onboarding/needsOnboarding.ts'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 import { useGuide } from '../guide/guideContext'

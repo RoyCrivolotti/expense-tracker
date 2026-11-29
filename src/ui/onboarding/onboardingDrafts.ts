@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CATEGORY_PRESETS, type CategoryPreset } from '../../domain/onboarding/presets'
-import { EU_MONEY_FORMAT, formatMoneyInput, parseMoneyToCents, type MoneyFormat } from '../../engine/money'
+import { CATEGORY_PRESETS, type CategoryPreset } from '#src/domain/onboarding/presets.ts'
+import { EU_MONEY_FORMAT, formatMoneyInput, parseMoneyToCents, type MoneyFormat } from '#src/engine/money.ts'
 
 export interface CategoryDraft {
   presetId: string

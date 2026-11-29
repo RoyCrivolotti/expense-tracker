@@ -4,10 +4,10 @@
  * from the app-files bucket under one fixed key. The bytes here are a few invented ones, never a real file.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import { onRequestGet as download } from './index'
 
 let world: World

@@ -1,4 +1,4 @@
-import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '../../engine'
+import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
 import { SegmentedControl } from '../components/SegmentedControl'
 import type { AnalyticsFilters } from './useAnalyticsFilters'
 import styles from './analyticsShell.module.css'

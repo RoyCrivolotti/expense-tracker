@@ -1,4 +1,4 @@
-import type { BulkTransactionPatch, NewTransaction } from '../../data/dataSource'
+import type { BulkTransactionPatch, NewTransaction } from '#src/data/dataSource.ts'
 import type { ExpenseActions } from '../actions'
 
 /**

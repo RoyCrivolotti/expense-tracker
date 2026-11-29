@@ -4,8 +4,8 @@
  * one request, and says in a line what it did. A request the route refuses (a 400 or 409) is a step that changed
  * nothing, which is also something the rollup has to survive.
  */
-import { onRequestPost as postTransaction } from '../../api/expenses/transactions/index'
-import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from '../../api/expenses/transactions/[id]'
+import { onRequestPost as postTransaction } from '#functions/api/expenses/transactions/index.ts'
+import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from '#functions/api/expenses/transactions/[id].ts'
 import { MONTHS, call, chance, idsOf, int, pick, rows, type Kit } from './rollupKit'
 
 export type Step = (

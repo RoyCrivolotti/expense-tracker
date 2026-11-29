@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
-import type { RecurringSuggestion, StoppedSeries } from '../../engine'
-import { defaultBudgetMonth, detectUpcoming } from '../../engine'
+import type { RecurringSuggestion, StoppedSeries } from '#src/engine/index.ts'
+import { defaultBudgetMonth, detectUpcoming } from '#src/engine/index.ts'
 import { todayLocalIso } from '../dates'
 import { suggestBudgetMonth } from '../components/transactionFormState'
 import { useStoppedSuggestions } from './stoppedSuggestions'
 import { historyPending, useHistoryWatch } from '../useHistoryWatch'
 import type { ExpenseModel, FixedHistory } from '../useExpenseData'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 
 const NONE: UpcomingSuggestion[] = []
 

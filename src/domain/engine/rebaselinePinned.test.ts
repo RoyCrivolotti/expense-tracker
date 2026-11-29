@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { samplePlan } from '../../testing/samplePlan'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import type { GoalScenario } from '../types'
 import { dateAtYears } from './dates'
 import { projectNetWorth } from './projection'

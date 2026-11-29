@@ -1,4 +1,4 @@
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import styles from './FlagPicker.module.css'
 
 /** The selectable labels as toggle rows, or the empty-state line when there are none and none can be created. */

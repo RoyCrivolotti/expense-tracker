@@ -1,13 +1,13 @@
-import type { RecommendationInfo } from '../../data/recommendationsApi'
-import type { MerchantHistory, MerchantIndex } from '../../domain/capture/review'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import type { MerchantHistory, MerchantIndex } from '#src/domain/capture/review.ts'
 import {
   matchPushesToSeries,
   type PushToMatch,
   type SeriesFit,
   type SeriesHint,
-} from '../../domain/capture/seriesMatch'
-import { cleanText, foldTitle } from '../../domain/capture/text'
-import type { StoppedSeries } from '../../domain/engine/recurringUpcoming'
+} from '#src/domain/capture/seriesMatch.ts'
+import { cleanText, foldTitle } from '#src/domain/capture/text.ts'
+import type { StoppedSeries } from '#src/domain/engine/recurringUpcoming.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { historyPending } from '../useHistoryWatch'
 import { historyOf, knownReferences, taught } from './reviewReading'

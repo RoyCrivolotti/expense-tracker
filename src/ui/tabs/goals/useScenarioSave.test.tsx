@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { useScenarioSave } from './useScenarioSave'
 import { registerOpenForm } from './openForms'
 import { draftFromDataset } from './goalsDefaults'
-import { ToastContext } from '../../hooks/useToast'
-import type { GoalScenario } from '../../../types'
-import { makeDataset, makeScenario } from '../../../testing/factories'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
+import type { GoalScenario } from '#src/types.ts'
+import { makeDataset, makeScenario } from '#src/testing/factories.ts'
 import { scenarioToDraft } from './scenarioDraft'
-import { makeActions } from '../../../testing/makeActions'
+import { makeActions } from '#src/testing/makeActions.ts'
 
 const draft = draftFromDataset(makeDataset(), 0)
 

@@ -1,6 +1,6 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { MAX_SHORTCUT_BYTES, SHORTCUT_OBJECT_KEY, shortcutSize } from '../../_shared/captureShortcut'
-import { error } from '../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { MAX_SHORTCUT_BYTES, SHORTCUT_OBJECT_KEY, shortcutSize } from '#functions/_shared/captureShortcut.ts'
+import { error } from '#functions/_shared/http.ts'
 
 /**
  * The generic Shortcut file, for anyone signed in: the same bytes for everyone, so nothing here depends on the owner.

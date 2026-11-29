@@ -1,5 +1,5 @@
-import { currencyWord, scenarioAxis, type MoneyFormat } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+import { currencyWord, scenarioAxis, type MoneyFormat } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { monthYear } from './charts/heroAxisText'
 import { planMoneyLabel } from './planMoneyLabel'
 import styles from './goals.module.css'

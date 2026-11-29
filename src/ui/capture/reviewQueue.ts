@@ -1,4 +1,4 @@
-import type { SeriesFit } from '../../domain/capture/seriesMatch'
+import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import type { SeedCard, SeedIntro, TransactionSeed } from '../actions'
 import type { ReviewView } from './reviewFields'
 import { seedOf } from './reviewFields'

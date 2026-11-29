@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import type { Label } from '../types'
 import type { NewLabel } from '../data/dataSource'
-import { makeLabel } from '../../testing/factories'
+import { makeLabel } from '#src/testing/factories.ts'
 import { createLabel, patchLabel, removeLabel, setTransactionLabels } from './labelService'
 
 // Destructuring in the parameter position keeps the discarded binding inside

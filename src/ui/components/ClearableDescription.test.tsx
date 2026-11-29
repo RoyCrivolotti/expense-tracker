@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { buildDescriptionIndex } from '../../data/descriptionIndex'
+import { buildDescriptionIndex } from '#src/data/descriptionIndex.ts'
 import type { TransactionSeed } from '../actions'
 import { ClearableDescription } from './ClearableDescription'
 

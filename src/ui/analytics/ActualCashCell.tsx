@@ -1,4 +1,4 @@
-import { formatCents, fullMonthLabel, parseMoneyToCents } from '../../engine'
+import { formatCents, fullMonthLabel, parseMoneyToCents } from '#src/engine/index.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { moneyAlways } from './cells'
 import styles from './analytics.module.css'

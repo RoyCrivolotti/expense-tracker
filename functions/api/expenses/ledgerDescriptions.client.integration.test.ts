@@ -7,20 +7,26 @@
  */
 import { act, renderHook } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { apiLedgerParts } from '../../../src/data/apiLedgerParts'
-import { mulberry32 } from '../../../src/domain/engine/rng'
-import type { ExpenseDataset } from '../../../src/domain/types'
+import { apiLedgerParts } from '#src/data/apiLedgerParts.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import {
   buildDescriptionIndex,
   mergeDescriptionMatches,
   normalizeDescriptionKey,
   suggestDescriptionsOf,
-} from '../../../src/data/descriptionIndex'
-import { descriptionDataset, prefixesFor } from '../../../src/testing/descriptionLedger'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { BROWSER_LOCALE, withOlderDescriptions } from '../../../src/ui/ledgerDescriptions'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+} from '#src/data/descriptionIndex.ts'
+import { descriptionDataset, prefixesFor } from '#src/testing/descriptionLedger.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { BROWSER_LOCALE, withOlderDescriptions } from '#src/ui/ledgerDescriptions.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDescriptions } from './descriptions/suggest'
 import { onRequestGet as getDataset } from './index'
 

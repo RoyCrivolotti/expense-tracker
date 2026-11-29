@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataset, InstallmentPlan } from '../../types'
-import type { NewInstallmentPlan } from '../../data/dataSource'
+import type { ExpenseDataset, InstallmentPlan } from '#src/types.ts'
+import type { NewInstallmentPlan } from '#src/data/dataSource.ts'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { InstallmentPlanForm } from './InstallmentPlanForm'
 import { planErrorCopy } from './planErrorCopy'
-import { validateDueDay, validatePlanInput } from '../../domain/application/installmentPlanService'
+import { validateDueDay, validatePlanInput } from '#src/domain/application/installmentPlanService.ts'
 
 function datasetWith(overrides: Partial<ExpenseDataset> = {}): ExpenseDataset {
   return {

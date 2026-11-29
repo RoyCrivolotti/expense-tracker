@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { listCaptureTemplates } from '../../domain/application/captureTemplateService'
-import { json } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { listCaptureTemplates } from '#src/domain/application/captureTemplateService.ts'
+import { json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /** `?ignored=1`: the templates the person's dismissals muted, by their masked words. Reads only. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {

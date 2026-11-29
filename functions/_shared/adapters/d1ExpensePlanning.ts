@@ -1,4 +1,4 @@
-import type { ExpenseRepository } from '../../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
 import { activateScenario, createScenario, deleteScenario, updateScenario } from '../dbScenarios'
 import { createInstallmentPlan, deleteInstallmentPlan, updateInstallmentPlan } from '../dbInstallments'

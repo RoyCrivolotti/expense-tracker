@@ -1,5 +1,5 @@
-import { cleanText } from '../../domain/capture/text'
-import type { MoneyFormat } from '../../engine/money'
+import { cleanText } from '#src/domain/capture/text.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import type { SeedIntro } from '../actions'
 import type { ReviewView } from './reviewFields'
 import { signedAmount } from './reviewFormat'

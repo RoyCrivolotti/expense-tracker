@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  MAX_PUSH_DEVICES,
-  type NewPushSubscription,
-  type PushRepository,
-} from '../../../src/domain/ports/pushRepository'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
+import { MAX_PUSH_DEVICES, type NewPushSubscription, type PushRepository } from '#src/domain/ports/pushRepository.ts'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { createD1PushRepository } from '../adapters/d1PushRepository'
 
 const ALICE = 'alice@example.com'

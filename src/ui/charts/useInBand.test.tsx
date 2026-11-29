@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installFakeBars } from '../../testing/fakeBars'
-import { installFakeIntersectionObserver } from '../../testing/fakeIntersectionObserver'
+import { installFakeBars } from '#src/testing/fakeBars.ts'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { useInBand } from './useInBand'
 
 afterEach(() => {

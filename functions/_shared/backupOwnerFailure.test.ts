@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackupAlerts } from '../domain/ports/backupAlerts'
 import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import { memoryBackupStore } from '../../src/testing/memoryBackupStore'
+import { memoryBackupStore } from '#src/testing/memoryBackupStore.ts'
 import { manifestKey, ownerBackupKey } from './backupKeys'
 import type { BackupPolicy } from './backupPolicy'
 import { runAllBackups, runScheduledBackup, type BackupDeps } from './backupService'

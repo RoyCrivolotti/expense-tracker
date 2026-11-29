@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { NewTransaction } from '../../data/dataSource'
-import type { Transaction } from '../../types'
+import type { NewTransaction } from '#src/data/dataSource.ts'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions, SeedCard, TransactionSeed } from '../actions'
 import { useToast } from '../hooks/useToast'
 import type { InstallmentIntent } from './installmentIntent'

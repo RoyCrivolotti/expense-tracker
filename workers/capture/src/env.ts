@@ -1,4 +1,4 @@
-import type { Env } from '../../../functions/_shared/env'
+import type { Env } from '#functions/_shared/env.ts'
 
 /**
  * What the capture Worker is given. It has the database and the allow-list settings the app reads, and no receipts

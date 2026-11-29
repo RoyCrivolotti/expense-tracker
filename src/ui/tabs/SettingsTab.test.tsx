@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsTab } from './SettingsTab'
 import { buildExpenseModel } from '../buildExpenseModel'
-import { makeDataset } from '../../testing/factories'
-import { makeActions } from '../../testing/makeActions'
+import { makeDataset } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 import { resetStoppedSuggestionsForTests } from './stoppedSuggestions'
 
 describe('SettingsTab', () => {

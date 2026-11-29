@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { suggestDescriptions } from '../../../domain/application/descriptionSuggestService'
-import { parseDescriptionSuggest } from '../../../_shared/descriptionSuggestParams'
-import { json } from '../../../_shared/http'
-import { mapAppError } from '../../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { suggestDescriptions } from '#src/domain/application/descriptionSuggestService.ts'
+import { parseDescriptionSuggest } from '#functions/_shared/descriptionSuggestParams.ts'
+import { json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * Descriptions that start with `q` among the owner's rows booked in months before `before`, newest row of

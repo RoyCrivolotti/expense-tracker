@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataset } from '#src/types.ts'
 import {
   buildExpenseReport,
   buildSettledReport,
   receiptsOnlyReport,
   type ExpenseReport,
-} from '../../domain/engine/expenseReport'
+} from '#src/domain/engine/expenseReport.ts'
 import type { Lookup } from '../format'
 
 /**

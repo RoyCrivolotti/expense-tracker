@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useUnsavedWork } from '../../nav/leaveGuardContext'
+import { useUnsavedWork } from '#src/ui/nav/leaveGuardContext.ts'
 import type { ScenarioEditor } from './useScenarioEditor'
 
 /**

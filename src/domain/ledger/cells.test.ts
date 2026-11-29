@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 import type { Account, AccountStatement } from '../types'
 import { buildCells, cellRows, isCellRow } from './cells'
 

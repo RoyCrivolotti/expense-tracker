@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { differsFrom, editedKeys, editedPatch, hasDetachedEdits, rebaseDraft, scenarioToDraft } from './scenarioDraft'
-import { makeScenario } from '../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 describe('scenarioToDraft', () => {
   it('leaves out the row identity and keeps the rest', () => {

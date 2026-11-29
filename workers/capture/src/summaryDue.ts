@@ -1,4 +1,4 @@
-import type { PushSettings } from '../../../src/domain/ports/pushRepository'
+import type { PushSettings } from '#src/domain/ports/pushRepository.ts'
 
 /** The local hour a summary becomes due. */
 export const SUMMARY_HOUR = 20

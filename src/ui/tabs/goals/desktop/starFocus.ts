@@ -1,4 +1,4 @@
-import { afterRender } from '../../../hooks/scrollTiming'
+import { afterRender } from '#src/ui/hooks/scrollTiming.ts'
 
 /** Every star button, in the bar and in the panel. */
 const STAR = 'button[data-star]'

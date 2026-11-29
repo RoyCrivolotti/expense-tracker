@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, AccountStatement, Transaction } from '../types'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 import { recommendedBudgetMonth } from './status'
 
 const accounts: Account[] = [

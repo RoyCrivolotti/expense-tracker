@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { randomPlans, samplePlan, SAMPLE_INFLATION as I, TEST_INFLATION_RATES } from '../../testing/samplePlan'
+import { randomPlans, samplePlan, SAMPLE_INFLATION as I, TEST_INFLATION_RATES } from '#src/testing/samplePlan.ts'
 import type { GoalScenario } from '../types'
 import { copyOutcome } from './copyOutcome'
 import { dateAtYears, yearsBetween } from './dates'

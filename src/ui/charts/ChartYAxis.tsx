@@ -1,4 +1,4 @@
-import { formatCentsCompact } from '../../engine/money'
+import { formatCentsCompact } from '#src/engine/money.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { CHART_W, PAD, yAt } from './chartLayout'
 import styles from './charts.module.css'

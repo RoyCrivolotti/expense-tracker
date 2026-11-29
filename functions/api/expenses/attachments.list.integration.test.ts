@@ -5,9 +5,9 @@
  * listing them; this is how one row's receipts are fetched.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, createExpenseWorld, pinClock, type World } from '../../_shared/testing/expenseWorld'
-import { seedLedger, type SeededIds } from '../../_shared/testing/seedLedger'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestGet as getAttachments } from './attachments/index'
 
 let world: World

@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { createD1AccessRepository } from '../../../functions/_shared/adapters/d1AccessRepository'
-import { createD1CaptureRepository } from '../../../functions/_shared/adapters/d1CaptureRepository'
-import { createD1ExpenseRepository } from '../../../functions/_shared/adapters/d1ExpenseRepository'
-import { mintCaptureKey } from '../../../src/domain/capture'
-import type { MintedCaptureKey } from '../../../src/domain/capture'
+import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { mintCaptureKey } from '#src/domain/capture/index.ts'
+import type { MintedCaptureKey } from '#src/domain/capture/index.ts'
 import {
   dismissRecommendation,
   linkRecommendation,
   listRecommendations,
   submitRecommendation,
-} from '../../../src/domain/application/recommendationService'
-import { createTransaction } from '../../../src/domain/application/transactionService'
-import type { Recommendation } from '../../../src/domain/ports/captureRecommendations'
-import type { TxnType } from '../../../src/domain/types'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
+} from '#src/domain/application/recommendationService.ts'
+import { createTransaction } from '#src/domain/application/transactionService.ts'
+import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
+import type { TxnType } from '#src/domain/types.ts'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import type { CaptureEnv } from './env'
 import { handleCapture } from './handle'
 

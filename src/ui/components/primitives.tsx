@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Money } from './Money'
-import type { TxnType } from '../../types'
+import type { TxnType } from '#src/types.ts'
 import styles from './primitives.module.css'
 
 export function Card({ children, className }: { children: ReactNode; className?: string | undefined }) {

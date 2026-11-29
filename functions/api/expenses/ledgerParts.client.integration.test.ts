@@ -7,10 +7,10 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { loadLedger } from '../../../src/data/ledgerLoader'
-import { PartsUnavailableError } from '../../../src/domain/data/ledgerPartsErrors'
-import { sortedMonths } from '../../../src/domain/engine/dates'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { loadLedger } from '#src/data/ledgerLoader.ts'
+import { PartsUnavailableError } from '#src/domain/data/ledgerPartsErrors.ts'
+import { sortedMonths } from '#src/domain/engine/dates.ts'
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
@@ -19,15 +19,21 @@ import {
   ledgerFor,
   ledgerMonths,
   ledgerRowCount,
-} from '../../../src/domain/ledger'
-import type { ExpenseDataset } from '../../../src/domain/types'
-import { adversarialLedger } from '../../../src/testing/adversarialLedger'
-import { comparable } from '../../../src/testing/ledgerSource'
-import { randomLedger } from '../../../src/testing/randomLedger'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+} from '#src/domain/ledger/index.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { comparable } from '#src/testing/ledgerSource.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
 import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'

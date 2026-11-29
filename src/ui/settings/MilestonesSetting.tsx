@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { ExpenseSettings, Milestone } from '../../types'
+import type { ExpenseSettings, Milestone } from '#src/types.ts'
 import {
   defaultMilestones,
   formatCents,
@@ -8,7 +8,7 @@ import {
   resolveMoneyFormat,
   currencyWord,
   type MoneyFormat,
-} from '../../engine'
+} from '#src/engine/index.ts'
 import { Card } from '../components/primitives'
 import { MilestoneRow } from './MilestoneRow'
 import { useMilestoneSave } from './useMilestoneSave'

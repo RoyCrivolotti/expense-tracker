@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataset } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { EXIT_MS } from '../hooks/motion'
 import { useToast } from '../hooks/useToast'

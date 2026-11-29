@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../../types'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeLabel, makeTransaction } from '../../../testing/factories'
-import { downloadCsv } from '../../../data/exportCsv'
+import type { Transaction } from '#src/types.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeLabel, makeTransaction } from '#src/testing/factories.ts'
+import { downloadCsv } from '#src/data/exportCsv.ts'
 import { presetFor } from './presetFor'
 import { SpendingView } from './SpendingView'
 
-vi.mock('../../../data/exportCsv', async (importOriginal) => {
+vi.mock('#src/data/exportCsv.ts', async (importOriginal) => {
   const mod = await importOriginal<Record<string, unknown>>()
   // jsdom has no URL.createObjectURL; the CSV content is what matters here.
   return { ...mod, downloadCsv: vi.fn() }

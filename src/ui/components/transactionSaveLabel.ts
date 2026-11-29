@@ -1,4 +1,4 @@
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 
 /**
  * The save button's words. While the save is in flight it says what is happening, which tells a person who tapped it

@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { ChartSeries, LinearChart } from '../../../../charts/LinearChart'
+import type { ChartSeries, LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import type { LegendInput } from '../heroLegendState'
 
 type ChartProps = ComponentProps<typeof LinearChart>

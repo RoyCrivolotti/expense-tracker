@@ -1,5 +1,5 @@
-import type { AnalyticsBasis, SpendingGroupBy, SpendingGroupRow } from '../../../engine'
-import type { TransactionsEntry } from '../../tabs/transactionsEntry'
+import type { AnalyticsBasis, SpendingGroupBy, SpendingGroupRow } from '#src/engine/index.ts'
+import type { TransactionsEntry } from '#src/ui/tabs/transactionsEntry.ts'
 
 /**
  * The Transactions filter preset for a row, or null where fixedness is derived, not stored.

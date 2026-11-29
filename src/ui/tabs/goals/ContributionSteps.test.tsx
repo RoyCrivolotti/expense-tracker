@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The fallback popover, as MonthInput.test.tsx does: the native control is the device's own.
-vi.mock('../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => false }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => false }))
 
-import { CONTRIBUTION_STEP_MAX_COUNT, EU_MONEY_FORMAT } from '../../../engine'
-import { setMotionDisabledForTests } from '../../hooks/motion'
-import { MoneyFormatContext } from '../../hooks/moneyFormatContext'
+import { CONTRIBUTION_STEP_MAX_COUNT, EU_MONEY_FORMAT } from '#src/engine/index.ts'
+import { setMotionDisabledForTests } from '#src/ui/hooks/motion.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import { ContributionStepsList } from './ContributionSteps'
 import { openFormCount } from './openForms'
 

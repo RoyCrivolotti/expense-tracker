@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { makeDataset, makeFlag, makeLabel, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeFlag, makeLabel, makeTransaction } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'

@@ -1,5 +1,5 @@
-import type { ExpenseDataSource } from '../../data/dataSource'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { ExpenseDataset } from '#src/types.ts'
 import { Modal } from '../components/Modal'
 import { OnboardingProgress } from './OnboardingSteps'
 import { OnboardingApplyConfirm, OnboardingFooter, OnboardingStepBody } from './OnboardingWizardParts'

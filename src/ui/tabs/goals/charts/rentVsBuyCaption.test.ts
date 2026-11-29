@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { rentVsBuyCaption, rentVsBuyCaptionParts } from './rentVsBuyCaption'
 
 const money = (cents: number) => `${(cents / 100).toLocaleString('de-DE')} €`

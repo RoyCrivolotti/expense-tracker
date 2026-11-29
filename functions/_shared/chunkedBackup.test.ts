@@ -10,13 +10,13 @@ import { EXPORT_TABLES } from '../domain/data/exportTables'
 import type { BackupAlerts } from '../domain/ports/backupAlerts'
 import type { ExpenseRepository } from '../domain/ports/expenseRepository'
 import type { ExpenseDataset } from '../domain/types'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { makeDataset } from '../../src/testing/factories'
-import { memoryBackupStore, type MemoryBackupStore } from '../../src/testing/memoryBackupStore'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, awkwardLedger, queryDb, shifted } from '../../src/testing/transactionQueryKit'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { makeDataset } from '#src/testing/factories.ts'
+import { memoryBackupStore, type MemoryBackupStore } from '#src/testing/memoryBackupStore.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, awkwardLedger, queryDb, shifted } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { manifestKey, ownerBackupKey, partKey, stateKey } from './backupKeys'
 import { parseBackupManifest } from './backupFormat'
@@ -499,7 +499,7 @@ describe('the work of one invocation is bounded', () => {
       const sqlite = migratedDatabase()
       const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
       sqlite.exec('PRAGMA foreign_keys = OFF')
-      const { seedDataset } = await import('../../src/testing/seedSqlite')
+      const { seedDataset } = await import('#src/testing/seedSqlite.ts')
       const first = syntheticLedger({ months: 6, perMonth: 15, seed: 11 })
       seedDataset(sqlite, OWNER, first)
       seedDataset(sqlite, OTHER_OWNER, shifted(syntheticLedger({ months: 6, perMonth: 15, seed: 12 }), 1_000_000))
@@ -837,7 +837,7 @@ describe('a ledger written to while it is backed up', () => {
       const sqlite = migratedDatabase()
       sqlite.exec('PRAGMA foreign_keys = OFF')
       sqlite.exec('DELETE FROM settings')
-      const { seedDataset } = await import('../../src/testing/seedSqlite')
+      const { seedDataset } = await import('#src/testing/seedSqlite.ts')
       seedDataset(sqlite, OWNER, syntheticLedger({ months: 3, perMonth: 10, seed: 41 }))
       seedDataset(sqlite, OTHER_OWNER, shifted(syntheticLedger({ months: 3, perMonth: 10, seed: 42 }), 1_000_000))
       const env: Env = { DB: sqliteD1(sqlite) }
@@ -930,7 +930,7 @@ describe('two owners in one database', () => {
     async () => {
       const sqlite = migratedDatabase()
       sqlite.exec('PRAGMA foreign_keys = OFF')
-      const { seedDataset } = await import('../../src/testing/seedSqlite')
+      const { seedDataset } = await import('#src/testing/seedSqlite.ts')
       seedDataset(sqlite, OWNER, syntheticLedger({ months: 6, perMonth: 20, seed: 21 }))
       seedDataset(sqlite, OTHER_OWNER, shifted(syntheticLedger({ months: 6, perMonth: 20, seed: 22 }), 1_000_000))
       const env: Env = { DB: sqliteD1(sqlite) }

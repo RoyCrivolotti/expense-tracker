@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 import { scenarioHeadline } from './scenarioHeadline'
-import { DEFAULT_INFLATION_RATE, planFromToday, planValueAtDate, realToNominal } from '../../../engine'
+import { DEFAULT_INFLATION_RATE, planFromToday, planValueAtDate, realToNominal } from '#src/engine/index.ts'
 
 const base: GoalScenario = {
   id: 1,

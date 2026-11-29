@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { BudgetBar } from './BudgetBar'
-import type { BudgetStatus } from '../../engine/categoryBudget'
+import type { BudgetStatus } from '#src/engine/categoryBudget.ts'
 
 function renderBar(props: { actualCents: number; budgetCents: number; ratio: number; status: BudgetStatus }) {
   return render(

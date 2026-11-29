@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
-import { paymentDirection } from '../../domain/capture/direction'
-import type { SeriesFit } from '../../domain/capture/seriesMatch'
+import { paymentDirection } from '#src/domain/capture/direction.ts'
+import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { PairTie } from './PairTie'
 import type { ReviewApi } from './useReviewApi'

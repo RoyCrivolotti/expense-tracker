@@ -1,5 +1,5 @@
-import type { ChartSeries } from '../../../charts/LinearChart'
-import type { StartMark } from '../../../charts/ChartStartMarks'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import type { StartMark } from '#src/ui/charts/ChartStartMarks.tsx'
 import type { ScenarioLine } from './heroLegendState'
 
 /** Where each line buys a house, on the axis. */

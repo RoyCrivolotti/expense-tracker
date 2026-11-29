@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataset } from '../../types'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import { defaultExpenseSettings } from '../../engine'
+import type { ExpenseDataset } from '#src/types.ts'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { buildOnboardingSettingsPatch, runOnboardingSetup } from './runOnboardingSetup'
 
 const emptyDataset: ExpenseDataset = {

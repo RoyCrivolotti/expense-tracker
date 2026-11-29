@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { DEFAULT_MARKET_VOLATILITY } from '../../engine'
+import { DEFAULT_MARKET_VOLATILITY } from '#src/engine/index.ts'
 
 /**
  * The owner's market bounce, provided once for the whole app from their settings. The default is only for

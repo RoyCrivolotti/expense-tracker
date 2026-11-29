@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildExpenseModel } from '../buildExpenseModel'
-import { makeDataset, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { AnalyticsShell } from './AnalyticsShell'
 
 // The charts read matchMedia, which jsdom does not implement.

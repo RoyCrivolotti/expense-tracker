@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchMutedWordings, unmuteWording, type MutedWording } from '../../data/captureTemplatesApi'
+import { fetchMutedWordings, unmuteWording, type MutedWording } from '#src/data/captureTemplatesApi.ts'
 import { shortDayLabel } from '../format'
 import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'

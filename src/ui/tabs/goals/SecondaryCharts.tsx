@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { GoalScenario, Milestone } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { GoalScenario, Milestone } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { ScenarioComparison } from './charts/ScenarioComparison'
 import { CompositionChart } from './charts/CompositionChart'
 import { MilestoneMatrix } from './charts/MilestoneMatrix'
@@ -9,7 +9,7 @@ import { RentVsOwnChart } from './charts/RentVsOwnChart'
 import { LazySpreadChart } from './charts/LazySpreadChart'
 import { preloadSpreadChart } from './charts/spreadChartLoader'
 import { SavingsRateChart } from './charts/SavingsRateChart'
-import type { MonthlyFlow, PlanFromToday } from '../../../engine'
+import type { MonthlyFlow, PlanFromToday } from '#src/engine/index.ts'
 import { TabbedChart, type SecondaryView } from './SecondaryTabs'
 
 const PRELOAD_DELAY_MS = 1_500

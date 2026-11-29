@@ -3,9 +3,9 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { AdjustStack } from './AdjustStack'
 import { NARROW_MQ } from './useGoalsNarrow'
 import { ADJUST_STACK_ID } from './goalsAnchors'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { draftFromDataset } from './goalsDefaults'
-import { makeDataset } from '../../../testing/factories'
+import { makeDataset } from '#src/testing/factories.ts'
 
 let media: ReturnType<typeof installFakeMatchMedia>
 

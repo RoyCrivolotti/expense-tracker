@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../../_shared/env'
-import { setTransactionLabels } from '../../../../domain/application/labelService'
-import { mapAppError } from '../../../../_shared/mapAppError'
-import { parseNumericId } from '../../../../_shared/params'
-import { json, readJson } from '../../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { setTransactionLabels } from '#src/domain/application/labelService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { parseNumericId } from '#functions/_shared/params.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
 
 /**
  * Replaces a transaction's whole label set. A dedicated route rather than

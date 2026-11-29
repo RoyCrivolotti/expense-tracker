@@ -1,4 +1,4 @@
-import type { Account, Category, Flag, Label, TxnType } from '../../types'
+import type { Account, Category, Flag, Label, TxnType } from '#src/types.ts'
 import { shownFlagOptions } from './flagFilterOptions'
 import { FlagFilterSelect, LabelFilterField } from './TxnFilterPickers'
 import type { StatusFilter } from './TxnFilters'

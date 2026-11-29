@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { LeverKey } from '../../../../engine'
+import type { LeverKey } from '#src/engine/index.ts'
 import type { StarredLevers } from '../useStarredLevers'
 import { toggleKeepingFocus } from './starFocus'
 

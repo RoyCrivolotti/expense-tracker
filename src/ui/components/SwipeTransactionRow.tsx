@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import { useLongPress } from '../hooks/useLongPress'
 import { useSwipeReveal } from '../hooks/useSwipeReveal'
 import type { Lookup } from '../format'

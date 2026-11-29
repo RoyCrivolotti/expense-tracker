@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { trackScrollPadding } from '../../hooks/scrollPadding'
+import { trackScrollPadding } from '#src/ui/hooks/scrollPadding.ts'
 import type { GoalsMobileView } from './goalsView'
 import { ADJUST_STACK_ID, GOALS_NAV_ID } from './goalsAnchors'
 import { GAP_PX, pinnedBottom } from './scrollToAdjustSection'

@@ -4,9 +4,9 @@
  * `NewTransaction[]` the bulk-create endpoint expects. No I/O: the batch form
  * applies the result on save via `ExpenseActions.createTransactions`.
  */
-import type { NewTransaction } from '../../data/dataSource'
-import type { TxnType } from '../../types'
-import { parseMoneyToCents, type MoneyFormat } from '../../engine/money'
+import type { NewTransaction } from '#src/data/dataSource.ts'
+import type { TxnType } from '#src/types.ts'
+import { parseMoneyToCents, type MoneyFormat } from '#src/engine/money.ts'
 
 export interface BatchRowDraft {
   /** Client-only key for React list rendering and error lookup; not persisted. */

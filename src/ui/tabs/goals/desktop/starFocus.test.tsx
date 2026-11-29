@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '../../../../engine'
-import { makeScenario } from '../../../../testing/factories'
+import { DEFAULT_LEVERS, MAX_LEVERS, type LeverKey } from '#src/engine/index.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import type { StarredLevers } from '../useStarredLevers'
 import { AllInputsPanel } from './AllInputsPanel'
 import { LeversBar } from './LeversBar'
 import { useKeyboardStarToggle } from './useKeyboardStarToggle'
 
-vi.mock('../../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 
 const PANEL = 'inputs-panel'
 

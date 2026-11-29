@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { holdRecommendationReloads, reloadRecommendations } from '../../data/recommendationsApi'
+import { holdRecommendationReloads, reloadRecommendations } from '#src/data/recommendationsApi.ts'
 
 /** A return sooner than this after the last read adds nothing, so a quick switch between apps does not read again. */
 export const RETURN_THROTTLE_MS = 30_000

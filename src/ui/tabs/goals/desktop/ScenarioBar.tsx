@@ -1,5 +1,5 @@
-import type { GoalScenario } from '../../../../types'
-import type { ExpenseActions } from '../../../actions'
+import type { GoalScenario } from '#src/types.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
 import { DiscardSheet } from '../DiscardSheet'
 import type { HeroLegendStore } from '../charts/heroLegendStore'
 import { readOnlyScenarioNote } from '../readOnlyCopy'

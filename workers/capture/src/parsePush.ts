@@ -1,4 +1,4 @@
-import { MAX_APP_NAME_LENGTH, isSourceWord, sourceWordOf, type RawPush } from '../../../src/domain/capture'
+import { MAX_APP_NAME_LENGTH, isSourceWord, sourceWordOf, type RawPush } from '#src/domain/capture/index.ts'
 import { MAX_BODY_TEXT_LENGTH, MAX_DATE_LENGTH, MAX_TITLE_LENGTH } from './limits'
 
 /**

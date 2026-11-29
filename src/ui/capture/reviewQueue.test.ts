@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildMerchantIndex } from '../../domain/capture/review'
-import { makeRecommendation, makeReviewModel } from '../../testing/reviewKit'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { TransactionSeed } from '../actions'
 import { describeRecommendation, type ReviewView } from './reviewFields'
 import { queuedSeed, WaitingList, type QueueSteps } from './reviewQueue'

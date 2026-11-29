@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ExpenseDataset, GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
-import type { ExpenseActions } from '../../actions'
-import { duplicateScenario, pickScenarioColor } from '../../../engine'
+import type { ExpenseDataset, GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import { duplicateScenario, pickScenarioColor } from '#src/engine/index.ts'
 import { useStartLater } from './useStartLater'
 
 /**

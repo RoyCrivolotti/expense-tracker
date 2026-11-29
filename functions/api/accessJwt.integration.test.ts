@@ -17,7 +17,7 @@ import {
   type CertsFetch,
   type Idp,
 } from '../_shared/testing/accessIdp'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OWNER, OTHER, createExpenseWorld, pinClock, type World } from '../_shared/testing/expenseWorld'
 import { seedLedger, type SeededIds } from '../_shared/testing/seedLedger'
 import { onRequestGet as getStatus } from './access/status'

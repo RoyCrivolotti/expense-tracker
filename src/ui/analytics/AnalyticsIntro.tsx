@@ -1,4 +1,4 @@
-import { TIP_IDS } from '../../domain/onboarding/tips'
+import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { TipCard } from '../tips/TipCard'
 

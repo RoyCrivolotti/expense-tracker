@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { defaultBudgetMonth } from '../../engine/dates'
-import { EU_MONEY_FORMAT } from '../../engine/money'
+import { defaultBudgetMonth } from '#src/engine/dates.ts'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { buildBatchTransactions, type DateBatchDraft } from './batchTransactionIntent'
 
 /** The plain date rule for a given rollover day, which is what a model with nothing settled offers. */

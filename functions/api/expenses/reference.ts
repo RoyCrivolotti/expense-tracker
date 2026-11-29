@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { backfillForRead } from '../../_shared/dbInstallmentBackfill'
-import { singleParams } from '../../_shared/ledgerPartParams'
-import { servePart } from '../../_shared/ledgerPartResponse'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { backfillForRead } from '#functions/_shared/dbInstallmentBackfill.ts'
+import { singleParams } from '#functions/_shared/ledgerPartParams.ts'
+import { servePart } from '#functions/_shared/ledgerPartResponse.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * The reference tables, the pinned rows and what the ledger holds (docs/API.md). It

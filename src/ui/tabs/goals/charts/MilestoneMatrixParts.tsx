@@ -1,11 +1,11 @@
-import type { Milestone } from '../../../../types'
-import { milestoneLabelWithAmount, shortMonthYearLabel } from '../../../../engine'
-import { SegmentedControl } from '../../../components/SegmentedControl'
-import { ExpandIcon } from '../../../icons'
+import type { Milestone } from '#src/types.ts'
+import { milestoneLabelWithAmount, shortMonthYearLabel } from '#src/engine/index.ts'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { ExpandIcon } from '#src/ui/icons.tsx'
 import { pageLabel } from './milestoneTable'
 import { type MilestoneRow } from './milestoneModel'
 import { formatMoneyShort } from '../chartTheme'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
 
 export function Legend({ longest, plan }: { longest: number; plan: MilestoneRow | null }) {

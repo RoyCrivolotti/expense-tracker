@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { currentLedgerMode } from '../../config/ledgerMode'
-import type { ExpenseDataSource } from '../../data/dataSource'
+import { currentLedgerMode } from '#src/config/ledgerMode.ts'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
 import { AppLoadingSkeleton } from '../components/AppLoadingSkeleton'
 import { AccessConnectionError } from './AccessConnectionError'
 import { AllowedAccessView } from './AccessGateViews'
@@ -32,7 +32,7 @@ export function AccessFailure({ message, answered, source, onRetry }: Props) {
   useEffect(() => {
     if (!unreachable) return
     let active = true
-    void import('../../data/savedCopy')
+    void import('#src/data/savedCopy.ts')
       .then((copy) => copy.savedCopyOwner(currentLedgerMode() !== 'off'))
       .catch(() => null)
       .then((found) => {

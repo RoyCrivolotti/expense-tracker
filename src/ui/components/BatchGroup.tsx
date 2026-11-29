@@ -1,4 +1,4 @@
-import type { MoneyFormat } from '../../engine/money'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { CloseIcon, PlusIcon } from '../icons'
 import type { ExpenseModel } from '../useExpenseData'
 import type { DateBatchDraft } from './batchTransactionIntent'

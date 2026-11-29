@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { type Lookalike, lookalikesOf } from '../../domain/capture/seriesLookalike'
-import type { RecommendationInfo } from '../../data/recommendationsApi'
+import { type Lookalike, lookalikesOf } from '#src/domain/capture/seriesLookalike.ts'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
 import type * as PushCode from '../capture/recurringMarks'
 import { useReviewCore } from '../capture/reviewContext'

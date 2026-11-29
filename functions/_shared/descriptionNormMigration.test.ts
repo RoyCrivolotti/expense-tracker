@@ -5,7 +5,7 @@
  * left them out of every read that groups by the column without the 503 that says they are still waiting.
  */
 import { describe, expect, it } from 'vitest'
-import { applyMigration, migratedDatabase, migrationFiles } from '../../src/testing/sqliteD1'
+import { applyMigration, migratedDatabase, migrationFiles } from '#src/testing/sqliteD1.ts'
 
 const THIS = migrationFiles().find((f) => f.startsWith('0038_'))!
 

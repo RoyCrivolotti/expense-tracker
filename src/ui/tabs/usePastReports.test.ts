@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 import { usePastReports } from './usePastReports'
 
 const payment = () => makeTransaction({ id: 99, type: 'refund', amountCents: 14_000, description: 'Alicante' })

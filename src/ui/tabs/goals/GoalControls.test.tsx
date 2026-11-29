@@ -2,10 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 import { GoalControls } from './GoalControls'
 import { ADJUST_SECTIONS, adjustSectionId } from './adjustSections'
-import { makeScenario } from '../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 function makeDraft() {
   const { id, ...rest } = makeScenario()

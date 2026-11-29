@@ -7,9 +7,9 @@ import {
   yearsToAmount,
 } from './milestoneOutlook'
 import { fireNumber, projectNetWorth, scenarioToParams, yearsToFi } from '.'
-import { makeScenario } from '../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 import { DEFAULT_INFLATION_RATE } from './projectionConstants'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 
 const plan = makeScenario({
   id: 1,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toSettings, toStoredTxn, type SettingsRow, type TxnRow } from './rows'
 import { toGoalScenario, type GoalScenarioRow } from './planningRows'
-import { defaultMilestones } from '../../src/domain/engine'
+import { defaultMilestones } from '#src/domain/engine/index.ts'
 
 function baseRow(overrides: Partial<GoalScenarioRow> = {}): GoalScenarioRow {
   return {

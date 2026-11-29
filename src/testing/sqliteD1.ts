@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import type { D1Database } from '@cloudflare/workers-types'
-import { splitStatements } from '../../scripts/sql-statements.mjs'
+import { splitStatements } from '#scripts/sql-statements.mjs'
 
 export interface SqliteD1Stats {
   statements: number

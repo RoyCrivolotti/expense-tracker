@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SavingsRateChart } from './SavingsRateChart'
-import { makeScenario } from '../../../../testing/factories'
-import type { MonthlyFlow } from '../../../../engine'
+import { makeScenario } from '#src/testing/factories.ts'
+import type { MonthlyFlow } from '#src/engine/index.ts'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {

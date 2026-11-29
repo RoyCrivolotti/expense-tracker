@@ -1,9 +1,9 @@
 import type { EventContext } from '@cloudflare/workers-types'
 import type { Env, ExpensesData } from '../env'
-import type { ExpenseRepository } from '../../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { createD1AccessRepository } from '../adapters/d1AccessRepository'
 import { createD1ExpenseRepository } from '../adapters/d1ExpenseRepository'
-import { onRequest as authMiddleware } from '../../api/_middleware'
+import { onRequest as authMiddleware } from '#functions/api/_middleware.ts'
 import { requestUrl, type HostChoice } from './localHost'
 
 type RouteHandler = PagesFunction<Env, string, ExpensesData>

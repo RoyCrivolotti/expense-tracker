@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MilestoneMatrix } from './MilestoneMatrix'
-import { makeScenario } from '../../../../testing/factories'
-import { planFromToday } from '../../../../engine'
-import { defaultMilestones } from '../../../../engine'
+import { makeScenario } from '#src/testing/factories.ts'
+import { planFromToday } from '#src/engine/index.ts'
+import { defaultMilestones } from '#src/engine/index.ts'
 
 const draft = makeScenario()
 const noneReached = new Map<number, string>()

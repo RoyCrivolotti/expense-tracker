@@ -1,4 +1,4 @@
-import { fullMonthLabel } from '../../engine/dates'
+import { fullMonthLabel } from '#src/engine/dates.ts'
 import styles from './MonthPicker.module.css'
 
 interface MonthPickerProps {

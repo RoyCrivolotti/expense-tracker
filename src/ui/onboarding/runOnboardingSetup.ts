@@ -1,6 +1,6 @@
-import type { Category, ExpenseDataset, ExpenseSettings } from '../../types'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import type { CategoryPreset } from '../../domain/onboarding/presets'
+import type { Category, ExpenseDataset, ExpenseSettings } from '#src/types.ts'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { CategoryPreset } from '#src/domain/onboarding/presets.ts'
 import {
   patchAfterAccount,
   patchAfterAccountDelete,

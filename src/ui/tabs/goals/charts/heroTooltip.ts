@@ -1,10 +1,10 @@
 import { useCallback } from 'react'
-import type { ChartSeries } from '../../../charts/LinearChart'
-import type { TooltipLine } from '../../../charts/ChartTooltip'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { pointSeriesValueAt } from './checkinChartUtils'
-import { withEnded } from '../../../charts/withEnded'
+import { withEnded } from '#src/ui/charts/withEnded.ts'
 import { axisYearName, endedReading, rowStatus, type LegendInput } from './heroLegendState'
 
 /**

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchCardLinks, linkCard, type CardLink } from '../../data/captureCardsApi'
-import { announceRecommendationsChanged } from '../../data/recommendationsApi'
+import { fetchCardLinks, linkCard, type CardLink } from '#src/data/captureCardsApi.ts'
+import { announceRecommendationsChanged } from '#src/data/recommendationsApi.ts'
 import type { SeedCard } from '../actions'
 
 /** The digits of the other cards an account already has, for the picker. */

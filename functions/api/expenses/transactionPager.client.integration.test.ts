@@ -6,19 +6,25 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { TransactionPager, type PagerState } from '../../../src/data/transactionPager'
-import { summaryOf } from '../../../src/domain/data/transactionQueryOf'
-import { mulberry32 } from '../../../src/domain/engine/rng'
-import { filterTransactions, type TxnFilter } from '../../../src/domain/engine/transactions'
-import type { ExpenseDataset, Transaction } from '../../../src/domain/types'
-import { adversarialLedger } from '../../../src/testing/adversarialLedger'
-import { randomLedger } from '../../../src/testing/randomLedger'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { awkwardLedger, withSortedLabels } from '../../../src/testing/transactionQueryKit'
-import { filterStream, vocabularyOf } from '../../../src/testing/randomTransactionFilters'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { TransactionPager, type PagerState } from '#src/data/transactionPager.ts'
+import { summaryOf } from '#src/domain/data/transactionQueryOf.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import { filterTransactions, type TxnFilter } from '#src/domain/engine/transactions.ts'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { awkwardLedger, withSortedLabels } from '#src/testing/transactionQueryKit.ts'
+import { filterStream, vocabularyOf } from '#src/testing/randomTransactionFilters.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getSummary } from './transactions/summary'

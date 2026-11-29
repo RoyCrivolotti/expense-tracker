@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ReachedMilestones } from './ReachedMilestones'
-import { makeScenario, makeWealthCheckin } from '../../../testing/factories'
-import { samplePlan } from '../../../testing/samplePlan'
-import { DEFAULT_INFLATION_RATE, addDaysIso, milestoneCrossingDate, planFromToday } from '../../../engine'
+import { makeScenario, makeWealthCheckin } from '#src/testing/factories.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
+import { DEFAULT_INFLATION_RATE, addDaysIso, milestoneCrossingDate, planFromToday } from '#src/engine/index.ts'
 
 const milestones = [
   { amountCents: 10_000_000, label: 'House deposit' },

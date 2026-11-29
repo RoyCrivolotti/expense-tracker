@@ -13,10 +13,10 @@
  * is run three ways on the same rows to show whether raw column tuples are worth their awkwardness.
  */
 import { describe, expect, it } from 'vitest'
-import type { Transaction } from '../../src/domain/types'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
-import { seedDataset } from '../../src/testing/seedSqlite'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+import type { Transaction } from '#src/domain/types.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import type { Env } from './env'
 import { monthRowsSql } from './ledgerPartsSql'

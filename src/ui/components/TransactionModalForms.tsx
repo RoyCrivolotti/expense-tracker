@@ -1,4 +1,4 @@
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 import { exitVars } from '../hooks/motion'

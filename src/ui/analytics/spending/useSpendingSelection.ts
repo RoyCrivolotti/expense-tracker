@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { AnalyticsBasis, SpendingGroupBy, SpendingSort } from '../../../engine'
-import { sortSpendingRows } from '../../../engine'
-import type { ExpenseModel } from '../../useExpenseData'
+import type { AnalyticsBasis, SpendingGroupBy, SpendingSort } from '#src/engine/index.ts'
+import { sortSpendingRows } from '#src/engine/index.ts'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import type { SpendingMode } from './spendingMode'
 import { spendingRows } from './spendingModel'
 

@@ -4,7 +4,7 @@
  * Import the fixture directly. Copying it to a writable location first would make
  * "local dev serving real data" representable again.
  */
-import csvText from '../../fixtures/demo-expenses.csv?raw'
+import csvText from '#fixtures/demo-expenses.csv?raw'
 import type { ExpenseDataset } from '../types'
 import { parseWorkbookCsv } from './parseWorkbookCsv'
 import type { ExpenseDataSource } from './dataSource'

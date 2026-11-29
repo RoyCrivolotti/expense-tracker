@@ -8,7 +8,7 @@ import {
   validatePlanInput,
 } from './installmentPlanService'
 import { ValidationError } from './validationError'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import type { NewInstallmentPlan } from '../data/dataSource'
 
 const validPlan: NewInstallmentPlan = {

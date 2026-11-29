@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { createD1AccessRepository } from '../../../functions/_shared/adapters/d1AccessRepository'
-import { createD1CaptureRepository } from '../../../functions/_shared/adapters/d1CaptureRepository'
-import { MAX_SOURCES_PER_OWNER, mintCaptureKey } from '../../../src/domain/capture'
-import type { MintedCaptureKey } from '../../../src/domain/capture'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import type { SqliteD1Stats } from '../../../src/testing/sqliteD1'
+import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { MAX_SOURCES_PER_OWNER, mintCaptureKey } from '#src/domain/capture/index.ts'
+import type { MintedCaptureKey } from '#src/domain/capture/index.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import type { SqliteD1Stats } from '#src/testing/sqliteD1.ts'
 import type { CaptureEnv } from './env'
 import { handleCapture } from './handle'
 import type { CaptureLogLine } from './log'
@@ -168,7 +168,7 @@ describe('a valid push', () => {
   it('stores a keyed hash of the push, not the plain digest', async () => {
     await send(request())
     const stored = rows('SELECT replay_key FROM capture_events')[0]?.replay_key
-    const { replayKey } = await import('../../../src/domain/capture')
+    const { replayKey } = await import('#src/domain/capture/index.ts')
     expect(stored).toMatch(/^[0-9a-f]{64}$/)
     expect(stored).not.toBe(await replayKey(PURCHASE as never))
   })
@@ -314,7 +314,7 @@ describe('the key', () => {
   })
 
   it('does not come back for an owner who is purged and approved again', async () => {
-    const { purgeOwnerData } = await import('../../../functions/_shared/ownerDataPurge')
+    const { purgeOwnerData } = await import('#functions/_shared/ownerDataPurge.ts')
     await purgeOwnerData(env, BOB)
     await repos().access.grantAccess(BOB, ALICE)
     await repos().access.grantGroup(BOB, 'expenses', ALICE)

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { ParseExportResult } from '../../domain/data/parseExportCsv'
+import type { ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
 import type { ExpenseActions } from '../actions'
 import { useToast } from '../hooks/useToast'
 import { ImportStopped, importInChunks } from './importInChunks'

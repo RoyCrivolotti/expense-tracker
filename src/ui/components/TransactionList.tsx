@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
-import type { Transaction } from '../../types'
-import { groupListRowsByDay, type TransactionListRow } from '../../engine'
+import type { Transaction } from '#src/types.ts'
+import { groupListRowsByDay, type TransactionListRow } from '#src/engine/index.ts'
 import { type Lookup } from '../format'
 import { useCollapsedDateGroups } from '../hooks/useCollapsedDateGroups'
 import { WINDOW_FROM_ROWS } from '../hooks/windowLayout'

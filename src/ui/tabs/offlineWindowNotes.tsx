@@ -1,4 +1,4 @@
-import type { TxnFilter } from '../../engine'
+import type { TxnFilter } from '#src/engine/index.ts'
 import type { ListView } from '../transactionListView'
 import styles from './tabs.module.css'
 

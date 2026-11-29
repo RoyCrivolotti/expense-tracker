@@ -2,10 +2,10 @@
  * What the rollup tests share: a world over two owners on SQLite with the real migrations, a seeded random
  * source, helpers that call the real routes, and a counter of every row written to the rollup tables.
  */
-import { onRequestPost as postAccount } from '../../api/expenses/accounts/index'
-import { onRequestPost as postCategory } from '../../api/expenses/categories/index'
-import { onRequestPost as postFlag } from '../../api/expenses/flags/index'
-import { onRequestPost as postLabel } from '../../api/expenses/labels/index'
+import { onRequestPost as postAccount } from '#functions/api/expenses/accounts/index.ts'
+import { onRequestPost as postCategory } from '#functions/api/expenses/categories/index.ts'
+import { onRequestPost as postFlag } from '#functions/api/expenses/flags/index.ts'
+import { onRequestPost as postLabel } from '#functions/api/expenses/labels/index.ts'
 import { OTHER, OWNER, type Handler, type World } from './expenseWorld'
 import { cubeProblems, rollupProblems, type Sqlite } from './rollupOracle'
 

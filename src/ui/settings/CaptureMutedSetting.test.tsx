@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as api from '../../data/captureTemplatesApi'
+import * as api from '#src/data/captureTemplatesApi.ts'
 import { CaptureMutedSetting } from './CaptureMutedSetting'
 
-vi.mock('../../data/captureTemplatesApi')
+vi.mock('#src/data/captureTemplatesApi.ts')
 afterEach(() => vi.resetAllMocks())
 
 const muted = (over: Partial<api.MutedWording> = {}): api.MutedWording => ({

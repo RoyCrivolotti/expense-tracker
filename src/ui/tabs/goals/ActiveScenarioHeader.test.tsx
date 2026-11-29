@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ToastContext } from '../../hooks/useToast'
+import { ToastContext } from '#src/ui/hooks/useToast.ts'
 import { ActiveScenarioHeader } from './ActiveScenarioHeader'
-import { makeScenario } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
-import type { GoalScenario } from '../../../types'
+import { makeScenario } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import type { GoalScenario } from '#src/types.ts'
 
 function renderHeader(
   scenario: GoalScenario,

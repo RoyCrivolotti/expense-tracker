@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { BulkTransactionPatch } from '../../data/dataSource'
-import type { Transaction } from '../../types'
+import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
 import { PresenceValue } from '../components/Presence'

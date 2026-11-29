@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
-import type { ExpenseDataset } from '../../types'
-import { defaultExpenseSettings } from '../../engine'
-import { makeActions } from '../../testing/makeActions'
+import type { ExpenseDataset } from '#src/types.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import type { ExpenseModel } from '../useExpenseData'
 import { BatchTransactionForm } from './BatchTransactionForm'

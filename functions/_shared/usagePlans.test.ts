@@ -7,9 +7,9 @@
  * which `loadDataset` reads the same way) and plans, which may be scanned when they are few.
  */
 import { describe, expect, it } from 'vitest'
-import { D1_MAX_BOUND_PARAMETERS } from '../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, planOf, queryDb } from '../../src/testing/transactionQueryKit'
+import { D1_MAX_BOUND_PARAMETERS } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, planOf, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { USAGE_COMPOUND_TERMS, USAGE_SQL, compoundTerms } from './usageSql'
 

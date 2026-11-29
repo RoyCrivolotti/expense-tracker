@@ -5,14 +5,14 @@
  * when one fails, and that confirming again after a failure saves the rows that are left and no row twice.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import type { NewTransaction } from '../../../src/domain/data/dataSource'
-import { IMPORT_CHUNK, ImportStopped, importInChunks } from '../../../src/ui/settings/importInChunks'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1, type SqliteD1Stats } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { CAT, VISA } from '../../../src/testing/syntheticReference'
-import { OWNER, createExpenseWorld, pinClock, type World } from '../../_shared/testing/expenseWorld'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import type { NewTransaction } from '#src/domain/data/dataSource.ts'
+import { IMPORT_CHUNK, ImportStopped, importInChunks } from '#src/ui/settings/importInChunks.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1, type SqliteD1Stats } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { CAT, VISA } from '#src/testing/syntheticReference.ts'
+import { OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestPost as postBulk } from './transactions/bulk'
 
 type Db = ReturnType<typeof migratedDatabase>

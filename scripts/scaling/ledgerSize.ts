@@ -1,5 +1,5 @@
-import type { ExpenseDataset } from '../../src/domain/types'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 
 /** The budget month the synthetic ledger ends in. A plan due after it would make a read insert rows. */
 export function currentBudgetMonth(now: Date = new Date()): string {

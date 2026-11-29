@@ -1,4 +1,4 @@
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import { saveLabel } from './transactionSaveLabel'
 import styles from './TransactionForm.module.css'
 

@@ -5,17 +5,17 @@
  * holds the route to the engine on the same kinds of ledger.
  */
 import { describe, expect, it } from 'vitest'
-import type { RecurringSeries } from '../../src/domain/engine/recurringSeries'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { makeDataset } from '../../src/testing/factories'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { seriesEdgeLedger } from '../../src/testing/seriesEdgeLedger'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { unicodeLedger } from '../../src/testing/unicodeLedger'
-import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '../../src/testing/transactionQueryKit'
-import type { ExpenseDataset } from '../../src/domain/types'
+import type { RecurringSeries } from '#src/domain/engine/recurringSeries.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { makeDataset } from '#src/testing/factories.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { seriesEdgeLedger } from '#src/testing/seriesEdgeLedger.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { unicodeLedger } from '#src/testing/unicodeLedger.ts'
+import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '#src/testing/transactionQueryKit.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
-import { oracleSeries } from '../../src/testing/seriesOracle'
+import { oracleSeries } from '#src/testing/seriesOracle.ts'
 
 async function both(
   dataset: ExpenseDataset,

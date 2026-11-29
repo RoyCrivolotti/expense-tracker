@@ -1,5 +1,5 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { HttpError, json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
 
 interface SetCashActualBody {
   yearMonth: string

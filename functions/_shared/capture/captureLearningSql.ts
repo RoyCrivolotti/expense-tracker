@@ -1,5 +1,5 @@
-import type { Candidate, MerchantVote, TemplateFacts } from '../../../src/domain/capture'
-import type { RecommendationEvent } from '../../../src/domain/ports/captureLearning'
+import type { Candidate, MerchantVote, TemplateFacts } from '#src/domain/capture/index.ts'
+import type { RecommendationEvent } from '#src/domain/ports/captureLearning.ts'
 
 /*
  * What a decision on a recommendation teaches the template of the push behind it. Every statement is scoped by owner

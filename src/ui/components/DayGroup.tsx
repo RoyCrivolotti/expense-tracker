@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { ListDayGroup, TransactionListRow } from '../../engine'
+import type { ListDayGroup, TransactionListRow } from '#src/engine/index.ts'
 import { dayGroupRowsId } from './dayGroupId'
 import { DayGroupHeader } from './DayGroupHeader'
 import styles from './TransactionList.module.css'

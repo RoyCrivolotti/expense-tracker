@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import type { RentVsBuyPoint } from '../../../../engine'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import type { RentVsBuyPoint } from '#src/engine/index.ts'
 import { rentVsBuyTooltip } from './rentVsBuyTooltip'
 
 const point = (over: Partial<RentVsBuyPoint> = {}): RentVsBuyPoint => ({

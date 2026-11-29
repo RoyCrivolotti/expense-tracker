@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as statusApi from '../../data/captureStatusApi'
+import * as statusApi from '#src/data/captureStatusApi.ts'
 import { CaptureDiagnosticsSetting } from './CaptureDiagnosticsSetting'
 
-vi.mock('../../data/captureStatusApi')
+vi.mock('#src/data/captureStatusApi.ts')
 afterEach(() => vi.resetAllMocks())
 
 const none = {

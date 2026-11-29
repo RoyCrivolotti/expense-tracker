@@ -1,4 +1,4 @@
-import type { TxnType } from '../../types'
+import type { TxnType } from '#src/types.ts'
 import type { FormFields } from './transactionFormState'
 
 /**

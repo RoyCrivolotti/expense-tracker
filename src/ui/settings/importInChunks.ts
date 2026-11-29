@@ -1,4 +1,4 @@
-import { wasRefused } from '../../data/apiClient'
+import { wasRefused } from '#src/data/apiClient.ts'
 
 /**
  * Rows a request of an import carries. A create runs six statements a row and four more a request, so a thousand rows in

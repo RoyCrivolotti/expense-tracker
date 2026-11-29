@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../engine'
-import { samplePlan, SAMPLE_INFLATION } from '../../../testing/samplePlan'
+import { EU_MONEY_FORMAT } from '#src/engine/index.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { housePriceDetail, housePriceHint } from './housePriceHint'
 
 const hint = (

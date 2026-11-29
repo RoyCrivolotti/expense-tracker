@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { DescriptionIndex, DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionIndex, DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import { DescriptionCombobox } from './DescriptionCombobox'
 
 const suggestion = (label: string): DescriptionSuggestion => ({

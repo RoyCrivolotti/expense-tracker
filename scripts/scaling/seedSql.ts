@@ -5,8 +5,8 @@
  * already holds, so they cannot collide with anyone's rows, and no explicit id jumps a sequence by more than
  * the block.
  */
-import type { ExpenseDataset } from '../../src/domain/types'
-import { normalizeDesc } from '../../src/domain/engine/recurringDetect'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { normalizeDesc } from '#src/domain/engine/recurringDetect.ts'
 import { insertWrites, LABEL_LINK_WRITES } from './budget'
 import { SYNTHETIC_OWNER } from './guard'
 import { reference } from './seedReferenceSql'

@@ -1,7 +1,7 @@
 import type { ExpenseModel } from '../useExpenseData'
 import { sumsOf } from '../modelSums'
-import type { AnalyticsBasis, CategoryActuals } from '../../engine'
-import { basisOptions, computeCategoryActuals } from '../../engine'
+import type { AnalyticsBasis, CategoryActuals } from '#src/engine/index.ts'
+import { basisOptions, computeCategoryActuals } from '#src/engine/index.ts'
 
 function hasActivity(r: CategoryActuals): boolean {
   for (const cents of r.byMonth.values()) if (cents !== 0) return true

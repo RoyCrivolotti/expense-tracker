@@ -1,5 +1,5 @@
-import type { GapSplit } from '../../../engine'
-import { wholeEuros } from '../../../engine'
+import type { GapSplit } from '#src/engine/index.ts'
+import { wholeEuros } from '#src/engine/index.ts'
 
 export interface Row {
   key: string

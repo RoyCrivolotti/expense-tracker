@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeDataset, makeFlag, makeLabel, makeTransaction } from '../../testing/factories'
+import { makeDataset, makeFlag, makeLabel, makeTransaction } from '#src/testing/factories.ts'
 import type { InstallmentPlan } from '../types'
 import { usageFromDataset } from './recordUsage'
 

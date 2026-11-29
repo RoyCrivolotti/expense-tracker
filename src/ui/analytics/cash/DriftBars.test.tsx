@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeCashRow } from '../../../testing/cashRow'
+import { makeCashRow } from '#src/testing/cashRow.ts'
 import { DriftBars } from './DriftBars'
 
 describe('DriftBars', () => {

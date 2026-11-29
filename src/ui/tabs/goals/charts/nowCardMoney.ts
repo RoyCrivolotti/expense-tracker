@@ -1,5 +1,5 @@
-import { currencyWord, nominalToReal } from '../../../../engine'
-import type { MoneyFormat } from '../../../../engine/money'
+import { currencyWord, nominalToReal } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { aboutOnAccount, bothMoneys } from '../bothMoneys'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { formatCheckinDate, type InvestedSnapshot } from '../checkinDate'

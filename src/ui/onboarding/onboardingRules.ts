@@ -1,4 +1,4 @@
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import type { MoneyDraft } from './OnboardingMoneyStep'
 
 export const TITLES = ['Welcome', 'What do you spend on?', 'Where do you pay from?'] as const

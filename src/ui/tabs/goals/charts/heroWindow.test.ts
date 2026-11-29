@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clipToWindow, heroWindowsFor, insideWindow } from './heroWindow'
-import type { ChartSeries } from '../../../charts/LinearChart'
+import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 
 const years = [0, 1, 2, 3, 4, 5, 6]
 const series: ChartSeries[] = [

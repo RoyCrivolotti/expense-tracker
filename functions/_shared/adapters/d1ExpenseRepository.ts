@@ -1,4 +1,4 @@
-import type { ExpenseRepository } from '../../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
 import { attachments, ledgerReads, ledgerWrites } from './d1ExpenseLedger'
 import { flagsAndLabels, reference } from './d1ExpenseReference'

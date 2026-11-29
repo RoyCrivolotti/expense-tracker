@@ -1,18 +1,18 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as device from '../../config/device'
-import * as keysApi from '../../data/captureKeysApi'
-import * as statusApi from '../../data/captureStatusApi'
+import * as device from '#src/config/device.ts'
+import * as keysApi from '#src/data/captureKeysApi.ts'
+import * as statusApi from '#src/data/captureStatusApi.ts'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { TipsProvider } from '../tips/TipsProvider'
 import { CaptureSetupSetting } from './CaptureSetupSetting'
 
-vi.mock('../../data/captureKeysApi', async (original) => ({
+vi.mock('#src/data/captureKeysApi.ts', async (original) => ({
   ...(await original<typeof keysApi>()),
   fetchCaptureKeys: vi.fn(),
 }))
-vi.mock('../../data/captureStatusApi')
-vi.mock('../../config/device', async (original) => ({
+vi.mock('#src/data/captureStatusApi.ts')
+vi.mock('#src/config/device.ts', async (original) => ({
   ...(await original<typeof device>()),
   devicePlatform: vi.fn(),
 }))

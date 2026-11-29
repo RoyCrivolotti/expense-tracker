@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { makeDataset } from '../../../testing/factories'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeDataset } from '#src/testing/factories.ts'
 
 let media: ReturnType<typeof installFakeMatchMedia>
 

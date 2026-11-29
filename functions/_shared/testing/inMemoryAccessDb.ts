@@ -1,4 +1,4 @@
-import type { AccessGroupId } from '../../domain/accessGroups'
+import type { AccessGroupId } from '#src/domain/accessGroups.ts'
 import { runMutation } from './inMemoryAccessDbMutations'
 import { queryAll, queryFirst } from './inMemoryAccessDbQueries'
 

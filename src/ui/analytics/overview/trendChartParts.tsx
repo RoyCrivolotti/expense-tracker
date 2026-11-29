@@ -1,10 +1,10 @@
 import { useMemo, type RefObject } from 'react'
-import { formatCents, type MoneyFormat } from '../../../engine'
-import { ChartTooltip } from '../../charts/ChartTooltip'
-import { CHART_H, PAD, monthLabel, yAt } from '../../charts/chartLayout'
+import { formatCents, type MoneyFormat } from '#src/engine/index.ts'
+import { ChartTooltip } from '#src/ui/charts/ChartTooltip.tsx'
+import { CHART_H, PAD, monthLabel, yAt } from '#src/ui/charts/chartLayout.ts'
 import { UNPAID_FILL } from '../shared/ChartHatchDefs'
 import type { TrendPoint } from './trendChartModel'
-import chartStyles from '../../charts/charts.module.css'
+import chartStyles from '#src/ui/charts/charts.module.css'
 import styles from './overview.module.css'
 
 export function Bars({

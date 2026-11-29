@@ -1,5 +1,5 @@
-import type { GoalScenario, Transaction, WealthCheckin } from '../../../types'
-import type { CashReserve, TrackStatus } from '../../../engine'
+import type { GoalScenario, Transaction, WealthCheckin } from '#src/types.ts'
+import type { CashReserve, TrackStatus } from '#src/engine/index.ts'
 import { useMemo } from 'react'
 import {
   averageMonthlyCents,
@@ -14,11 +14,11 @@ import {
   plannedMonthlyAverage,
   readReturn,
   shortMonthFullYearLabel,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 import { formatCheckinDate } from './checkinDate'
 import { GapSplitHint } from './GapSplitHint'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import type { MoneyFormat } from '../../../engine/money'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { formatMoneyShort } from './chartTheme'
 import { planGapLabel } from './planGap'
 import { ReturnHint } from './ReturnHint'

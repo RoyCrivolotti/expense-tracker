@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as api from '../../data/recommendationsApi'
+import * as api from '#src/data/recommendationsApi.ts'
 import { useReloadOnWorkerMessage } from './useReloadOnWorkerMessage'
 
 function fakeContainer() {

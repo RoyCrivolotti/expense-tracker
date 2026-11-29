@@ -5,12 +5,12 @@
  * in functions/_shared/dbWrite.test.ts.
  */
 import { describe, expect, it } from 'vitest'
-import type { Env } from '../../../_shared/env'
-import { createInMemoryAccessDb } from '../../../_shared/testing/inMemoryAccessDb'
-import { invokeExpenseApiRoute } from '../../../_shared/testing/invokeExpenseApiRoute'
-import { inMemoryExpenseRepository } from '../../../../src/testing/inMemoryExpenseRepository'
-import type { ExpenseRepository } from '../../../../src/domain/ports/expenseRepository'
-import { AMOUNT_SIGN_MESSAGE } from '../../../../src/domain/data/amountSign'
+import type { Env } from '#functions/_shared/env.ts'
+import { createInMemoryAccessDb } from '#functions/_shared/testing/inMemoryAccessDb.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import { AMOUNT_SIGN_MESSAGE } from '#src/domain/data/amountSign.ts'
 import { onRequestPost as createTransaction } from './index'
 import { onRequestPatch as patchTransaction } from './[id]'
 import { onRequestPost as bulkCreate, onRequestPatch as bulkPatch } from './bulk'

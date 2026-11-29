@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { normalizeDesc } from '../../src/domain/engine/recurringDetect'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, queryDb } from '../../src/testing/transactionQueryKit'
+import { normalizeDesc } from '#src/domain/engine/recurringDetect.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
 import {
   REPAIR_ALL_SQL,
   REPAIR_SINCE_SQL,

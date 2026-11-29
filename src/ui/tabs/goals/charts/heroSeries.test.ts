@@ -7,10 +7,10 @@ import {
   suggestedStart,
   valueOnAxisAt,
   yearsBetween,
-} from '../../../../engine'
-import { EU_MONEY_FORMAT } from '../../../../engine/money'
-import { samplePlan, TEST_INFLATION_RATES } from '../../../../testing/samplePlan'
-import type { GoalScenario } from '../../../../types'
+} from '#src/engine/index.ts'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { samplePlan, TEST_INFLATION_RATES } from '#src/testing/samplePlan.ts'
+import type { GoalScenario } from '#src/types.ts'
 import { clipToWindow } from './heroWindow'
 import { inflateSeries } from './nominalTransform'
 import { axisSpans, restYear } from './heroRestYear'

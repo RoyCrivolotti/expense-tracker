@@ -1,7 +1,7 @@
-import type { FixedCostItem } from '../../../engine'
-import { formatCentsCompact, shortMonthYearLabel } from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
-import { Card } from '../../components/primitives'
+import type { FixedCostItem } from '#src/engine/index.ts'
+import { formatCentsCompact, shortMonthYearLabel } from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { Card } from '#src/ui/components/primitives.tsx'
 import { NeedsCard } from '../shared/NeedsLine'
 import styles from './overview.module.css'
 

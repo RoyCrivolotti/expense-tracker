@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InflationSetting } from './InflationSetting'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 
 /** A save the test settles by hand, to have several steps arrive while one is in flight. */
 function deferred() {

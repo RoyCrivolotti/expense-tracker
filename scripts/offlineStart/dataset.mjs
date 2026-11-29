@@ -5,7 +5,7 @@
  */
 import { tsImport } from 'tsx/esm/api'
 
-const { defaultExpenseSettings } = await tsImport('../../src/domain/engine/defaults.ts', import.meta.url)
+const { defaultExpenseSettings } = await tsImport('#src/domain/engine/defaults.ts', import.meta.url)
 
 export const OWNER = 'saved-copy@example.com'
 

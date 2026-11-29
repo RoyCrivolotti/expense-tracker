@@ -1,10 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { makeActions } from '../../testing/makeActions'
-import { makeFlag, makeTransaction } from '../../testing/factories'
-import { netSpendCents } from '../../domain/engine/transactions'
-import type { FlagGroup } from '../../domain/engine/flagGroups'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeFlag, makeTransaction } from '#src/testing/factories.ts'
+import { netSpendCents } from '#src/domain/engine/transactions.ts'
+import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { useReimbursement } from './useReimbursement'
 
 const rows = [makeTransaction({ id: 1, flagId: 4, amountCents: 10_000 })]

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { LifeEvent } from '../../../types'
-import { formatCents, type MoneyFormat } from '../../../engine'
+import type { LifeEvent } from '#src/types.ts'
+import { formatCents, type MoneyFormat } from '#src/engine/index.ts'
 import { MoneyField, NumberField } from './goalControlFields'
 import { planMoneyLabel } from './planMoneyLabel'
 import { eventMoneyHint } from './moneyHints'

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { validateScenarioNumbers } from './goalScenarioValidation'
 import { createScenario, patchScenario } from './goalService'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
-import { makeScenario } from '../../testing/factories'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import type { NewGoalScenario } from '../data/dataSource'
 
 const OWNER = 'owner@example.com'

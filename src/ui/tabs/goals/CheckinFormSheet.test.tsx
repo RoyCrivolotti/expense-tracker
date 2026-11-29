@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 
 import { CheckinFormSheet } from './CheckinFormSheet'
-import { reloadWhenNothingOpen, resetUpdateReloadHoldForTests } from '../../hooks/updateReloadHold'
-import { makeWealthCheckin } from '../../../testing/factories'
-import { todayIso } from '../../components/transactionFormState'
-import type { ExpenseActions } from '../../actions'
-import type { WealthAccount } from '../../../types'
+import { reloadWhenNothingOpen, resetUpdateReloadHoldForTests } from '#src/ui/hooks/updateReloadHold.ts'
+import { makeWealthCheckin } from '#src/testing/factories.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import type { WealthAccount } from '#src/types.ts'
 
 function makeAccount(
   id: number,

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import { FlagPickerPopover } from './FlagPickerPopover'
 
 const work: Flag = {

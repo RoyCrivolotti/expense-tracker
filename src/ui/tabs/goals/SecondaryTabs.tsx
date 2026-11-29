@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Card } from '../../components/primitives'
-import { useRadioGroupKeys } from '../../hooks/useRadioGroupKeys'
+import { Card } from '#src/ui/components/primitives.tsx'
+import { useRadioGroupKeys } from '#src/ui/hooks/useRadioGroupKeys.ts'
 import styles from './goals.module.css'
 
 const VIEWS = [

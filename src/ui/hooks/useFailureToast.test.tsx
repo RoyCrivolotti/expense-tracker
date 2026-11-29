@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../data/apiClient'
+import { ApiError } from '#src/data/apiClient.ts'
 import { failureMessage, useFailureToast } from './useFailureToast'
 
 function Host({

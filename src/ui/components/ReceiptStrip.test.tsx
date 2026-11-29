@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExpenseActions } from '../actions'
-import { makeAttachment } from '../../testing/factories'
-import { stageReceipts, type PendingReceipt } from '../../data/pendingReceipts'
+import { makeAttachment } from '#src/testing/factories.ts'
+import { stageReceipts, type PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { ReceiptStrip } from './ReceiptStrip'
 
 function renderStrip(

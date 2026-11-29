@@ -1,4 +1,4 @@
-import { restoreScroll, scrollToAnchor } from '../../hooks/stickyScroll'
+import { restoreScroll, scrollToAnchor } from '#src/ui/hooks/stickyScroll.ts'
 import { showAdjustSections, type AdjustSection } from './adjustSections'
 import { GOALS_CONTENT_ANCHOR_ID } from './goalsAnchors'
 

@@ -1,13 +1,13 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import {
   formatCursor,
   listRecommendations,
   parseCursor,
   parsePageLimit,
-} from '../../domain/application/recommendationService'
-import { json } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
+} from '#src/domain/application/recommendationService.ts'
+import { json } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /** The signed-in person's open recommendations, newest day first, a page at a time. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {

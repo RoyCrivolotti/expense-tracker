@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { scrollBehavior } from '../../hooks/scrollTiming'
+import { scrollBehavior } from '#src/ui/hooks/scrollTiming.ts'
 import {
   ADJUST_SECTIONS,
   adjustSectionId,

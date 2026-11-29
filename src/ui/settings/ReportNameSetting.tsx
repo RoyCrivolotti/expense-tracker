@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import styles from '../tabs/tabs.module.css'
 

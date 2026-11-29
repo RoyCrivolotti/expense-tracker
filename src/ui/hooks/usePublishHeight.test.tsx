@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resizeObservers } from '../../test/setup'
+import { resizeObservers } from '#src/test/setup.ts'
 import { usePublishHeight } from './usePublishHeight'
 
 function Bar({ enabled = true }: { enabled?: boolean }) {

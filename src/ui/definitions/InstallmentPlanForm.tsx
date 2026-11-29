@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { InstallmentPlan } from '../../types'
+import type { InstallmentPlan } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from 'react'
-import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { useMediaQuery } from '#src/ui/hooks/useMediaQuery.ts'
 import styles from './planDesktop.module.css'
 
 interface TypedProps {

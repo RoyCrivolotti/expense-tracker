@@ -1,14 +1,19 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultExpenseSettings, formatMoneyInput, resolveMoneyFormat, tryParseMoneyToCents } from '../../../engine'
-import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '../../../testing/factories'
-import { todayIso } from '../../components/transactionFormState'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { makeActions } from '../../../testing/makeActions'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { setMotionDisabledForTests } from '../../hooks/motion'
-import { MoneyFormatContext } from '../../hooks/moneyFormatContext'
-import { TipsProvider } from '../../tips/TipsProvider'
+import {
+  defaultExpenseSettings,
+  formatMoneyInput,
+  resolveMoneyFormat,
+  tryParseMoneyToCents,
+} from '#src/engine/index.ts'
+import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { setMotionDisabledForTests } from '#src/ui/hooks/motion.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
+import { TipsProvider } from '#src/ui/tips/TipsProvider.tsx'
 import { GoalsTab } from './GoalsTab'
 import { GoalsStartCard } from './GoalsTips'
 import { NARROW_MQ } from './useGoalsNarrow'

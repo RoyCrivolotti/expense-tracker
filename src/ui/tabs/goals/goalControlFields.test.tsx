@@ -2,10 +2,10 @@ import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_MONEY_CENTS } from '../../../engine'
-import { MoneyFormatContext } from '../../hooks/moneyFormatContext'
+import { MAX_MONEY_CENTS } from '#src/engine/index.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 
-vi.mock('../../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
+vi.mock('#src/ui/hooks/isNativeDatePicker.ts', () => ({ isNativeDatePicker: () => true }))
 
 import { DateField, MoneyField, NumberField } from './goalControlFields'
 import { PercentField, PurchaseYearField } from './goalSliderFields'

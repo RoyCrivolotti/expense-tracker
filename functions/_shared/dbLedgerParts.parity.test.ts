@@ -7,9 +7,9 @@
  * for every row is `loadDataset`, so status and label ids come from the same place a client gets them.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { classifyFixedSpend, recurringFixedGroups, shiftBudgetMonth } from '../../src/domain/engine'
-import { referenceTablesOf } from '../../src/domain/data/ledgerParts'
-import type { ExpenseRepository } from '../../src/domain/ports/expenseRepository'
+import { classifyFixedSpend, recurringFixedGroups, shiftBudgetMonth } from '#src/domain/engine/index.ts'
+import { referenceTablesOf } from '#src/domain/data/ledgerParts.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
@@ -18,16 +18,16 @@ import {
   buildLedger,
   hydratedMonthsFor,
   partitionPinned,
-} from '../../src/domain/ledger'
-import type { Ledger } from '../../src/domain/ledger'
-import type { ExpenseDataset, Transaction } from '../../src/domain/types'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { LATER, differing, openAt, outputs, wholeLedger } from '../../src/testing/engineOutputs'
-import { GLOBAL_DIFFERENCES } from '../../src/testing/intendedDifferences'
-import { ledgerReferenceOf } from '../../src/domain/ledger/partsOfDataset'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, awkwardLedger, queryDb, withSortedLabels, type QueryDb } from '../../src/testing/transactionQueryKit'
+} from '#src/domain/ledger/index.ts'
+import type { Ledger } from '#src/domain/ledger/index.ts'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { LATER, differing, openAt, outputs, wholeLedger } from '#src/testing/engineOutputs.ts'
+import { GLOBAL_DIFFERENCES } from '#src/testing/intendedDifferences.ts'
+import { ledgerReferenceOf } from '#src/domain/ledger/partsOfDataset.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, awkwardLedger, queryDb, withSortedLabels, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { loadDataset } from './db'
 import type { Env } from './env'

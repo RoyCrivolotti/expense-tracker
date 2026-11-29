@@ -4,8 +4,8 @@
  * follows the date until the person types their own figure, and nothing is stored that a date change
  * could leave stale.
  */
-import type { GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   cannotPayLine,
   copyOutcome,
@@ -22,7 +22,7 @@ import {
   type MoneyFormat,
   type Rebaseline,
   type SuggestedStart,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 import type { InvestedSnapshot } from './checkinDate'
 import { place, restYear } from './charts/comparisonCalendar'
 import { planMoneyLabel } from './planMoneyLabel'

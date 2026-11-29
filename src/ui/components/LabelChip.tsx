@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import styles from './LabelChip.module.css'
 
 /**

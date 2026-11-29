@@ -1,5 +1,5 @@
-import { useHeldValue } from '../../../hooks/useHeldValue'
-import { useQuietValue } from '../../../hooks/useQuietValue'
+import { useHeldValue } from '#src/ui/hooks/useHeldValue.ts'
+import { useQuietValue } from '#src/ui/hooks/useQuietValue.ts'
 
 /** How long the edits must stop before a 10.000-run replay is redone. */
 export const REPLAY_QUIET_MS = 250

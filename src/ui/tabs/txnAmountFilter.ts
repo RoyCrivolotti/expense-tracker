@@ -1,5 +1,5 @@
-import type { AmountRange } from '../../engine'
-import { formatCents, formatCentsCompact, tryParseMoneyToCents, type MoneyFormat } from '../../engine/money'
+import type { AmountRange } from '#src/engine/index.ts'
+import { formatCents, formatCentsCompact, tryParseMoneyToCents, type MoneyFormat } from '#src/engine/money.ts'
 
 /**
  * What a Min or Max box holds, as the size of an amount in cents: null when it is empty or holds

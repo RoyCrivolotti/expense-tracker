@@ -7,11 +7,11 @@
  * with the code under test.
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { TransactionAttachment } from '../../../src/domain/types'
-import type { Env } from '../../_shared/env'
-import { createInMemoryAccessDb } from '../../_shared/testing/inMemoryAccessDb'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { inMemoryExpenseRepository } from '../../../src/testing/inMemoryExpenseRepository'
+import type { TransactionAttachment } from '#src/domain/types.ts'
+import type { Env } from '#functions/_shared/env.ts'
+import { createInMemoryAccessDb } from '#functions/_shared/testing/inMemoryAccessDb.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { onRequestPost as uploadAttachment } from './attachments/index'
 import { onRequestGet as getAttachment, onRequestDelete as deleteAttachment } from './attachments/[id]'
 import { onRequestDelete as deleteTransactionRoute } from './transactions/[id]'

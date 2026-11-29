@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import type { Transaction } from '../../types'
-import { stillStopped } from '../../engine'
+import type { Transaction } from '#src/types.ts'
+import { stillStopped } from '#src/engine/index.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { formatDayLabel } from '../format'
 import { useStoppedSuggestions } from '../tabs/stoppedSuggestions'

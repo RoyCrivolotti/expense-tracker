@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT, scenarioToParams, yearsToFi } from '../../../engine'
-import { samplePlan, SAMPLE_INFLATION } from '../../../testing/samplePlan'
+import { EU_MONEY_FORMAT, scenarioToParams, yearsToFi } from '#src/engine/index.ts'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { onAccountCents } from './bothMoneys'
 import { monthlyAmountMoneyHint, rentMoneyHint, spendMoneyHint } from './moneyHints'
 

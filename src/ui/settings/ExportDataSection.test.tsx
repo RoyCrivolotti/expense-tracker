@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Transaction } from '../../domain/types'
-import { syntheticLedger } from '../../testing/syntheticLedger'
+import type { Transaction } from '#src/domain/types.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import type { ExpenseModel } from '../useExpenseData'
 import { ExportDataSection } from './ExportDataSection'
 
 const download = vi.hoisted(() => vi.fn())
-vi.mock('../../data/exportCsv', () => ({ downloadTransactionsCsv: download }))
+vi.mock('#src/data/exportCsv.ts', () => ({ downloadTransactionsCsv: download }))
 
 const dataset = syntheticLedger({ months: 2, perMonth: 3, seed: 1 })
 const month = dataset.transactions[0]!.budgetMonth

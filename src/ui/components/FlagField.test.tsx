@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeFlag } from '../../testing/factories'
+import { makeFlag } from '#src/testing/factories.ts'
 import { FlagField } from './FlagField'
 
 const work = makeFlag({ id: 1, name: 'Work travel' })

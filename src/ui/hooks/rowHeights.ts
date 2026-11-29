@@ -1,4 +1,4 @@
-import type { TransactionListRow } from '../../engine'
+import type { TransactionListRow } from '#src/engine/index.ts'
 
 /** What the windowed list believes a row, a day header and the space between days are until it has seen one. */
 const DEFAULT_ROW_PX = 62

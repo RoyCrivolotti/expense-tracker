@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchAccessStatus, requestAccess, type AccessStatusResponse } from '../../data/accessApi'
+import { fetchAccessStatus, requestAccess, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { Pill } from '../components/primitives'
 import { formatDateTime, formatRelativeTime } from './formatRelativeTime'
 import styles from './AccessScreen.module.css'

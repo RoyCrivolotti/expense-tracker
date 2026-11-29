@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../data/apiClient'
-import * as api from '../../data/recommendationsApi'
+import { ApiError } from '#src/data/apiClient.ts'
+import * as api from '#src/data/recommendationsApi.ts'
 import { useRecommendationList } from './useRecommendationList'
 import { RETURN_THROTTLE_MS, useHoldReloads, useReloadOnReturn } from './useReloadOnReturn'
 
-vi.mock('../../data/recommendationsApi', async (original) => ({
+vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
   ...(await original<typeof api>()),
   fetchRecommendations: vi.fn(),
 }))

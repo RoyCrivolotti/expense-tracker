@@ -1,8 +1,8 @@
 import type { RefObject } from 'react'
-import type { TransactionAttachment } from '../../types'
-import type { PendingReceipt } from '../../data/pendingReceipts'
+import type { TransactionAttachment } from '#src/types.ts'
+import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { CameraIcon, TrashIcon } from '../icons'
-import { RECEIPT_CLIENT_POLICY } from '../../data/receiptClientPolicy'
+import { RECEIPT_CLIENT_POLICY } from '#src/data/receiptClientPolicy.ts'
 import styles from './ReceiptStrip.module.css'
 
 /**

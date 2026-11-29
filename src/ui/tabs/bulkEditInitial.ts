@@ -1,4 +1,4 @@
-import { defaultBudgetMonth } from '../../domain/engine/dates'
+import { defaultBudgetMonth } from '#src/domain/engine/dates.ts'
 import { todayIso } from '../components/transactionFormState'
 import type { ExpenseModel } from '../useExpenseData'
 import type { BulkEditFieldState } from './bulkEditFields'

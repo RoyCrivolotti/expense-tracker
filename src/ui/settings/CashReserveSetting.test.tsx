@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CashReserveSetting } from './CashReserveSetting'
-import { defaultExpenseSettings } from '../../engine'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 
 describe('CashReserveSetting', () => {
   it('saves a whole number of months on blur, not per keystroke', () => {

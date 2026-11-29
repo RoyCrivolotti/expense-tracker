@@ -4,11 +4,11 @@
  * only, shown once, listed without its secret, and revoked by its owner alone.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '../../_shared/testing/expenseWorld'
-import { invokeExpenseApiRoute } from '../../_shared/testing/invokeExpenseApiRoute'
-import { createD1ExpenseRepository } from '../../_shared/adapters/d1ExpenseRepository'
-import { CAPTURE_KEY_PATTERN, parseCaptureKey, secretMatches } from '../../../src/domain/capture/captureKey'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { CAPTURE_KEY_PATTERN, parseCaptureKey, secretMatches } from '#src/domain/capture/captureKey.ts'
 import { onRequestDelete as revoke } from './[id]'
 import { onRequestGet as list, onRequestPost as create } from './index'
 

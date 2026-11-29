@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import type { WealthAccount, WealthCheckin } from '../../../types'
-import type { ExpenseActions } from '../../actions'
-import { formatMoneyInput, tryParseMoneyToCents, type MoneyFormat } from '../../../engine'
+import type { WealthAccount, WealthCheckin } from '#src/types.ts'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import { formatMoneyInput, tryParseMoneyToCents, type MoneyFormat } from '#src/engine/index.ts'
 
 export type EntryDraft = { accountId: number; valueCents: number }
 

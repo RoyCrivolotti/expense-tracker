@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { readMonthRows, rowsRange } from '../../../domain/application/ledgerPartsService'
-import { monthRangeParams } from '../../../_shared/ledgerPartParams'
-import { servePart } from '../../../_shared/ledgerPartResponse'
-import { mapAppError } from '../../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { readMonthRows, rowsRange } from '#src/domain/application/ledgerPartsService.ts'
+import { monthRangeParams } from '#functions/_shared/ledgerPartParams.ts'
+import { servePart } from '#functions/_shared/ledgerPartResponse.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /** Every row of a range of budget months, newest first: `?from=YYYY-MM&to=YYYY-MM`, both inclusive. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {

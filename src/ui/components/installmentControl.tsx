@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Transaction } from '../../types'
+import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { InstallmentDraft } from './installmentIntent'
 import { CardPaymentIcon } from '../icons'

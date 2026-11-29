@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { resolveInvestmentCategoryId } from '../../data/investmentCategory'
-import { parseMoneyToCents, type MoneyFormat } from '../../engine/money'
+import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
+import { parseMoneyToCents, type MoneyFormat } from '#src/engine/money.ts'
 import { PlusIcon } from '../icons'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { useToast } from '../hooks/useToast'

@@ -1,4 +1,4 @@
-import { formatCents, type MoneyFormat } from '../../../engine'
+import { formatCents, type MoneyFormat } from '#src/engine/index.ts'
 
 /** The month after the one the plan starts in, which is the earliest a change can begin. */
 export function firstMonthAfter(planStartDate: string): string {

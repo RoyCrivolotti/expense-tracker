@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import { handleComboboxKeyDown, useBlurDismiss } from './descriptionComboboxUtils'
 import styles from './DescriptionCombobox.module.css'
 

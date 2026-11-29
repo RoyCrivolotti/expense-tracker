@@ -1,4 +1,4 @@
-import type { GoalScenario } from '../../../types'
+import type { GoalScenario } from '#src/types.ts'
 import { scenarioInk } from './scenarioInk'
 import styles from './goals.module.css'
 

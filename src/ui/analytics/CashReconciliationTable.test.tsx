@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Account, ExpenseDataset, Transaction } from '../../types'
-import { defaultExpenseSettings } from '../../engine'
+import type { Account, ExpenseDataset, Transaction } from '#src/types.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { CashReconciliationTable } from './CashReconciliationTable'
 

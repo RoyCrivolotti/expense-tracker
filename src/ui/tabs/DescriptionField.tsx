@@ -1,4 +1,4 @@
-import type { DescriptionIndex } from '../../data/descriptionIndex'
+import type { DescriptionIndex } from '#src/data/descriptionIndex.ts'
 import { DescriptionCombobox } from '../components/DescriptionCombobox'
 import { replacedSummary, type DescriptionCount } from './bulkEditFields'
 import styles from './BulkEditSheet.module.css'

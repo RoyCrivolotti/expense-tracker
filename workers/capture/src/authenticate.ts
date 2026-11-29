@@ -1,9 +1,9 @@
-import { isEmailAllowed, requireExpensesGroupGrant } from '../../../functions/_shared/access/accessAuthorizer'
-import { HttpError } from '../../../functions/_shared/http'
-import type { AccessRepository } from '../../../src/domain/ports/accessRepository'
-import type { CaptureKey } from '../../../src/domain/ports/captureKeys'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
-import { parseCaptureKey, secretMatches } from '../../../src/domain/capture'
+import { isEmailAllowed, requireExpensesGroupGrant } from '#functions/_shared/access/accessAuthorizer.ts'
+import { HttpError } from '#functions/_shared/http.ts'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
+import type { CaptureKey } from '#src/domain/ports/captureKeys.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
+import { parseCaptureKey, secretMatches } from '#src/domain/capture/index.ts'
 import type { CaptureEnv } from './env'
 
 const BEARER = /^Bearer (xpk_[0-9a-f]{16}_[0-9a-f]{64})$/

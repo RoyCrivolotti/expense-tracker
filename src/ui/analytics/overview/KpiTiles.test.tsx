@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { OverviewKpis, OverviewTotals } from '../../../engine'
+import type { OverviewKpis, OverviewTotals } from '#src/engine/index.ts'
 import { KpiTiles } from './KpiTiles'
 
 function totals(partial: Partial<OverviewTotals> = {}): OverviewTotals {

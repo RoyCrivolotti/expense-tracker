@@ -5,8 +5,8 @@ import {
   MAX_SUGGEST_LIMIT,
   MAX_SUGGEST_PREFIX,
 } from '../data/descriptionSuggest'
-import { makeDataset, makeTransaction } from '../../testing/factories'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { normalizeDesc } from '../engine/recurringDetect'
 import { mulberry32 } from '../engine/rng'
 import { suggestDescriptions, validateDescriptionSuggest } from './descriptionSuggestService'

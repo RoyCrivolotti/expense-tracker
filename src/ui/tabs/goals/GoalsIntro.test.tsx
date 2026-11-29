@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { makeDataset } from '../../../testing/factories'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { makeDataset } from '#src/testing/factories.ts'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
 

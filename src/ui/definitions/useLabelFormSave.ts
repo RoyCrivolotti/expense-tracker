@@ -1,4 +1,4 @@
-import type { Label } from '../../types'
+import type { Label } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { useEntityFormSave } from './useEntityFormSave'
 

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { SpendingPace } from '../../../engine'
+import type { SpendingPace } from '#src/engine/index.ts'
 import { PaceCard } from './PaceCard'
 
 function pace(partial: Partial<SpendingPace> = {}): SpendingPace {

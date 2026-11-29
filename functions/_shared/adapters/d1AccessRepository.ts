@@ -1,5 +1,5 @@
-import type { AccessRepository } from '../../domain/ports/accessRepository'
-import { isAccessGroupId } from '../../domain/accessGroups'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
+import { isAccessGroupId } from '#src/domain/accessGroups.ts'
 import type { Env } from '../env'
 import {
   countPendingRequestRows,

@@ -1,4 +1,4 @@
-import { RETIREMENT_RATE_BANDS, type MoneyFormat } from '../../../engine'
+import { RETIREMENT_RATE_BANDS, type MoneyFormat } from '#src/engine/index.ts'
 
 /** A rate as a person writes it: 4%, 3,5%, 3,25%, with only the places it needs. */
 export function plainPercent(

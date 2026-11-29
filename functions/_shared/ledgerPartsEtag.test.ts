@@ -6,7 +6,7 @@ import { onRequestGet as getAttachments } from '../api/expenses/attachments/inde
 import { onRequestGet as getCube } from '../api/expenses/cube'
 import { onRequestGet as getReference } from '../api/expenses/reference'
 import { onRequestGet as getMonths } from '../api/expenses/transactions/months'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OWNER, createExpenseWorld, pinClock } from './testing/expenseWorld'
 import { seedLedger } from './testing/seedLedger'
 

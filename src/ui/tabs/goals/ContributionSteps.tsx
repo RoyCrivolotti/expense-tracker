@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ContributionStep } from '../../../types'
-import { CONTRIBUTION_STEP_MAX_COUNT, normalizeContributionSchedule, type MoneyFormat } from '../../../engine'
+import type { ContributionStep } from '#src/types.ts'
+import { CONTRIBUTION_STEP_MAX_COUNT, normalizeContributionSchedule, type MoneyFormat } from '#src/engine/index.ts'
 import { AddStep, StartRow, StepItem } from './StepRows'
 import styles from './goals.module.css'
 

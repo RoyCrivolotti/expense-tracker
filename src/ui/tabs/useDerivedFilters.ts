@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { TxnType } from '../../types'
+import type { TxnType } from '#src/types.ts'
 import type { parseQueryAmount } from './txnAmountFilter'
 import type { StatusFilter } from './TxnFilters'
 import { buildPeriodFilter, isSecondaryDateScope, type TxnDateScope } from './txnDateScope'

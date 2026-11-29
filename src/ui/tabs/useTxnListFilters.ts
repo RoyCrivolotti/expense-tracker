@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Flag, Label, TxnType } from '../../types'
+import type { Flag, Label, TxnType } from '#src/types.ts'
 import type { TransactionsEntry } from './transactionsEntry'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { parseAmountBound, parseQueryAmount } from './txnAmountFilter'

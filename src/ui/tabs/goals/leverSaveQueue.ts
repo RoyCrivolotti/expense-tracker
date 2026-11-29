@@ -1,8 +1,8 @@
 import type { MutableRefObject } from 'react'
-import type { LeverKey } from '../../../engine'
-import type { ExpenseSettings } from '../../../types'
-import { failureMessage } from '../../hooks/useFailureToast'
-import type { ToastApi } from '../../hooks/useToast'
+import type { LeverKey } from '#src/engine/index.ts'
+import type { ExpenseSettings } from '#src/types.ts'
+import { failureMessage } from '#src/ui/hooks/useFailureToast.ts'
+import type { ToastApi } from '#src/ui/hooks/useToast.ts'
 
 export type Save = (patch: Partial<ExpenseSettings>) => Promise<void>
 

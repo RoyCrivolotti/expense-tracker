@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildMerchantIndex } from '../../domain/capture/review'
-import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '../../testing/reviewKit'
+import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import { describeRecommendation, seedOf } from './reviewFields'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'
 

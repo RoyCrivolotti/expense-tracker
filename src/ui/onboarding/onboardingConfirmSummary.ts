@@ -1,5 +1,5 @@
-import type { CategoryPreset } from '../../domain/onboarding/presets'
-import { formatCents, type MoneyFormat } from '../../engine/money'
+import type { CategoryPreset } from '#src/domain/onboarding/presets.ts'
+import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import type { MoneyDraft } from './OnboardingMoneyStep'
 
 export interface OnboardingConfirmSummaryInput {

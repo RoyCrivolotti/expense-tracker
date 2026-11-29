@@ -1,5 +1,5 @@
-import { formatCentsCompact, formatPercent, housePriceAtPurchaseCents, type MoneyFormat } from '../../../engine'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import { formatCentsCompact, formatPercent, housePriceAtPurchaseCents, type MoneyFormat } from '#src/engine/index.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { planMoneyLabel } from './planMoneyLabel'
 
 /** The price the house will cost on the day it is bought, in the plan's euros, or null when there is no purchase to price. */

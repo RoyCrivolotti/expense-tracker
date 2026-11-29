@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { createExpenseWorld, pinClock, type Handler, type World } from '../_shared/testing/expenseWorld'
 import { uploadForm } from '../_shared/testing/seedBodies'
 import { seedLedger, type SeededIds } from '../_shared/testing/seedLedger'

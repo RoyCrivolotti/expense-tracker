@@ -1,4 +1,4 @@
-import type { SpendingGroupRow } from '../../../engine'
+import type { SpendingGroupRow } from '#src/engine/index.ts'
 
 export interface BulletModel {
   /** Paid share of the bar, as a 0–100 percentage of the scale. */

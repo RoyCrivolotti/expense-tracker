@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MarketVolatilityContext } from '../../../hooks/marketVolatilityContext'
-import type { makeScenario } from '../../../../testing/factories'
-import { samplePlan } from '../../../../testing/samplePlan'
+import { MarketVolatilityContext } from '#src/ui/hooks/marketVolatilityContext.ts'
+import type { makeScenario } from '#src/testing/factories.ts'
+import { samplePlan } from '#src/testing/samplePlan.ts'
 import { SpreadChart } from './SpreadChart'
 
 function draftOf(over: Parameters<typeof makeScenario>[0] = {}) {

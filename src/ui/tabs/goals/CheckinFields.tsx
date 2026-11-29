@@ -1,5 +1,5 @@
-import type { WealthAccount } from '../../../types'
-import { formatMoneyInput, type MoneyFormat } from '../../../engine'
+import type { WealthAccount } from '#src/types.ts'
+import { formatMoneyInput, type MoneyFormat } from '#src/engine/index.ts'
 import type { EntryDraft } from './useCheckinDraft'
 import styles from './progress.module.css'
 import goalStyles from './goals.module.css'

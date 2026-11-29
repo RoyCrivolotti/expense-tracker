@@ -1,4 +1,4 @@
-import type { SourceStatus } from '../../data/captureStatusApi'
+import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { shortDayLabel } from '../format'
 import { ownerKey } from '../hooks/accountOwner'
 

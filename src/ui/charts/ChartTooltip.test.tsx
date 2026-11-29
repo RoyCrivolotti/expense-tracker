@@ -2,8 +2,8 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChartTooltip } from './ChartTooltip'
 import chartStyles from './charts.module.css'
-import { installFakeBars } from '../../testing/fakeBars'
-import { installFakeIntersectionObserver } from '../../testing/fakeIntersectionObserver'
+import { installFakeBars } from '#src/testing/fakeBars.ts'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 
 let docked = false
 

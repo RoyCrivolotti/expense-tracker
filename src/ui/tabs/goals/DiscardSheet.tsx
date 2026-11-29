@@ -1,6 +1,6 @@
-import { ConfirmSheet } from '../../components/ConfirmSheet'
-import { Presence } from '../../components/Presence'
-import { EXIT_MS } from '../../hooks/motion'
+import { ConfirmSheet } from '#src/ui/components/ConfirmSheet.tsx'
+import { Presence } from '#src/ui/components/Presence.tsx'
+import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import { keepEditsHint } from './readOnlyCopy'
 import type { DiscardPrompt } from './useScenarioEditor'
 

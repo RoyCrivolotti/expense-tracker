@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCells, partitionPinned } from './index'
-import { makeAttachment, makeDataset, makeTransaction } from '../../testing/factories'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
+import { makeAttachment, makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { ledgerReferenceOf, monthCellsOf, monthRowsOf } from './partsOfDataset'
 
 const row = (

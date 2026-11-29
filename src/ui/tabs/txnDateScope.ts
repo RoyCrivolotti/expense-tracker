@@ -1,5 +1,5 @@
-import type { TxnFilter } from '../../engine'
-import { calendarRangeLastMonths } from '../../engine'
+import type { TxnFilter } from '#src/engine/index.ts'
+import { calendarRangeLastMonths } from '#src/engine/index.ts'
 
 export type TxnDateScope = 'budgetMonth' | 'last3Months' | 'allDates' | 'custom'
 

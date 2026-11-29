@@ -1,9 +1,9 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1CaptureRepository } from '../../_shared/adapters/d1CaptureRepository'
-import { linkCaptureCard, listCaptureCards, unlinkCaptureCard } from '../../domain/application/captureCardService'
-import { ValidationError } from '../../domain/application/validationError'
-import { HttpError, json, readJson } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { linkCaptureCard, listCaptureCards, unlinkCaptureCard } from '#src/domain/application/captureCardService.ts'
+import { ValidationError } from '#src/domain/application/validationError.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * A failure the server did not expect keeps nothing of its message before it reaches the log: a database error can

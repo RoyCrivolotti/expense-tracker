@@ -1,10 +1,10 @@
-import { BODY_KEEP_DAYS } from '../../../src/domain/ports/captureEvents'
-import { MAX_CAPTURE_TEMPLATES } from '../../../src/domain/ports/captureTemplates'
-import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '../../../src/domain/ports/captureEvents'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
-import type { DecisionLearning } from '../../../src/domain/ports/captureLearning'
-import type { NewRecommendation } from '../../../src/domain/ports/captureRecommendations'
-import type { TemplateDecision } from '../../../src/domain/ports/captureTemplates'
+import { BODY_KEEP_DAYS } from '#src/domain/ports/captureEvents.ts'
+import { MAX_CAPTURE_TEMPLATES } from '#src/domain/ports/captureTemplates.ts'
+import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '#src/domain/ports/captureEvents.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
+import type { DecisionLearning } from '#src/domain/ports/captureLearning.ts'
+import type { NewRecommendation } from '#src/domain/ports/captureRecommendations.ts'
+import type { TemplateDecision } from '#src/domain/ports/captureTemplates.ts'
 import {
   BLANK_OLD_TEXT_SQL,
   BUMP_COUNTER_SQL,
@@ -24,7 +24,7 @@ import {
   learnParams,
   voteParams,
 } from '../capture/captureLearningSql'
-import { MAX_CAPTURE_MERCHANTS } from '../../../src/domain/capture'
+import { MAX_CAPTURE_MERCHANTS } from '#src/domain/capture/index.ts'
 
 /*
  * The capture writes that are one D1 batch each, so what they change together commits together or not at all.

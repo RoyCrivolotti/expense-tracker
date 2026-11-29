@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../../engine'
+import { EU_MONEY_FORMAT } from '#src/engine/index.ts'
 import { contributionPhrase, firstChangeNote } from './contributionText'
 
 describe('contributionPhrase', () => {

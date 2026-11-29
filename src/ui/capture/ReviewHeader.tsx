@@ -1,5 +1,5 @@
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
-import type { WaitingTotals } from '../../domain/capture/totals'
+import type { WaitingTotals } from '#src/domain/capture/totals.ts'
 import { totalChips } from './reviewFormat'
 import styles from './ReviewList.module.css'
 

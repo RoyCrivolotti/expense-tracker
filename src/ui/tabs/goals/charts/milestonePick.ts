@@ -1,5 +1,5 @@
-import type { AnnotationDot, ChartAnnotations } from '../../../charts/LinearChart'
-import { crossingYears, currencyWord, dateAtYears, type MoneyFormat, type ProjectionParams } from '../../../../engine'
+import type { AnnotationDot, ChartAnnotations } from '#src/ui/charts/LinearChart.tsx'
+import { crossingYears, currencyWord, dateAtYears, type MoneyFormat, type ProjectionParams } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { monthYear } from './heroAxisText'

@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewCategory } from '../../../domain/data/dataSource'
-import { createCategory } from '../../../domain/application/categoryService'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { json, readJson } from '../../../_shared/http'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewCategory } from '#src/domain/data/dataSource.ts'
+import { createCategory } from '#src/domain/application/categoryService.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { json, readJson } from '#functions/_shared/http.ts'
 
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const input = await readJson<NewCategory>(context.request)

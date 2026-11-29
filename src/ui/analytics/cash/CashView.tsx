@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import type { ExpenseActions } from '../../actions'
-import type { ExpenseModel } from '../../useExpenseData'
-import { sumsOf } from '../../modelSums'
-import type { BalancesAtCost, CashRow, MonthCloseStatus } from '../../../engine'
+import type { ExpenseActions } from '#src/ui/actions.ts'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { sumsOf } from '#src/ui/modelSums.ts'
+import type { BalancesAtCost, CashRow, MonthCloseStatus } from '#src/engine/index.ts'
 import {
   balancesAtCost,
   computeCashReconciliation,
@@ -11,9 +11,9 @@ import {
   fullMonthLabel,
   monthCloseStatus,
   readyToCountMonth,
-} from '../../../engine'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
-import { Card, EmptyState } from '../../components/primitives'
+} from '#src/engine/index.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { Card, EmptyState } from '#src/ui/components/primitives.tsx'
 import { ActualCashCell } from '../ActualCashCell'
 import { CashReconciliationTable } from '../CashReconciliationTable'
 import { MonthCloseDots } from './MonthCloseDots'

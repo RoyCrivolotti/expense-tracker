@@ -1,5 +1,5 @@
-import type { ExpenseDataset } from '../../types'
-import { trackVerdict, type TrackStatus } from '../../engine'
+import type { ExpenseDataset } from '#src/types.ts'
+import { trackVerdict, type TrackStatus } from '#src/engine/index.ts'
 import { Card, EmptyState, SectionTitle } from './primitives'
 import { useAssumedInflation } from '../hooks/assumedInflationContext'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

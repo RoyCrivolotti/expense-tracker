@@ -1,9 +1,9 @@
 /** How long a push's text lives: until its recommendation is decided, and never past `BODY_KEEP_DAYS`. */
 import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { migratedDatabase, sqliteD1 } from '../../../src/testing/sqliteD1'
-import type { CaptureEvent, CaptureRecorded } from '../../../src/domain/ports/captureEvents'
-import type { CaptureRepository } from '../../../src/domain/ports/captureRepository'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import type { CaptureEvent, CaptureRecorded } from '#src/domain/ports/captureEvents.ts'
+import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
 
 const ALICE = 'alice@example.com'

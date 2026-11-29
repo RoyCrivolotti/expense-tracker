@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { GoalsTab } from './GoalsTab'
 import { entryDraftPatch } from './goalsView'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeScenario } from '../../../testing/factories'
-import { makeActions } from '../../../testing/makeActions'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeScenario } from '#src/testing/factories.ts'
+import { makeActions } from '#src/testing/makeActions.ts'
 
 beforeAll(() => {
   installFakeMatchMedia()

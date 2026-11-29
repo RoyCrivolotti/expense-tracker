@@ -6,11 +6,11 @@
  * place a client gets them.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { SUMMARY_COUNT_CAP } from '../../src/domain/data/transactionQuery'
-import { filterTransactions, netSpendCents, type TxnFilter } from '../../src/domain/engine/transactions'
-import type { Transaction } from '../../src/domain/types'
-import type { ExpenseRepository } from '../../src/domain/ports/expenseRepository'
-import { inMemoryExpenseRepository } from '../../src/testing/inMemoryExpenseRepository'
+import { SUMMARY_COUNT_CAP } from '#src/domain/data/transactionQuery.ts'
+import { filterTransactions, netSpendCents, type TxnFilter } from '#src/domain/engine/transactions.ts'
+import type { Transaction } from '#src/domain/types.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import {
   OWNER,
   allPages,
@@ -18,8 +18,8 @@ import {
   queryDb,
   withSortedLabels,
   type QueryDb,
-} from '../../src/testing/transactionQueryKit'
-import { filterStream, vocabularyOf } from '../../src/testing/randomTransactionFilters'
+} from '#src/testing/transactionQueryKit.ts'
+import { filterStream, vocabularyOf } from '#src/testing/randomTransactionFilters.ts'
 import { loadDataset } from './db'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import type { Env } from './env'

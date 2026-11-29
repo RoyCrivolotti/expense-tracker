@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { EU_MONEY_FORMAT } from '../../engine/money'
+import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { buildActiveFilterChips } from './txnFilterChips'
 
 function input(overrides: Partial<Parameters<typeof buildActiveFilterChips>[0]> = {}) {

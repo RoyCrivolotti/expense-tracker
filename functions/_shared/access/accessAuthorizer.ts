@@ -1,4 +1,4 @@
-import type { AccessRepository } from '../../domain/ports/accessRepository'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import type { Env } from '../env'
 import { HttpError } from '../http'
 

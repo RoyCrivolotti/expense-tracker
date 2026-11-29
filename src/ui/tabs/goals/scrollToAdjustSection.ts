@@ -1,5 +1,5 @@
-import { afterRender, scrollBehavior } from '../../hooks/scrollTiming'
-import { PINNED_AIR_PX, stickyBottom } from '../../hooks/stickyScroll'
+import { afterRender, scrollBehavior } from '#src/ui/hooks/scrollTiming.ts'
+import { PINNED_AIR_PX, stickyBottom } from '#src/ui/hooks/stickyScroll.ts'
 import { adjustSectionId, type AdjustSection } from './adjustSections'
 import { ADJUST_STACK_ID, GOALS_NAV_ID } from './goalsAnchors'
 

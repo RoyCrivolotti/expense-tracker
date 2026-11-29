@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installFakeIntersectionObserver } from '../../../../testing/fakeIntersectionObserver'
-import { makeScenario } from '../../../../testing/factories'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
+import { makeScenario } from '#src/testing/factories.ts'
 import { DetailGrid } from './DetailGrid'
 
 function renderGrid(over: Parameters<typeof makeScenario>[0] = {}) {

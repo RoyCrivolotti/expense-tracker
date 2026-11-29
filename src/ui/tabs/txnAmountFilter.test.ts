@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT, resolveMoneyFormat } from '../../engine/money'
+import { EU_MONEY_FORMAT, resolveMoneyFormat } from '#src/engine/money.ts'
 import { amountChipLabel, parseAmountBound, parseQueryAmount } from './txnAmountFilter'
 
 const US = resolveMoneyFormat('USD', 'en-US')

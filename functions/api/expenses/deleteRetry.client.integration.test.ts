@@ -8,20 +8,26 @@
  */
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiDataSource } from '../../../src/data/apiDataSource'
-import { apiLedgerParts } from '../../../src/data/apiLedgerParts'
-import { applyWrite } from '../../../src/data/applyWrite'
-import { LedgerSession } from '../../../src/data/ledgerSession'
-import { TransactionPager } from '../../../src/data/transactionPager'
-import { sortedMonths } from '../../../src/domain/engine/dates'
-import type { TxnFilter } from '../../../src/domain/engine/transactions'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../../../src/domain/ledger'
-import type { ExpenseDataset } from '../../../src/domain/types'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { useExpenseActions } from '../../../src/ui/useExpenseActions'
-import { OWNER, createExpenseWorld, pinClock, type Handler, type World } from '../../_shared/testing/expenseWorld'
+import { apiDataSource } from '#src/data/apiDataSource.ts'
+import { apiLedgerParts } from '#src/data/apiLedgerParts.ts'
+import { applyWrite } from '#src/data/applyWrite.ts'
+import { LedgerSession } from '#src/data/ledgerSession.ts'
+import { TransactionPager } from '#src/data/transactionPager.ts'
+import { sortedMonths } from '#src/domain/engine/dates.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '#src/domain/ledger/index.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { useExpenseActions } from '#src/ui/useExpenseActions.ts'
+import {
+  OWNER,
+  createExpenseWorld,
+  pinClock,
+  type Handler,
+  type World,
+} from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
 import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import { SegmentedControl } from '../../components/SegmentedControl'
-import { isStuck } from '../../hooks/stickyScroll'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { isStuck } from '#src/ui/hooks/stickyScroll.ts'
 import { GOALS_NAV_ID } from './goalsAnchors'
 import { landOnAdjustControls } from './scrollToAdjustSection'
 import { scrollToGoalsContent } from './scrollToGoalsContent'

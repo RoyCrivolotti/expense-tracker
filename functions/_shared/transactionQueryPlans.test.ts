@@ -7,14 +7,14 @@
  * because the planner chooses differently once it has them.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { TransactionKey } from '../../src/domain/data/transactionQuery'
-import type { TxnFilter } from '../../src/domain/engine/transactions'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, planOf, queryDb, type QueryDb } from '../../src/testing/transactionQueryKit'
+import type { TransactionKey } from '#src/domain/data/transactionQuery.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { MAX_FILTER_EDIT_ROWS } from '../domain/data/bulkEdit'
 import { idsSql, matchGuardSql } from './transactionQuerySql'
-import type { ExpenseRepository } from '../../src/domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 
 const AFTER: TransactionKey = { date: '2026-06-15', id: 1_500 }
 

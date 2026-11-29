@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import styles from './DescriptionCombobox.module.css'
 
 interface DescriptionSuggestionListProps {

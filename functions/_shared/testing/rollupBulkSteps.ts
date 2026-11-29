@@ -2,12 +2,12 @@
  * The bulk writes to transactions through the real routes: create, delete and edit several rows in one request,
  * and edit every row a filter matches. The single-row steps are in rollupSteps.ts.
  */
-import { onRequestGet as getSummary } from '../../api/expenses/transactions/summary'
+import { onRequestGet as getSummary } from '#functions/api/expenses/transactions/summary.ts'
 import {
   onRequestDelete as deleteBulk,
   onRequestPatch as patchBulk,
   onRequestPost as postBulk,
-} from '../../api/expenses/transactions/bulk'
+} from '#functions/api/expenses/transactions/bulk.ts'
 import { OTHER, OWNER } from './expenseWorld'
 import { MONTHS, call, chance, idsOf, int, pick, type Kit } from './rollupKit'
 import { DESCRIPTIONS, newTransaction, someRows, type Step } from './rollupSteps'

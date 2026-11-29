@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Flag } from '../../types'
-import { makeFlag, makeLabel } from '../../testing/factories'
-import type { Label } from '../../types'
+import type { Flag } from '#src/types.ts'
+import { makeFlag, makeLabel } from '#src/testing/factories.ts'
+import type { Label } from '#src/types.ts'
 import { FilterFields } from './TxnFilterFields'
 
 const work = makeFlag({ id: 1, name: 'Work travel' })

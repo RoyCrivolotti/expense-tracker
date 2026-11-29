@@ -1,5 +1,5 @@
-import { MAX_SOURCES_PER_OWNER } from '../../../src/domain/capture'
-import type { CaptureCaps, DailyCaps } from '../../../src/domain/ports/captureEvents'
+import { MAX_SOURCES_PER_OWNER } from '#src/domain/capture/index.ts'
+import type { CaptureCaps, DailyCaps } from '#src/domain/ports/captureEvents.ts'
 
 /** Largest request body the Worker reads. A real push is a few hundred bytes. */
 export const MAX_BODY_BYTES = 16 * 1024

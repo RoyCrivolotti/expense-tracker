@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ExpenseSettings, Milestone } from '../../types'
+import type { ExpenseSettings, Milestone } from '#src/types.ts'
 
 /**
  * The working list of milestones and the saves that send it. Every save sends the whole list, so the edits

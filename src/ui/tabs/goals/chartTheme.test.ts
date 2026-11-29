@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT, type MoneyFormat } from '../../../engine'
+import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyAxis, formatMoneyShort, formatSignedMoneyShort } from './chartTheme'
 
 describe('formatMoneyAxis', () => {

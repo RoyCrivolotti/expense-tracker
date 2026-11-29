@@ -1,7 +1,7 @@
-import type { NewFlag } from '../../data/dataSource'
-import type { Flag } from '../../types'
+import type { NewFlag } from '#src/data/dataSource.ts'
+import type { Flag } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
-import { pickScenarioColor } from '../../domain/engine/projectionPresets'
+import { pickScenarioColor } from '#src/domain/engine/projectionPresets.ts'
 
 /**
  * A flag created without leaving the transaction you are editing.

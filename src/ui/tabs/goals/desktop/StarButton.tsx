@@ -1,4 +1,4 @@
-import { StarIcon } from '../../../icons'
+import { StarIcon } from '#src/ui/icons.tsx'
 import styles from './planDesktop.module.css'
 
 interface StarButtonProps {

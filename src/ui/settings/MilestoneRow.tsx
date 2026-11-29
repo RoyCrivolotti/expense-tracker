@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Milestone } from '../../types'
+import type { Milestone } from '#src/types.ts'
 import {
   formatMoneyInput,
   MILESTONE_LABEL_MAX_LENGTH,
   MILESTONE_MAX_CENTS,
   tryParseMoneyToCents,
   type MoneyFormat,
-} from '../../engine'
+} from '#src/engine/index.ts'
 import { DateInput } from '../components/DateInput'
 import styles from '../tabs/tabs.module.css'
 

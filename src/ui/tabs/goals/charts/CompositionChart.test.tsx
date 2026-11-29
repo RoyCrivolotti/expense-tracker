@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CompositionChart } from './CompositionChart'
-import { makeScenario } from '../../../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 const scenario = makeScenario({
   monthlyContributionCents: 50_000,

@@ -1,6 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Flag } from '../../types'
+import type { Flag } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { initialFlagDraft, useFlagFormSave } from './useFlagFormSave'
 

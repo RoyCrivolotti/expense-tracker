@@ -4,8 +4,11 @@
  * routes cannot make.
  */
 import { expect } from 'vitest'
-import { onRequestPost as postTransaction } from '../../api/expenses/transactions/index'
-import { onRequestDelete as deleteBulk, onRequestPatch as patchBulk } from '../../api/expenses/transactions/bulk'
+import { onRequestPost as postTransaction } from '#functions/api/expenses/transactions/index.ts'
+import {
+  onRequestDelete as deleteBulk,
+  onRequestPatch as patchBulk,
+} from '#functions/api/expenses/transactions/bulk.ts'
 import { PINNED_SQL } from '../ledgerPartsSql'
 import { call, idsOf, rows, type Kit } from './rollupKit'
 

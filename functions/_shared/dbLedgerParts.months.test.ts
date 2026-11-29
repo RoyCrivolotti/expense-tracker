@@ -6,21 +6,14 @@
  * stream, including ledgers built to tie on a date across budget months and to lose their accounts.
  */
 import { describe, expect, it } from 'vitest'
-import type { MonthRowsRead } from '../../src/domain/data/ledgerParts'
-import { shiftBudgetMonth } from '../../src/domain/engine'
-import { mulberry32 } from '../../src/domain/engine/rng'
-import type { ExpenseDataset, Transaction } from '../../src/domain/types'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { CAT, VISA } from '../../src/testing/syntheticReference'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import {
-  OTHER_OWNER,
-  OWNER,
-  awkwardLedger,
-  queryDb,
-  shifted,
-  type QueryDb,
-} from '../../src/testing/transactionQueryKit'
+import type { MonthRowsRead } from '#src/domain/data/ledgerParts.ts'
+import { shiftBudgetMonth } from '#src/domain/engine/index.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { CAT, VISA } from '#src/testing/syntheticReference.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, awkwardLedger, queryDb, shifted, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { toStoredTxn, type TxnRow } from './rows'
 import { COLUMNS, LABEL_IDS_SQL, STATUS_JOINS, STATUS_SQL } from './transactionQuerySql'

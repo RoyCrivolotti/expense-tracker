@@ -5,10 +5,10 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '../../_shared/testing/expenseWorld'
-import { invokeApiRoute } from '../../_shared/testing/invokeApiRoute'
-import { seedLedger } from '../../_shared/testing/seedLedger'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeApiRoute } from '#functions/_shared/testing/invokeApiRoute.ts'
+import { seedLedger } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestPost as revoke } from './admin/revoke'
 import { onRequestPatch as patchGrants } from './admin/users/[email]/grants'
 

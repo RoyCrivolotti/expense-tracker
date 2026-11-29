@@ -6,8 +6,8 @@ import {
   MAX_PAGE_LIMIT,
   MAX_QUERY_LENGTH,
 } from '../data/transactionQuery'
-import { inMemoryExpenseRepository } from '../../testing/inMemoryExpenseRepository'
-import { makeTransaction } from '../../testing/factories'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import { makeTransaction } from '#src/testing/factories.ts'
 import type { Transaction } from '../types'
 import { decodeCursor, encodeCursor, filterHash } from './transactionCursor'
 import { listTransactions, summarizeTransactions, validateTxnFilter } from './transactionQueryService'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EU_MONEY_FORMAT } from './money'
 import { namedReceipts, receiptExtension, receiptFileName, receiptPackName } from './receiptFiles'
-import { makeAttachment, makeTransaction } from '../../testing/factories'
+import { makeAttachment, makeTransaction } from '#src/testing/factories.ts'
 
 describe('receiptExtension', () => {
   it('maps every type the server will ever store', () => {

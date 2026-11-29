@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../data/apiClient'
-import * as decisionsApi from '../../data/recommendationDecisionsApi'
-import { PossibleDuplicateError } from '../../data/recommendationsApi'
-import type { ExpenseDataset, InstallmentPlan, Label, Transaction } from '../../types'
-import { defaultExpenseSettings } from '../../engine'
+import { ApiError } from '#src/data/apiClient.ts'
+import * as decisionsApi from '#src/data/recommendationDecisionsApi.ts'
+import { PossibleDuplicateError } from '#src/data/recommendationsApi.ts'
+import type { ExpenseDataset, InstallmentPlan, Label, Transaction } from '#src/types.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
-import { makeActions } from '../../testing/makeActions'
-import { makeLabel, makeTransaction } from '../../testing/factories'
+import { makeActions } from '#src/testing/makeActions.ts'
+import { makeLabel, makeTransaction } from '#src/testing/factories.ts'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { ToastContext } from '../hooks/useToast'
@@ -17,7 +17,7 @@ import { TransactionModal } from './TransactionModal'
 import formStyles from './TransactionForm.module.css'
 import { PINNED_FOOT_VAR } from '../hooks/usePinnedFoot'
 
-vi.mock('../../data/recommendationDecisionsApi', () => ({
+vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
   linkRecommendation: vi.fn(),
 }))

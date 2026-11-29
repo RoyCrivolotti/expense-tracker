@@ -1,7 +1,7 @@
-import type { NewLabel } from '../../data/dataSource'
-import type { Label } from '../../types'
+import type { NewLabel } from '#src/data/dataSource.ts'
+import type { Label } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
-import { pickScenarioColor } from '../../domain/engine/projectionPresets'
+import { pickScenarioColor } from '#src/domain/engine/projectionPresets.ts'
 
 /**
  * A label created without leaving the transaction you are editing. Mirrors

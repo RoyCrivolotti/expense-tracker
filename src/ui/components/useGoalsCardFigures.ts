@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ExpenseDataset } from '../../types'
+import type { ExpenseDataset } from '#src/types.ts'
 import {
   averageMonthlyCents,
   computeMonthlyTotals,
@@ -11,8 +11,8 @@ import {
   paceMonths,
   plannedMonthlyAverage,
   trackStatus,
-} from '../../engine'
-import type { MoneyFormat } from '../../engine/money'
+} from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { scenarioHeadline } from '../tabs/goals/scenarioHeadline'
 import { activePlan } from '../tabs/goals/scenarioSelection'
 import { todayIso } from './transactionFormState'

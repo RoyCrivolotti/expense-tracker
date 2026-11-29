@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import type { ExpenseDataset } from '../../types'
-import { defaultExpenseSettings } from '../../engine'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { ExpenseDataset } from '#src/types.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { ExpensesOnboarding } from './ExpensesOnboarding'
 
 function datasetWith(overrides: Partial<ExpenseDataset> = {}): ExpenseDataset {

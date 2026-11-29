@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { DescriptionIndex, DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionIndex, DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import type { TransactionSeed } from '../actions'
 import { CloseIcon } from '../icons'
 import styles from './ClearableDescription.module.css'

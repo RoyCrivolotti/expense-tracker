@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { GoalsCard } from '../../components/GoalsCard'
-import { AssumedInflationContext } from '../../hooks/assumedInflationContext'
+import { GoalsCard } from '#src/ui/components/GoalsCard.tsx'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { CheckinList } from './CheckinList'
 import { WealthSummaryCard } from './WealthSummaryCard'
 import { CheckinHistoryChart } from './charts/CheckinHistoryChart'
@@ -14,8 +14,8 @@ import {
   makeTransaction,
   makeWealthAccount,
   makeWealthCheckin,
-} from '../../../testing/factories'
-import { installFakeMatchMedia } from '../../../testing/fakeMatchMedia'
+} from '#src/testing/factories.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 
 /**
  * The assumed inflation is the owner's setting and the engine has no fallback for it, so

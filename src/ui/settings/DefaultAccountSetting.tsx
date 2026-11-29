@@ -1,6 +1,6 @@
-import type { Account, Category, ExpenseSettings } from '../../types'
-import { resolveDefaultAccountId } from '../../data/defaultAccount'
-import { resolveInvestmentCategoryId } from '../../data/investmentCategory'
+import type { Account, Category, ExpenseSettings } from '#src/types.ts'
+import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
+import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import styles from '../tabs/tabs.module.css'
 

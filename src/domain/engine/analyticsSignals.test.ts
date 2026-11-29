@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeSignals, MAX_SIGNALS } from './analyticsSignals'
-import { makeCashRow as cashRow } from '../../testing/cashRow'
+import { makeCashRow as cashRow } from '#src/testing/cashRow.ts'
 import type { Mover } from './movers'
 import type { SpendingPace } from './spendingPace'
 

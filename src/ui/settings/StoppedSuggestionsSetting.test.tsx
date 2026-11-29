@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetStoppedSuggestionsForTests } from '../tabs/stoppedSuggestions'
-import { makeTransaction } from '../../testing/factories'
+import { makeTransaction } from '#src/testing/factories.ts'
 import { StoppedSuggestionsSetting } from './StoppedSuggestionsSetting'
 
 const KEY = 'expense:stopped-recurring'

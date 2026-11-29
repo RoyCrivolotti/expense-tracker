@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react'
-import type { DescriptionIndex, DescriptionSuggestion } from '../../data/descriptionIndex'
+import type { DescriptionIndex, DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import { ComboboxInput } from './ComboboxInput'
 import styles from './DescriptionCombobox.module.css'
 import { DescriptionSuggestionList } from './DescriptionSuggestionList'

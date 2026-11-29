@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Account, Transaction } from '../../../types'
-import { defaultExpenseSettings } from '../../../engine'
-import { buildExpenseModel } from '../../buildExpenseModel'
-import { makeDataset, makeTransaction } from '../../../testing/factories'
+import type { Account, Transaction } from '#src/types.ts'
+import { defaultExpenseSettings } from '#src/engine/index.ts'
+import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { CashView } from './CashView'
 
 beforeAll(() => {

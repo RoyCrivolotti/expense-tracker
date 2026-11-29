@@ -2,8 +2,8 @@
  * One assembly point for everything the Overview shows, so the view renders data
  * and the engine stays the only place that computes it.
  */
-import type { ExpenseModel } from '../../useExpenseData'
-import { sumsOf } from '../../modelSums'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { sumsOf } from '#src/ui/modelSums.ts'
 import type {
   Allocation,
   AnalyticsBasis,
@@ -15,7 +15,7 @@ import type {
   OverviewKpis,
   SpendingBaseline,
   SpendingPace,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 import {
   classifierFromGroups,
   classifyFixedSpend,
@@ -30,7 +30,7 @@ import {
   priorBudgetMonth,
   sameDaysCut,
   unpaidExpenseCents,
-} from '../../../engine'
+} from '#src/engine/index.ts'
 
 export interface OverviewData {
   kpis: OverviewKpis

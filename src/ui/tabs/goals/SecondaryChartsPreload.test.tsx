@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeDataset } from '../../../testing/factories'
+import { makeDataset } from '#src/testing/factories.ts'
 import { draftFromDataset } from './goalsDefaults'
 import { SecondaryCharts } from './SecondaryCharts'
 

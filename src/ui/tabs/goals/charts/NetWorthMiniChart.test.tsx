@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { installFakeMatchMedia } from '../../../../testing/fakeMatchMedia'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { NetWorthMiniChart } from './NetWorthMiniChart'
-import { makeScenario } from '../../../../testing/factories'
-import type { NewGoalScenario } from '../../../../data/dataSource'
+import { makeScenario } from '#src/testing/factories.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 
 function draftOf(overrides: Parameters<typeof makeScenario>[0]): NewGoalScenario {
   const { id, isActive, ...draft } = makeScenario(overrides)

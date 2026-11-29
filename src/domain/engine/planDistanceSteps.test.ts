@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { samplePlan, SAMPLE_INFLATION } from '../../testing/samplePlan'
+import { samplePlan, SAMPLE_INFLATION } from '#src/testing/samplePlan.ts'
 import { measurePlanDistance, planDistance } from './planDistance'
 import { monthBand, nearStep, readAgainst } from './planStepWindow'
 import { planLineOf, planValueAt, planValueBefore, stretchAround } from './planLine'

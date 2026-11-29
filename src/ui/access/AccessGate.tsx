@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { ExpenseDataSource } from '../../data/dataSource'
-import { fetchAccessStatus, type AccessStatusResponse } from '../../data/accessApi'
-import { ApiError, isAccessDenied } from '../../data/apiClient'
+import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
+import { ApiError, isAccessDenied } from '#src/data/apiClient.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
-import { lacksExpenseAccess } from '../../hubNavItems'
+import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
 import { AccessFailure } from './AccessFailure'
 import { AppLoadingSkeleton } from '../components/AppLoadingSkeleton'
@@ -14,7 +14,7 @@ function isAdminPath(): boolean {
 
 /** The server said the person may not read what this device kept (not allowed, or not into Expenses), so none of it stays for the next time the network is out. */
 function dropSavedCopies(): void {
-  void import('../../data/savedCopy').then(
+  void import('#src/data/savedCopy.ts').then(
     (copy) => copy.forgetSavedCopies(),
     () => undefined,
   )

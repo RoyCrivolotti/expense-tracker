@@ -1,10 +1,10 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import type { NewTransaction } from '../../../domain/data/dataSource'
-import { createD1CaptureRepository } from '../../../_shared/adapters/d1CaptureRepository'
-import { submitRecommendation } from '../../../domain/application/recommendationService'
-import { HttpError, json, readJson } from '../../../_shared/http'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { recommendationId, refuse } from '../../../_shared/recommendationRoute'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import type { NewTransaction } from '#src/domain/data/dataSource.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { submitRecommendation } from '#src/domain/application/recommendationService.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { recommendationId, refuse } from '#functions/_shared/recommendationRoute.ts'
 
 /**
  * Creates the expense the person edited, exactly as `POST /api/expenses/transactions` would, and marks the

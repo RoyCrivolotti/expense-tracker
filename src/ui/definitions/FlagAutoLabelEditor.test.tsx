@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExpenseActions } from '../actions'
-import { makeFlag, makeLabel } from '../../testing/factories'
+import { makeFlag, makeLabel } from '#src/testing/factories.ts'
 import { FlagAutoLabelEditor } from './FlagAutoLabelEditor'
 
 const trip = makeLabel({ id: 1, name: 'Japan trip' })

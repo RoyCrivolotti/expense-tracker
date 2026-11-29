@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
-import { useAssumedInflation } from '../../..//hooks/assumedInflationContext'
-import type { NewGoalScenario } from '../../../../data/dataSource'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   FI_TARGET_RATES,
   fireNumber,
@@ -9,20 +9,20 @@ import {
   replayRetirement,
   scenarioToParams,
   yearsToFi,
-} from '../../../../engine'
+} from '#src/engine/index.ts'
 import { ChartShell } from './ChartShell'
 import { fiTargetsLine } from './fiTargetsLine'
 import { useReplayInput } from './useReplayInput'
-import { LinearChart, type ChartSeries } from '../../../charts/LinearChart'
-import { ChartLegend, type LegendItem } from '../../../charts/ChartLegend'
-import type { TooltipLine } from '../../../charts/ChartTooltip'
-import { sparseLabels } from '../../../charts/linearScale'
+import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
+import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
+import { sparseLabels } from '#src/ui/charts/linearScale.ts'
 import { aboutOnAccount, bothMoneys } from '../bothMoneys'
-import { useMarketVolatility } from '../../../hooks/marketVolatilityContext'
+import { useMarketVolatility } from '#src/ui/hooks/marketVolatilityContext.ts'
 import { ODDS_RUNS, retirementOddsLine } from './retirementOddsLine'
 import { formatMoneyShort } from '../chartTheme'
 import { planMoneyLabel } from '../planMoneyLabel'
-import { useMoneyFormat } from '../../../hooks/moneyFormatContext'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
 
 const BALANCE_COLOR = '#8b5cf6'

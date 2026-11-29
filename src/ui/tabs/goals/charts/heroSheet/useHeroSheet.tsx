@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode, type RefObject } from 'react'
-import { PresenceValue } from '../../../../components/Presence'
-import { EXIT_MS } from '../../../../hooks/motion'
+import { PresenceValue } from '#src/ui/components/Presence.tsx'
+import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import { HeroWindowPicker } from '../HeroWindowPicker'
 import type { HeroWindowKey, heroWindowsFor } from '../heroWindow'
 import { usePhone } from '../sheetOrientation'

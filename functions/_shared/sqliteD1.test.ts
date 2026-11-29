@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import type { ExpenseDataset } from '../../src/domain/types'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { loadDataset } from './db'
 import type { Env } from './env'
-import { D1_MAX_BOUND_PARAMETERS, migratedDatabase, newStats, sqliteD1 } from '../../src/testing/sqliteD1'
-import { seedDataset } from '../../src/testing/seedSqlite'
+import { D1_MAX_BOUND_PARAMETERS, migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
 
 const OWNER = 'owner@example.com'
 

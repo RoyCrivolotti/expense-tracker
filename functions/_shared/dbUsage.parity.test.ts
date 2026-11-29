@@ -5,21 +5,21 @@
  * is one the server lets be deleted outright while one with any count is not.
  */
 import { describe, expect, it } from 'vitest'
-import { usageFromDataset } from '../../src/domain/engine/recordUsage'
-import type { ExpenseDataset } from '../../src/domain/types'
-import { heldCount } from '../../src/ui/definitions/recordUsage'
-import { adversarialLedger } from '../../src/testing/adversarialLedger'
-import { makeDataset, makeTransaction } from '../../src/testing/factories'
-import { inMemoryExpenseRepository } from '../../src/testing/inMemoryExpenseRepository'
-import { randomLedger } from '../../src/testing/randomLedger'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '../../src/testing/transactionQueryKit'
+import { usageFromDataset } from '#src/domain/engine/recordUsage.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { heldCount } from '#src/ui/definitions/recordUsage.ts'
+import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
+import { randomLedger } from '#src/testing/randomLedger.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, awkwardLedger, queryDb } from '#src/testing/transactionQueryKit.ts'
 import {
   syntheticAccounts,
   syntheticCategories,
   syntheticFlags,
   syntheticLabels,
-} from '../../src/testing/syntheticReference'
+} from '#src/testing/syntheticReference.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { loadDataset } from './db'
 

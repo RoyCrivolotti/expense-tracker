@@ -6,9 +6,9 @@
  * set, and hold the number of runs it takes, and the calls each makes, to what docs/BACKUPS.md says.
  */
 import { describe, expect, it } from 'vitest'
-import { memoryBackupStore } from '../../src/testing/memoryBackupStore'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OWNER, queryDb } from '../../src/testing/transactionQueryKit'
+import { memoryBackupStore } from '#src/testing/memoryBackupStore.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { manifestKey } from './backupKeys'
 import { runChunkedBackups } from './chunkedBackup'

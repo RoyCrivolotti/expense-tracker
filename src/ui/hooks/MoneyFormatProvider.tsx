@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { resolveMoneyFormat } from '../../engine/money'
+import { resolveMoneyFormat } from '#src/engine/money.ts'
 import { MoneyFormatContext } from './moneyFormatContext'
 
 /**

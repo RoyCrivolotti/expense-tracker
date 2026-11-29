@@ -1,9 +1,9 @@
-import type { Env, ExpensesData } from '../../../_shared/env'
-import { createD1CaptureRepository } from '../../../_shared/adapters/d1CaptureRepository'
-import { linkRecommendation } from '../../../domain/application/recommendationService'
-import { HttpError, json, readJson } from '../../../_shared/http'
-import { mapAppError } from '../../../_shared/mapAppError'
-import { recommendationId, refuse } from '../../../_shared/recommendationRoute'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { linkRecommendation } from '#src/domain/application/recommendationService.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { recommendationId, refuse } from '#functions/_shared/recommendationRoute.ts'
 
 const MAX_BODY_BYTES = 1024
 

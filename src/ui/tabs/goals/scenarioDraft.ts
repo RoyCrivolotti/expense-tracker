@@ -1,5 +1,5 @@
-import type { ExpenseDataset, GoalScenario } from '../../../types'
-import type { NewGoalScenario } from '../../../data/dataSource'
+import type { ExpenseDataset, GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { draftFromDataset } from './goalsDefaults'
 import { initialEditorScenario } from './scenarioSelection'
 

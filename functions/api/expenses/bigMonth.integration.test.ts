@@ -5,12 +5,12 @@
  * `chooseLedger` gives that ledger to the whole-dataset app.
  */
 import { describe, expect, it } from 'vitest'
-import { MAX_ROWS_PER_REQUEST } from '../../../src/domain/data/ledgerParts'
-import type { ExpenseDataset } from '../../../src/domain/types'
-import { seedDataset } from '../../../src/testing/seedSqlite'
-import { migratedDatabase, newStats, sqliteD1 } from '../../../src/testing/sqliteD1'
-import { syntheticLedger } from '../../../src/testing/syntheticLedger'
-import { OWNER, createExpenseWorld } from '../../_shared/testing/expenseWorld'
+import { MAX_ROWS_PER_REQUEST } from '#src/domain/data/ledgerParts.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
+import { seedDataset } from '#src/testing/seedSqlite.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OWNER, createExpenseWorld } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getMonths } from './transactions/months'
 

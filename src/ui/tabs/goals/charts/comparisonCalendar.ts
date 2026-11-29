@@ -1,5 +1,5 @@
-import type { GoalScenario } from '../../../../types'
-import type { NewGoalScenario } from '../../../../data/dataSource'
+import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import {
   dateAtYears,
   fiYearsExact,
@@ -14,7 +14,7 @@ import {
   type AxisField,
   type MoneyFormat,
   type YearPoint,
-} from '../../../../engine'
+} from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 
 type Dated = Pick<NewGoalScenario, 'planStartDate'>

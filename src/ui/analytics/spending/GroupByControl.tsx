@@ -1,5 +1,5 @@
-import type { SpendingGroupBy } from '../../../engine'
-import { SegmentedControl } from '../../components/SegmentedControl'
+import type { SpendingGroupBy } from '#src/engine/index.ts'
+import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 
 const ALL_OPTIONS: { value: SpendingGroupBy; label: string }[] = [
   { value: 'category', label: 'Category' },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { portfolioReturn } from './portfolioReturn'
-import { makeTransaction, makeWealthAccount, makeWealthCheckin } from '../../testing/factories'
+import { makeTransaction, makeWealthAccount, makeWealthCheckin } from '#src/testing/factories.ts'
 
 const accounts = [makeWealthAccount({ id: 1, kind: 'investment' }), makeWealthAccount({ id: 2, kind: 'cash' })]
 

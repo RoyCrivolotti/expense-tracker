@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Flag } from '../../types'
-import { buildFlagGroup } from '../../domain/engine/flagGroups'
+import type { Flag } from '#src/types.ts'
+import { buildFlagGroup } from '#src/domain/engine/flagGroups.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
 import { EmptyState } from '../components/primitives'

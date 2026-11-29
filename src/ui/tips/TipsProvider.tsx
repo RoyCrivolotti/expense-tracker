@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { isTipSeen, withTipSeen } from '../../domain/onboarding/tips'
-import type { ExpenseSettings } from '../../types'
+import { isTipSeen, withTipSeen } from '#src/domain/onboarding/tips.ts'
+import type { ExpenseSettings } from '#src/types.ts'
 import { TipsContext, type Tips } from './tipsContext'
 
 interface Props {

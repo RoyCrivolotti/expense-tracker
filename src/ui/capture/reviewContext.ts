@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { Transaction } from '../../types'
-import type { NewTransaction } from '../../data/dataSource'
-import type { RecommendationInfo } from '../../data/recommendationsApi'
+import type { Transaction } from '#src/types.ts'
+import type { NewTransaction } from '#src/data/dataSource.ts'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import type { LegendItem } from '../../../charts/ChartLegend'
+import type { LegendItem } from '#src/ui/charts/ChartLegend.tsx'
 import { formatMoneyShort } from '../chartTheme'
 import type { useHeroReadings } from './heroReadings'
 import { startMarksOf } from './heroMarks'

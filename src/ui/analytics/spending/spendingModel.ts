@@ -2,11 +2,11 @@
  * The two readings the Spending view makes of the model, apart from the view so that a test can run them
  * over a model that holds every row and over one that holds a window, and compare them.
  */
-import type { ExpenseModel } from '../../useExpenseData'
-import { sumsOf } from '../../modelSums'
-import type { AnalyticsBasis, SpendingGroupBy } from '../../../engine'
-import { classifierFromGroups, computeSpendingGroupDetail, computeSpendingGroups } from '../../../engine'
-import { isCellRow } from '../../../domain/ledger'
+import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import { sumsOf } from '#src/ui/modelSums.ts'
+import type { AnalyticsBasis, SpendingGroupBy } from '#src/engine/index.ts'
+import { classifierFromGroups, computeSpendingGroupDetail, computeSpendingGroups } from '#src/engine/index.ts'
+import { isCellRow } from '#src/domain/ledger/index.ts'
 
 const TOP_COUNT = 5
 

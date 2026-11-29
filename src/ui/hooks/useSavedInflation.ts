@@ -1,4 +1,4 @@
-import type { ExpenseSettings } from '../../types'
+import type { ExpenseSettings } from '#src/types.ts'
 import { useSavedSetting } from './useSavedSetting'
 
 type Save = (patch: Partial<ExpenseSettings>) => void | Promise<void>

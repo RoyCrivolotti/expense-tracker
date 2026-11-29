@@ -1,4 +1,4 @@
-import type { CaptureCardLinks } from '../../../src/domain/ports/captureCards'
+import type { CaptureCardLinks } from '#src/domain/ports/captureCards.ts'
 import {
   ACCOUNT_EXISTS_SQL,
   CLEAR_OPEN_OF_UNLINKED_SQL,

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
-import type { FlagGroup } from '../../domain/engine/flagGroups'
-import type { StatementPaymentRow } from '../../engine'
+import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
+import type { StatementPaymentRow } from '#src/engine/index.ts'
 import { usePastReports } from './usePastReports'
 import { useReimbursement } from './useReimbursement'
 

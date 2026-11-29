@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ExpenseModel } from '../useExpenseData'
-import { downloadTransactionsCsv } from '../../data/exportCsv'
+import { downloadTransactionsCsv } from '#src/data/exportCsv.ts'
 import styles from '../definitions/definitions.module.css'
 import own from './ExportDataSection.module.css'
 

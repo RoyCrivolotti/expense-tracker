@@ -1,8 +1,8 @@
-import type { Env, ExpensesData } from '../../_shared/env'
-import { createD1PushRepository } from '../../_shared/adapters/d1PushRepository'
-import { listPushDevices, savePushDevice } from '../../domain/application/pushService'
-import { HttpError, json, readJson } from '../../_shared/http'
-import { mapAppError } from '../../_shared/mapAppError'
+import type { Env, ExpensesData } from '#functions/_shared/env.ts'
+import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
+import { listPushDevices, savePushDevice } from '#src/domain/application/pushService.ts'
+import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /** An endpoint, two keys, a label and a zone name. */
 const MAX_BODY_BYTES = 2048

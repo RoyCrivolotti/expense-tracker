@@ -16,7 +16,7 @@ import {
 import { projectNetWorth } from './projection'
 import { scenarioToParams } from './scenarioProjection'
 import { DEFAULT_INFLATION_RATE } from './projectionConstants'
-import { makeScenario } from '../../testing/factories'
+import { makeScenario } from '#src/testing/factories.ts'
 
 const B = 1_000_00 // 1,000 a month
 const X = 2_000_00 // 2,000 a month

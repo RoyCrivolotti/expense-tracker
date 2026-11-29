@@ -1,4 +1,4 @@
-import type { GoalScenario, Milestone, WealthCheckin } from '../../../types'
+import type { GoalScenario, Milestone, WealthCheckin } from '#src/types.ts'
 import {
   formatCents,
   formatCentsCompact,
@@ -9,10 +9,10 @@ import {
   type MilestoneStanding,
   type MoneyFormat,
   type PlanFromToday,
-} from '../../../engine'
-import { Card } from '../../components/primitives'
-import { useAssumedInflation } from '../../hooks/assumedInflationContext'
-import { useMoneyFormat } from '../../hooks/moneyFormatContext'
+} from '#src/engine/index.ts'
+import { Card } from '#src/ui/components/primitives.tsx'
+import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCheckinDate } from './checkinDate'
 import { planMoneyLabel } from './planMoneyLabel'
 import styles from './goals.module.css'

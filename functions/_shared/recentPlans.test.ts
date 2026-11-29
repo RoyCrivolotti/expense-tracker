@@ -3,8 +3,8 @@
  * sorted, never another owner's rows, with and without table statistics.
  */
 import { describe, expect, it } from 'vitest'
-import { syntheticLedger } from '../../src/testing/syntheticLedger'
-import { OTHER_OWNER, OWNER, planOf, queryDb } from '../../src/testing/transactionQueryKit'
+import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
+import { OTHER_OWNER, OWNER, planOf, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { recentSql } from './transactionQuerySql'
 

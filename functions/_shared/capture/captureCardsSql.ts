@@ -1,4 +1,4 @@
-import { MAX_CAPTURE_CARDS } from '../../../src/domain/ports/captureCards'
+import { MAX_CAPTURE_CARDS } from '#src/domain/ports/captureCards.ts'
 
 /**
  * The events of one card or account, as the recommendations they made: a recommendation's `id` is its event's

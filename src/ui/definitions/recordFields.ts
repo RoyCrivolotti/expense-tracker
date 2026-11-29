@@ -4,7 +4,7 @@ import {
   parseMoneyToCents,
   parsePercentToFraction,
   type MoneyFormat,
-} from '../../engine/money'
+} from '#src/engine/money.ts'
 
 /**
  * Declarative field specs for the small definition forms (categories, accounts,
