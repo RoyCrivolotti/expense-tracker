@@ -89,3 +89,18 @@ WHERE owner = ?1 AND id = ?2 AND state = 'open'`
 export const REMEMBER_NO_SQL = `INSERT INTO capture_card_bills (owner, key, account_id, answer, updated_at)
 SELECT ?1, ?3, NULL, 'no', ?4 WHERE EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?2 AND state = 'open')
 ON CONFLICT(owner, key) DO UPDATE SET account_id = NULL, answer = 'no', updated_at = excluded.updated_at`
+
+/**
+ * The person's remembered answers for Settings, newest first, each yes with its card's name and whether it is still
+ * active. A card deleted since leaves no account row, so the join gives no name.
+ */
+export const LIST_CARD_BILL_ANSWERS_SQL = `SELECT b.key, b.answer, b.updated_at, a.id AS account_id, a.name AS account_name,
+  a.active
+FROM capture_card_bills b
+LEFT JOIN accounts a ON a.owner = b.owner AND a.id = b.account_id
+WHERE b.owner = ?1
+ORDER BY b.updated_at DESC, b.key
+LIMIT ?2`
+
+/** Forgets one answer. A payment marked "not a card bill" stays marked: that is the payment's own answer. */
+export const FORGET_CARD_BILL_SQL = `DELETE FROM capture_card_bills WHERE owner = ?1 AND key = ?2`

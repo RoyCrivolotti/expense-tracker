@@ -66,9 +66,10 @@ separator, and a fixed length so one pattern refuses anything else before any lo
 | `GET /api/capture-shortcut` | The generic Shortcut file, the same bytes for everyone signed in: `shortcuts/capture.shortcut` from the app-files bucket (the `APP_FILES` binding) as `application/octet-stream`, `Content-Disposition: attachment; filename="Expense capture.shortcut"`, `nosniff`, `private, no-store`. 404 when it is missing, `APP_FILES` is not bound, or the object is over 256 KB. Reads only |
 | `GET /api/capture-templates?ignored=1` | `{ templates: [{ templateId, source, skeleton, seen, dismissals, ignoredAt }] }`: the person's ignored templates (below, "What it learns"), newest ignore first, at most 100. `skeleton` is the masked wording, never a push's body. Any other query is a 400. Reads only |
 | `POST /api/capture-templates/:id/unignore` | `{ ok: true }`, or 404 for another person's template or an id that is none. Clears the ignore and the dismissal streak, so the next push of that wording is suggested again. Takes no body |
+| `GET`, `DELETE /api/capture-card-bills` | GET: `{ cardBills: [{ key, answer, card, updatedAt }] }`, the person's remembered answers to "is this a card bill?" ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md), "A card's bill"), newest first, at most 200: `key` is the sender's merchant key, `card` is `{ id, name, active }` for a yes and null for a no or for a yes whose card was deleted. Reads only. DELETE: `{ ok: true }`, or 404 when the person has no answer for the key. Body `{ key }`, at most 1 KB. Forgets the answer only: a statement marked paid stays paid, decided payments stay decided, and a waiting payment marked "not a card bill" keeps its mark, so only the sender's other payments are asked about again |
 
-These writes (and card links and un-ignoring) leave the owner's dataset revision alone, since they change nothing a
-ledger reader sees; the exemption is in [`_middleware.ts`](../functions/api/_middleware.ts).
+These writes (card links, un-ignoring and forgetting a card-bill answer too) leave the owner's dataset revision alone,
+since they change nothing a ledger reader sees; the exemption is in [`_middleware.ts`](../functions/api/_middleware.ts).
 
 ## Card links
 

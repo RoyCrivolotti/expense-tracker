@@ -6,10 +6,11 @@
 import { paymentDirection } from '../capture/direction'
 import { mayAnswerBoth } from '../capture/duplicate'
 import { storedSlots } from '../capture/learn'
-import { merchantKeyOf } from '../capture/merchants'
+import { MAX_MERCHANT_KEY, merchantKeyOf } from '../capture/merchants'
 import { shownType } from '../capture/cardBill'
 import type { SuggestedType } from '../capture/types'
 import { parseIsoDate } from '../engine/dates'
+import type { RememberedCardBill } from '../ports/captureCardBills'
 import type { Recommendation } from '../ports/captureRecommendations'
 import type { CaptureRepository } from '../ports/captureRepository'
 import { suggestionAgain } from './recommendationLearning'
@@ -152,4 +153,34 @@ export async function markNotCardBill(
   if (!open.ok) return open
   const marked = await captures.markNotCardBill(owner, id, merchantKeyOf(open.rec.merchantRaw), now.toISOString())
   return marked ? { ok: true } : { ok: false, reason: 'decided' }
+}
+
+/** The person's remembered answers, for Settings. */
+export async function listCardBillAnswers(
+  captures: CaptureRepository,
+  owner: string,
+): Promise<{ cardBills: RememberedCardBill[] }> {
+  return { cardBills: await captures.listCardBillAnswers(owner) }
+}
+
+/** `{ key }`: a merchant key as the list gave it. */
+function keyOf(body: unknown): string {
+  const key = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as { key?: unknown }).key : null
+  if (typeof key !== 'string' || key.length < 1 || key.length > MAX_MERCHANT_KEY) {
+    throw new ValidationError(`key must be a merchant key of 1 to ${MAX_MERCHANT_KEY} characters`)
+  }
+  return key
+}
+
+/**
+ * Forgets the person's answer for a sender, so its next payment is asked about as if never answered. Only the
+ * remembered answer goes: a statement marked paid stays paid, a decided payment stays decided, and a waiting payment the
+ * person marked "not a card bill" keeps that mark. False when the person had no answer for the key.
+ */
+export function forgetCardBillAnswer(
+  captures: CaptureRepository,
+  owner: string,
+  body: unknown,
+): Promise<boolean> {
+  return captures.forgetCardBillAnswer(owner, keyOf(body))
 }

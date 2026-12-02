@@ -1,4 +1,4 @@
-import type { CaptureCardBillStore } from './captureCardBills'
+import type { CaptureCardBillAnswers, CaptureCardBillStore } from './captureCardBills'
 import type { CaptureCardLinks } from './captureCards'
 import type { CaptureCounters, CaptureEventLog } from './captureEvents'
 import type { CaptureKeyStore } from './captureKeys'
@@ -22,4 +22,5 @@ export interface CaptureRepository
     CaptureRecommendationStore,
     CaptureTemplateStore,
     CaptureLearningStore,
-    CaptureCardBillStore {}
+    CaptureCardBillStore,
+    CaptureCardBillAnswers {}

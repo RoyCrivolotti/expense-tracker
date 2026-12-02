@@ -8,6 +8,7 @@ vi.mock('./CaptureKeySetting', () => ({ CaptureKeySetting: () => <p>capture key<
 vi.mock('./PushSetting', () => ({ PushSetting: () => <p>notifications</p> }))
 vi.mock('./CaptureCardsSetting', () => ({ CaptureCardsSetting: () => <p>linked cards</p> }))
 vi.mock('./CaptureMutedSetting', () => ({ CaptureMutedSetting: () => <p>muted pushes</p> }))
+vi.mock('./CaptureCardBillsSetting', () => ({ CaptureCardBillsSetting: () => <p>card bills</p> }))
 vi.mock('./CaptureDiagnosticsSetting', () => ({ CaptureDiagnosticsSetting: () => <p>diagnostics</p> }))
 
 describe('the Capture view', () => {
@@ -21,6 +22,7 @@ describe('the Capture view', () => {
       'notifications',
       'linked cards',
       'muted pushes',
+      'card bills',
       'diagnostics',
     ])
   })

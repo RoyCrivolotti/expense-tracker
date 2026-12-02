@@ -249,6 +249,11 @@ name nor the amount asks again. Neither teaches the wording anything, as "Dismis
 says nothing about what the wording's other pushes are, and three of them must not mute the bank's notices. A wrong
 statement is marked due again from the dashboard or the statement sheet.
 
+**Forgetting.** Settings, Capture, "Card bills" lists the remembered answers (`GET /api/capture-card-bills`), a yes as
+the sender and its card, saying when the card was archived or deleted since, and a no as "not a card bill"; it is hidden
+while there are none. Forget removes only that answer, so the sender's next payment is asked about as if new. A
+statement stays paid, decided payments stay decided, and a payment marked "not a card bill" keeps its own mark.
+
 ## The typed row a payment may duplicate
 
 A person often types a payment at the till, and the push arrives minutes later. Each recommendation in the list carries

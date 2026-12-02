@@ -99,6 +99,7 @@ export function captureOnlyChunks(build) {
     'CaptureKeySetting',
     'CaptureCardsSetting',
     'CaptureMutedSetting',
+    'CaptureCardBillsSetting',
     'CaptureDiagnosticsSetting',
     'PushSetting',
     'ReviewCard',
