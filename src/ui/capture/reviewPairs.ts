@@ -1,4 +1,5 @@
-import { sameBillPairs, type BillPair } from '#src/domain/capture/pairs.ts'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import { nameForCharge, sameBillPairs, type BillPair } from '#src/domain/capture/pairs.ts'
 import { waitingTotals, type WaitingTotals } from '#src/domain/capture/totals.ts'
 import type { ReviewView } from './reviewFields'
 import type { PairSide } from './reviewWhy'
@@ -55,3 +56,42 @@ export const totalsOf = (
   views: readonly ReviewView[],
   pairs: readonly BillPair[],
 ): WaitingTotals => waitingTotals(views.map(shown), pairs)
+
+/** What the charge of a pair says once its announcement goes as its duplicate, while the list still has `was`. */
+export interface Carried {
+  was: string | null
+  patch: Pick<RecommendationInfo, 'merchantRaw' | 'named'> & Partial<Pick<RecommendationInfo, 'suggestion'>>
+}
+
+/** Whether the list's text is a merchant, as the server says it (`named`, by `merchantKeyOf`). */
+const textOf = (r: RecommendationInfo) => ({
+  merchantRaw: r.merchantRaw,
+  named: r.merchantRaw !== null && r.named !== false,
+})
+
+/**
+ * What the charge reads as once "Dismiss duplicate" takes its announcement away: the merchant the server gives it
+ * (`nameForCharge`), with the description and category the person's own decisions gave that merchant, which the
+ * announcement already carries for the same amount. Shown at once, through the undo window, so the row does not wait
+ * for the next read to say what it is. Null when the charge keeps its own text.
+ */
+export function carriedTo(
+  charge: ReviewView,
+  notice: ReviewView,
+): Carried | null {
+  const name = nameForCharge(textOf(charge.rec), textOf(notice.rec))
+  if (name === null) return null
+  const [own, theirs] = [charge.rec.suggestion, notice.rec.suggestion]
+  const { description = null, categoryId = null, sightings = 0, settled = false } = theirs ?? {}
+  const suggestion = own && theirs ? { suggestion: { ...own, description, categoryId, sightings, settled } } : {}
+  return { was: charge.rec.merchantRaw, patch: { merchantRaw: name, named: true, ...suggestion } }
+}
+
+/** The payment as `carried` says it reads, while the server still has the text it was read with. */
+export function withCarried(
+  rec: RecommendationInfo,
+  carried: ReadonlyMap<string, Carried>,
+): RecommendationInfo {
+  const c = carried.get(rec.id)
+  return c && rec.merchantRaw === c.was ? { ...rec, ...c.patch } : rec
+}

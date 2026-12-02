@@ -6,11 +6,16 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
-import { OWNER, createExpenseWorld, type World } from '#functions/_shared/testing/expenseWorld.ts'
+import { OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createCaptureKey } from '#src/domain/application/captureKeyService.ts'
+import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { handleCapture } from '#workers/capture/src/handle.ts'
+import { onRequestPost as postAccount } from '../expenses/accounts/index'
+import { onRequestPost as postCategory } from '../expenses/categories/index'
+import { onRequestGet as list } from './index'
+import { onRequestPost as submit } from './[id]/submit'
 import { onRequestPost as dismiss } from './[id]/dismiss'
 import { onRequestPost as dismissDuplicate } from './[id]/dismiss-duplicate'
 
@@ -212,5 +217,122 @@ describe('Dismiss duplicate refuses', () => {
     expect((await asDuplicate(notice, { charge: charged })).status).toBe(409)
     expect((await plainly(notice)).status).toBe(409)
     expect(learnedFor(notice)).toMatchObject({ dismissals: 0, dismiss_streak: 0 })
+  })
+})
+
+describe('Dismiss duplicate gives the charge its announcement’s merchant', () => {
+  type Listed = Recommendation & {
+    named: boolean
+    suggestion: { description: string | null; categoryId: number | null }
+  }
+  const listed = async (id: string) =>
+    (
+      await (await world.call(list, { path: '/../recommendations' })).json<{ recommendations: Listed[] }>()
+    ).recommendations.find((r) => r.id === id)
+  const textOf = (id: string) =>
+    (sqlite.prepare('SELECT merchant_raw FROM recommendations WHERE id = ?').get(id) as { merchant_raw: string | null })
+      .merchant_raw
+
+  /** The first bill teaches the wording where the merchant sits, so every later announcement names it. */
+  async function namedPair(b: Bill) {
+    await announce(BILLS[0]!)
+    return waitingTwice(b)
+  }
+
+  it('lists the charge under the merchant, as a named payment', async () => {
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    expect((await listed(charged))?.named).toBe(false)
+
+    await asDuplicate(notice, { charge: charged })
+
+    expect(await listed(charged)).toMatchObject({ merchantRaw: 'Luz Ficticia', named: true })
+    expect(await listed(notice)).toBeUndefined()
+  })
+
+  it('carries nothing from an announcement that names no merchant', async () => {
+    const { notice, charged } = await waitingTwice(BILLS[0]!)
+    const before = textOf(charged)
+
+    await asDuplicate(notice, { charge: charged })
+
+    expect(textOf(charged)).toBe(before)
+    expect((await listed(charged))?.named).toBe(false)
+  })
+
+  it('keeps a name the charge has of its own', async () => {
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    sqlite.prepare('UPDATE recommendations SET merchant_raw = ? WHERE id = ?').run('Otro Nombre', charged)
+
+    await asDuplicate(notice, { charge: charged })
+
+    expect(textOf(charged)).toBe('Otro Nombre')
+  })
+
+  it('keeps a name the charge got after it was read, and carries nothing when the announcement is not decided', async () => {
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    const repo = createD1CaptureRepository(world.env)
+    const at = '2027-03-13T00:00:00.000Z'
+    const nameTo = { id: charged, was: 'something it no longer says', name: 'Luz Ficticia' }
+
+    expect(await repo.decideRecommendation(OWNER, notice, { state: 'dismissed', at, nameTo })).toBe(true)
+    expect(textOf(charged)).toBe('Movimiento de -1.249,99 EUR en la cuenta **0042')
+
+    const again = { ...nameTo, was: textOf(charged) }
+    expect(await repo.decideRecommendation(OWNER, notice, { state: 'dismissed', at, nameTo: again })).toBe(false)
+    expect(textOf(charged)).toBe('Movimiento de -1.249,99 EUR en la cuenta **0042')
+  })
+
+  it('then the charge added teaches the merchant, so next month’s charge is suggested as the person named it', async () => {
+    const seeded = async (
+      handler: Handler,
+      path: string,
+      body: unknown,
+    ) => (await (await world.call(handler, { method: 'POST', path, body })).json<{ id: number }>()).id
+    const accountId = await seeded(postAccount, '/accounts', {
+      name: 'Debit',
+      kind: 'debit',
+      settlement: 'immediate',
+      active: true,
+    })
+    const categoryId = await seeded(postCategory, '/categories', {
+      name: 'Home',
+      monthlyBudgetCents: 0,
+      sortOrder: 0,
+      active: true,
+    })
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    await asDuplicate(notice, { charge: charged })
+    const added = await world.call(submit, {
+      method: 'POST',
+      path: `/../recommendations/${charged}/submit`,
+      params: { id: charged },
+      body: {
+        date: '2027-03-12',
+        budgetMonth: '2027-03',
+        description: 'Electricity',
+        accountId,
+        categoryId,
+        type: 'expense',
+        amountCents: 124999,
+        cancelled: false,
+        allowDuplicate: true,
+      },
+    })
+    expect(added.status).toBe(201)
+
+    const next = await waitingTwice({ ...BILLS[1]!, day: '28' })
+    await asDuplicate(next.notice, { charge: next.charged })
+
+    expect((await listed(next.charged))?.suggestion).toMatchObject({ description: 'Electricity', categoryId })
+  })
+
+  it('then the charge dismissed too counts against the charge’s wording and teaches the merchant nothing', async () => {
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    await asDuplicate(notice, { charge: charged })
+
+    expect((await plainly(charged)).status).toBe(200)
+
+    expect(learnedFor(charged)).toMatchObject({ dismissals: 1, dismiss_streak: 1 })
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM capture_merchants').get()).toEqual({ n: 0 })
   })
 })

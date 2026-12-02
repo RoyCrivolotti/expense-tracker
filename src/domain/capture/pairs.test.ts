@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ANNOUNCED_CHARGE_DAYS } from './duplicate'
-import { sameBillPairs, type WaitingPayment } from './pairs'
+import { nameForCharge, sameBillPairs, type WaitingPayment } from './pairs'
 
 /** A bill of 62,15 the bank announced on 19 Nov for the 23rd. Invented data. */
 const announcement = (over: Partial<WaitingPayment> = {}): WaitingPayment => ({
@@ -91,5 +91,31 @@ describe('the same bill waiting twice', () => {
 
   it('does not take a row in UTC, which has no phone day, for an announcement', () => {
     expect(sameBillPairs([announcement({ occurredAt: '2026-11-19T09:02:00Z' }), charge()])).toEqual([])
+  })
+})
+
+describe('the name the charge takes from its announcement', () => {
+  const named = (merchantRaw: string) => ({ merchantRaw, named: true })
+  const message = (merchantRaw: string) => ({ merchantRaw, named: false })
+  const none = { merchantRaw: null, named: false }
+
+  it.each([
+    [
+      'an unnamed charge takes the announcement’s merchant',
+      message('A movement of -9,10 EUR'),
+      named('Water Example'),
+      'Water Example',
+    ],
+    ['a charge with no text at all takes it too', none, named('Power Example'), 'Power Example'],
+    ['a charge with a name of its own keeps it', named('Own Name'), named('Water Example'), null],
+    [
+      'an announcement that names no merchant gives nothing',
+      message('A movement of -9,10 EUR'),
+      message('A bill of 9,10 EUR'),
+      null,
+    ],
+    ['an announcement with no text gives nothing', none, none, null],
+  ])('%s', (_case, charge, announcement, expected) => {
+    expect(nameForCharge(charge, announcement)).toBe(expected)
   })
 })

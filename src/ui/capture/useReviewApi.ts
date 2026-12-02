@@ -14,7 +14,7 @@ import { describeRecommendation, transactionOf, type ReviewView } from './review
 import { seriesHintsOf } from './reviewSeries'
 import { toastText } from './reviewFormat'
 import { introOf } from './reviewIntro'
-import { billPairs, pairSides, tiedOrder, totalsOf } from './reviewPairs'
+import { billPairs, carriedTo, pairSides, tiedOrder, totalsOf, withCarried, type Carried } from './reviewPairs'
 import { queuedSeed, WaitingList } from './reviewQueue'
 import { rowTitle } from './reviewRowText'
 import { localToday } from './reviewToday'
@@ -38,7 +38,10 @@ export interface ReviewApi {
   /** One tap. Only does anything for a payment `oneTap` allows. */
   add: (view: ReviewView) => void
   dontAdd: (view: ReviewView) => void
-  /** Removes the announcement of the pair this payment is in, and nothing else. The charge stays to be reviewed. */
+  /**
+   * Removes the announcement of the pair this payment is in, and nothing else. The charge stays to be reviewed, under
+   * the announcement's merchant when it has none of its own, from the press until Undo.
+   */
   dismissDuplicate: (view: ReviewView) => void
   /** Opens the add form on this payment, placed among the others so the form can move between them. */
   review: (view: ReviewView) => void
@@ -101,7 +104,12 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     setSeenLoads(core.loads)
     setLinked(new Map())
   }
-  const items = useMemo(() => core.items.map((r) => withLink(r, linked)), [core.items, linked])
+  // Charges named by a pending or sent Dismiss duplicate, by id, until the server's own text replaces what they had.
+  const [carried, setCarried] = useState<ReadonlyMap<string, Carried>>(new Map())
+  const items = useMemo(
+    () => core.items.map((r) => withCarried(withLink(r, linked), carried)),
+    [core.items, linked, carried],
+  )
   const { views, pairs, totals, list, describe } = useViews(items, model)
 
   const dontAdd = (view: ReviewView) => {
@@ -138,8 +146,16 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
       const side = pairs.get(view.rec.id)
       if (!side) return
       const [notice, charge] = side.role === 'announcement' ? [view, side.other] : [side.other, view]
-      decide(notice.rec.id, notAdded(notice), `remove ${name(notice)}`, () =>
-        dismissDuplicateRecommendation(notice.rec.id, charge.rec.id),
+      const id = charge.rec.id
+      const carry = carriedTo(charge, notice)
+      if (carry) setCarried((held) => new Map(held).set(id, carry))
+      const putBack = () => setCarried((held) => new Map([...held].filter(([k]) => k !== id)))
+      decide(
+        notice.rec.id,
+        notAdded(notice),
+        `remove ${name(notice)}`,
+        () => dismissDuplicateRecommendation(notice.rec.id, id),
+        carry ? putBack : undefined,
       )
     },
     review,

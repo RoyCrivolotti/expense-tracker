@@ -33,12 +33,15 @@ export function useReviewDecisions(
   }, [])
 
   const decide = useCallback(
-    (id: string, message: string, failure: string, send: () => Promise<unknown>) => {
+    (id: string, message: string, failure: string, send: () => Promise<unknown>, putBack?: () => void) => {
       hide(id, true)
       setFailures((held) => new Map([...held].filter(([k]) => k !== id)))
       const toastKey = `review:${id}`
       pending.hold({
-        undo: () => hide(id, false),
+        undo: () => {
+          hide(id, false)
+          putBack?.()
+        },
         commit: async () => {
           // Sent now, so its Undo is gone, however it came to be sent (the timer, a newer decision, the form).
           dismissToast?.(toastKey)
@@ -46,6 +49,7 @@ export function useReviewDecisions(
             await send()
             done(id)
           } catch (e) {
+            putBack?.()
             if (e instanceof PossibleDuplicateError) {
               matched(id, e.possibleMatch)
               if (!pending.isHeld())
