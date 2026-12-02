@@ -19,6 +19,8 @@ export function refuse(decision: Extract<Decision, { ok: false }> | { ok: false;
       throw new HttpError(409, 'This recommendation was already decided')
     case 'no-transaction':
       throw new HttpError(404, 'Transaction not found')
+    case 'not-a-pair':
+      throw new HttpError(409, 'These two are not an announced bill and its charge')
     default:
       throw new HttpError(409, 'That transaction already answers for another recommendation')
   }

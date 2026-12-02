@@ -25,6 +25,7 @@ vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
 }))
 vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
+  dismissDuplicateRecommendation: vi.fn(),
   linkRecommendation: vi.fn(),
 }))
 
@@ -101,6 +102,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   window.localStorage.clear()
   vi.mocked(decisions.dismissRecommendation).mockResolvedValue(undefined)
+  vi.mocked(decisions.dismissDuplicateRecommendation).mockResolvedValue(undefined)
   vi.mocked(decisions.linkRecommendation).mockResolvedValue(undefined)
 })
 afterEach(() => {
@@ -313,9 +315,11 @@ describe('Dismiss duplicate, for a bill that waits twice', () => {
     expect(screen.getByTestId(B)).toBeInTheDocument()
     expect(screen.getByTestId(C)).toBeInTheDocument()
     expect(screen.getByTestId('count')).toHaveTextContent('2')
-    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
+    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
     await tick(UNDO_MS)
-    expect(decisions.dismissRecommendation).toHaveBeenCalledExactlyOnceWith(A)
+    // As the duplicate of the charge, never as a plain dismissal, which would count against the bank's wording.
+    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
+    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
     expect(screen.getByTestId(B)).toBeInTheDocument()
   })
 
@@ -325,7 +329,7 @@ describe('Dismiss duplicate, for a bill that waits twice', () => {
     press('dismiss 1')
     await tick(UNDO_MS)
 
-    expect(decisions.dismissRecommendation).toHaveBeenCalledExactlyOnceWith(A)
+    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
     expect(screen.getByTestId(B)).toBeInTheDocument()
   })
 
@@ -341,7 +345,7 @@ describe('Dismiss duplicate, for a bill that waits twice', () => {
 
     expect(screen.getByTestId(A)).toBeInTheDocument()
     expect(screen.getByTestId('count')).toHaveTextContent('2')
-    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
+    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
   })
 
   it('does nothing for a payment that is in no pair', async () => {
@@ -351,7 +355,7 @@ describe('Dismiss duplicate, for a bill that waits twice', () => {
     press('dismiss 3')
     await tick(UNDO_MS)
 
-    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
+    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
     expect(showToast).not.toHaveBeenCalled()
   })
 

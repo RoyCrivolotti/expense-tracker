@@ -84,6 +84,12 @@ decided. The card ties the two with an amber rule under "Is this a duplicate?", 
 charge, and offers "Dismiss duplicate", which removes the announcement and leaves the charge to be reviewed. Both rows
 keep Review, and the review view of each says what the other is. It is a guess, so it only warns.
 
+The button is not "Don't add" on the announcement. A dismissal counts against the announcement's wording, and three
+of them would mute every bill the bank announces after that, so it sends `dismiss-duplicate` instead, which is a
+dismissal in the diagnostics and teaches the wording nothing. It does not count in the wording's favour either, not
+even once the charge is added: the pair is a guess, and one accept protects a wording from muting for good, which is
+too much to hang on a guess. The server takes it only for an announcement and a charge that `mayAnswerBoth` ties.
+
 The rule is [`sameBillPairs`](../src/domain/capture/pairs.ts), which is the announced-bill rule of the duplicate check
 below (`mayAnswerBoth`) applied to two waiting payments: the announcement arrived first, the charge is dated on the day
 it named or up to seven days later, and the two have the same amount and direction. A payment is in one pair at most.

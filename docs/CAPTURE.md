@@ -105,6 +105,7 @@ the signed-in person's own; another person's recommendation and an id that is no
 | `GET /api/recommendations?limit=&after=` | `{ recommendations, next, openCount }`: open ones, newest day first. `limit` is 1 to 100 (default 50). `next` is the `after` for the following page, or `null` on the last. Anything else for either is a 400. Each one carries `possibleMatch` and `suggestion` ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md)), the `card` it came from and `message`: the stored text of the push that made it (below, "What is stored"), or null for one no push made and once that text is blanked, and `named`: whether its text is a merchant or a whole message (below, "What it learns") |
 | `POST /api/recommendations/:id/submit` | 201 with the new transaction. The body is the transaction exactly as `POST /transactions` takes it, and is validated the same way. It is not checked against the recommendation: the person may change anything, and nothing is copied from it. It is also refused with 409 `{ code: "possible-duplicate", possibleMatch }` when a typed row already looks like what is being submitted, unless the body carries `allowDuplicate: true` (a strict boolean; anything else is a 400, and it is never stored on the row) |
 | `POST /api/recommendations/:id/dismiss` | `{ ok: true }`. Creates nothing. Takes no body |
+| `POST /api/recommendations/:id/dismiss-duplicate` | `{ ok: true }`. Body `{ "charge": "<id>" }`: dismisses an announced bill as the duplicate of its charge, which stays open. Counted as a dismissal but teaches the wording nothing ("What it learns"). 404 if the charge is not theirs, 409 if the two are not an announcement and a charge `mayAnswerBoth` ties |
 | `POST /api/recommendations/:id/link` | `{ ok: true }`. Body `{ "transactionId": n }`: the person already typed that row. 404 if it is not theirs, 409 if another recommendation answers for it, unless one of the two announced a bill and the other reported its charge after it, dated on the day it named or up to seven days later, when the row moves to this one |
 
 Each decision happens once: a second one is a 409. Submitting creates the row first and then marks the recommendation,
@@ -156,11 +157,10 @@ a submit or a link, read from the row saved or linked:
 - **Account**: the saved row's account, only when the push showed no card digits. A card's account is its link.
 - **Merchant**: the saved row's description, as typed and trimmed, with its category, type and account, one vote at any
   price and one at the saved price ([`merchants.ts`](../src/domain/capture/merchants.ts)). Only when the recommendation's
-  text is the merchant: text that shows the amount with its currency marker is a whole push, which is never learned. A
-  dismissal teaches the merchant nothing. Votes are counted in SQL, so two decisions at once both count.
+  text is the merchant: text that shows the amount with its currency marker is a whole push, which is never learned. A dismissal teaches the merchant nothing. Votes are counted in SQL, so two decisions at once both count.
 - **Ignoring a wording**: three dismissals in a row on a template nobody has accepted mute it. Its later pushes of the
   same wording are counted as unread on the setup screen and make no recommendation. An accept, or the un-ignore route, ends the streak.
-  Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again". An accepted template is never muted this way.
+  Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again". An accepted template is never muted this way. "Dismiss duplicate" counts neither way: the announcement was a real bill, said twice.
 
 The event records what the person did in `outcome`: `added-as-is`, `edited:` and the fields changed (amount, type,
 account, description, category), `linked` or `dismissed`. An add is compared with what the card showed: the list's

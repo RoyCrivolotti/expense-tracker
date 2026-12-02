@@ -1,6 +1,6 @@
 /** What a recommendation's decision teaches: the push's template and the merchant's name, from the row the person saved. */
 import { learnFromAccept, learnFromDismiss, outcomeOf, pushHadDigits, storedSlots } from '../capture/learn'
-import type { SavedRow, ShownRecommendation } from '../capture/learn'
+import type { SavedRow, ShownRecommendation, TemplateFacts } from '../capture/learn'
 import { merchantKeyOf, merchantVotes, type SavedForMerchant } from '../capture/merchants'
 import { bankMerchantName } from '../capture/review'
 import type { Slot } from '../capture/slots'
@@ -53,10 +53,36 @@ function shownOf(
   }
 }
 
+/** What a person decided about a recommendation, as far as learning goes. */
+export type LearnedDecision = { kind: 'submitted' | 'linked'; saved: Saved } | { kind: 'dismissed' | 'duplicate' }
+
+/** The template's facts after the decision, or null when it teaches the template nothing. */
+function taughtFacts(
+  facts: TemplateFacts,
+  decision: LearnedDecision,
+  slots: Slot[],
+  last4: string | null,
+  at: string,
+): TemplateFacts | null {
+  if ('saved' in decision) return learnFromAccept(facts, slots, decision.saved, pushHadDigits(last4, slots))
+  return decision.kind === 'dismissed' ? learnFromDismiss(facts, at) : null
+}
+
+/** What `capture_events.outcome` keeps of the decision. A duplicate is a dismissal there, as the diagnostics count it. */
+function outcomeFor(
+  decision: LearnedDecision,
+  shown: () => ShownRecommendation,
+): string {
+  if (!('saved' in decision)) return 'dismissed'
+  return decision.kind === 'submitted' ? outcomeOf(shown(), decision.saved) : 'linked'
+}
+
 /**
  * Teaches the template of the push behind a recommendation what the person just decided, and records the outcome on
  * the push. An accept also votes for what the person called the merchant (`merchantVotes`); a dismissal teaches the
- * merchant nothing, since dismissing says the push was not a payment, not what the merchant is called. Called only
+ * merchant nothing, since dismissing says the push was not a payment, not what the merchant is called. A `duplicate`
+ * is recorded as dismissed and teaches nothing at all: the announcement was right about the bill, so counting it
+ * against its wording would mute every bill the bank announces after three of them. Called only
  * after this request's decide changed the row, so a retry that lost the race teaches nothing. `rec` is the
  * recommendation as it was before the decision. Best effort: the decision has been made whatever happens here, so a
  * failure is logged by its class alone (a message could quote the push) and the request still succeeds.
@@ -65,7 +91,7 @@ export async function learnAfterDecision(
   captures: CaptureRepository,
   owner: string,
   rec: Recommendation,
-  decision: { kind: 'submitted' | 'linked'; saved: Saved } | { kind: 'dismissed' },
+  decision: LearnedDecision,
   now: Date,
 ): Promise<void> {
   try {
@@ -78,20 +104,11 @@ export async function learnAfterDecision(
     if (!event) return
     const { facts, templateId } = event
     const slots = storedSlots(event.slots)
-    const outcome =
-      decision.kind === 'submitted' ? outcomeOf(shownOf(rec, event, slots, merchants), decision.saved) : decision.kind
-    const votes = decision.kind === 'dismissed' ? [] : merchantVotes(rec.merchantRaw, decision.saved)
+    const outcome = outcomeFor(decision, () => shownOf(rec, event, slots, merchants))
+    const votes = 'saved' in decision ? merchantVotes(rec.merchantRaw, decision.saved) : []
     const at = now.toISOString()
-    const learned =
-      facts === null || templateId === null
-        ? null
-        : {
-            templateId,
-            facts:
-              decision.kind === 'dismissed'
-                ? learnFromDismiss(facts, at)
-                : learnFromAccept(facts, slots, decision.saved, pushHadDigits(event.last4, slots)),
-          }
+    const taught = facts === null ? null : taughtFacts(facts, decision, slots, event.last4, at)
+    const learned = taught === null || templateId === null ? null : { templateId, facts: taught }
     await captures.applyDecisionLearning(owner, rec.id, { template: learned, merchants: votes, outcome, at })
   } catch (error) {
     console.error('capture: learning failed', error instanceof Error ? error.name : 'unknown')

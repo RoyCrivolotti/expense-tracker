@@ -73,7 +73,7 @@ export async function listRecommendations(
   return { recommendations, next, openCount }
 }
 
-async function openOne(
+export async function openOne(
   captures: CaptureRepository,
   owner: string,
   id: string,
@@ -132,7 +132,7 @@ export async function submitRecommendation(
   return { ok: true, transaction }
 }
 
-const pushOf = (r: Recommendation) => ({ occurredAt: r.occurredAt, localDate: r.localDate })
+export const pushOf = (r: Recommendation) => ({ occurredAt: r.occurredAt, localDate: r.localDate })
 
 /**
  * The recommendation a link may take the row over from: the one answering for it now, when it and this one are two

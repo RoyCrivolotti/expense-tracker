@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
+import { dismissDuplicateRecommendation, dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
@@ -59,6 +59,8 @@ function withLink(
 }
 
 const name = (view: ReviewView) => rowTitle(view).long
+const notAdded = (view: ReviewView) =>
+  `Not added \u00b7 ${name(view)}\nOnly this suggestion is removed. Nothing is created and the app learns nothing.`
 
 /**
  * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
@@ -103,8 +105,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
   const { views, pairs, totals, list, describe } = useViews(items, model)
 
   const dontAdd = (view: ReviewView) => {
-    const message = `Not added \u00b7 ${name(view)}\nOnly this suggestion is removed. Nothing is created and the app learns nothing.`
-    decide(view.rec.id, message, `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
+    decide(view.rec.id, notAdded(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
   }
   const rememberFor = (v: ReviewView) =>
     rememberCardOf(v, (key, accountId) => setLinked((held) => new Map(held).set(key, accountId)))
@@ -135,7 +136,11 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     dontAdd,
     dismissDuplicate: (view) => {
       const side = pairs.get(view.rec.id)
-      if (side) dontAdd(side.role === 'announcement' ? view : side.other)
+      if (!side) return
+      const [notice, charge] = side.role === 'announcement' ? [view, side.other] : [side.other, view]
+      decide(notice.rec.id, notAdded(notice), `remove ${name(notice)}`, () =>
+        dismissDuplicateRecommendation(notice.rec.id, charge.rec.id),
+      )
     },
     review,
     reviewAs,
