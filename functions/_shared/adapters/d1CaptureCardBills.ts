@@ -26,7 +26,7 @@ import {
   ROLLOVER_DAY_SQL,
   STATEMENT_TOTALS_SQL,
 } from '../capture/captureCardBillsSql'
-import { changed, rows } from './d1CaptureSupport'
+import { changed, missingSchema, rows } from './d1CaptureSupport'
 
 interface AccountRow {
   id: number
@@ -70,9 +70,6 @@ export async function readCardStatements(
   }
   return [...byKey.values()]
 }
-
-/** A database that has not had migration 0047 yet: the list goes on as if the person had answered nothing. */
-const missingSchema = (error: unknown) => error instanceof Error && /no such (table|column)/i.test(error.message)
 
 /** The person's answers for the page: the payments marked "not a card bill" and the answers per merchant key. */
 async function answersOf(

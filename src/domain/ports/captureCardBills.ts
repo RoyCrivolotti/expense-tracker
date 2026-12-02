@@ -11,6 +11,21 @@ export interface CardBillMark {
   at: string
 }
 
+/**
+ * A remembered answer to "is this a card bill?", as Settings lists it. A yes names its card, or null once the card was
+ * deleted; a no names none.
+ */
+export interface RememberedCardBill {
+  /** The merchant key the answer is for (`merchantKeyOf`): folded, with no digits. */
+  key: string
+  answer: 'yes' | 'no'
+  card: { id: number; name: string; active: boolean } | null
+  updatedAt: string
+}
+
+/** The most remembered answers Settings lists, newest first. One per sender, so a person reaches it only in years. */
+export const MAX_CARD_BILLS_LISTED = 200
+
 /** The person's answers to "is this a card bill?", and the account they name. */
 export interface CaptureCardBillStore {
   /** How the person's account settles, or null when it is not theirs or not there. */
@@ -33,5 +48,16 @@ export interface CaptureCardBillStore {
     id: string,
     key: string | null,
     at: string,
+  ): Promise<boolean>
+}
+
+/** The remembered answers as Settings shows them, and Forget. */
+export interface CaptureCardBillAnswers {
+  /** The person's remembered answers, newest first, at most `MAX_CARD_BILLS_LISTED`. */
+  listCardBillAnswers(owner: string): Promise<RememberedCardBill[]>
+  /** Forgets the person's answer for a merchant key. False when they had none. Nothing else changes. */
+  forgetCardBillAnswer(
+    owner: string,
+    key: string,
   ): Promise<boolean>
 }

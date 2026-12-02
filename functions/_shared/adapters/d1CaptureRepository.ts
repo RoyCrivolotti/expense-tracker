@@ -10,6 +10,7 @@ import { FIND_TEMPLATES_SQL, LIST_IGNORED_SQL, UNIGNORE_SQL, toIgnored } from '.
 import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
 import { cardBills, withCardBills } from './d1CaptureCardBills'
+import { cardBillAnswers } from './d1CaptureCardBillAnswers'
 import { status } from './d1CaptureStatus'
 import { findMatch, withMatches } from './d1CaptureMatches'
 import { joinedPushes, merchantRows, withSuggestions } from './d1CaptureSuggestions'
@@ -202,5 +203,6 @@ export function createD1CaptureRepository(env: Pick<Env, 'DB'>): CaptureReposito
     ...templates(db),
     ...learning(db),
     ...cardBills(db),
+    ...cardBillAnswers(db),
   }
 }
