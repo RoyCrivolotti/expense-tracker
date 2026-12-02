@@ -303,6 +303,19 @@ describe('the limits of the fill', () => {
     expect((await open()).find((r) => r.id === id)?.suggestion).toMatchObject({ type: 'expense', reasons: [] })
   })
 
+  it('does not count the filled direction as an edit when the person saves it', async () => {
+    await teach(BALANCE, 'income')
+    const id = await push(RECEIVED, '18,00', AT)
+    await push(BALANCE, '18,00', SECOND_LATER)
+    await save(id, 'income', 1800)
+    // The outcome names what the person changed from the card; the type is not among them, as the card showed income.
+    const { outcome } = sqlite.prepare('SELECT outcome FROM capture_events WHERE rec_id = ? LIMIT 1').get(id) as {
+      outcome: string
+    }
+    expect(outcome).toMatch(/^edited:/)
+    expect(outcome).not.toMatch(/type/)
+  })
+
   it('teaches the unsigned wording only what the person saved', async () => {
     await teach(BALANCE, 'income')
     const id = await push(RECEIVED, '18,00', AT)

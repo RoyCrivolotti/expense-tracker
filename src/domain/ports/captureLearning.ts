@@ -1,6 +1,6 @@
 import type { TemplateFacts } from '../capture/learn'
 import type { MerchantVote } from '../capture/merchants'
-import type { MerchantRow } from '../capture/suggestion'
+import type { JoinedPush, MerchantRow } from '../capture/suggestion'
 
 /** What a decision on a recommendation learns from the push that made it. Its text is blanked by then, so none is here. */
 export interface RecommendationEvent {
@@ -12,6 +12,8 @@ export interface RecommendationEvent {
   last4: string | null
   /** What the template has learned so far. Null when the push has no template or it no longer exists. */
   facts: TemplateFacts | null
+  /** The pushes joined to the recommendation after this one, which the card read for the direction when this states none. */
+  joined: readonly JoinedPush[]
 }
 
 /** What one decision teaches, written in one batch by `applyDecisionLearning`. */
