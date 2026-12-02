@@ -192,6 +192,74 @@ const DUPLICATES = () => [
   coffee(),
 ]
 
+/**
+ * Two invented deferred cards, and what the list would say of a payment against them: the statement each would pay,
+ * the one marked paid lately, and what points at it. `near` names the cards the amount is close to.
+ */
+const card = (
+  accountId,
+  name,
+  toPay,
+  { byName = false, near = false } = {},
+) => ({
+  accountId,
+  name,
+  toPay: toPay === null ? null : { yearMonth: '2026-09', totalCents: toPay },
+  paid: null,
+  byName,
+  amountNear: near ? 'to-pay' : null,
+})
+const cardBill = (
+  cards,
+  remembered = null,
+) => ({ looked: true, remembered, moneyLeft: true, cards })
+const TRAVEL = (over) => card(2, 'Travel Credit', 96930, over)
+const GARDEN = (over) => card(4, 'Garden Rewards', 40015, over)
+
+/** A bill from a sender the person said before is Travel Credit's, one asked about by amount, and one two cards fit. */
+const CARD_BILLS = () => [
+  pay(41260, 15, 7, 5, {
+    merchantRaw: ALERT('412,60'),
+    message: ALERT('412,60'),
+    s: said(null, null, { sightings: 0, settled: false }),
+    cardBill: cardBill([TRAVEL(), GARDEN({ near: true })]),
+  }),
+  // Nothing points at a card, but the person has two: the review view offers "This is a card bill".
+  { ...coffee(), cardBill: cardBill([TRAVEL(), GARDEN()]) },
+  pay(98250, 14, 9, 12, {
+    merchantRaw: 'TRAVEL CARDS',
+    message: 'Taken today: 982,50 EUR for TRAVEL CARDS',
+    cardBill: cardBill([TRAVEL({ byName: true, near: true }), GARDEN()], 2),
+  }),
+  pay(41000, 13, 8, 30, {
+    merchantRaw: 'PAGO TARJETAS EJEMPLO',
+    message: 'Taken today: 410,00 EUR for PAGO TARJETAS EJEMPLO',
+    cardBill: cardBill([TRAVEL(), GARDEN({ near: true })].map((c) => ({ ...c, byName: true }))),
+  }),
+]
+
+/** The bank's notice of a card bill and the charge it then reported, both asked about by amount. */
+const CARD_BILL_PAIR = () => {
+  const bill = [TRAVEL({ near: true }), GARDEN()]
+  return [
+    coffee(),
+    pay(98250, 13, 8, 10, {
+      merchantRaw: ALERT('982,50'),
+      message: ALERT('982,50'),
+      s: said(null, null, { sightings: 0, settled: false }),
+      cardBill: cardBill(bill),
+    }),
+    pay(98250, 13, 10, 2, {
+      occurredAt: at(9, 10, 2),
+      createdAt: '2026-10-09T08:02:09.000Z',
+      merchantRaw: 'Heads up: 982,50 EUR is due on 13/10',
+      message: 'Heads up: 982,50 EUR is due on 13/10. Thank you for banking with us',
+      s: said(null, null, { sightings: 0, settled: false, reasons: ['new-shape'] }),
+      cardBill: cardBill(bill),
+    }),
+  ]
+}
+
 /** Each a fresh list, so two pages never share ids. */
 export const SETS = {
   one: () => [unnamed()],
@@ -202,6 +270,8 @@ export const SETS = {
   pair: () => [coffee(), utility(), utilityNotice()],
   duplicates: DUPLICATES,
   asks: () => [parking(), dollars(), coffee()],
+  cardBills: CARD_BILLS,
+  cardBillPair: CARD_BILL_PAIR,
 }
 
 /** The entry a refused save names, for the review view after "Add". */
