@@ -26,6 +26,7 @@ const LATER_TABLES = [
   '0041_capture_shapes.sql',
   '0042_capture_merchants.sql',
   '0044_push_subscriptions.sql',
+  '0047_card_bills.sql',
 ]
 const MIGRATION = readFileSync(
   join(import.meta.dirname, '..', '..', '..', 'migrations', '0039_ledger_rollup.sql'),
