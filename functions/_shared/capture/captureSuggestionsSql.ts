@@ -3,6 +3,9 @@
  * page, with the page's ids and keys as one JSON value each, since a statement binds at most 100 values.
  */
 
+/** The push that made recommendation `j.value`: never one that joined it, then the first to arrive. */
+const FIRST_PUSH = `(SELECT id FROM capture_events WHERE owner = ?1 AND rec_id = j.value ORDER BY grouped, received_at, id LIMIT 1)`
+
 /**
  * The slots of the push behind each recommendation of a page, and what its template has learned. A recommendation
  * with several pushes is read through the one that made it, the push learning teaches. `known` is null when the push has
@@ -15,7 +18,19 @@ FROM json_each(?2) j
 CROSS JOIN capture_events e
 LEFT JOIN capture_templates t ON t.owner = ?1 AND t.template_id = e.template_id
 WHERE e.owner = ?1
-AND e.id = (SELECT id FROM capture_events WHERE owner = ?1 AND rec_id = j.value ORDER BY grouped, received_at, id LIMIT 1)`
+AND e.id = ${FIRST_PUSH}`
+
+/**
+ * The other pushes of each recommendation of a page, the ones that joined it after the push that made it, with what
+ * their templates have learned. Read for the direction alone, so no text. Most recommendations have none.
+ */
+export const JOINED_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, t.template_id AS known, t.accepts, t.dismissals,
+t.dismiss_streak, t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
+FROM json_each(?2) j
+CROSS JOIN capture_events e
+LEFT JOIN capture_templates t ON t.owner = ?1 AND t.template_id = e.template_id
+WHERE e.owner = ?1 AND e.rec_id = j.value
+AND e.id <> ${FIRST_PUSH}`
 
 /** Every row the person holds for the given merchant keys, at any price and at each one. */
 export const MERCHANT_ROWS_SQL = `SELECT key, amount_cents, description, category_id, votes, last_seen FROM capture_merchants

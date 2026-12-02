@@ -35,7 +35,7 @@ import {
   RECORD_OUTCOME_SQL,
   VOTE_MERCHANT_SQL,
 } from './captureLearningSql'
-import { MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from './captureSuggestionsSql'
+import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from './captureSuggestionsSql'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from './captureStatusSql'
 import { CREATE_KEY_SQL, FIND_KEY_SQL, LIST_KEYS_SQL, REVOKE_KEY_SQL, TOUCH_KEY_SQL } from './captureKeysSql'
 import {
@@ -333,6 +333,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     SUGGESTION_EVENTS_SQL,
     [OWNER, '["rec1-1","rec1-2"]'],
     /^SCAN j VIRTUAL TABLE[\s\S]*SEARCH e USING INDEX sqlite_autoindex_capture_events_1 \(id=\?\)[\s\S]*SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)[\s\S]*SEARCH t USING INDEX sqlite_autoindex_capture_templates_1 \(owner=\? AND template_id=\?\)/,
+  ],
+  [
+    'the joined pushes of a page',
+    JOINED_EVENTS_SQL,
+    [OWNER, '["rec1-1","rec1-2"]'],
+    /^SCAN j VIRTUAL TABLE[\s\S]*SEARCH e USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)[\s\S]*SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)[\s\S]*SEARCH t USING INDEX sqlite_autoindex_capture_templates_1 \(owner=\? AND template_id=\?\)/,
   ],
   [
     'the merchants of a page',

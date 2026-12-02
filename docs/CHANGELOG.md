@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Money received with a balance alert shows as income)
+
+- **A transfer you received, followed by your bank's balance alert, is suggested as income.** When the transfer's push wrote no sign and its wording had never been saved before, To review showed it as money out, red in the total, even though the balance alert that joined it a second later was a wording you had saved as income. The payment now takes the direction the alert knows. A push that already says which way the money went keeps it.
+
 ## November 2026 (Money coming in no longer reads like a bill)
 
 - **A monthly income waiting for review is worded as money coming in.** When your pay arrived on another account than usual, "Review payment" said "you pay Pay from Joint". It now says "Pay usually comes into Joint, so it may have moved", the monthly line says "paid into", and two monthly incomes that both fit ask "Which monthly payment?" rather than "Which monthly bill?". An income or refund in another currency asks for the amount in euros "it came to" rather than what "your bank charged".

@@ -31,12 +31,21 @@ export interface Suggestion {
   reasons: SuggestionReason[]
 }
 
-/** The recommendation as the Worker first read it, and the slots of the push behind it. */
+/** Another push of the same movement, joined to the recommendation after the push that made it (`sameMovement`). */
+export interface JoinedPush {
+  slots: readonly Slot[]
+  /** What its template has learned, or null when it has none. */
+  template: TemplateFacts | null
+}
+
+/** The recommendation as the Worker first read it, the slots of the push behind it, and the pushes joined to it. */
 export interface SuggestionInput {
   amountCents: number | null
   accountId: number | null
   suggestedType: SuggestedType | null
   slots: readonly Slot[]
+  /** Read only for the direction, when the push behind the recommendation states none. Absent is none joined. */
+  joined?: readonly JoinedPush[]
 }
 
 /** One row of the person's memory of a merchant (`capture_merchants`). */
@@ -50,6 +59,12 @@ export interface MerchantRow {
 }
 
 const SUGGESTED_TYPES: ReadonlySet<string> = new Set<SuggestedType>(['expense', 'income', 'investment', 'refund'])
+
+/** The type the template learned, when it is one a suggestion can carry. */
+function learnedType(template: TemplateFacts | null): SuggestedType | null {
+  const learned = template?.type
+  return learned != null && SUGGESTED_TYPES.has(learned) ? (learned as SuggestedType) : null
+}
 
 /**
  * The amount the template learned to read, when it reads one: the number at the learned slot with the learned decimal
@@ -105,7 +120,8 @@ function vote(
  * reading. The description and category come from the merchant's rows at the payment's price when it has any, since one
  * merchant name can stand for several fixed prices, else from its rows at any price, else none, and the app falls back
  * to the phone's own history and then the bank's text. The type is the template's, else the first guess, unless the
- * amount's own sign says otherwise (`typeOf`). The account
+ * amount's own sign says otherwise (`typeOf`). A push with neither a sign nor a learned type takes the direction its
+ * joined pushes agree on (`joinedDirection`). The account
  * is the card's link, else the template's.
  *
  * `template` is null when the push has no template; that counts as one the person never accepted, so one tap never
@@ -118,16 +134,17 @@ export function suggestFor(
 ): Suggestion {
   const learned = learnedAmount(template, rec.slots)
   const amountCents = learned ?? rec.amountCents
+  const sign = signOf(rec.slots, template)
+  const reasons = reasonsOf(template, learned, rec.amountCents)
   return {
     ...merchantDescription(merchantRows, amountCents),
-    type: typeOf(
-      template,
-      rec.suggestedType,
-      signedDirection(rec.slots, learned === null ? null : (template?.amountSlot ?? null)),
-    ),
+    type:
+      sign === null && learnedType(template) === null
+        ? filledType(rec.suggestedType, joinedDirection(rec.joined ?? [], reasons.includes('new-shape')))
+        : typeOf(template, rec.suggestedType, sign),
     accountId: rec.accountId ?? template?.accountId ?? null,
     amountCents,
-    reasons: reasonsOf(template, learned, rec.amountCents),
+    reasons,
   }
 }
 
@@ -153,6 +170,14 @@ function merchantDescription(
   return anyPrice ?? atPrice ?? NO_DESCRIPTION
 }
 
+/** The sign on the push's amount: on the number the template learned to read when it reads one, else on its first. */
+function signOf(
+  slots: readonly Slot[],
+  template: TemplateFacts | null,
+): Direction | null {
+  return signedDirection(slots, learnedAmount(template, slots) === null ? null : (template?.amountSlot ?? null))
+}
+
 /**
  * The template's type, else the first guess, unless the push's own sign says the money went the other way: then an
  * expense for a minus and income for a plus. A learned type that agrees with the sign stays (an investment is money out).
@@ -162,10 +187,46 @@ function typeOf(
   firstGuess: SuggestedType | null,
   sign: Direction | null,
 ): SuggestedType | null {
-  const learned = template?.type
-  const type = learned != null && SUGGESTED_TYPES.has(learned) ? (learned as SuggestedType) : firstGuess
+  const type = learnedType(template) ?? firstGuess
   if (sign === null || paymentDirection(type) === sign) return type
   return sign === 'out' ? 'expense' : 'income'
+}
+
+/**
+ * The direction the joined pushes state, when the push behind the recommendation states none. Each states its sign,
+ * else its wording's learned type, so a sign outranks the wording here as it does for the push itself. Only a direction
+ * every joined push that states one agrees on counts: pushes that disagree leave it unknown rather than pick a side.
+ *
+ * A learned type is read only while the recommendation's own wording is new (`withLearned`), which keeps the card from
+ * one tap. One save teaches a wording without a sign its type, so it is a weaker cue than a sign: money sent with no
+ * sign, joined by the same amount received in a wording once saved as income, is filled as income, and the person
+ * must look at it before it is added. A wording already accepted that taught no type is left to its first guess.
+ */
+function joinedDirection(
+  joined: readonly JoinedPush[],
+  withLearned: boolean,
+): Direction | null {
+  const stated = new Set(
+    joined.flatMap((p) => {
+      const learned = withLearned ? paymentDirection(learnedType(p.template)) : null
+      const direction = signOf(p.slots, p.template) ?? learned
+      return direction === null ? [] : [direction]
+    }),
+  )
+  return stated.size === 1 ? ([...stated][0] ?? null) : null
+}
+
+/**
+ * The type of a push that states no direction of its own: the first guess, unless a joined push says the money went
+ * the other way. Only the direction carries over: a joined push's wording (a balance alert, say) is about every
+ * movement of the account, so its type says which way money went and nothing about what kind of payment this was.
+ */
+function filledType(
+  firstGuess: SuggestedType | null,
+  joined: Direction | null,
+): SuggestedType | null {
+  if (joined === null || paymentDirection(firstGuess) === joined) return firstGuess
+  return joined === 'out' ? 'expense' : 'income'
 }
 
 function reasonsOf(

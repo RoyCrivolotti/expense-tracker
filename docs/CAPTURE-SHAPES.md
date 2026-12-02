@@ -130,6 +130,8 @@ goes that way (an investment out, a refund in). A dash or a plus standing apart 
 20,00 EUR`) is read as a separator, so the learned type stays and a correction still teaches. The amount is the number
 at the learned slot, else the one currency-marked number. A push with a sign teaches the wording no type, so its
 unsigned pushes keep what they taught. A sign after the amount (`47,15-`) is not read, and such a push shows no amount.
+A push that has neither a sign nor a learned type takes the direction of a push joined to it
+([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md), "One payment, several pushes").
 
 ## How a bank is learned
 
