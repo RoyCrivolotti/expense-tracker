@@ -32,6 +32,7 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     failures: new Map(),
     canWrite: true,
     decide: vi.fn(),
+    statementMarked: vi.fn(),
     submit: vi.fn().mockResolvedValue(makeTransaction({ id: 9 })),
     openForm: vi.fn(),
     ...over,

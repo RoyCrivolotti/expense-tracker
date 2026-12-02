@@ -64,6 +64,7 @@ export function ReviewProvider({
     failures: decisions.failures,
     canWrite: actions !== undefined,
     decide: (...args) => actions && decisions.decide(...args),
+    statementMarked: (statement) => actions?.statementMarked(statement),
     submit: actions?.submitRecommendation,
     openForm: (seed: TransactionSeed) => {
       decisions.flush()

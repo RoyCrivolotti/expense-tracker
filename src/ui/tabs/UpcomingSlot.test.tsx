@@ -31,6 +31,7 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     failures: new Map(),
     canWrite: true,
     decide: vi.fn(),
+    statementMarked: vi.fn(),
     openForm: vi.fn(),
     ...over,
   }

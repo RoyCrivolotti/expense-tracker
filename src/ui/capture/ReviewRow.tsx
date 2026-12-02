@@ -43,18 +43,52 @@ function Note({ note, failure }: { note: RowNote; failure: string | undefined })
   return <span className={styles[note.tone]}>{note.text}</span>
 }
 
-/** The row's one button. On a Review row it does what the row does, so only the row is announced and reached by Tab. */
-function Pill({ add, spoken, onPress }: { add: boolean; spoken: string; onPress: () => void }) {
+/**
+ * The row's one button. On a Review row it does what the row does, so only the row is announced and reached by Tab.
+ * Add and Mark paid act on their own and say what they act on. `acts` is that spoken label, or null for Review.
+ */
+function Pill({ face, acts, onPress }: { face: string; acts: string | null; onPress: () => void }) {
   return (
     <button
       type="button"
       className={styles.pill}
-      {...(add ? { 'aria-label': `Add ${spoken}` } : { tabIndex: -1, 'aria-hidden': true })}
+      {...(acts ? { 'aria-label': acts } : { tabIndex: -1, 'aria-hidden': true })}
       onClick={onPress}
     >
-      <span className={`${styles.face} ${add ? styles.add : styles.review}`}>{add ? 'Add' : 'Review'}</span>
+      <span className={`${styles.face} ${acts ? styles.add : styles.review}`}>{face}</span>
     </button>
   )
+}
+
+/**
+ * The row's button when it acts on its own: what it says, what a screen reader hears, and what a press does. A tied
+ * row leaves Mark paid to the tie, which says it once for both, and a bill one tap may not mark says Review.
+ */
+function actingPill(
+  view: ReviewView,
+  review: ReviewApi,
+  spoken: string,
+  tied: boolean,
+) {
+  const button = rowButton(view)
+  if (button === 'add') return { face: 'Add', acts: `Add ${spoken}`, onPress: () => review.add(view) }
+  if (button === 'mark-paid' && !tied && review.mayMark(view))
+    return { face: 'Mark paid', acts: review.markLabel(view), onPress: () => review.markPaid(view) }
+  return null
+}
+
+/** What the tie over a same-bill pair says and offers when either half may be a card's bill. */
+function tieBill(
+  view: ReviewView,
+  review: ReviewApi,
+) {
+  const other = review.pairs.get(view.rec.id)?.other
+  const halves = other ? [view, other] : [view]
+  if (halves.every((v) => v.cardBill.kind === 'none')) return null
+  const ready = halves.find((v) => v.cardBill.kind === 'ready')
+  return ready && review.canWrite && review.mayMark(ready)
+    ? { label: review.markLabel(ready), onMark: () => review.markPaid(ready) }
+    : {}
 }
 
 interface RowProps {
@@ -78,7 +112,6 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   const when = rowWhen(view, place, today)
   const amount = signedAmount(view, format)
   const spoken = `${title.long}, ${amount || 'no amount'}`
-  const add = rowButton(view) === 'add'
   const note = useId()
   const tap = useRef<HTMLButtonElement>(null)
   // The Review pill is not a stop of its own, so a press on it is the row's press: the focus goes to the row's
@@ -90,7 +123,11 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   return (
     <li className={`${styles.row} ${tie ? TIE_CLASS[tie] : ''}`}>
       {tie === 'top' ? (
-        <PairTie amount={amount} onDismiss={review.canWrite ? () => review.dismissDuplicate(view) : undefined} />
+        <PairTie
+          amount={amount}
+          bill={tieBill(view, review)}
+          onDismiss={review.canWrite ? () => review.dismissDuplicate(view) : undefined}
+        />
       ) : null}
       <div className={`${styles.line} ${review.canWrite ? '' : styles.plain}`}>
         <div className={styles.lead}>
@@ -119,7 +156,11 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
             <Note note={rowNote(view, place, today, failure !== undefined)} failure={failure} />
           </p>
         </div>
-        {review.canWrite ? <Pill add={add} spoken={spoken} onPress={add ? () => review.add(view) : fromPill} /> : null}
+        {review.canWrite ? (
+          <Pill
+            {...(actingPill(view, review, spoken, tie !== null) ?? { face: 'Review', acts: null, onPress: fromPill })}
+          />
+        ) : null}
       </div>
     </li>
   )

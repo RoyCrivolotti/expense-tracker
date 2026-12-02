@@ -67,6 +67,7 @@ function noopActions(): ExpenseActions {
     deleteTransactions: vi.fn(),
     updateTransactions: vi.fn(),
     setStatementPaid: vi.fn(),
+    statementMarked: vi.fn(),
     setCashActual: vi.fn(),
     uploadAttachment: vi.fn(),
     deleteAttachment: vi.fn(),

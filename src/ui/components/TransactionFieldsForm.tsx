@@ -39,6 +39,8 @@ interface FieldsProps {
   /** What the form was opened for, which may ask about the card or note the date. */
   seed?: TransactionSeed | undefined
   duplicate?: DuplicateOffer | undefined
+  /** Moves the review view on after a decision taken in it, such as marking a card's bill. */
+  onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
   /**
    * The installment-plan toggle, rendered as a chip alongside "Add receipt" /
    * "Add note" when there's nothing to say about it yet ("Not part of a
@@ -102,7 +104,7 @@ export function Fields(props: FieldsProps) {
 
   return (
     <>
-      <SeedOpening seed={seed} model={model} duplicate={props.duplicate} />
+      <SeedOpening seed={seed} model={model} duplicate={props.duplicate} onLeave={props.onLeave} />
       <FirstPaymentLine model={model} editing={editing !== null} />
       <TypeChips form={form} set={set} investmentCategoryId={investmentCategoryId} />
       <Field label={`Amount (${format.symbol})`}>

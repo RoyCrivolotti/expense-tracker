@@ -11,6 +11,7 @@ const DuplicateNotice = lazy(() => import('../capture/DuplicateNotice'))
 const SeriesChoice = lazy(() => import('../capture/SeriesChoice'))
 const SeedIntro = lazy(() => import('../capture/SeedIntro'))
 const SeedNotes = lazy(() => import('../capture/SeedIntro').then((m) => ({ default: m.SeedNotes })))
+const CardBillBlock = lazy(() => import('../capture/CardBillBlock'))
 
 interface SeedAddonsProps {
   seed: TransactionSeed | undefined
@@ -60,6 +61,7 @@ function Duplicate({ offer, model }: { offer: DuplicateOffer; model: ExpenseMode
 
 /**
  * What a captured payment's form opens with, above its fields: the bank's message and why the payment needs a look,
+ * the card-bill block for a payment that may be a deferred card's bill,
  * the entry it may duplicate, whether the list found it or the server named it as it refused a save, and the lines
  * about a monthly payment or a foreign amount.
  */
@@ -67,10 +69,12 @@ export function SeedOpening({
   seed,
   model,
   duplicate,
+  onLeave,
 }: {
   seed: TransactionSeed | undefined
   model: ExpenseModel
   duplicate?: DuplicateOffer | undefined
+  onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
 }) {
   return (
     <>
@@ -78,6 +82,13 @@ export function SeedOpening({
         <ChunkBoundary fallback={null}>
           <Suspense fallback={null}>
             <SeedIntro intro={seed.intro} duplicate={duplicate !== undefined} />
+          </Suspense>
+        </ChunkBoundary>
+      )}
+      {seed?.cardBill && onLeave && (
+        <ChunkBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <CardBillBlock bill={seed.cardBill} onLeave={onLeave} />
           </Suspense>
         </ChunkBoundary>
       )}

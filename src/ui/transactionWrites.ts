@@ -80,7 +80,8 @@ export function transactionWrites(
   }
 }
 
-type StatementWrites = 'setStatementPaid' | 'setCashActual' | 'uploadAttachment' | 'deleteAttachment'
+type StatementWrites =
+  'setStatementPaid' | 'statementMarked' | 'setCashActual' | 'uploadAttachment' | 'deleteAttachment'
 
 /** The writes of a card statement's payment, a month's cash, and receipts. */
 export function statementWrites(
@@ -97,6 +98,7 @@ export function statementWrites(
       const stmt = await source.setStatementPaid!(accountId, yearMonth, paid, paidOn)
       applyPatch((d) => patchAfterStatementPaid(d, stmt))
     },
+    statementMarked: (stmt) => applyPatch((d) => patchAfterStatementPaid(d, stmt)),
     setCashActual: async (
       yearMonth,
       actualCashCents,
