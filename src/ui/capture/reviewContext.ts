@@ -29,13 +29,15 @@ export interface ReviewCore {
   canWrite: boolean
   /**
    * Hides the payment, holds `send` for the undo window and shows `message`. A send that fails puts the payment back
-   * with the reason and says `Couldn't ${failure}`. A new decision sends the held one at once.
+   * with the reason and says `Couldn't ${failure}`. A new decision sends the held one at once. `putBack` is called
+   * whenever the payment comes back, by Undo or a failed send, to take back anything else the decision changed.
    */
   decide: (
     id: string,
     message: string,
     failure: string,
     send: () => Promise<unknown>,
+    putBack?: () => void,
   ) => void
   /** Creates the transaction for a payment through its recommendation. Absent where the app cannot write. */
   submit?:

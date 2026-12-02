@@ -52,3 +52,24 @@ export function sameBillPairs(payments: readonly WaitingPayment[]): BillPair[] {
   }
   return pairs
 }
+
+/** A payment's text as the pair needs it: what it says, and whether that is a merchant (`merchantKeyOf`). */
+export interface PairText {
+  merchantRaw: string | null
+  named: boolean
+}
+
+/**
+ * The text the charge of a pair takes from its announcement when the announcement is dismissed as its duplicate, or
+ * null when it keeps its own. A bank's balance notice names no merchant, while its announcement of the bill does, so
+ * without this the payment that stays would be unnamed, and its wording can never learn one. The charge takes the
+ * announcement's merchant only when it has none itself: a name of its own is never replaced, and a whole message is
+ * never carried, since it is no name.
+ */
+export function nameForCharge(
+  charge: PairText,
+  announcement: PairText,
+): string | null {
+  if (charge.named || !announcement.named) return null
+  return announcement.merchantRaw
+}

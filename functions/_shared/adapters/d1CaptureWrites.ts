@@ -14,7 +14,12 @@ import {
   RECORD_RECOMMENDATION_SQL,
   eventParams,
 } from '../capture/captureEventsSql'
-import { BLANK_DECIDED_TEXT_SQL, DECIDE_SQL, RELEASE_ANSWER_SQL } from '../capture/captureRecommendationsSql'
+import {
+  BLANK_DECIDED_TEXT_SQL,
+  CARRY_NAME_SQL,
+  DECIDE_SQL,
+  RELEASE_ANSWER_SQL,
+} from '../capture/captureRecommendationsSql'
 import { SEEN_IGNORED_SQL, templateIdOf, templateStatements } from '../capture/captureTemplatesSql'
 import {
   EVICT_MERCHANTS_SQL,
@@ -43,16 +48,20 @@ export async function decide(
   id: string,
   d: Parameters<CaptureRepository['decideRecommendation']>[2],
 ): Promise<boolean> {
-  const release =
-    d.state === 'submitted' && d.takeFrom !== undefined
-      ? [db.prepare(RELEASE_ANSWER_SQL).bind(owner, d.takeFrom, d.txnId, id)]
-      : []
+  const before =
+    d.state === 'submitted'
+      ? d.takeFrom === undefined
+        ? []
+        : [db.prepare(RELEASE_ANSWER_SQL).bind(owner, d.takeFrom, d.txnId, id)]
+      : d.nameTo === undefined
+        ? []
+        : [db.prepare(CARRY_NAME_SQL).bind(owner, id, d.nameTo.id, d.nameTo.was, d.nameTo.name)]
   const results = await db.batch([
-    ...release,
+    ...before,
     db.prepare(DECIDE_SQL).bind(owner, id, d.state, d.state === 'submitted' ? d.txnId : null, d.at),
     db.prepare(BLANK_DECIDED_TEXT_SQL).bind(owner, id),
   ])
-  return (results[release.length]?.meta?.changes ?? 0) > 0
+  return (results[before.length]?.meta?.changes ?? 0) > 0
 }
 
 export async function recordCapture(

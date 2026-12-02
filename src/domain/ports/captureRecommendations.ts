@@ -103,10 +103,14 @@ export interface CaptureRecommendationStore {
    * Moves an open recommendation to submitted or dismissed, and blanks the text of the push it came from in the same
    * batch. False when it is not open, so a double tap acts once. `takeFrom` names the recommendation that answers for
    * the transaction now: it stays submitted but stops answering for it, in the same batch and only if this one moves.
+   * `nameTo` gives another open recommendation the text `name` before this one's text is blanked, in the same batch,
+   * only if this one moves and that one's text is still `was`.
    */
   decideRecommendation(
     owner: string,
     id: string,
-    decision: { state: 'submitted'; txnId: number; at: string; takeFrom?: string } | { state: 'dismissed'; at: string },
+    decision:
+      | { state: 'submitted'; txnId: number; at: string; takeFrom?: string }
+      | { state: 'dismissed'; at: string; nameTo?: { id: string; was: string | null; name: string } },
   ): Promise<boolean>
 }

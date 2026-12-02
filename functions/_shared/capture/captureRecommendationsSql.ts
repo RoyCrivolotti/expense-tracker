@@ -48,6 +48,16 @@ WHERE owner = ?1 AND id = ?2 AND txn_id = ?3
 AND EXISTS (SELECT 1 FROM recommendations o WHERE o.owner = ?1 AND o.id = ?4 AND o.state = 'open')`
 
 /**
+ * Run before `DECIDE_SQL` when an announcement is dismissed as the duplicate of its charge: the charge `?3` takes the
+ * text `?5`, the announcement's merchant, which the blank after the decide would otherwise lose. Only while the
+ * announcement `?2` is still open, so it happens exactly when the decide does, and only while the charge is open with
+ * the text `?4` it was read with, so a name it got meanwhile is kept.
+ */
+export const CARRY_NAME_SQL = `UPDATE recommendations SET merchant_raw = ?5
+WHERE owner = ?1 AND id = ?3 AND state = 'open' AND merchant_raw IS ?4
+AND EXISTS (SELECT 1 FROM recommendations a WHERE a.owner = ?1 AND a.id = ?2 AND a.state = 'open')`
+
+/**
  * Run with `DECIDE_SQL`: once the person has decided, the push's text has done its job. Harmless when the decide
  * changed nothing, since a recommendation that is not open had its text blanked when it was decided.
  */
