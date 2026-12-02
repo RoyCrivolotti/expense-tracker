@@ -3,8 +3,7 @@
 For a contributor changing how the app turns a bank's push notifications into recommendations. It covers the capture
 key, the endpoint that accepts it and the routes that list and decide recommendations, the Dashboard card that reviews
 them, and the Settings screens, all built. How any push is read, with no bank or language word in the code, is in
-[CAPTURE-SHAPES.md](CAPTURE-SHAPES.md), and the Dashboard card that reviews recommendations is in
-[CAPTURE-REVIEW.md](CAPTURE-REVIEW.md).
+[CAPTURE-SHAPES.md](CAPTURE-SHAPES.md), and the Dashboard card that reviews recommendations is in [CAPTURE-REVIEW.md](CAPTURE-REVIEW.md).
 
 A person's phone runs a Shortcuts automation for each bank app and posts each notification with a capture key. The app
 only ever adds a recommendation the person edits and submits, never an expense of its own.
@@ -39,8 +38,7 @@ sign, and what the person sees: [CAPTURE-REVIEW.md](CAPTURE-REVIEW.md).
 
 A key is `xpk_<16 hex>_<64 hex>`. The first part is a public id the server looks the key up by. The second is the
 secret, 256 random bits, of which only a SHA-256 is stored. Hex rather than base64url so a `_` can only be the
-separator, and a fixed length so one pattern refuses anything else before any lookup. The code is in
-[`captureKey.ts`](../src/domain/capture/captureKey.ts).
+separator, and a fixed length so one pattern refuses anything else before any lookup. The code is in [`captureKey.ts`](../src/domain/capture/captureKey.ts).
 
 - **Made in Settings**, Capture by the signed-in person. The owner is the verified email and nothing in the body can change it.
 - **Shown once.** The create call returns the whole key and nothing else ever does. The list returns id, name, when it
@@ -102,29 +100,29 @@ the signed-in person's own; another person's recommendation and an id that is no
 
 | Route | Answers |
 | --- | --- |
-| `GET /api/recommendations?limit=&after=` | `{ recommendations, next, openCount }`: open ones, newest day first. `limit` is 1 to 100 (default 50). `next` is the `after` for the following page, or `null` on the last. Anything else for either is a 400. Each one carries `possibleMatch` and `suggestion` ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md)), the `card` it came from and `message`: the stored text of the push that made it (below, "What is stored"), or null for one no push made and once that text is blanked, and `named`: whether its text is a merchant or a whole message (below, "What it learns") |
+| `GET /api/recommendations?limit=&after=` | `{ recommendations, next, openCount }`: open ones, newest day first. `limit` is 1 to 100 (default 50). `next` is the `after` for the following page, or `null` on the last. Anything else for either is a 400. Each one carries `possibleMatch` and `suggestion` ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md)), the `card` it came from and `message`: the stored text of the push that made it (below, "What is stored"), or null for one no push made and once that text is blanked, and `named`: whether its text is a merchant or a whole message (below, "What it learns"), and `cardBill`: whether it may be a deferred card's bill ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md), "A card's bill") |
 | `POST /api/recommendations/:id/submit` | 201 with the new transaction. The body is the transaction exactly as `POST /transactions` takes it, and is validated the same way. It is not checked against the recommendation: the person may change anything, and nothing is copied from it. It is also refused with 409 `{ code: "possible-duplicate", possibleMatch }` when a typed row already looks like what is being submitted, unless the body carries `allowDuplicate: true` (a strict boolean; anything else is a 400, and it is never stored on the row) |
 | `POST /api/recommendations/:id/dismiss` | `{ ok: true }`. Creates nothing. Takes no body |
 | `POST /api/recommendations/:id/dismiss-duplicate` | `{ ok: true }`. Body `{ "charge": "<id>" }`: dismisses an announced bill as the duplicate of its charge, which stays open. Counted as a dismissal but teaches the wording nothing ("What it learns"). The charge takes the announcement's merchant when its own text is not one, in the same batch, before the announcement's text is blanked. 404 if the charge is not theirs, 409 if the two are not an announcement and a charge `mayAnswerBoth` ties |
+| `POST /api/recommendations/:id/card-bill` | `{ ok: true }`. Body `{ accountId, yearMonth, paidOn, with }`: the payment is the bill of the person's deferred card `accountId` ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md), "A card's bill"). Marks the card's statement for `yearMonth` paid on `paidOn`, dismisses the payment and those in `with` (at most 10 other open payments, none shown as money in) with the outcome `card-bill`, and remembers the payment's merchant as the card's bill (and that of its announcement or charge when one is among them), in one batch that writes all or nothing. Without `yearMonth` and `paidOn` no statement is written, for one already paid or with nothing to pay. Teaches the wording nothing. 400 for a bad body or an account that is not a deferred card, 404 for an account or payment not theirs, 409 for one decided or a `with` payment of money in |
+| `POST /api/recommendations/:id/not-card-bill` | `{ ok: true }`. Takes no body. The payment stays waiting, the list stops asking whether it is a card's bill, and a named merchant is remembered as not one. Teaches the wording nothing |
 | `POST /api/recommendations/:id/link` | `{ ok: true }`. Body `{ "transactionId": n }`: the person already typed that row. 404 if it is not theirs, 409 if another recommendation answers for it, unless one of the two announced a bill and the other reported its charge after it, dated on the day it named or up to seven days later, when the row moves to this one |
 
 Each decision happens once: a second one is a 409. Submitting creates the row first and then marks the recommendation,
 because the two cannot share a D1 batch through the create path. If a second tap decided it in between, or the mark
 failed, the row just created is deleted again. Submit moves the dataset revision like any write that adds an expense.
-Dismiss, link and the list leave it alone, since the ledger a reader sees does not change. Once a decision has changed
-the row, the template of the push behind it learns from it (below).
+Card-bill moves it too, since it marks a statement paid. Dismiss, link, not-card-bill and the list leave it alone, since the ledger a reader sees does not change. Once a decision has changed the row, the template of the push behind it learns from it (below).
 
 ## What is stored
 
 A stored push becomes one `capture_events` row and one open recommendation. What it keeps of the push's text follows
 one rule. The cleaned body (`body`, at most 500 characters) is blanked when the person decides the recommendation
-(submit, dismiss or link, in the same batch as the decision) or 30 days after the push arrived (the arrival, not the Date it carries, so a late push keeps its text as long as any other), whichever comes first.
+(any decision, in the same batch) or 30 days after the push arrived (the arrival, not the Date it carries, so a late push keeps its text as long as any other), whichever comes first.
 Only a push with a currency-marked amount is stored at all, so a push that holds nothing but a code keeps no text,
 without the app knowing what a code push says. A push that shows a code beside a currency amount is stored like any
 other, and its body, code included, stays until it is decided or for 30 days. The event's copy of the description (`merchant_raw`, which for a first push of a wording is the whole body)
 and the older `body_excerpt` column, no longer written, are blanked by the same rule. The recommendation's description
-is the person's and stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop,
-text older than 30 days stays until their next push.
+is the person's and stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop, text older than 30 days stays until their next push.
 
 Each stored push also keeps its shape (`shape_id`) and its slots (`slots`: the numbers, card digits, dates and codes as
 JSON, at most 2,000 characters), and joins a template (`template_id`), a row of `capture_templates`, one per person and
@@ -137,14 +135,15 @@ title is how sibling pushes are found. A person holds at most 500 templates; at 
 nobody has accepted makes room, and an ignored one is never evicted.
 
 The recommendation's description (`merchant_raw`) is the merchant when the template knows where it sits, and the whole
-cleaned body for the first push of a template, which the person edits once. How the template and the merchant are found
-is in [CAPTURE-SHAPES.md](CAPTURE-SHAPES.md), "At receipt".
+cleaned body for the first push of a template, which the person edits once. How the template and the merchant are found is in [CAPTURE-SHAPES.md](CAPTURE-SHAPES.md), "At receipt".
 
 A person's merchants are in `capture_merchants` ([migration 0042](../migrations/0042_capture_merchants.sql)): per
 merchant, the descriptions the person added its payments with, each with its category, type, account and a count of
 votes, once for any price and once per price. The merchant is only a key, its name folded with digit words dropped, at
 most 80 characters, and a key is only written from a recommendation whose text is the merchant rather than a whole push
-(below). Nothing else of a push is kept there. A person holds at most 2,000 rows; the least recently seen make room.
+(below). Nothing else of a push is kept there. A person holds at most 2,000 rows; the least recently seen make room. The
+answers to "is this a card bill?" are in `capture_card_bills` ([migration 0047](../migrations/0047_card_bills.sql)): per
+merchant key, a yes with the card or a no, from a named merchant only; a payment answered no is marked `not_card_bill`.
 
 ## What it learns
 
@@ -160,10 +159,10 @@ a submit or a link, read from the row saved or linked:
   text is the merchant: text that shows the amount with its currency marker is a whole push, which is never learned. A dismissal teaches the merchant nothing. Votes are counted in SQL, so two decisions at once both count.
 - **Ignoring a wording**: three dismissals in a row on a template nobody has accepted mute it. Its later pushes of the
   same wording are counted as unread on the setup screen and make no recommendation. An accept, or the un-ignore route, ends the streak.
-  Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again". An accepted template is never muted this way. "Dismiss duplicate" counts neither way: the announcement was a real bill, said twice.
+  Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again". An accepted template is never muted this way. "Dismiss duplicate" counts neither way: the announcement was a real bill, said twice. Nor does a card's bill or "not a card bill".
 
 The event records what the person did in `outcome`: `added-as-is`, `edited:` and the fields changed (amount, type,
-account, description, category), `linked` or `dismissed`. An add is compared with what the card showed: the list's
+account, description, category), `linked`, `dismissed` or `card-bill`. An add is compared with what the card showed: the list's
 suggestion, worked out again from what was known before the decision rather than stored on the read, and the bank's
 words where it named no description, since the server cannot see the phone's own history. Learning runs after the decision, in one batch guarded by that empty
 outcome so a retry counts nothing twice, and a failure there is logged by class while the decision stands. The list reads
@@ -293,7 +292,7 @@ then the first push's merchant is among the words), with its source, how often i
 was muted; "Suggest again" calls the un-ignore route and reads the list again. "Capture diagnostics" reads the status
 route's `diagnostics` and shows, per source, every count (a push that joined another's recommendation as "Same payment
 as another") and three shares of the decided recommendations: added as
-shown, edited, and dismissed. A link counts as decided, so the three need not add up to 100. The diagnostics card quotes no push.
+shown, edited, and dismissed. A link counts as decided, so the three need not add up to 100. A card's bill is not counted. The diagnostics card quotes no push.
 
 ## The capture endpoint
 
