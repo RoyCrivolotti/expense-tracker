@@ -21,6 +21,12 @@ export function refuse(decision: Extract<Decision, { ok: false }> | { ok: false;
       throw new HttpError(404, 'Transaction not found')
     case 'not-a-pair':
       throw new HttpError(409, 'These two are not an announced bill and its charge')
+    case 'no-account':
+      throw new HttpError(404, 'Account not found')
+    case 'not-deferred':
+      throw new HttpError(400, 'accountId must be a card whose statements are paid later')
+    case 'not-money-out':
+      throw new HttpError(409, 'Every payment taken with a card bill must be money out')
     default:
       throw new HttpError(409, 'That transaction already answers for another recommendation')
   }

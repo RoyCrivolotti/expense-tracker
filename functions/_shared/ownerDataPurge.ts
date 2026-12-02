@@ -68,6 +68,7 @@ async function purgeOwnerExpenseData(
     db.prepare('DELETE FROM capture_counters WHERE owner = ?').bind(owner),
     db.prepare('DELETE FROM capture_templates WHERE owner = ?').bind(owner),
     db.prepare('DELETE FROM capture_merchants WHERE owner = ?').bind(owner),
+    db.prepare('DELETE FROM capture_card_bills WHERE owner = ?').bind(owner),
     db.prepare('DELETE FROM push_subscriptions WHERE owner = ?').bind(owner),
     db.prepare('DELETE FROM push_settings WHERE owner = ?').bind(owner),
     db.prepare('DELETE FROM recommendations WHERE owner = ?').bind(owner),

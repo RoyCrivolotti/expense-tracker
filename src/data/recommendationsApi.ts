@@ -1,6 +1,7 @@
 import type { NewTransaction } from './dataSource'
 import type { Transaction } from '../types'
 import { ApiError, req } from './apiClient'
+import type { CardBill } from '../domain/capture/cardBill'
 import type { PossibleMatch } from '../domain/capture/duplicate'
 import type { Suggestion } from '../domain/capture/suggestion'
 
@@ -36,6 +37,12 @@ export interface RecommendationInfo {
   message?: string | null
   /** False when `merchantRaw` is a whole message or absent, not a merchant: the payment has no name of the bank's. */
   named?: boolean
+  /**
+   * Whether the payment may be a deferred card's monthly bill, and for every active deferred card the statement it would
+   * pay (`cardBillFor`); `cardBillOutcome` turns it into what the review does. Null when the person has no active
+   * deferred card, and absent from a server that does not send it yet.
+   */
+  cardBill?: CardBill | null
 }
 
 /** The typed row a payment may duplicate. */

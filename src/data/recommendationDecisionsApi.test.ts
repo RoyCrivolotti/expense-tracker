@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dismissDuplicateRecommendation, dismissRecommendation, linkRecommendation } from './recommendationDecisionsApi'
+import {
+  dismissDuplicateRecommendation,
+  dismissRecommendation,
+  linkRecommendation,
+  markCardBill,
+  markNotCardBill,
+} from './recommendationDecisionsApi'
 
 const ok = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
@@ -45,5 +51,40 @@ describe('recommendation decisions', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe(`/api/recommendations/${ID}/link`)
     expect(init.body).toBe('{"transactionId":12}')
+  })
+
+  it('marks a card bill with the statement and the other payments it takes', async () => {
+    const fetchMock = stub({ ok: true })
+
+    await markCardBill(ID, { accountId: 7, statement: { yearMonth: '2027-02', paidOn: '2027-03-05' }, with: [CHARGE] })
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`/api/recommendations/${ID}/card-bill`)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({
+      accountId: 7,
+      yearMonth: '2027-02',
+      paidOn: '2027-03-05',
+      with: [CHARGE],
+    })
+  })
+
+  it('marks a card bill with no statement to write when it was paid already', async () => {
+    const fetchMock = stub({ ok: true })
+
+    await markCardBill(ID, { accountId: 7, statement: null, with: [] })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({ accountId: 7, with: [] })
+  })
+
+  it('says a payment is not a card bill, with no body', async () => {
+    const fetchMock = stub({ ok: true })
+
+    await markNotCardBill(ID)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`/api/recommendations/${ID}/not-card-bill`)
+    expect(init.body).toBeUndefined()
   })
 })

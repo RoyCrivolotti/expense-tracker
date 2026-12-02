@@ -48,6 +48,7 @@ describe('purgeOwnerData', () => {
       'DELETE FROM capture_counters WHERE owner = ?',
       'DELETE FROM capture_templates WHERE owner = ?',
       'DELETE FROM capture_merchants WHERE owner = ?',
+      'DELETE FROM capture_card_bills WHERE owner = ?',
       'DELETE FROM push_subscriptions WHERE owner = ?',
       'DELETE FROM push_settings WHERE owner = ?',
       'DELETE FROM recommendations WHERE owner = ?',
@@ -220,6 +221,9 @@ describe('what a purge leaves behind', () => {
         "INSERT INTO capture_merchants (owner, key, amount_cents, description, votes, last_seen) VALUES (?, 'cafe', -1, 'Cafe', 1, 't')",
       ).run(owner)
       db.prepare(
+        "INSERT INTO capture_card_bills (owner, key, account_id, answer, updated_at) VALUES (?, 'cafe', NULL, 'no', 't')",
+      ).run(owner)
+      db.prepare(
         "INSERT INTO push_subscriptions (id, owner, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, 'k', 'a', 'Phone', 't')",
       ).run(`p-${owner}`, owner, `https://web.push.apple.com/${owner}`)
       db.prepare("INSERT INTO push_settings (owner, mode, time_zone) VALUES (?, 'daily', 'UTC')").run(owner)
@@ -234,6 +238,7 @@ describe('what a purge leaves behind', () => {
       'capture_events',
       'capture_templates',
       'capture_merchants',
+      'capture_card_bills',
       'recommendations',
       'push_subscriptions',
       'push_settings',
