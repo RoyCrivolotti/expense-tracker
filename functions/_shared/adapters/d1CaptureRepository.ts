@@ -9,6 +9,7 @@ import { CARDS_OF_RECOMMENDATIONS_SQL } from '../capture/captureCardsSql'
 import { FIND_TEMPLATES_SQL, LIST_IGNORED_SQL, UNIGNORE_SQL, toIgnored } from '../capture/captureTemplatesSql'
 import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
+import { withCardBills } from './d1CaptureCardBills'
 import { status } from './d1CaptureStatus'
 import { findMatch, withMatches } from './d1CaptureMatches'
 import { joinedPushes, merchantRows, withSuggestions } from './d1CaptureSuggestions'
@@ -111,8 +112,13 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
           ? await rows<RecommendationRow>(db, LIST_OPEN_AFTER_SQL, owner, limit, after.localDate, after.id)
           : await rows<RecommendationRow>(db, LIST_OPEN_FIRST_SQL, owner, limit)
       ).map(toRecommendation)
-      // The suggestion first, so the duplicate check looks for the amount and direction the person will see.
-      return withMatches(db, owner, await withSuggestions(db, owner, await withCards(db, owner, page)))
+      // The suggestion first, so the duplicate check and the card bill look at the amount and type the person will see.
+      const suggested = await withSuggestions(db, owner, await withCards(db, owner, page))
+      const [matched, billed] = await Promise.all([
+        withMatches(db, owner, suggested),
+        withCardBills(db, owner, suggested),
+      ])
+      return matched.map((r, i) => ({ ...r, cardBill: billed[i]?.cardBill ?? null }))
     },
     findPossibleMatch: (
       owner,

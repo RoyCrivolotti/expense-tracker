@@ -1,3 +1,4 @@
+import type { CardBill } from '../capture/cardBill'
 import type { PaymentToMatch, PossibleMatch } from '../capture/duplicate'
 import type { Suggestion } from '../capture/suggestion'
 import type { CaptureSource, SuggestedType } from '../capture/types'
@@ -61,6 +62,11 @@ export interface Recommendation extends NewRecommendation {
    * shown as a name. Filled in on a list read, not on a single read.
    */
   named?: boolean
+  /**
+   * Whether the payment may be a deferred card's bill, and the statement each active deferred card would have it pay
+   * (`cardBillFor`). Null when the person has no active deferred card. Filled in on a list read, not on a single read.
+   */
+  cardBill?: CardBill | null
   state: RecommendationState
   txnId: number | null
   decidedAt: string | null

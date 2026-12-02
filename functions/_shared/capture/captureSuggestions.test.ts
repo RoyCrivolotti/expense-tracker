@@ -286,7 +286,8 @@ describe('the suggestion on the list', () => {
         .filter(Boolean)
         .sort(),
     ).toEqual(['First shop', 'Last shop'])
-    // The page, the cards, the three suggestion reads and the duplicate candidates.
-    expect(stats.statements - before).toBe(6)
+    // The page, the cards, the three suggestion reads, the duplicate candidates, and the accounts, which say there is
+    // no card whose bill to look for.
+    expect(stats.statements - before).toBe(7)
   })
 })
