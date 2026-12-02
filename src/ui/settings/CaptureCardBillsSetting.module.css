@@ -1,0 +1,23 @@
+/* A sender wraps rather than truncate: the whole name is how the person recognises it. */
+.answer {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sender {
+  font-weight: 600;
+}
+
+.aside {
+  color: var(--color-text-muted);
+}
+
+.forget {
+  flex-shrink: 0;
+}
+.forget:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

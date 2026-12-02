@@ -40,6 +40,7 @@ const CAPTURE_ROUTES = {
     waiting: [],
   },
   '/api/capture-templates': { templates: [] },
+  '/api/capture-card-bills': { cardBills: [] },
   '/api/capture-status': {
     sources: [
       {

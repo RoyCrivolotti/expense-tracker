@@ -14,6 +14,9 @@ const CaptureCardsSetting = lazy(() =>
 const CaptureMutedSetting = lazy(() =>
   import('./CaptureMutedSetting').then((m) => ({ default: m.CaptureMutedSetting })),
 )
+const CaptureCardBillsSetting = lazy(() =>
+  import('./CaptureCardBillsSetting').then((m) => ({ default: m.CaptureCardBillsSetting })),
+)
 const CaptureDiagnosticsSetting = lazy(() =>
   import('./CaptureDiagnosticsSetting').then((m) => ({ default: m.CaptureDiagnosticsSetting })),
 )
@@ -32,6 +35,7 @@ export function CaptureView({ model }: { model: ExpenseModel }) {
         <PushSetting />
         <CaptureCardsSetting model={model} />
         <CaptureMutedSetting />
+        <CaptureCardBillsSetting />
         <CaptureDiagnosticsSetting />
       </Suspense>
     </ChunkBoundary>
