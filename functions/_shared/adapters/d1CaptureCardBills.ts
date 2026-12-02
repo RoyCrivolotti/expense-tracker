@@ -8,17 +8,25 @@ import {
 } from '#src/domain/capture/cardBill.ts'
 import { merchantKeyOf } from '#src/domain/capture/merchants.ts'
 import { DEFAULT_BUDGET_ROLLOVER_DAY } from '#src/domain/engine/dates.ts'
+import type { CaptureCardBillStore, CardBillMark } from '#src/domain/ports/captureCardBills.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import {
   AMOUNT_MINUS_SQL,
   CARD_BILL_ACCOUNTS_SQL,
   CARD_BILL_ANSWERS_SQL,
+  CARD_BILL_BLANK_SQL,
+  CARD_BILL_OUTCOME_SQL,
+  DECIDE_CARD_BILL_SQL,
+  MARK_STATEMENT_PAID_SQL,
+  NOT_CARD_BILL_MARK_SQL,
   NOT_CARD_BILL_SQL,
   PAID_STATEMENTS_SQL,
+  REMEMBER_NO_SQL,
+  REMEMBER_YES_SQL,
   ROLLOVER_DAY_SQL,
   STATEMENT_TOTALS_SQL,
 } from '../capture/captureCardBillsSql'
-import { rows } from './d1CaptureSupport'
+import { changed, rows } from './d1CaptureSupport'
 
 interface AccountRow {
   id: number
@@ -147,4 +155,58 @@ export async function withCardBills(
     }
     return { ...r, cardBill: cardBillFor(payment, ctx) }
   })
+}
+
+/**
+ * One batch: the statement, the remembered keys, the pushes' outcome and text, then the decision. Every statement is
+ * guarded by the same condition (`ALL_OPEN` in the SQL), so either all of them write or none does.
+ */
+async function markCardBill(
+  db: D1Database,
+  owner: string,
+  m: CardBillMark,
+): Promise<boolean> {
+  const guard = [owner, m.accountId, JSON.stringify(m.ids), m.ids.length] as const
+  const results = await db.batch([
+    ...(m.statement === null
+      ? []
+      : [db.prepare(MARK_STATEMENT_PAID_SQL).bind(...guard, m.statement.yearMonth, m.statement.paidOn)]),
+    ...m.keys.map((key) => db.prepare(REMEMBER_YES_SQL).bind(...guard, key, m.at)),
+    db.prepare(CARD_BILL_OUTCOME_SQL).bind(...guard),
+    db.prepare(CARD_BILL_BLANK_SQL).bind(...guard),
+    db.prepare(DECIDE_CARD_BILL_SQL).bind(...guard, m.at),
+  ])
+  return (results[results.length - 1]?.meta?.changes ?? 0) > 0
+}
+
+export function cardBills(db: D1Database): CaptureCardBillStore {
+  return {
+    accountSettlement: async (
+      owner,
+      accountId,
+    ) =>
+      (
+        await db
+          .prepare('SELECT settlement FROM accounts WHERE owner = ?1 AND id = ?2')
+          .bind(owner, accountId)
+          .first<{ settlement: 'immediate' | 'deferred' }>()
+      )?.settlement ?? null,
+    markCardBill: (
+      owner,
+      mark,
+    ) => markCardBill(db, owner, mark),
+    markNotCardBill: async (
+      owner,
+      id,
+      key,
+      at,
+    ) => {
+      if (key === null) return changed(db, NOT_CARD_BILL_MARK_SQL, owner, id)
+      const results = await db.batch([
+        db.prepare(REMEMBER_NO_SQL).bind(owner, id, key, at),
+        db.prepare(NOT_CARD_BILL_MARK_SQL).bind(owner, id),
+      ])
+      return (results[1]?.meta?.changes ?? 0) > 0
+    },
+  }
 }

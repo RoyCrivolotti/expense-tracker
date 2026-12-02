@@ -1,3 +1,5 @@
+import { EVENT_HAS_TEXT, EVENT_TEXT_SET } from './captureEventsSql'
+
 /*
  * What the list of recommendations reads to say whether each payment may be a deferred card's bill (`cardBillFor`), and
  * what the two card-bill routes write. Every statement starts from the owner; a page's ids and keys are one JSON value
@@ -42,3 +44,48 @@ CROSS JOIN recommendations r WHERE r.owner = ?1 AND r.id = j.value AND r.not_car
 /** The person's answers for the merchant keys of a page. */
 export const CARD_BILL_ANSWERS_SQL = `SELECT key, account_id, answer FROM capture_card_bills
 WHERE owner = ?1 AND key IN (SELECT value FROM json_each(?2))`
+
+/**
+ * The condition every card-bill write is guarded by, so the writes of one decision happen together or not at all: the
+ * card `?2` is the person's own deferred card, and every recommendation in the JSON list `?3` is the person's and still
+ * open (`?4` of them). Each statement of the batch repeats it, and the one that decides them comes last, so a decision
+ * that raced this one leaves every statement with nothing to change.
+ */
+const ALL_OPEN = `EXISTS (SELECT 1 FROM accounts WHERE owner = ?1 AND id = ?2 AND settlement = 'deferred')
+AND (SELECT COUNT(*) FROM json_each(?3) j CROSS JOIN recommendations r
+  WHERE r.id = j.value AND r.owner = ?1 AND r.state = 'open') = ?4`
+
+/** `setStatementPaid`'s upsert, guarded: the statement of card `?2` for `?5` marked paid on `?6`. */
+export const MARK_STATEMENT_PAID_SQL = `INSERT INTO account_statements (owner, account_id, year_month, paid, paid_on)
+SELECT ?1, ?2, ?5, 1, ?6 WHERE ${ALL_OPEN}
+ON CONFLICT(owner, account_id, year_month) DO UPDATE SET paid = excluded.paid, paid_on = excluded.paid_on`
+
+/** Remembers that the merchant key `?5` is the bill of card `?2`. */
+export const REMEMBER_YES_SQL = `INSERT INTO capture_card_bills (owner, key, account_id, answer, updated_at)
+SELECT ?1, ?5, ?2, 'yes', ?6 WHERE ${ALL_OPEN}
+ON CONFLICT(owner, key) DO UPDATE SET account_id = excluded.account_id, answer = 'yes', updated_at = excluded.updated_at`
+
+/**
+ * The outcome of the pushes behind the decided payments. Neither the template nor the merchant learns anything: a
+ * card's bill says nothing about what the wording's other pushes are, and counting it as a dismissal would mute a
+ * card's bills after three of them.
+ */
+export const CARD_BILL_OUTCOME_SQL = `UPDATE capture_events SET outcome = 'card-bill'
+WHERE owner = ?1 AND rec_id IN (SELECT value FROM json_each(?3)) AND outcome IS NULL AND ${ALL_OPEN}`
+
+/** The pushes' text, blanked as for any decision. */
+export const CARD_BILL_BLANK_SQL = `UPDATE capture_events SET ${EVENT_TEXT_SET}
+WHERE owner = ?1 AND rec_id IN (SELECT value FROM json_each(?3)) AND ${EVENT_HAS_TEXT} AND ${ALL_OPEN}`
+
+/** Last, since it is what changes the condition. */
+export const DECIDE_CARD_BILL_SQL = `UPDATE recommendations SET state = 'dismissed', decided_at = ?5
+WHERE owner = ?1 AND state = 'open' AND id IN (SELECT value FROM json_each(?3)) AND ${ALL_OPEN}`
+
+/** One payment marked "not a card bill", while it is open. */
+export const NOT_CARD_BILL_MARK_SQL = `UPDATE recommendations SET not_card_bill = 1
+WHERE owner = ?1 AND id = ?2 AND state = 'open'`
+
+/** A no for the merchant key `?3`, only when the payment `?2` was still open, so it goes with the mark above. */
+export const REMEMBER_NO_SQL = `INSERT INTO capture_card_bills (owner, key, account_id, answer, updated_at)
+SELECT ?1, ?3, NULL, 'no', ?4 WHERE EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?2 AND state = 'open')
+ON CONFLICT(owner, key) DO UPDATE SET account_id = NULL, answer = 'no', updated_at = excluded.updated_at`

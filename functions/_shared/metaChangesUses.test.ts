@@ -26,6 +26,10 @@ const sources = import.meta.glob<string>(
 const LISTED: Record<string, { uses: number; why: string }> = {
   '/functions/_shared/access/accessDb.ts': { uses: 1, why: 'access tables, tested for > 0' },
   '/functions/_shared/access/accessGroupsDb.ts': { uses: 1, why: 'access tables, tested for > 0' },
+  '/functions/_shared/adapters/d1CaptureCardBills.ts': {
+    uses: 2,
+    why: 'recommendations carry no trigger; tested for > 0 to say the guarded decide or mark took effect',
+  },
   '/functions/_shared/adapters/d1CaptureCards.ts': {
     uses: 2,
     why: 'capture_cards carries no trigger; tested for > 0 to say a link was saved or removed',

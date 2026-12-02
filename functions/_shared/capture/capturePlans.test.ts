@@ -36,7 +36,19 @@ import {
   VOTE_MERCHANT_SQL,
 } from './captureLearningSql'
 import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from './captureSuggestionsSql'
-import { AMOUNT_MINUS_SQL, CARD_BILL_ANSWERS_SQL, NOT_CARD_BILL_SQL, STATEMENT_TOTALS_SQL } from './captureCardBillsSql'
+import {
+  AMOUNT_MINUS_SQL,
+  CARD_BILL_ANSWERS_SQL,
+  CARD_BILL_BLANK_SQL,
+  CARD_BILL_OUTCOME_SQL,
+  DECIDE_CARD_BILL_SQL,
+  MARK_STATEMENT_PAID_SQL,
+  NOT_CARD_BILL_MARK_SQL,
+  NOT_CARD_BILL_SQL,
+  REMEMBER_NO_SQL,
+  REMEMBER_YES_SQL,
+  STATEMENT_TOTALS_SQL,
+} from './captureCardBillsSql'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from './captureStatusSql'
 import { CREATE_KEY_SQL, FIND_KEY_SQL, LIST_KEYS_SQL, REVOKE_KEY_SQL, TOUCH_KEY_SQL } from './captureKeysSql'
 import {
@@ -382,6 +394,48 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     CARD_BILL_ANSWERS_SQL,
     [OWNER, '["merchant 1","merchant 2"]'],
     /^SEARCH capture_card_bills USING INDEX sqlite_autoindex_capture_card_bills_1 \(owner=\? AND key=\?\)/,
+  ],
+  [
+    'mark a card’s statement paid, only while every payment is open',
+    MARK_STATEMENT_PAID_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2, '2027-02', '2027-03-06'],
+    /SEARCH r USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'remember a card’s bill',
+    REMEMBER_YES_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2, 'merchant 1', '2027-03-06'],
+    /SEARCH r USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'record a card bill on the pushes',
+    CARD_BILL_OUTCOME_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2],
+    /SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
+    'blank a card bill’s pushes',
+    CARD_BILL_BLANK_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2],
+    /SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
+    'decide a card bill',
+    DECIDE_CARD_BILL_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2, '2027-03-06'],
+    /SEARCH recommendations USING (COVERING )?INDEX (idx_recommendations_open \(owner=\? AND state=\?|sqlite_autoindex_recommendations_1 \(id=\?\))/,
+  ],
+  [
+    'mark a payment not a card bill',
+    NOT_CARD_BILL_MARK_SQL,
+    [OWNER, 'rec1-1'],
+    /SEARCH recommendations USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'remember a no',
+    REMEMBER_NO_SQL,
+    [OWNER, 'rec1-1', 'merchant 1', '2027-03-06'],
+    /SEARCH recommendations EXISTS USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
   ],
   [
     'first page of open ones',

@@ -4,7 +4,7 @@ import type { SavedRow, ShownRecommendation, TemplateFacts } from '../capture/le
 import { merchantKeyOf, merchantVotes, type SavedForMerchant } from '../capture/merchants'
 import { bankMerchantName } from '../capture/review'
 import type { Slot } from '../capture/slots'
-import { suggestFor, type MerchantRow } from '../capture/suggestion'
+import { suggestFor, type MerchantRow, type Suggestion } from '../capture/suggestion'
 import { cleanText } from '../capture/text'
 import type { CaptureRepository } from '../ports/captureRepository'
 import type { Recommendation } from '../ports/captureRecommendations'
@@ -27,6 +27,20 @@ export function savedRow(
 }
 
 /**
+ * The list's suggestion for a recommendation, worked out again from the push that made it and the pushes joined to it,
+ * as `withSuggestions` works it out on a read.
+ */
+export function suggestionAgain(
+  rec: Recommendation,
+  event: RecommendationEvent,
+  slots: readonly Slot[],
+  merchants: readonly MerchantRow[],
+): Suggestion {
+  const input = { amountCents: rec.amountCents, accountId: rec.accountId, suggestedType: rec.suggestedType }
+  return suggestFor({ ...input, slots, joined: event.joined }, event.facts, merchants)
+}
+
+/**
  * The payment as the card showed it: the list's suggestion, worked out again from what was known before this decision,
  * so nothing has to be stored on a read. When the suggestion names no description the card fell back to the phone's
  * own history, which the server cannot see, and then to the bank's text; the bank's text is what is compared, since the
@@ -38,17 +52,7 @@ function shownOf(
   slots: Slot[],
   merchants: MerchantRow[],
 ): ShownRecommendation {
-  const s = suggestFor(
-    {
-      amountCents: rec.amountCents,
-      accountId: rec.accountId,
-      suggestedType: rec.suggestedType,
-      slots,
-      joined: event.joined,
-    },
-    event.facts,
-    merchants,
-  )
+  const s = suggestionAgain(rec, event, slots, merchants)
   const bankText = rec.merchantRaw === null ? '' : bankMerchantName(cleanText(rec.merchantRaw))
   return {
     amountCents: s.amountCents,

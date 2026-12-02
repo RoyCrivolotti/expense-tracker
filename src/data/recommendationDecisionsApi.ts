@@ -30,3 +30,28 @@ export async function linkRecommendation(
     body: JSON.stringify({ transactionId }),
   })
 }
+
+/** What marking a payment as a card's bill sends: the statement to mark paid, if any, and the other payments with it. */
+export interface CardBillMarking {
+  accountId: number
+  /** Null when the statement was marked paid already, or has nothing on it: the payments go, no statement is written. */
+  statement: { yearMonth: string; paidOn: string } | null
+  with: string[]
+}
+
+/** Marks the statement paid and takes the payment, and the others named, off the list. Creates no expense. */
+export async function markCardBill(
+  id: string,
+  marking: CardBillMarking,
+): Promise<void> {
+  await req<{ ok: true }>(path(id, 'card-bill'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ accountId: marking.accountId, ...(marking.statement ?? {}), with: marking.with }),
+  })
+}
+
+/** The payment is not a card bill: it stays waiting, and the list stops asking about it and its merchant. */
+export async function markNotCardBill(id: string): Promise<void> {
+  await req<{ ok: true }>(path(id, 'not-card-bill'), { method: 'POST' })
+}

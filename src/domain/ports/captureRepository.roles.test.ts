@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
+import type { CaptureCardBillStore } from './captureCardBills'
 import type { CaptureCardLinks } from './captureCards'
 import type { CaptureCounters, CaptureEventLog } from './captureEvents'
 import type { CaptureKeyStore } from './captureKeys'
@@ -17,6 +18,7 @@ type Roles = {
   recommendations: CaptureRecommendationStore
   templates: CaptureTemplateStore
   learning: CaptureLearningStore
+  cardBills: CaptureCardBillStore
 }
 
 /** The names two roles both declare, per pair. `never` for every pair means no method sits in two roles. */
@@ -65,6 +67,9 @@ export const PORT_METHODS = {
   eventOfRecommendation: true,
   applyDecisionLearning: true,
   merchantRows: true,
+  accountSettlement: true,
+  markCardBill: true,
+  markNotCardBill: true,
 } satisfies Record<keyof CaptureRepository, true>
 
 describe('CaptureRepository roles', () => {

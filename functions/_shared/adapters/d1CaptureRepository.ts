@@ -9,7 +9,7 @@ import { CARDS_OF_RECOMMENDATIONS_SQL } from '../capture/captureCardsSql'
 import { FIND_TEMPLATES_SQL, LIST_IGNORED_SQL, UNIGNORE_SQL, toIgnored } from '../capture/captureTemplatesSql'
 import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
-import { withCardBills } from './d1CaptureCardBills'
+import { cardBills, withCardBills } from './d1CaptureCardBills'
 import { status } from './d1CaptureStatus'
 import { findMatch, withMatches } from './d1CaptureMatches'
 import { joinedPushes, merchantRows, withSuggestions } from './d1CaptureSuggestions'
@@ -201,5 +201,6 @@ export function createD1CaptureRepository(env: Pick<Env, 'DB'>): CaptureReposito
     ...recommendations(db),
     ...templates(db),
     ...learning(db),
+    ...cardBills(db),
   }
 }
