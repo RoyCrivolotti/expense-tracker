@@ -1,4 +1,4 @@
-import type { Candidate, MerchantVote, TemplateFacts } from '#src/domain/capture/index.ts'
+import type { Candidate, JoinedPush, MerchantVote, TemplateFacts } from '#src/domain/capture/index.ts'
 import type { RecommendationEvent } from '#src/domain/ports/captureLearning.ts'
 
 /*
@@ -70,12 +70,16 @@ export type EventRow = {
   [K in keyof FactsRow]: FactsRow[K] | null
 }
 
-export function toEvent(row: EventRow): RecommendationEvent {
+export function toEvent(
+  row: EventRow,
+  joined: readonly JoinedPush[],
+): RecommendationEvent {
   return {
     templateId: row.template_id,
     slots: row.slots,
     last4: row.last4,
     facts: row.known === null ? null : toFacts(row as FactsRow),
+    joined,
   }
 }
 

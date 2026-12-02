@@ -11,7 +11,7 @@ import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
 import { status } from './d1CaptureStatus'
 import { findMatch, withMatches } from './d1CaptureMatches'
-import { merchantRows, withSuggestions } from './d1CaptureSuggestions'
+import { joinedPushes, merchantRows, withSuggestions } from './d1CaptureSuggestions'
 import { applyDecisionLearning, countIgnoredPush, decide } from './d1CaptureWrites'
 import { counters, events } from './d1CaptureEvents'
 import { EVENT_OF_RECOMMENDATION_SQL, toEvent } from '../capture/captureLearningSql'
@@ -170,8 +170,11 @@ function learning(db: D1Database): CaptureLearningStore {
       owner,
       recId,
     ) => {
-      const row = await db.prepare(EVENT_OF_RECOMMENDATION_SQL).bind(owner, recId).first<EventRow>()
-      return row ? toEvent(row) : null
+      const [row, joined] = await Promise.all([
+        db.prepare(EVENT_OF_RECOMMENDATION_SQL).bind(owner, recId).first<EventRow>(),
+        joinedPushes(db, owner, [recId]),
+      ])
+      return row ? toEvent(row, joined.get(recId) ?? []) : null
     },
     applyDecisionLearning: (
       owner,

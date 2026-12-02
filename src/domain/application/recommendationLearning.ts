@@ -39,7 +39,13 @@ function shownOf(
   merchants: MerchantRow[],
 ): ShownRecommendation {
   const s = suggestFor(
-    { amountCents: rec.amountCents, accountId: rec.accountId, suggestedType: rec.suggestedType, slots },
+    {
+      amountCents: rec.amountCents,
+      accountId: rec.accountId,
+      suggestedType: rec.suggestedType,
+      slots,
+      joined: event.joined,
+    },
     event.facts,
     merchants,
   )

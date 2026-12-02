@@ -266,7 +266,7 @@ describe('the suggestion on the list', () => {
     expect(rec?.possibleMatch).toMatchObject({ description: 'Parking' })
   })
 
-  it('suggests for a page of 101 in two reads, whatever the page holds', async () => {
+  it('suggests for a page of 101 in three reads, whatever the page holds', async () => {
     for (let i = 0; i < 101; i++)
       await push({
         merchant: `SHOP ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`,
@@ -286,7 +286,7 @@ describe('the suggestion on the list', () => {
         .filter(Boolean)
         .sort(),
     ).toEqual(['First shop', 'Last shop'])
-    // The page, the cards, the two suggestion reads and the duplicate candidates.
-    expect(stats.statements - before).toBe(5)
+    // The page, the cards, the three suggestion reads and the duplicate candidates.
+    expect(stats.statements - before).toBe(6)
   })
 })

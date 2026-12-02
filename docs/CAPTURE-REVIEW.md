@@ -126,15 +126,33 @@ A recommendation can have several pushes behind it: a card payment and the balan
 purchase and an offer to split it, join one recommendation at receipt ([CAPTURE.md](CAPTURE.md), "One movement, one
 recommendation"). The card shows it once. Everything about it comes from the push that made it: the slots and template
 the suggestion reads, the card it names (a balance alert that joined it may show account digits, which do not count),
-and the template a decision teaches. A later push only gives the description, when it shows the merchant and the first
-push could only give its whole text. Every push behind it is blanked and gets the decision's outcome, and the
-diagnostics count the later ones as "Same payment as another", not as suggestions.
+and the template a decision teaches. A later push gives only two things: the description, when it shows the merchant
+and the first push could only give its whole text, and the direction, when the first push states none (below). Every
+push behind it is blanked and gets the decision's outcome, and the diagnostics count the later ones as "Same payment
+as another", not as suggestions.
 
 Pushes join only when they carry the same sign on the amount: a minus on both, or on neither, a plus counting as none.
 Amounts are stored unsigned, so that minus (`capture_events.amount_minus`) is all a push says of direction by itself,
 and without the rule money sent and the same amount received a minute later became one payment. The cost is a card
 payment with no sign and a balance alert of `-12,50` for it making two recommendations, one to dismiss, which shows
 where a wrong join would not. Pushes stored before the sign was kept never stop a join, and nothing joined is regrouped.
+
+A push states its direction by a sign on its amount or by a type its wording has learned. When the push that made the
+recommendation states neither, the list takes the direction the joined pushes state (a sign first, else the learned
+type), so a transfer received with no sign, joined by a balance alert whose wording learned income, is suggested as
+income instead of the default expense. Only the direction carries over (money in is income, money out an expense),
+since a balance alert's wording covers every kind of movement; joined pushes that disagree leave the default. It only
+fills a blank: a direction the first push states is never overridden, and pushes of opposite signs never join anyway.
+The order does not matter, since a balance alert that arrives first makes the recommendation and states the direction
+itself. It is worked out when the list is read, like the rest of the suggestion, so nothing is stored and a decided
+recommendation, which takes no more pushes, never changes.
+
+A joined sign always fills. A joined learned type is a weaker cue, since one save teaches it, so it fills only while
+the first push's wording is new: the card then says "New push wording" and is never added in one tap. That matters for
+money sent and the same amount received within two minutes, neither signed: they still join as one payment, and when
+the received wording has learned income and the sent one is new, the payment shows as income and waits for a look. A
+wording already accepted that taught no type keeps the default. Nothing is learned from the fill itself, but accepting
+the filled direction teaches the first push's wording that type, as accepting any suggestion does.
 
 ## What the list suggests
 

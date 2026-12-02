@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TemplateFacts } from './learn'
 import type { NumberSlot, Slot } from './slots'
-import { suggestFor, type MerchantRow, type SuggestionInput } from './suggestion'
+import { suggestFor, type JoinedPush, type MerchantRow, type SuggestionInput } from './suggestion'
 
 const facts = (over: Partial<TemplateFacts> = {}): TemplateFacts => ({
   accepts: 1,
@@ -157,6 +157,93 @@ describe('suggestFor, the type and account', () => {
     expect(suggestFor(rec({ accountId: 4 }), facts({ accountId: 9 }), []).accountId).toBe(4)
     expect(suggestFor(rec(), facts({ accountId: 9 }), []).accountId).toBe(9)
     expect(suggestFor(rec(), null, []).accountId).toBeNull()
+  })
+})
+
+describe('suggestFor, the direction of a push that states none', () => {
+  /** A currency-marked amount written as `raw`, with or without a sign. */
+  const written = (
+    raw: string,
+    cents: number,
+  ): NumberSlot => ({ ...amount(2, [{ cents, mark: 'comma' }]), raw })
+  const joined = (
+    raw: string,
+    cents: number,
+    learned: string | null = null,
+  ): JoinedPush => ({ slots: [written(raw, cents)], template: learned === null ? null : facts({ type: learned }) })
+  const unsigned = (
+    cents: number,
+    over: Partial<SuggestionInput> = {},
+  ) => rec({ amountCents: cents, slots: [written(String(cents), cents)], ...over })
+
+  it.each([
+    ['a learned income', '18,00', 1800, 'income', 'income'],
+    ['a learned refund, as money in', '1.234,56', 123456, 'refund', 'income'],
+    ['a plus', '+0,99', 99, null, 'income'],
+    ['a learned expense', '42,10', 4210, 'expense', 'expense'],
+    ['a learned investment, as money out', '300,00', 30000, 'investment', 'expense'],
+  ])('takes the direction of a joined push with %s', (_, raw, cents, learned, type) => {
+    expect(suggestFor(unsigned(cents, { joined: [joined(raw, cents, learned)] }), null, []).type).toBe(type)
+    expect(
+      suggestFor(unsigned(cents, { joined: [joined(raw, cents, learned)] }), facts({ accepts: 0 }), []),
+    ).toMatchObject({
+      type,
+      reasons: ['new-shape'],
+    })
+  })
+
+  it('fills from a joined push’s learned type only while the payment’s own wording is new', () => {
+    const learned = [joined('18,00', 1800, 'income')]
+    // Accepted before, but only with a sign, so it taught no type: one tap could add it, and a learned type is too weak.
+    expect(suggestFor(unsigned(1800, { joined: learned }), facts({ accepts: 2 }), [])).toMatchObject({
+      type: 'expense',
+      reasons: [],
+    })
+    expect(suggestFor(unsigned(1800, { joined: [joined('+18,00', 1800)] }), facts({ accepts: 2 }), [])).toMatchObject({
+      type: 'income',
+      reasons: [],
+    })
+    expect(suggestFor(unsigned(1800, { joined: learned }), facts({ accepts: 0 }), []).type).toBe('income')
+  })
+
+  it('reads a joined push’s sign before its learned type', () => {
+    expect(suggestFor(unsigned(735, { joined: [joined('+7,35', 735, 'expense')] }), null, []).type).toBe('income')
+    expect(suggestFor(unsigned(735, { joined: [joined('-7,35', 735, 'income')] }), null, []).type).toBe('expense')
+  })
+
+  it('carries the direction only, never the joined wording’s type', () => {
+    expect(suggestFor(unsigned(500, { joined: [joined('5,00', 500, 'refund')] }), null, []).type).toBe('income')
+    expect(suggestFor(unsigned(500, { joined: [joined('5,00', 500, 'investment')] }), null, []).type).toBe('expense')
+  })
+
+  it('keeps the first guess when no joined push states a direction', () => {
+    expect(suggestFor(unsigned(6420), null, []).type).toBe('expense')
+    expect(suggestFor(unsigned(6420, { joined: [joined('64,20', 6420)] }), null, []).type).toBe('expense')
+    expect(suggestFor(unsigned(6420, { joined: [joined('64,20', 6420, 'transfer')] }), null, []).type).toBe('expense')
+  })
+
+  it('keeps the first guess when the joined pushes disagree, and fills when the ones that state agree', () => {
+    const disagree = [joined('7,35', 735, 'income'), joined('7,35', 735, 'expense')]
+    expect(suggestFor(unsigned(735, { joined: disagree }), null, []).type).toBe('expense')
+    const agree = [joined('7,35', 735), joined('+7,35', 735), joined('7,35', 735, 'refund')]
+    expect(suggestFor(unsigned(735, { joined: agree }), null, []).type).toBe('income')
+  })
+
+  it('never overrides a direction the push states itself', () => {
+    const income = [joined('+18,00', 1800, 'income')]
+    const expense = [joined('-18,00', 1800, 'expense')]
+    expect(suggestFor(unsigned(1800, { joined: income }), facts({ type: 'expense' }), []).type).toBe('expense')
+    expect(suggestFor(unsigned(1800, { joined: income }), facts({ type: 'investment' }), []).type).toBe('investment')
+    expect(suggestFor(unsigned(1800, { joined: expense }), facts({ type: 'income' }), []).type).toBe('income')
+    const minus = rec({ amountCents: 1800, slots: [written('-18,00', 1800)], joined: income })
+    expect(suggestFor(minus, null, []).type).toBe('expense')
+    const plus = rec({ amountCents: 1800, slots: [written('+18,00', 1800)], suggestedType: 'expense', joined: expense })
+    expect(suggestFor(plus, null, []).type).toBe('income')
+  })
+
+  it('fills a first guess of none as well', () => {
+    const none = unsigned(250, { suggestedType: null, joined: [joined('2,50', 250, 'income')] })
+    expect(suggestFor(none, null, []).type).toBe('income')
   })
 })
 

@@ -1,13 +1,15 @@
 import { merchantKeyOf, storedSlots, suggestFor } from '#src/domain/capture/index.ts'
-import type { MerchantRow } from '#src/domain/capture/index.ts'
+import type { JoinedPush, MerchantRow } from '#src/domain/capture/index.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
-import { MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from '../capture/captureSuggestionsSql'
+import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from '../capture/captureSuggestionsSql'
 import { toFacts, type FactsRow } from '../capture/captureLearningSql'
 import { rows } from './d1CaptureSupport'
 
-type EventRow = { rec_id: string; slots: string | null; body: string | null; known: string | null } & {
+type JoinedRow = { rec_id: string; slots: string | null; known: string | null } & {
   [K in keyof FactsRow]: FactsRow[K] | null
 }
+
+type EventRow = JoinedRow & { body: string | null }
 
 interface StoredMerchantRow {
   key: string
@@ -39,9 +41,24 @@ export async function merchantRows(
   return byKey
 }
 
+/** The pushes joined to each of these recommendations after the push that made it, in one read. */
+export async function joinedPushes(
+  db: D1Database,
+  owner: string,
+  recIds: readonly string[],
+): Promise<Map<string, JoinedPush[]>> {
+  const byRec = new Map<string, JoinedPush[]>()
+  for (const r of await rows<JoinedRow>(db, JOINED_EVENTS_SQL, owner, JSON.stringify(recIds))) {
+    const joined = { slots: storedSlots(r.slots), template: r.known === null ? null : toFacts(r as FactsRow) }
+    byRec.set(r.rec_id, [...(byRec.get(r.rec_id) ?? []), joined])
+  }
+  return byRec
+}
+
 /**
- * Adds what each recommendation of a page should become (`suggestFor`) and the text of the push that made it, in two
- * reads for the whole page, run together: the pushes and their templates, and the merchants. A recommendation no push
+ * Adds what each recommendation of a page should become (`suggestFor`) and the text of the push that made it, in three
+ * reads for the whole page, run together: the pushes that made them and their templates, the pushes joined to them,
+ * and the merchants. A recommendation no push
  * made gets null for both. Each is also told whether its text is a merchant (`merchantKeyOf`) or a whole message.
  */
 export async function withSuggestions(
@@ -52,8 +69,10 @@ export async function withSuggestions(
   if (page.length === 0) return page
   const keyOf = new Map(page.map((r) => [r.id, merchantKeyOf(r.merchantRaw)]))
   const keys = [...keyOf.values()].filter((k): k is string => k !== null)
-  const [events, merchants] = await Promise.all([
-    rows<EventRow>(db, SUGGESTION_EVENTS_SQL, owner, JSON.stringify(page.map((r) => r.id))),
+  const ids = page.map((r) => r.id)
+  const [events, joined, merchants] = await Promise.all([
+    rows<EventRow>(db, SUGGESTION_EVENTS_SQL, owner, JSON.stringify(ids)),
+    joinedPushes(db, owner, ids),
     merchantRows(db, owner, keys),
   ])
   const byRec = new Map(events.map((e) => [e.rec_id, e]))
@@ -68,6 +87,7 @@ export async function withSuggestions(
       accountId: r.accountId,
       suggestedType: r.suggestedType,
       slots: storedSlots(event.slots),
+      joined: joined.get(r.id) ?? [],
     }
     return {
       ...r,
