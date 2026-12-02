@@ -1,7 +1,7 @@
 /**
  * Whether a waiting payment may be a deferred card's monthly bill, charged to a current account. Added as an expense it
  * would count the card's purchases twice, so the rules here name the card and the statement it would pay, and the
- * review marks that statement paid instead (docs/CAPTURE-REVIEW.md, "A card's bill").
+ * review marks that statement paid instead (docs/CAPTURE-CARD-BILLS.md).
  *
  * Three routes lead to a card: a word its name shares with the merchant, an amount near what is logged on its statement,
  * and the person saying so. The first two are worked out here on every list read and never stored; only the person's

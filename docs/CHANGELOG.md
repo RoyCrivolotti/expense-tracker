@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A credit card's monthly bill is not added as an expense)
+
+- **To review asks whether a payment is a credit card's bill.** When your bank charges a card's monthly bill to your current account, adding it as an expense counted the card's purchases twice. A payment whose name shares a word with one of your cards, or whose amount is within a fifth of what you logged on a card's unpaid statement, now asks "Card bill payment?". Its review shows the statement and how far the charge is from what you logged, and "Mark December paid" marks that statement paid and removes the payment, and the other notices of the same amount, instead of adding anything. You have five seconds to undo it. After that, mark the statement as due from the dashboard. "Not a card bill" stops it asking about that sender, and "This is a card bill" lets you say so for any payment. Once you have said a sender's payments are a card's bill, the next one in range has a "Mark paid" button on the row.
+
 ## December 2026 (Money received with a balance alert shows as income)
 
 - **A transfer you received, followed by your bank's balance alert, is suggested as income.** When the transfer's push wrote no sign and its wording had never been saved before, To review showed it as money out, red in the total, even though the balance alert that joined it a second later was a wording you had saved as income. The payment now takes the direction the alert knows. A push that already says which way the money went keeps it.

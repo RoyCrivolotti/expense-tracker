@@ -1,5 +1,5 @@
 /**
- * The person's answer to "is this a card bill?" (docs/CAPTURE-REVIEW.md, "A card's bill"). Neither answer teaches the
+ * The person's answer to "is this a card bill?" (docs/CAPTURE-CARD-BILLS.md). Neither answer teaches the
  * push's wording anything, as "Dismiss duplicate" does not: the template's accepts, dismissals and streak stay as they
  * were, and no merchant is voted for.
  */

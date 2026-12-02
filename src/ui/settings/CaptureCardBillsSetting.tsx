@@ -69,7 +69,7 @@ function Answer({ remembered }: { remembered: RememberedCardBill }) {
 }
 
 /**
- * The senders the person said are, or are not, a card's bill (docs/CAPTURE-REVIEW.md, "A card's bill"), each with a
+ * The senders the person said are, or are not, a card's bill (docs/CAPTURE-CARD-BILLS.md), each with a
  * way to forget the answer. Hidden while there is none, as a list of nothing to undo says nothing.
  */
 export function CaptureCardBillsSetting() {
