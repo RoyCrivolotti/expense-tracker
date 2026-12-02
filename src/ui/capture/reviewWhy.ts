@@ -63,6 +63,7 @@ export function whyReasons(
   today: string,
 ): string[] {
   return [
+    ...(view.cardBill.kind === 'none' ? [] : ['it may be a card bill']),
     ...(pair ? [`it might be the same ${what(view)} as another one waiting`] : []),
     ...view.reasons.filter((r) => r !== 'possible-match').map((r) => BECAUSE[r](view)),
     ...hintReasons(view),

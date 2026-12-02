@@ -20,6 +20,9 @@ import type { SuggestedType } from './types'
  */
 export const CARD_BILL_TOLERANCE_DIVISOR = 5
 
+/** The most other payments one decision may take with it: a bill said twice, and a notice or two beside it. */
+export const MAX_CARD_BILL_WITH = 10
+
 /** How many days either side of a payment a statement marked paid on that day counts as already paid by it. */
 export const PAID_RECENTLY_DAYS = 10
 

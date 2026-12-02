@@ -1,5 +1,6 @@
 import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import type { CardBillOutcome } from '#src/domain/capture/cardBill.ts'
 import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
 import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
@@ -13,6 +14,7 @@ import {
 import type { TxnType } from '#src/types.ts'
 import type { SeedCard, TransactionSeed } from '../actions'
 import { suggestBudgetMonth } from '../components/transactionFormState'
+import { cardBillOutcomeOf } from './reviewCardBill'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'
 import type { ExpenseModel } from '../useExpenseData'
 import { historyOf, taught } from './reviewReading'
@@ -65,6 +67,11 @@ export interface ReviewView {
    * than the push's, or a push that named no account. Null otherwise.
    */
   hintAccount: string | null
+  /**
+   * Whether it may be a deferred card's monthly bill, and what the review does about it. Anything but `none` means the
+   * payment is never added by a tap: added, it would count the card's purchases twice.
+   */
+  cardBill: CardBillOutcome
 }
 
 /**
@@ -97,6 +104,25 @@ function datingOf(
     edgeMonth: edgeDays[0] === undefined ? null : monthOf(edgeDays[0]),
   }
 }
+
+/**
+ * Two series are always the person's to choose between: votes never pick one by a tap. Nor is a payment added by a tap
+ * from another account than its series is paid from (the person is asked whether it moved), nor one that may be a
+ * card's bill (added, it would count the card's purchases twice).
+ */
+function mayTap(
+  hint: SeriesHint,
+  cardBill: CardBillOutcome,
+): boolean {
+  return hint.kind !== 'choose' && hint.kind !== 'moved' && cardBill.kind === 'none'
+}
+
+/** A payment that fits a monthly series is that bill, and one near a budget month edge needs its paid day looked at. */
+const cardBillOf = (
+  rec: RecommendationInfo,
+  hint: SeriesHint,
+  edgeDays: readonly string[],
+) => cardBillOutcomeOf(rec.cardBill, { fitsSeries: hint.kind !== 'none', edge: edgeDays.length > 0 })
 
 /**
  * Works out what a recommendation would become and whether one tap may add it. A `hint` naming a series fills the
@@ -133,6 +159,7 @@ export function describeRecommendation(
   // A bank text seen for the first time is no news once a series has named the payment: the hint says what it is.
   const reasons = fill ? found.filter((r) => r !== 'new-merchant' && r !== 'no-merchant') : found
   const description = fill?.description ?? history.label ?? merchant ?? ''
+  const cardBill = cardBillOf(rec, hint, dated.edgeDays)
   return {
     rec,
     askCard,
@@ -145,10 +172,9 @@ export function describeRecommendation(
     ...refs,
     ...dated,
     reasons,
-    // Two series are always the person's to choose between: votes never pick one by a tap. Nor is a payment added by a
-    // tap from another account than its series is paid from: the person is asked whether it moved.
-    oneTap: reasons.length === 0 && !fill && hint.kind !== 'choose' && hint.kind !== 'moved',
+    oneTap: reasons.length === 0 && !fill && mayTap(hint, cardBill),
     ...hinted,
+    cardBill,
   }
 }
 

@@ -7,7 +7,7 @@ import { paymentDirection } from '../capture/direction'
 import { mayAnswerBoth } from '../capture/duplicate'
 import { storedSlots } from '../capture/learn'
 import { MAX_MERCHANT_KEY, merchantKeyOf } from '../capture/merchants'
-import { shownType } from '../capture/cardBill'
+import { MAX_CARD_BILL_WITH, shownType } from '../capture/cardBill'
 import type { SuggestedType } from '../capture/types'
 import { parseIsoDate } from '../engine/dates'
 import type { RememberedCardBill } from '../ports/captureCardBills'
@@ -16,9 +16,6 @@ import type { CaptureRepository } from '../ports/captureRepository'
 import { suggestionAgain } from './recommendationLearning'
 import { openOne, pushOf, RECOMMENDATION_ID_PATTERN, type Decision } from './recommendationService'
 import { ValidationError } from './validationError'
-
-/** The most other payments one decision may take with it: a bill said twice, and a notice or two beside it. */
-export const MAX_CARD_BILL_WITH = 10
 
 const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 

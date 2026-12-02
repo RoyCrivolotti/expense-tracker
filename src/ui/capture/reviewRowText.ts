@@ -3,6 +3,7 @@ import { dayGap } from '#src/domain/capture/duplicate.ts'
 import type { ReviewReason } from '#src/domain/capture/review.ts'
 import { shortDayLabel } from '../format'
 import type { ReviewView } from './reviewFields'
+import { cardOf } from './reviewCardBill'
 import { monthWord, weekdayDay } from './reviewFormat'
 
 /** Where a row is drawn: the Dashboard card, or the "See all" sheet, whose day headings already give the day. */
@@ -90,10 +91,24 @@ const need = (text: string): RowNote => ({ text, tone: 'need' })
 const plain = (text: string): RowNote => ({ text, tone: 'plain' })
 
 /**
+ * What a possible card bill says. It comes before every other note: once it is a card's bill, its account, category
+ * and type do not matter. The notes about the amount never meet it, since the rules look only at an amount in euros
+ * above zero.
+ */
+function cardBillNote(view: ReviewView): RowNote | null {
+  const outcome = view.cardBill
+  if (outcome.kind === 'which') return need("Which card's bill?")
+  if (outcome.kind === 'ask') return need('Card bill payment?')
+  if (outcome.kind === 'ready') return plain(`${cardOf(view, outcome.accountId)?.name ?? 'Card'} bill`)
+  return null
+}
+
+/**
  * Every note a row can carry, most pressing first. A row shows the first that applies and nothing else: something the
  * person must decide comes before something they are only told, and what the payment is comes last.
  */
 const NOTES: readonly Rule[] = [
+  cardBillNote,
   (v) => (has(v, 'possible-match') ? { text: 'Possible duplicate', tone: 'chip' } : null),
   (v) => (has(v, 'foreign') ? need('Not in euros') : null),
   (v) => (has(v, 'no-amount') ? need('Amount missing') : null),
@@ -143,7 +158,11 @@ export function rowNote(
   return plain(`${view.type === 'refund' ? 'Refund · ' : ''}${view.categoryName ?? ''}`)
 }
 
-/** The row's one button: Add only where one tap may add the payment, Review for everything else. */
-export function rowButton(view: Pick<ReviewView, 'oneTap'>): 'add' | 'review' {
+/**
+ * The row's one button: Add only where one tap may add the payment, Mark paid only where one tap may mark a card's
+ * statement paid, and Review for everything else.
+ */
+export function rowButton(view: Pick<ReviewView, 'oneTap' | 'cardBill'>): 'add' | 'mark-paid' | 'review' {
+  if (view.cardBill.kind === 'ready') return 'mark-paid'
   return view.oneTap ? 'add' : 'review'
 }
