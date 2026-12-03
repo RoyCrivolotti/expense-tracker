@@ -6,6 +6,7 @@ import type { CaptureKeyStore } from './captureKeys'
 import type { CaptureLearningStore } from './captureLearning'
 import type { CaptureRecommendationStore } from './captureRecommendations'
 import type { CaptureRepository } from './captureRepository'
+import type { CaptureSameStore } from './captureSame'
 import type { CaptureStatusReads } from './captureStatusReads'
 import type { CaptureTemplateStore } from './captureTemplates'
 
@@ -20,6 +21,7 @@ type Roles = {
   learning: CaptureLearningStore
   cardBills: CaptureCardBillStore
   cardBillAnswers: CaptureCardBillAnswers
+  same: CaptureSameStore
 }
 
 /** The names two roles both declare, per pair. `never` for every pair means no method sits in two roles. */
@@ -73,6 +75,8 @@ export const PORT_METHODS = {
   markNotCardBill: true,
   listCardBillAnswers: true,
   forgetCardBillAnswer: true,
+  moneyNear: true,
+  answerSame: true,
 } satisfies Record<keyof CaptureRepository, true>
 
 describe('CaptureRepository roles', () => {

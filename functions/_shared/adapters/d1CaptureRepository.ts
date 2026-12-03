@@ -10,6 +10,7 @@ import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
 import { cardBills } from './d1CaptureCardBills'
 import { cardBillAnswers } from './d1CaptureCardBillAnswers'
+import { sameAnswers } from './d1CaptureSameAnswers'
 import { status } from './d1CaptureStatus'
 import { asListed } from './d1CaptureList'
 import { findMatch } from './d1CaptureMatches'
@@ -181,5 +182,6 @@ export function createD1CaptureRepository(env: Pick<Env, 'DB'>): CaptureReposito
     ...learning(db),
     ...cardBills(db),
     ...cardBillAnswers(db),
+    ...sameAnswers(db),
   }
 }

@@ -1970,7 +1970,17 @@ export const UNSEEN_WORDINGS: Record<string, UnseenPair> = {
   },
 }
 
-export type Button = 'Add' | 'Link instead' | 'Don’t add' | 'Dismiss duplicate' | 'Mark paid' | 'Not a card bill'
+export type Button =
+  | 'Add'
+  | 'Link instead'
+  | 'Don’t add'
+  | 'Dismiss duplicate'
+  | 'Mark paid'
+  | 'Not a card bill'
+  | 'Yes, same: an entry typed by hand'
+  | 'Yes, same: an entry from another notice'
+  | 'Yes, same: another waiting payment'
+  | 'No, different'
 
 /** What a button leaves behind: what the wording and the merchant learned, and what the sender's card became. */
 export interface Taught {
@@ -2023,6 +2033,23 @@ export const WHAT_BUTTONS_TEACH: Record<Exclude<Button, 'Don’t add'>, Lesson> 
       'keeps the payment waiting, stops the list asking, remembers a named merchant, and leaves the revision alone',
     ),
   },
+  // No screen has the four below yet, so their `today` is what the routes teach.
+  'Yes, same: an entry typed by hand': {
+    buttons: ['Yes, same: an entry typed by hand'],
+    today: ONE_ADD,
+    wanted: ONE_ADD,
+  },
+  'Yes, same: an entry from another notice': {
+    buttons: ['Yes, same: an entry from another notice'],
+    today: NOTHING,
+    wanted: NOTHING,
+  },
+  'Yes, same: another waiting payment': {
+    buttons: ['Yes, same: another waiting payment'],
+    today: NOTHING,
+    wanted: NOTHING,
+  },
+  'No, different': { buttons: ['No, different'], today: NOTHING, wanted: NOTHING },
 }
 
 const NEVER_TEACHES = lessons('teaches a wording $wording nothing, ten times in a row, and its next push still appears')

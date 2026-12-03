@@ -34,6 +34,10 @@ const LISTED: Record<string, { uses: number; why: string }> = {
     uses: 2,
     why: 'capture_cards carries no trigger; tested for > 0 to say a link was saved or removed',
   },
+  '/functions/_shared/adapters/d1CaptureSameAnswers.ts': {
+    uses: 1,
+    why: 'capture_same_answers carries no trigger; tested for > 0 to say the guarded answer was written',
+  },
   '/functions/_shared/adapters/d1CaptureSupport.ts': {
     uses: 1,
     why: 'capture tables carry no trigger; tested for > 0 to say a guarded write took effect',

@@ -1,5 +1,7 @@
+import { EVENT_TEXT_SET } from './captureEventsSql'
+
 /*
- * What "Same payment?" reads on every list read. Every statement starts from the owner; a
+ * What "Same payment?" reads on every list read, and what its two answers write. Every statement starts from the owner; a
  * page's ids and amounts are one JSON value each, as in `captureSuggestionsSql.ts`.
  */
 
@@ -35,3 +37,53 @@ LIMIT 2000`
 
 /** Every answer the person gave: a handful a month. */
 export const SAME_ANSWERS_SQL = 'SELECT item_a, item_b, same FROM capture_same_answers WHERE owner = ?1'
+
+const OPEN_AS_READ = (
+  id: string,
+  amount: string,
+  text: string,
+) => `EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ${id} AND state = 'open'
+  AND amount_cents IS ${amount} AND merchant_raw IS ${text})`
+
+const ANSWER = `INSERT INTO capture_same_answers (owner, item_a, item_b, same, answered_at)
+SELECT ?1, ?3, ?4, ?5, ?6 WHERE ${OPEN_AS_READ('?2', '?7', '?8')}`
+
+/** An answer about two waiting payments, while both are still open and as they were read. */
+export const ANSWER_PAYMENTS_SQL = `${ANSWER}
+AND ${OPEN_AS_READ('?9', '?10', '?11')}
+ON CONFLICT (owner, item_a, item_b) DO NOTHING`
+
+/** An answer about a waiting payment and an entry, which must also still be answered for by the same payment, or by none. */
+export const ANSWER_ENTRY_SQL = `${ANSWER}
+AND EXISTS (SELECT 1 FROM transactions WHERE owner = ?1 AND id = ?9 AND cancelled = 0
+  AND amount_cents = ?10 AND description = ?11)
+AND (SELECT id FROM recommendations WHERE owner = ?1 AND txn_id = ?9) IS ?12
+ON CONFLICT (owner, item_a, item_b) DO NOTHING`
+
+/**
+ * What the rest of a yes is guarded by: the yes is there and the payment `?2` is still open. Only the batch that wrote
+ * the yes can see both, since its last statement closes the payment.
+ */
+const JUST_ANSWERED = `EXISTS (SELECT 1 FROM capture_same_answers WHERE owner = ?1 AND item_a = ?3 AND item_b = ?4 AND same = 1)
+AND EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?2 AND state = 'open')`
+
+/** The payment that stays takes the merchant of the one that goes. */
+export const SAME_NAME_SQL = `UPDATE recommendations SET merchant_raw = ?6
+WHERE owner = ?1 AND id = ?5 AND ${JUST_ANSWERED}`
+
+/** The pushes of the payment that goes join the waiting payment that stays, as a push joined on arrival does. */
+export const JOIN_WAITING_SQL = `UPDATE capture_events SET rec_id = ?5, grouped = 1
+WHERE owner = ?1 AND rec_id = ?2 AND ${JUST_ANSWERED}`
+
+/** The same for an entry's payment, which is decided already: so are its new pushes, and their text has done its job. */
+export const JOIN_DECIDED_SQL = `UPDATE capture_events SET rec_id = ?5, grouped = 1, outcome = 'same', ${EVENT_TEXT_SET}
+WHERE owner = ?1 AND rec_id = ?2 AND ${JUST_ANSWERED}`
+
+/** The pushes of a payment about to answer for an entry typed by hand lose their text, as on any decision. */
+export const SAME_BLANK_SQL = `UPDATE capture_events SET ${EVENT_TEXT_SET}
+WHERE owner = ?1 AND rec_id = ?2 AND ${JUST_ANSWERED}`
+
+/** Last in the batch: the payment leaves the list, answering for the entry `?5` when that was typed by hand. */
+export const CLOSE_SAME_SQL = `UPDATE recommendations
+SET state = CASE WHEN ?5 IS NULL THEN 'dismissed' ELSE 'submitted' END, txn_id = ?5, decided_at = ?6
+WHERE owner = ?1 AND id = ?2 AND ${JUST_ANSWERED}`
