@@ -12,7 +12,7 @@ export interface TemplateRow {
 }
 
 /** The person's ignored templates, newest ignore first. A person holds at most 500 templates, so the sort is small. */
-export const LIST_IGNORED_SQL = `SELECT template_id, source, skeleton, seen, dismissals, ignored_at FROM capture_templates
+export const LIST_IGNORED_SQL = `SELECT template_id, source, skeleton, seen, ignored_at FROM capture_templates
 WHERE owner = ?1 AND ignored_at IS NOT NULL ORDER BY ignored_at DESC, template_id LIMIT ?2`
 
 export interface IgnoredRow {
@@ -20,7 +20,6 @@ export interface IgnoredRow {
   source: string
   skeleton: string
   seen: number
-  dismissals: number
   ignored_at: string
 }
 
@@ -30,7 +29,6 @@ export function toIgnored(r: IgnoredRow): IgnoredTemplate {
     source: r.source,
     skeleton: r.skeleton,
     seen: r.seen,
-    dismissals: r.dismissals,
     ignoredAt: r.ignored_at,
   }
 }

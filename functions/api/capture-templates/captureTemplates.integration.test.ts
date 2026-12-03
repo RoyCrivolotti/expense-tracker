@@ -50,8 +50,8 @@ function template(
 ) {
   sqlite
     .prepare(
-      `INSERT INTO capture_templates (owner, template_id, source, title, skeleton, seen, dismissals, dismiss_streak, first_seen, last_seen, ignored_at)
-       VALUES (?, ?, 'iberia', 'compra realizada', ?, 4, 3, 3, '2026-11-01', '2026-11-02', ?)`,
+      `INSERT INTO capture_templates (owner, template_id, source, title, skeleton, seen, first_seen, last_seen, ignored_at)
+       VALUES (?, ?, 'iberia', 'compra realizada', ?, 4, '2026-11-01', '2026-11-02', ?)`,
     )
     .run(
       over.owner ?? OWNER,
@@ -67,7 +67,6 @@ type Listed = {
     source: string
     skeleton: string
     seen: number
-    dismissals: number
     ignoredAt: string
   }>
 }
@@ -91,7 +90,6 @@ describe('GET /api/capture-templates?ignored=1', () => {
         source: 'iberia',
         skeleton: 'compra realizada <N> <C> en <M> 2',
         seen: 4,
-        dismissals: 3,
         ignoredAt: '2026-11-02T10:00:02.000Z',
       },
       {
@@ -99,7 +97,6 @@ describe('GET /api/capture-templates?ignored=1', () => {
         source: 'iberia',
         skeleton: 'compra realizada <N> <C> en <M> 1',
         seen: 4,
-        dismissals: 3,
         ignoredAt: '2026-11-02T10:00:01.000Z',
       },
     ])
