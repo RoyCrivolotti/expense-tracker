@@ -17,13 +17,11 @@ const muted = (over: Partial<api.MutedWording> = {}): api.MutedWording => ({
 })
 
 describe('the muted pushes card', () => {
-  it('says nothing is muted, and how a wording gets here', async () => {
+  it('says nothing is muted', async () => {
     vi.mocked(api.fetchMutedWordings).mockResolvedValue([])
     render(<CaptureMutedSetting />)
 
-    expect(
-      await screen.findByText(/Nothing is muted\. A wording you dismiss three times in a row stops being suggested/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Nothing is muted.')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 

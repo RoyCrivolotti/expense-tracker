@@ -157,24 +157,31 @@ describe('why a payment needs a look', () => {
 })
 
 describe('what the review view says about the other half of a pair', () => {
-  it('tells the charge when the bank announced it, and to add this one', () => {
-    expect(pairSentence(asCharge, EU_MONEY_FORMAT)).toBe(
-      "Might be the same bill as the one the bank announced on Thu 19 Nov (−62,15 €, also waiting). If it's duplicated, add this one and choose Don't add on the other.",
+  it('tells the charge when the bank announced it, and the button for a duplicate', () => {
+    expect(pairSentence(charge, asCharge, EU_MONEY_FORMAT)).toBe(
+      "Might be the same bill as the one the bank announced on Thu 19 Nov (−62,15 €, also waiting). If it's duplicated, choose Dismiss duplicate in the To review list.",
     )
   })
 
-  it('tells the announcement which charge, and to not add this one', () => {
-    expect(pairSentence(asNotice, EU_MONEY_FORMAT)).toBe(
-      "Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting. If it's duplicated, choose Don't add here.",
+  it('tells the announcement which charge, and the same button', () => {
+    expect(pairSentence(notice, asNotice, EU_MONEY_FORMAT)).toBe(
+      "Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting. If it's duplicated, choose Dismiss duplicate in the To review list.",
     )
+  })
+
+  it('names no button when either half may be a card bill, since the list has none for it then', () => {
+    const bill = { ...charge, cardBill: { kind: 'ask' as const, accountId: 1 } }
+    const said = 'Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting.'
+    expect(pairSentence(notice, { role: 'announcement', other: bill }, EU_MONEY_FORMAT)).toBe(said)
+    expect(pairSentence(bill, asCharge, EU_MONEY_FORMAT)).not.toContain('Dismiss duplicate')
   })
 
   it('calls money coming in a payment, received rather than charged, on both halves', () => {
-    expect(pairSentence({ role: 'charge', other: payNotice }, EU_MONEY_FORMAT)).toBe(
-      "Might be the same payment as the one the bank announced on Mon 23 Nov (+1.850,00 €, also waiting). If it's duplicated, add this one and choose Don't add on the other.",
+    expect(pairSentence(pay, { role: 'charge', other: payNotice }, EU_MONEY_FORMAT)).toBe(
+      "Might be the same payment as the one the bank announced on Mon 23 Nov (+1.850,00 €, also waiting). If it's duplicated, choose Dismiss duplicate in the To review list.",
     )
-    expect(pairSentence({ role: 'announcement', other: pay }, EU_MONEY_FORMAT)).toBe(
-      "Might be the same payment as EXAMPLE EMPLOYER, +1.850,00 €, received Wed 25 Nov and also waiting. If it's duplicated, choose Don't add here.",
+    expect(pairSentence(payNotice, { role: 'announcement', other: pay }, EU_MONEY_FORMAT)).toBe(
+      "Might be the same payment as EXAMPLE EMPLOYER, +1.850,00 €, received Wed 25 Nov and also waiting. If it's duplicated, choose Dismiss duplicate in the To review list.",
     )
   })
 })

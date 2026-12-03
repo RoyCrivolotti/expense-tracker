@@ -1,7 +1,7 @@
 /**
  * The person's answer to "is this a card bill?" (docs/CAPTURE-CARD-BILLS.md). Neither answer teaches the
- * push's wording anything, as "Dismiss duplicate" does not: the template's accepts, dismissals and streak stay as they
- * were, and no merchant is voted for.
+ * push's wording anything, as "Dismiss duplicate" does not: what the template has learned stays as it
+ * was, and no merchant is voted for.
  */
 import { paymentDirection } from '../capture/direction'
 import { mayAnswerBoth } from '../capture/duplicate'

@@ -5,8 +5,6 @@ import { suggestFor, type JoinedPush, type MerchantRow, type SuggestionInput } f
 
 const facts = (over: Partial<TemplateFacts> = {}): TemplateFacts => ({
   accepts: 1,
-  dismissals: 0,
-  dismissStreak: 0,
   amountSlot: null,
   amountMark: null,
   type: null,

@@ -1471,7 +1471,7 @@ describe('TransactionModal, what a captured payment opens with', () => {
 
   it('says what the other payment of a same-bill pair is, and only for a pair', async () => {
     const pair =
-      "Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting. If it's duplicated, choose Don't add here."
+      "Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting. If it's duplicated, choose Dismiss duplicate in the To review list."
     const first = open({ pair })
     expect(await screen.findByText(pair)).toBeInTheDocument()
     first.unmount()

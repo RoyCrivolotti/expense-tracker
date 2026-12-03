@@ -19,7 +19,7 @@ merchant is. Everything else is counted per source and day as unread, and nothin
   charge and a balance), which the reader cannot tell apart.
 - **Only a code**: no amount and a 4 to 8 digit number, which is what a one-time code looks like.
 - **A Date it cannot trust**: unreadable, more than a week older than the server's clock (a phone can hold a notification back, so a late one is still taken), or more than two days ahead of it.
-- **A muted wording**: three dismissals in a row on a wording never added.
+- **A muted wording** ("What it learns", below).
 
 The Worker's log says which of these each push was ([CAPTURE-WORKER.md](CAPTURE-WORKER.md)).
 
@@ -65,7 +65,7 @@ separator, and a fixed length so one pattern refuses anything else before any lo
 | `GET /api/capture-status` | `{ sources: [{ source, lastCaptureAt, received, unrecognised, diagnostics }], malformed, endpoint, shortcutUrl }`, one entry per source word the person's pushes were ever counted under, in order, and none before the first push. `lastCaptureAt` is when the newest stored push arrived (null if none). `received` and `unrecognised` are the sums of the last seven UTC days of `capture_counters`. `malformed` is how many requests from the person's keys over the same seven days had a body the Worker could not read. `diagnostics` covers the last 30 UTC days: `received` and `unread` from the counters, `recommended` (pushes that made a recommendation), `grouped` (pushes that joined one), `addedAsIs`, `edited`, `linked` and `dismissed` from `capture_events.outcome`, `open` (recommendations still waiting) and `muted` (the source's templates muted now). Counts only. `endpoint` is the Worker's full address, `<CAPTURE_ENDPOINT origin>/capture`, or null when the variable is unset or is not an https address. `shortcutUrl` is the `CAPTURE_SHORTCUT_URL` variable when it is exactly `https://www.icloud.com/shortcuts/<letters and digits>` (no spaces, query, fragment or extra path), otherwise null. Nothing else is ever reflected into a link. Reads only |
 | `GET /api/capture-shortcut` | The generic Shortcut file, the same bytes for everyone signed in: `shortcuts/capture.shortcut` from the app-files bucket (the `APP_FILES` binding) as `application/octet-stream`, `Content-Disposition: attachment; filename="Expense capture.shortcut"`, `nosniff`, `private, no-store`. 404 when it is missing, `APP_FILES` is not bound, or the object is over 256 KB. Reads only |
 | `GET /api/capture-templates?ignored=1` | `{ templates: [{ templateId, source, skeleton, seen, dismissals, ignoredAt }] }`: the person's ignored templates (below, "What it learns"), newest ignore first, at most 100. `skeleton` is the masked wording, never a push's body. Any other query is a 400. Reads only |
-| `POST /api/capture-templates/:id/unignore` | `{ ok: true }`, or 404 for another person's template or an id that is none. Clears the ignore and the dismissal streak, so the next push of that wording is suggested again. Takes no body |
+| `POST /api/capture-templates/:id/unignore` | `{ ok: true }`, or 404 for another person's template or an id that is none. Clears the ignore, so the next push of that wording is suggested again. Takes no body |
 | `GET`, `DELETE /api/capture-card-bills` | GET: `{ cardBills: [{ key, answer, card, updatedAt }] }`, the person's remembered answers to "is this a card bill?" ([CAPTURE-CARD-BILLS.md](CAPTURE-CARD-BILLS.md)), newest first, at most 200: `key` is the sender's merchant key, `card` is `{ id, name, active }` for a yes and null for a no or for a yes whose card was deleted. Reads only. DELETE: `{ ok: true }`, or 404 when the person has no answer for the key. Body `{ key }`, at most 1 KB. Forgets the answer only: a statement marked paid stays paid, decided payments stay decided, and a waiting payment marked "not a card bill" keeps its mark, so only the sender's other payments are asked about again |
 
 These writes (card links, un-ignoring and forgetting a card-bill answer too) leave the owner's dataset revision alone,
@@ -148,7 +148,7 @@ merchant key, a yes with the card or a no, from a named merchant only; a payment
 
 ## What it learns
 
-Each decision teaches that person's template of the push ([`learn.ts`](../src/domain/capture/learn.ts)). An accept is
+Each accept teaches that person's template of the push ([`learn.ts`](../src/domain/capture/learn.ts)). An accept is
 a submit or a link, read from the row saved or linked:
 
 - **Amount slot and mark**: the number in the push that holds the saved amount, and the decimal mark that reading
@@ -157,10 +157,9 @@ a submit or a link, read from the row saved or linked:
 - **Account**: the saved row's account, only when the push showed no card digits. A card's account is its link.
 - **Merchant**: the saved row's description, as typed and trimmed, with its category, type and account, one vote at any
   price and one at the saved price ([`merchants.ts`](../src/domain/capture/merchants.ts)). Only when the recommendation's
-  text is the merchant: text that shows the amount with its currency marker is a whole push, which is never learned. A dismissal teaches the merchant nothing. Votes are counted in SQL, so two decisions at once both count.
-- **Ignoring a wording**: three dismissals in a row on a template nobody has accepted mute it. Its later pushes of the
-  same wording are counted as unread on the setup screen and make no recommendation. An accept, or the un-ignore route, ends the streak.
-  Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again". An accepted template is never muted this way. "Dismiss duplicate" counts neither way: the announcement was a real bill, said twice. Nor does a card's bill or "not a card bill".
+  text is the merchant: text that shows the amount with its currency marker is a whole push, which is never learned. Votes are counted in SQL, so two decisions at once both count.
+- **A dismissal teaches nothing**: "Don't add" and "Dismiss duplicate" record their outcome and leave the wording, the merchant and every count as they were, however often they are repeated. Nor does a card's bill or "not a card bill". The columns `dismissals` and `dismiss_streak` of `capture_templates` keep what was counted before; nothing writes them.
+- **A muted wording** has `ignored_at` set, which the app never does on its own. Its later pushes are counted as unread on the setup screen and make no recommendation. Settings, Capture, "Muted pushes" lists the muted wordings by their masked words, with "Suggest again"; adding a payment of one that was still waiting brings it back too.
 
 The event records what the person did in `outcome`: `added-as-is`, `edited:` and the fields changed (amount, type,
 account, description, category), `linked`, `dismissed` or `card-bill`. An add is compared with what the card showed: the list's

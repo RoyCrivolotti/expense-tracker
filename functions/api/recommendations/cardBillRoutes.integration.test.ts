@@ -136,7 +136,7 @@ describe('Mark paid', () => {
     expect(learnedFor(unnamed)).toEqual(notice)
   })
 
-  it('three times never mutes the notices, as three plain dismissals would', async () => {
+  it('three times never mutes the notices', async () => {
     for (const day of ['05', '12', '19']) {
       const id = (await w.push(...balanceNotice('412,30', `2027-03-${day}T07:10:00+01:00`)))!
       expect((await asCardBill(id, { accountId: nimbus })).status).toBe(200)

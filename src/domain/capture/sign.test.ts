@@ -15,8 +15,6 @@ const movement = (amount: string) =>
 
 const FRESH: TemplateFacts = {
   accepts: 0,
-  dismissals: 0,
-  dismissStreak: 0,
   amountSlot: null,
   amountMark: null,
   type: null,

@@ -4,7 +4,7 @@ import { listCaptureTemplates } from '#src/domain/application/captureTemplateSer
 import { json } from '#functions/_shared/http.ts'
 import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
-/** `?ignored=1`: the templates the person's dismissals muted, by their masked words. Reads only. */
+/** `?ignored=1`: the person's muted templates, by their masked words. Reads only. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   try {
     const ignored = new URL(context.request.url).searchParams.get('ignored')

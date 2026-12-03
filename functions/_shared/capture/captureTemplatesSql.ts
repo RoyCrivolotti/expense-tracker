@@ -36,7 +36,7 @@ export function toIgnored(r: IgnoredRow): IgnoredTemplate {
 }
 
 /** Changes a row whether or not it was ignored, so a template the person holds always answers true. */
-export const UNIGNORE_SQL = `UPDATE capture_templates SET ignored_at = NULL, dismiss_streak = 0 WHERE owner = ?1 AND template_id = ?2`
+export const UNIGNORE_SQL = `UPDATE capture_templates SET ignored_at = NULL WHERE owner = ?1 AND template_id = ?2`
 
 /** A push of an ignored template is seen, and nothing else. Only while it is still ignored. */
 export const SEEN_IGNORED_SQL = `UPDATE capture_templates SET seen = seen + 1, last_seen = ?3

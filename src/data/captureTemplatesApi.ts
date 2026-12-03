@@ -1,6 +1,6 @@
 import { req } from './apiClient'
 
-/** A wording the person's dismissals muted: its masked words (never a push's body) and how it was used. */
+/** A muted wording: its masked words (never a push's body) and how it was used. */
 export interface MutedWording {
   templateId: string
   source: string

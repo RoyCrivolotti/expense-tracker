@@ -72,20 +72,26 @@ export function whyReasons(
   ]
 }
 
-/** What the review view says about the other half of a same-bill pair, and what to do if they are one. */
+/**
+ * What the review view says about the other half of a same-bill pair, and the button for when they are one. The list
+ * asks about a pair that may be a card's bill in other words and has no such button, so none is named then.
+ */
 export function pairSentence(
+  view: ReviewView,
   pair: PairSide,
   format: MoneyFormat,
 ): string {
   const { other } = pair
   const amount = signedAmount(other, format)
   const same = `Might be the same ${what(other)} as`
+  const mayBeCardBill = [view, other].some((v) => v.cardBill.kind !== 'none')
+  const answer = mayBeCardBill ? '' : " If it's duplicated, choose Dismiss duplicate in the To review list."
   if (pair.role === 'charge') {
     const announced = other.fromMessage ? ` on ${weekdayDay(other.fromMessage.arrivedDate)}` : ''
-    return `${same} the one the bank announced${announced} (${amount}, also waiting). If it's duplicated, add this one and choose Don't add on the other.`
+    return `${same} the one the bank announced${announced} (${amount}, also waiting).${answer}`
   }
   const moved = paymentDirection(other.type) === 'in' ? 'received' : 'charged'
-  return `${same} ${rowTitle(other).long}, ${amount}, ${moved} ${weekdayDay(other.date)} and also waiting. If it's duplicated, choose Don't add here.`
+  return `${same} ${rowTitle(other).long}, ${amount}, ${moved} ${weekdayDay(other.date)} and also waiting.${answer}`
 }
 
 /** When the bank's message arrived, on the phone's clock: "Sun 22 Nov, 12:31". */

@@ -12,7 +12,6 @@ import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1Expense
 import { capturePhone } from '#functions/_shared/testing/capturePhone.ts'
 import { MAX_IGNORED_LISTED } from '#src/domain/ports/captureTemplates.ts'
 import { onRequestPost as createLabel } from '../expenses/labels/index'
-import { onRequestPost as dismiss } from '../recommendations/[id]/dismiss'
 import { onRequestGet as list } from './index'
 import { onRequestPost as unignore } from './[id]/unignore'
 
@@ -75,9 +74,8 @@ type Listed = {
 const listed = async (email = OWNER) =>
   (await (await call(list, { query: '?ignored=1', email })).json<Listed>()).templates
 const ignoredAt = (n: number) =>
-  sqlite.prepare('SELECT ignored_at, dismiss_streak FROM capture_templates WHERE template_id = ?').get(idOf(n)) as {
+  sqlite.prepare('SELECT ignored_at FROM capture_templates WHERE template_id = ?').get(idOf(n)) as {
     ignored_at: string | null
-    dismiss_streak: number
   }
 
 describe('GET /api/capture-templates?ignored=1', () => {
@@ -122,13 +120,13 @@ describe('GET /api/capture-templates?ignored=1', () => {
 })
 
 describe('POST /api/capture-templates/:id/unignore', () => {
-  it('clears the ignore and the dismissal streak', async () => {
+  it('clears the ignore', async () => {
     template(1)
     const response = await call(unignore, { id: idOf(1) })
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true })
-    expect(ignoredAt(1)).toEqual({ ignored_at: null, dismiss_streak: 0 })
+    expect(ignoredAt(1).ignored_at).toBeNull()
     expect(await listed()).toEqual([])
   })
 
@@ -153,10 +151,8 @@ describe('POST /api/capture-templates/:id/unignore', () => {
 
   it('makes the next push of that shape a recommendation again', async () => {
     const phone = await capturePhone(world.env.DB, OWNER, NOW)
-    for (const merchant of ['Offer One', 'Offer Two', 'Offer Three']) {
-      const id = (await phone.push(PUSH(merchant)))!
-      await world.call(dismiss, { method: 'POST', path: `/../recommendations/${id}/dismiss`, params: { id }, body: {} })
-    }
+    for (const merchant of ['Offer One', 'Offer Two']) await phone.push(PUSH(merchant))
+    sqlite.prepare('UPDATE capture_templates SET ignored_at = ?').run(NOW.toISOString())
     const [muted] = await listed()
     expect(await phone.push(PUSH('Offer Four'))).toBeNull()
 

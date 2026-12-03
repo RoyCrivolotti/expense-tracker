@@ -28,6 +28,6 @@ export interface CaptureStatusReads {
     owner: string,
     fromDay: string,
   ): Promise<SourceOutcomes[]>
-  /** Per source, the person's templates muted by their dismissals. Sources with none are absent. */
+  /** Per source, the person's muted templates. Sources with none are absent. */
   countMutedTemplates(owner: string): Promise<MutedCount[]>
 }

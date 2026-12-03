@@ -130,6 +130,50 @@ const stateOf = (id: string) =>
 const outcomeOf = (id: string) =>
   (sqlite.prepare('SELECT outcome FROM capture_events WHERE rec_id = ?').get(id) as { outcome: string | null }).outcome
 
+/** An account and a category to add a payment with. */
+async function seedLists(): Promise<{ accountId: number; categoryId: number }> {
+  const seeded = async (
+    handler: Handler,
+    path: string,
+    body: unknown,
+  ) => (await (await world.call(handler, { method: 'POST', path, body })).json<{ id: number }>()).id
+  const accountId = await seeded(postAccount, '/accounts', {
+    name: 'Debit',
+    kind: 'debit',
+    settlement: 'immediate',
+    active: true,
+  })
+  const categoryId = await seeded(postCategory, '/categories', {
+    name: 'Home',
+    monthlyBudgetCents: 0,
+    sortOrder: 0,
+    active: true,
+  })
+  return { accountId, categoryId }
+}
+
+const addCharge = (
+  id: string,
+  accountId: number,
+  categoryId: number,
+) =>
+  world.call(submit, {
+    method: 'POST',
+    path: `/../recommendations/${id}/submit`,
+    params: { id },
+    body: {
+      date: '2027-03-12',
+      budgetMonth: '2027-03',
+      description: 'Electricity',
+      accountId,
+      categoryId,
+      type: 'expense',
+      amountCents: 124999,
+      cancelled: false,
+      allowDuplicate: true,
+    },
+  })
+
 describe('Dismiss duplicate', () => {
   it('takes the announcement off the list, keeps the charge and records a dismissal', async () => {
     const { notice, charged } = await waitingTwice(BILLS[0]!)
@@ -157,23 +201,23 @@ describe('Dismiss duplicate', () => {
     expect(status).toEqual([])
   })
 
-  it('leaves a run of plain dismissals where it was, neither adding to it nor ending it', async () => {
-    const first = (await announce(BILLS[0]!))!
-    await plainly(first)
-    const before = learnedFor(first)
-    expect(before).toMatchObject({ dismissals: 1, dismiss_streak: 1 })
+  it.each(['notice', 'charged'] as const)(
+    "teaches as little as Don't add on the %s, which leaves the other half waiting and the next pair stored",
+    async (half) => {
+      for (const b of BILLS.slice(0, 3)) {
+        const pair = await waitingTwice(b)
+        const before = [learnedFor(pair.notice), learnedFor(pair.charged)]
+        expect((await plainly(pair[half])).status).toBe(200)
+        expect([learnedFor(pair.notice), learnedFor(pair.charged)]).toEqual(before)
+        expect(stateOf(half === 'notice' ? pair.charged : pair.notice)).toBe('open')
+      }
 
-    const { notice, charged } = await waitingTwice(BILLS[1]!)
-    await asDuplicate(notice, { charge: charged })
-
-    expect(learnedFor(notice)).toEqual(before)
-  })
-
-  it('is told apart from a plain dismissal, which three times mutes the wording', async () => {
-    for (const b of BILLS.slice(0, 3)) await plainly((await waitingTwice(b)).notice)
-
-    expect(await announce(BILLS[3]!)).toBeNull()
-  })
+      expect(await waitingTwice(BILLS[3]!)).toEqual({
+        notice: expect.any(String) as unknown,
+        charged: expect.any(String) as unknown,
+      })
+    },
+  )
 })
 
 describe('Dismiss duplicate refuses', () => {
@@ -283,41 +327,10 @@ describe('Dismiss duplicate gives the charge its announcement’s merchant', () 
   })
 
   it('then the charge added teaches the merchant, so next month’s charge is suggested as the person named it', async () => {
-    const seeded = async (
-      handler: Handler,
-      path: string,
-      body: unknown,
-    ) => (await (await world.call(handler, { method: 'POST', path, body })).json<{ id: number }>()).id
-    const accountId = await seeded(postAccount, '/accounts', {
-      name: 'Debit',
-      kind: 'debit',
-      settlement: 'immediate',
-      active: true,
-    })
-    const categoryId = await seeded(postCategory, '/categories', {
-      name: 'Home',
-      monthlyBudgetCents: 0,
-      sortOrder: 0,
-      active: true,
-    })
+    const { accountId, categoryId } = await seedLists()
     const { notice, charged } = await namedPair(BILLS[1]!)
     await asDuplicate(notice, { charge: charged })
-    const added = await world.call(submit, {
-      method: 'POST',
-      path: `/../recommendations/${charged}/submit`,
-      params: { id: charged },
-      body: {
-        date: '2027-03-12',
-        budgetMonth: '2027-03',
-        description: 'Electricity',
-        accountId,
-        categoryId,
-        type: 'expense',
-        amountCents: 124999,
-        cancelled: false,
-        allowDuplicate: true,
-      },
-    })
+    const added = await addCharge(charged, accountId, categoryId)
     expect(added.status).toBe(201)
 
     const next = await waitingTwice({ ...BILLS[1]!, day: '28' })
@@ -326,13 +339,24 @@ describe('Dismiss duplicate gives the charge its announcement’s merchant', () 
     expect((await listed(next.charged))?.suggestion).toMatchObject({ description: 'Electricity', categoryId })
   })
 
-  it('then the charge dismissed too counts against the charge’s wording and teaches the merchant nothing', async () => {
+  it("then Don't add on the announcement left after its charge was added teaches its wording nothing", async () => {
+    const { notice, charged } = await namedPair(BILLS[1]!)
+    const { accountId, categoryId } = await seedLists()
+    expect((await addCharge(charged, accountId, categoryId)).status).toBe(201)
+    const before = learnedFor(notice)
+
+    expect((await plainly(notice)).status).toBe(200)
+
+    expect(learnedFor(notice)).toEqual(before)
+  })
+
+  it('then the charge dismissed too teaches its wording and the merchant nothing', async () => {
     const { notice, charged } = await namedPair(BILLS[1]!)
     await asDuplicate(notice, { charge: charged })
 
     expect((await plainly(charged)).status).toBe(200)
 
-    expect(learnedFor(charged)).toMatchObject({ dismissals: 1, dismiss_streak: 1 })
+    expect(learnedFor(charged)).toEqual({ accepts: 0, dismissals: 0, dismiss_streak: 0, ignored_at: null })
     expect(sqlite.prepare('SELECT COUNT(*) AS n FROM capture_merchants').get()).toEqual({ n: 0 })
   })
 })

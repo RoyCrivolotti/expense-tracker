@@ -27,7 +27,7 @@ export interface SourceDiagnostics {
   dismissed: number
   /** Still waiting for a decision. */
   open: number
-  /** Wordings of this source the person's dismissals muted, now. */
+  /** Wordings of this source muted now. */
   muted: number
 }
 
