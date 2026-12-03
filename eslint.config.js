@@ -194,8 +194,8 @@ export default defineConfig([
     },
   },
   {
-    // Tests and config files exercise more setup; relax size limits.
-    files: ['**/*.test.{ts,tsx}', '**/test/**', '*.config.{ts,js}'],
+    // Tests, one table of cases and config files exercise more setup; relax size limits.
+    files: ['**/*.test.{ts,tsx}', 'src/domain/capture/sameMoney.cases.ts', '**/test/**', '*.config.{ts,js}'],
     rules: {
       'max-lines-per-function': 'off',
       'max-lines': 'off',
