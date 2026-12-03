@@ -108,6 +108,17 @@ const utilityNotice = () =>
     message: 'Heads up: 62,15 EUR for EXAMPLE UTILITY is due on 13/10. Thank you for banking with us',
     s: said(null, null, { sightings: 0, settled: false, reasons: ['new-shape'] }),
   })
+
+/** The notice names the merchant and the charge does not, so the charge takes the name when the notice is dismissed. */
+const namedByNotice = () => [
+  pay(6215, 13, 8, 10, {
+    merchantRaw: ALERT('62,15'),
+    message: ALERT('62,15'),
+    s: said(null, null, { sightings: 0, settled: false }),
+  }),
+  { ...utilityNotice(), merchantRaw: 'EXAMPLE UTILITY', named: true },
+]
+
 const market = () =>
   pay(2399, 12, 12, 31, {
     merchantRaw: 'MERCADO EJEMPLO',
@@ -268,6 +279,9 @@ export const SETS = {
   twenty: () => [...SEVEN(), ...more()],
   long: LONG,
   pair: () => [coffee(), utility(), utilityNotice()],
+  named: () => [coffee(), ...namedByNotice(), market()],
+  ready: () => [coffee()],
+  five: () => Array.from({ length: 5 }, coffee),
   duplicates: DUPLICATES,
   asks: () => [parking(), dollars(), coffee()],
   cardBills: CARD_BILLS,
