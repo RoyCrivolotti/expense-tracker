@@ -7,7 +7,7 @@ import keyStyles from './CaptureKeySetting.module.css'
 import styles from './CaptureMutedSetting.module.css'
 import { wordingParts, wordingText } from './mutedWording'
 
-const EMPTY = 'Nothing is muted. A wording you dismiss three times in a row stops being suggested and appears here.'
+const EMPTY = 'Nothing is muted.'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong'
@@ -99,7 +99,7 @@ function MutedRow({ wording, busy, onUnmute }: { wording: MutedWording; busy: bo
 }
 
 /**
- * The wordings the person's dismissals muted: three in a row on a wording never added. Their pushes are still counted,
+ * The muted wordings. Their pushes are still counted,
  * and "Suggest again" brings the wording back. Shows the masked words (`Wording`), never a push's body.
  */
 export function CaptureMutedSetting() {
@@ -112,7 +112,7 @@ export function CaptureMutedSetting() {
           <p className={tabStyles.settingHint}>
             {found && found.length === 0
               ? EMPTY
-              : 'A wording you dismissed three times in a row, and never added, is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are masked; a merchant is masked once a second push of the wording has shown where it sits.'}
+              : 'A muted wording is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are masked; a merchant is masked once a second push of the wording has shown where it sits.'}
           </p>
           {error ? (
             <p className={tabStyles.settingError} role="alert">
