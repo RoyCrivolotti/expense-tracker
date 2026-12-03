@@ -340,7 +340,7 @@ describe('Dismiss duplicate, for a bill that waits twice', () => {
 
     press('dismiss 2')
     const [text, tone, action] = showToast.mock.calls[0] as [string, string, { label: string; onAction: () => void }]
-    expect(text).toContain('Not added')
+    expect(text).toMatch(/^Duplicate removed\n/)
     expect([tone, action.label]).toEqual(['success', 'Undo'])
     act(() => action.onAction())
     await tick(UNDO_MS)

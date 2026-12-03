@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Payments leave To review smoothly)
 
 - **A payment you add or remove in To review folds away, and the rows below slide up.** They used to jump in one go, and after "Dismiss duplicate" the row that stayed also moved sideways and changed its name at that moment, which looked like another payment. Undo plays it backwards, and a double tap no longer reaches the row that slides into place.
+- **"Dismiss duplicate" says "Duplicate removed".** It said "Not added" with the name the remaining payment had just taken.
 
 ## December 2026 (Don't add only removes the payment)
 

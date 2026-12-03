@@ -386,7 +386,9 @@ describe('a bill that waits twice', () => {
     expect(core.decide).toHaveBeenCalledOnce()
     const [recId, message, failure] = vi.mocked(core.decide).mock.calls[0]!
     expect(recId).toBe(id(1))
-    expect(message).toContain('Not added · Unnamed payment')
+    expect(message).toBe(
+      'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.',
+    )
     expect(failure).toBe('remove Unnamed payment')
     expect(core.submit).not.toHaveBeenCalled()
   })
