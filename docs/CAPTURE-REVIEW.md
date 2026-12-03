@@ -1,7 +1,7 @@
 # Reviewing captured payments
 
 For a contributor changing the Dashboard card that turns recommendations into expenses. It covers what the card shows
-for each payment, when one tap may add it, and the typed row a payment may duplicate. The capture key, the routes and
+for each payment, when one tap may add it, and what keeps the list current. The capture key, the routes and
 what is stored are in [CAPTURE.md](CAPTURE.md).
 
 ## The card
@@ -23,10 +23,9 @@ row anywhere else opens the review view, which is the add form. What a row says 
   currency is a whole message, and a bank's sentence is never shown as a name, whatever its wording.
 - **The note** is the first that applies of a fixed list, in the order `NOTES` gives: what must be settled before the
   payment can be added (an amount, a type, an account), then what it is (a bill still to come, a monthly payment), then
-  what is only missing or new, and its category last. What the person must decide is in amber. A payment that may be
-  entered already carries a "Possible duplicate" chip.
-- **The totals** leave out what cannot be added up (not in euros, no amount, a direction not known) and count a bill that
-  waits twice once. They are hidden while more payments wait than are loaded, when a sum would be short.
+  what is only missing or new, and its category last. What the person must decide is in amber.
+- **The totals** leave out what cannot be added up (not in euros, no amount, a direction not known) and count two that may be
+  one payment once, leaving out the one a yes removes. They are hidden while more payments wait than are loaded, when a sum would be short.
 
 What each payment becomes is worked out on the device, never stored ([`reviewFields.ts`](../src/ui/capture/reviewFields.ts)).
 It takes the list's `suggestion` (below, "What the list suggests") first: its description, category, type, account and
@@ -42,13 +41,12 @@ month, edge days and whether a category or account is still in use are always wo
 | **Review** (on the row, or a tap on it) | Everything else. It opens the add form, filled with only what the push said, under the bank's whole message (the list's `message`) and one line saying why the payment needs a look. Arrows beside its title ("2 of 6") move to the payment before or after in the list's order without deciding the one on screen, and what was typed for each is kept until the view closes. "Add and next (N left)" counts every other payment still waiting: a save opens the one after, or at the end of the list the one before. Its buttons are a bar that stays in view while the form scrolls |
 | **Don't add** (in the review view only) | Removes only that suggestion and creates nothing. It teaches nothing, so the next payment worded like it appears too |
 | **Never recommend…** (at the end of the review view) | Mutes the wording of the payment's notification and removes the payment, below |
-| **Link instead** (in the review view only) | Offered when the server names a typed row that looks the same (`possibleMatch`), shown there in full. It points the recommendation at that row and creates nothing |
-| **Dismiss duplicate** (on a same-bill pair) | Removes the announcement of the pair, below |
+| **Yes, same** and **No, different** | The answers to "Same payment?", in the list and in the review view: below |
 
 A payment is reviewed rather than added by one tap when: no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a typed row that
-looks the same, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
+no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a "Same payment?"
+not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
 amount the wording taught the app to read differently ("Amount re-read").
 
 That last test is one rule: the budget month (the add form's own rule, so the user's rollover day and a settled statement
@@ -66,19 +64,20 @@ arrival day.
 
 A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)).
 
-One tap, "Don't add", "Never recommend…", "Dismiss duplicate" and "Mark paid" are held for ten seconds, each with its
-own Undo, and nothing is sent until then. Two are held at once, and a third sends the oldest. Undoing the older of the
-two also undoes the newer when they have a payment in common, counting the other half of a same-bill pair, or pay the
+One tap, "Don't add", "Never recommend…", "Mark paid" and the answers to "Same payment?" are held for ten seconds, each
+with its own Undo, and nothing is sent until then. Two are held at once, and a third sends the oldest. Undoing the older
+of the two also undoes the newer when they have a payment in common, counting both items of "Same payment?", or pay the
 same card statement. Decisions are sent in order, oldest first, each once the one before was answered. The app going out
 of sight ends the wait but keeps that order: a held decision waits for the one before it to be answered, so if the
 browser kills the hidden page first, the ones still waiting are not sent and their payments stay in the list. A page
-that closes gets no answer, so there they are only started in order and the server may see them the other way round: the
-charge of a pair is then added as usual, and only the name it took from its notice is not learned. Two adds of one
-amount, two bills of one card statement, or "Never recommend…" and then an add of a payment worded like it are never
-started side by side, since the server's answer to one depends on the other; if the page closes before the first is
-answered, the second payment stays waiting. A send that fails puts its own payments back with the reason, and a later
-decision is sent all the same, related or not. The add form saves at once, since it needs the new row's id for receipts,
-so it has no undo, and opening it sends whatever is held ([`usePendingAction`](../src/ui/capture/usePendingAction.ts)).
+that closes gets no answer, so there they are only started in order and the server may see them the other way round: an
+answer that arrives after the payment it keeps was dismissed is refused, and the payment it removes stays in the list.
+Two decisions of one amount that are adds or answers to "Same payment?", two bills of one card statement, or "Never
+recommend…" and then an add of a payment worded like it are never started side by side, since the server's answer to one
+depends on the other; if the page closes before the first is answered, the second payment stays waiting. A send that
+fails puts its own payments back with the reason, and a later decision is sent all the same, related or not. The add
+form saves at once, since it needs the new row's id for receipts, so it has no undo, and opening it sends whatever is
+held ([`usePendingAction`](../src/ui/capture/usePendingAction.ts)).
 
 A payment that leaves the list folds away from its place, in the card and the sheet, and unfolds there when it comes back
 ([`Folds`](../src/ui/components/Folds.tsx)). It is off the list, the count and the totals from the press. Only its drawing
@@ -109,28 +108,27 @@ tap that names how many, and the server refuses to mute it without that tap.
   shop's notifications are muted. Another shop's notification teaches the wording where the name sits and un-mutes it.
 - There is no such line for a push with no template, for a wording with no words, or for one already muted.
 
-## One bill waiting twice
+## Same payment?
 
-A bank that announces a bill and then reports its charge leaves two payments waiting for one bill when neither was
-decided. The card ties the two with an amber rule under "Is this a duplicate?", the announcement right under its
-charge, and offers "Dismiss duplicate", which removes the announcement and leaves the charge to be reviewed. Both rows
-keep Review, and the review view of each says what the other is. It is a guess, so it only warns.
+Two items the server asks about as one payment are shown together down an amber rule: "Same payment?", one line saying what
+a yes keeps, the two items, and "Yes, same" and "No, different" under them. One of the two may be an entry already in the
+app, shown as added with nothing to press. The review view of a payment asks the same, above its fields. When it is asked,
+and what each answer does on the server, is in [CAPTURE-SAME-PAYMENT.md](CAPTURE-SAME-PAYMENT.md). On the screens
+([`samePair.ts`](../src/ui/capture/samePair.ts), [`useSameAnswers.ts`](../src/ui/capture/useSameAnswers.ts)):
 
-The button is not "Don't add" on the announcement: neither teaches the wording anything and the diagnostics count both as
-dismissed, but `dismiss-duplicate` also gives the charge the announcement's merchant. The server takes it only for an
-announcement and a charge that `mayAnswerBoth` ties.
+- Only the server's questions are asked, and only while both items are there. Neither payment has a one-tap Add meanwhile.
+- A pair that may be a card's bill is asked about as that instead: "Card bill?" ([CAPTURE-CARD-BILLS.md](CAPTURE-CARD-BILLS.md)).
+- The answers are held for the undo window like any decision. A yes hides the payment that goes, and the one that stays
+  takes its merchant at once when it has none. A no hides nothing, and the two rows stay where they are.
+- The list is read again once the answer is in, which brings the next question. An answer the server refuses, because one
+  of the two changed or may be a card's bill, puts both back and says so.
+- Adding a payment waits for an answer just given about it, which a save in the review view sends first.
 
-The charge that stays takes the announcement's merchant when it has none of its own ([`nameForCharge`](../src/domain/capture/pairs.ts)):
-a balance notice names no merchant, and its wording can never learn one, so without it the charge would stay
-"Unnamed" every month. The server writes it with the dismissal, before the announcement's text is blanked, and only
-while the charge still has the text it was read with, so a name it has of its own is never replaced and a whole message
-is never carried. From there the charge is a named payment like any other: the person's description and category for
-that merchant are suggested, and adding it votes for the merchant. The card shows the name from the press, with the
-description and category the announcement already carried, and Undo or a failed send puts the charge back as it was.
-
-The rule is [`sameBillPairs`](../src/domain/capture/pairs.ts), which is the announced-bill rule of the duplicate check
-below (`mayAnswerBoth`) applied to two waiting payments: the announcement arrived first, the charge is dated on the day
-it named or up to seven days later, and the two have the same amount and direction. A payment is in one pair at most.
+Adding a payment looks once more, by the same rule, for an entry it may already be: the row being saved, as the person
+changed it, with entries typed since the list was read. When there is one nothing is created, the answer is 409
+`possible-duplicate` with that entry, and the question about the two is shown. It has to be answered before the payment can
+be added, since two entries already in the app are never asked about. A question about another waiting payment does not
+hold up an Add: it is asked again, about the new entry.
 
 ## Keeping the list current
 
@@ -204,7 +202,7 @@ push was first read. A recommendation no push made has `suggestion: null`, and t
   never adds a wording before the person has added one by hand.
 
 Two reads serve a whole page, together: the pushes with their templates, and the merchants of the page by key. Both run
-before the duplicate check below, which then looks for the amount and direction the person will see.
+before "Same payment?" is worked out, which then compares the amount and direction the person will see.
 
 ## A payment that looks like a monthly charge
 
@@ -238,46 +236,3 @@ your bank, review", and its "+" opens that payment's review instead of a new row
 
 A payment that may be a deferred card's monthly bill is asked about, and marked as that card's statement paid instead
 of added: [CAPTURE-CARD-BILLS.md](CAPTURE-CARD-BILLS.md).
-
-## The typed row a payment may duplicate
-
-A person often types a payment at the till, and the push arrives minutes later. Each recommendation in the list carries
-`possibleMatch: { transactionId, description, date, amountCents, type, accountId }`, or null: a row the person already
-typed that looks like the same payment, with enough of it to show the row in full (the amount is as stored). The list never blocks anything, since a wrong match costs one tap: the payment goes to Review, where "Link instead" points it at
-that row. Submit looks again, because a row can be typed between the list read and the press: it checks the row being
-submitted (its date, amount and type, so a payment the person changed is judged as changed) with the same rule and window,
-and answers 409 `possible-duplicate` with the match when one exists, creating nothing. Sending `allowDuplicate: true`
-skips the check. A row typed between that one read and the insert is not caught, which is a deliberate advisory race.
-The add form shows the list's match above its fields as soon as it opens, so a payment reached through Add and next is
-told too; its Add then sends `allowDuplicate: true`, since the person has seen the row. A row the server names only as
-it refuses a save is shown in the same place, brought into view, and the form's button then reads "Add anyway".
-The rule is [`possibleMatchFor`](../src/domain/capture/duplicate.ts), with its window in one constant,
-`DUPLICATE_WINDOW`, shared by both reads:
-
-- the same person's row, never another person's;
-- the same direction: an expense and an investment put in are money out, income and a refund and an investment taken
-  back out are money in, and a payment with no suggested type has no direction and matches nothing;
-- the same amount to the cent, in euros (a payment in another currency or with no amount matches nothing);
-- a date from 14 days before the payment's local date to 3 days after it. Back 14, because with no limit a regular price
-  (the 12,50 cafe) would match an old row every time and never allow one tap; forward 3, because a row may be dated by the
-  day the bank books it. An announced bill (below) also reaches the row that answers for its charge up to seven days
-  after it;
-- not a cancelled row, and not a row some recommendation already answers for (linked by hand, or made by submitting one),
-  so a payment that was captured and added does not match the next push of the same price. The one exception is a bill
-  a bank announces and then reports. A recommendation whose words named a later day than its push arrived on
-  (`isAnnounced`, from `localDate` and the phone's day in `occurredAt`) has not moved money yet. A row that answers for
-  it is offered to a push that reports a movement, and the other way round, when the announcement arrived first and the
-  report is dated on the day it named or up to seven days later (`ANNOUNCED_CHARGE_DAYS`), whichever of the two was
-  added first. Two reports of one price, two announcements, an announcement after a report, and a payment before the
-  named day stay two payments. Linking moves the row to the new recommendation in one batch: the other one stays
-  submitted and stops answering for it. The row keeps its own date;
-- the closest by date, and the highest id (entered last) on a tie. A row goes to one payment of the page only, the
-  one it is closest to (the newer payment first on a tie), and a payment that loses its row falls to its next best or to
-  none, so two payments of one price never offer the same row.
-
-The candidates of a whole page come from one query, over the date span of the page widened by the window and only the
-prices on the page, using the existing index on owner and date. The cost is the rows of that span, once per list call,
-whatever the page size. Each candidate looks up the recommendation that answers for it through the unique index on
-owner and transaction, which reads a row only when there is one. The check at submit is the same statement for one
-amount and one date, so it reads at most the rows of one 18-day window (22 days for an announced bill) and needs no new
-index.

@@ -11,7 +11,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [LEDGER-MODE.md](./LEDGER-MODE.md) | Contributor | How the browser holds and reads a ledger in parts: the switch, the session, the lists in pages, the writes, and what a window asks the server |
 | [API.md](./API.md) | Contributor | Every read and bulk route: parameters, bounds, errors, caching, cost |
 | [CAPTURE.md](./CAPTURE.md) | Contributor | Bank-push capture: the capture key, its routes and what it may and may not do |
-| [CAPTURE-REVIEW.md](./CAPTURE-REVIEW.md) | Contributor | The Dashboard card that reviews captured payments: the fields, one tap, the duplicate check |
+| [CAPTURE-REVIEW.md](./CAPTURE-REVIEW.md) | Contributor | The Dashboard card that reviews captured payments: the fields, one tap, "Same payment?" |
 | [CAPTURE-SAME-PAYMENT.md](./CAPTURE-SAME-PAYMENT.md) | Contributor | When two captured payments may be the same one, and what each answer does |
 | [CAPTURE-CARD-BILLS.md](./CAPTURE-CARD-BILLS.md) | Contributor | A payment that may be a deferred card's monthly bill: the rules, the screens, marking the statement paid |
 | [CAPTURE-WORKER.md](./CAPTURE-WORKER.md) | Contributor | The capture Worker: refusals, what it stores, deploying it, reading its log |

@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (One question for a payment told twice)
+
+- **To review asks "Same payment?" when two notices, or a notice and an entry you already have, may be one payment.** A bank often tells one payment several ways: a card hold and then the charge, a bill's notice and then the charge, a purchase and then its balance message. The two are shown together, with a line saying which one stays. "Yes, same" removes the other, and "No, different" keeps both and is never asked again. Both can be undone. The same question is in the review view.
+- **It replaces "Is this a duplicate?", "Dismiss duplicate", "Possible duplicate" and "Link instead".** It now also catches a card hold with its charge a day later, and a notice left over after you added the other one. Entries more than five days apart are no longer asked about.
+- **A payment that may be an entry you already have is added only once you have answered.**
+- **Settings, Capture counts the answers**, under "Capture diagnostics".
+
 ## December 2026 (More time to undo in To review)
 
 - **You have ten seconds to undo a decision in To review, and can undo the last two.** It was five seconds, and a second decision took the first one's Undo away. Now the older message moves up and keeps its own Undo. When both are about the same bill, undoing the older one undoes both.

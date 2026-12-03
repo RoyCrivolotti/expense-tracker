@@ -40,7 +40,7 @@ is a card's bill and pick any active deferred card.
 takes the payment and any others ticked with it off the list, and remembers its merchant as that card's bill, and the
 merchant of another only when the two are an announcement and its charge: a payment ticked for its amount alone teaches
 nothing, or its sender would be one tap from then on. "Not a card bill" leaves the payment waiting and remembers a named merchant as not one, so neither the
-name nor the amount asks again. Neither teaches the wording anything, as "Dismiss duplicate" does not: a card's bill
+name nor the amount asks again. Neither teaches the wording anything: a card's bill
 says nothing about what the wording's other pushes are. A wrong
 statement is marked due again from the dashboard or the statement sheet.
 
@@ -55,8 +55,8 @@ for the one-tap case, whose spoken label names the statement and amount. A possi
 The device supplies the two facts the list cannot know: whether the payment fits a monthly series (its hint), and
 whether its day is near a budget month edge, judged for a pair on the charge's day, which is the day marked paid. One
 tap takes the payment and the other half of its pair, nothing else: when another waiting payment of the same amount may
-be the same bill, the row says Review, and the review view lists it with a tick. A same-bill pair that may be a card's
-bill is tied under "Card bill?" in place of the duplicate question; Mark paid sits on the tie when one tap is allowed,
+be the same bill, the row says Review, and the review view lists it with a tick. A pair that may be a card's
+bill is tied under "Card bill?" in place of "Same payment?"; Mark paid sits on the tie when one tap is allowed,
 and both rows say Review.
 
 **In the review view.** A block above the fields asks "Is this your Travel Credit bill?" (or "Which card is this bill
