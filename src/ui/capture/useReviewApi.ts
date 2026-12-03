@@ -1,10 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import {
-  dismissDuplicateRecommendation,
-  dismissRecommendation,
-  muteWording,
-} from '#src/data/recommendationDecisionsApi.ts'
-import { reloadRecommendations, type RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import { dismissDuplicateRecommendation, dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
+import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { WaitingTotals } from '#src/domain/capture/totals.ts'
@@ -15,15 +11,14 @@ import { useHistoryWatch } from '../useHistoryWatch'
 import { rememberCardOf } from './cardLinks'
 import { cardBillSeed } from './cardBillSeed'
 import { judgedOnPaidDay, notCardBillAnswered } from './reviewCardBill'
-import { oneTapBills, useCardBills } from './useCardBills'
+import { billMarker, oneTapBills, useNotCardBills } from './useCardBills'
 import type { ReviewCore } from './reviewContext'
-import { describeRecommendation, transactionOf, type ReviewView } from './reviewFields'
+import { adder, dismissed, muter, name, pairedDecide } from './reviewDecides'
+import { describeRecommendation, type ReviewView } from './reviewFields'
 import { seriesHintsOf } from './reviewSeries'
-import { toastText } from './reviewFormat'
 import { introOf } from './reviewIntro'
 import { billPairs, carriedTo, pairSides, tiedOrder, totalsOf, withCarried, type Carried } from './reviewPairs'
 import { queuedSeed, WaitingList } from './reviewQueue'
-import { rowTitle } from './reviewRowText'
 import { localToday } from './reviewToday'
 import type { PairSide } from './reviewWhy'
 
@@ -80,32 +75,9 @@ function withLink(
   return account === undefined ? rec : { ...rec, accountId: account }
 }
 
-const name = (view: ReviewView) => rowTitle(view).long
-const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
-
 // Names no merchant: the payment that stays may just have taken the removed one's.
 const DUPLICATE_REMOVED =
   'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.'
-
-/** Mutes the wording behind a payment and takes the payment off the list, held for the undo window like "Don't add". */
-const muter =
-  (decide: ReviewCore['decide']) =>
-  (
-    view: ReviewView,
-    templateId: string,
-    confirmed: boolean,
-  ) => {
-    const said = `${dismissed(view)}\nNew notifications worded like this will not show up.`
-    decide(view.rec.id, said, `remove ${name(view)}`, async () => {
-      try {
-        await muteWording(templateId, view.rec.id, confirmed)
-      } catch (e) {
-        // Refused when the list's count was out of date, so the next press asks with the right one.
-        reloadRecommendations()
-        throw e
-      }
-    })
-  }
 
 /**
  * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
@@ -149,17 +121,19 @@ function useLinkedCards(loads: number) {
 
 /** Works the payments out as the seven fields a person sees, and turns a press into a held decision. */
 export function useReviewApi(core: ReviewCore): ReviewApi {
-  const { model, decide, submit, openForm } = core
+  const { model, submit, openForm } = core
   const format = useMoneyFormat()
   const [linked, setLinked] = useLinkedCards(core.loads)
   // Charges named by a pending or sent Dismiss duplicate, by id, until the server's own text replaces what they had.
   const [carried, setCarried] = useState<ReadonlyMap<string, Carried>>(new Map())
-  const bills = useCardBills(decide, core.loads, core.statementMarked)
+  const answers = useNotCardBills(core.loads)
   const items = useMemo(
-    () => core.items.map((r) => notCardBillAnswered(withCarried(withLink(r, linked), carried), bills.notBills)),
-    [core.items, linked, carried, bills.notBills],
+    () => core.items.map((r) => notCardBillAnswered(withCarried(withLink(r, linked), carried), answers.notBills)),
+    [core.items, linked, carried, answers.notBills],
   )
   const { views, pairs, totals, list, describe } = useViews(items, model)
+  const decide = pairedDecide(core.decide, pairs)
+  const bills = { ...answers, mark: billMarker(decide, core.statementMarked) }
 
   const dontAdd = (view: ReviewView) => {
     decide(view.rec.id, dismissed(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
@@ -187,11 +161,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     retry: core.retry,
     failures: core.failures,
     canWrite: core.canWrite,
-    add: (view) => {
-      const input = transactionOf(view)
-      if (input && submit)
-        decide(view.rec.id, toastText('Added', view, format), `add ${name(view)}`, () => submit(view.rec.id, input))
-    },
+    add: adder(decide, submit, format),
     dontAdd,
     dismissDuplicate: (view) => {
       const side = pairs.get(view.rec.id)
@@ -206,7 +176,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
         DUPLICATE_REMOVED,
         `remove ${name(notice)}`,
         () => dismissDuplicateRecommendation(notice.rec.id, id),
-        carry ? putBack : undefined,
+        { putBack: carry ? putBack : undefined },
       )
     },
     review,

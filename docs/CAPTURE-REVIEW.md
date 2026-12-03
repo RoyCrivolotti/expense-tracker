@@ -64,9 +64,21 @@ in), and "Notice, 19 Nov" as its note once the day has come. No day either side 
 note saying the date came from the bank's message and when the push arrived, and a button that moves the date to the
 arrival day.
 
-A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)). One tap, "Don't add", "Never recommend…" and "Dismiss duplicate" are held for five seconds, and nothing is sent until then. Undo covers the last one only:
-a new decision sends the held one at once, and so does the app going out of sight. A send that fails puts the payment
-back with the reason. The add form saves at once, since it needs the new row's id for receipts, so it has no undo.
+A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)).
+
+One tap, "Don't add", "Never recommend…", "Dismiss duplicate" and "Mark paid" are held for ten seconds, each with its
+own Undo, and nothing is sent until then. Two are held at once, and a third sends the oldest. Undoing the older of the
+two also undoes the newer when they have a payment in common, counting the other half of a same-bill pair, or pay the
+same card statement. Decisions are sent in order, oldest first, each once the one before was answered. The app going out
+of sight ends the wait but keeps that order: a held decision waits for the one before it to be answered, so if the
+browser kills the hidden page first, the ones still waiting are not sent and their payments stay in the list. A page
+that closes gets no answer, so there they are only started in order and the server may see them the other way round: the
+charge of a pair is then added as usual, and only the name it took from its notice is not learned. Two adds of one
+amount, two bills of one card statement, or "Never recommend…" and then an add of a payment worded like it are never
+started side by side, since the server's answer to one depends on the other; if the page closes before the first is
+answered, the second payment stays waiting. A send that fails puts its own payments back with the reason, and a later
+decision is sent all the same, related or not. The add form saves at once, since it needs the new row's id for receipts,
+so it has no undo, and opening it sends whatever is held ([`usePendingAction`](../src/ui/capture/usePendingAction.ts)).
 
 A payment that leaves the list folds away from its place, in the card and the sheet, and unfolds there when it comes back
 ([`Folds`](../src/ui/components/Folds.tsx)). It is off the list, the count and the totals from the press. Only its drawing

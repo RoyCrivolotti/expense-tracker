@@ -5,6 +5,36 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 
+/** What else a decision changes and is about. */
+export interface DecisionExtras {
+  /** Called whenever the payment comes back, by Undo or a failed send, to take back anything else it changed. */
+  putBack?: (() => void) | undefined
+  /** Other payments the decision settles with it, hidden and put back with it. */
+  also?: readonly string[] | undefined
+  /**
+   * What the decision is about besides the payments it hides, such as the other half of its pair. Undoing a decision
+   * also undoes a later one that shares anything with it.
+   */
+  touches?: readonly string[] | undefined
+  /** Two decisions with the same key are never sent side by side (`PendingAction.inTurn`). */
+  inTurn?: string | undefined
+  /** The key of earlier decisions this one waits for too (`PendingAction.after`). */
+  after?: string | undefined
+}
+
+/**
+ * Hides the payment, holds `send` for the undo window and shows `message`. A send that fails puts the payment back with
+ * the reason and says `Couldn't ${failure}`. Two decisions are held at once, and a third sends the oldest. A payment
+ * already held is not decided again.
+ */
+export type Decide = (
+  id: string,
+  message: string,
+  failure: string,
+  send: () => Promise<unknown>,
+  extras?: DecisionExtras,
+) => void
+
 /**
  * What the app keeps of the payments waiting for a look: the list, its count and the undo window. The code that turns a
  * payment into the fields a person sees is not here, so it can load with the card and not with the app.
@@ -27,21 +57,7 @@ export interface ReviewCore {
   failures: ReadonlyMap<string, string>
   /** False where the app cannot write (offline copy, read-only source): the rows are shown with no buttons. */
   canWrite: boolean
-  /**
-   * Hides the payment, holds `send` for the undo window and shows `message`. A send that fails puts the payment back
-   * with the reason and says `Couldn't ${failure}`. A new decision sends the held one at once. `putBack` is called
-   * whenever the payment comes back, by Undo or a failed send, to take back anything else the decision changed. `also`
-   * names other payments the decision settles with it, hidden and put back with it. A payment already held is not
-   * decided again.
-   */
-  decide: (
-    id: string,
-    message: string,
-    failure: string,
-    send: () => Promise<unknown>,
-    putBack?: () => void,
-    also?: readonly string[],
-  ) => void
+  decide: Decide
   /** Tells the screens a card's statement is now paid, once the send that marked it has landed. */
   statementMarked: (statement: AccountStatement) => void
   /** Creates the transaction for a payment through its recommendation. Absent where the app cannot write. */

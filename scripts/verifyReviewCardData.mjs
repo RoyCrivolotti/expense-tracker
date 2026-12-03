@@ -291,6 +291,27 @@ const WORDED = () => [
   market(),
 ]
 
+/**
+ * One of each decision the card takes in one tap: a notice to dismiss, whose name makes its charge ready to add, a card
+ * bill to mark paid and a coffee.
+ */
+const UNDO = () => {
+  const [charge, notice] = namedByNotice()
+  return [
+    charge,
+    {
+      ...notice,
+      suggestion: { ...charge.suggestion, description: 'Example Utility', categoryId: 4, sightings: 4, settled: true },
+    },
+    pay(98250, 14, 9, 12, {
+      merchantRaw: 'TRAVEL CARDS',
+      message: 'Taken today: 982,50 EUR for TRAVEL CARDS',
+      cardBill: cardBill([TRAVEL({ byName: true, near: true })], 2),
+    }),
+    coffee(),
+  ]
+}
+
 /** Each a fresh list, so two pages never share ids. */
 export const SETS = {
   one: () => [unnamed()],
@@ -307,6 +328,7 @@ export const SETS = {
   asks: () => [parking(), dollars(), coffee()],
   cardBills: CARD_BILLS,
   cardBillPair: CARD_BILL_PAIR,
+  undo: UNDO,
 }
 
 /** The entry a refused save names, for the review view after "Add". */

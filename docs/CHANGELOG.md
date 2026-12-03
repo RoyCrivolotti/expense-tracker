@@ -2,9 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (More time to undo in To review)
+
+- **You have ten seconds to undo a decision in To review, and can undo the last two.** It was five seconds, and a second decision took the first one's Undo away. Now the older message moves up and keeps its own Undo. When both are about the same bill, undoing the older one undoes both.
+
 ## December 2026 (Stop recommending a kind of notification)
 
-- **"Never recommend a transaction for notifications worded…" is at the end of "Review payment".** It quotes the words it stops, removes the payment you pressed it from, and can be undone for five seconds. Other payments already waiting stay. If you have added payments from notifications worded like that, it says how many and asks again. To bring them back, choose "Suggest again" under Settings, Capture, "Muted pushes". Adding a payment that was still waiting no longer brings its wording back by itself.
+- **"Never recommend a transaction for notifications worded…" is at the end of "Review payment".** It quotes the words it stops, removes the payment you pressed it from, and can be undone for ten seconds. Other payments already waiting stay. If you have added payments from notifications worded like that, it says how many and asks again. To bring them back, choose "Suggest again" under Settings, Capture, "Muted pushes". Adding a payment that was still waiting no longer brings its wording back by itself.
 
 ## December 2026 (The type buttons fit a narrow phone)
 

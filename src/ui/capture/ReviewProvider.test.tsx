@@ -117,7 +117,7 @@ afterEach(() => {
 })
 
 describe('one tap', () => {
-  it('hides the row at once, sends nothing for five seconds, then sends exactly what the toast said', async () => {
+  it('hides the row at once, sends nothing for the undo window, then sends exactly what the toast said', async () => {
     const actions = await show([known(A), known(B, { merchantRaw: 'BRAND NEW PLACE' })])
     expect(screen.getByTestId('count')).toHaveTextContent('2')
 
@@ -133,7 +133,7 @@ describe('one tap', () => {
     ]
     expect(text.split('\n')[1]).toBe('Expense · Eating out · Main Debit · Tue 10 Nov · Nov budget')
     expect([tone, action.label, action.shortcut]).toEqual(['success', 'Undo', UNDO_SHORTCUT])
-    expect(options).toEqual({ holdMs: UNDO_MS, key: `review:${A}`, keepOnTap: true })
+    expect(options).toEqual({ heldAs: `review:${A}` })
     await tick(UNDO_MS - 1)
     expect(actions!.submitRecommendation).not.toHaveBeenCalled()
 
@@ -177,20 +177,6 @@ describe('one tap', () => {
     expect(actions!.submitRecommendation).not.toHaveBeenCalled()
   })
 
-  it('sends the earlier action the moment a new one starts, and Undo then covers only the new one', async () => {
-    const actions = await show([known(A), known(B)])
-    press('add 1')
-
-    press('skip 2')
-    expect(actions!.submitRecommendation).toHaveBeenCalledOnce()
-    const undo = showToast.mock.calls[1]![2] as { onAction: () => void }
-    act(() => undo.onAction())
-    await tick(UNDO_MS * 2)
-
-    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
-    expect(screen.getByTestId(B)).toBeInTheDocument()
-  })
-
   it('puts the row back with the reason when the server refuses, and says so', async () => {
     const actions = await show([known(A)])
     vi.mocked(actions!.submitRecommendation!).mockRejectedValue(new Error('This recommendation was already decided'))
@@ -215,21 +201,6 @@ describe('one tap', () => {
     press('add 1')
 
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
-  })
-
-  it('does not let an earlier action that fails replace the Undo of the newer one it made way for', async () => {
-    const actions = await show([known(A), known(B)])
-    vi.mocked(actions!.submitRecommendation!).mockRejectedValue(new Error('Request failed (500)'))
-    press('add 1')
-
-    press('skip 2')
-    await tick(0)
-
-    expect(screen.getByText('Request failed (500)')).toBeInTheDocument()
-    expect(showToast.mock.calls.map((c) => (c as unknown[])[1])).toEqual(['success', 'success'])
-    const undo = showToast.mock.calls[1]![2] as { onAction: () => void }
-    act(() => undo.onAction())
-    expect(screen.getByTestId(B)).toBeInTheDocument()
   })
 
   it('takes the Undo down when its action is sent, however it is sent', async () => {

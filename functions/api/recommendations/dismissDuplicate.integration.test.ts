@@ -359,4 +359,31 @@ describe('Dismiss duplicate gives the charge its announcement’s merchant', () 
     expect(learnedFor(charged)).toEqual({ accepts: 0, dismissals: 0, dismiss_streak: 0, ignored_at: null })
     expect(sqlite.prepare('SELECT COUNT(*) AS n FROM capture_merchants').get()).toEqual({ n: 0 })
   })
+
+  // A page that closes starts both requests at once, so the server may see the charge added first.
+  it.each([
+    ['dismissed, then added', ['dismiss', 'add'], ['Electricity']],
+    ['added, then dismissed', ['add', 'dismiss'], []],
+  ])(
+    '%s: one transaction as the person saved it, and only the name it would teach depends on the order',
+    async (_what, order, taught) => {
+      const { accountId, categoryId } = await seedLists()
+      const { notice, charged } = await namedPair(BILLS[1]!)
+      for (const step of order) {
+        const answer =
+          step === 'add'
+            ? await addCharge(charged, accountId, categoryId)
+            : await asDuplicate(notice, { charge: charged })
+        expect(answer.ok).toBe(true)
+      }
+
+      expect([stateOf(notice), stateOf(charged)]).toEqual(['dismissed', 'submitted'])
+      const saved = sqlite.prepare('SELECT description, amount_cents, category_id FROM transactions').all()
+      expect(saved).toMatchObject([{ description: 'Electricity', amount_cents: 124999, category_id: categoryId }])
+      const names = sqlite.prepare('SELECT DISTINCT description FROM capture_merchants').all() as {
+        description: string
+      }[]
+      expect(names.map((n) => n.description)).toEqual(taught)
+    },
+  )
 })

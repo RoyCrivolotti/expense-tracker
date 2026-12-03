@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PINNED_FOOT_AIR_PX, PINNED_FOOT_VAR, usePinnedFoot } from './usePinnedFoot'
+import { PINNED_FOOT_AIR_PX, PINNED_FOOT_TOP_VAR, PINNED_FOOT_VAR, usePinnedFoot } from './usePinnedFoot'
 
 /** The ResizeObserver callbacks registered, so a test can say the bar changed size. */
 const resized: (() => void)[] = []
@@ -17,7 +17,7 @@ class FakeResizeObserver {
     resized.push(this.callback)
   }
   disconnect() {
-    resized.splice(resized.indexOf(this.callback), 1)
+    resized.splice(0, resized.length, ...resized.filter((call) => call !== this.callback))
   }
 }
 
@@ -83,6 +83,23 @@ describe('usePinnedFoot', () => {
     pinned.rerender(<Sheet pinned={false} />)
     expect(sheetVar(pinned.getByTestId('sheet'))).toBe('')
     expect(resized).toHaveLength(0)
+  })
+
+  it('says how far the top of the bar is from the foot of the screen, until the bar goes', () => {
+    placeBar()
+    const layout = { sheet: { offsetTop: 100, offsetHeight: 650 }, band: { offsetHeight: 800 } }
+    const of = (el: HTMLElement) => (el.getAttribute('role') === 'dialog' ? layout.sheet : layout.band)
+    for (const key of ['offsetTop', 'offsetHeight'] as const) {
+      vi.spyOn(HTMLElement.prototype, key, 'get').mockImplementation(function (this: HTMLElement) {
+        return (of(this) as Partial<Record<typeof key, number>>)[key] ?? 0
+      })
+    }
+    const { unmount } = render(<Sheet pinned />)
+    const top = () => document.documentElement.style.getPropertyValue(PINNED_FOOT_TOP_VAR)
+
+    expect(top()).toBe(`${75 + 50}px`)
+    unmount()
+    expect(top()).toBe('')
   })
 
   it('still measures once where there is no ResizeObserver', () => {

@@ -228,7 +228,7 @@ describe('payments to review on the Dashboard', () => {
     await screen.findByRole('heading', { name: /^2 to review/ })
 
     fireEvent.click(screen.getByRole('button', { name: /^Add Cafe Example/ }))
-    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }))
+    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: /^Undo: Added/ }))
     await act(async () => void (await vi.advanceTimersByTimeAsync(UNDO_MS * 2)))
 
     expect(api.submitRecommendation).not.toHaveBeenCalled()

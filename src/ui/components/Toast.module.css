@@ -79,6 +79,91 @@
   }
 }
 
+/* A passing toast keeps its own width over the held ones. */
+.passing {
+  width: fit-content;
+  margin-inline: auto;
+}
+.passing:has(+ .stack) {
+  margin-bottom: 0.25rem;
+}
+
+/* The toasts that stay up until their caller takes them down, one above the other and as wide as each other. */
+.stack {
+  --fold-gap: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fold-gap);
+  width: 28rem;
+  max-width: 100%;
+}
+
+/* While one leaves, another slides to where its Undo was, and the second half of a double tap would press it. The stack
+   takes the tap instead, so it does not reach the page under it either. */
+.stack:has([inert]) {
+  pointer-events: auto;
+}
+.stack:has([inert]) .toast {
+  pointer-events: none;
+}
+
+.held {
+  animation: none;
+  cursor: auto;
+  min-height: 2.5rem;
+  transition: padding var(--motion-fold) ease-in-out;
+  box-sizing: border-box;
+  /* A fold clips what it holds, which would cut a shadow off square. */
+  box-shadow: none;
+}
+
+/* An older toast's text folds down to its first line from however tall it is, so it slides. What is folded away stays
+   there for a screen reader. */
+.words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  transition: grid-template-rows var(--motion-fold) ease-in-out;
+}
+.lines {
+  min-height: 1.3em;
+  overflow: hidden;
+}
+
+.held .action {
+  transition: margin var(--motion-fold) ease-in-out;
+}
+
+.slim {
+  padding-block: 0.35rem;
+}
+.slim .words {
+  grid-template-rows: 0fr;
+}
+.slim .first {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: stillWrapped var(--motion-fold);
+}
+.slim .action {
+  /* 44px to press in a 40px toast: 2px of it are in the gap on each side. */
+  margin-block: -0.5rem;
+}
+
+.slim .shortcut {
+  visibility: hidden;
+}
+
+/* Cut to one line only once the fold is over: sooner, a first line that wraps would lose its height in one step. */
+@keyframes stillWrapped {
+  from,
+  to {
+    white-space: pre-line;
+  }
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -131,6 +216,12 @@
   }
 }
 
+/* Over an open sheet, the held toasts sit at its foot, where the list has a note and no buttons, or above the buttons
+   pinned there (usePinnedFoot): they stay long enough to be in the way of the next press. */
+:global(:root:has([aria-modal='true'])) .viewport:has(.stack) {
+  bottom: max(env(safe-area-inset-bottom, 0px) + 0.5rem, var(--exp-pinned-foot, 0px) + 0.25rem);
+}
+
 /* Where the page asks for it (useToastAside: the wide Goals plan), the toast sits in the side rail
    instead of over the page: bottom left, level with the levers bar, above the rail's menu button
    (its top is about 50px from the bottom edge) and clear of its links (the last ends about 380px
@@ -153,7 +244,13 @@
     transition: none;
   }
   .toast,
+  .slim .first,
   .leaving {
     animation: none;
+  }
+  .held,
+  .held .action,
+  .words {
+    transition: none;
   }
 }

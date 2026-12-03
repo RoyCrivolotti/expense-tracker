@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { markCardBill, markNotCardBill, type CardBillMarking } from '#src/data/recommendationDecisionsApi.ts'
 import type { MoneyFormat } from '#src/engine/money.ts'
-import type { ReviewCore } from './reviewContext'
+import type { Decide, ReviewCore } from './reviewContext'
 import { markPaidLabel, readyMarking } from './reviewCardBill'
 import type { ReviewView } from './reviewFields'
 import { rowTitle } from './reviewRowText'
@@ -21,11 +21,8 @@ export interface CardBills {
   notCardBill: (view: ReviewView) => Promise<void>
 }
 
-export function useCardBills(
-  decide: ReviewCore['decide'],
-  loads: number,
-  statementMarked: ReviewCore['statementMarked'],
-): CardBills {
+/** The payments answered "Not a card bill", and the answer. */
+export function useNotCardBills(loads: number): Pick<CardBills, 'notBills' | 'notCardBill'> {
   const [notBills, setNotBills] = useState<ReadonlySet<string>>(new Set())
   const [seenLoads, setSeenLoads] = useState(loads)
   if (seenLoads !== loads) {
@@ -34,26 +31,39 @@ export function useCardBills(
   }
   return {
     notBills,
-    mark: (
-      view,
-      marking,
-      message,
-    ) => {
-      // Only once the server has it: Undo sends nothing and a failed send marks nothing, so neither is told.
-      const send = async () => {
-        await markCardBill(view.rec.id, marking)
-        const { statement, accountId } = marking
-        if (statement)
-          statementMarked({ accountId, yearMonth: statement.yearMonth, paid: true, paidOn: statement.paidOn })
-      }
-      decide(view.rec.id, message, `remove ${rowTitle(view).long} as a card bill`, send, undefined, marking.with)
-    },
     notCardBill: async (view) => {
       await markNotCardBill(view.rec.id)
       setNotBills((held) => new Set(held).add(view.rec.id))
     },
   }
 }
+
+/** Holds the marking of a card's bill as any decision is. */
+export const billMarker =
+  (
+    decide: Decide,
+    statementMarked: ReviewCore['statementMarked'],
+  ): CardBills['mark'] =>
+  (
+    view,
+    marking,
+    message,
+  ) => {
+    const { statement, accountId } = marking
+    // Only once the server has it: Undo sends nothing and a failed send marks nothing, so neither is told.
+    const send = async () => {
+      await markCardBill(view.rec.id, marking)
+      if (statement)
+        statementMarked({ accountId, yearMonth: statement.yearMonth, paid: true, paidOn: statement.paidOn })
+    }
+    // The day it was paid is overwritten by a later marking of the same statement, so two of those go in turn.
+    const paid = statement ? `statement:${accountId}:${statement.yearMonth}` : undefined
+    decide(view.rec.id, message, `remove ${rowTitle(view).long} as a card bill`, send, {
+      also: marking.with,
+      touches: paid ? [paid] : [],
+      inTurn: paid,
+    })
+  }
 
 /** Mark paid on a row or a tie: what its button says to a screen reader, and the one tap. */
 export function oneTapBills(

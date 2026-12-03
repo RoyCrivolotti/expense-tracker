@@ -11,7 +11,7 @@
 const STOPS = [0, 0.25, 0.5, 0.75, 1]
 
 /** Puts the two helpers in the page: the animations that last as long as a fold, and a press with its answer drawn. */
-function addHelpers(page) {
+export function addHelpers(page) {
   return page.evaluate(() => {
     const fold = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-fold'))
     const lasts = (a) => a.effect.getComputedTiming().duration === fold
@@ -28,7 +28,7 @@ function addHelpers(page) {
  * Presses `target`, and reads where `watched` is at each stop of the fold. Then lets the fold play, for where everything
  * settles and for the longest step a frame took, which is the machine's doing and only printed.
  */
-async function follow(
+export async function follow(
   page,
   target,
   watched,

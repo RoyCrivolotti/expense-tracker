@@ -76,12 +76,12 @@ describe('a row that may be a card bill', () => {
     expect(within(row).getByText('Travel Credit bill')).toBeInTheDocument()
     fireEvent.click(within(row).getByRole('button', { name: 'Mark Travel Credit October paid, 1.000,00 €' }))
 
-    const [recId, message, failure, , putBack, also] = vi.mocked(core.decide).mock.calls[0]!
+    const [recId, message, failure, , extras] = vi.mocked(core.decide).mock.calls[0]!
     expect(recId).toBe(id(1))
     expect(message).toContain('Travel Credit October marked paid · 2 Nov')
     expect(failure).toBe('remove PAGO RECIBO EJEMPLO as a card bill')
-    expect(putBack).toBeUndefined()
-    expect(also).toEqual([])
+    expect(extras?.putBack).toBeUndefined()
+    expect(extras?.also).toEqual([])
     expect(core.openForm).not.toHaveBeenCalled()
   })
 
@@ -143,8 +143,8 @@ describe('a same-bill pair that may be a card bill', () => {
 
     fireEvent.click(within(top!).getByRole('button', { name: 'Mark Travel Credit October paid, 1.000,00 €' }))
 
-    const [recId, , , , , also] = vi.mocked(core.decide).mock.calls[0]!
-    expect([recId, also]).toEqual([id(2), [id(1)]])
+    const [recId, , , , extras] = vi.mocked(core.decide).mock.calls[0]!
+    expect([recId, extras?.also]).toEqual([id(2), [id(1)]])
   })
 
   it('says only "Card bill?" where the app cannot write', () => {
