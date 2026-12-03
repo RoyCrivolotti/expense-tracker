@@ -1,6 +1,10 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { dismissDuplicateRecommendation, dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
-import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import {
+  dismissDuplicateRecommendation,
+  dismissRecommendation,
+  muteWording,
+} from '#src/data/recommendationDecisionsApi.ts'
+import { reloadRecommendations, type RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { WaitingTotals } from '#src/domain/capture/totals.ts'
@@ -83,6 +87,26 @@ const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
 const DUPLICATE_REMOVED =
   'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.'
 
+/** Mutes the wording behind a payment and takes the payment off the list, held for the undo window like "Don't add". */
+const muter =
+  (decide: ReviewCore['decide']) =>
+  (
+    view: ReviewView,
+    templateId: string,
+    confirmed: boolean,
+  ) => {
+    const said = `${dismissed(view)}\nNew notifications worded like this will not show up.`
+    decide(view.rec.id, said, `remove ${name(view)}`, async () => {
+      try {
+        await muteWording(templateId, view.rec.id, confirmed)
+      } catch (e) {
+        // Refused when the list's count was out of date, so the next press asks with the right one.
+        reloadRecommendations()
+        throw e
+      }
+    })
+  }
+
 /**
  * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
  * card's, so the card reads the whole history the way it does, and leaves out the series the person stopped there.
@@ -150,7 +174,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     const intro = (v: ReviewView) => introOf(v, pairs.get(v.rec.id), format, localToday())
     const cardBill = (v: ReviewView) =>
       cardBillSeed(v, { ...bills, views: list.open(), pair: pairs.get(v.rec.id), format })
-    openForm(queuedSeed(view, list, { dontAdd, rememberFor, choose: reviewAs, intro, cardBill }))
+    openForm(queuedSeed(view, list, { dontAdd, mute: muter(decide), rememberFor, choose: reviewAs, intro, cardBill }))
   }
   return {
     views,

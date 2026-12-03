@@ -4,6 +4,7 @@ import { ApiError, req } from './apiClient'
 import type { CardBill } from '../domain/capture/cardBill'
 import type { PossibleMatch } from '../domain/capture/duplicate'
 import type { Suggestion } from '../domain/capture/suggestion'
+import type { PaymentWording } from '../domain/ports/captureRecommendations'
 
 /** A push the app turned into something to review, as the list route sends it. Nothing here is an expense yet. */
 export interface RecommendationInfo {
@@ -35,6 +36,8 @@ export interface RecommendationInfo {
   suggestion?: Suggestion | null
   /** The bank's own text of the push behind it, or null when there is none or it has been blanked. */
   message?: string | null
+  /** The wording of that push, its masked words and how many payments of it were added. Null when there is none to mute. */
+  wording?: PaymentWording | null
   /** False when `merchantRaw` is a whole message or absent, not a merchant: the payment has no name of the bank's. */
   named?: boolean
   /**

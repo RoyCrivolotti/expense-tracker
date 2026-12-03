@@ -138,6 +138,21 @@ describe('an existing template', () => {
     expect(rows('SELECT seen FROM capture_templates')[0]?.seen).toBe(3)
   })
 
+  it('is un-muted by learning where its merchant sits, and by nothing else', async () => {
+    const mutedAt = () => rows('SELECT ignored_at FROM capture_templates')[0]?.ignored_at
+    await store(fresh('t1'))
+    db.prepare('UPDATE capture_templates SET ignored_at = ?').run(T0)
+    await store({ kind: 'existing', templateId: 't1' })
+    expect(mutedAt()).toBe(T0)
+
+    const learnedRun = { start: 8, end: 9, skeleton: 'card payment you paid <N> <C> at <M> with your card <D>' }
+    await store({ kind: 'existing', templateId: 't1', learnedRun })
+    expect(mutedAt()).toBeNull()
+    db.prepare('UPDATE capture_templates SET ignored_at = ?').run(T0)
+    await store({ kind: 'existing', templateId: 't1', learnedRun })
+    expect(mutedAt()).toBe(T0)
+  })
+
   it('is not touched by another person’s push naming it', async () => {
     await store(fresh('t1'))
     await store(

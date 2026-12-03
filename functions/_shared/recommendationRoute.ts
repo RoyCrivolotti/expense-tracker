@@ -17,6 +17,8 @@ export function refuse(decision: Extract<Decision, { ok: false }> | { ok: false;
       throw new HttpError(404, 'Recommendation not found')
     case 'decided':
       throw new HttpError(409, 'This recommendation was already decided')
+    case 'unconfirmed':
+      throw new HttpError(409, 'You have added payments worded like this, so this needs a second tap')
     case 'no-transaction':
       throw new HttpError(404, 'Transaction not found')
     case 'not-a-pair':

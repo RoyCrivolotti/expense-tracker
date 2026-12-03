@@ -1,5 +1,7 @@
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import type { SeedCard, SeedCardBill, SeedIntro, TransactionSeed } from '../actions'
+import type { SeedMute } from '../seedQueue'
+import { quotedWording } from '../settings/mutedWording'
 import type { CardBillDraft } from './cardBillSeed'
 import type { ReviewView } from './reviewFields'
 import { seedOf } from './reviewFields'
@@ -18,6 +20,12 @@ export interface QueueSteps {
   intro: (view: ReviewView) => SeedIntro
   /** The block that marks a card's bill, for a payment the person may call one. */
   cardBill?: (view: ReviewView) => CardBillDraft | undefined
+  /** Mutes the wording of the payment's notification, and puts the payment aside. */
+  mute?: (
+    view: ReviewView,
+    templateId: string,
+    confirmed: boolean,
+  ) => void
 }
 
 /**
@@ -117,6 +125,27 @@ function queuedCardBill(
   )
 }
 
+/** "Never recommend…" of a queued form, for a notification with a wording to mute. It moves on as "Don't add" does. */
+function queuedMute(
+  view: ReviewView,
+  mute: QueueSteps['mute'],
+  { id, list, successor, open }: Leaving,
+): SeedMute | undefined {
+  const { wording } = view.rec
+  const words = wording ? quotedWording(wording.skeleton) : null
+  if (!wording || words === null || !mute) return undefined
+  return {
+    words,
+    added: () => list.open().find((v) => v.rec.id === id)?.rec.wording?.accepts ?? wording.accepts,
+    mute: (confirmed) => {
+      const following = successor([])
+      list.putAside(id)
+      mute(view, wording.templateId, confirmed)
+      return open(following)
+    },
+  }
+}
+
 /**
  * The add form for one payment, placed in the list of payments waiting. Every step looks the payment up again in the
  * list as it stands, so a payment decided in the meantime is never shown, and one that arrived is counted. Deciding a
@@ -149,13 +178,15 @@ export function queuedSeed(
     const stays = (v: ReviewView) => v.rec.id !== id && !also.includes(v.rec.id)
     return views.slice(at).find(stays) ?? views.slice(0, at).findLast(stays)
   }
-  const cardBill = queuedCardBill(steps.cardBill?.(view), { id, list, successor, open })
+  const leaving = { id, list, successor, open }
+  const cardBill = queuedCardBill(steps.cardBill?.(view), leaving)
   return {
     ...seedOf(view, steps.rememberFor(view)),
     ...choiceOf(view, steps.choose),
     intro: steps.intro(view),
     ...(cardBill ? { cardBill } : {}),
     queue: {
+      mute: queuedMute(view, steps.mute, leaving),
       spot: () => {
         const { views, i } = where()
         return { at: i + 1, of: views.length }

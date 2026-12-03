@@ -11,7 +11,6 @@ const muted = (over: Partial<api.MutedWording> = {}): api.MutedWording => ({
   source: 'newbank',
   skeleton: 'special offer save <N> <C> on <M> today',
   seen: 5,
-  dismissals: 3,
   ignoredAt: '2026-11-10T12:00:00.000Z',
   ...over,
 })
@@ -28,7 +27,7 @@ describe('the muted pushes card', () => {
   it('shows each muted wording by its masked words, its source, how it was used and when it was muted', async () => {
     vi.mocked(api.fetchMutedWordings).mockResolvedValue([
       muted(),
-      muted({ templateId: 'other', source: 'otherbank', skeleton: 'code <CODE>', seen: 1, dismissals: 1 }),
+      muted({ templateId: 'other', source: 'otherbank', skeleton: 'code <CODE>', seen: 1 }),
     ])
     render(<CaptureMutedSetting />)
 
@@ -39,8 +38,8 @@ describe('the muted pushes card', () => {
     expect(first.getByText('currency')).toBeInTheDocument()
     expect(first.getByText('merchant')).toBeInTheDocument()
     expect(rows[0]).toHaveTextContent(/special offer save\s*number\s*currency\s*on\s*merchant\s*today/)
-    expect(rows[0]).toHaveTextContent(/newbank · seen 5 times, dismissed 3 times · muted 10 Nov/)
-    expect(rows[1]).toHaveTextContent(/otherbank · seen once, dismissed once/)
+    expect(rows[0]).toHaveTextContent(/newbank · seen 5 times · muted 10 Nov/)
+    expect(rows[1]).toHaveTextContent(/otherbank · seen once · muted/)
     expect(first.getByRole('button')).toHaveAccessibleName(
       'Suggest again the newbank wording: special offer save number currency on merchant today',
     )

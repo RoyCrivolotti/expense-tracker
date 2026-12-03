@@ -102,7 +102,7 @@ stores none of it and a replay changes no template.
 A muted template ([CAPTURE.md](CAPTURE.md), "What it learns") is still matched the same way. A push with its exact skeleton, or a sibling at its `<M>`, is counted as
 unread and as a sighting of the template, and nothing else of it is stored. A template muted before it learned its
 merchant still holds the first merchant's words, so a sibling that differs there is another merchant: it is stored as
-usual and teaches the template its run. A push that starts a new template is never muted. What is kept, and for how long, is in [CAPTURE.md](CAPTURE.md),
+usual and teaches the template its run, which un-mutes it. A push that starts a new template is never muted. What is kept, and for how long, is in [CAPTURE.md](CAPTURE.md),
 "What is stored".
 
 ## Source words
@@ -142,8 +142,7 @@ what they save, and the merchant's place from the second push of the same wordin
 When a bank's pushes are read wrong, the fix is on the phone, not in the code:
 
 - **A wrong amount, type or description**: open Review, correct it and save. The template learns from that save.
-- **A push that should never be suggested** (an offer, a balance alert): Don't add, each time. It teaches nothing, so the
-  next one appears too.
+- **A push that should never be suggested** (an offer, a balance alert): "Never recommend…" at the end of its review view.
 - **A push that never shows up**: Settings, Capture, "Capture diagnostics" says whether it arrived and was not read.
   A push with no currency-marked amount is counted and never suggested; that is deliberate, since a one-time code
   looks the same.

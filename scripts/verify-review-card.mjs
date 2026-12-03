@@ -19,6 +19,7 @@ import { NOW, REFUSAL, SETS } from './verifyReviewCardData.mjs'
 import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './verifyReviewCardBill.mjs'
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
+import { checkMuteWording } from './verifyReviewMute.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -764,6 +765,7 @@ async function main() {
         for (const viewport of [PHONE, WIDE]) await checkFold({ ...helpers, card }, browser, viewport)
         await checkCardFolds({ ...helpers, card }, browser, PHONE)
         await checkPressWhileFolding({ ...helpers, card }, browser, PHONE)
+        for (const viewport of [NARROW, SHORT, PHONE, WIDE]) await checkMuteWording(helpers, browser, viewport)
         const bills = { ...helpers, ROW_HEIGHT }
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)

@@ -7,7 +7,6 @@ export interface MutedWording {
   /** The title and text with every number, card, date and code masked, and the merchant once known. */
   skeleton: string
   seen: number
-  dismissals: number
   ignoredAt: string
 }
 

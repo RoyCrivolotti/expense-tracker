@@ -24,9 +24,9 @@ WHERE e.owner = ?1 AND e.rec_id = ?2 ORDER BY e.grouped, e.received_at, e.id LIM
  * the next decision on that template carries on from what was kept.
  */
 export const LEARN_DECISION_SQL = `UPDATE capture_templates SET accepts = ?3, amount_slot = ?4, amount_mark = ?5, type = ?6,
-account_id = ?7, ignored_at = ?8
+account_id = ?7
 WHERE owner = ?1 AND template_id = ?2
-AND EXISTS (SELECT 1 FROM capture_events WHERE owner = ?1 AND rec_id = ?9 AND outcome IS NULL)`
+AND EXISTS (SELECT 1 FROM capture_events WHERE owner = ?1 AND rec_id = ?8 AND outcome IS NULL)`
 
 /**
  * One vote for what the person called a merchant, at one price or at any (`ANY_AMOUNT`). Guarded by the empty outcome
@@ -109,5 +109,5 @@ export function learnParams(
   templateId: string,
   f: TemplateFacts,
 ): Array<string | number | null> {
-  return [owner, templateId, f.accepts, f.amountSlot, f.amountMark, f.type, f.accountId, f.ignoredAt, recId]
+  return [owner, templateId, f.accepts, f.amountSlot, f.amountMark, f.type, f.accountId, recId]
 }

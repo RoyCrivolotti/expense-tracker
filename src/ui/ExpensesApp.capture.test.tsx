@@ -20,7 +20,11 @@ vi.mock('../data/captureCardsApi', async (original) => ({
   fetchCardLinks: vi.fn(),
   linkCard: vi.fn(),
 }))
-vi.mock('../data/recommendationDecisionsApi', () => ({ dismissRecommendation: vi.fn(), linkRecommendation: vi.fn() }))
+vi.mock('../data/recommendationDecisionsApi', () => ({
+  dismissRecommendation: vi.fn(),
+  linkRecommendation: vi.fn(),
+  muteWording: vi.fn(),
+}))
 vi.mock('../data/recommendationsApi', async (original) => ({
   ...(await original<typeof api>()),
   fetchRecommendations: vi.fn(),
@@ -125,6 +129,26 @@ describe('payments to review on the Dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
 
     expect(await screen.findByRole('heading', { name: /^2 to review/ })).toBeInTheDocument()
+  })
+
+  it('"Never recommend…" ends the review view, asks again for a wording added before, and moves to the next payment', async () => {
+    const wording = { templateId: 't1', skeleton: 'card used <N> <C> at <M>', accepts: 13 }
+    vi.mocked(api.fetchRecommendations).mockResolvedValue({
+      recommendations: [{ ...known, wording }, unknown],
+      next: null,
+      openCount: 2,
+    })
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /^Review Cafe Example/ }))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.click(await within(sheet).findByRole('button', { name: /^Never recommend a transaction/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Never recommend them' }))
+
+    await waitFor(() => expect(within(sheet).queryByText(/New ones will not show up/)).not.toBeInTheDocument())
+    expect(within(sheet).queryByRole('button', { name: /^Never recommend/ })).not.toBeInTheDocument()
+    expect(decisionsApi.muteWording).not.toHaveBeenCalled()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(UNDO_MS)))
+    expect(vi.mocked(decisionsApi.muteWording).mock.calls).toEqual([['t1', KNOWN, true]])
   })
 
   describe('when the app returns to the foreground', () => {

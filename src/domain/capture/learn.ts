@@ -55,7 +55,7 @@ export function chooseAmountSlot(
  * An accept: the person saved the push as a row, or pointed it at one they typed. The template learns the slot that
  * held the amount when one answers it alone, the type when the amount had no sign (the last accept wins), and the account when the push showed no
  * card digits. A push with digits gets its account from the card link instead, so learning it here would only teach
- * the template one card's account. An accept also brings an ignored template back.
+ * the template one card's account. A muted template stays muted: only "Suggest again" in Settings brings it back.
  */
 export function learnFromAccept(
   facts: TemplateFacts,
@@ -73,7 +73,6 @@ export function learnFromAccept(
     // wording's unsigned pushes, which a bank may use for the other direction.
     type: signedDirection(slots, amount ? amount.index : facts.amountSlot) === null ? saved.type : facts.type,
     accountId: hadDigits ? facts.accountId : saved.accountId,
-    ignoredAt: null,
   }
 }
 

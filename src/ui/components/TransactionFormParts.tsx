@@ -3,6 +3,7 @@ import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions, DuplicateOffer, TransactionSeed } from '../actions'
 import { SaveButtons } from './TransactionSaveButtons'
+import { SeedEnding } from './SeedAddons'
 import { Fields } from './TransactionFieldsForm'
 import { isWithdrawal } from './transactionTypes'
 import { installmentControl } from './installmentControl'
@@ -163,6 +164,7 @@ export function FormBody(p: FormBodyProps) {
         onLeave={p.onLeave}
       />
       {installment.bar}
+      <SeedEnding seed={p.seed} onLeave={p.onLeave} />
       {/* A captured payment's form says its error in the bar that stays in view. */}
       {p.seed?.queue ? null : <FormError message={p.err} />}
     </>

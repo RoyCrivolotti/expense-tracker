@@ -12,6 +12,7 @@ const SeriesChoice = lazy(() => import('../capture/SeriesChoice'))
 const SeedIntro = lazy(() => import('../capture/SeedIntro'))
 const SeedNotes = lazy(() => import('../capture/SeedIntro').then((m) => ({ default: m.SeedNotes })))
 const CardBillBlock = lazy(() => import('../capture/CardBillBlock'))
+const MuteWording = lazy(() => import('../capture/MuteWording'))
 
 interface SeedAddonsProps {
   seed: TransactionSeed | undefined
@@ -44,6 +45,25 @@ export function SeedAddons({ seed, form, set, model, onDate }: SeedAddonsProps) 
         </ChunkBoundary>
       )}
     </>
+  )
+}
+
+/** What a captured payment's form ends with: "Never recommend…", where its notification has a wording to mute. */
+export function SeedEnding({
+  seed,
+  onLeave,
+}: {
+  seed: TransactionSeed | undefined
+  onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
+}) {
+  const mute = seed?.queue?.mute
+  if (!mute || !onLeave) return null
+  return (
+    <ChunkBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <MuteWording mute={mute} onLeave={onLeave} />
+      </Suspense>
+    </ChunkBoundary>
   )
 }
 

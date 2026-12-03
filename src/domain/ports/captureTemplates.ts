@@ -27,8 +27,6 @@ export interface IgnoredTemplate {
   source: CaptureSource
   skeleton: string
   seen: number
-  /** How often it was dismissed while a dismissal still counted. Nothing adds to it now. */
-  dismissals: number
   ignoredAt: string
 }
 

@@ -82,7 +82,7 @@ function MutedRow({ wording, busy, onUnmute }: { wording: MutedWording; busy: bo
       <span className={keyStyles.name}>
         <Wording skeleton={wording.skeleton} />
         <span className={keyStyles.meta}>
-          {wording.source} · seen {times(wording.seen)}, dismissed {times(wording.dismissals)} · muted {day}
+          {wording.source} · seen {times(wording.seen)} · muted {day}
         </span>
       </span>
       <button

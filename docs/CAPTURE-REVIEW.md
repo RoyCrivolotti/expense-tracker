@@ -41,6 +41,7 @@ month, edge days and whether a category or account is still in use are always wo
 | **Add** (on the row) | Only when nothing is in doubt. It sends the transaction shown, exactly |
 | **Review** (on the row, or a tap on it) | Everything else. It opens the add form, filled with only what the push said, under the bank's whole message (the list's `message`) and one line saying why the payment needs a look. Arrows beside its title ("2 of 6") move to the payment before or after in the list's order without deciding the one on screen, and what was typed for each is kept until the view closes. "Add and next (N left)" counts every other payment still waiting: a save opens the one after, or at the end of the list the one before. Its buttons are a bar that stays in view while the form scrolls |
 | **Don't add** (in the review view only) | Removes only that suggestion and creates nothing. It teaches nothing, so the next payment worded like it appears too |
+| **Never recommend…** (at the end of the review view) | Mutes the wording of the payment's notification and removes the payment, below |
 | **Link instead** (in the review view only) | Offered when the server names a typed row that looks the same (`possibleMatch`), shown there in full. It points the recommendation at that row and creates nothing |
 | **Dismiss duplicate** (on a same-bill pair) | Removes the announcement of the pair, below |
 
@@ -63,7 +64,7 @@ in), and "Notice, 19 Nov" as its note once the day has come. No day either side 
 note saying the date came from the bank's message and when the push arrived, and a button that moves the date to the
 arrival day.
 
-A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)). One tap, "Don't add" and "Dismiss duplicate" are held for five seconds, and nothing is sent until then. Undo covers the last one only:
+A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)). One tap, "Don't add", "Never recommend…" and "Dismiss duplicate" are held for five seconds, and nothing is sent until then. Undo covers the last one only:
 a new decision sends the held one at once, and so does the app going out of sight. A send that fails puts the payment
 back with the reason. The add form saves at once, since it needs the new row's id for receipts, so it has no undo.
 
@@ -80,6 +81,21 @@ account.
 Without write access (the offline saved copy, a read-only source) the card says it is a saved copy and shows the rows with no buttons. The phone's
 own merchant history reads the rows the app holds, which in the paged ledger mode are the months in view, so without a
 suggestion a merchant typed only earlier counts as new.
+
+## Never recommend a wording
+
+The last line of the review view is "Never recommend a transaction for notifications worded “…”", quoting the wording's
+masked words from the list's `wording`, with "…" where something varies ([`MuteWording.tsx`](../src/ui/capture/MuteWording.tsx)).
+It sends `POST /api/capture-templates/:id/ignore` with the payment's id, which mutes the template and dismisses the
+payment in one request, and teaches nothing else. A wording the person has added payments from (`accepts`) takes a second
+tap that names how many, and the server refuses to mute it without that tap.
+
+- **Other payments of that wording stay waiting.** The person saw and pressed one.
+- **A payment with several notices** names and mutes the wording of the one that made it, whose text the view shows. The
+  others are not shown, so they are not muted, and their next notice makes a payment of its own.
+- **A wording that has not learned its merchant** still holds the first shop's name, so the quote does too, and only that
+  shop's notifications are muted. Another shop's notification teaches the wording where the name sits and un-mutes it.
+- There is no such line for a push with no template, for a wording with no words, or for one already muted.
 
 ## One bill waiting twice
 

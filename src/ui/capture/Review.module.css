@@ -21,6 +21,26 @@
   outline-offset: 2px;
 }
 
+/* "Never recommend…" at the end of the form: rarely wanted, so quiet, and as long as the words it quotes. */
+.mute {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mute:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* What the monthly series say the payment may be: a question, so a quiet note rather than a warning. */
 .series {
   margin: 0;

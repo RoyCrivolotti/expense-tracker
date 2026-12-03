@@ -11,11 +11,15 @@
   display: none;
 }
 
+/* Equal shares of one line, none narrower than its word. A wide font or a narrow phone wraps the last onto a second. */
 .types {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 .typeBtn {
+  flex: 1 0 0;
+  min-width: max-content;
   padding: 0.5rem 0.25rem;
   border: 1px solid var(--color-border);
   border-radius: 0.6rem;

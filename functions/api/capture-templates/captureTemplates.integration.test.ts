@@ -8,11 +8,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import { capturePhone } from '#functions/_shared/testing/capturePhone.ts'
 import { MAX_IGNORED_LISTED } from '#src/domain/ports/captureTemplates.ts'
 import { onRequestPost as createLabel } from '../expenses/labels/index'
 import { onRequestGet as list } from './index'
+import { onRequestPost as ignore } from './[id]/ignore'
 import { onRequestPost as unignore } from './[id]/unignore'
 
 const NOW = new Date('2026-11-03T08:45:00.000Z')
@@ -50,8 +52,8 @@ function template(
 ) {
   sqlite
     .prepare(
-      `INSERT INTO capture_templates (owner, template_id, source, title, skeleton, seen, dismissals, dismiss_streak, first_seen, last_seen, ignored_at)
-       VALUES (?, ?, 'iberia', 'compra realizada', ?, 4, 3, 3, '2026-11-01', '2026-11-02', ?)`,
+      `INSERT INTO capture_templates (owner, template_id, source, title, skeleton, seen, first_seen, last_seen, ignored_at)
+       VALUES (?, ?, 'iberia', 'compra realizada', ?, 4, '2026-11-01', '2026-11-02', ?)`,
     )
     .run(
       over.owner ?? OWNER,
@@ -67,7 +69,6 @@ type Listed = {
     source: string
     skeleton: string
     seen: number
-    dismissals: number
     ignoredAt: string
   }>
 }
@@ -91,7 +92,6 @@ describe('GET /api/capture-templates?ignored=1', () => {
         source: 'iberia',
         skeleton: 'compra realizada <N> <C> en <M> 2',
         seen: 4,
-        dismissals: 3,
         ignoredAt: '2026-11-02T10:00:02.000Z',
       },
       {
@@ -99,7 +99,6 @@ describe('GET /api/capture-templates?ignored=1', () => {
         source: 'iberia',
         skeleton: 'compra realizada <N> <C> en <M> 1',
         seen: 4,
-        dismissals: 3,
         ignoredAt: '2026-11-02T10:00:01.000Z',
       },
     ])
@@ -173,5 +172,184 @@ describe('POST /api/capture-templates/:id/unignore', () => {
 
     await label('second')
     expect(world.token()).not.toBe(before)
+  })
+})
+
+describe('POST /api/capture-templates/:id/ignore', () => {
+  type Phone = Awaited<ReturnType<typeof capturePhone>>
+  let phone: Phone
+  beforeEach(async () => {
+    phone = await capturePhone(world.env.DB, OWNER, NOW)
+  })
+
+  const mute = (
+    id: string,
+    body: unknown,
+    email = OWNER,
+  ) =>
+    invokeExpenseApiRoute({
+      handler: ignore,
+      repo: createD1ExpenseRepository(world.env),
+      env: world.env,
+      url: `${BASE}/${id}/ignore`,
+      method: 'POST',
+      body,
+      email,
+      params: { id },
+    })
+  const templateOf = (recId: string) =>
+    (
+      sqlite.prepare('SELECT template_id AS id FROM capture_events WHERE rec_id = ? ORDER BY grouped').get(recId) as {
+        id: string
+      }
+    ).id
+  const waiting = () =>
+    (sqlite.prepare("SELECT id FROM recommendations WHERE state = 'open' ORDER BY id").all() as { id: string }[]).map(
+      (r) => r.id,
+    )
+  const muted = () =>
+    sqlite.prepare('SELECT COUNT(*) AS n FROM capture_templates WHERE ignored_at IS NOT NULL').get() as { n: number }
+
+  it.each([0, 1, 13])('mutes a wording added %i times, until it is suggested again', async (accepts) => {
+    await phone.push(PUSH('Alpha Bakery'))
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    sqlite.prepare('UPDATE capture_templates SET accepts = ?').run(accepts)
+
+    const response = await mute(templateOf(id), { recommendationId: id, confirmed: accepts > 0 })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    expect((await listed()).map((t) => t.templateId)).toEqual([templateOf(id)])
+    expect(await phone.push(PUSH('Delta Kiosk'))).toBeNull()
+
+    await call(unignore, { id: templateOf(id) })
+    expect(await phone.push(PUSH('Delta Kiosk'))).toEqual(expect.any(String))
+  })
+
+  it('takes the payment it was chosen from off the list and leaves the others of that wording waiting', async () => {
+    const other = (await phone.push(PUSH('Alpha Bakery')))!
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    await mute(templateOf(id), { recommendationId: id })
+
+    expect(templateOf(other)).toBe(templateOf(id))
+    expect(waiting()).toEqual([other])
+  })
+
+  it('teaches nothing else', async () => {
+    await phone.push(PUSH('Alpha Bakery'))
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    sqlite.prepare("UPDATE capture_templates SET accepts = 2, amount_slot = 4, type = 'expense'").run()
+    const stored = () => ({
+      templates: sqlite.prepare('SELECT * FROM capture_templates').all(),
+      merchants: sqlite.prepare('SELECT * FROM capture_merchants').all(),
+      cards: sqlite.prepare('SELECT * FROM capture_cards').all(),
+      counters: sqlite.prepare('SELECT * FROM capture_counters').all(),
+    })
+    const before = stored()
+    await mute(templateOf(id), { recommendationId: id, confirmed: true })
+
+    const after = stored()
+    expect(after.templates).toEqual(before.templates.map((t) => ({ ...t, ignored_at: expect.any(String) as string })))
+    expect({ ...after, templates: [] }).toEqual({ ...before, templates: [] })
+  })
+
+  it('answers ok when repeated, and keeps the first time it was muted', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    const template = templateOf(id)
+    await mute(template, { recommendationId: id })
+    sqlite.prepare("UPDATE capture_templates SET ignored_at = '2026-11-01T00:00:00.000Z'").run()
+
+    expect((await mute(template, { recommendationId: id })).status).toBe(200)
+    expect((await listed())[0]?.ignoredAt).toBe('2026-11-01T00:00:00.000Z')
+  })
+
+  it('mutes only the wording named when several notices are behind the payment', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    expect(await phone.push('Saldo actualizado: cargo de 12,50 EUR en cuenta')).toBeNull()
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM capture_events WHERE rec_id = ?').get(id)).toEqual({ n: 2 })
+    await mute(templateOf(id), { recommendationId: id })
+
+    expect(muted()).toEqual({ n: 1 })
+    expect(await phone.push(PUSH('Corner Shop'))).toBeNull()
+    expect(await phone.push('Saldo actualizado: cargo de 12,50 EUR en cuenta')).toEqual(expect.any(String))
+  })
+
+  it('hides no other merchant when the wording still holds its first one, and gives way once it learns where it sits', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    await mute(templateOf(id), { recommendationId: id })
+    expect((await listed())[0]?.skeleton).toContain('corner shop')
+
+    expect(await phone.push(PUSH('Corner Shop'))).toBeNull()
+    for (const merchant of ['Alpha Bakery', 'Delta Kiosk', 'Corner Shop'])
+      expect(await phone.push(PUSH(merchant))).toEqual(expect.any(String))
+    expect(await listed()).toEqual([])
+  })
+
+  it('is a 404 that changes nothing for another person’s wording or payment, and for ones that do not exist', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    const template = templateOf(id)
+    const theirs = (await (await capturePhone(world.env.DB, OTHER, NOW)).push(PUSH('Corner Shop')))!
+
+    for (const [wording, payment] of [
+      [templateOf(theirs), id],
+      [template, theirs],
+      [idOf(9), id],
+      ['not-an-id', id],
+      [template, idOf(9)],
+    ] as const)
+      expect((await mute(wording, { recommendationId: payment })).status).toBe(404)
+    expect(muted()).toEqual({ n: 0 })
+    expect(waiting()).toEqual([id, theirs].sort())
+  })
+
+  it.each([
+    [1, undefined],
+    [13, undefined],
+    [13, false],
+    [13, 'yes'],
+  ])('refuses a wording added %i times when confirmed is %j, and changes nothing', async (accepts, confirmed) => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    sqlite.prepare('UPDATE capture_templates SET accepts = ?').run(accepts)
+
+    expect((await mute(templateOf(id), { recommendationId: id, confirmed })).status).toBe(409)
+    expect(muted()).toEqual({ n: 0 })
+    expect(waiting()).toEqual([id])
+  })
+
+  it('refuses a wording the payment did not come from, also one that only joined it, and changes nothing', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    await phone.push('Saldo actualizado: cargo de 12,50 EUR en cuenta')
+    const other = (await phone.push('Recibo emitido por importe de 80,00 EUR'))!
+    const joined = sqlite
+      .prepare('SELECT template_id AS id FROM capture_events WHERE rec_id = ? AND grouped = 1')
+      .get(id)
+
+    for (const wording of [templateOf(other), (joined as { id: string }).id])
+      expect((await mute(wording, { recommendationId: id, confirmed: true })).status).toBe(404)
+    expect(muted()).toEqual({ n: 0 })
+    expect(waiting()).toEqual([id, other].sort())
+  })
+
+  it.each(['submitted', 'dismissed'])('refuses a payment already %s, and mutes nothing', async (state) => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    sqlite.prepare('UPDATE recommendations SET state = ?').run(state)
+
+    expect((await mute(templateOf(id), { recommendationId: id, confirmed: true })).status).toBe(409)
+    expect(muted()).toEqual({ n: 0 })
+  })
+
+  it('mutes nothing when the payment is decided between the read and the write', async () => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    sqlite.prepare("UPDATE recommendations SET state = 'submitted'").run()
+    const at = NOW.toISOString()
+    const captures = createD1CaptureRepository(world.env)
+
+    expect(await captures.decideRecommendation(OWNER, id, { state: 'dismissed', at, mute: templateOf(id) })).toBe(false)
+    expect(muted()).toEqual({ n: 0 })
+  })
+
+  it.each([{}, { recommendationId: 7 }, { recommendationId: 'x' }, null])('refuses the body %j', async (body) => {
+    const id = (await phone.push(PUSH('Corner Shop')))!
+    expect((await mute(templateOf(id), body)).status).toBe(400)
+    expect(muted()).toEqual({ n: 0 })
   })
 })

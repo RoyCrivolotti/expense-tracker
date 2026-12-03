@@ -12,7 +12,7 @@ export interface TemplateRow {
 }
 
 /** The person's ignored templates, newest ignore first. A person holds at most 500 templates, so the sort is small. */
-export const LIST_IGNORED_SQL = `SELECT template_id, source, skeleton, seen, dismissals, ignored_at FROM capture_templates
+export const LIST_IGNORED_SQL = `SELECT template_id, source, skeleton, seen, ignored_at FROM capture_templates
 WHERE owner = ?1 AND ignored_at IS NOT NULL ORDER BY ignored_at DESC, template_id LIMIT ?2`
 
 export interface IgnoredRow {
@@ -20,7 +20,6 @@ export interface IgnoredRow {
   source: string
   skeleton: string
   seen: number
-  dismissals: number
   ignored_at: string
 }
 
@@ -30,10 +29,17 @@ export function toIgnored(r: IgnoredRow): IgnoredTemplate {
     source: r.source,
     skeleton: r.skeleton,
     seen: r.seen,
-    dismissals: r.dismissals,
     ignoredAt: r.ignored_at,
   }
 }
+
+/**
+ * Run before `DECIDE_SQL` when a payment is dismissed by muting its wording, so a payment decided in between mutes
+ * nothing. Keeps the time of the first mute.
+ */
+export const IGNORE_SQL = `UPDATE capture_templates SET ignored_at = COALESCE(ignored_at, ?3)
+WHERE owner = ?1 AND template_id = ?2
+AND EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?4 AND state = 'open')`
 
 /** Changes a row whether or not it was ignored, so a template the person holds always answers true. */
 export const UNIGNORE_SQL = `UPDATE capture_templates SET ignored_at = NULL WHERE owner = ?1 AND template_id = ?2`
@@ -64,8 +70,12 @@ export const INSERT_TEMPLATE_SQL = `INSERT INTO capture_templates (owner, templa
 SELECT e.owner, ?2, e.source, ?3, ?4, e.received_at, e.received_at FROM capture_events e
 WHERE e.id = ?1 AND (SELECT COUNT(*) FROM capture_templates t WHERE t.owner = e.owner) < ?5`
 
-/** The run a sibling push revealed. Only the first to learn it writes, so two pushes at once cannot disagree. */
-export const LEARN_RUN_SQL = `UPDATE capture_templates SET skeleton = ?3, merchant_start = ?4, merchant_end = ?5
+/**
+ * The run a sibling push revealed. Only the first to learn it writes, so two pushes at once cannot disagree. It also
+ * lifts a mute: the person muted the words with one merchant in them, and from here the template is every merchant's.
+ */
+export const LEARN_RUN_SQL = `UPDATE capture_templates SET skeleton = ?3, merchant_start = ?4, merchant_end = ?5,
+ignored_at = NULL
 WHERE owner = ${OWNER_OF_EVENT} AND template_id = ?2 AND merchant_start IS NULL`
 
 export const SEEN_TEMPLATE_SQL = `UPDATE capture_templates

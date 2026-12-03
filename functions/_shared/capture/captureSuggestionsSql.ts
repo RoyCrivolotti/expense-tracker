@@ -12,7 +12,7 @@ const FIRST_PUSH = `(SELECT id FROM capture_events WHERE owner = ?1 AND rec_id =
  * no template or it was evicted. `body` is that push's stored text, null once it is blanked. A recommendation no push made has no row. The page's ids drive the read (`CROSS JOIN`
  * keeps that order), so it never walks the person's other events.
  */
-export const SUGGESTION_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, e.body, t.template_id AS known, t.accepts,
+export const SUGGESTION_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, e.body, t.skeleton, t.template_id AS known, t.accepts,
 t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
 FROM json_each(?2) j
 CROSS JOIN capture_events e

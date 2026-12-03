@@ -159,6 +159,17 @@ describe('submitting a recommendation', () => {
   })
 })
 
+describe('a payment of a muted wording that was still waiting', () => {
+  it.each([0, 1, 3])('added after %i others leaves the wording muted, and still teaches it', async (earlier) => {
+    const id = (await push(WITH_CARD('Example Cafe')))!
+    sqlite.prepare('UPDATE capture_templates SET ignored_at = ?, accepts = ?').run(NOW.toISOString(), earlier)
+    expect((await decide(submit, id, row('Coffee'))).status).toBe(201)
+
+    expect(templates()[0]).toMatchObject({ accepts: earlier + 1, ignored_at: NOW.toISOString() })
+    expect(await push(WITH_CARD('Example Cafe'))).toBeNull()
+  })
+})
+
 describe('linking a recommendation', () => {
   it('learns from the row it was linked to and records linked', async () => {
     const id = (await push(NO_CARD('Example Cafe')))!
