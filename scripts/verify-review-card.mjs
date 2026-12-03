@@ -6,7 +6,7 @@
  * jsdom lays nothing out, so the unit tests cannot see what this measures: that a tap anywhere on a row opens it,
  * that a long name is cut and the row stays one line, that "Dismiss duplicate" cannot be pressed through the row under
  * it, that the review view's buttons stay in view while the form scrolls, that a row leaves by folding away and not in one
- * frame, and that the money colours can be read.
+ * frame, that two decisions can be undone at once and reach the server in order, and that the money colours can be read.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
  * nothing real. ENGINES picks the browsers (chromium and webkit unless set). Exits 1 and says what was measured if
@@ -20,6 +20,7 @@ import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './veri
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
 import { checkMuteWording } from './verifyReviewMute.mjs'
+import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -109,12 +110,13 @@ async function waitForServer(ms = 30000) {
 /**
  * The Dashboard with one of the invented lists waiting, the card open unless `fold` says otherwise. `refuse` makes the
  * first save answer that the payment looks like an entry the person already has. Motion is off unless `motion` says.
+ * `stepped` lets a check move the page's timers on by hand.
  */
 async function openCard(
   browser,
   viewport,
   set,
-  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce' } = {},
+  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce', stepped = false } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -123,7 +125,8 @@ async function openCard(
     colorScheme: theme,
     reducedMotion: motion,
   })
-  await context.clock.setFixedTime(new Date(NOW))
+  if (stepped) await context.clock.install({ time: new Date(NOW) })
+  else await context.clock.setFixedTime(new Date(NOW))
   const recommendations = SETS[set]()
   await context.route('**/api/recommendations?*', (route) =>
     route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length } }),
@@ -766,6 +769,10 @@ async function main() {
         await checkCardFolds({ ...helpers, card }, browser, PHONE)
         await checkPressWhileFolding({ ...helpers, card }, browser, PHONE)
         for (const viewport of [NARROW, SHORT, PHONE, WIDE]) await checkMuteWording(helpers, browser, viewport)
+        await checkUndoOrder({ ...helpers, card }, browser, PHONE)
+        await checkUndoLeave({ ...helpers, card }, browser, PHONE)
+        for (const viewport of [PHONE, WIDE]) await checkUndoPush({ ...helpers, card }, browser, viewport)
+        for (const viewport of [SHORT, PHONE, WIDE]) await checkUndoClear({ ...helpers, inView }, browser, viewport)
         const bills = { ...helpers, ROW_HEIGHT }
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)

@@ -353,8 +353,7 @@ async function checkEmptied(
   } else {
     for (let left = 7; left > 1; left--) await dontAdd(page, 1)
   }
-  // The last press is the page's own click, so the watch starts right before it: at 1280 the undo bar of the decision
-  // before covers the form's buttons, and a pointer click would wait those five seconds out.
+  // The last press is the page's own click, so the watch starts right before it.
   if (how !== 'not added') {
     await page.waitForTimeout(450)
     await form(page).getByLabel('Category').filter({ visible: true }).selectOption({ index: 1 })
