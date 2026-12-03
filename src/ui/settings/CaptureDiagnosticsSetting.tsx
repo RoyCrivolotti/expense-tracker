@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { fetchCaptureStatus, type SourceDiagnostics, type SourceStatus } from '#src/data/captureStatusApi.ts'
+import {
+  fetchCaptureStatus,
+  type CaptureStatus,
+  type SourceDiagnostics,
+  type SourceStatus,
+} from '#src/data/captureStatusApi.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import { ratesOf } from './captureDiagnostics'
@@ -51,18 +56,28 @@ function SourceDiagnosticsRow({ status }: { status: SourceStatus }) {
   )
 }
 
+/** How the app's "Same payment?" questions were answered, once one was: the sign of whether it asks the right ones. */
+function SameAnswered({ counts }: { counts: CaptureStatus['samePayment'] }) {
+  if (!counts?.asked) return null
+  return (
+    <p className={styles.same}>
+      Same payment? asked {counts.asked}, yes {counts.yes}, no {counts.no}
+    </p>
+  )
+}
+
 /**
  * How capture is doing for each bank app over the last 30 days: what arrived, what became a suggestion, and what the
  * person did with it. Counts only, read from the status route; nothing here quotes a notification.
  */
 export function CaptureDiagnosticsSetting() {
-  const [sources, setSources] = useState<SourceStatus[] | null>(null)
+  const [status, setStatus] = useState<CaptureStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let current = true
     fetchCaptureStatus().then(
-      (status) => current && setSources(status.sources),
+      (read) => current && setStatus(read),
       (e: unknown) => current && setError(messageOf(e)),
     )
     return () => {
@@ -70,6 +85,7 @@ export function CaptureDiagnosticsSetting() {
     }
   }, [])
 
+  const sources = status?.sources
   return (
     <>
       <SectionTitle>Capture diagnostics</SectionTitle>
@@ -89,11 +105,12 @@ export function CaptureDiagnosticsSetting() {
           ) : null}
           {sources && sources.length > 0 ? (
             <ul className={styles.sources}>
-              {sources.map((status) => (
-                <SourceDiagnosticsRow key={status.source} status={status} />
+              {sources.map((source) => (
+                <SourceDiagnosticsRow key={source.source} status={source} />
               ))}
             </ul>
           ) : null}
+          <SameAnswered counts={status?.samePayment} />
         </div>
       </Card>
     </>

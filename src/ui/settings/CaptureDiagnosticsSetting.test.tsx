@@ -28,10 +28,13 @@ const source = (
   unrecognised: 0,
   diagnostics,
 })
-const answer = (sources: statusApi.SourceStatus[]) =>
+const answer = (
+  sources: statusApi.SourceStatus[],
+  more: Partial<statusApi.CaptureStatus> = {},
+) =>
   vi
     .mocked(statusApi.fetchCaptureStatus)
-    .mockResolvedValue({ sources, malformed: 0, endpoint: null, shortcutUrl: null })
+    .mockResolvedValue({ sources, malformed: 0, endpoint: null, shortcutUrl: null, ...more })
 
 describe('the capture diagnostics card', () => {
   it('shows every count and the three rates for each source', async () => {
@@ -87,5 +90,23 @@ describe('the capture diagnostics card', () => {
     render(<CaptureDiagnosticsSetting />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (500)')
+  })
+
+  it('counts the answers to "Same payment?" in one line', async () => {
+    answer([source('newbank', none)], { samePayment: { asked: 12, yes: 9, no: 3 } })
+    render(<CaptureDiagnosticsSetting />)
+
+    expect(await screen.findByText('Same payment? asked 12, yes 9, no 3')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['nothing was asked yet', { samePayment: { asked: 0, yes: 0, no: 0 } }],
+    ['the server does not count them', {}],
+  ])('says nothing of them when %s', async (_why, more) => {
+    answer([source('newbank', none)], more)
+    render(<CaptureDiagnosticsSetting />)
+
+    await screen.findByRole('listitem')
+    expect(screen.queryByText(/Same payment\?/)).not.toBeInTheDocument()
   })
 })
