@@ -167,9 +167,11 @@ function swipeDown(sheet: HTMLElement) {
   clock.mockRestore()
 }
 
+/** The payments listed, without those still folding away inside it. */
 const rowsIn = (sheet: HTMLElement) =>
   within(sheet)
     .queryAllByRole('button', { name: /^Review \w+ PLACE,/i })
+    .filter((b) => b.closest('[inert]')?.contains(sheet) ?? true)
     .map((b) => /^Review (\w+)/i.exec(b.getAttribute('aria-label')!)![1]!.toUpperCase())
 
 describe('closing a payment opened from the full list', () => {

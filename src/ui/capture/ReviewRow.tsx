@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react'
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
+import { FadingText, Fold, Folds } from '../components/Folds'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { PairTie } from './PairTie'
 import type { ReviewApi } from './useReviewApi'
@@ -91,6 +92,16 @@ function tieBill(
     : {}
 }
 
+function TieHead({ view, review, amount }: { view: ReviewView; review: ReviewApi; amount: string }) {
+  return (
+    <PairTie
+      amount={amount}
+      bill={tieBill(view, review)}
+      onDismiss={review.canWrite ? () => review.dismissDuplicate(view) : undefined}
+    />
+  )
+}
+
 interface RowProps {
   view: ReviewView
   place: RowPlace
@@ -113,6 +124,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   const amount = signedAmount(view, format)
   const spoken = `${title.long}, ${amount || 'no amount'}`
   const note = useId()
+  const said = rowNote(view, place, today, failure !== undefined)
   const tap = useRef<HTMLButtonElement>(null)
   // The Review pill is not a stop of its own, so a press on it is the row's press: the focus goes to the row's
   // button, which is where it comes back to when the form closes.
@@ -121,14 +133,10 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
     onReview(view)
   }
   return (
-    <li className={`${styles.row} ${tie ? TIE_CLASS[tie] : ''}`}>
-      {tie === 'top' ? (
-        <PairTie
-          amount={amount}
-          bill={tieBill(view, review)}
-          onDismiss={review.canWrite ? () => review.dismissDuplicate(view) : undefined}
-        />
-      ) : null}
+    <>
+      <Fold show={tie === 'top'}>
+        <TieHead view={view} review={review} amount={amount} />
+      </Fold>
       <div className={`${styles.line} ${review.canWrite ? '' : styles.plain}`}>
         <div className={styles.lead}>
           <Amount view={view} text={amount} />
@@ -146,14 +154,16 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
                 aria-describedby={note}
                 onClick={() => onReview(view)}
               >
-                <span className={styles.text}>{title.text}</span>
+                <FadingText className={styles.text} text={title.text} />
               </button>
             ) : (
               title.text
             )}
           </div>
           <p id={note} className={styles.meta}>
-            <Note note={rowNote(view, place, today, failure !== undefined)} failure={failure} />
+            <FadingText className={styles.note} text={said.text}>
+              <Note note={said} failure={failure} />
+            </FadingText>
           </p>
         </div>
         {review.canWrite ? (
@@ -162,7 +172,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
           />
         ) : null}
       </div>
-    </li>
+    </>
   )
 }
 
@@ -173,11 +183,20 @@ export function ReviewRows({ views, ...row }: Omit<RowProps, 'view' | 'tie'> & {
     if (other === undefined) return null
     return views[i + 1]?.rec.id === other ? 'top' : views[i - 1]?.rec.id === other ? 'bottom' : null
   }
+  const itemOf = (
+    view: ReviewView,
+    i: number,
+  ) => {
+    const tie = tieOf(i)
+    return {
+      key: view.rec.id,
+      className: `${styles.row} ${tie ? TIE_CLASS[tie] : ''}`,
+      node: <ReviewRow view={view} tie={tie} {...row} />,
+    }
+  }
   return (
     <ul className={styles.rows}>
-      {views.map((view, i) => (
-        <ReviewRow key={view.rec.id} view={view} tie={tieOf(i)} {...row} />
-      ))}
+      <Folds as="li" items={views.map(itemOf)} />
     </ul>
   )
 }

@@ -5,7 +5,8 @@
  *
  * jsdom lays nothing out, so the unit tests cannot see what this measures: that a tap anywhere on a row opens it,
  * that a long name is cut and the row stays one line, that "Dismiss duplicate" cannot be pressed through the row under
- * it, that the review view's buttons stay in view while the form scrolls, and that the money colours can be read.
+ * it, that the review view's buttons stay in view while the form scrolls, that a row leaves by folding away and not in one
+ * frame, and that the money colours can be read.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
  * nothing real. ENGINES picks the browsers (chromium and webkit unless set). Exits 1 and says what was measured if
@@ -16,6 +17,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NOW, REFUSAL, SETS } from './verifyReviewCardData.mjs'
 import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './verifyReviewCardBill.mjs'
+import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 
@@ -759,6 +761,9 @@ async function main() {
         for (const viewport of [PHONE, WIDE]) await checkPagerMove(helpers, browser, viewport)
         for (const viewport of [PHONE, TABLET]) await checkPagerKeyboard(helpers, browser, viewport)
         for (const viewport of [SMALLEST, SHORT, SIDEWAYS, WIDE]) await checkFocusClear(helpers, browser, viewport)
+        for (const viewport of [PHONE, WIDE]) await checkFold({ ...helpers, card }, browser, viewport)
+        await checkCardFolds({ ...helpers, card }, browser, PHONE)
+        await checkPressWhileFolding({ ...helpers, card }, browser, PHONE)
         const bills = { ...helpers, ROW_HEIGHT }
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)

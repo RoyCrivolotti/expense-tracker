@@ -77,10 +77,11 @@ function withLink(
 }
 
 const name = (view: ReviewView) => rowTitle(view).long
-const notAdded = (view: ReviewView) =>
-  `Not added \u00b7 ${name(view)}\nOnly this suggestion is removed. Nothing is created and the app learns nothing.`
-
 const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
+
+// Names no merchant: the payment that stays may just have taken the removed one's.
+const DUPLICATE_REMOVED =
+  'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.'
 
 /**
  * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
@@ -178,7 +179,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
       const putBack = () => setCarried((held) => new Map([...held].filter(([k]) => k !== id)))
       decide(
         notice.rec.id,
-        notAdded(notice),
+        DUPLICATE_REMOVED,
         `remove ${name(notice)}`,
         () => dismissDuplicateRecommendation(notice.rec.id, id),
         carry ? putBack : undefined,
