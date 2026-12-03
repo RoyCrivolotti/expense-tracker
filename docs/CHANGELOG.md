@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The type buttons fit a narrow phone)
+
+- **"Refund" is no longer cut off on a small phone.** With a narrow screen or a large font, the row of types in the add form was wider than the form, which then scrolled sideways. The last type now moves to a second line when the row is full.
+
 ## December 2026 (Payments leave To review smoothly)
 
 - **A payment you add or remove in To review folds away, and the rows below slide up.** They used to jump in one go, and after "Dismiss duplicate" the row that stayed also moved sideways and changed its name at that moment, which looked like another payment. Undo plays it backwards, and a double tap no longer reaches the row that slides into place.

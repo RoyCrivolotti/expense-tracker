@@ -39,7 +39,7 @@ export function TypeSelector<T extends TypeChoice>({
   onChange: (t: T) => void
 }) {
   return (
-    <div className={styles.types} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+    <div className={styles.types}>
       {options.map((t) => (
         <button
           key={t.value}
