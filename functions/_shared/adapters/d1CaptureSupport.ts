@@ -24,5 +24,5 @@ export async function rows<T>(
   ).results
 }
 
-/** A database that has not had migration 0047 yet: a read goes on as if the person had answered nothing. */
+/** A database that has not had a capture migration yet: a read goes on as if the person had answered nothing. */
 export const missingSchema = (error: unknown) => error instanceof Error && /no such (table|column)/i.test(error.message)
