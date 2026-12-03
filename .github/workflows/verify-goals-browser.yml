@@ -51,17 +51,19 @@ jobs:
     strategy:
       fail-fast: false
       # The sections of the script are independent, so each job runs one share of them
-      # (`SHARD`, below). WebKit gets fewer, and runs slower per section, because the free plan
-      # runs only five macOS jobs at once.
+      # (`SHARD`, below). WebKit is one job, not several: the free plan runs only five macOS jobs
+      # at once across the whole account, and a run of this workflow plus the To review one asked
+      # for four. From 2 December 2026, with several PRs pushing together, the queue was often
+      # longer than the 15 minutes after which GitHub cancels a job that has no runner yet, and
+      # about a third of the runs went red without one test having run. Chromium runs on Linux,
+      # which is not limited that way, so it keeps four parts.
       matrix:
         include:
           - { engine: chromium, os: ubuntu-latest, shard: 1, shards: 4 }
           - { engine: chromium, os: ubuntu-latest, shard: 2, shards: 4 }
           - { engine: chromium, os: ubuntu-latest, shard: 3, shards: 4 }
           - { engine: chromium, os: ubuntu-latest, shard: 4, shards: 4 }
-          - { engine: webkit, os: macos-latest, shard: 1, shards: 3 }
-          - { engine: webkit, os: macos-latest, shard: 2, shards: 3 }
-          - { engine: webkit, os: macos-latest, shard: 3, shards: 3 }
+          - { engine: webkit, os: macos-latest, shard: 1, shards: 1 }
     steps:
       - uses: actions/checkout@v5
 
