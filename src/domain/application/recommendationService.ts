@@ -56,6 +56,15 @@ export function formatCursor(c: RecommendationCursor): string {
   return `${c.localDate}~${c.id}`
 }
 
+/** The page without a question about a payment past its end: the person could not see the other half of it. */
+function askedWithin(page: Recommendation[]): Recommendation[] {
+  const ids = new Set(page.map((r) => r.id))
+  return page.map((r) => {
+    const other = r.samePayment?.other
+    return other && 'payment' in other && !ids.has(other.payment) ? { ...r, samePayment: null } : r
+  })
+}
+
 /** One more row is read than asked for, which tells a last page from a full one without a second query. */
 export async function listRecommendations(
   captures: CaptureRepository,
@@ -67,7 +76,7 @@ export async function listRecommendations(
     captures.listOpenRecommendations(owner, limit + 1, after),
     captures.countOpenRecommendations(owner),
   ])
-  const recommendations = rows.slice(0, limit)
+  const recommendations = askedWithin(rows.slice(0, limit))
   const last = recommendations[recommendations.length - 1]
   const next = rows.length > limit && last ? { localDate: last.localDate, id: last.id } : null
   return { recommendations, next, openCount }

@@ -1,5 +1,6 @@
 import type { CardBill } from '../capture/cardBill'
 import type { PaymentToMatch, PossibleMatch } from '../capture/duplicate'
+import type { SameQuestion } from '../capture/sameMoney'
 import type { Suggestion } from '../capture/suggestion'
 import type { CaptureSource, SuggestedType } from '../capture/types'
 
@@ -67,6 +68,11 @@ export interface Recommendation extends NewRecommendation {
    * (`cardBillFor`). Null when the person has no active deferred card. Filled in on a list read, not on a single read.
    */
   cardBill?: CardBill | null
+  /**
+   * "Same payment?": the other item this may be one payment with, and which of the two a yes keeps (`sameQuestions`). No
+   * screen reads it yet. Filled in on a list read, not on a single read.
+   */
+  samePayment?: SameQuestion | null
   state: RecommendationState
   txnId: number | null
   decidedAt: string | null
