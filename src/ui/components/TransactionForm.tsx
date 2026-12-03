@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import type { ExpenseModel } from '../useExpenseData'
 import type { ExpenseActions } from '../actions'
-import type { DuplicateOffer, TransactionSeed } from '../actions'
+import type { TransactionSeed } from '../actions'
 import { initialFields, type FormFields, type Setter } from './transactionFormState'
 import { type InstallmentDraft, type InstallmentIntent } from './installmentIntent'
 import { initialDraft } from './transactionFormSupport'
@@ -19,7 +19,6 @@ interface FormProps {
   editing: Transaction | null
   seed?: TransactionSeed | undefined
   /** A typed row the server says looks like this payment: the form offers to link it or add anyway. */
-  duplicate?: DuplicateOffer | undefined
   /** Resolves with the stored row on create, null on update (the id was known). */
   onSubmit: (
     input: NewTransaction,
@@ -100,7 +99,6 @@ export function TransactionForm(props: FormProps) {
         pendingFiles={save.pendingFiles}
         onPendingChange={save.setPendingFiles}
         seed={seed}
-        duplicate={props.duplicate}
         onLeave={props.queue?.onLeave}
       />
       <FormActions

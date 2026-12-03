@@ -3,6 +3,8 @@ import type { Transaction } from '../types'
 import { ApiError, req, reqKept } from './apiClient'
 import type { CardBill } from '../domain/capture/cardBill'
 import type { PossibleMatch } from '../domain/capture/duplicate'
+import type { SameQuestion } from '../domain/capture/sameMoney'
+import type { SavedRow } from '../domain/ports/captureSame'
 import type { Suggestion } from '../domain/capture/suggestion'
 import type { PaymentWording } from '../domain/ports/captureRecommendations'
 
@@ -24,11 +26,10 @@ export interface RecommendationInfo {
   /** The card the push showed: the bank app and the last four digits. Null for a push with no digits. */
   card?: { source: string; digits: string } | null
   /**
-   * A row that looks like this payment: the same direction and price, from 14 days before to 3 days after, or to 7
-   * days after for an announced bill and the row that answers for its charge. A reason to look before adding, and the
-   * row Link points the payment at.
+   * "Same payment?": the other item this may be one payment with, and which of the two a yes keeps. `refused` is set here
+   * when the server has just refused to add the payment for that entry: the row it was to become. Null when there is nothing to ask.
    */
-  possibleMatch?: PossibleMatch | null
+  samePayment?: (SameQuestion & { refused?: SavedRow }) | null
   /**
    * What the person's own decisions on earlier pushes say the payment becomes: their description and category for the
    * merchant, the type, account and amount the push's wording taught. Null for a recommendation no push made.
@@ -54,10 +55,16 @@ export type { PossibleMatch }
 /** The server refused a submit because a typed row already looks like the payment. Nothing was created. */
 export class PossibleDuplicateError extends Error {
   readonly possibleMatch: PossibleMatch
-  constructor(possibleMatch: PossibleMatch) {
+  /** The row that was refused, which the person may have changed from what the payment says. */
+  readonly saved: SavedRow
+  constructor(
+    possibleMatch: PossibleMatch,
+    { date, type, amountCents }: SavedRow,
+  ) {
     super('A typed row already looks like this payment')
     this.name = 'PossibleDuplicateError'
     this.possibleMatch = possibleMatch
+    this.saved = { date, type, amountCents }
   }
 }
 
@@ -105,22 +112,21 @@ export const path = (
 
 /**
  * Creates the transaction the person edited and marks the recommendation done, in one request. Rejects with
- * `PossibleDuplicateError`, and nothing created, when a typed row already looks like it; `allowDuplicate` adds it anyway.
+ * `PossibleDuplicateError`, and nothing created, when it may be an entry already in the app, which the person answers first.
  */
 export async function submitRecommendation(
   id: string,
   input: NewTransaction,
-  allowDuplicate = false,
 ): Promise<Transaction> {
   try {
     return await reqKept<Transaction>(path(id, 'submit'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(allowDuplicate ? { ...input, allowDuplicate: true } : input),
+      body: JSON.stringify(input),
     })
   } catch (error) {
     const match = duplicateOf(error)
-    throw match ? new PossibleDuplicateError(match) : error
+    throw match ? new PossibleDuplicateError(match, input) : error
   }
 }
 

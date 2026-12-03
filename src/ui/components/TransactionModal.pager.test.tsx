@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as decisionsApi from '#src/data/recommendationDecisionsApi.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { makeDataset, makeFlag, makeLabel, makeTransaction } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
@@ -11,7 +10,8 @@ import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation } from '../capture/reviewFields'
-import { queuedSeed, WaitingList, type QueueSteps } from '../capture/reviewQueue'
+import { queuedSeed, type QueueSteps } from '../capture/reviewQueue'
+import { WaitingList } from '../capture/waitingList'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { TransactionModal } from './TransactionModal'
@@ -21,7 +21,6 @@ import pagerStyles from './QueuePager.module.css'
 vi.mock('../capture/CardQuestion', () => ({ default: () => null }))
 vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
-  linkRecommendation: vi.fn(),
 }))
 
 const base = makeReviewModel().dataset
@@ -69,7 +68,7 @@ function openSheet(
     dontAdd: vi.fn(),
     rememberFor: () => () => Promise.resolve(null),
     choose: vi.fn(),
-    intro: (v) => ({ arrived: v.date, amount: '', message: v.rec.merchantRaw, reasons: [], notes: [] }),
+    intro: (v) => ({ arrived: v.date, amount: '', message: v.rec.merchantRaw, reasons: [], notes: [], asked: false }),
   }
   const actions = makeActions({
     submitRecommendation: vi.fn((id: string) => Promise.resolve(makeTransaction({ id: 500 + Number(id.slice(-2)) }))),
@@ -236,27 +235,6 @@ describe('deciding a payment with the pager', () => {
     await waitFor(() => expect(amount()).toBe('30,03'))
   })
 
-  it('stays on the payment moved to when a link started on the one before lands', async () => {
-    let linked: () => void = () => {}
-    vi.mocked(decisionsApi.linkRecommendation).mockImplementation(
-      () => new Promise<void>((resolve) => (linked = resolve)),
-    )
-    const possibleMatch = { transactionId: 7, description: 'Lunch', date: '2026-11-12' }
-    openSheet(3, 2, {}, (v, n) => (n === 2 ? { ...v, rec: { ...v.rec, possibleMatch } } : v))
-    fireEvent.click(await screen.findByRole('button', { name: 'Link instead' }))
-    fireEvent.click(previousArrow())
-    expect(amount()).toBe('10,01')
-
-    await act(() => {
-      linked()
-      return Promise.resolve()
-    })
-
-    // Payment 2 is decided; the sheet stays where the person went rather than jumping to payment 3.
-    expect(amount()).toBe('10,01')
-    expect(counter()).toHaveTextContent('1 of 2')
-  })
-
   it('does not carry an error to the next payment', async () => {
     openSheet(3, 2)
     fireEvent.change(shown().getByLabelText(/amount/i), { target: { value: '0' } })
@@ -303,7 +281,7 @@ function openWithSeries(start?: SeriesFit) {
       _,
       picked,
     ) => opener.open(queuedSeed(describe({ kind: 'series', series: picked }), list, steps)),
-    intro: (v) => ({ arrived: v.date, amount: '', message: v.rec.merchantRaw, reasons: [], notes: [] }),
+    intro: (v) => ({ arrived: v.date, amount: '', message: v.rec.merchantRaw, reasons: [], notes: [], asked: false }),
   }
   const first = start ? describe({ kind: 'series', series: start }) : views[0]!
   const actions = makeActions({})
@@ -446,7 +424,6 @@ describe('what was typed for each payment', () => {
         notes: 'note B',
         flagId: 2,
       }),
-      false,
     )
     await waitFor(() => expect(setTransactionLabels).toHaveBeenCalledWith(502, [2]))
     expect(uploadAttachment).not.toHaveBeenCalled()
@@ -470,7 +447,6 @@ describe('what was typed for each payment', () => {
         notes: 'note A',
         flagId: 1,
       }),
-      false,
     ])
     await waitFor(() => expect(setTransactionLabels).toHaveBeenCalledWith(501, [1]))
     expect(uploadAttachment).toHaveBeenCalledOnce()

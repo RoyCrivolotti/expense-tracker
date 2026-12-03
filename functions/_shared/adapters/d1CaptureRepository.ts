@@ -13,7 +13,6 @@ import { cardBillAnswers } from './d1CaptureCardBillAnswers'
 import { sameAnswers } from './d1CaptureSameAnswers'
 import { status } from './d1CaptureStatus'
 import { asListed } from './d1CaptureList'
-import { findMatch } from './d1CaptureMatches'
 import { joinedPushes, merchantRows } from './d1CaptureSuggestions'
 import { applyDecisionLearning, countIgnoredPush, decide } from './d1CaptureWrites'
 import { counters, events } from './d1CaptureEvents'
@@ -37,7 +36,6 @@ import {
   SUMMARIZE_OPEN_SQL,
   toOpenSummary,
   CREATE_RECOMMENDATION_SQL,
-  ANSWERING_SQL,
   GET_RECOMMENDATION_SQL,
   LIST_OPEN_AFTER_SQL,
   LIST_OPEN_FIRST_SQL,
@@ -80,13 +78,6 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
       const row = await db.prepare(GET_RECOMMENDATION_SQL).bind(owner, id).first<RecommendationRow>()
       return row ? toRecommendation(row) : null
     },
-    recommendationAnswering: async (
-      owner,
-      txnId,
-    ) => {
-      const row = await db.prepare(ANSWERING_SQL).bind(owner, txnId).first<RecommendationRow>()
-      return row ? toRecommendation(row) : null
-    },
     listOpenRecommendations: async (
       owner,
       limit,
@@ -99,10 +90,6 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
       ).map(toRecommendation)
       return asListed(db, owner, page)
     },
-    findPossibleMatch: (
-      owner,
-      payment,
-    ) => findMatch(db, owner, payment),
     countOpenRecommendations: async (owner) =>
       (await db.prepare(COUNT_OPEN_SQL).bind(owner).first<{ n: number }>())?.n ?? 0,
     summarizeOpen: async (owner) =>

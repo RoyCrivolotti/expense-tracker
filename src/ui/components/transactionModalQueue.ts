@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { NewTransaction } from '#src/data/dataSource.ts'
+import { PossibleDuplicateError } from '#src/data/recommendationsApi.ts'
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions, SeedCard, TransactionSeed } from '../actions'
 import { useToast } from '../hooks/useToast'
 import type { InstallmentIntent } from './installmentIntent'
-import { useDuplicateOffer } from './useDuplicateOffer'
 import { useQueueSpot } from './reviewPages'
 import { saveTransaction } from './transactionSaveIntent'
 
@@ -16,6 +16,34 @@ function refuseUnanswered(
   if (!card || (card.answer.accountId !== null && input.accountId !== 0)) return
   // The question says it itself when it is on screen, so the form does not say it a second time.
   throw new Error(card.ask?.() ? '' : card.unanswered)
+}
+
+/**
+ * A save the server refused for an entry the payment may already be shows the question about the two, which says it all,
+ * so the form says nothing. Any other failure is the form's to say.
+ */
+function askedInstead(
+  seed: TransactionSeed | undefined,
+  error: unknown,
+): unknown {
+  if (!(error instanceof PossibleDuplicateError) || !seed?.same) return error
+  seed.same.refused(error)
+  seed.same.show?.()
+  return new Error('', { cause: error })
+}
+
+/** Saves the form, once an answer just given about the payment has been sent: it says whether it is there already. */
+async function save(
+  actions: ExpenseActions,
+  seed: TransactionSeed | undefined,
+  ...[input, id, intent]: [NewTransaction, number | undefined, InstallmentIntent | undefined]
+): Promise<Transaction | null> {
+  await seed?.same?.sent()
+  try {
+    return await saveTransaction(actions, input, id, intent, seed?.recommendationId)
+  } catch (e) {
+    throw askedInstead(seed, e)
+  }
 }
 
 /**
@@ -63,10 +91,6 @@ export function useQueueAdvance(
     if (next.current) actions.onAdd(next.current)
     else onClose()
   }
-  const dup = useDuplicateOffer(seed, () => {
-    next.current = queue?.next()
-    finish()
-  })
   return {
     /** Saves the form. After a create it asks the queue what comes next. */
     submit: async (
@@ -79,12 +103,7 @@ export function useQueueAdvance(
       if (id == null) refuseUnanswered(card, input)
       // 0 is "nothing chosen": a payment with no suggested category opens that way, and is never filed under a guess.
       if (id == null && input.categoryId === 0) throw new Error('Choose a category')
-      let saved: Transaction | null
-      try {
-        saved = await saveTransaction(actions, input, id, intent, seed?.recommendationId, dup.takeAllow())
-      } catch (e) {
-        throw dup.refused(e)
-      }
+      const saved = await save(actions, seed, input, id, intent)
       // Remembered after the payment is saved, so the message is only ever about a payment that was added, and before
       // the queue moves on, so the payments behind this one already know the account.
       if (saved && card?.answer.remember) notRemembered.current = await card.remember(input.accountId)
@@ -92,8 +111,6 @@ export function useQueueAdvance(
       return saved
     },
     finish,
-    /** Set while the server says a typed row already looks like this payment: Link it, or add it anyway. */
-    duplicate: dup.offer,
     /** The form's own labels for a queue, or undefined when there is none. */
     forForm: queue
       ? {

@@ -1,9 +1,9 @@
 import type { SeedIntro as Intro } from '../actions'
 import styles from './Review.module.css'
 
-/** Why the payment needs a look. A payment with a duplicate block under this says nothing when that is the only doubt. */
-function Why({ reasons, duplicate }: { reasons: string[]; duplicate: boolean }) {
-  if (reasons.length === 0 && duplicate) return null
+/** Why the payment needs a look. One asked about under this says nothing when that is the only doubt. */
+function Why({ reasons, asked }: Pick<Intro, 'reasons' | 'asked'>) {
+  if (reasons.length === 0 && asked) return null
   return (
     <p className={styles.why}>
       {reasons.length > 0 ? (
@@ -19,14 +19,13 @@ function Why({ reasons, duplicate }: { reasons: string[]; duplicate: boolean }) 
 
 /**
  * What the review view opens with, above the fields: the bank's message as it arrived, one sentence on why the
- * payment needs a look, and for a bill that may be waiting twice, what the other payment is. `duplicate` is true when
- * the form shows an entry the payment may duplicate, which says that reason itself.
+ * payment needs a look.
  *
  * While a phone keyboard is up the box folds to its first line with the amount beside the day, leaving the room to
  * the field being typed in (see Review.module.css). The fold is all CSS: the text stays where a screen reader finds
  * it, which is why the amount, already in the message, is hidden from one.
  */
-export default function SeedIntro({ intro, duplicate }: { intro: Intro; duplicate: boolean }) {
+export default function SeedIntro({ intro }: { intro: Intro }) {
   return (
     <>
       <section className={styles.from} aria-label="From your bank" data-reveal-cover>
@@ -39,16 +38,15 @@ export default function SeedIntro({ intro, duplicate }: { intro: Intro; duplicat
         <div className={styles.fromFold}>
           <div>
             {intro.message ? <p className={styles.fromMessage}>{intro.message}</p> : null}
-            <Why reasons={intro.reasons} duplicate={duplicate} />
+            <Why reasons={intro.reasons} asked={intro.asked} />
           </div>
         </div>
       </section>
-      {intro.pair ? <p className={styles.pairNote}>{intro.pair}</p> : null}
     </>
   )
 }
 
-/** The lines between the duplicate block and the fields: the monthly payment it looks like, a foreign amount. */
+/** The lines right above the fields: the monthly payment it looks like, a foreign amount. */
 export function SeedNotes({ intro }: { intro: Intro }) {
   return (
     <>

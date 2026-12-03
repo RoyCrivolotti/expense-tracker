@@ -85,7 +85,7 @@ async function focusClear(
 }
 
 const CASES = [
-  { set: 'duplicates', what: 'a possible duplicate', row: /^Review Supermercados/ },
+  { set: 'duplicates', what: 'a payment that may be an entry', row: /^Review Supermercados/ },
   { set: 'asks', what: 'a card to ask about', row: /^Review Parking/ },
   { set: 'seven', what: 'a ready payment', row: /^Review Coffee/ },
 ]

@@ -4,8 +4,8 @@
  * payments (`verifyReviewCardData.mjs`) answered in place of the list.
  *
  * jsdom lays nothing out, so the unit tests cannot see what this measures: that a tap anywhere on a row opens it,
- * that a long name is cut and the row stays one line, that "Dismiss duplicate" cannot be pressed through the row under
- * it, that the review view's buttons stay in view while the form scrolls, that a row leaves by folding away and not in one
+ * that a long name is cut and the row stays one line, that "Same payment?" fits the narrowest phone in a wide font, that the
+ * review view's buttons stay in view while the form scrolls, that a row leaves by folding away and not in one
  * frame, that two decisions can be undone at once and reach the server in order, and that the money colours can be read.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
@@ -20,6 +20,7 @@ import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './veri
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
 import { checkMuteWording } from './verifyReviewMute.mjs'
+import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 
@@ -33,7 +34,7 @@ const SHORT = { name: '375x667', width: 375, height: 667 }
 const WIDE = { name: '1280x800', width: 1280, height: 800 }
 /** An iPad mini upright, where a sheet is already a dialog. */
 const TABLET = { name: '744x1133', width: 744, height: 1133 }
-/** The narrowest phone: where the heading beside "Dismiss duplicate" has to wrap. */
+/** The narrowest phone: where the answers to "Same payment?" have the least room. */
 const NARROW = { name: '320x700', width: 320, height: 700 }
 /** The smallest phone supported, and a phone on its side: the shortest sheets. */
 const SMALLEST = { name: '320x568', width: 320, height: 568 }
@@ -61,13 +62,6 @@ function check(
 
 const px = (n) => `${Math.round(n * 10) / 10}px`
 const box = (r) => `${px(r.x)},${px(r.y)} ${px(r.width)}x${px(r.height)}`
-const overlap = (
-  a,
-  b,
-) =>
-  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0.5 &&
-  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0.5
-
 function startDev() {
   return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], {
     cwd: ROOT,
@@ -127,10 +121,14 @@ async function openCard(
   })
   if (stepped) await context.clock.install({ time: new Date(NOW) })
   else await context.clock.setFixedTime(new Date(NOW))
-  const recommendations = SETS[set]()
-  await context.route('**/api/recommendations?*', (route) =>
-    route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length } }),
-  )
+  const all = SETS[set]()
+  // The list is read again after an answer to "Same payment?", and a yes takes a payment off it.
+  const gone = new Set()
+  context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
+  await context.route('**/api/recommendations?*', (route) => {
+    const recommendations = all.filter((r) => !gone.has(r.id))
+    return route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length } })
+  })
   let refused = !refuse
   await context.route('**/api/recommendations/*/submit', (route) => {
     if (refused) return route.fulfill({ json: { id: 9000 } })
@@ -301,68 +299,6 @@ async function checkLongContent(
   await context.close()
 }
 
-/** "Dismiss duplicate" has a full tap area that reaches neither the row under it nor that row's button. */
-async function checkPair(
-  browser,
-  viewport,
-) {
-  const where = `${viewport.name} same-bill pair`
-  const { page, context } = await openCard(browser, viewport, 'pair')
-  const tied = card(page).getByRole('listitem').filter({ hasText: 'Is this a duplicate?' })
-  const dismiss = await tied.getByRole('button', { name: /^Dismiss duplicate/ }).boundingBox()
-  const rowTap = await tied.getByRole('button', { name: /^Review / }).evaluate((el) => {
-    const r = el.closest('div[class*="_line_"]').getBoundingClientRect()
-    return { x: r.x, y: r.y, width: r.width, height: r.height }
-  })
-  const review = await tied.getByText('Review', { exact: true }).evaluate((el) => {
-    const r = el.closest('button').getBoundingClientRect()
-    return { x: r.x, y: r.y, width: r.width, height: r.height }
-  })
-  const heading = await tied.getByText('Is this a duplicate?').boundingBox()
-  const face = await tied.getByText('Dismiss duplicate', { exact: true }).boundingBox()
-  const off = heading.y + heading.height / 2 - (face.y + face.height / 2)
-  check(where, 'the heading is level with "Dismiss duplicate"', Math.abs(off) <= 1, `${px(off)} off its middle`)
-  check(
-    where,
-    'the heading ends before the button',
-    heading.x + heading.width <= face.x,
-    `${box(heading)}, ${box(face)}`,
-  )
-  check(
-    where,
-    'the whole of "Dismiss duplicate" is inside its tap area',
-    face.x >= dismiss.x - 0.5 && face.x + face.width <= dismiss.x + dismiss.width + 0.5,
-    `button ${box(dismiss)}, face ${box(face)}`,
-  )
-  check(
-    where,
-    'no second line sits under the heading',
-    (await tied.getByText(/If it's duplicated/).count()) === 0,
-    'the line is still there',
-  )
-  check(where, `"Dismiss duplicate" has a ${TAP}px tap area`, dismiss.height >= TAP - 0.5, box(dismiss))
-  check(
-    where,
-    'its tap area stays off the row under it',
-    !overlap(dismiss, rowTap),
-    `button ${box(dismiss)}, row ${box(rowTap)}`,
-  )
-  check(
-    where,
-    'its tap area stays off the Review button under it',
-    !overlap(dismiss, review),
-    `button ${box(dismiss)}, Review ${box(review)}`,
-  )
-  await page.mouse.click(dismiss.x + dismiss.width / 2, dismiss.y + dismiss.height - 2)
-  await page.waitForTimeout(300)
-  check(
-    where,
-    'a tap at its foot dismisses and opens nothing',
-    (await dialog(page).count()) === 0 && (await tied.count()) === 0,
-  )
-  await context.close()
-}
-
 /** Whether a button can be seen and pressed where it is: inside the screen, and on top at its own middle. */
 function inView(button) {
   return button.evaluate((el) => {
@@ -432,7 +368,7 @@ const REVIEWS = [
   { set: 'seven', what: 'a ready payment', row: /^Review Coffee/ },
   { set: 'seven', what: 'an unnamed payment', row: /^Review Unnamed payment, −43,80/ },
   { set: 'pair', what: 'the announcement of a pair', row: /^Review Unnamed payment, −62,15/ },
-  { set: 'duplicates', what: 'a possible duplicate with a long name', row: /^Review Supermercados/ },
+  { set: 'duplicates', what: 'a payment that may be an entry, with a long name', row: /^Review Supermercados/ },
   { set: 'asks', what: 'a card to ask about', row: /^Review Parking/ },
   { set: 'asks', what: 'a payment not in euros', row: /^Review Online shop/ },
 ]
@@ -468,11 +404,11 @@ async function checkBar(
   await dialog(page)
     .getByRole('button', { name: /^Add (and next|transaction)/ })
     .click()
-  await dialog(page).getByRole('button', { name: 'Add anyway' }).waitFor()
+  await dialog(page).getByText('Keeps your entry Coffee, the usual').waitFor()
   await page.waitForTimeout(300)
-  // The whole block, from its first line to "Link instead", between the top of the sheet and the bar.
+  // The whole block, from its first line to its answers, between the top of the sheet and the bar.
   const block = await dialog(page).evaluate((el) => {
-    const alert = el.querySelector('[role="alert"]').getBoundingClientRect()
+    const alert = el.querySelector('[aria-label="Same payment?"]').getBoundingClientRect()
     const bar = [...el.querySelectorAll('button')].find((b) => b.textContent === "Don't add").parentElement
     const top = el.getBoundingClientRect().top
     const foot = bar.getBoundingClientRect().top
@@ -481,8 +417,8 @@ async function checkBar(
       at: `${Math.round(alert.top)} to ${Math.round(alert.bottom)}, sheet from ${Math.round(top)}, bar at ${Math.round(foot)}`,
     }
   })
-  check(where, 'the entry it found is brought into view, with "Link instead"', block.ok, block.at)
-  await barStays(page, where, ["Don't add", 'Add anyway'])
+  check(where, 'the question about the entry it found is brought into view, with its answers', block.ok, block.at)
+  await barStays(page, where, ["Don't add", /^Add (and next|transaction)/])
   await context.close()
 }
 
@@ -733,7 +669,7 @@ async function checkColours(
     ['the money-in total', strip.nth(0)],
     ['the money-out total', strip.nth(1)],
     ['an income row’s amount', sheet.getByText(/^\+1\.850,00/)],
-    ['a possible-duplicate chip', sheet.getByText('Possible duplicate')],
+    ['"Same payment?"', sheet.getByText('Same payment?').first()],
   ]) {
     const ratio = await contrastOf(target)
     check(where, `${what} reaches ${CONTRAST}:1`, ratio >= CONTRAST, `${Math.round(ratio * 100) / 100}:1`)
@@ -755,7 +691,6 @@ async function main() {
           await checkRowTap(browser, viewport)
           await checkLongContent(browser, viewport)
         }
-        for (const viewport of [NARROW, PHONE, WIDE]) await checkPair(browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkBar(browser, viewport)
         for (const viewport of [SHORT, PHONE]) await checkKeyboard(browser, viewport)
         await checkKeyboardOnDialog(browser, TABLET)
@@ -773,6 +708,8 @@ async function main() {
         await checkUndoLeave({ ...helpers, card }, browser, PHONE)
         for (const viewport of [PHONE, WIDE]) await checkUndoPush({ ...helpers, card }, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkUndoClear({ ...helpers, inView }, browser, viewport)
+        for (const viewport of [NARROW, PHONE, WIDE]) await checkSameFits({ ...helpers, card }, browser, viewport)
+        for (const viewport of [SMALLEST, PHONE]) await checkSameBlock({ ...helpers, inView }, browser, viewport)
         const bills = { ...helpers, ROW_HEIGHT }
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)

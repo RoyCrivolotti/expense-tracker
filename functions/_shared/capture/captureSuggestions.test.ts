@@ -232,7 +232,7 @@ describe('the suggestion on the list', () => {
     expect(await suggestionOf(id)).toMatchObject({ description: null, type: 'expense', reasons: ['new-shape'] })
   })
 
-  it('looks for a typed duplicate at the re-read amount, not the first reading', async () => {
+  it('asks about an entry of the re-read amount, not the first reading', async () => {
     const slots: Slot[] = [
       ...SLOTS,
       {
@@ -263,7 +263,7 @@ describe('the suggestion on the list', () => {
     expect(rec?.id).toBe(id)
     expect(rec?.amountCents).toBe(1250)
     expect(rec?.suggestion).toMatchObject({ amountCents: 123, reasons: ['amount-relearned'] })
-    expect(rec?.possibleMatch).toMatchObject({ description: 'Parking' })
+    expect(rec?.samePayment?.other).toMatchObject({ entry: { description: 'Parking' } })
   })
 
   it('suggests for a page of 101 in three reads, whatever the page holds', async () => {
@@ -286,9 +286,9 @@ describe('the suggestion on the list', () => {
         .filter(Boolean)
         .sort(),
     ).toEqual(['First shop', 'Last shop'])
-    // The page, the cards, the three suggestion reads, the duplicate candidates, the accounts, which say there is
+    // The page, the cards, the three suggestion reads, the accounts, which say there is
     // no card whose bill to look for, and the four reads of "Same payment?".
-    expect(stats.statements - before).toBe(11)
+    expect(stats.statements - before).toBe(10)
   })
 })
 

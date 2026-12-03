@@ -96,7 +96,7 @@ function checkSlide(
   console.log(`  info ${where}: ${what}: ${px(travel)}, longest step of a frame ${px(Math.max(0, ...steps))}`)
 }
 
-/** Dismissing a duplicate, and undoing it: the payment that stays slides up and to the left, and what is under it up. */
+/** An answer to "Same payment?", and undoing it: the payment that stays slides up and to the left, and back. */
 export async function checkFold(
   { check, openCard, card, px },
   browser,
@@ -108,8 +108,10 @@ export async function checkFold(
   // The charge keeps its place in the list, as the payments above it do.
   const stays = card(page).getByRole('listitem').nth(1).locator('[data-review-id]')
   const steps = [
-    ['Dismiss duplicate', page.getByRole('button', { name: /^Dismiss duplicate/ }), -1],
+    ['Yes, same', page.getByRole('button', { name: /^Yes, same/ }).first(), -1],
     ['Undo', page.getByRole('button', { name: /^Undo/ }), 1],
+    ['No, different', page.getByRole('button', { name: /^No, different/ }).first(), -1],
+    ['Undo of that', page.getByRole('button', { name: /^Undo/ }), 1],
   ]
   for (const [name, button, way] of steps) {
     const seen = await follow(page, button, stays)

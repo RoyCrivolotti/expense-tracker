@@ -15,7 +15,7 @@ interface Day {
   views: ReviewView[]
 }
 
-/** Runs of payments on one day, in the order given. The announcement of a same-bill pair stays with its charge. */
+/** Runs of payments on one day, in the order given. A payment that sits under another stays with it. */
 function byDay(
   views: readonly ReviewView[],
   review: ReviewApi,
@@ -23,7 +23,7 @@ function byDay(
   const days: Day[] = []
   for (const view of views) {
     const last = days[days.length - 1]
-    const tied = review.pairs.get(view.rec.id)?.role === 'announcement'
+    const tied = review.under.has(view.rec.id)
     if (last && (last.date === view.date || tied)) last.views.push(view)
     else {
       // A day can come up twice when the list is not in date order, so its name alone would not tell the two apart.

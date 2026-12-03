@@ -104,13 +104,11 @@ describe('a push that fits one monthly series', () => {
 
   it('says in the review view what the series asks: moved, renamed, and the monthly payment it looks like', () => {
     const moved = viewOf(push({ accountId: 2 }))
-    expect(whyReasons(moved, undefined, '2026-11-11')).toContain(
-      'you pay Video Stream from Main Debit, so it may have moved',
-    )
+    expect(whyReasons(moved, '2026-11-11')).toContain('you pay Video Stream from Main Debit, so it may have moved')
     expect(introNotes(moved)).toEqual([{ text: 'Looks like your monthly Video Stream, due 10\u00a0Nov.', warn: false }])
 
     const renamed = viewOf(push({ suggestion: settled('Old Stream') }))
-    expect(whyReasons(renamed, undefined, '2026-11-11')).toContain(
+    expect(whyReasons(renamed, '2026-11-11')).toContain(
       'you added it as Old Stream before, so it may have been renamed',
     )
 
@@ -132,7 +130,7 @@ describe('a push that fits one monthly series', () => {
     const moved = income({ accountId: 2 })
     expect(moved.hint).toMatchObject({ kind: 'moved', series: { description: 'Pay Example' } })
     expect(rowNote(moved, 'card', '2026-11-25')).toEqual({ text: 'Check the account', tone: 'need' })
-    const why = whyReasons(moved, undefined, '2026-11-25')
+    const why = whyReasons(moved, '2026-11-25')
     expect(why).toContain('Pay Example usually comes into Main Debit, so it may have moved')
     expect(why.join(' ')).not.toMatch(/you pay/)
 
@@ -199,13 +197,11 @@ describe('a push that fits one monthly series', () => {
 
   it('says in the review view what the series asks: moved, renamed, and the monthly payment it looks like', () => {
     const moved = viewOf(push({ accountId: 2 }))
-    expect(whyReasons(moved, undefined, '2026-11-11')).toContain(
-      'you pay Video Stream from Main Debit, so it may have moved',
-    )
+    expect(whyReasons(moved, '2026-11-11')).toContain('you pay Video Stream from Main Debit, so it may have moved')
     expect(introNotes(moved)).toEqual([{ text: 'Looks like your monthly Video Stream, due 10\u00a0Nov.', warn: false }])
 
     const renamed = viewOf(push({ suggestion: settled('Old Stream') }))
-    expect(whyReasons(renamed, undefined, '2026-11-11')).toContain(
+    expect(whyReasons(renamed, '2026-11-11')).toContain(
       'you added it as Old Stream before, so it may have been renamed',
     )
 
@@ -275,13 +271,11 @@ describe('a push the series ask about', () => {
 
   it('says in the review view what the series asks: moved, renamed, and the monthly payment it looks like', () => {
     const moved = viewOf(push({ accountId: 2 }))
-    expect(whyReasons(moved, undefined, '2026-11-11')).toContain(
-      'you pay Video Stream from Main Debit, so it may have moved',
-    )
+    expect(whyReasons(moved, '2026-11-11')).toContain('you pay Video Stream from Main Debit, so it may have moved')
     expect(introNotes(moved)).toEqual([{ text: 'Looks like your monthly Video Stream, due 10\u00a0Nov.', warn: false }])
 
     const renamed = viewOf(push({ suggestion: settled('Old Stream') }))
-    expect(whyReasons(renamed, undefined, '2026-11-11')).toContain(
+    expect(whyReasons(renamed, '2026-11-11')).toContain(
       'you added it as Old Stream before, so it may have been renamed',
     )
 

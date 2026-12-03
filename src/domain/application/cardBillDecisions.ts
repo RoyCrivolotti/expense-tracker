@@ -1,6 +1,6 @@
 /**
  * The person's answer to "is this a card bill?" (docs/CAPTURE-CARD-BILLS.md). Neither answer teaches the
- * push's wording anything, as "Dismiss duplicate" does not: what the template has learned stays as it
+ * push's wording anything: what the template has learned stays as it
  * was, and no merchant is voted for.
  */
 import { paymentDirection } from '../capture/direction'
@@ -90,7 +90,7 @@ async function listedType(
 
 /**
  * The merchants a card bill remembers: the payment's own, and that of another payment only when it is the same bill
- * said twice, an announcement and its charge (`mayAnswerBoth`, the rule "Dismiss duplicate" checks). A payment ticked
+ * said twice, an announcement and its charge (`mayAnswerBoth`). A payment ticked
  * only because it has the same amount teaches nothing: remembering it would make its sender one tap from then on.
  */
 function keysToRemember(

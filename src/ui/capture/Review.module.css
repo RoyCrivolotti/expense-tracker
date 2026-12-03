@@ -237,7 +237,7 @@
 }
 
 .pairNote,
-.duplicate {
+.same {
   margin: 0;
   padding: 0.45rem 0.7rem;
   border-left: 3px solid var(--exp-warning);
@@ -246,16 +246,34 @@
   font-size: 0.82rem;
 }
 
-.duplicate {
+.same {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.45rem;
 }
 
-.duplicateText {
+/* The gap of the form it sits in, so the fields under it slide up the whole way as it goes. */
+.sameFold {
+  --fold-gap: 0.85rem;
+}
+
+.same:focus {
+  outline: none;
+}
+
+.sameHead {
+  display: grid;
   margin: 0;
 }
 
-/* The entry the payment may duplicate, as a small card: its name in full, never cut. */
+/* Two short buttons side by side, under each other where they do not fit. */
+.sameAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The other item of "Same payment?", as a small card: its name in full, never cut. */
 .entry {
   display: flex;
   flex-direction: column;

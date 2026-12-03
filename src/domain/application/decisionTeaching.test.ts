@@ -10,7 +10,6 @@ import type { Recommendation } from '../ports/captureRecommendations'
 import type { CaptureRepository } from '../ports/captureRepository'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import { markCardBill, markNotCardBill } from './cardBillDecisions'
-import { dismissDuplicate } from './duplicateDismissal'
 import { answerSame } from './samePayment'
 import { dismissRecommendation, linkRecommendation, submitRecommendation } from './recommendationService'
 
@@ -88,8 +87,7 @@ function world() {
       _owner: string,
       id: string,
     ) => Promise.resolve(payments.find((p) => p.id === id) ?? null),
-    findPossibleMatch: () => Promise.resolve(null),
-    recommendationAnswering: () => Promise.resolve(null),
+    moneyAsSaved: () => Promise.resolve({ items: [], answers: [] }),
     decideRecommendation: () => Promise.resolve(true),
     merchantRows: () => Promise.resolve([]),
     eventOfRecommendation: () =>
@@ -162,7 +160,6 @@ function world() {
     Add: () => submitRecommendation(captures, expenses, OWNER, NOTICE, ENTRY, NOW),
     'Link instead': () => linkRecommendation(captures, expenses, OWNER, NOTICE, transaction.id, NOW),
     'Don’t add': () => dismissRecommendation(captures, OWNER, NOTICE, NOW),
-    'Dismiss duplicate': () => dismissDuplicate(captures, OWNER, NOTICE, CHARGE, NOW),
     'Mark paid': () => markCardBill(captures, OWNER, NOTICE, { accountId: CARD, statement: null, with: [] }, NOW),
     'Not a card bill': () => markNotCardBill(captures, OWNER, NOTICE, NOW),
     'Yes, same: an entry typed by hand': () => answer(true, 'typed entry'),
@@ -184,12 +181,12 @@ function world() {
 }
 
 describe.each([
-  ['what each button teaches today', WHAT_BUTTONS_TEACH],
-  ['what "Don’t add" teaches today', WHAT_DONT_ADD_TEACHES],
+  ['what each button teaches', WHAT_BUTTONS_TEACH],
+  ['what "Don’t add" teaches', WHAT_DONT_ADD_TEACHES],
 ])('%s', (_title, lessons) => {
-  it.each(Object.entries(lessons))('%s', async (_name, { buttons, today }) => {
+  it.each(Object.entries(lessons))('%s', async (_name, { buttons, wanted }) => {
     const { press, taught } = world()
     for (const button of buttons) expect((await press[button]()).ok).toBe(true)
-    expect(taught()).toEqual(today)
+    expect(taught()).toEqual(wanted)
   })
 })

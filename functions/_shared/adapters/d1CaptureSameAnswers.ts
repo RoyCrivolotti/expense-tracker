@@ -77,6 +77,11 @@ export function sameAnswers(db: D1Database): CaptureSameStore {
       const page = await withCardBills(db, owner, await openPayments(db, owner, ids))
       return withoutCardBills(page, await moneyOf(db, owner, page))
     },
+    moneyAsSaved: async (
+      owner,
+      id,
+      row,
+    ) => moneyOf(db, owner, await openPayments(db, owner, [id]), row),
     answerSame: (
       owner,
       answered,

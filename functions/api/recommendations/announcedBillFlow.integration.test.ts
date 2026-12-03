@@ -2,7 +2,7 @@
 /**
  * A bank that announces a bill and later reports the charge, end to end: both pushes go through the real capture Worker
  * into the database the routes read, the review list and each decision go through the real middleware and routes, and
- * the pair is found by the same-bill rule the To review screen uses. Wordings, merchants and amounts are invented;
+ * the pair is the list's own "Same payment?". Wordings, merchants and amounts are invented;
  * each case varies the amount, the language, how far ahead the bill is announced, how late the charge comes and how
  * near midnight the announcement arrives.
  */
@@ -12,7 +12,6 @@ import { OWNER, createExpenseWorld, type Handler, type World } from '#functions/
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createCaptureKey } from '#src/domain/application/captureKeyService.ts'
-import { sameBillPairs } from '#src/domain/capture/pairs.ts'
 import { shiftDay } from '#src/domain/capture/reviewDates.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { handleCapture } from '#workers/capture/src/handle.ts'
@@ -88,17 +87,12 @@ const open = async () =>
   (await (await world.call(list, { path: '/../recommendations' })).json<{ recommendations: Recommendation[] }>())
     .recommendations
 
-/** The pairs the same-bill rule ties, from the list as the routes answer it, with the fields `billPairs` reads. */
+/** The pairs the list asks about: what a yes removes and what it keeps. */
 const pairs = async () =>
-  sameBillPairs(
-    (await open()).map((r) => ({
-      id: r.id,
-      amountCents: r.amountCents ?? 0,
-      currency: r.currency,
-      suggestedType: r.suggestedType,
-      occurredAt: r.occurredAt,
-      localDate: r.localDate,
-    })),
+  (await open()).flatMap((r) =>
+    r.samePayment?.stays === 'other' && 'payment' in r.samePayment.other
+      ? [{ announcement: r.id, charge: r.samePayment.other.payment }]
+      : [],
   )
 
 const row = (
@@ -238,7 +232,7 @@ describe('an announced bill and its charge, through the routes', () => {
   it('keeps a charge with a minus a minute after the announcement apart, and does not tie the two', async () => {
     const c = CASES[2]!
     const announcement = await push(...c.announce(shiftDay(c.arrival.slice(0, 10), c.ahead)), c.arrival)
-    // The charge comes before the bill's named day, so the same-bill rule does not tie it either.
+    // The charge comes before the bill's named day, so the list does not ask about the two either.
     const charge = await push('Movimiento', c.charge, '2027-06-30T00:03:00+02:00')
     expect(charge).not.toBe(announcement)
     expect((await open()).map((r) => r.id).sort()).toEqual([announcement, charge].sort())
@@ -250,6 +244,8 @@ describe('an announced bill and its charge, through the routes', () => {
     const announcement = await push(...c.announce(named), c.arrival)
     const expense = await add(announcement, named, c.cents)
     const charge = await push('Movimiento', c.charge, chargeAt)
-    expect((await open()).find((r) => r.id === charge)?.possibleMatch?.transactionId).toBe(expense)
+    expect((await open()).find((r) => r.id === charge)?.samePayment?.other).toMatchObject({
+      entry: { transactionId: expense },
+    })
   })
 })

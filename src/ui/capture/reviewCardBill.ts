@@ -13,7 +13,7 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { shortDayLabel } from '../format'
 import { monthName } from './cardBillText'
 import type { ReviewView } from './reviewFields'
-import type { PairSide } from './reviewWhy'
+import type { PairSide } from './samePair'
 
 /** How many days either side of a payment another payment of the same amount may be the same bill said again. */
 export const SAME_BILL_DAYS = 3
@@ -66,7 +66,7 @@ const moneyOut = (view: ReviewView) => view.type === null || view.type === 'expe
 
 /**
  * The other waiting payments that may be the same bill: money out in euros, the same amount, within three days either
- * side, and the other half of a same-bill pair whatever its day. The block lists each with a tick, ticked.
+ * side, and the other half of its pair whatever its day. The block lists each with a tick, ticked.
  */
 export function sameBillRows(
   view: ReviewView,
@@ -101,7 +101,7 @@ export function paidOnView(
   view: ReviewView,
   pair: PairSide | undefined,
 ): ReviewView {
-  return pair?.role === 'announcement' ? pair.other : view
+  return pair && !pair.kept ? pair.other : view
 }
 
 /** The day the statement is marked paid on: the charge's day for a pair, else the payment's own. */
@@ -122,7 +122,7 @@ export function judgedOnPaidDay(
 ): ReviewView[] {
   return views.map((view) => {
     const pair = pairs.get(view.rec.id)
-    if (pair?.role !== 'announcement') return view
+    if (!pair || pair.kept) return view
     const edge = pair.other.edgeDays.length > 0
     const cardBill = cardBillOutcomeOf(view.rec.cardBill, { fitsSeries: view.hint !== null, edge })
     return { ...view, cardBill, oneTap: view.oneTap && cardBill.kind === 'none' }

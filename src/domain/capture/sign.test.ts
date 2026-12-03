@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { signedDirection } from './sign'
-import { possibleMatchesFor } from './duplicate'
 import { learnFromAccept, type TemplateFacts } from './learn'
 import { readPush } from './readPush'
 import { suggestFor } from './suggestion'
@@ -167,47 +166,5 @@ describe('what a decision on a signed push teaches the wording', () => {
       true,
     )
     expect(learned.type).toBe('refund')
-  })
-})
-
-describe('a bill announced the day before, then charged', () => {
-  // The person typed the bill by hand as an expense on the day the announcement names (24 Nov). The real charge
-  // arrives the next morning in the movement wording, which an earlier unsigned push taught as income. A row saved
-  // from the announcement's own card is offered too, through the list: `workers/capture/src/announcedBill.test.ts`.
-  const saved = { id: 41, date: '2026-11-24', description: 'Example Utility', type: 'expense', amountCents: 4715 }
-
-  const chargeAs = (template: TemplateFacts) => {
-    const s = suggestFor(
-      { amountCents: 4715, accountId: 3, suggestedType: 'expense', slots: movement('-47,15').slots },
-      template,
-      [],
-    )
-    return {
-      id: 'charge',
-      createdAt: '2026-11-24T02:50:00.000Z',
-      localDate: '2026-11-24',
-      amountCents: s.amountCents,
-      currency: 'EUR',
-      suggestedType: s.type,
-    }
-  }
-
-  it('offers the hand-typed bill as the row the charge is already added as', () => {
-    const matches = possibleMatchesFor([chargeAs(taughtIncome())], [saved])
-    expect(matches.get('charge')).toMatchObject({
-      transactionId: 41,
-      description: 'Example Utility',
-      date: '2026-11-24',
-    })
-  })
-
-  it('makes no offer when the charge is read as money in, which is what the wording alone said', () => {
-    const asIncome = { ...chargeAs(taughtIncome()), suggestedType: 'income' as const }
-    expect(possibleMatchesFor([asIncome], [saved]).get('charge')).toBeNull()
-  })
-
-  it('offers it on the arrival day too, a day before the bank booked it', () => {
-    const matches = possibleMatchesFor([chargeAs(taughtIncome())], [{ ...saved, date: '2026-11-23' }])
-    expect(matches.get('charge')?.transactionId).toBe(41)
   })
 })

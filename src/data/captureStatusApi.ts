@@ -36,6 +36,8 @@ export interface CaptureStatus {
   endpoint: string | null
   /** The iCloud share link of the generic Shortcut, or null when the server has none (or an invalid one). */
   shortcutUrl: string | null
+  /** How often the person answered "Same payment?", and with what. Absent from a server that does not count it yet. */
+  samePayment?: { asked: number; yes: number; no: number }
 }
 
 export function fetchCaptureStatus(): Promise<CaptureStatus> {

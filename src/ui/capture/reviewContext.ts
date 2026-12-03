@@ -1,9 +1,17 @@
 import { createContext, useContext } from 'react'
 import type { AccountStatement, Transaction } from '#src/types.ts'
 import type { NewTransaction } from '#src/data/dataSource.ts'
-import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
+import type { PossibleDuplicateError, RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
+
+/** What is different about a held answer to a question about a payment. */
+export interface AnswerHeld {
+  /** The payment stays in the list: the answer only says something about it. */
+  stays: boolean
+  /** What the message says when the send fails. */
+  failed: (error: unknown) => string
+}
 
 /** What else a decision changes and is about. */
 export interface DecisionExtras {
@@ -20,6 +28,8 @@ export interface DecisionExtras {
   inTurn?: string | undefined
   /** The key of earlier decisions this one waits for too (`PendingAction.after`). */
   after?: string | undefined
+  /** Set for an answer to a question about the payment, which may leave it in the list. */
+  answer?: AnswerHeld | undefined
 }
 
 /**
@@ -65,11 +75,17 @@ export interface ReviewCore {
     | ((
         id: string,
         input: NewTransaction,
-        allowDuplicate?: boolean,
       ) => Promise<Transaction>)
     | undefined
   /** Opens the add form. The form saves at once, so anything held is sent first. */
   openForm: (seed: TransactionSeed) => void
+  /** Sends everything held now, oldest first. */
+  flush: () => void
+  /** The server refused to add a payment, for an entry it may already be: the question about the two is shown. */
+  refused: (
+    id: string,
+    error: PossibleDuplicateError,
+  ) => void
   /** The add form is open, on top of whatever opened it. */
   formOpen?: boolean
 }

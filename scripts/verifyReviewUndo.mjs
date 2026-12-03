@@ -29,9 +29,9 @@ async function openStepped(
   const sends = await recordSends(context)
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)))
   const add = () => card(page).getByRole('button', { name: /^Add / }).first().click()
-  const dismiss = () =>
+  const same = () =>
     page
-      .getByRole('button', { name: /^Dismiss duplicate/ })
+      .getByRole('button', { name: /^Yes, same/ })
       .first()
       .click()
   const mark = () =>
@@ -44,7 +44,7 @@ async function openStepped(
     // The answers come from this process, so they are through once the page has answered one more call.
     await page.waitForFunction(() => true)
   }
-  return { page, context, sends, add, dismiss, mark, run }
+  return { page, context, sends, add, same, mark, run }
 }
 
 /** Waits for the sends to be as many as wanted, which a request needs a moment for, and says what they were. */
@@ -66,8 +66,8 @@ export async function checkUndoOrder(
   const { check } = helpers
   const where = `${viewport.name} undo`
   {
-    const { page, context, sends, add, dismiss, mark, run } = await openStepped(helpers, browser, viewport)
-    await dismiss()
+    const { page, context, sends, add, same, mark, run } = await openStepped(helpers, browser, viewport)
+    await same()
     await run(4000)
     await add()
     check(where, 'two decisions can be undone', (await undos(page).count()) === 2)
@@ -75,15 +75,15 @@ export async function checkUndoOrder(
     check(where, 'nothing is sent before its ten seconds are over', sends.length === 0, sends.join(', '))
     await run(1)
     let seen = await settled(page, sends, 1)
-    check(where, 'the first is sent alone when its time is over', seen === 'dismiss-duplicate', seen)
+    check(where, 'the first is sent alone when its time is over', seen === 'same', seen)
     await add()
     await mark()
     seen = await settled(page, sends, 2)
-    check(where, 'a third decision sends the oldest at once', seen === 'dismiss-duplicate, submit', seen)
+    check(where, 'a third decision sends the oldest at once', seen === 'same, submit', seen)
     check(where, 'and the two after it can still be undone', (await undos(page).count()) === 2)
     await run(UNDO_MS)
     seen = await settled(page, sends, 4)
-    check(where, 'all are sent once, oldest first', seen === 'dismiss-duplicate, submit, submit, card-bill', seen)
+    check(where, 'all are sent once, oldest first', seen === 'same, submit, submit, card-bill', seen)
     await context.close()
   }
   for (const [what, next, left, wanted] of [
@@ -91,7 +91,7 @@ export async function checkUndoOrder(
     ['about the same bill takes the second', 'add', 0, ''],
   ]) {
     const { page, context, sends, run, ...press } = await openStepped(helpers, browser, viewport)
-    await press.dismiss()
+    await press.same()
     // The charge takes the notice's name, and stands first on the card.
     await press[next]()
     await undos(page).first().click()
@@ -110,17 +110,12 @@ export async function checkUndoLeave(
   viewport,
 ) {
   const where = `${viewport.name} undo`
-  const { page, context, sends, dismiss, mark } = await openStepped(helpers, browser, viewport)
-  await dismiss()
+  const { page, context, sends, same, mark } = await openStepped(helpers, browser, viewport)
+  await same()
   await mark()
   await page.goto('about:blank')
   const seen = await settled(page, sends, 2)
-  helpers.check(
-    where,
-    'closing the page starts both sends, oldest first',
-    seen === 'dismiss-duplicate, card-bill',
-    seen,
-  )
+  helpers.check(where, 'closing the page starts both sends, oldest first', seen === 'same, card-bill', seen)
   await context.close()
 }
 
@@ -205,7 +200,10 @@ export async function checkUndoClear(
   await recordSends(context)
   await page.getByRole('button', { name: /^See all/ }).click()
   const list = page.getByRole('dialog', { name: /^To review/ })
-  await list.getByRole('button', { name: /^Dismiss duplicate/ }).click()
+  await list
+    .getByRole('button', { name: /^Yes, same/ })
+    .first()
+    .click()
   await list.getByRole('button', { name: /^Add / }).first().click()
   await page.waitForTimeout(300)
   await list.evaluate((el) => el.scrollTo(0, el.scrollHeight))

@@ -1,7 +1,7 @@
 import type { Transaction } from '#src/types.ts'
 import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseModel } from '../useExpenseData'
-import type { ExpenseActions, DuplicateOffer, TransactionSeed } from '../actions'
+import type { ExpenseActions, TransactionSeed } from '../actions'
 import { SaveButtons } from './TransactionSaveButtons'
 import { SeedEnding } from './SeedAddons'
 import { Fields } from './TransactionFieldsForm'
@@ -50,7 +50,6 @@ export function FormActions({
   uploading,
   retrying,
   queue,
-  duplicate,
   err,
   onDelete,
   onDuplicate,
@@ -62,7 +61,6 @@ export function FormActions({
   uploading: { done: number; total: number } | null
   retrying: boolean
   queue?: { left: number; onSkip: () => void } | undefined
-  duplicate?: DuplicateOffer | undefined
   err: string | null
   onDelete?: ((id: number) => Promise<void>) | undefined
   onDuplicate?: ((txn: Transaction) => void) | undefined
@@ -86,15 +84,7 @@ export function FormActions({
           Duplicate
         </button>
       )}
-      <SaveButtons
-        view={view}
-        queue={queue}
-        busy={busy}
-        uploading={uploading}
-        editing={editing}
-        retrying={retrying}
-        anyway={duplicate?.refused ? duplicate.addAnyway : undefined}
-      />
+      <SaveButtons view={view} queue={queue} busy={busy} uploading={uploading} editing={editing} retrying={retrying} />
     </ActionsBar>
   )
 }
@@ -120,7 +110,6 @@ interface FormBodyProps {
   onPendingChange: (files: PendingReceipt[]) => void
   onViewChange: (view: 'fields' | 'installment') => void
   seed: TransactionSeed | undefined
-  duplicate: DuplicateOffer | undefined
   onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
 }
 
@@ -160,7 +149,6 @@ export function FormBody(p: FormBodyProps) {
         onPendingChange={p.onPendingChange}
         installmentChip={installment.chip}
         seed={p.seed}
-        duplicate={p.duplicate}
         onLeave={p.onLeave}
       />
       {installment.bar}

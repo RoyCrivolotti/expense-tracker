@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { billRec, type BillWorld } from '#src/testing/cardBillKit.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
-import { makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
+import { askedTogether, makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import ReviewCard from './ReviewCard'
 import styles from './ReviewList.module.css'
@@ -33,6 +33,8 @@ function makeCore(
     statementMarked: vi.fn(),
     submit: vi.fn().mockResolvedValue(makeTransaction({ id: 9 })),
     openForm: vi.fn(),
+    flush: vi.fn(),
+    refused: vi.fn(),
     ...over,
   }
 }
@@ -113,7 +115,7 @@ describe('a row that may be a card bill', () => {
   })
 })
 
-describe('a same-bill pair that may be a card bill', () => {
+describe('a pair that may be a card bill', () => {
   const both = { amountCents: 100000, localDate: '2026-11-04' }
   const notice = (world: BillWorld = {}) =>
     billRec(
@@ -123,19 +125,19 @@ describe('a same-bill pair that may be a card bill', () => {
   const charge = (world: BillWorld = {}) =>
     billRec({ id: id(2), ...both, occurredAt: pushAt(2026, 11, 4, 8, 10) }, world)
 
-  it('asks "Card bill?" in place of the duplicate question, with Review on both rows and no button', () => {
-    show(makeCore([charge(), notice()]))
+  it('asks "Card bill?" in place of "Same payment?", with Review on both rows and no button', () => {
+    show(makeCore(askedTogether(charge(), notice())))
     const [top, bottom] = screen.getAllByRole('listitem')
 
     expect(top).toHaveClass(styles.tieTop!)
     expect(within(top!).getByText('Card bill?')).toBeInTheDocument()
-    expect(screen.queryByText('Is this a duplicate?')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Dismiss duplicate|^Mark/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Same payment?')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Yes, same|^No, different|^Mark/ })).not.toBeInTheDocument()
     expect(within(bottom!).getByText('Card bill payment?')).toBeInTheDocument()
   })
 
   it('offers Mark paid on the tie for a remembered sender, which takes the other half with it', () => {
-    const core = makeCore([charge(REMEMBERED), notice()])
+    const core = makeCore(askedTogether(charge(REMEMBERED), notice()))
     show(core)
     const [top, bottom] = screen.getAllByRole('listitem')
     // Said once, on the tie: both rows open the review view.
@@ -148,7 +150,7 @@ describe('a same-bill pair that may be a card bill', () => {
   })
 
   it('says only "Card bill?" where the app cannot write', () => {
-    show(makeCore([charge(REMEMBERED), notice()], { canWrite: false, submit: undefined }))
+    show(makeCore(askedTogether(charge(REMEMBERED), notice()), { canWrite: false, submit: undefined }))
 
     expect(screen.getByText('Card bill?').parentElement).toHaveTextContent(/^Card bill\?$/)
     expect(within(screen.getByRole('list')).queryByRole('button')).not.toBeInTheDocument()

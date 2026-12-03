@@ -185,7 +185,7 @@ export type ReviewReason =
   | 'foreign'
   | 'own-money'
   | 'month-edge'
-  | 'possible-match'
+  | 'same-payment'
   | 'new-merchant'
   | 'mixed-description'
   | 'new-shape'
@@ -204,8 +204,8 @@ export interface ReviewFacts {
   settled: boolean
   /** The budget month could differ: see `otherBudgetDays`. */
   monthEdge: boolean
-  /** A typed row that looks the same, when the server says so. Absent until it does. */
-  possibleMatch: boolean
+  /** It may be one payment with another item, which the person is asked about. */
+  samePayment: boolean
   /** The person has never accepted a push of this wording, when the server says so. */
   newShape?: boolean
   /** The amount was re-read with what the wording taught, when the server says so. */
@@ -224,7 +224,7 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   // An investment is a move of the user's own money, picked by them: one tap never makes one.
   ['own-money', (f) => f.suggestedType === null || f.suggestedType === 'investment'],
   ['month-edge', (f) => f.monthEdge],
-  ['possible-match', (f) => f.possibleMatch],
+  ['same-payment', (f) => f.samePayment],
   ['new-shape', (f) => f.newShape === true],
   ['new-merchant', (f) => f.hasMerchant && f.sightings < MIN_SIGHTINGS],
   // Not for a new merchant, which already says so: this is for one the person has typed more than one way.
@@ -245,7 +245,7 @@ export const REVIEW_TEXT: Record<ReviewReason, string> = {
   foreign: 'Not in euros',
   'own-money': 'Your own money moved',
   'month-edge': 'Budget month could differ',
-  'possible-match': 'May be entered already',
+  'same-payment': 'May be there already',
   'new-merchant': 'New merchant',
   'mixed-description': 'Description not settled',
   'new-shape': 'New push wording',

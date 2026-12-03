@@ -4,7 +4,7 @@ import * as decisions from '#src/data/recommendationDecisionsApi.ts'
 import * as api from '#src/data/recommendationsApi.ts'
 import { billRec, statement, type BillWorld } from '#src/testing/cardBillKit.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
-import { makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
+import { askedTogether, makeReviewModel, pushAt } from '#src/testing/reviewKit.ts'
 import type { ExpenseActions } from '../actions'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { ToastContext } from '../hooks/useToast'
@@ -19,8 +19,6 @@ vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
 }))
 vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
-  dismissDuplicateRecommendation: vi.fn(),
-  linkRecommendation: vi.fn(),
   markCardBill: vi.fn(),
   markNotCardBill: vi.fn(),
 }))
@@ -90,15 +88,17 @@ describe('Mark paid in one tap', () => {
    * the same amount, and the next bill four days after the charge.
    */
   const list = () => [
-    billRec({ id: id(1), localDate: '2026-11-04', occurredAt: pushAt(2026, 11, 4, 8, 10) }, REMEMBERED),
-    billRec(
-      {
-        id: id(2),
-        localDate: '2026-11-04',
-        occurredAt: pushAt(2026, 11, 2, 10, 2),
-        merchantRaw: 'Heads up: 1000,00 EUR is due',
-      },
-      { minus: false },
+    ...askedTogether(
+      billRec({ id: id(1), localDate: '2026-11-04', occurredAt: pushAt(2026, 11, 4, 8, 10) }, REMEMBERED),
+      billRec(
+        {
+          id: id(2),
+          localDate: '2026-11-04',
+          occurredAt: pushAt(2026, 11, 2, 10, 2),
+          merchantRaw: 'Heads up: 1000,00 EUR is due',
+        },
+        { minus: false },
+      ),
     ),
     billRec({ id: id(3), ...on(3), suggestedType: 'income' }),
     billRec({ id: id(4), ...on(8) }),

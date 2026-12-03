@@ -1,3 +1,4 @@
+import type { SavedRow } from '../domain/ports/captureSame'
 import { reqKept } from './apiClient'
 import { path } from './recommendationsApi'
 
@@ -23,27 +24,24 @@ export async function muteWording(
   })
 }
 
-/** Dismisses an announced bill as the duplicate of its charge, which stays. It does not count against the wording. */
-export async function dismissDuplicateRecommendation(
-  id: string,
-  chargeId: string,
-): Promise<void> {
-  await reqKept<{ ok: true }>(path(id, 'dismiss-duplicate'), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ charge: chargeId }),
-  })
+/** A question's other item, and both as the person saw them: the server takes no answer about anything else. */
+export interface SameAbout {
+  other: { payment: string } | { entry: number }
+  seen: { amountCents: number | null; text: string | null; otherText: string | null }
+  /** The row a refused save was to become, for an answer about that. */
+  saved?: SavedRow
 }
 
-/** The person already typed this payment: point the recommendation at that row and create nothing. */
-export async function linkRecommendation(
+/** The answer to "Same payment?". On a yes the payment `id` is the one that goes. */
+export async function answerSame(
   id: string,
-  transactionId: number,
+  same: boolean,
+  { other, seen, saved }: SameAbout,
 ): Promise<void> {
-  await reqKept<{ ok: true }>(path(id, 'link'), {
+  await reqKept<{ ok: true }>(path(id, same ? 'same' : 'different'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ transactionId }),
+    body: JSON.stringify({ ...other, seen, saved }),
   })
 }
 

@@ -5,7 +5,7 @@ import type { Decide, ReviewCore } from './reviewContext'
 import { markPaidLabel, readyMarking } from './reviewCardBill'
 import type { ReviewView } from './reviewFields'
 import { rowTitle } from './reviewRowText'
-import type { PairSide } from './reviewWhy'
+import type { PairSide } from './samePair'
 
 /** What the review does with a card's bill: held as any decision is, or the "no" sent at once. */
 export interface CardBills {

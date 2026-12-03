@@ -54,7 +54,7 @@ function pay(
     descriptionSuggested: null,
     suggestedType: type,
     card: null,
-    possibleMatch: null,
+    samePayment: null,
     message: null,
     ...rest,
   }
@@ -75,6 +75,18 @@ const match = (
   amountCents,
   accountId = 1,
 ) => ({ transactionId, description, date: day(d), amountCents, type: 'expense', accountId })
+
+/** What the server says of two waiting payments that may be one: a yes keeps the first. */
+const together = (
+  kept,
+  goes,
+  why = 'charge',
+) => [
+  { ...kept, samePayment: { other: { payment: goes.id }, stays: 'this', why } },
+  { ...goes, samePayment: { other: { payment: kept.id }, stays: 'other', why } },
+]
+/** And of a payment that may be an entry already in the app. */
+const asEntry = (entry) => ({ other: { entry }, stays: 'other', why: 'entry' })
 
 const coffee = () =>
   pay(340, 15, 8, 14, {
@@ -109,22 +121,23 @@ const utilityNotice = () =>
     s: said(null, null, { sightings: 0, settled: false, reasons: ['new-shape'] }),
   })
 
-/** The notice names the merchant and the charge does not, so the charge takes the name when the notice is dismissed. */
-const namedByNotice = () => [
-  pay(6215, 13, 8, 10, {
-    merchantRaw: ALERT('62,15'),
-    message: ALERT('62,15'),
-    s: said(null, null, { sightings: 0, settled: false }),
-  }),
-  { ...utilityNotice(), merchantRaw: 'EXAMPLE UTILITY', named: true },
-]
+/** The notice names the merchant and the charge does not, so the charge takes the name once a yes removes the notice. */
+const namedByNotice = () =>
+  together(
+    pay(6215, 13, 8, 10, {
+      merchantRaw: ALERT('62,15'),
+      message: ALERT('62,15'),
+      s: said(null, null, { sightings: 0, settled: false }),
+    }),
+    { ...utilityNotice(), merchantRaw: 'EXAMPLE UTILITY', named: true },
+  )
 
 const market = () =>
   pay(2399, 12, 12, 31, {
     merchantRaw: 'MERCADO EJEMPLO',
     message: CARD('23,99', 'MERCADO EJEMPLO'),
     s: said('Groceries', 1),
-    possibleMatch: match(900, 'Groceries, market', 12, 2399),
+    samePayment: asEntry(match(900, 'Groceries, market', 12, 2399)),
   })
 const salary = () =>
   pay(185000, 10, 8, 2, {
@@ -143,7 +156,7 @@ const parking = () =>
 const dollars = () =>
   pay(1820, 7, 16, 44, { currency: 'USD', merchantRaw: 'ONLINE SHOP EXAMPLE', s: said('Online shop', 5) })
 
-const SEVEN = () => [coffee(), unnamed(), gym(), utility(), utilityNotice(), market(), salary()]
+const SEVEN = () => [coffee(), unnamed(), gym(), ...together(utility(), utilityNotice()), market(), salary()]
 
 const more = () => [
   pay(210, 9, 9, 5, { merchantRaw: 'PANADERIA EJEMPLO', s: said('Bakery', 1) }),
@@ -187,18 +200,27 @@ const LONG = () => [
   }),
 ]
 
+const LONG_PAIR = () => {
+  const name = 'SUPERMERCADOS EJEMPLO DEL BARRIO DE LA ESTACION CENTRAL'
+  const label = 'Supermercados Ejemplo del Barrio de la Estación Central'
+  return together(
+    pay(12345678, 14, 11, 2, { merchantRaw: name, s: said(label, 1) }),
+    pay(12345678, 14, 9, 2, { merchantRaw: `${name} SUR`, s: said(`${label} Sur`, 1) }),
+  )
+}
+
 const DUPLICATES = () => [
   pay(1250, 14, 14, 5, {
     merchantRaw: 'BAR EJEMPLO',
     message: CARD('12,50', 'BAR EJEMPLO'),
     s: said('Lunch', 2),
-    possibleMatch: match(901, 'Lunch', 14, 1250),
+    samePayment: asEntry(match(901, 'Lunch', 14, 1250)),
   }),
   pay(6480, 11, 11, 2, {
     merchantRaw: 'SUPERMERCADOS EJEMPLO DEL BARRIO DE LA ESTACION CENTRAL',
     message: CARD('64,80', 'SUPERMERCADOS EJEMPLO DEL BARRIO DE LA ESTACION CENTRAL'),
     s: said('Supermercados Ejemplo del Barrio de la Estación Central', 1),
-    possibleMatch: match(902, 'Weekly groceries for the flat, shared account', 10, 6480, 2),
+    samePayment: asEntry(match(902, 'Weekly groceries for the flat, shared account', 10, 6480, 2)),
   }),
   coffee(),
 ]
@@ -254,20 +276,22 @@ const CARD_BILL_PAIR = () => {
   const bill = [TRAVEL({ near: true }), GARDEN()]
   return [
     coffee(),
-    pay(98250, 13, 8, 10, {
-      merchantRaw: ALERT('982,50'),
-      message: ALERT('982,50'),
-      s: said(null, null, { sightings: 0, settled: false }),
-      cardBill: cardBill(bill),
-    }),
-    pay(98250, 13, 10, 2, {
-      occurredAt: at(9, 10, 2),
-      createdAt: '2026-10-09T08:02:09.000Z',
-      merchantRaw: 'Heads up: 982,50 EUR is due on 13/10',
-      message: 'Heads up: 982,50 EUR is due on 13/10. Thank you for banking with us',
-      s: said(null, null, { sightings: 0, settled: false, reasons: ['new-shape'] }),
-      cardBill: cardBill(bill),
-    }),
+    ...together(
+      pay(98250, 13, 8, 10, {
+        merchantRaw: ALERT('982,50'),
+        message: ALERT('982,50'),
+        s: said(null, null, { sightings: 0, settled: false }),
+        cardBill: cardBill(bill),
+      }),
+      pay(98250, 13, 10, 2, {
+        occurredAt: at(9, 10, 2),
+        createdAt: '2026-10-09T08:02:09.000Z',
+        merchantRaw: 'Heads up: 982,50 EUR is due on 13/10',
+        message: 'Heads up: 982,50 EUR is due on 13/10. Thank you for banking with us',
+        s: said(null, null, { sightings: 0, settled: false, reasons: ['new-shape'] }),
+        cardBill: cardBill(bill),
+      }),
+    ),
   ]
 }
 
@@ -292,7 +316,7 @@ const WORDED = () => [
 ]
 
 /**
- * One of each decision the card takes in one tap: a notice to dismiss, whose name makes its charge ready to add, a card
+ * One of each decision the card takes in one tap: two that are one payment, where a yes makes the one it keeps ready to add, a card
  * bill to mark paid and a coffee.
  */
 const UNDO = () => {
@@ -319,10 +343,11 @@ export const SETS = {
   seven: SEVEN,
   twenty: () => [...SEVEN(), ...more()],
   long: LONG,
-  pair: () => [coffee(), utility(), utilityNotice()],
+  pair: () => [coffee(), ...together(utility(), utilityNotice())],
   named: () => [coffee(), ...namedByNotice(), market()],
   ready: () => [coffee()],
   five: () => Array.from({ length: 5 }, coffee),
+  longPair: LONG_PAIR,
   duplicates: DUPLICATES,
   worded: WORDED,
   asks: () => [parking(), dollars(), coffee()],

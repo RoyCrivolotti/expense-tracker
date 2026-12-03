@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
-import { PossibleDuplicateError, type PossibleMatch } from '#src/data/recommendationsApi.ts'
+import { PossibleDuplicateError } from '#src/data/recommendationsApi.ts'
 import { UNDO_SHORTCUT } from '../components/toastShortcuts'
 import { useToast } from '../hooks/useToast'
-import type { Decide } from './reviewContext'
+import type { Decide, ReviewCore } from './reviewContext'
 import { usePendingAction, type PendingAction } from './usePendingAction'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
@@ -29,15 +29,12 @@ function useHidden() {
 /**
  * Holds each decision for the undo window and keeps the payments it hides out of the list. A send that fails puts its
  * own payments back with the reason, and no other decision's. `done` is told once a payment has been decided on the
- * server. A send the server refused for a typed row that looks the same is not a failure: the payment comes back with
- * that row, via `matched`.
+ * server. A send the server refused for an entry the payment may already be is not a failure: the payment comes back
+ * with the question about the two, via `refused`.
  */
 export function useReviewDecisions(
   done: (id: string) => void,
-  matched: (
-    id: string,
-    match: PossibleMatch,
-  ) => void,
+  refused: ReviewCore['refused'],
 ) {
   const { showToast, dismissToast } = useToast()
   const pending = usePendingAction()
@@ -45,19 +42,26 @@ export function useReviewDecisions(
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map())
 
   const decide = useCallback<Decide>(
-    (id, message, failure, send, { putBack, also = [], touches = [], inTurn, after } = {}) => {
-      if (held.current.has(id)) return
-      const ids = [id, ...also]
+    (id, message, failure, send, { putBack, also = [], touches = [], inTurn, after, answer } = {}) => {
+      // A payment that stays may be decided while what was said about it is held.
+      const key = answer?.stays ? `${id} stays` : id
+      if (held.current.has(key)) return
+      const ids = answer?.stays ? [] : [id, ...also]
+      const release = () => {
+        hide(ids, false)
+        held.current.delete(key)
+      }
       hide(ids, true)
-      setFailures((was) => new Map([...was].filter(([k]) => !ids.includes(k))))
-      const heldAs = `review:${id}`
+      held.current.add(key)
+      setFailures((was) => new Map([...was].filter(([k]) => k !== id && !ids.includes(k))))
+      const heldAs = `review:${key}`
       const action: PendingAction = {
-        touches: [...ids, ...touches],
+        touches: [id, ...also, ...touches],
         inTurn,
         after,
         over: () => dismissToast?.(heldAs),
         undo: () => {
-          hide(ids, false)
+          release()
           putBack?.()
         },
         commit: async () => {
@@ -67,21 +71,21 @@ export function useReviewDecisions(
           } catch (e) {
             putBack?.()
             if (e instanceof PossibleDuplicateError) {
-              matched(id, e.possibleMatch)
-              showToast('Not added yet \u00b7 you may have entered this already. Review it to see the entry.', 'info')
+              refused(id, e)
+              showToast('Not added yet \u00b7 you may have entered this already.', 'info')
             } else {
-              setFailures((was) => new Map(was).set(id, messageOf(e)))
-              showToast(`Couldn't ${failure}. It is back in the list.`, 'error')
+              if (!answer) setFailures((was) => new Map(was).set(id, messageOf(e)))
+              showToast(answer ? answer.failed(e) : `Couldn't ${failure}. It is back in the list.`, 'error')
             }
           }
-          hide(ids, false)
+          release()
         },
       }
       pending.hold(action)
       const undo = { label: 'Undo', onAction: () => void pending.undo(action), shortcut: UNDO_SHORTCUT }
       showToast(message, 'success', undo, { heldAs })
     },
-    [dismissToast, done, held, hide, matched, pending, showToast],
+    [dismissToast, done, held, hide, refused, pending, showToast],
   )
 
   return { hidden, failures, decide, flush: pending.flush }

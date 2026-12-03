@@ -59,8 +59,8 @@ describe('verify-review-browser.yml', () => {
     for (const file of [
       'src/ui/components/TransactionModal.tsx',
       'src/ui/components/transactionModalState.ts',
-      'src/ui/components/useDuplicateOffer.ts',
-      'src/domain/capture/pairs.ts',
+      'src/ui/seedSame.ts',
+      'src/domain/capture/sameMoney.ts',
       'src/ui/hooks/useFieldReveal.ts',
       'src/ui/hooks/usePinnedFoot.ts',
       'src/ui/components/Presence.tsx',

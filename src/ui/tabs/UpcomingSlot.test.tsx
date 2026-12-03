@@ -33,6 +33,8 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     decide: vi.fn(),
     statementMarked: vi.fn(),
     openForm: vi.fn(),
+    flush: vi.fn(),
+    refused: vi.fn(),
     ...over,
   }
 }

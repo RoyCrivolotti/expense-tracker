@@ -25,8 +25,6 @@ vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
 }))
 vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
-  dismissDuplicateRecommendation: vi.fn(),
-  linkRecommendation: vi.fn(),
   muteWording: vi.fn(),
 }))
 
@@ -61,7 +59,6 @@ function Rows({ core }: { core: NonNullable<ReturnType<typeof useReviewCore>> })
           <span>{r.failures.get(v.rec.id)}</span>
           <button onClick={() => r.add(v)}>add {v.rec.id.slice(-1)}</button>
           <button onClick={() => r.dontAdd(v)}>skip {v.rec.id.slice(-1)}</button>
-          <button onClick={() => r.dismissDuplicate(v)}>dismiss {v.rec.id.slice(-1)}</button>
           <button onClick={() => r.review(v)}>review {v.rec.id.slice(-1)}</button>
         </div>
       ))}
@@ -106,8 +103,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   window.localStorage.clear()
   vi.mocked(decisions.dismissRecommendation).mockResolvedValue(undefined)
-  vi.mocked(decisions.dismissDuplicateRecommendation).mockResolvedValue(undefined)
-  vi.mocked(decisions.linkRecommendation).mockResolvedValue(undefined)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -234,7 +229,6 @@ describe('one tap', () => {
     expect(screen.getByTestId('write')).toHaveTextContent('false')
     press('add 1')
     press('skip 1')
-    press('dismiss 1')
     press('review 1')
     await tick(UNDO_MS * 2)
 
@@ -267,203 +261,6 @@ describe("Don't add", () => {
 
     expect(screen.getByTestId(A)).toBeInTheDocument()
     expect(showToast).toHaveBeenLastCalledWith("Couldn't remove Cafe Example. It is back in the list.", 'error')
-  })
-})
-
-describe('Dismiss duplicate, for a bill that waits twice', () => {
-  /** A bill of 62,15 the bank announced on the 19th for the 23rd, and the charge it reported on the 23rd. */
-  const bill = { amountCents: 6215, localDate: '2026-11-23', merchantRaw: 'EXAMPLE UTILITY' }
-  const notice = known(A, { ...bill, occurredAt: pushAt(2026, 11, 19, 10, 2) })
-  const charge = known(B, { ...bill, occurredAt: pushAt(2026, 11, 23, 8, 10) })
-  const other = known(C, { localDate: '2026-11-20', occurredAt: pushAt(2026, 11, 20) })
-
-  it.each([
-    ['the charge first', [charge, notice, other]],
-    ['the announcement first', [notice, other, charge]],
-  ])('removes the announcement and nothing else, with %s in the list', async (_order, listed) => {
-    await show(listed)
-
-    press('dismiss 2')
-
-    expect(screen.queryByTestId(A)).not.toBeInTheDocument()
-    expect(screen.getByTestId(B)).toBeInTheDocument()
-    expect(screen.getByTestId(C)).toBeInTheDocument()
-    expect(screen.getByTestId('count')).toHaveTextContent('2')
-    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
-    await tick(UNDO_MS)
-    // As the duplicate of the charge, never as a plain dismissal, which would count against the bank's wording.
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
-    expect(screen.getByTestId(B)).toBeInTheDocument()
-  })
-
-  it('removes the announcement whichever of the two rows it is pressed on', async () => {
-    await show([charge, notice])
-
-    press('dismiss 1')
-    await tick(UNDO_MS)
-
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-    expect(screen.getByTestId(B)).toBeInTheDocument()
-  })
-
-  it('offers Undo in the usual bar, which puts the announcement back and sends nothing', async () => {
-    await show([charge, notice])
-
-    press('dismiss 2')
-    const [text, tone, action] = showToast.mock.calls[0] as [string, string, { label: string; onAction: () => void }]
-    expect(text).toMatch(/^Duplicate removed\n/)
-    expect([tone, action.label]).toEqual(['success', 'Undo'])
-    act(() => action.onAction())
-    await tick(UNDO_MS)
-
-    expect(screen.getByTestId(A)).toBeInTheDocument()
-    expect(screen.getByTestId('count')).toHaveTextContent('2')
-    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
-  })
-
-  it('does nothing for a payment that is in no pair', async () => {
-    await show([charge, other])
-
-    press('dismiss 2')
-    press('dismiss 3')
-    await tick(UNDO_MS)
-
-    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
-    expect(showToast).not.toHaveBeenCalled()
-  })
-
-  it('counts the bill once in the totals while both wait, and still once after the announcement goes', async () => {
-    await show([charge, notice, other])
-    expect(screen.getByTestId('out')).toHaveTextContent(String(6215 + 1250))
-
-    press('dismiss 2')
-
-    expect(screen.getByTestId('out')).toHaveTextContent(String(6215 + 1250))
-    await tick(UNDO_MS)
-  })
-})
-
-describe('Dismiss duplicate names the charge after its announcement', () => {
-  /** A bill of 47,30 announced on the 19th for the 23rd, under a merchant; its charge, a balance notice with no name. */
-  const bill = { amountCents: 4730, localDate: '2026-11-23' }
-  const SUGGESTED = {
-    type: 'expense' as const,
-    accountId: 1,
-    amountCents: 4730,
-    sightings: 0,
-    settled: false,
-    reasons: [],
-  }
-  const notice = (over: Partial<api.RecommendationInfo> = {}) =>
-    known(A, { ...bill, merchantRaw: 'INVENTED WATER CO', occurredAt: pushAt(2026, 11, 19, 10, 2), ...over })
-  const charge = (over: Partial<api.RecommendationInfo> = {}) =>
-    known(B, {
-      ...bill,
-      merchantRaw: 'A movement of -47,30 EUR on account **0042',
-      occurredAt: pushAt(2026, 11, 23, 8, 10),
-      ...over,
-    })
-
-  it('names the charge at the press, keeps it once sent, and sends the announcement as its duplicate', async () => {
-    await show([charge(), notice()])
-    expect(screen.getByTestId('name-2')).toHaveTextContent('Unnamed')
-
-    press('dismiss 2')
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('INVENTED WATER CO|')
-    await tick(UNDO_MS)
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-    expect(screen.getByTestId('name-2')).toHaveTextContent('INVENTED WATER CO|')
-  })
-
-  it('shows the server’s own text once a read brings it, not the one held from the press', async () => {
-    await show([charge(), notice()])
-    press('dismiss 1')
-    await tick(UNDO_MS)
-
-    vi.mocked(api.fetchRecommendations).mockResolvedValue(page(charge({ merchantRaw: 'NAME FROM SERVER' })))
-    act(() => api.reloadRecommendations())
-    await tick(0)
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('NAME FROM SERVER|')
-  })
-
-  it('gives the charge the description and category the person gave the merchant', async () => {
-    const own = { ...SUGGESTED, description: null, categoryId: null }
-    const theirs = { ...SUGGESTED, description: 'Water', categoryId: 2, sightings: 3, settled: true }
-    await show([charge({ suggestion: own }), notice({ suggestion: theirs })])
-
-    press('dismiss 1')
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('Water|Groceries')
-    await tick(UNDO_MS)
-  })
-
-  it('puts the charge back as it was on Undo, with the announcement', async () => {
-    await show([charge(), notice()])
-
-    press('dismiss 1')
-    const [, , action] = showToast.mock.calls[0] as [string, string, { onAction: () => void }]
-    act(() => action.onAction())
-    await tick(UNDO_MS)
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('Unnamed')
-    expect(screen.getByTestId(A)).toBeInTheDocument()
-    expect(decisions.dismissDuplicateRecommendation).not.toHaveBeenCalled()
-  })
-
-  it('puts the charge back as it was when the server refuses', async () => {
-    vi.mocked(decisions.dismissDuplicateRecommendation).mockRejectedValue(new Error('Request failed (500)'))
-    await show([charge(), notice()])
-
-    press('dismiss 1')
-    await tick(UNDO_MS)
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('Unnamed')
-    expect(screen.getByTestId(A)).toBeInTheDocument()
-  })
-
-  it('keeps a name the charge has of its own', async () => {
-    await show([charge({ merchantRaw: 'OWN NAME SHOP' }), notice()])
-
-    press('dismiss 1')
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('OWN NAME SHOP|')
-    await tick(UNDO_MS)
-  })
-
-  it('leaves the charge unnamed when the announcement names no merchant either', async () => {
-    await show([charge(), notice({ merchantRaw: 'A bill of 47,30 EUR will be charged on 23/11' })])
-
-    press('dismiss 1')
-
-    expect(screen.getByTestId('name-2')).toHaveTextContent('Unnamed')
-    await tick(UNDO_MS)
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-  })
-
-  it('adds the charge under the name, after the duplicate has gone', async () => {
-    const actions = await show([charge(), notice()])
-
-    press('dismiss 1')
-    press('review 2')
-
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-    const seed = vi.mocked(actions!.onAdd).mock.calls[0]![0] as { description?: string }
-    expect(JSON.stringify(seed)).toContain('INVENTED WATER CO')
-  })
-
-  it('then dismisses the charge too, after sending the announcement as its duplicate', async () => {
-    await show([charge(), notice()])
-
-    press('dismiss 1')
-    press('skip 2')
-    await tick(UNDO_MS)
-
-    expect(decisions.dismissDuplicateRecommendation).toHaveBeenCalledExactlyOnceWith(A, B)
-    expect(decisions.dismissRecommendation).toHaveBeenCalledExactlyOnceWith(B)
-    expect(screen.queryByTestId(B)).not.toBeInTheDocument()
   })
 })
 

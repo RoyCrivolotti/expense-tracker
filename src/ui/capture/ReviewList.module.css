@@ -319,10 +319,6 @@ section.card {
   white-space: nowrap;
 }
 
-.meta .note:has(.chip) {
-  overflow: visible;
-}
-
 .need {
   color: var(--exp-warning-text);
   font-weight: 650;
@@ -331,20 +327,6 @@ section.card {
 .bad {
   color: var(--exp-danger-text);
   font-weight: 650;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 1.15rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 650;
-  line-height: 1;
-  vertical-align: middle;
-  color: var(--exp-warning-text);
-  background: color-mix(in srgb, var(--exp-warning) 18%, transparent);
 }
 
 .pill {
@@ -396,9 +378,10 @@ section.card {
   border-color: var(--color-border);
 }
 
-/* The amber tie down the left of two rows that may be one bill, and its heading above the first. */
+/* The amber tie down the left of the items that may be one payment, with the question above and its answers below. */
 .tieTop,
-.tieBottom {
+.tieBottom,
+.tieAlone {
   padding-left: 0.75rem;
 }
 
@@ -415,22 +398,34 @@ section.card {
 }
 
 .tieTop::before,
-.tieBottom::before {
+.tieBottom::before,
+.tieAlone::before {
   opacity: 1;
 }
 
-.tieTop::before {
+.tieTop::before,
+.tieAlone::before {
   top: 0.6rem;
   border-radius: 2px 2px 0 0;
 }
 
-.tieBottom::before {
+.tieBottom::before,
+.tieAlone::before {
   bottom: 0.6rem;
   border-radius: 0 0 2px 2px;
 }
 
+.tieAlone::before {
+  border-radius: 2px;
+}
+
 .tieBottom {
   border-top-color: transparent;
+}
+
+/* Over the row's own hidden border, so the rule runs unbroken. */
+.tieBottom::before {
+  top: -1px;
 }
 
 /* The heading ends where the row under it starts, so its button's tap area never reaches into that row. */
@@ -467,6 +462,18 @@ section.card {
   display: block;
   font-weight: 650;
   color: var(--exp-warning-text);
+}
+
+/* The two answers, under each other where a wide font leaves no room for both. */
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  padding-bottom: 0.45rem;
+}
+
+.answers .pill {
+  margin: 0;
 }
 
 /* The "See all" sheet. */

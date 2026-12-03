@@ -73,17 +73,12 @@ describe('submitting when a typed row looks the same', () => {
         ),
     )
 
-  it('sends allowDuplicate: true only when asked to, and not otherwise', async () => {
+  it('sends the row and nothing else, so an entry it may already be is always asked about', async () => {
     const fetchMock = stub({ id: 7 })
 
-    await submitRecommendation(ID, input, true)
     await submitRecommendation(ID, input)
 
-    expect(JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string)).toEqual({
-      ...input,
-      allowDuplicate: true,
-    })
-    expect(JSON.parse((fetchMock.mock.calls[1]![1] as RequestInit).body as string)).toEqual(input)
+    expect(JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string)).toEqual(input)
   })
 
   it('rejects with the row the server named', async () => {

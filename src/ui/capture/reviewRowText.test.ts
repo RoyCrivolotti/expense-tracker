@@ -249,15 +249,6 @@ const KINDS: Kind[] = [
     when: ['Today', '07:30'],
   },
   {
-    name: 'a payment that may be entered already',
-    view: view({ possibleMatch: { transactionId: 7, description: 'Lunch', date: '2026-11-10' } }),
-    title: 'Cafe Example',
-    amount: '−12,50 €',
-    note: ['Possible duplicate', 'chip'],
-    button: 'review',
-    when: ['Today', '09:41'],
-  },
-  {
     name: 'a merchant named more than one way',
     view: view({ suggestion: suggestion({ settled: false }) }),
     title: 'Hardware shop',
@@ -402,7 +393,6 @@ const TWO_SERIES = seriesView({ amountCents: 999, localDate: '2026-11-14' }).hin
 const ONE_SERIES = seriesView({ amountCents: 1299, localDate: '2026-11-11' }).hint
 const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: string[] }?]> = [
   ['Not sent. Try again', {}, { failed: true }],
-  ['Possible duplicate', reason('possible-match')],
   ['Not in euros', reason('foreign')],
   ['Amount missing', reason('no-amount')],
   ['Amount is zero', reason('zero-amount')],
@@ -479,13 +469,5 @@ describe('a payment that may be a card bill', () => {
     const shown = rowNote(v, 'card', TODAY)
     expect([shown.text, shown.tone]).toEqual(note)
     expect(rowButton(v)).toBe(button)
-  })
-
-  it('says so before a possible duplicate and every other note', () => {
-    const v = bill({
-      possibleMatch: { transactionId: 9, description: 'Cafe Example', date: '2026-11-02', amountCents: 100000 },
-      suggestion: suggestion({ sightings: 1, settled: false, amountCents: 100000 }),
-    })
-    expect(rowNote(v, 'sheet', TODAY).text).toBe('Card bill payment?')
   })
 })

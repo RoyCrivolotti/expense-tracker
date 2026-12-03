@@ -130,7 +130,7 @@ export async function checkCardBillBlock(
   await context.close()
 }
 
-/** A pair that may be a card bill is tied under "Card bill?", not the duplicate question. */
+/** A pair that may be a card bill is tied under "Card bill?", not "Same payment?". */
 export async function checkCardBillPair(
   { check, openCard },
   browser,
@@ -139,6 +139,6 @@ export async function checkCardBillPair(
   const where = `${viewport.name} card-bill pair`
   const { page, context } = await openCard(browser, viewport, 'cardBillPair')
   check(where, 'the tie asks "Card bill?"', (await page.getByText('Card bill?', { exact: true }).count()) === 1)
-  check(where, 'and not whether it is a duplicate', (await page.getByText('Is this a duplicate?').count()) === 0)
+  check(where, 'and not "Same payment?"', (await page.getByText('Same payment?').count()) === 0)
   await context.close()
 }

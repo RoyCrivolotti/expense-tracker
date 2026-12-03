@@ -1,4 +1,4 @@
-import type { RecommendationInfo } from '../data/recommendationsApi'
+import type { PossibleMatch, RecommendationInfo } from '../data/recommendationsApi'
 import { merchantKeyOf } from '../domain/capture/merchants'
 import type { ExpenseModel } from '../ui/useExpenseData'
 import { buildExpenseModel } from '../ui/buildExpenseModel'
@@ -42,6 +42,22 @@ export function makeRecommendation(over: Partial<RecommendationInfo> = {}): Reco
   // What the list says of the text, worked out as the server does, so a test that gives a whole message gets its flag.
   return { named: merchantKeyOf(rec.merchantRaw) !== null, ...rec }
 }
+
+/** Two waiting payments the server asks about as one: a yes keeps the first. */
+export const askedTogether = (
+  kept: RecommendationInfo,
+  goes: RecommendationInfo,
+): [RecommendationInfo, RecommendationInfo] => [
+  { ...kept, samePayment: { other: { payment: goes.id }, stays: 'this', why: 'charge' } },
+  { ...goes, samePayment: { other: { payment: kept.id }, stays: 'other', why: 'charge' } },
+]
+
+/** The question the server asks about a payment and an entry already in the app. */
+export const askedAgainst = (entry: PossibleMatch): NonNullable<RecommendationInfo['samePayment']> => ({
+  other: { entry },
+  stays: 'other',
+  why: 'entry',
+})
 
 /** A model with one debit account, one card, two categories and two typed rows for "Cafe Example". */
 export function makeReviewModel(): ExpenseModel {
