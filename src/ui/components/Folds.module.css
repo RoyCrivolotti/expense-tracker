@@ -1,0 +1,85 @@
+/*
+ * One grid row between `0fr` and `1fr` animates to and from the content's own height. Both ways take the same time on
+ * an easing that reads the same backwards, so where one row leaves as another arrives the list keeps its height, and an
+ * undo retraces the way out.
+ */
+.fold {
+  --fold-ease: ease-in-out;
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+}
+
+.inner {
+  min-height: 0;
+  /* The gap is this fold's own: without this the folds inside would inherit it. */
+  --fold-gap: 0px;
+}
+
+.arriving {
+  animation: foldIn var(--motion-fold) var(--fold-ease);
+}
+
+.leaving {
+  animation: foldOut var(--exit-ms, var(--motion-fold)) var(--fold-ease) forwards;
+}
+
+/* `clip`, not `hidden`: a day's heading inside still sticks to the sheet, not to this box. */
+.arriving > .inner,
+.leaving > .inner {
+  overflow: clip;
+}
+
+/*
+ * The second tap of a double tap would land on whatever slid under the finger, such as the next row's Add. Nothing here
+ * takes a press until the fold is over, the rows above included: in a sheet, which shrinks from the top, they move too.
+ */
+.holder:has(.leaving) {
+  pointer-events: none;
+}
+
+.text {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.fadeIn {
+  animation: fadeIn var(--motion-fold) ease-in-out;
+}
+
+.fadeOut {
+  animation: fadeIn var(--exit-ms, var(--motion-fold)) ease-in-out reverse forwards;
+}
+
+/* --fold-gap: the gap of the column the fold sits in, which would otherwise close in one step once it is gone. */
+@keyframes foldIn {
+  from {
+    grid-template-rows: 0fr;
+    margin-bottom: calc(-1 * var(--fold-gap, 0px));
+    border-top-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes foldOut {
+  to {
+    grid-template-rows: 0fr;
+    margin-bottom: calc(-1 * var(--fold-gap, 0px));
+    border-top-width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arriving,
+  .leaving,
+  .fadeIn,
+  .fadeOut {
+    animation: none;
+  }
+}
