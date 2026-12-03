@@ -36,7 +36,6 @@ export async function asListed(
     withCardBills(db, owner, suggested),
     moneyOf(db, owner, suggested),
   ])
-  // Last, since a payment that is a card's bill is not asked about here.
   return withSameQuestions(
     matched.map((r, i) => ({ ...r, cardBill: billed[i]?.cardBill ?? null })),
     money,

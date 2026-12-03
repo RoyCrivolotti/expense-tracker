@@ -141,7 +141,7 @@ export async function moneyOf(
 const isCardBill = (r: Recommendation) =>
   cardBillOutcome(r.cardBill ?? null, { fitsSeries: true, edge: false }).kind !== 'none'
 
-/** Without the payments of the page that are a card's bill: those are not asked about here, and take no answer. */
+/** Without the payments of the page that are a card's bill: those take no answer to "Same payment?". */
 export function withoutCardBills(
   page: readonly Recommendation[],
   { items, answers }: SameMoney,
@@ -150,12 +150,14 @@ export function withoutCardBills(
   return { items: items.filter((m) => !bills.has(m.key)), answers }
 }
 
-/** Adds the "Same payment?" question of each payment of a page, or null. */
+/**
+ * Adds the "Same payment?" question of each payment of a page, or null. A card's bill told twice is paired here too: the
+ * screen asks about the bill, once for both.
+ */
 export function withSameQuestions(
   page: readonly Recommendation[],
-  money: SameMoney,
+  { items, answers }: SameMoney,
 ): Recommendation[] {
-  const { items, answers } = withoutCardBills(page, money)
   const questions = sameQuestions(items, answers)
   return page.map((r) => ({ ...r, samePayment: questions.get(r.id) ?? null }))
 }

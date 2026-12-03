@@ -426,10 +426,10 @@ describe('of two waiting payments', () => {
           w.sqlite.prepare("INSERT INTO capture_card_bills VALUES (?, 'nimbus rewards', ?, 'yes', 't')").run(OWNER, id)
         },
       ],
-    ])('known by %s is not asked about here, and a question shown before is refused', async (_name, known) => {
+    ])('known by %s is listed as one bill told twice, and takes no answer here', async (_name, known) => {
       await known()
 
-      expect(await questions()).toBe(0)
+      expect(await questions()).toBe(2)
       expect([await say('same', question), await say('different', question)]).toEqual([409, 409])
       expect([stateOf(question.goes), stateOf(question.body.payment!), answers()]).toEqual(['open', 'open', []])
     })
