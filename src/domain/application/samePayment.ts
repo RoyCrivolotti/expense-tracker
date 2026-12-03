@@ -1,6 +1,6 @@
 /** The person's answer to "Same payment?" (docs/CAPTURE-SAME-PAYMENT.md), about a waiting payment and one other item. */
 import { merchantKeyOf } from '../capture/merchants'
-import { nameForCharge } from '../capture/pairs'
+import { carriedName } from '../capture/carriedName'
 import { memoryOf } from '../capture/sameAnswers'
 import { entryKey, whichStays, whyNotSame, type Money, type NotSame } from '../capture/sameMoney'
 import type { Recommendation } from '../ports/captureRecommendations'
@@ -106,7 +106,7 @@ function answerAbout(
     return {
       payment: asRead(rec),
       other: { payment: asRead(payment) },
-      name: nameForCharge(named(payment), named(rec)),
+      name: carriedName(named(payment), named(rec)),
     }
   }
   const { id, amountCents, description } = entry

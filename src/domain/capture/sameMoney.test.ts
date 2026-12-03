@@ -3,9 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decideTemplate } from '#workers/capture/src/templates.ts'
 import type { CaptureTemplate } from '../ports/captureTemplates'
-import { ANNOUNCED_CHARGE_DAYS, DUPLICATE_WINDOW, candidateSpan, possibleMatchesFor, type TypedRow } from './duplicate'
+import { ANNOUNCED_CHARGE_DAYS } from './duplicate'
 import { GROUP_WINDOW_MS, sameMovement, type GroupablePush } from './grouping'
-import { sameBillPairs } from './pairs'
 import { paymentDirection, rowDirection } from './direction'
 import { readPush } from './readPush'
 import {
@@ -53,10 +52,7 @@ import {
 import { signedDirection } from './sign'
 import { suggestFor } from './suggestion'
 
-/*
- * Runs the table of `sameMoney.cases.ts` twice: `today` through the rules the screens read, and `wanted` through the rule
- * of "Same payment?" (`sameMoney.ts`).
- */
+/* Runs the table of `sameMoney.cases.ts` through the rule of "Same payment?" (`sameMoney.ts`). */
 
 /** The wording of each notice, found as the Worker finds it: by the kind of row, or from the text of an unseen one. */
 function wordingsOf(notices: readonly Item[]): Map<string, Pick<GroupablePush, 'templateId' | 'shapeId'>> {
@@ -128,109 +124,17 @@ function arrive(items: readonly Item[]): Arrived {
   return { payments, joins, wordings }
 }
 
-interface Question {
-  asks: string
-  /** The waiting payment that leaves the list on "same", and the entry that then answers for it, if it was one. */
-  goes: string
-  entry?: string
-}
-
 /** Every order worth trying: the list turned round step by step, forwards and backwards. All of them, up to three items. */
 function shuffles<T>(list: readonly T[]): T[][] {
   const turns = (l: readonly T[]) => l.map((_, i) => [...l.slice(i), ...l.slice(0, i)])
   return list.length === 0 ? [[]] : [...turns(list), ...turns([...list].reverse())]
 }
 
-/** What the review list asks about these items, the same whatever order they are listed in. */
-function questionsOf(
-  payments: readonly Item[],
-  entries: readonly Item[],
-  lastIdFirst: boolean,
-  answering: ReadonlyMap<string, Item> = new Map(),
-): Question[] {
-  const waiting = payments
-    .filter((p) => !p.added)
-    .map((p, i) => ({
-      // Real ids are random, so they may sort either way. The digit in front does it here and comes off below.
-      id: `${lastIdFirst ? 9 - i : i}${p.id}`,
-      amountCents: centsOf(p),
-      currency: p.currency ?? 'EUR',
-      suggestedType: typeOf(p),
-      ...push(p),
-      createdAt: new Date(instant(p)).toISOString(),
-      push: push(p),
-    }))
-  const saved: TypedRow[] = [...entries, ...payments.filter((p) => p.added)].map((e, i) => {
-    const notice = e.kind === 'typed' ? answering.get(e.id) : e
-    return {
-      id: i + 1,
-      ...enteredAs(e),
-      accountId: e.account ?? 1,
-      answers: notice ? push(notice) : null,
-    }
-  })
-  const span = candidateSpan(waiting)
-  const near = saved.filter((r) => span && r.date >= span.from && r.date <= span.to)
-  const ask = (
-    list: typeof waiting,
-    rows: TypedRow[],
-  ): Question[] => [
-    ...sameBillPairs(list).map((p) => ({
-      asks: both(p.announcement.slice(1), p.charge.slice(1)),
-      goes: p.announcement.slice(1),
-    })),
-    ...[...possibleMatchesFor(list, rows)].flatMap(([id, match]) =>
-      match ? [{ asks: both(id.slice(1), match.description), goes: id.slice(1), entry: match.description }] : [],
-    ),
-  ]
-  const inOrder = (questions: Question[]) => questions.sort((a, b) => a.asks.localeCompare(b.asks))
-  const answer = inOrder(ask(waiting, near))
-  for (const list of shuffles(waiting)) {
-    for (const rows of shuffles(near)) expect(inOrder(ask(list, rows))).toEqual(answer)
-  }
-  return answer
-}
-
-const firsts = (payments: readonly Item[][]) => payments.map(([first]) => first!)
 const typedOf = (items: readonly Item[]) => items.filter((i) => i.kind === 'typed').sort((a, b) => a.at - b.at)
 
 /** The outcome whichever way the random ids sort: one, or two with `or` between them when chance decides. */
 const eitherWay = (outcome: (lastIdFirst: boolean) => string) =>
   [...new Set([outcome(false), outcome(true)])].sort().join(' or ')
-
-/** What the app does with these items, in the table's words. */
-function todayOf(
-  items: readonly Item[],
-  lastIdFirst: boolean,
-): string {
-  const { payments, joins } = arrive(items)
-  const asked = questionsOf(firsts(payments), typedOf(items), lastIdFirst).map((q) => `ask ${q.asks}`)
-  return [...joins, ...asked].join(', ') || 'nothing'
-}
-
-/** Answers the questions one by one with the buttons the app has, until one is not asked or has no button. */
-function answered(
-  items: readonly Item[],
-  answers: readonly Answer[],
-  lastIdFirst: boolean,
-): string {
-  let payments = firsts(arrive(items).payments)
-  const answering = new Map<string, Item>()
-  for (const answer of answers) {
-    const [pair, verdict] = answer.split(' ') as [string, string]
-    const question = questionsOf(payments, typedOf(items), lastIdFirst, answering).find((q) => q.asks === pair)
-    if (!question) return `not asked about ${pair}`
-    if (verdict === 'different') return `no way to say ${pair} are different`
-    if (question.entry)
-      answering.set(
-        question.entry,
-        payments.find((p) => p.id === question.goes)!,
-      )
-    payments = payments.filter((p) => p.id !== question.goes)
-  }
-  const left = payments.filter((p) => !p.added).map((p) => p.id)
-  return left.length === 0 ? 'nothing left to review' : `left to review: ${left.sort().join('+')}`
-}
 
 /** The items as the list hands them to the rule, in the table's letters, with the answers given before. */
 function moneyOf(
@@ -352,18 +256,6 @@ function wantedAfter(
   return (left.length === 0 ? 'nothing left to review' : `left to review: ${left.sort().join('+')}`) + more.join('')
 }
 
-describe.each(Object.entries(PARTS))('today, %s', (_part, rows) => {
-  it.each(rows)('%s', (_name, row) => {
-    expect(eitherWay((last) => todayOf(row.items, last))).toBe(row.today)
-  })
-})
-
-describe('today, the questions answered one after the other', () => {
-  it.each(PATHS)('%s', (_name, { items, answers, today: outcome }) => {
-    expect(eitherWay((last) => answered(items, answers, last))).toBe(outcome)
-  })
-})
-
 describe.each(Object.entries(PARTS))('"Same payment?", %s', (_part, rows) => {
   it.each(rows)('%s', (_name, row) => {
     expect(eitherWay((last) => wantedOf(row.items, last))).toBe(row.wanted)
@@ -462,19 +354,12 @@ describe('two notices of wordings the app has never seen', () => {
 describe('the table itself', () => {
   const lessons = [...Object.entries(WHAT_BUTTONS_TEACH), ...Object.entries(WHAT_DONT_ADD_TEACHES)]
 
-  it('marks every row whose today is not what is wanted, and no other', () => {
-    const misMarked = [...ROWS, ...PATHS, ...lessons].filter(
-      ([, r]) => (JSON.stringify(r.today) === JSON.stringify(r.wanted)) !== (r.mark === undefined),
-    )
-    expect(misMarked.map(([name]) => name)).toEqual([])
-  })
-
   it('names each row once, so a failing test points at one', () => {
     const names = [...ROWS, ...PATHS].map(([name]) => name)
     expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
   })
 
-  it('writes what is wanted as today is written, about items of the row', () => {
+  it('writes what is wanted in its few words, about items of the row', () => {
     const unknown = ROWS.filter(([, { items, wanted }]) => {
       const ids = new Set(items.map((i) => i.id))
       const steps = wanted === 'nothing' ? [] : wanted.split(/, | or /)
@@ -505,62 +390,36 @@ describe('the table itself', () => {
   })
 
   const DAY = 1440
-  // Each window of the rules: the column it decides, the rows it decides, how far apart their two items are, and its last step inside.
+  // Each window of the rules: the rows it decides, how far apart their two items are, and its last step inside.
   it.each([
-    ['today', 'joining on arrival', TWO_NOTICES['another wording'], GROUP_WINDOW_MS / 60_000, 1, 0],
-    ['today', 'an entry before a payment', TYPED_ENTRIES['a payment'], -DUPLICATE_WINDOW.daysBack * DAY, -DAY, 0],
-    ['today', 'an entry after a payment', TYPED_ENTRIES['a payment'], DUPLICATE_WINDOW.daysForward * DAY, DAY, 0],
+    ['joining on arrival', TWO_NOTICES['another wording'], GROUP_WINDOW_MS / 60_000, 1, 0, 'join'],
+    ['two notices', TWO_NOTICES['another wording'], SAME_PAYMENT_DAYS * DAY, DAY, 0, 'ask'],
+    ['an entry before a payment', TYPED_ENTRIES['a payment'], -SAME_PAYMENT_DAYS * DAY, -DAY, 0, 'ask'],
+    ['an entry after a payment', TYPED_ENTRIES['a payment'], SAME_PAYMENT_DAYS * DAY, DAY, 0, 'ask'],
+    ['an entry before a bill’s notice', TYPED_ENTRIES['an announced bill'], -SAME_PAYMENT_DAYS * DAY, -DAY, 0, 'ask'],
     [
-      'today',
-      'an entry after a bill’s named day',
-      TYPED_ENTRIES['an announced bill'],
-      DUPLICATE_WINDOW.daysForward * DAY,
-      DAY,
-      2,
-    ],
-    ['today', 'a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2],
-    [
-      'today',
-      'a charge after its notice',
-      ANNOUNCED_BILLS['a charge after the notice'],
-      ANNOUNCED_CHARGE_DAYS * DAY,
-      DAY,
-      2,
-    ],
-    ['wanted', 'two notices', TWO_NOTICES['another wording'], SAME_PAYMENT_DAYS * DAY, DAY, 0],
-    ['wanted', 'an entry before a payment', TYPED_ENTRIES['a payment'], -SAME_PAYMENT_DAYS * DAY, -DAY, 0],
-    ['wanted', 'an entry after a payment', TYPED_ENTRIES['a payment'], SAME_PAYMENT_DAYS * DAY, DAY, 0],
-    [
-      'wanted',
-      'an entry before a bill’s notice',
-      TYPED_ENTRIES['an announced bill'],
-      -SAME_PAYMENT_DAYS * DAY,
-      -DAY,
-      0,
-    ],
-    [
-      'wanted',
       'an entry after a bill’s named day',
       TYPED_ENTRIES['an announced bill'],
       ANNOUNCED_CHARGE_DAYS * DAY,
       DAY,
       2,
+      'ask',
     ],
-    ['wanted', 'a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2],
+    ['a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2, 'ask'],
     [
-      'wanted',
       'a charge after its notice',
       ANNOUNCED_BILLS['a charge after the notice'],
       ANNOUNCED_CHARGE_DAYS * DAY,
       DAY,
       2,
+      'ask',
     ],
   ] as const)(
-    'has a row on the edge of a window and one a step past it: %s, %s',
-    (column, _name, table, edge, step, named) => {
+    'has a row on the edge of a window and one a step past it: %s',
+    (_name, table, edge, step, named, how) => {
       const rows: readonly Row[] = Array.isArray(table) ? (table as readonly Row[]) : Object.values(table).flat()
       const at = (gap: number) =>
-        rows.filter((r) => r.items[1]!.at - r.items[0]!.at === gap + named * DAY).map((r) => r[column] !== 'nothing')
+        rows.filter((r) => r.items[1]!.at - r.items[0]!.at === gap + named * DAY).map((r) => r.wanted.startsWith(how))
       expect(at(edge)).toContain(true)
       expect(at(edge + step)).toContain(false)
       expect(at(edge + step)).not.toContain(true)

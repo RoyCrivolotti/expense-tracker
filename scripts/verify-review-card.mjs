@@ -368,7 +368,7 @@ const REVIEWS = [
   { set: 'seven', what: 'a ready payment', row: /^Review Coffee/ },
   { set: 'seven', what: 'an unnamed payment', row: /^Review Unnamed payment, −43,80/ },
   { set: 'pair', what: 'the announcement of a pair', row: /^Review Unnamed payment, −62,15/ },
-  { set: 'duplicates', what: 'a possible duplicate with a long name', row: /^Review Supermercados/ },
+  { set: 'duplicates', what: 'a payment that may be an entry, with a long name', row: /^Review Supermercados/ },
   { set: 'asks', what: 'a card to ask about', row: /^Review Parking/ },
   { set: 'asks', what: 'a payment not in euros', row: /^Review Online shop/ },
 ]

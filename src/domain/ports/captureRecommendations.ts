@@ -1,5 +1,4 @@
 import type { CardBill } from '../capture/cardBill'
-import type { PaymentToMatch, PossibleMatch } from '../capture/duplicate'
 import type { SameQuestion } from '../capture/sameMoney'
 import type { Suggestion } from '../capture/suggestion'
 import type { CaptureSource, SuggestedType } from '../capture/types'
@@ -51,8 +50,6 @@ export interface PaymentWording {
 }
 
 export interface Recommendation extends NewRecommendation {
-  /** A row the person already typed that looks like this payment, or null. Filled in on a list read, not on a single read. */
-  possibleMatch?: PossibleMatch | null
   /** Null when the push showed no digits. Filled in on a list read, not on a single read. */
   card?: RecommendationCard | null
   /**
@@ -82,8 +79,8 @@ export interface Recommendation extends NewRecommendation {
    */
   cardBill?: CardBill | null
   /**
-   * "Same payment?": the other item this may be one payment with, and which of the two a yes keeps (`sameQuestions`). No
-   * screen reads it yet. Filled in on a list read, not on a single read.
+   * "Same payment?": the other item this may be one payment with, and which of the two a yes keeps (`sameQuestions`).
+   * Filled in on a list read, not on a single read.
    */
   samePayment?: SameQuestion | null
   state: RecommendationState
@@ -104,39 +101,24 @@ export interface CaptureRecommendationStore {
     owner: string,
     id: string,
   ): Promise<Recommendation | null>
-  /** The one that answers for this transaction of the owner, linked or made by submitting it, or null. */
-  recommendationAnswering(
-    owner: string,
-    txnId: number,
-  ): Promise<Recommendation | null>
   /** Open ones, newest day first, `limit` of them from after the cursor. */
   listOpenRecommendations(
     owner: string,
     limit: number,
     after?: RecommendationCursor,
   ): Promise<Recommendation[]>
-  /** The typed row of the owner that looks like this payment, by the rule the list uses, or null. One read. */
-  findPossibleMatch(
-    owner: string,
-    payment: PaymentToMatch,
-  ): Promise<PossibleMatch | null>
   /** How many are open, for the badge. */
   countOpenRecommendations(owner: string): Promise<number>
   /** What a summary notification says about the open ones, from one read. */
   summarizeOpen(owner: string): Promise<OpenSummary>
   /**
    * Moves an open recommendation to submitted or dismissed, and blanks the text of the push it came from in the same
-   * batch. False when it is not open, so a double tap acts once. `takeFrom` names the recommendation that answers for
-   * the transaction now: it stays submitted but stops answering for it, in the same batch and only if this one moves.
-   * `nameTo` gives another open recommendation the text `name` before this one's text is blanked, in the same batch,
-   * only if this one moves and that one's text is still `was`. `mute` mutes that template in the same batch, only if this
+   * batch. False when it is not open, so a double tap acts once. `mute` mutes that template in the same batch, only if this
    * one moves.
    */
   decideRecommendation(
     owner: string,
     id: string,
-    decision:
-      | { state: 'submitted'; txnId: number; at: string; takeFrom?: string }
-      | { state: 'dismissed'; at: string; nameTo?: { id: string; was: string | null; name: string }; mute?: string },
+    decision: { state: 'submitted'; txnId: number; at: string } | { state: 'dismissed'; at: string; mute?: string },
   ): Promise<boolean>
 }

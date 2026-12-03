@@ -14,12 +14,7 @@ import {
   RECORD_RECOMMENDATION_SQL,
   eventParams,
 } from '../capture/captureEventsSql'
-import {
-  BLANK_DECIDED_TEXT_SQL,
-  CARRY_NAME_SQL,
-  DECIDE_SQL,
-  RELEASE_ANSWER_SQL,
-} from '../capture/captureRecommendationsSql'
+import { BLANK_DECIDED_TEXT_SQL, DECIDE_SQL } from '../capture/captureRecommendationsSql'
 import { IGNORE_SQL, SEEN_IGNORED_SQL, templateIdOf, templateStatements } from '../capture/captureTemplatesSql'
 import {
   EVICT_MERCHANTS_SQL,
@@ -44,29 +39,13 @@ function keepTextSince(receivedAt: string): string {
 
 type DecisionWrite = Parameters<CaptureRepository['decideRecommendation']>[2]
 
-/** What a decision changes besides its own recommendation, each statement guarded by that one still being open. */
-function beforeDecide(
-  db: D1Database,
-  owner: string,
-  id: string,
-  d: DecisionWrite,
-): D1PreparedStatement[] {
-  if (d.state === 'submitted') {
-    return d.takeFrom === undefined ? [] : [db.prepare(RELEASE_ANSWER_SQL).bind(owner, d.takeFrom, d.txnId, id)]
-  }
-  return [
-    ...(d.nameTo ? [db.prepare(CARRY_NAME_SQL).bind(owner, id, d.nameTo.id, d.nameTo.was, d.nameTo.name)] : []),
-    ...(d.mute ? [db.prepare(IGNORE_SQL).bind(owner, d.mute, d.at, id)] : []),
-  ]
-}
-
 export async function decide(
   db: D1Database,
   owner: string,
   id: string,
   d: DecisionWrite,
 ): Promise<boolean> {
-  const before = beforeDecide(db, owner, id, d)
+  const before = d.state === 'dismissed' && d.mute ? [db.prepare(IGNORE_SQL).bind(owner, d.mute, d.at, id)] : []
   const results = await db.batch([
     ...before,
     db.prepare(DECIDE_SQL).bind(owner, id, d.state, d.state === 'submitted' ? d.txnId : null, d.at),

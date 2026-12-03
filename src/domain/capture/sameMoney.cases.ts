@@ -1,23 +1,20 @@
 /**
  * Every way two notices, or a notice and an entry, can be the same money: one row each, on invented data.
  *
- * `today` is what the screens ask, through the rules they read (`sameBillPairs`, `possibleMatchesFor`). `wanted` is what
- * "Same payment?" asks, by the rule of `sameMoney.ts`, which no screen reads yet. `sameMoney.test.ts` checks both, and
- * `application/decisionTeaching.test.ts` what the buttons teach.
+ * `wanted` is what "Same payment?" asks, by the rule of `sameMoney.ts`, which `sameMoney.test.ts` checks, and
+ * `samePayment.parity.test.ts` through the real statements. `application/decisionTeaching.test.ts` checks what the buttons
+ * teach.
  *
  * Every outcome is written out, to be read by a person. Never fill one in from the code it judges.
  *
  * How to read a row: `[hold('A'), balance('B', '1 day')]` is a card hold and, a day later, the balance notice of its
  * charge, both waiting for a look. `ask A+B` is a question about those two, `join A+B` one payment made of both without a
- * word, `nothing` two items nobody is asked about. Where `today` and `wanted` differ, `mark` says whether today is
- * `wrong`, or `accidental`: an answer nobody chose.
+ * word, `nothing` two items nobody is asked about.
  *
- * Of two entries equally close to a payment, the one entered last is asked about first, as the app does today. The design
- * only says that an entry comes before a waiting payment. The rows it decides carry `LAST_ENTERED`.
+ * Of two entries equally close to a payment, the one entered last is asked about first. The rows it decides carry `LAST_ENTERED`.
  *
  * `RULED_OUT` has a list for every reason the rule can give, so a new reason without a row does not compile.
- * `mayAnswerBoth` for a payment no notice made is reached only when an entry is submitted, and is left to
- * `duplicate.test.ts`.
+ * `mayAnswerBoth` for a payment no notice made is left to `duplicate.test.ts`.
  *
  * Two limits are outside what pure functions see, so they have no row: payments past the first page of the list are
  * compared with nothing, and a monthly series may be suggested on either of two payments until they are told apart.
@@ -64,7 +61,7 @@ export interface Item {
   utc?: boolean
   /** The account of an entry. */
   account?: number
-  /** The item the person said is another payment, which may be gone since. The screens have no button for it yet. */
+  /** The item the person said is another payment, which may be gone since. */
   differentFrom?: string
   /** How many questions about it were answered "different" before, about items that are gone. */
   askedBefore?: number
@@ -105,14 +102,10 @@ const bill = item('bill', { named: 2 })
 export const typed = item('typed')
 const added = (notice: Item): Item => ({ ...notice, added: true })
 
-export type Mark = 'wrong' | 'accidental'
-
 export interface Row {
   name: string
   items: readonly Item[]
-  today: string
   wanted: string
-  mark?: Mark
   /** Why this outcome stays though it is not always right. */
   leftOut?: string
   /** A test elsewhere that checks the same case: its file and title. */
@@ -120,14 +113,13 @@ export interface Row {
 }
 export type Rows = readonly [Row, ...Row[]]
 
-type More = Pick<Row, 'mark' | 'leftOut' | 'testedIn'>
+type More = Pick<Row, 'leftOut' | 'testedIn'>
 const row = (
   name: string,
   items: readonly Item[],
-  today: string,
   wanted: string,
-  more: Mark | More = {},
-): Row => ({ name, items, today, wanted, ...(typeof more === 'string' ? { mark: more } : more) })
+  more: More = {},
+): Row => ({ name, items, wanted, ...more })
 
 const JOINED_SILENTLY = 'Joined without a word: right for one payment told twice, a lost payment when they are two.'
 
@@ -140,9 +132,7 @@ const inFile =
   (file: string) =>
   (title: string): ExistingTest => ({ file, title })
 const grouping = inFile('src/domain/capture/grouping.test.ts')
-const pairs = inFile('src/domain/capture/pairs.test.ts')
 const duplicate = inFile('src/domain/capture/duplicate.test.ts')
-const announced = inFile('workers/capture/src/announcedBill.test.ts')
 const billFlow = inFile('functions/api/recommendations/announcedBillFlow.integration.test.ts')
 
 const EXISTING = {
@@ -150,37 +140,9 @@ const EXISTING = {
   JOINS_ALERT: grouping('joins a payment and the balance alert of the same amount seconds later'),
   JOIN_WINDOW: grouping('reaches exactly the window, and not a millisecond past it'),
   JOIN_SIGNS: grouping('keeps apart a push with a minus on its amount and one without, in either order'),
-  PAIR_TWO_CHARGES: pairs('keeps two charges of one price apart, and two announcements'),
-  PAIR_WEEK: pairs('takes a charge on the named day and up to a week after it, and none before or later'),
-  PAIR_ORDER: pairs('needs the announcement to have arrived first'),
-  PAIR_CENT: pairs('needs the same amount to the cent'),
-  PAIR_DIRECTION: pairs('needs money moving the same way'),
-  ONE_PAIR_ONLY: pairs('puts a payment in one pair only, with the charge closest to the named day'),
   CAN_MATCH: duplicate('needs a type, an amount above zero and euros (or no currency)'),
-  TYPED_WINDOW: duplicate('takes a row 14 days before and not 15, and 3 days after and not 4'),
-  TYPED_DAY: duplicate('finds a typed row of the same price, direction and day'),
-  TYPED_CENT: duplicate('does not match a price that differs by a cent, or the same price the other way round'),
-  TYPED_UNMATCHABLE: duplicate('matches nothing for a payment that cannot be matched'),
-  TYPED_CLOSEST: duplicate('picks the closest by date, and the highest id on a tie'),
-  ONE_ROW_ONE_PAYMENT: duplicate(
-    'gives a row to the payment it is closest to, and the other payment of that price gets none',
-  ),
   SAVED_WEEK: duplicate('pairs a report dated on the named day up to seven days later, and no earlier or later'),
-  SAVED_CHARGE_WEEK: duplicate(
-    'reaches seven days forward from an announcement for the row of its charge, and three for any other',
-  ),
-  SAVED_RULES: duplicate('is matched by that rule and the usual ones: amount, window and direction'),
   SAVED_ORDER: duplicate('never pairs an announcement that arrived after the report'),
-  SAVED_CHARGE: announced('never offer the first charge’s row to a second charge of the same price'),
-  SAVED_COFFEE: announced('never offer a coffee added from its card to the next coffee, at the same or another cafe'),
-  SAVED_OTHER_WORDING: announced(
-    'never offer a row added from a card payment to a charge of the same price under another wording',
-  ),
-  SAVED_TWO_BILLS: announced('never offer one announced bill’s row to a second announcement of the same price'),
-  SAVED_BILL_EARLY: announced('never offer a saved bill to a payment of its price made before the day it named'),
-  SAVED_BILL_LATE: announced(
-    'never offer a saved bill whose charge was dismissed to a charge of its price eight days later',
-  ),
   SAVED_BILL_OFFERED: billFlow('offers the added announcement’s expense to its charge: $name'),
   BILL_JOINED: billFlow('keeps a charge within two minutes of the announcement as one payment, which is then not tied'),
   BILL_MINUS: billFlow('keeps a charge with a minus a minute after the announcement apart, and does not tie the two'),
@@ -195,241 +157,230 @@ export type Waiting = 'a payment' | 'an announced bill'
 export const TWO_NOTICES: Record<Wordings, Record<Gap, Rows>> = {
   'the same wording': {
     '1 min': [
-      row('both waiting', [payment('A'), payment('B', '1 min')], 'nothing', 'nothing', {
+      row('both waiting', [payment('A'), payment('B', '1 min')], 'nothing', {
         testedIn: EXISTING.ONE_TEMPLATE,
       }),
-      row('the earlier already added', [added(payment('A')), payment('B', '1 min')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '1 min'))], 'nothing', 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '1 min')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '1 min'))], 'nothing'),
     ],
     '2 min': [
-      row('both waiting', [payment('A'), payment('B', '2 min')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '2 min')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '2 min'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '2 min')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '2 min')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '2 min'))], 'nothing'),
     ],
     '3 min': [
-      row('both waiting', [payment('A'), payment('B', '3 min')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '3 min')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '3 min'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '3 min')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '3 min')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '3 min'))], 'nothing'),
     ],
     '2 h': [
-      row('both waiting', [payment('A'), payment('B', '2 h')], 'nothing', 'nothing', {
-        testedIn: EXISTING.PAIR_TWO_CHARGES,
-      }),
-      row('the earlier already added', [added(payment('A')), payment('B', '2 h')], 'nothing', 'nothing', {
-        testedIn: EXISTING.SAVED_CHARGE,
-      }),
-      row('the later already added', [payment('A'), added(payment('B', '2 h'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '2 h')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '2 h')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '2 h'))], 'nothing'),
     ],
     '1 day': [
-      row('both waiting', [payment('A'), payment('B', '1 day')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '1 day')], 'nothing', 'nothing', {
-        testedIn: EXISTING.SAVED_COFFEE,
-      }),
-      row('the later already added', [payment('A'), added(payment('B', '1 day'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '1 day')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '1 day')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '1 day'))], 'nothing'),
     ],
     '3 days': [
-      row('both waiting', [payment('A'), payment('B', '3 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '3 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '3 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '3 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '3 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '3 days'))], 'nothing'),
     ],
     '5 days': [
-      row('both waiting', [payment('A'), payment('B', '5 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '5 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '5 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '5 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '5 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '5 days'))], 'nothing'),
     ],
     '6 days': [
-      row('both waiting', [payment('A'), payment('B', '6 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '6 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '6 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '6 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '6 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '6 days'))], 'nothing'),
     ],
     '14 days': [
-      row('both waiting', [payment('A'), payment('B', '14 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '14 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '14 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '14 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '14 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '14 days'))], 'nothing'),
     ],
     '21 days': [
-      row('both waiting', [payment('A'), payment('B', '21 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), payment('B', '21 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(payment('B', '21 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), payment('B', '21 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), payment('B', '21 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(payment('B', '21 days'))], 'nothing'),
     ],
   },
   'another wording': {
     '1 min': [
-      row('both waiting', [payment('A'), offer('B', '1 min')], 'join A+B', 'join A+B', {
+      row('both waiting', [payment('A'), offer('B', '1 min')], 'join A+B', {
         leftOut: JOINED_SILENTLY,
         testedIn: EXISTING.JOINS_ALERT,
       }),
-      row('the earlier already added', [added(payment('A')), offer('B', '1 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '1 min'))], 'join A+B', 'join A+B', {
+      row('the earlier already added', [added(payment('A')), offer('B', '1 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '1 min'))], 'join A+B', {
         leftOut: JOINED_SILENTLY,
       }),
     ],
     '2 min': [
-      row('both waiting', [payment('A'), offer('B', '2 min')], 'join A+B', 'join A+B', {
+      row('both waiting', [payment('A'), offer('B', '2 min')], 'join A+B', {
         leftOut: JOINED_SILENTLY,
         testedIn: EXISTING.JOIN_WINDOW,
       }),
-      row('the earlier already added', [added(payment('A')), offer('B', '2 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '2 min'))], 'join A+B', 'join A+B', {
+      row('the earlier already added', [added(payment('A')), offer('B', '2 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '2 min'))], 'join A+B', {
         leftOut: JOINED_SILENTLY,
       }),
     ],
     '3 min': [
-      row('both waiting', [payment('A'), offer('B', '3 min')], 'nothing', 'ask A+B', {
-        mark: 'wrong',
+      row('both waiting', [payment('A'), offer('B', '3 min')], 'ask A+B', {
         testedIn: EXISTING.JOIN_WINDOW,
       }),
-      row('the earlier already added', [added(payment('A')), offer('B', '3 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '3 min'))], 'nothing', 'ask A+B', 'wrong'),
+      row('the earlier already added', [added(payment('A')), offer('B', '3 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '3 min'))], 'ask A+B'),
     ],
     '2 h': [
-      row('both waiting', [payment('A'), offer('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), offer('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '2 h'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), offer('B', '2 h')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), offer('B', '2 h')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '2 h'))], 'ask A+B'),
     ],
     '1 day': [
-      row('both waiting', [payment('A'), offer('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), offer('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '1 day'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), offer('B', '1 day')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), offer('B', '1 day')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '1 day'))], 'ask A+B'),
     ],
     '3 days': [
-      row('both waiting', [payment('A'), offer('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), offer('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '3 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), offer('B', '3 days')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), offer('B', '3 days')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '3 days'))], 'ask A+B'),
     ],
     '5 days': [
-      row('both waiting', [payment('A'), offer('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), offer('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(offer('B', '5 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), offer('B', '5 days')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), offer('B', '5 days')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(offer('B', '5 days'))], 'ask A+B'),
     ],
     '6 days': [
-      row('both waiting', [payment('A'), offer('B', '6 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), offer('B', '6 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(offer('B', '6 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), offer('B', '6 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), offer('B', '6 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(offer('B', '6 days'))], 'nothing'),
     ],
     '14 days': [
-      row('both waiting', [payment('A'), offer('B', '14 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), offer('B', '14 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(offer('B', '14 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), offer('B', '14 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), offer('B', '14 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(offer('B', '14 days'))], 'nothing'),
     ],
     '21 days': [
-      row('both waiting', [payment('A'), offer('B', '21 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), offer('B', '21 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(offer('B', '21 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), offer('B', '21 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), offer('B', '21 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(offer('B', '21 days'))], 'nothing'),
     ],
   },
   'another wording, one with a minus': {
     '1 min': [
-      row('both waiting', [hold('A'), balance('B', '1 min')], 'nothing', 'ask A+B', {
-        mark: 'wrong',
+      row('both waiting', [hold('A'), balance('B', '1 min')], 'ask A+B', {
         testedIn: EXISTING.JOIN_SIGNS,
       }),
-      row('the earlier already added', [added(hold('A')), balance('B', '1 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '1 min'))], 'nothing', 'ask A+B', 'wrong'),
+      row('the earlier already added', [added(hold('A')), balance('B', '1 min')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '1 min'))], 'ask A+B'),
     ],
     '2 min': [
-      row('both waiting', [hold('A'), balance('B', '2 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '2 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '2 min'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '2 min')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '2 min')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '2 min'))], 'ask A+B'),
     ],
     '3 min': [
-      row('both waiting', [hold('A'), balance('B', '3 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '3 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '3 min'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '3 min')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '3 min')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '3 min'))], 'ask A+B'),
     ],
     '2 h': [
-      row('both waiting', [hold('A'), balance('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '2 h'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '2 h')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '2 h')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '2 h'))], 'ask A+B'),
     ],
     '1 day': [
-      row('both waiting', [hold('A'), balance('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '1 day')], 'nothing', 'ask A+B', {
-        mark: 'wrong',
-        testedIn: EXISTING.SAVED_OTHER_WORDING,
-      }),
-      row('the later already added', [hold('A'), added(balance('B', '1 day'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '1 day')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '1 day')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '1 day'))], 'ask A+B'),
     ],
     '3 days': [
-      row('both waiting', [hold('A'), balance('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '3 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '3 days')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '3 days')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '3 days'))], 'ask A+B'),
     ],
     '5 days': [
-      row('both waiting', [hold('A'), balance('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(hold('A')), balance('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [hold('A'), added(balance('B', '5 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [hold('A'), balance('B', '5 days')], 'ask A+B'),
+      row('the earlier already added', [added(hold('A')), balance('B', '5 days')], 'ask A+B'),
+      row('the later already added', [hold('A'), added(balance('B', '5 days'))], 'ask A+B'),
     ],
     '6 days': [
-      row('both waiting', [hold('A'), balance('B', '6 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(hold('A')), balance('B', '6 days')], 'nothing', 'nothing'),
-      row('the later already added', [hold('A'), added(balance('B', '6 days'))], 'nothing', 'nothing'),
+      row('both waiting', [hold('A'), balance('B', '6 days')], 'nothing'),
+      row('the earlier already added', [added(hold('A')), balance('B', '6 days')], 'nothing'),
+      row('the later already added', [hold('A'), added(balance('B', '6 days'))], 'nothing'),
     ],
     '14 days': [
-      row('both waiting', [hold('A'), balance('B', '14 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(hold('A')), balance('B', '14 days')], 'nothing', 'nothing'),
-      row('the later already added', [hold('A'), added(balance('B', '14 days'))], 'nothing', 'nothing'),
+      row('both waiting', [hold('A'), balance('B', '14 days')], 'nothing'),
+      row('the earlier already added', [added(hold('A')), balance('B', '14 days')], 'nothing'),
+      row('the later already added', [hold('A'), added(balance('B', '14 days'))], 'nothing'),
     ],
     '21 days': [
-      row('both waiting', [hold('A'), balance('B', '21 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(hold('A')), balance('B', '21 days')], 'nothing', 'nothing'),
-      row('the later already added', [hold('A'), added(balance('B', '21 days'))], 'nothing', 'nothing'),
+      row('both waiting', [hold('A'), balance('B', '21 days')], 'nothing'),
+      row('the earlier already added', [added(hold('A')), balance('B', '21 days')], 'nothing'),
+      row('the later already added', [hold('A'), added(balance('B', '21 days'))], 'nothing'),
     ],
   },
   'another bank app': {
     '1 min': [
-      row('both waiting', [payment('A'), otherApp('B', '1 min')], 'join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '1 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '1 min'))], 'join A+B', 'join A+B', {
+      row('both waiting', [payment('A'), otherApp('B', '1 min')], 'join A+B', { leftOut: JOINED_SILENTLY }),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '1 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '1 min'))], 'join A+B', {
         leftOut: JOINED_SILENTLY,
       }),
     ],
     '2 min': [
-      row('both waiting', [payment('A'), otherApp('B', '2 min')], 'join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '2 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '2 min'))], 'join A+B', 'join A+B', {
+      row('both waiting', [payment('A'), otherApp('B', '2 min')], 'join A+B', { leftOut: JOINED_SILENTLY }),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '2 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '2 min'))], 'join A+B', {
         leftOut: JOINED_SILENTLY,
       }),
     ],
     '3 min': [
-      row('both waiting', [payment('A'), otherApp('B', '3 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '3 min')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '3 min'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), otherApp('B', '3 min')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '3 min')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '3 min'))], 'ask A+B'),
     ],
     '2 h': [
-      row('both waiting', [payment('A'), otherApp('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '2 h')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '2 h'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), otherApp('B', '2 h')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '2 h')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '2 h'))], 'ask A+B'),
     ],
     '1 day': [
-      row('both waiting', [payment('A'), otherApp('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '1 day'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), otherApp('B', '1 day')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '1 day')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '1 day'))], 'ask A+B'),
     ],
     '3 days': [
-      row('both waiting', [payment('A'), otherApp('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '3 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '3 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), otherApp('B', '3 days')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '3 days')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '3 days'))], 'ask A+B'),
     ],
     '5 days': [
-      row('both waiting', [payment('A'), otherApp('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '5 days')], 'nothing', 'ask A+B', 'wrong'),
-      row('the later already added', [payment('A'), added(otherApp('B', '5 days'))], 'nothing', 'ask A+B', 'wrong'),
+      row('both waiting', [payment('A'), otherApp('B', '5 days')], 'ask A+B'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '5 days')], 'ask A+B'),
+      row('the later already added', [payment('A'), added(otherApp('B', '5 days'))], 'ask A+B'),
     ],
     '6 days': [
-      row('both waiting', [payment('A'), otherApp('B', '6 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '6 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(otherApp('B', '6 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), otherApp('B', '6 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '6 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(otherApp('B', '6 days'))], 'nothing'),
     ],
     '14 days': [
-      row('both waiting', [payment('A'), otherApp('B', '14 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '14 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(otherApp('B', '14 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), otherApp('B', '14 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '14 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(otherApp('B', '14 days'))], 'nothing'),
     ],
     '21 days': [
-      row('both waiting', [payment('A'), otherApp('B', '21 days')], 'nothing', 'nothing'),
-      row('the earlier already added', [added(payment('A')), otherApp('B', '21 days')], 'nothing', 'nothing'),
-      row('the later already added', [payment('A'), added(otherApp('B', '21 days'))], 'nothing', 'nothing'),
+      row('both waiting', [payment('A'), otherApp('B', '21 days')], 'nothing'),
+      row('the earlier already added', [added(payment('A')), otherApp('B', '21 days')], 'nothing'),
+      row('the later already added', [payment('A'), added(otherApp('B', '21 days'))], 'nothing'),
     ],
   },
 }
@@ -437,110 +388,44 @@ export const TWO_NOTICES: Record<Wordings, Record<Gap, Rows>> = {
 /** A bill the bank announces for two days later, and the charge it then reports. */
 export const ANNOUNCED_BILLS: Record<BillOrder, Rows> = {
   'a charge after the notice': [
-    row('a charge a day before the named day, both waiting', [bill('A'), balance('B', '1 day')], 'nothing', 'nothing', {
-      testedIn: EXISTING.PAIR_WEEK,
-    }),
-    row('a charge on the named day, both waiting', [bill('A'), balance('B', '2 days')], 'ask A+B', 'ask A+B', {
-      testedIn: EXISTING.PAIR_WEEK,
-    }),
-    row('a charge 1 day after it, both waiting', [bill('A'), balance('B', '3 days')], 'ask A+B', 'ask A+B'),
-    row('a charge 7 days after it, both waiting', [bill('A'), balance('B', '9 days')], 'ask A+B', 'ask A+B', {
-      testedIn: EXISTING.PAIR_WEEK,
-    }),
-    row('a charge 8 days after it, both waiting', [bill('A'), balance('B', '10 days')], 'nothing', 'nothing', {
-      testedIn: EXISTING.PAIR_WEEK,
-    }),
-    row('a charge 21 days after it, both waiting', [bill('A'), balance('B', '23 days')], 'nothing', 'nothing'),
+    row('a charge a day before the named day, both waiting', [bill('A'), balance('B', '1 day')], 'nothing'),
+    row('a charge on the named day, both waiting', [bill('A'), balance('B', '2 days')], 'ask A+B'),
+    row('a charge 1 day after it, both waiting', [bill('A'), balance('B', '3 days')], 'ask A+B'),
+    row('a charge 7 days after it, both waiting', [bill('A'), balance('B', '9 days')], 'ask A+B'),
+    row('a charge 8 days after it, both waiting', [bill('A'), balance('B', '10 days')], 'nothing'),
+    row('a charge 21 days after it, both waiting', [bill('A'), balance('B', '23 days')], 'nothing'),
     row(
       'a charge a day before the named day, the notice already added',
       [added(bill('A')), balance('B', '1 day')],
       'nothing',
-      'nothing',
-      { testedIn: EXISTING.SAVED_BILL_EARLY },
     ),
-    row(
-      'a charge on the named day, the notice already added',
-      [added(bill('A')), balance('B', '2 days')],
-      'ask A+B',
-      'ask A+B',
-      { testedIn: EXISTING.SAVED_BILL_OFFERED },
-    ),
-    row(
-      'a charge 1 day after it, the notice already added',
-      [added(bill('A')), balance('B', '3 days')],
-      'ask A+B',
-      'ask A+B',
-    ),
-    row(
-      'a charge 7 days after it, the notice already added',
-      [added(bill('A')), balance('B', '9 days')],
-      'ask A+B',
-      'ask A+B',
-      { testedIn: EXISTING.SAVED_WEEK },
-    ),
-    row(
-      'a charge 8 days after it, the notice already added',
-      [added(bill('A')), balance('B', '10 days')],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.SAVED_BILL_LATE },
-    ),
-    row(
-      'a charge 21 days after it, the notice already added',
-      [added(bill('A')), balance('B', '23 days')],
-      'nothing',
-      'nothing',
-    ),
+    row('a charge on the named day, the notice already added', [added(bill('A')), balance('B', '2 days')], 'ask A+B', {
+      testedIn: EXISTING.SAVED_BILL_OFFERED,
+    }),
+    row('a charge 1 day after it, the notice already added', [added(bill('A')), balance('B', '3 days')], 'ask A+B'),
+    row('a charge 7 days after it, the notice already added', [added(bill('A')), balance('B', '9 days')], 'ask A+B', {
+      testedIn: EXISTING.SAVED_WEEK,
+    }),
+    row('a charge 8 days after it, the notice already added', [added(bill('A')), balance('B', '10 days')], 'nothing'),
+    row('a charge 21 days after it, the notice already added', [added(bill('A')), balance('B', '23 days')], 'nothing'),
     row(
       'a charge a day before the named day, the charge already added',
       [bill('A'), added(balance('B', '1 day'))],
       'nothing',
-      'nothing',
     ),
-    row(
-      'a charge on the named day, the charge already added',
-      [bill('A'), added(balance('B', '2 days'))],
-      'ask A+B',
-      'ask A+B',
-      { testedIn: EXISTING.SAVED_RULES },
-    ),
-    row(
-      'a charge 1 day after it, the charge already added',
-      [bill('A'), added(balance('B', '3 days'))],
-      'ask A+B',
-      'ask A+B',
-    ),
-    row(
-      'a charge 7 days after it, the charge already added',
-      [bill('A'), added(balance('B', '9 days'))],
-      'ask A+B',
-      'ask A+B',
-      { testedIn: EXISTING.SAVED_CHARGE_WEEK },
-    ),
-    row(
-      'a charge 8 days after it, the charge already added',
-      [bill('A'), added(balance('B', '10 days'))],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.SAVED_CHARGE_WEEK },
-    ),
-    row(
-      'a charge 21 days after it, the charge already added',
-      [bill('A'), added(balance('B', '23 days'))],
-      'nothing',
-      'nothing',
-    ),
+    row('a charge on the named day, the charge already added', [bill('A'), added(balance('B', '2 days'))], 'ask A+B'),
+    row('a charge 1 day after it, the charge already added', [bill('A'), added(balance('B', '3 days'))], 'ask A+B'),
+    row('a charge 7 days after it, the charge already added', [bill('A'), added(balance('B', '9 days'))], 'ask A+B'),
+    row('a charge 8 days after it, the charge already added', [bill('A'), added(balance('B', '10 days'))], 'nothing'),
+    row('a charge 21 days after it, the charge already added', [bill('A'), added(balance('B', '23 days'))], 'nothing'),
   ],
   'a charge before the notice': [
-    row('the notice 1 h after the charge, both waiting', [balance('B'), bill('A', '1 h')], 'nothing', 'nothing', {
-      testedIn: EXISTING.PAIR_ORDER,
-    }),
-    row('the notice 1 day after the charge, both waiting', [balance('B'), bill('A', '1 day')], 'nothing', 'nothing'),
-    row('the notice 3 days after the charge, both waiting', [balance('B'), bill('A', '3 days')], 'nothing', 'nothing'),
+    row('the notice 1 h after the charge, both waiting', [balance('B'), bill('A', '1 h')], 'nothing'),
+    row('the notice 1 day after the charge, both waiting', [balance('B'), bill('A', '1 day')], 'nothing'),
+    row('the notice 3 days after the charge, both waiting', [balance('B'), bill('A', '3 days')], 'nothing'),
     row(
       'the notice 1 h after the charge, the charge already added',
       [added(balance('B')), bill('A', '1 h')],
-      'nothing',
       'nothing',
       { testedIn: EXISTING.SAVED_ORDER },
     ),
@@ -548,98 +433,61 @@ export const ANNOUNCED_BILLS: Record<BillOrder, Rows> = {
       'the notice 1 day after the charge, the charge already added',
       [added(balance('B')), bill('A', '1 day')],
       'nothing',
-      'nothing',
     ),
     row(
       'the notice 3 days after the charge, the charge already added',
       [added(balance('B')), bill('A', '3 days')],
       'nothing',
-      'nothing',
     ),
   ],
   'two notices': [
-    row('1 h apart, both waiting', [bill('A'), bill('B', '1 h')], 'nothing', 'nothing', {
-      testedIn: EXISTING.PAIR_TWO_CHARGES,
-    }),
-    row('1 day apart, both waiting', [bill('A'), bill('B', '1 day')], 'nothing', 'nothing'),
-    row('5 days apart, both waiting', [bill('A'), bill('B', '5 days')], 'nothing', 'nothing'),
-    row('1 h apart, the first already added', [added(bill('A')), bill('B', '1 h')], 'nothing', 'nothing', {
-      testedIn: EXISTING.SAVED_TWO_BILLS,
-    }),
-    row('1 day apart, the first already added', [added(bill('A')), bill('B', '1 day')], 'nothing', 'nothing'),
-    row('5 days apart, the first already added', [added(bill('A')), bill('B', '5 days')], 'nothing', 'nothing'),
+    row('1 h apart, both waiting', [bill('A'), bill('B', '1 h')], 'nothing'),
+    row('1 day apart, both waiting', [bill('A'), bill('B', '1 day')], 'nothing'),
+    row('5 days apart, both waiting', [bill('A'), bill('B', '5 days')], 'nothing'),
+    row('1 h apart, the first already added', [added(bill('A')), bill('B', '1 h')], 'nothing'),
+    row('1 day apart, the first already added', [added(bill('A')), bill('B', '1 day')], 'nothing'),
+    row('5 days apart, the first already added', [added(bill('A')), bill('B', '5 days')], 'nothing'),
   ],
 }
 
 /** An entry typed by hand, and a waiting payment of its price. The bill is named for two days after its notice. */
 export const TYPED_ENTRIES: Record<Waiting, Rows> = {
   'a payment': [
-    row('dated 21 days before it', [payment('A'), typed('T', '-21 days')], 'nothing', 'nothing'),
-    row('dated 15 days before it', [payment('A'), typed('T', '-15 days')], 'nothing', 'nothing', {
-      testedIn: EXISTING.TYPED_WINDOW,
-    }),
-    row('dated 14 days before it', [payment('A'), typed('T', '-14 days')], 'ask A+T', 'nothing', {
-      mark: 'wrong',
-      testedIn: EXISTING.TYPED_WINDOW,
-    }),
-    row('dated 6 days before it', [payment('A'), typed('T', '-6 days')], 'ask A+T', 'nothing', 'wrong'),
-    row('dated 5 days before it', [payment('A'), typed('T', '-5 days')], 'ask A+T', 'ask A+T'),
-    row('dated 3 days before it', [payment('A'), typed('T', '-3 days')], 'ask A+T', 'ask A+T'),
-    row('dated 1 day before it', [payment('A'), typed('T', '-1 day')], 'ask A+T', 'ask A+T'),
-    row('dated the same day', [payment('A'), typed('T')], 'ask A+T', 'ask A+T', { testedIn: EXISTING.TYPED_DAY }),
-    row('dated 1 day after it', [payment('A'), typed('T', '1 day')], 'ask A+T', 'ask A+T'),
-    row('dated 3 days after it', [payment('A'), typed('T', '3 days')], 'ask A+T', 'ask A+T', {
-      testedIn: EXISTING.TYPED_WINDOW,
-    }),
-    row('dated 4 days after it', [payment('A'), typed('T', '4 days')], 'nothing', 'ask A+T', {
-      mark: 'wrong',
-      testedIn: EXISTING.TYPED_WINDOW,
-    }),
-    row('dated 5 days after it', [payment('A'), typed('T', '5 days')], 'nothing', 'ask A+T', 'wrong'),
-    row('dated 6 days after it', [payment('A'), typed('T', '6 days')], 'nothing', 'nothing'),
-    row('dated 14 days after it', [payment('A'), typed('T', '14 days')], 'nothing', 'nothing'),
+    row('dated 21 days before it', [payment('A'), typed('T', '-21 days')], 'nothing'),
+    row('dated 15 days before it', [payment('A'), typed('T', '-15 days')], 'nothing'),
+    row('dated 14 days before it', [payment('A'), typed('T', '-14 days')], 'nothing'),
+    row('dated 6 days before it', [payment('A'), typed('T', '-6 days')], 'nothing'),
+    row('dated 5 days before it', [payment('A'), typed('T', '-5 days')], 'ask A+T'),
+    row('dated 3 days before it', [payment('A'), typed('T', '-3 days')], 'ask A+T'),
+    row('dated 1 day before it', [payment('A'), typed('T', '-1 day')], 'ask A+T'),
+    row('dated the same day', [payment('A'), typed('T')], 'ask A+T'),
+    row('dated 1 day after it', [payment('A'), typed('T', '1 day')], 'ask A+T'),
+    row('dated 3 days after it', [payment('A'), typed('T', '3 days')], 'ask A+T'),
+    row('dated 4 days after it', [payment('A'), typed('T', '4 days')], 'ask A+T'),
+    row('dated 5 days after it', [payment('A'), typed('T', '5 days')], 'ask A+T'),
+    row('dated 6 days after it', [payment('A'), typed('T', '6 days')], 'nothing'),
+    row('dated 14 days after it', [payment('A'), typed('T', '14 days')], 'nothing'),
   ],
   'an announced bill': [
-    row('dated 21 days before the day the notice names', [bill('A'), typed('T', '-19 days')], 'nothing', 'nothing'),
-    row(
-      'dated 13 days before the day the notice names',
-      [bill('A'), typed('T', '-11 days')],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
-    row(
-      'dated 8 days before the day the notice names',
-      [bill('A'), typed('T', '-6 days')],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
-    row('dated 7 days before the day the notice names', [bill('A'), typed('T', '-5 days')], 'ask A+T', 'ask A+T'),
-    row('dated 2 days before the day the notice names', [bill('A'), typed('T')], 'ask A+T', 'ask A+T'),
-    row('dated on the day the notice names', [bill('A'), typed('T', '2 days')], 'ask A+T', 'ask A+T'),
-    row('dated 3 days after the day the notice names', [bill('A'), typed('T', '5 days')], 'ask A+T', 'ask A+T'),
-    row('dated 4 days after the day the notice names', [bill('A'), typed('T', '6 days')], 'nothing', 'ask A+T', {
-      mark: 'wrong',
-      testedIn: EXISTING.SAVED_CHARGE_WEEK,
-    }),
-    row(
-      'dated 7 days after the day the notice names',
-      [bill('A'), typed('T', '9 days')],
-      'nothing',
-      'ask A+T',
-      'wrong',
-    ),
-    row('dated 8 days after the day the notice names', [bill('A'), typed('T', '10 days')], 'nothing', 'nothing'),
+    row('dated 21 days before the day the notice names', [bill('A'), typed('T', '-19 days')], 'nothing'),
+    row('dated 13 days before the day the notice names', [bill('A'), typed('T', '-11 days')], 'nothing'),
+    row('dated 8 days before the day the notice names', [bill('A'), typed('T', '-6 days')], 'nothing'),
+    row('dated 7 days before the day the notice names', [bill('A'), typed('T', '-5 days')], 'ask A+T'),
+    row('dated 2 days before the day the notice names', [bill('A'), typed('T')], 'ask A+T'),
+    row('dated on the day the notice names', [bill('A'), typed('T', '2 days')], 'ask A+T'),
+    row('dated 3 days after the day the notice names', [bill('A'), typed('T', '5 days')], 'ask A+T'),
+    row('dated 4 days after the day the notice names', [bill('A'), typed('T', '6 days')], 'ask A+T'),
+    row('dated 7 days after the day the notice names', [bill('A'), typed('T', '9 days')], 'ask A+T'),
+    row('dated 8 days after the day the notice names', [bill('A'), typed('T', '10 days')], 'nothing'),
   ],
 }
 
 /** Pairs the new question is for. Every row of `RULED_OUT` changes one thing about one of these. */
 export const SAME_PAYMENT: Rows = [
-  row('hold and charge waiting', [hold('A'), balance('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-  row('bill notice and charge waiting', [bill('A'), balance('B', '2 days')], 'ask A+B', 'ask A+B'),
-  row('hold waiting, charge already added', [hold('A'), added(balance('B', '1 day'))], 'nothing', 'ask A+B', 'wrong'),
-  row('payment and typed entry', [typed('T'), payment('A', '1 h')], 'ask A+T', 'ask A+T'),
+  row('hold and charge waiting', [hold('A'), balance('B', '1 day')], 'ask A+B'),
+  row('bill notice and charge waiting', [bill('A'), balance('B', '2 days')], 'ask A+B'),
+  row('hold waiting, charge already added', [hold('A'), added(balance('B', '1 day'))], 'ask A+B'),
+  row('payment and typed entry', [typed('T'), payment('A', '1 h')], 'ask A+T'),
 ]
 
 /** A charge dated days after it arrived. Only one stored in UTC can be: with a phone clock it would be an announcement. */
@@ -647,116 +495,56 @@ const EARLY = (named: number): Change => ({ named, utc: true })
 
 export const RULED_OUT: Record<NotSame, Rows> = {
   'other-amount': [
-    row(
-      'hold and charge waiting: 1 cent more',
-      [hold('A'), balance('B', '1 day', { cents: 1251 })],
-      'nothing',
-      'nothing',
-    ),
-    row(
-      'hold and charge waiting: 1 cent less',
-      [hold('A'), balance('B', '1 day', { cents: 1249 })],
-      'nothing',
-      'nothing',
-    ),
-    row(
-      'bill notice and charge waiting: 1 cent more',
-      [bill('A'), balance('B', '2 days', { cents: 1251 })],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.PAIR_CENT },
-    ),
-    row(
-      'bill notice and charge waiting: 1 cent less',
-      [bill('A'), balance('B', '2 days', { cents: 1249 })],
-      'nothing',
-      'nothing',
-    ),
+    row('hold and charge waiting: 1 cent more', [hold('A'), balance('B', '1 day', { cents: 1251 })], 'nothing'),
+    row('hold and charge waiting: 1 cent less', [hold('A'), balance('B', '1 day', { cents: 1249 })], 'nothing'),
+    row('bill notice and charge waiting: 1 cent more', [bill('A'), balance('B', '2 days', { cents: 1251 })], 'nothing'),
+    row('bill notice and charge waiting: 1 cent less', [bill('A'), balance('B', '2 days', { cents: 1249 })], 'nothing'),
     row(
       'hold waiting, charge already added: 1 cent more',
       [hold('A'), added(balance('B', '1 day', { cents: 1251 }))],
-      'nothing',
       'nothing',
     ),
     row(
       'hold waiting, charge already added: 1 cent less',
       [hold('A'), added(balance('B', '1 day', { cents: 1249 }))],
       'nothing',
-      'nothing',
     ),
-    row(
-      'payment and typed entry: 1 cent more',
-      [typed('T'), payment('A', '1 h', { cents: 1251 })],
-      'nothing',
-      'nothing',
-    ),
-    row(
-      'payment and typed entry: 1 cent less',
-      [typed('T'), payment('A', '1 h', { cents: 1249 })],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.TYPED_CENT },
-    ),
+    row('payment and typed entry: 1 cent more', [typed('T'), payment('A', '1 h', { cents: 1251 })], 'nothing'),
+    row('payment and typed entry: 1 cent less', [typed('T'), payment('A', '1 h', { cents: 1249 })], 'nothing'),
   ],
   // The Worker stores no notice without an amount above zero. The rules do not count on that.
   'no-amount': [
-    row(
-      'hold and charge waiting: no amount',
-      [hold('A'), balance('B', '1 day', { cents: null })],
-      'nothing',
-      'nothing',
-    ),
-    row('hold and charge waiting: amount zero', [hold('A'), balance('B', '1 day', { cents: 0 })], 'nothing', 'nothing'),
-    row(
-      'bill notice and charge waiting: no amount',
-      [bill('A'), balance('B', '2 days', { cents: null })],
-      'nothing',
-      'nothing',
-    ),
-    row(
-      'bill notice and charge waiting: amount zero',
-      [bill('A'), balance('B', '2 days', { cents: 0 })],
-      'nothing',
-      'nothing',
-    ),
-    row(
-      'payment and typed entry: no amount',
-      [typed('T'), payment('A', '1 h', { cents: null })],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.TYPED_UNMATCHABLE },
-    ),
-    row('payment and typed entry: amount zero', [typed('T'), payment('A', '1 h', { cents: 0 })], 'nothing', 'nothing', {
+    row('hold and charge waiting: no amount', [hold('A'), balance('B', '1 day', { cents: null })], 'nothing'),
+    row('hold and charge waiting: amount zero', [hold('A'), balance('B', '1 day', { cents: 0 })], 'nothing'),
+    row('bill notice and charge waiting: no amount', [bill('A'), balance('B', '2 days', { cents: null })], 'nothing'),
+    row('bill notice and charge waiting: amount zero', [bill('A'), balance('B', '2 days', { cents: 0 })], 'nothing'),
+    row('payment and typed entry: no amount', [typed('T'), payment('A', '1 h', { cents: null })], 'nothing'),
+    row('payment and typed entry: amount zero', [typed('T'), payment('A', '1 h', { cents: 0 })], 'nothing', {
       testedIn: EXISTING.CAN_MATCH,
     }),
     row(
       'a payment and an offer a minute later, neither with an amount',
       [payment('A', '0 min', { cents: null }), offer('B', '1 min', { cents: null })],
       'nothing',
-      'nothing',
     ),
     row(
       'a payment without an amount and an offer of zero a minute later',
       [payment('A', '0 min', { cents: null }), offer('B', '1 min', { cents: 0 })],
-      'nothing',
       'nothing',
     ),
     row(
       'a payment and an offer a minute later, both of zero',
       [payment('A', '0 min', { cents: 0 }), offer('B', '1 min', { cents: 0 })],
       'join A+B',
-      'join A+B',
     ),
     row(
       'a bill notice and its charge, both of zero',
       [bill('A', '0 min', { cents: 0 }), balance('B', '2 days', { cents: 0 })],
       'nothing',
-      'nothing',
     ),
     row(
       'a payment and a typed entry, both of zero',
       [payment('A', '0 min', { cents: 0 }), typed('T', '5 min', { cents: 0 })],
-      'nothing',
       'nothing',
     ),
   ],
@@ -765,176 +553,109 @@ export const RULED_OUT: Record<NotSame, Rows> = {
       'hold and charge waiting: money the other way',
       [hold('A'), balance('B', '1 day', { type: 'income' })],
       'nothing',
-      'nothing',
     ),
     row(
       'bill notice and charge waiting: money the other way',
       [bill('A'), balance('B', '2 days', { type: 'income' })],
       'nothing',
-      'nothing',
-      { testedIn: EXISTING.PAIR_DIRECTION },
     ),
     row(
       'hold waiting, charge already added: money the other way',
       [hold('A'), added(balance('B', '1 day', { type: 'income' }))],
-      'nothing',
       'nothing',
     ),
     row(
       'payment and typed entry: money the other way',
       [typed('T'), payment('A', '1 h', { type: 'income' })],
       'nothing',
-      'nothing',
-      { testedIn: EXISTING.TYPED_CENT },
     ),
   ],
   'no-direction': [
-    row(
-      'hold and charge waiting: no type known',
-      [hold('A'), balance('B', '1 day', { type: null })],
-      'nothing',
-      'nothing',
-    ),
+    row('hold and charge waiting: no type known', [hold('A'), balance('B', '1 day', { type: null })], 'nothing'),
     row(
       'bill notice and charge waiting: no type known',
       [bill('A'), balance('B', '2 days', { type: null })],
       'nothing',
-      'nothing',
     ),
-    row(
-      'payment and typed entry: no type known',
-      [typed('T'), payment('A', '1 h', { type: null })],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.TYPED_UNMATCHABLE },
-    ),
+    row('payment and typed entry: no type known', [typed('T'), payment('A', '1 h', { type: null })], 'nothing'),
   ],
   'other-currency': [
-    row(
-      'hold and charge waiting: in dollars',
-      [hold('A'), balance('B', '1 day', { currency: 'USD' })],
-      'nothing',
-      'nothing',
-    ),
+    row('hold and charge waiting: in dollars', [hold('A'), balance('B', '1 day', { currency: 'USD' })], 'nothing'),
     row(
       'bill notice and charge waiting: in dollars',
       [bill('A'), balance('B', '2 days', { currency: 'USD' })],
       'nothing',
-      'nothing',
     ),
-    row(
-      'payment and typed entry: in dollars',
-      [typed('T'), payment('A', '1 h', { currency: 'USD' })],
-      'nothing',
-      'nothing',
-      { testedIn: EXISTING.TYPED_UNMATCHABLE },
-    ),
+    row('payment and typed entry: in dollars', [typed('T'), payment('A', '1 h', { currency: 'USD' })], 'nothing'),
     row(
       'a payment in euros and an offer in dollars a minute later',
       [payment('A'), offer('B', '1 min', { currency: 'USD' })],
-      'nothing',
       'nothing',
     ),
     row(
       'a payment and an offer a minute later, both in dollars',
       [payment('A', '0 min', { currency: 'USD' }), offer('B', '1 min', { currency: 'USD' })],
       'join A+B',
-      'join A+B',
       { leftOut: JOINED_SILENTLY },
     ),
   ],
   'worded-alike': [
-    row('two holds', [hold('A'), hold('B', '1 day')], 'nothing', 'nothing'),
-    row('a hold, and the next one already added', [hold('A'), added(hold('B', '1 day'))], 'nothing', 'nothing'),
+    row('two holds', [hold('A'), hold('B', '1 day')], 'nothing'),
+    row('a hold, and the next one already added', [hold('A'), added(hold('B', '1 day'))], 'nothing'),
   ],
   'too-far': [
-    row('a hold and a charge 6 days later', [hold('A'), balance('B', '6 days')], 'nothing', 'nothing'),
-    row('a bill notice and a charge 8 days after its day', [bill('A'), balance('B', '10 days')], 'nothing', 'nothing'),
-    row(
-      'a payment and an entry typed for 6 days before it',
-      [payment('A'), typed('T', '-6 days')],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
+    row('a hold and a charge 6 days later', [hold('A'), balance('B', '6 days')], 'nothing'),
+    row('a bill notice and a charge 8 days after its day', [bill('A'), balance('B', '10 days')], 'nothing'),
+    row('a payment and an entry typed for 6 days before it', [payment('A'), typed('T', '-6 days')], 'nothing'),
   ],
   'bill-after-charge': [
-    row('a charge, and a bill announced the next day', [balance('B'), bill('A', '1 day')], 'nothing', 'nothing'),
+    row('a charge, and a bill announced the next day', [balance('B'), bill('A', '1 day')], 'nothing'),
     row(
       'a charge dated on the named day, before the notice arrived',
       [balance('B', '0 min', EARLY(2)), bill('A', '1 h')],
-      'nothing',
       'nothing',
     ),
     row(
       'a charge dated 7 days after the named day, before the notice arrived',
       [balance('B', '0 min', EARLY(9)), bill('A', '1 h')],
       'nothing',
-      'nothing',
     ),
     row(
       'a charge dated on the named day, at the same moment as the notice',
       [balance('B', '0 min', EARLY(2)), bill('A')],
-      'nothing',
       'nothing',
     ),
     row(
       'a charge dated on the named day, already added before the notice arrived',
       [added(balance('B', '0 min', EARLY(2))), bill('A', '1 h')],
       'nothing',
-      'nothing',
       { testedIn: EXISTING.SAVED_ORDER },
     ),
   ],
   'both-in-the-app': [
-    row('a hold and its charge, both added', [added(hold('A')), added(balance('B', '1 day'))], 'nothing', 'nothing'),
-    row('two entries typed by hand', [typed('T1'), typed('T2')], 'nothing', 'nothing', {
+    row('a hold and its charge, both added', [added(hold('A')), added(balance('B', '1 day'))], 'nothing'),
+    row('two entries typed by hand', [typed('T1'), typed('T2')], 'nothing', {
       leftOut:
         'Entries already in the app are never compared with each other, and the past is not searched for double ones.',
     }),
   ],
   'said-different': [
-    row('a hold and its charge', [hold('A'), balance('B', '1 day', { differentFrom: 'A' })], 'nothing', 'nothing'),
-    row(
-      'a bill notice and its charge',
-      [bill('A'), balance('B', '2 days', { differentFrom: 'A' })],
-      'ask A+B',
-      'nothing',
-      'wrong',
-    ),
-    row(
-      'a payment and a typed entry',
-      [payment('A', '0 min', { differentFrom: 'T' }), typed('T', '5 min')],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
+    row('a hold and its charge', [hold('A'), balance('B', '1 day', { differentFrom: 'A' })], 'nothing'),
+    row('a bill notice and its charge', [bill('A'), balance('B', '2 days', { differentFrom: 'A' })], 'nothing'),
+    row('a payment and a typed entry', [payment('A', '0 min', { differentFrom: 'T' }), typed('T', '5 min')], 'nothing'),
   ],
   'two-bills': [
-    row('two bills announced in other words', [bill('A'), otherApp('B', '1 h', { named: 2 })], 'nothing', 'nothing'),
+    row('two bills announced in other words', [bill('A'), otherApp('B', '1 h', { named: 2 })], 'nothing'),
     row(
       'two bills announced in other words, the first already added',
       [added(bill('A')), otherApp('B', '1 h', { named: 2 })],
       'nothing',
-      'nothing',
     ),
   ],
   'asked-twice': [
-    row(
-      'a payment asked about twice',
-      [payment('A', '0 min', { askedBefore: 2 }), typed('T', '5 min')],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
-    row(
-      'an entry asked about twice',
-      [payment('A'), typed('T', '5 min', { askedBefore: 2 })],
-      'ask A+T',
-      'nothing',
-      'wrong',
-    ),
-    row('a charge asked about twice', [hold('A'), balance('B', '1 day', { askedBefore: 2 })], 'nothing', 'nothing'),
+    row('a payment asked about twice', [payment('A', '0 min', { askedBefore: 2 }), typed('T', '5 min')], 'nothing'),
+    row('an entry asked about twice', [payment('A'), typed('T', '5 min', { askedBefore: 2 })], 'nothing'),
+    row('a charge asked about twice', [hold('A'), balance('B', '1 day', { askedBefore: 2 })], 'nothing'),
   ],
 }
 
@@ -948,10 +669,9 @@ export interface Group extends Omit<Row, 'name' | 'items'> {
 const group = (
   waiting: number,
   saved: Saved,
-  today: string,
   wanted: string,
-  more: Mark | More = {},
-): Group => ({ waiting, saved, today, wanted, ...(typeof more === 'string' ? { mark: more } : more) })
+  more: More = {},
+): Group => ({ waiting, saved, wanted, ...more })
 
 const IN_TURN: Record<GroupWording, ReadonlyArray<typeof payment>> = {
   'one wording': [payment],
@@ -983,142 +703,142 @@ export function itemsOf(
 export const GROUPS: Record<Spacing, Record<GroupWording, readonly Group[]>> = {
   'an hour apart': {
     'one wording': [
-      group(1, '1 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(1, '2 typed by hand', 'ask A+T2', 'ask A+T2', { testedIn: EXISTING.TYPED_CLOSEST }),
-      group(1, '3 typed by hand', 'ask A+T3', 'ask A+T3'),
-      group(1, '1 added from notices', 'nothing', 'nothing'),
-      group(1, '2 added from notices', 'nothing', 'nothing'),
-      group(1, '3 added from notices', 'nothing', 'nothing'),
-      group(2, 'nothing saved', 'nothing', 'nothing'),
-      group(2, '1 typed by hand', 'ask B+T1', 'ask B+T1'),
-      group(2, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '3 typed by hand', 'ask A+T2, ask B+T3', 'ask A+T2, ask B+T3'),
-      group(2, '1 added from notices', 'nothing', 'nothing'),
-      group(2, '2 added from notices', 'nothing', 'nothing'),
-      group(2, '3 added from notices', 'nothing', 'nothing'),
-      group(3, 'nothing saved', 'nothing', 'nothing'),
-      group(3, '1 typed by hand', 'ask C+T1', 'ask C+T1'),
-      group(3, '2 typed by hand', 'ask B+T1, ask C+T2', 'ask B+T1, ask C+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'nothing'),
-      group(3, '2 added from notices', 'nothing', 'nothing'),
-      group(3, '3 added from notices', 'nothing', 'nothing'),
-      group(4, 'nothing saved', 'nothing', 'nothing'),
-      group(4, '1 typed by hand', 'ask D+T1', 'ask D+T1'),
-      group(4, '2 typed by hand', 'ask C+T1, ask D+T2', 'ask C+T1, ask D+T2'),
-      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3', 'ask B+T1, ask C+T2, ask D+T3'),
-      group(4, '1 added from notices', 'nothing', 'nothing'),
-      group(4, '2 added from notices', 'nothing', 'nothing'),
-      group(4, '3 added from notices', 'nothing', 'nothing'),
+      group(1, '1 typed by hand', 'ask A+T1'),
+      group(1, '2 typed by hand', 'ask A+T2'),
+      group(1, '3 typed by hand', 'ask A+T3'),
+      group(1, '1 added from notices', 'nothing'),
+      group(1, '2 added from notices', 'nothing'),
+      group(1, '3 added from notices', 'nothing'),
+      group(2, 'nothing saved', 'nothing'),
+      group(2, '1 typed by hand', 'ask B+T1'),
+      group(2, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '3 typed by hand', 'ask A+T2, ask B+T3'),
+      group(2, '1 added from notices', 'nothing'),
+      group(2, '2 added from notices', 'nothing'),
+      group(2, '3 added from notices', 'nothing'),
+      group(3, 'nothing saved', 'nothing'),
+      group(3, '1 typed by hand', 'ask C+T1'),
+      group(3, '2 typed by hand', 'ask B+T1, ask C+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'nothing'),
+      group(3, '2 added from notices', 'nothing'),
+      group(3, '3 added from notices', 'nothing'),
+      group(4, 'nothing saved', 'nothing'),
+      group(4, '1 typed by hand', 'ask D+T1'),
+      group(4, '2 typed by hand', 'ask C+T1, ask D+T2'),
+      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3'),
+      group(4, '1 added from notices', 'nothing'),
+      group(4, '2 added from notices', 'nothing'),
+      group(4, '3 added from notices', 'nothing'),
     ],
     'all worded differently': [
-      group(2, 'nothing saved', 'nothing', 'ask A+B', 'wrong'),
-      group(2, '1 typed by hand', 'ask B+T1', 'ask B+T1'),
-      group(2, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '3 typed by hand', 'ask A+T2, ask B+T3', 'ask A+T2, ask B+T3'),
-      group(2, '1 added from notices', 'nothing', 'ask B+S1', 'wrong'),
-      group(2, '2 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(2, '3 added from notices', 'nothing', 'ask B+S3', 'wrong'),
-      group(3, 'nothing saved', 'nothing', 'ask B+C', 'wrong'),
-      group(3, '1 typed by hand', 'ask C+T1', 'ask A+B, ask C+T1', 'wrong'),
-      group(3, '2 typed by hand', 'ask B+T1, ask C+T2', 'ask B+T1, ask C+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'ask A+B, ask C+S1', 'wrong'),
-      group(3, '2 added from notices', 'nothing', 'ask B+S1, ask C+S2', 'wrong'),
-      group(3, '3 added from notices', 'nothing', 'ask B+S2, ask C+S3', 'wrong'),
-      group(4, 'nothing saved', 'nothing', 'ask A+B, ask C+D', 'wrong'),
-      group(4, '1 typed by hand', 'ask D+T1', 'ask B+C, ask D+T1', 'wrong'),
-      group(4, '2 typed by hand', 'ask C+T1, ask D+T2', 'ask A+B, ask C+T1, ask D+T2', 'wrong'),
-      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3', 'ask B+T1, ask C+T2, ask D+T3'),
-      group(4, '1 added from notices', 'nothing', 'ask B+C, ask D+S1', 'wrong'),
-      group(4, '2 added from notices', 'nothing', 'ask A+B, ask C+S1, ask D+S2', 'wrong'),
-      group(4, '3 added from notices', 'nothing', 'ask B+S1, ask C+S2, ask D+S3', 'wrong'),
+      group(2, 'nothing saved', 'ask A+B'),
+      group(2, '1 typed by hand', 'ask B+T1'),
+      group(2, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '3 typed by hand', 'ask A+T2, ask B+T3'),
+      group(2, '1 added from notices', 'ask B+S1'),
+      group(2, '2 added from notices', 'ask B+S2'),
+      group(2, '3 added from notices', 'ask B+S3'),
+      group(3, 'nothing saved', 'ask B+C'),
+      group(3, '1 typed by hand', 'ask A+B, ask C+T1'),
+      group(3, '2 typed by hand', 'ask B+T1, ask C+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'ask A+B, ask C+S1'),
+      group(3, '2 added from notices', 'ask B+S1, ask C+S2'),
+      group(3, '3 added from notices', 'ask B+S2, ask C+S3'),
+      group(4, 'nothing saved', 'ask A+B, ask C+D'),
+      group(4, '1 typed by hand', 'ask B+C, ask D+T1'),
+      group(4, '2 typed by hand', 'ask A+B, ask C+T1, ask D+T2'),
+      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3'),
+      group(4, '1 added from notices', 'ask B+C, ask D+S1'),
+      group(4, '2 added from notices', 'ask A+B, ask C+S1, ask D+S2'),
+      group(4, '3 added from notices', 'ask B+S1, ask C+S2, ask D+S3'),
     ],
     'two wordings in turn': [
-      group(3, 'nothing saved', 'nothing', 'ask B+C', 'wrong'),
-      group(3, '1 typed by hand', 'ask C+T1', 'ask A+B, ask C+T1', 'wrong'),
-      group(3, '2 typed by hand', 'ask B+T1, ask C+T2', 'ask B+T1, ask C+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'ask B+S1', 'wrong'),
-      group(3, '2 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(3, '3 added from notices', 'nothing', 'ask B+S3', 'wrong'),
-      group(4, 'nothing saved', 'nothing', 'ask A+B, ask C+D', 'wrong'),
-      group(4, '1 typed by hand', 'ask D+T1', 'ask B+C, ask D+T1', 'wrong'),
-      group(4, '2 typed by hand', 'ask C+T1, ask D+T2', 'ask A+B, ask C+T1, ask D+T2', 'wrong'),
-      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3', 'ask B+T1, ask C+T2, ask D+T3'),
-      group(4, '1 added from notices', 'nothing', 'ask B+C, ask D+S1', 'wrong'),
-      group(4, '2 added from notices', 'nothing', 'ask B+S1, ask D+S2', 'wrong'),
-      group(4, '3 added from notices', 'nothing', 'ask B+S2, ask D+S3', 'wrong'),
+      group(3, 'nothing saved', 'ask B+C'),
+      group(3, '1 typed by hand', 'ask A+B, ask C+T1'),
+      group(3, '2 typed by hand', 'ask B+T1, ask C+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'ask B+S1'),
+      group(3, '2 added from notices', 'ask B+S2'),
+      group(3, '3 added from notices', 'ask B+S3'),
+      group(4, 'nothing saved', 'ask A+B, ask C+D'),
+      group(4, '1 typed by hand', 'ask B+C, ask D+T1'),
+      group(4, '2 typed by hand', 'ask A+B, ask C+T1, ask D+T2'),
+      group(4, '3 typed by hand', 'ask B+T1, ask C+T2, ask D+T3'),
+      group(4, '1 added from notices', 'ask B+C, ask D+S1'),
+      group(4, '2 added from notices', 'ask B+S1, ask D+S2'),
+      group(4, '3 added from notices', 'ask B+S2, ask D+S3'),
     ],
   },
   'a day apart': {
     'one wording': [
-      group(1, '1 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(1, '2 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(1, '3 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(1, '1 added from notices', 'nothing', 'nothing'),
-      group(1, '2 added from notices', 'nothing', 'nothing'),
-      group(1, '3 added from notices', 'nothing', 'nothing'),
-      group(2, 'nothing saved', 'nothing', 'nothing'),
-      group(2, '1 typed by hand', 'ask A+T1', 'ask A+T1', { testedIn: EXISTING.ONE_ROW_ONE_PAYMENT }),
-      group(2, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '3 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '1 added from notices', 'nothing', 'nothing'),
-      group(2, '2 added from notices', 'nothing', 'nothing'),
-      group(2, '3 added from notices', 'nothing', 'nothing'),
-      group(3, 'nothing saved', 'nothing', 'nothing'),
-      group(3, '1 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(3, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'nothing'),
-      group(3, '2 added from notices', 'nothing', 'nothing'),
-      group(3, '3 added from notices', 'nothing', 'nothing'),
-      group(4, 'nothing saved', 'nothing', 'nothing'),
-      group(4, '1 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(4, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(4, '1 added from notices', 'nothing', 'nothing'),
-      group(4, '2 added from notices', 'nothing', 'nothing'),
-      group(4, '3 added from notices', 'nothing', 'nothing'),
+      group(1, '1 typed by hand', 'ask A+T1'),
+      group(1, '2 typed by hand', 'ask A+T1'),
+      group(1, '3 typed by hand', 'ask A+T1'),
+      group(1, '1 added from notices', 'nothing'),
+      group(1, '2 added from notices', 'nothing'),
+      group(1, '3 added from notices', 'nothing'),
+      group(2, 'nothing saved', 'nothing'),
+      group(2, '1 typed by hand', 'ask A+T1'),
+      group(2, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '3 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '1 added from notices', 'nothing'),
+      group(2, '2 added from notices', 'nothing'),
+      group(2, '3 added from notices', 'nothing'),
+      group(3, 'nothing saved', 'nothing'),
+      group(3, '1 typed by hand', 'ask A+T1'),
+      group(3, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'nothing'),
+      group(3, '2 added from notices', 'nothing'),
+      group(3, '3 added from notices', 'nothing'),
+      group(4, 'nothing saved', 'nothing'),
+      group(4, '1 typed by hand', 'ask A+T1'),
+      group(4, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(4, '1 added from notices', 'nothing'),
+      group(4, '2 added from notices', 'nothing'),
+      group(4, '3 added from notices', 'nothing'),
     ],
     'all worded differently': [
-      group(2, 'nothing saved', 'nothing', 'ask A+B', 'wrong'),
-      group(2, '1 typed by hand', 'ask A+T1', 'ask A+T1'),
-      group(2, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '3 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(2, '1 added from notices', 'nothing', 'ask B+S1', 'wrong'),
-      group(2, '2 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(2, '3 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(3, 'nothing saved', 'nothing', 'ask B+C', 'wrong'),
-      group(3, '1 typed by hand', 'ask A+T1', 'ask A+T1, ask B+C', 'wrong'),
-      group(3, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'ask A+C, ask B+S1', 'wrong'),
-      group(3, '2 added from notices', 'nothing', 'ask B+S2, ask C+S1', 'wrong'),
-      group(3, '3 added from notices', 'nothing', 'ask B+S2, ask C+S3', 'wrong'),
-      group(4, 'nothing saved', 'nothing', 'ask A+B, ask C+D', 'wrong'),
-      group(4, '1 typed by hand', 'ask A+T1', 'ask A+T1, ask C+D', 'wrong'),
-      group(4, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2, ask C+D', 'wrong'),
-      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(4, '1 added from notices', 'nothing', 'ask B+S1, ask C+D', 'wrong'),
-      group(4, '2 added from notices', 'nothing', 'ask B+S2, ask C+D', 'wrong'),
-      group(4, '3 added from notices', 'nothing', 'ask B+S2, ask C+S3, ask D+S1', 'wrong'),
+      group(2, 'nothing saved', 'ask A+B'),
+      group(2, '1 typed by hand', 'ask A+T1'),
+      group(2, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '3 typed by hand', 'ask A+T1, ask B+T2'),
+      group(2, '1 added from notices', 'ask B+S1'),
+      group(2, '2 added from notices', 'ask B+S2'),
+      group(2, '3 added from notices', 'ask B+S2'),
+      group(3, 'nothing saved', 'ask B+C'),
+      group(3, '1 typed by hand', 'ask A+T1, ask B+C'),
+      group(3, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'ask A+C, ask B+S1'),
+      group(3, '2 added from notices', 'ask B+S2, ask C+S1'),
+      group(3, '3 added from notices', 'ask B+S2, ask C+S3'),
+      group(4, 'nothing saved', 'ask A+B, ask C+D'),
+      group(4, '1 typed by hand', 'ask A+T1, ask C+D'),
+      group(4, '2 typed by hand', 'ask A+T1, ask B+T2, ask C+D'),
+      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(4, '1 added from notices', 'ask B+S1, ask C+D'),
+      group(4, '2 added from notices', 'ask B+S2, ask C+D'),
+      group(4, '3 added from notices', 'ask B+S2, ask C+S3, ask D+S1'),
     ],
     'two wordings in turn': [
-      group(3, 'nothing saved', 'nothing', 'ask B+C', 'wrong'),
-      group(3, '1 typed by hand', 'ask A+T1', 'ask A+T1, ask B+C', 'wrong'),
-      group(3, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2'),
-      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(3, '1 added from notices', 'nothing', 'ask B+S1', 'wrong'),
-      group(3, '2 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(3, '3 added from notices', 'nothing', 'ask B+S2', 'wrong'),
-      group(4, 'nothing saved', 'nothing', 'ask A+B, ask C+D', 'wrong'),
-      group(4, '1 typed by hand', 'ask A+T1', 'ask A+T1, ask C+D', 'wrong'),
-      group(4, '2 typed by hand', 'ask A+T1, ask B+T2', 'ask A+T1, ask B+T2, ask C+D', 'wrong'),
-      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3', 'ask A+T1, ask B+T2, ask C+T3'),
-      group(4, '1 added from notices', 'nothing', 'ask B+S1, ask C+D', 'wrong'),
-      group(4, '2 added from notices', 'nothing', 'ask B+S2, ask C+D', 'wrong'),
-      group(4, '3 added from notices', 'nothing', 'ask B+S2, ask D+S3', 'wrong'),
+      group(3, 'nothing saved', 'ask B+C'),
+      group(3, '1 typed by hand', 'ask A+T1, ask B+C'),
+      group(3, '2 typed by hand', 'ask A+T1, ask B+T2'),
+      group(3, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(3, '1 added from notices', 'ask B+S1'),
+      group(3, '2 added from notices', 'ask B+S2'),
+      group(3, '3 added from notices', 'ask B+S2'),
+      group(4, 'nothing saved', 'ask A+B, ask C+D'),
+      group(4, '1 typed by hand', 'ask A+T1, ask C+D'),
+      group(4, '2 typed by hand', 'ask A+T1, ask B+T2, ask C+D'),
+      group(4, '3 typed by hand', 'ask A+T1, ask B+T2, ask C+T3'),
+      group(4, '1 added from notices', 'ask B+S1, ask C+D'),
+      group(4, '2 added from notices', 'ask B+S2, ask C+D'),
+      group(4, '3 added from notices', 'ask B+S2, ask D+S3'),
     ],
   },
 }
@@ -1128,133 +848,82 @@ export const MIXES: Rows = [
   row(
     'a bill notice, its charge and a typed entry on the notice day',
     [bill('A'), balance('B', '2 days'), typed('T')],
-    'ask A+B, ask B+T',
     'ask A+B',
-    'accidental',
   ),
-  row(
-    'two bill notices and one charge',
-    [bill('A'), bill('B', '30 min'), balance('C', '2 days')],
-    'ask A+C or ask B+C',
-    'ask B+C',
-    'accidental',
-  ),
+  row('two bill notices and one charge', [bill('A'), bill('B', '30 min'), balance('C', '2 days')], 'ask B+C'),
   row(
     'one bill notice and two charges of one price',
     [bill('A'), balance('B', '2 days'), balance('C', '3 days')],
     'ask A+B',
-    'ask A+B',
-    { testedIn: EXISTING.ONE_PAIR_ONLY },
   ),
   row(
     'two holds and their two charges (two gym visits)',
     [hold('A'), hold('B', '30 min'), balance('C', '1 day'), balance('E', '1 day 30 min')],
-    'nothing',
     'ask A+C, ask B+E',
-    'wrong',
   ),
-  row(
-    'two holds and one charge so far',
-    [hold('A'), hold('B', '30 min'), balance('C', '1 day')],
-    'nothing',
-    'ask B+C',
-    'wrong',
-  ),
+  row('two holds and one charge so far', [hold('A'), hold('B', '30 min'), balance('C', '1 day')], 'ask B+C'),
   row(
     'a hold, its charge and an instalment offer',
     [hold('A'), balance('B', '1 day'), offer('C', '1 day 1 h 30 min')],
-    'nothing',
     'ask B+C',
-    'wrong',
   ),
   row(
     'a hold, its charge and an unrelated payment of one price in another app',
     [hold('A'), balance('B', '1 day'), otherApp('C', '1 day 10 h')],
-    'nothing',
     'ask B+C',
-    'wrong',
   ),
-  row(
-    'two shops, two apps, one price, a minute apart',
-    [payment('A'), otherApp('B', '1 min')],
-    'join A+B',
-    'join A+B',
-    { leftOut: JOINED_SILENTLY },
-  ),
-  row(
-    'a payment and its refund the next day',
-    [payment('A'), offer('B', '1 day', { type: 'income' })],
-    'nothing',
-    'nothing',
-    { leftOut: 'A refund is linked to its payment by the refund link, not by this question.' },
-  ),
+  row('two shops, two apps, one price, a minute apart', [payment('A'), otherApp('B', '1 min')], 'join A+B', {
+    leftOut: JOINED_SILENTLY,
+  }),
+  row('a payment and its refund the next day', [payment('A'), offer('B', '1 day', { type: 'income' })], 'nothing', {
+    leftOut: 'A refund is linked to its payment by the refund link, not by this question.',
+  }),
   row(
     'a payment, its refund and the same payment again',
     [payment('A'), offer('B', '40 min', { type: 'income' }), payment('C', '44 min')],
-    'nothing',
     'nothing',
   ),
   row(
     'two payments and one refund, one payment already added',
     [added(payment('A')), offer('B', '1 day', { type: 'income' }), payment('C', '1 day 5 min')],
     'nothing',
-    'nothing',
   ),
   row(
     'a payment joined by a second notice, and a typed entry',
     [payment('A'), offer('B', '1 min'), typed('T', '5 min')],
     'join A+B, ask A+T',
-    'join A+B, ask A+T',
   ),
   row(
     'the first notice added within a minute, then its balance notice arrives',
     [added(payment('A')), balance('B', '1 min')],
-    'nothing',
     'ask A+B',
-    'wrong',
   ),
-  row(
-    'last month’s bill added, this month’s waiting',
-    [added(balance('A')), balance('B', '30 days')],
-    'nothing',
-    'nothing',
-  ),
+  row('last month’s bill added, this month’s waiting', [added(balance('A')), balance('B', '30 days')], 'nothing'),
   row(
     'a bill typed in on the day of its notice, five days before its day',
     [bill('A', '0 min', { named: 5 }), typed('T')],
     'ask A+T',
-    'ask A+T',
   ),
-  row(
-    'a bill notice and a charge of one sign a minute later',
-    [bill('A'), payment('B', '1 min')],
-    'join A+B',
-    'join A+B',
-    { leftOut: JOINED_SILENTLY, testedIn: EXISTING.BILL_JOINED },
-  ),
-  row(
-    'a bill notice and a charge with a minus a minute later',
-    [bill('A'), balance('B', '1 min')],
-    'nothing',
-    'nothing',
-    { testedIn: EXISTING.BILL_MINUS },
-  ),
+  row('a bill notice and a charge of one sign a minute later', [bill('A'), payment('B', '1 min')], 'join A+B', {
+    leftOut: JOINED_SILENTLY,
+    testedIn: EXISTING.BILL_JOINED,
+  }),
+  row('a bill notice and a charge with a minus a minute later', [bill('A'), balance('B', '1 min')], 'nothing', {
+    testedIn: EXISTING.BILL_MINUS,
+  }),
   row(
     'two payments worded alike that reached the server at the same instant, and one entry',
     [payment('A'), payment('B'), typed('T', '5 min')],
-    'ask A+T or ask B+T',
     'ask A+T or ask B+T',
   ),
   row(
     'money received, and an investment taken back out, stored below zero',
     [payment('A', '0 min', { type: 'income' }), typed('T', '5 min', { type: 'investment', cents: -1250 })],
     'ask A+T',
-    'ask A+T',
   ),
   row(
     'money paid, and an investment taken back out, stored below zero',
     [payment('A'), typed('T', '5 min', { type: 'investment', cents: -1250 })],
-    'nothing',
     'nothing',
   ),
 ]
@@ -1268,17 +937,15 @@ export const LEFT_OUT: Rows = [
     'a fuel hold, charged for less',
     [hold('A', '0 min', { cents: 9000 }), balance('B', '1 day', { cents: 5730 })],
     'nothing',
-    'nothing',
     { leftOut: OTHER_PRICE },
   ),
   row(
     'a payment, entered with its tip',
     [payment('A', '0 min', { cents: 2400 }), typed('T', '5 min', { cents: 2700 })],
     'nothing',
-    'nothing',
     { leftOut: OTHER_PRICE },
   ),
-  row('two identical notices of one payment', [payment('A'), payment('B', '1 min')], 'nothing', 'nothing', {
+  row('two identical notices of one payment', [payment('A'), payment('B', '1 min')], 'nothing', {
     leftOut: COFFEES,
   }),
   row(
@@ -1289,13 +956,11 @@ export const LEFT_OUT: Rows = [
       typed('T', '20 min', { cents: 2500 }),
     ],
     'nothing',
-    'nothing',
     { leftOut: OTHER_PRICE },
   ),
   row(
     'a payment and its refund within minutes',
     [payment('A'), otherApp('B', '9 min', { type: 'refund' })],
-    'nothing',
     'nothing',
     { leftOut: 'A refund is linked to its payment by the refund link, not by this question.' },
   ),
@@ -1303,26 +968,14 @@ export const LEFT_OUT: Rows = [
     'a hold and its charge, both in dollars',
     [hold('A', '0 min', { currency: 'USD' }), balance('B', '1 day', { currency: 'USD' })],
     'nothing',
-    'nothing',
     { leftOut: 'Only euros are compared: the app keeps entries in euros.' },
   ),
-  row(
-    'a payment and an entry on another account',
-    [payment('A'), typed('T', '5 min', { account: 2 })],
-    'ask A+T',
-    'ask A+T',
-    { leftOut: 'The account rules nothing out, since an entry typed by hand is often on the wrong one.' },
-  ),
-  row(
-    'a wallet app that repeats a purchase an hour later',
-    [payment('A'), otherApp('B', '1 h')],
-    'nothing',
-    'ask A+B',
-    {
-      mark: 'wrong',
-      leftOut: 'A second source that repeats every purchase would ask on every one. It needs joining, not asking.',
-    },
-  ),
+  row('a payment and an entry on another account', [payment('A'), typed('T', '5 min', { account: 2 })], 'ask A+T', {
+    leftOut: 'The account rules nothing out, since an entry typed by hand is often on the wrong one.',
+  }),
+  row('a wallet app that repeats a purchase an hour later', [payment('A'), otherApp('B', '1 h')], 'ask A+B', {
+    leftOut: 'A second source that repeats every purchase would ask on every one. It needs joining, not asking.',
+  }),
 ]
 
 const READ_AS_SPENT =
@@ -1334,94 +987,67 @@ export const ODD_READINGS: Rows = [
     'a payment asked about once, and another entry that fits',
     [payment('A', '0 min', { askedBefore: 1 }), typed('T', '5 min')],
     'ask A+T',
-    'ask A+T',
   ),
-  row(
-    'told apart from an entry that was then deleted',
-    [payment('A', '0 min', { differentFrom: 'gone' })],
-    'nothing',
-    'nothing',
-  ),
+  row('told apart from an entry that was then deleted', [payment('A', '0 min', { differentFrom: 'gone' })], 'nothing'),
   row(
     'told apart from an entry that was then deleted and typed again',
     [payment('A', '0 min', { differentFrom: 'gone' }), typed('T', '10 min')],
-    'ask A+T',
     'ask A+T',
   ),
   row(
     'an entry whose notice came 7 days later than the day the person gave it',
     [balance('A'), added(offer('B', '7 days', { enteredDay: -7 }))],
     'nothing',
-    'nothing',
   ),
   row(
     'an entry the person gave a day 20 days before its notice',
     [hold('A'), added(balance('B', '1 day', { enteredDay: -20 }))],
-    'nothing',
     'ask A+B',
-    'wrong',
   ),
   row(
     'an entry whose amount the person corrected',
     [hold('A'), added(balance('B', '1 day', { enteredCents: 1300 }))],
     'nothing',
-    'nothing',
   ),
   row(
     'an entry whose amount the person corrected to the one waiting',
     [hold('A'), added(balance('B', '1 day', { cents: 1300, enteredCents: 1250 }))],
-    'nothing',
     'ask A+B',
-    'wrong',
   ),
-  row(
-    'money received but read as spent, and an expense',
-    [balance('A'), otherApp('B', '1 day')],
-    'nothing',
-    'ask A+B',
-    {
-      mark: 'wrong',
-      leftOut: READ_AS_SPENT,
-    },
-  ),
+  row('money received but read as spent, and an expense', [balance('A'), otherApp('B', '1 day')], 'ask A+B', {
+    leftOut: READ_AS_SPENT,
+  }),
   row(
     'money received, its wording learned, and an expense',
     [balance('A'), otherApp('B', '1 day', { type: 'income' })],
-    'nothing',
     'nothing',
   ),
   row(
     'money received but read as spent, and its own signed notice',
     [otherApp('A'), offer('B', '1 h', { type: 'income' })],
     'nothing',
-    'nothing',
     { leftOut: READ_AS_SPENT },
   ),
   row(
     'money received, its wording learned, and its own signed notice',
     [otherApp('A', '0 min', { type: 'income' }), offer('B', '1 h', { type: 'income' })],
-    'nothing',
     'ask A+B',
-    'wrong',
   ),
   row(
     'money received but read as spent, and a typed income',
     [otherApp('A'), typed('T', '5 min', { type: 'income' })],
-    'nothing',
     'nothing',
     { leftOut: READ_AS_SPENT },
   ),
   row(
     'a payment of 1,00 and an offer of 1,00 read as one, 5 days apart',
     [balance('A', '0 min', { cents: 100 }), offer('B', '5 days', { cents: 100 })],
-    'nothing',
     'ask A+B',
-    { mark: 'wrong', leftOut: 'Nothing tells an offer with a price in it from a payment.' },
+    { leftOut: 'Nothing tells an offer with a price in it from a payment.' },
   ),
   row(
     'a payment of 1,00 and an offer of 1,00 read as one, 6 days apart',
     [balance('A', '0 min', { cents: 100 }), offer('B', '6 days', { cents: 100 })],
-    'nothing',
     'nothing',
   ),
 ]
@@ -1498,124 +1124,92 @@ const LAST_ENTERED = 'Two entries are equally close, and the one entered last is
 /** One of the items added, or not added, with the plain buttons once all had arrived, instead of answering the question. */
 export const DECIDED_BY_HAND: Record<string, Rows> = {
   'a hold and its charge': [
-    row('A added', [added(hold('A')), balance('B', '1 day')], 'nothing', 'ask A+B', 'wrong'),
-    row('A not added', [balance('B', '1 day')], 'nothing', 'nothing'),
-    row('B added', [hold('A'), added(balance('B', '1 day'))], 'nothing', 'ask A+B', 'wrong'),
-    row('B not added', [hold('A')], 'nothing', 'nothing'),
+    row('A added', [added(hold('A')), balance('B', '1 day')], 'ask A+B'),
+    row('A not added', [balance('B', '1 day')], 'nothing'),
+    row('B added', [hold('A'), added(balance('B', '1 day'))], 'ask A+B'),
+    row('B not added', [hold('A')], 'nothing'),
   ],
   'a bill notice and its charge': [
-    row('A added', [added(bill('A')), balance('B', '2 days')], 'ask A+B', 'ask A+B'),
-    row('A not added', [balance('B', '2 days')], 'nothing', 'nothing'),
-    row('B added', [bill('A'), added(balance('B', '2 days'))], 'ask A+B', 'ask A+B'),
-    row('B not added', [bill('A')], 'nothing', 'nothing'),
+    row('A added', [added(bill('A')), balance('B', '2 days')], 'ask A+B'),
+    row('A not added', [balance('B', '2 days')], 'nothing'),
+    row('B added', [bill('A'), added(balance('B', '2 days'))], 'ask A+B'),
+    row('B not added', [bill('A')], 'nothing'),
   ],
   'a payment and a typed entry': [
-    row('A added', [added(payment('A')), typed('T', '5 min')], 'nothing', 'nothing'),
-    row('A not added', [typed('T', '5 min')], 'nothing', 'nothing'),
+    row('A added', [added(payment('A')), typed('T', '5 min')], 'nothing'),
+    row('A not added', [typed('T', '5 min')], 'nothing'),
   ],
   'a hold, its charge already added': [
-    row('A added', [added(hold('A')), added(balance('B', '1 day'))], 'nothing', 'nothing'),
-    row('A not added', [added(balance('B', '1 day'))], 'nothing', 'nothing'),
+    row('A added', [added(hold('A')), added(balance('B', '1 day'))], 'nothing'),
+    row('A not added', [added(balance('B', '1 day'))], 'nothing'),
   ],
   'two coffees and two typed entries': [
     row(
       'A added',
       [added(payment('A')), payment('B', '10 min'), typed('T1', '1 min'), typed('T2', '11 min')],
       'ask B+T2',
-      'ask B+T2',
     ),
-    row('A not added', [payment('B', '10 min'), typed('T1', '1 min'), typed('T2', '11 min')], 'ask B+T2', 'ask B+T2'),
+    row('A not added', [payment('B', '10 min'), typed('T1', '1 min'), typed('T2', '11 min')], 'ask B+T2'),
     row(
       'B added',
       [payment('A'), added(payment('B', '10 min')), typed('T1', '1 min'), typed('T2', '11 min')],
       'ask A+T2',
-      'ask A+T2',
     ),
-    row('B not added', [payment('A'), typed('T1', '1 min'), typed('T2', '11 min')], 'ask A+T2', 'ask A+T2'),
+    row('B not added', [payment('A'), typed('T1', '1 min'), typed('T2', '11 min')], 'ask A+T2'),
   ],
   'one coffee and three typed entries': [
-    row(
-      'A added',
-      [added(payment('A')), typed('T1'), typed('T2', '1 min'), typed('T3', '2 min')],
-      'nothing',
-      'nothing',
-    ),
-    row('A not added', [typed('T1'), typed('T2', '1 min'), typed('T3', '2 min')], 'nothing', 'nothing'),
+    row('A added', [added(payment('A')), typed('T1'), typed('T2', '1 min'), typed('T3', '2 min')], 'nothing'),
+    row('A not added', [typed('T1'), typed('T2', '1 min'), typed('T3', '2 min')], 'nothing'),
   ],
   'a hold, its charge and a typed entry': [
-    row('A added', [added(hold('A')), balance('B', '1 day'), typed('T', '1 day')], 'ask B+T', 'ask B+T'),
-    row('A not added', [balance('B', '1 day'), typed('T', '1 day')], 'ask B+T', 'ask B+T'),
-    row('B added', [hold('A'), added(balance('B', '1 day')), typed('T', '1 day')], 'ask A+T', 'ask A+B', {
-      mark: 'accidental',
+    row('A added', [added(hold('A')), balance('B', '1 day'), typed('T', '1 day')], 'ask B+T'),
+    row('A not added', [balance('B', '1 day'), typed('T', '1 day')], 'ask B+T'),
+    row('B added', [hold('A'), added(balance('B', '1 day')), typed('T', '1 day')], 'ask A+B', {
       leftOut: LAST_ENTERED,
     }),
-    row('B not added', [hold('A'), typed('T', '1 day')], 'ask A+T', 'ask A+T'),
+    row('B not added', [hold('A'), typed('T', '1 day')], 'ask A+T'),
   ],
   'a bill notice, its charge and a typed entry': [
-    row('A added', [added(bill('A')), balance('B', '2 days'), typed('T', '2 days')], 'ask A+B', 'ask A+B', {
+    row('A added', [added(bill('A')), balance('B', '2 days'), typed('T', '2 days')], 'ask A+B', {
       leftOut: LAST_ENTERED,
     }),
-    row('A not added', [balance('B', '2 days'), typed('T', '2 days')], 'ask B+T', 'ask B+T'),
-    row('B added', [bill('A'), added(balance('B', '2 days')), typed('T', '2 days')], 'ask A+B', 'ask A+B', {
+    row('A not added', [balance('B', '2 days'), typed('T', '2 days')], 'ask B+T'),
+    row('B added', [bill('A'), added(balance('B', '2 days')), typed('T', '2 days')], 'ask A+B', {
       leftOut: LAST_ENTERED,
     }),
-    row('B not added', [bill('A'), typed('T', '2 days')], 'ask A+T', 'ask A+T'),
+    row('B not added', [bill('A'), typed('T', '2 days')], 'ask A+T'),
   ],
   'a hold, its charge and an instalment offer': [
-    row(
-      'A added',
-      [added(hold('A')), balance('B', '1 day'), offer('C', '1 day 1 h 30 min')],
-      'nothing',
-      'ask B+C',
-      'wrong',
-    ),
-    row('A not added', [balance('B', '1 day'), offer('C', '1 day 1 h 30 min')], 'nothing', 'ask B+C', 'wrong'),
-    row(
-      'B added',
-      [hold('A'), added(balance('B', '1 day')), offer('C', '1 day 1 h 30 min')],
-      'nothing',
-      'ask B+C',
-      'wrong',
-    ),
-    row('B not added', [hold('A'), offer('C', '1 day 1 h 30 min')], 'nothing', 'ask A+C', 'wrong'),
+    row('A added', [added(hold('A')), balance('B', '1 day'), offer('C', '1 day 1 h 30 min')], 'ask B+C'),
+    row('A not added', [balance('B', '1 day'), offer('C', '1 day 1 h 30 min')], 'ask B+C'),
+    row('B added', [hold('A'), added(balance('B', '1 day')), offer('C', '1 day 1 h 30 min')], 'ask B+C'),
+    row('B not added', [hold('A'), offer('C', '1 day 1 h 30 min')], 'ask A+C'),
   ],
   'two holds and their two charges': [
     row(
       'A added',
       [added(hold('A')), hold('B', '30 min'), balance('C', '1 day'), balance('E', '1 day 30 min')],
-      'nothing',
       'ask A+E, ask B+C',
-      'wrong',
     ),
-    row(
-      'A not added',
-      [hold('B', '30 min'), balance('C', '1 day'), balance('E', '1 day 30 min')],
-      'nothing',
-      'ask B+E',
-      'wrong',
-    ),
+    row('A not added', [hold('B', '30 min'), balance('C', '1 day'), balance('E', '1 day 30 min')], 'ask B+E'),
     row(
       'B added',
       [hold('A'), added(hold('B', '30 min')), balance('C', '1 day'), balance('E', '1 day 30 min')],
-      'nothing',
       'ask A+C, ask B+E',
-      'wrong',
     ),
-    row('B not added', [hold('A'), balance('C', '1 day'), balance('E', '1 day 30 min')], 'nothing', 'ask A+E', 'wrong'),
+    row('B not added', [hold('A'), balance('C', '1 day'), balance('E', '1 day 30 min')], 'ask A+E'),
   ],
 }
 
 /** The answers one after the other, each to the question about those two: `A+B same` or `A+B different`. */
 export type Answer = `${string}+${string} ${'same' | 'different'}`
-export interface Path extends Pick<Row, 'today' | 'wanted' | 'mark'> {
+export interface Path extends Pick<Row, 'wanted'> {
   answers: readonly Answer[]
 }
 const path = (
   answers: readonly Answer[],
-  today: string,
   wanted: string,
-  mark?: Mark,
-): Path => ({ answers, today, wanted, ...(mark ? { mark } : {}) })
+): Path => ({ answers, wanted })
 
 const ONE_EURO: Change = { cents: 100 }
 const SIX = [
@@ -1634,212 +1228,120 @@ const SIX = [
 export const NO_THEN_JOINED: Record<string, { items: readonly Item[]; paths: readonly [Path] }> = {
   'a no about a payment that then takes in another': {
     items: [hold('A'), balance('B', '1 h'), offer('C', '1 day')],
-    paths: [path(['A+B different', 'B+C same'], 'not asked about A+B', 'left to review: A+B', 'wrong')],
+    paths: [path(['A+B different', 'B+C same'], 'left to review: A+B')],
   },
   'a no about a payment that then goes into another': {
     items: [hold('A'), offer('B', '1 h'), balance('C', '1 day')],
-    paths: [path(['A+B different', 'B+C same'], 'not asked about A+B', 'left to review: A+C', 'wrong')],
+    paths: [path(['A+B different', 'B+C same'], 'left to review: A+C')],
   },
 }
 
-/**
- * Every order of answers until nothing is asked. Today "same" is Dismiss duplicate for a bill told twice and Link instead
- * for an entry, and there is no "different". `today` stops at the first answer the app has no way to take.
- */
+/** Every order of answers until nothing is asked. */
 export const ANSWERS: Record<string, { items: readonly Item[]; paths: readonly Path[] }> = {
   'a hold and its charge': {
     items: [hold('A'), balance('B', '1 day')],
-    paths: [
-      path(['A+B same'], 'not asked about A+B', 'left to review: B', 'wrong'),
-      path(['A+B different'], 'not asked about A+B', 'left to review: A+B', 'wrong'),
-    ],
+    paths: [path(['A+B same'], 'left to review: B'), path(['A+B different'], 'left to review: A+B')],
   },
   'a bill notice and its charge': {
     items: [bill('A'), balance('B', '2 days')],
-    paths: [
-      path(['A+B same'], 'left to review: B', 'left to review: B'),
-      path(['A+B different'], 'no way to say A+B are different', 'left to review: A+B', 'wrong'),
-    ],
+    paths: [path(['A+B same'], 'left to review: B'), path(['A+B different'], 'left to review: A+B')],
   },
   'a payment and a typed entry': {
     items: [payment('A'), typed('T', '5 min')],
-    paths: [
-      path(['A+T same'], 'nothing left to review', 'nothing left to review'),
-      path(['A+T different'], 'no way to say A+T are different', 'left to review: A', 'wrong'),
-    ],
+    paths: [path(['A+T same'], 'nothing left to review'), path(['A+T different'], 'left to review: A')],
   },
   'a hold, its charge already added': {
     items: [hold('A'), added(balance('B', '1 day'))],
-    paths: [
-      path(['A+B same'], 'not asked about A+B', 'nothing left to review', 'wrong'),
-      path(['A+B different'], 'not asked about A+B', 'left to review: A', 'wrong'),
-    ],
+    paths: [path(['A+B same'], 'nothing left to review'), path(['A+B different'], 'left to review: A')],
   },
   'two coffees and two typed entries': {
     items: [payment('A'), payment('B', '10 min'), typed('T1', '1 min'), typed('T2', '11 min')],
     paths: [
-      path(['A+T1 same', 'B+T2 same'], 'nothing left to review', 'nothing left to review'),
-      path(['A+T1 same', 'B+T2 different'], 'no way to say B+T2 are different', 'left to review: B', 'wrong'),
-      path(['A+T1 different', 'B+T2 same'], 'no way to say A+T1 are different', 'left to review: A', 'wrong'),
-      path(
-        ['A+T1 different', 'B+T2 different', 'A+T2 same', 'B+T1 same'],
-        'no way to say A+T1 are different',
-        'nothing left to review',
-        'wrong',
-      ),
-      path(
-        ['A+T1 different', 'B+T2 different', 'A+T2 same', 'B+T1 different'],
-        'no way to say A+T1 are different',
-        'left to review: B',
-        'wrong',
-      ),
-      path(
-        ['A+T1 different', 'B+T2 different', 'A+T2 different', 'B+T1 same'],
-        'no way to say A+T1 are different',
-        'left to review: A',
-        'wrong',
-      ),
-      path(
-        ['A+T1 different', 'B+T2 different', 'A+T2 different', 'B+T1 different'],
-        'no way to say A+T1 are different',
-        'left to review: A+B',
-        'wrong',
-      ),
+      path(['A+T1 same', 'B+T2 same'], 'nothing left to review'),
+      path(['A+T1 same', 'B+T2 different'], 'left to review: B'),
+      path(['A+T1 different', 'B+T2 same'], 'left to review: A'),
+      path(['A+T1 different', 'B+T2 different', 'A+T2 same', 'B+T1 same'], 'nothing left to review'),
+      path(['A+T1 different', 'B+T2 different', 'A+T2 same', 'B+T1 different'], 'left to review: B'),
+      path(['A+T1 different', 'B+T2 different', 'A+T2 different', 'B+T1 same'], 'left to review: A'),
+      path(['A+T1 different', 'B+T2 different', 'A+T2 different', 'B+T1 different'], 'left to review: A+B'),
     ],
   },
   'one coffee and three typed entries': {
     items: [payment('A'), typed('T1'), typed('T2', '1 min'), typed('T3', '2 min')],
     paths: [
-      path(['A+T3 same'], 'nothing left to review', 'nothing left to review'),
-      path(['A+T3 different', 'A+T2 same'], 'no way to say A+T3 are different', 'nothing left to review', 'wrong'),
-      path(['A+T3 different', 'A+T2 different'], 'no way to say A+T3 are different', 'left to review: A', 'wrong'),
+      path(['A+T3 same'], 'nothing left to review'),
+      path(['A+T3 different', 'A+T2 same'], 'nothing left to review'),
+      path(['A+T3 different', 'A+T2 different'], 'left to review: A'),
     ],
   },
   'a hold, its charge and a typed entry': {
     items: [hold('A'), balance('B', '1 day'), typed('T', '1 day')],
     paths: [
-      path(['B+T same', 'A+T same'], 'not asked about A+T', 'nothing left to review', 'wrong'),
-      path(['B+T same', 'A+T different'], 'not asked about A+T', 'left to review: A', 'wrong'),
-      path(['B+T different', 'A+T same'], 'no way to say B+T are different', 'left to review: B', 'wrong'),
-      path(
-        ['B+T different', 'A+T different', 'A+B same'],
-        'no way to say B+T are different',
-        'left to review: B',
-        'wrong',
-      ),
-      path(
-        ['B+T different', 'A+T different', 'A+B different'],
-        'no way to say B+T are different',
-        'left to review: A+B',
-        'wrong',
-      ),
+      path(['B+T same', 'A+T same'], 'nothing left to review'),
+      path(['B+T same', 'A+T different'], 'left to review: A'),
+      path(['B+T different', 'A+T same'], 'left to review: B'),
+      path(['B+T different', 'A+T different', 'A+B same'], 'left to review: B'),
+      path(['B+T different', 'A+T different', 'A+B different'], 'left to review: A+B'),
     ],
   },
   'a bill notice, its charge and a typed entry': {
     items: [bill('A'), balance('B', '2 days'), typed('T', '2 days')],
     paths: [
-      path(['B+T same', 'A+T same'], 'nothing left to review', 'nothing left to review'),
-      path(['B+T same', 'A+T different'], 'no way to say A+T are different', 'left to review: A', 'wrong'),
-      path(['B+T different', 'A+T same'], 'no way to say B+T are different', 'left to review: B', 'wrong'),
-      path(
-        ['B+T different', 'A+T different', 'A+B same'],
-        'no way to say B+T are different',
-        'left to review: B',
-        'wrong',
-      ),
-      path(
-        ['B+T different', 'A+T different', 'A+B different'],
-        'no way to say B+T are different',
-        'left to review: A+B',
-        'wrong',
-      ),
+      path(['B+T same', 'A+T same'], 'nothing left to review'),
+      path(['B+T same', 'A+T different'], 'left to review: A'),
+      path(['B+T different', 'A+T same'], 'left to review: B'),
+      path(['B+T different', 'A+T different', 'A+B same'], 'left to review: B'),
+      path(['B+T different', 'A+T different', 'A+B different'], 'left to review: A+B'),
     ],
   },
   'a hold, its charge and an instalment offer': {
     items: [hold('A'), balance('B', '1 day'), offer('C', '1 day 1 h 30 min')],
     paths: [
-      path(['B+C same', 'A+B same'], 'not asked about B+C', 'left to review: B', 'wrong'),
-      path(['B+C same', 'A+B different'], 'not asked about B+C', 'left to review: A+B', 'wrong'),
-      path(['B+C different', 'A+C same'], 'not asked about B+C', 'left to review: B+C', 'wrong'),
-      path(['B+C different', 'A+C different', 'A+B same'], 'not asked about B+C', 'left to review: B+C', 'wrong'),
-      path(
-        ['B+C different', 'A+C different', 'A+B different'],
-        'not asked about B+C',
-        'left to review: A+B+C',
-        'wrong',
-      ),
+      path(['B+C same', 'A+B same'], 'left to review: B'),
+      path(['B+C same', 'A+B different'], 'left to review: A+B'),
+      path(['B+C different', 'A+C same'], 'left to review: B+C'),
+      path(['B+C different', 'A+C different', 'A+B same'], 'left to review: B+C'),
+      path(['B+C different', 'A+C different', 'A+B different'], 'left to review: A+B+C'),
     ],
   },
   'two holds and their two charges': {
     items: [hold('A'), hold('B', '30 min'), balance('C', '1 day'), balance('E', '1 day 30 min')],
     paths: [
-      path(['A+C same', 'B+E same'], 'not asked about A+C', 'left to review: C+E', 'wrong'),
-      path(['A+C same', 'B+E different'], 'not asked about A+C', 'left to review: B+C+E', 'wrong'),
-      path(['A+C different', 'B+E same'], 'not asked about A+C', 'left to review: A+C+E', 'wrong'),
-      path(
-        ['A+C different', 'B+E different', 'A+E same', 'B+C same'],
-        'not asked about A+C',
-        'left to review: C+E',
-        'wrong',
-      ),
-      path(
-        ['A+C different', 'B+E different', 'A+E same', 'B+C different'],
-        'not asked about A+C',
-        'left to review: B+C+E',
-        'wrong',
-      ),
-      path(
-        ['A+C different', 'B+E different', 'A+E different', 'B+C same'],
-        'not asked about A+C',
-        'left to review: A+C+E',
-        'wrong',
-      ),
-      path(
-        ['A+C different', 'B+E different', 'A+E different', 'B+C different'],
-        'not asked about A+C',
-        'left to review: A+B+C+E',
-        'wrong',
-      ),
+      path(['A+C same', 'B+E same'], 'left to review: C+E'),
+      path(['A+C same', 'B+E different'], 'left to review: B+C+E'),
+      path(['A+C different', 'B+E same'], 'left to review: A+C+E'),
+      path(['A+C different', 'B+E different', 'A+E same', 'B+C same'], 'left to review: C+E'),
+      path(['A+C different', 'B+E different', 'A+E same', 'B+C different'], 'left to review: B+C+E'),
+      path(['A+C different', 'B+E different', 'A+E different', 'B+C same'], 'left to review: A+C+E'),
+      path(['A+C different', 'B+E different', 'A+E different', 'B+C different'], 'left to review: A+B+C+E'),
     ],
   },
   ...NO_THEN_JOINED,
   // At most two questions about one item: the rows below stop there, with the rest still to review.
   'six payments of 1,00 and an offer read as one, four days later': {
     items: [...SIX, offer('X', '4 days', ONE_EURO)],
-    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: A+B+C+D+E+F+X', 'wrong')],
+    paths: [path(['F+X different', 'E+X different'], 'left to review: A+B+C+D+E+F+X')],
   },
   'six payments of 1,00 already added, and an offer read as one': {
     items: [...SIX.map(added), offer('X', '4 days', ONE_EURO)],
-    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: X', 'wrong')],
+    paths: [path(['F+X different', 'E+X different'], 'left to review: X')],
   },
   'an offer added by mistake, and six payments of 1,00': {
     items: [...SIX, added(offer('X', '4 days', ONE_EURO))],
-    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: A+B+C+D+E+F', 'wrong')],
+    paths: [path(['F+X different', 'E+X different'], 'left to review: A+B+C+D+E+F')],
   },
   'four coffees and one typed entry': {
     items: [payment('A'), payment('B', '10 min'), payment('C', '20 min'), payment('D', '30 min'), typed('T')],
-    paths: [
-      path(['D+T different', 'C+T different'], 'no way to say D+T are different', 'left to review: A+B+C+D', 'wrong'),
-    ],
+    paths: [path(['D+T different', 'C+T different'], 'left to review: A+B+C+D')],
   },
   'four payments of one price, all worded differently': {
     items: [hold('A'), balance('B', '3 h'), offer('C', '5 h'), otherApp('E', '7 h')],
     paths: [
-      path(
-        ['A+B different', 'C+E different', 'B+E different', 'A+C different'],
-        'not asked about A+B',
-        'left to review: A+B+C+E',
-        'wrong',
-      ),
-      path(
-        ['C+E different', 'B+E different', 'B+C different'],
-        'not asked about C+E',
-        'left to review: A+B+C+E',
-        'wrong',
-      ),
-      path(['A+B same', 'C+E same', 'B+E same'], 'not asked about A+B', 'left to review: B', 'wrong'),
+      path(['A+B different', 'C+E different', 'B+E different', 'A+C different'], 'left to review: A+B+C+E'),
+      path(['C+E different', 'B+E different', 'B+C different'], 'left to review: A+B+C+E'),
+      path(['A+B same', 'C+E same', 'B+E same'], 'left to review: B'),
       // The third question about B would have been the right one. That is what the limit of two gives up.
-      path(['C+E same', 'B+E same'], 'not asked about C+E', 'left to review: A+B', 'wrong'),
+      path(['C+E same', 'B+E same'], 'left to review: A+B'),
     ],
   },
 }
@@ -1851,10 +1353,9 @@ const text = (
   app = 'bank',
 ): NoticeText => ({ app, title, body })
 const outcome = (
-  today: string,
   wanted: string,
-  more: Mark | More = {},
-) => ({ today, wanted, ...(typeof more === 'string' ? { mark: more } : more) })
+  more: More = {},
+) => ({ wanted, ...more })
 
 /** Two notices of wordings the app had never seen, neither of them added yet. */
 export interface UnseenPair {
@@ -1875,22 +1376,22 @@ export const unseenItems = (
 ]
 
 const ALIKE = {
-  aMinuteLater: outcome('nothing', 'nothing'),
-  anHourLater: outcome('nothing', 'nothing'),
+  aMinuteLater: outcome('nothing'),
+  anHourLater: outcome('nothing'),
 }
 const ONLY_THE_SHOP =
   'Accepted as it is: two notices the app has never seen, which differ only by the shop, may be read as two wordings.'
 const OTHER_SHOP_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: `${JOINED_SILENTLY} ${ONLY_THE_SHOP}` }),
-  anHourLater: outcome('nothing', 'ask A+B', { mark: 'accidental', leftOut: ONLY_THE_SHOP }),
+  aMinuteLater: outcome('join A+B', { leftOut: `${JOINED_SILENTLY} ${ONLY_THE_SHOP}` }),
+  anHourLater: outcome('ask A+B', { leftOut: ONLY_THE_SHOP }),
 }
 const TWO_PAYMENTS_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-  anHourLater: outcome('nothing', 'ask A+B', { mark: 'accidental', leftOut: READ_AS_SPENT }),
+  aMinuteLater: outcome('join A+B', { leftOut: JOINED_SILENTLY }),
+  anHourLater: outcome('ask A+B', { leftOut: READ_AS_SPENT }),
 }
 const ONE_PAYMENT_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-  anHourLater: outcome('nothing', 'ask A+B', 'wrong'),
+  aMinuteLater: outcome('join A+B', { leftOut: JOINED_SILENTLY }),
+  anHourLater: outcome('ask A+B'),
 }
 
 export const UNSEEN_WORDINGS: Record<string, UnseenPair> = {
@@ -1965,8 +1466,8 @@ export const UNSEEN_WORDINGS: Record<string, UnseenPair> = {
     first: text('Your card', 'Hold of 12,50 EUR at Example Cafe with your card *1111'),
     second: text('Your card', 'Charge of 12,50 EUR at Example Cafe with your card *1111'),
     readAs: 'alike',
-    aMinuteLater: outcome('nothing', 'nothing', { leftOut: COFFEES }),
-    anHourLater: outcome('nothing', 'nothing', { leftOut: COFFEES }),
+    aMinuteLater: outcome('nothing', { leftOut: COFFEES }),
+    anHourLater: outcome('nothing', { leftOut: COFFEES }),
   },
 }
 
@@ -1974,7 +1475,6 @@ export type Button =
   | 'Add'
   | 'Link instead'
   | 'Don’t add'
-  | 'Dismiss duplicate'
   | 'Mark paid'
   | 'Not a card bill'
   | 'Yes, same: an entry typed by hand'
@@ -1993,80 +1493,63 @@ const NOTHING: Taught = { wording: 'nothing', merchant: 'nothing', card: 'nothin
 /** The buttons pressed one after the other, each on a new notice of one wording and one merchant. */
 export interface Lesson {
   buttons: readonly Button[]
-  today: Taught
   wanted: Taught
-  mark?: Mark
   testedIn?: ExistingTest
 }
 
 const ACCEPTED = 'amountSlot 4, amountMark comma, type expense, accountId 1'
 const ONE_ADD: Taught = { wording: `accepts 1, ${ACCEPTED}`, merchant: 'Example Cafe is Coffee', card: 'nothing' }
 const lessons = inFile('functions/api/recommendations/recommendationLearning.integration.test.ts')
-const dismissals = inFile('functions/api/recommendations/dismissDuplicate.integration.test.ts')
 const cardBills = inFile('functions/api/recommendations/cardBillRoutes.integration.test.ts')
 
 export const WHAT_BUTTONS_TEACH: Record<Exclude<Button, 'Don’t add'>, Lesson> = {
-  Add: { buttons: ['Add'], today: ONE_ADD, wanted: ONE_ADD },
+  Add: { buttons: ['Add'], wanted: ONE_ADD },
+  // Only a phone still on the old screens has this one.
   'Link instead': {
     buttons: ['Link instead'],
-    today: ONE_ADD,
     wanted: ONE_ADD,
     testedIn: lessons('learns from the row it was linked to and records linked'),
   },
-  'Dismiss duplicate': {
-    buttons: ['Dismiss duplicate', 'Dismiss duplicate', 'Dismiss duplicate'],
-    today: NOTHING,
-    wanted: NOTHING,
-    testedIn: dismissals('three times never mutes the announcements, and the next bill announced is still stored'),
-  },
   'Mark paid': {
     buttons: ['Mark paid', 'Mark paid', 'Mark paid'],
-    today: { ...NOTHING, card: 'example cafe pays card 7' },
     wanted: { ...NOTHING, card: 'example cafe pays card 7' },
     testedIn: cardBills('three times never mutes the notices'),
   },
   'Not a card bill': {
     buttons: ['Not a card bill'],
-    today: { ...NOTHING, card: 'example cafe pays no card' },
     wanted: { ...NOTHING, card: 'example cafe pays no card' },
     testedIn: cardBills(
       'keeps the payment waiting, stops the list asking, remembers a named merchant, and leaves the revision alone',
     ),
   },
-  // No screen has the four below yet, so their `today` is what the routes teach.
   'Yes, same: an entry typed by hand': {
     buttons: ['Yes, same: an entry typed by hand'],
-    today: ONE_ADD,
     wanted: ONE_ADD,
   },
   'Yes, same: an entry from another notice': {
     buttons: ['Yes, same: an entry from another notice'],
-    today: NOTHING,
     wanted: NOTHING,
   },
   'Yes, same: another waiting payment': {
     buttons: ['Yes, same: another waiting payment'],
-    today: NOTHING,
     wanted: NOTHING,
   },
-  'No, different': { buttons: ['No, different'], today: NOTHING, wanted: NOTHING },
+  'No, different': { buttons: ['No, different'], wanted: NOTHING },
 }
 
 const NEVER_TEACHES = lessons('teaches a wording $wording nothing, ten times in a row, and its next push still appears')
 
 /** "Don't add" teaches nothing, however often and whatever came before it. */
 export const WHAT_DONT_ADD_TEACHES: Record<string, Lesson> = {
-  once: { buttons: ['Don’t add'], today: NOTHING, wanted: NOTHING },
+  once: { buttons: ['Don’t add'], wanted: NOTHING },
   'three times on a wording never added': {
     buttons: ['Don’t add', 'Don’t add', 'Don’t add'],
-    today: NOTHING,
     wanted: NOTHING,
     testedIn: NEVER_TEACHES,
   },
-  'twice, then Add': { buttons: ['Don’t add', 'Don’t add', 'Add'], today: ONE_ADD, wanted: ONE_ADD },
+  'twice, then Add': { buttons: ['Don’t add', 'Don’t add', 'Add'], wanted: ONE_ADD },
   'three times after one Add': {
     buttons: ['Add', 'Don’t add', 'Don’t add', 'Don’t add'],
-    today: ONE_ADD,
     wanted: ONE_ADD,
     testedIn: NEVER_TEACHES,
   },
