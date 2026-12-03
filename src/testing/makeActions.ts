@@ -31,6 +31,7 @@ export function makeActions(overrides: Partial<ExpenseActions> = {}): ExpenseAct
     addLabels: vi.fn((ids: number[]) => Promise.resolve(ids.length)),
     updateMatching: vi.fn((target: { expectedCount: number }) => Promise.resolve(target.expectedCount)),
     setStatementPaid: vi.fn().mockResolvedValue(undefined),
+    statementMarked: vi.fn(),
     setCashActual: vi.fn().mockResolvedValue(undefined),
     uploadAttachment: vi.fn().mockResolvedValue(undefined),
     deleteAttachment: vi.fn().mockResolvedValue(undefined),

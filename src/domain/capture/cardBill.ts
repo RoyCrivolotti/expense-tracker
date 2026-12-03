@@ -1,7 +1,7 @@
 /**
  * Whether a waiting payment may be a deferred card's monthly bill, charged to a current account. Added as an expense it
  * would count the card's purchases twice, so the rules here name the card and the statement it would pay, and the
- * review marks that statement paid instead (docs/CAPTURE-REVIEW.md, "A card's bill").
+ * review marks that statement paid instead (docs/CAPTURE-CARD-BILLS.md).
  *
  * Three routes lead to a card: a word its name shares with the merchant, an amount near what is logged on its statement,
  * and the person saying so. The first two are worked out here on every list read and never stored; only the person's
@@ -19,6 +19,9 @@ import type { SuggestedType } from './types'
  * divisor so the comparison stays in whole cents.
  */
 export const CARD_BILL_TOLERANCE_DIVISOR = 5
+
+/** The most other payments one decision may take with it: a bill said twice, and a notice or two beside it. */
+export const MAX_CARD_BILL_WITH = 10
 
 /** How many days either side of a payment a statement marked paid on that day counts as already paid by it. */
 export const PAID_RECENTLY_DAYS = 10

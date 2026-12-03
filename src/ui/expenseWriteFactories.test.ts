@@ -6,6 +6,7 @@ import { createWrites } from './createWrites'
 import { planningWrites, wealthWrites } from './planningWrites'
 import { referenceWrites, tagWrites } from './referenceWrites'
 import { statementWrites, transactionWrites } from './transactionWrites'
+import { makeDataset } from '../testing/factories'
 import { useExpenseActions } from './useExpenseActions'
 
 const source: ExpenseDataSource = { canWrite: true, load: vi.fn() }
@@ -34,5 +35,19 @@ describe('the write factories behind useExpenseActions', () => {
     const { result } = renderHook(() => useExpenseActions(source, applyPatch, vi.fn()))
     const own = ['onAdd', 'onDuplicate', 'onEdit', 'updateSettings']
     expect([...own, ...parts.flat()].sort()).toEqual(Object.keys(result.current!).sort())
+  })
+
+  it('tell the model about a statement marked paid elsewhere, so it reads paid on that day', () => {
+    const patch = vi.fn()
+    statementWrites(source, patch).statementMarked({
+      accountId: 2,
+      yearMonth: '2026-10',
+      paid: true,
+      paidOn: '2026-11-05',
+    })
+
+    const before = makeDataset({ accountStatements: [{ accountId: 2, yearMonth: '2026-10', paid: false }] })
+    const after = (patch.mock.calls[0]![0] as (d: typeof before) => typeof before)(before)
+    expect(after.accountStatements).toEqual([{ accountId: 2, yearMonth: '2026-10', paid: true, paidOn: '2026-11-05' }])
   })
 })

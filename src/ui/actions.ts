@@ -1,5 +1,6 @@
 import type { PossibleMatch } from '../domain/capture/duplicate'
 import type {
+  AccountStatement,
   ExpenseSettings,
   Flag,
   GoalScenario,
@@ -29,8 +30,10 @@ import type {
 } from '../data/dataSource'
 
 import type { SeedQueue } from './seedQueue'
+import type { SeedCardBill } from './seedCardBill'
 
 export type { InstallmentIntent } from './components/installmentIntent'
+export type { SeedBillCard, SeedCardBill } from './seedCardBill'
 
 /** Pre-filled fields for the add modal (partial overlay on defaults). */
 export interface TransactionSeed {
@@ -61,6 +64,8 @@ export interface TransactionSeed {
   seriesChoice?: SeedSeriesOption[]
   /** The monthly series the fields were filled from, so picking another one opens a fresh form rather than keeping these. */
   fromSeries?: string
+  /** For a captured payment that is money out and a person with a deferred card: the block that marks a card's bill. */
+  cardBill?: SeedCardBill
 }
 
 /** What a captured payment's form opens with, above the fields. */
@@ -178,6 +183,11 @@ export interface ExpenseActions {
     paid: boolean,
     paidOn?: string,
   ) => Promise<void>
+  /**
+   * A statement another write already marked paid on the server (a card's bill marked from To review): the screens are
+   * told, so none of them still offers it as due. Writes nothing.
+   */
+  statementMarked: (statement: AccountStatement) => void
   setCashActual: (
     yearMonth: string,
     actualCashCents: number | null,

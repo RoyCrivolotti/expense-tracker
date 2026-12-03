@@ -29,8 +29,11 @@ interface FormProps {
   onDelete?: ((id: number) => Promise<void>) | undefined
   onDuplicate?: ((txn: Transaction) => void) | undefined
   onClose: () => void
-  /** Set when this form is one of a queue of captured payments. */
-  queue?: { left: number; onSkip: () => void } | undefined
+  /**
+   * Set when this form is one of a queue of captured payments. `onLeave` moves on to the payment a decision taken in
+   * the form handed back, or closes the form when there is none.
+   */
+  queue?: { left: number; onSkip: () => void; onLeave?: (following: TransactionSeed | undefined) => void } | undefined
   /** Kept mounted but visually hidden (e.g. while the batch-entry tab is active),
    * so its own state survives switching back rather than losing what was typed. */
   hidden?: boolean
@@ -87,14 +90,7 @@ export function TransactionForm(props: FormProps) {
       }}
     >
       <FormBody
-        view={view}
-        model={model}
-        editing={editing}
-        form={form}
-        set={set}
-        setForm={setForm}
-        draft={draft}
-        setDraftField={setDraftField}
+        {...{ view, model, editing, form, set, setForm, draft, setDraftField }}
         err={save.err}
         amountCents={Math.abs(parseMoneyToCents(form.amount, format) || 0)}
         onTrapPausedChange={props.onTrapPausedChange}
@@ -105,6 +101,7 @@ export function TransactionForm(props: FormProps) {
         onPendingChange={save.setPendingFiles}
         seed={seed}
         duplicate={props.duplicate}
+        onLeave={props.queue?.onLeave}
       />
       <FormActions
         {...props}

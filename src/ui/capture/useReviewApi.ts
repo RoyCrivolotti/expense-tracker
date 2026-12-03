@@ -9,6 +9,9 @@ import { useStoppedSuggestions } from '../tabs/stoppedSuggestions'
 import type { ExpenseModel } from '../useExpenseData'
 import { useHistoryWatch } from '../useHistoryWatch'
 import { rememberCardOf } from './cardLinks'
+import { cardBillSeed } from './cardBillSeed'
+import { judgedOnPaidDay, notCardBillAnswered } from './reviewCardBill'
+import { oneTapBills, useCardBills } from './useCardBills'
 import type { ReviewCore } from './reviewContext'
 import { describeRecommendation, transactionOf, type ReviewView } from './reviewFields'
 import { seriesHintsOf } from './reviewSeries'
@@ -50,6 +53,18 @@ export interface ReviewApi {
     view: ReviewView,
     series: SeriesFit,
   ) => void
+  /**
+   * One tap on Mark paid: marks the statement of the card this sender's bills are for paid, and takes the payment and
+   * the other half of its same-bill pair off the list, held for the undo window. Only does anything when `mayMark`.
+   */
+  markPaid: (view: ReviewView) => void
+  /**
+   * Whether one tap may mark this payment: its outcome is `ready` and nothing but its pair would go with it. Another
+   * payment of the same amount is only taken from the review view, where it is listed with a tick.
+   */
+  mayMark: (view: ReviewView) => boolean
+  /** What a Mark paid button says to a screen reader: "Mark Iberia Icon December paid, 2.205,13 €". */
+  markLabel: (view: ReviewView) => string
 }
 
 /** The payment with the account its card was just linked to, when it was. */
@@ -78,7 +93,8 @@ function useViews(
   const { stopped } = useStoppedSuggestions()
   const hints = useMemo(() => seriesHintsOf(items, model, merchants, stopped), [items, model, merchants, stopped])
   const { views, pairs, totals } = useMemo(() => {
-    const listed = items.map((r) => describeRecommendation(r, model, merchants, hints.get(r.id)))
+    const described = items.map((r) => describeRecommendation(r, model, merchants, hints.get(r.id)))
+    const listed = judgedOnPaidDay(described, pairSides(described, billPairs(described)))
     const bills = billPairs(listed)
     return { views: tiedOrder(listed, bills), pairs: pairSides(listed, bills), totals: totalsOf(listed, bills) }
   }, [items, model, merchants, hints])
@@ -93,22 +109,28 @@ function useViews(
   return { views, pairs, totals, list, describe }
 }
 
+/** Cards just linked, by `source:digits`, until the next read brings the server's own accounts. */
+function useLinkedCards(loads: number) {
+  const [linked, setLinked] = useState<ReadonlyMap<string, number>>(new Map())
+  const [seenLoads, setSeenLoads] = useState(loads)
+  if (seenLoads !== loads) {
+    setSeenLoads(loads)
+    setLinked(new Map())
+  }
+  return [linked, setLinked] as const
+}
+
 /** Works the payments out as the seven fields a person sees, and turns a press into a held decision. */
 export function useReviewApi(core: ReviewCore): ReviewApi {
   const { model, decide, submit, openForm } = core
   const format = useMoneyFormat()
-  // Cards just linked, by `source:digits`, until the next read brings the server's own accounts.
-  const [linked, setLinked] = useState<ReadonlyMap<string, number>>(new Map())
-  const [seenLoads, setSeenLoads] = useState(core.loads)
-  if (seenLoads !== core.loads) {
-    setSeenLoads(core.loads)
-    setLinked(new Map())
-  }
+  const [linked, setLinked] = useLinkedCards(core.loads)
   // Charges named by a pending or sent Dismiss duplicate, by id, until the server's own text replaces what they had.
   const [carried, setCarried] = useState<ReadonlyMap<string, Carried>>(new Map())
+  const bills = useCardBills(decide, core.loads, core.statementMarked)
   const items = useMemo(
-    () => core.items.map((r) => withCarried(withLink(r, linked), carried)),
-    [core.items, linked, carried],
+    () => core.items.map((r) => notCardBillAnswered(withCarried(withLink(r, linked), carried), bills.notBills)),
+    [core.items, linked, carried, bills.notBills],
   )
   const { views, pairs, totals, list, describe } = useViews(items, model)
 
@@ -123,7 +145,9 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
   ) => review(describe(view.rec, { kind: 'series', series }))
   function review(view: ReviewView) {
     const intro = (v: ReviewView) => introOf(v, pairs.get(v.rec.id), format, localToday())
-    openForm(queuedSeed(view, list, { dontAdd, rememberFor, choose: reviewAs, intro }))
+    const cardBill = (v: ReviewView) =>
+      cardBillSeed(v, { ...bills, views: list.open(), pair: pairs.get(v.rec.id), format })
+    openForm(queuedSeed(view, list, { dontAdd, rememberFor, choose: reviewAs, intro, cardBill }))
   }
   return {
     views,
@@ -160,5 +184,6 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     },
     review,
     reviewAs,
+    ...oneTapBills(bills, views, pairs, format),
   }
 }

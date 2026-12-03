@@ -20,6 +20,7 @@ function mockActions(overrides: Partial<ExpenseActions> = {}): ExpenseActions {
     updateAccount: vi.fn(),
     deleteAccount: vi.fn(),
     setStatementPaid: vi.fn(),
+    statementMarked: vi.fn(),
     setCashActual: vi.fn(),
     bulkCreateTransactions: vi.fn(),
     createInstallmentPlan: vi.fn(),

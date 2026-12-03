@@ -51,6 +51,11 @@ export function useQueueAdvance(
   const { showToast } = useToast()
   const queue = seed?.queue
   const spot = useQueueSpot(queue)
+  // Moves the sheet on to the payment a decision handed back, or closes it at the end of the list.
+  const go = (following: TransactionSeed | undefined) => {
+    if (following) actions.onAdd(following)
+    else onClose()
+  }
   const finish = () => {
     if (notRemembered.current) showToast(notRemembered.current, 'error')
     notRemembered.current = null
@@ -94,11 +99,8 @@ export function useQueueAdvance(
       ? {
           // Every other payment still waiting, before this one or after it: deciding this one shows one of them.
           left: spot.at > 0 ? spot.of - 1 : spot.of,
-          onSkip: () => {
-            const following = queue.dontAdd()
-            if (following) actions.onAdd(following)
-            else onClose()
-          },
+          onSkip: () => go(queue.dontAdd()),
+          onLeave: go,
         }
       : undefined,
   }

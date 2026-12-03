@@ -1,5 +1,6 @@
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
-import type { SeedCard, SeedIntro, TransactionSeed } from '../actions'
+import type { SeedCard, SeedCardBill, SeedIntro, TransactionSeed } from '../actions'
+import type { CardBillDraft } from './cardBillSeed'
 import type { ReviewView } from './reviewFields'
 import { seedOf } from './reviewFields'
 import { dueOn } from './reviewFormat'
@@ -15,6 +16,8 @@ export interface QueueSteps {
   ) => void
   /** What the form says above its fields for this payment: the bank's message and why it needs a look. */
   intro: (view: ReviewView) => SeedIntro
+  /** The block that marks a card's bill, for a payment the person may call one. */
+  cardBill?: (view: ReviewView) => CardBillDraft | undefined
 }
 
 /**
@@ -81,6 +84,39 @@ function choiceOf(
   }
 }
 
+/** How a queued form moves on: what it puts aside, which form comes next, and how to open it. */
+interface Leaving {
+  id: string
+  list: WaitingList
+  successor: (also: readonly string[]) => ReviewView | undefined
+  open: (view: ReviewView | undefined) => TransactionSeed | undefined
+}
+
+/**
+ * The card-bill block of a queued form: marking puts the payment and the others it takes aside, as "Don't add" does,
+ * and hands back the form for the payment that takes their place.
+ */
+function queuedCardBill(
+  draft: CardBillDraft | undefined,
+  { id, list, successor, open }: Leaving,
+): SeedCardBill | undefined {
+  return (
+    draft && {
+      ...draft,
+      mark: (
+        card,
+        paidOn,
+        others,
+      ) => {
+        const following = successor(others)
+        for (const gone of [id, ...others]) list.putAside(gone)
+        draft.mark(card, paidOn, others)
+        return open(following)
+      },
+    }
+  )
+}
+
 /**
  * The add form for one payment, placed in the list of payments waiting. Every step looks the payment up again in the
  * list as it stands, so a payment decided in the meantime is never shown, and one that arrived is counted. Deciding a
@@ -106,15 +142,19 @@ export function queuedSeed(
     return found
   }
   const open = (v: ReviewView | undefined) => (v ? queuedSeed(v, list, steps) : undefined)
-  const successor = () => {
+  // The one that takes this payment's place, passing over `also`, which leave with it.
+  const successor = (also: readonly string[] = []) => {
     const { views, i } = where()
-    const rest = views.filter((v) => v.rec.id !== id)
-    return rest[Math.min(i >= 0 ? i : last, rest.length - 1)]
+    const at = i >= 0 ? i : last
+    const stays = (v: ReviewView) => v.rec.id !== id && !also.includes(v.rec.id)
+    return views.slice(at).find(stays) ?? views.slice(0, at).findLast(stays)
   }
+  const cardBill = queuedCardBill(steps.cardBill?.(view), { id, list, successor, open })
   return {
     ...seedOf(view, steps.rememberFor(view)),
     ...choiceOf(view, steps.choose),
     intro: steps.intro(view),
+    ...(cardBill ? { cardBill } : {}),
     queue: {
       spot: () => {
         const { views, i } = where()

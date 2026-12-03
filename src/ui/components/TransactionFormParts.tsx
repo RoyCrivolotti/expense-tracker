@@ -120,6 +120,7 @@ interface FormBodyProps {
   onViewChange: (view: 'fields' | 'installment') => void
   seed: TransactionSeed | undefined
   duplicate: DuplicateOffer | undefined
+  onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
 }
 
 /** The installment step, or the fields with the installment chip and any error. */
@@ -159,6 +160,7 @@ export function FormBody(p: FormBodyProps) {
         installmentChip={installment.chip}
         seed={p.seed}
         duplicate={p.duplicate}
+        onLeave={p.onLeave}
       />
       {installment.bar}
       {/* A captured payment's form says its error in the bar that stays in view. */}

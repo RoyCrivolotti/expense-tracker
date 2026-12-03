@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { buildMerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
 import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
+import { billRec, statement, type BillWorld } from '#src/testing/cardBillKit.ts'
 import { makeRecommendation, makeReviewModel, makeSeriesModel, pushAt } from '#src/testing/reviewKit.ts'
 import { describeRecommendation, seedOf, type ReviewView } from './reviewFields'
 import { signedAmount } from './reviewFormat'
@@ -443,5 +444,48 @@ describe('when several notes apply', () => {
 
   it('falls back to what the payment is when none applies', () => {
     expect(rowNote(BASE, 'card', TODAY)).toEqual({ text: 'Eating out', tone: 'plain' })
+  })
+})
+
+describe('a payment that may be a card bill', () => {
+  const remembered: BillWorld = { answers: [['PAGO RECIBO EJEMPLO', { answer: 'yes', accountId: 2 }]] }
+  const bill = (
+    over: Partial<RecommendationInfo> = {},
+    world: BillWorld = {},
+  ) => describeRecommendation(billRec(over, world), model, merchants)
+
+  it.each<[string, ReviewView, [string, NoteTone], ReturnType<typeof rowButton>]>([
+    ['asked about one card', bill(), ['Card bill payment?', 'need'], 'review'],
+    [
+      'two cards fit',
+      bill({}, { statements: [statement(2, '2026-10', 100000), statement(4, '2026-10', 100000)] }),
+      ["Which card's bill?", 'need'],
+      'review',
+    ],
+    ['a remembered sender in range', bill({}, remembered), ['Travel Credit bill', 'plain'], 'mark-paid'],
+    [
+      'a remembered sender out of range',
+      bill({ amountCents: 300000 }, remembered),
+      ['Card bill payment?', 'need'],
+      'review',
+    ],
+    [
+      'answered no',
+      bill({ suggestion: suggestion({ amountCents: 100000 }) }, { notCardBill: true }),
+      ['Groceries', 'plain'],
+      'add',
+    ],
+  ])('%s', (_, v, note, button) => {
+    const shown = rowNote(v, 'card', TODAY)
+    expect([shown.text, shown.tone]).toEqual(note)
+    expect(rowButton(v)).toBe(button)
+  })
+
+  it('says so before a possible duplicate and every other note', () => {
+    const v = bill({
+      possibleMatch: { transactionId: 9, description: 'Cafe Example', date: '2026-11-02', amountCents: 100000 },
+      suggestion: suggestion({ sightings: 1, settled: false, amountCents: 100000 }),
+    })
+    expect(rowNote(v, 'sheet', TODAY).text).toBe('Card bill payment?')
   })
 })
