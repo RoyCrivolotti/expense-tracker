@@ -1,6 +1,6 @@
 import { merchantKeyOf, storedSlots, suggestFor } from '#src/domain/capture/index.ts'
 import type { JoinedPush, MerchantRow } from '#src/domain/capture/index.ts'
-import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
+import type { PaymentWording, Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from '../capture/captureSuggestionsSql'
 import { toFacts, type FactsRow } from '../capture/captureLearningSql'
 import { rows } from './d1CaptureSupport'
@@ -9,7 +9,13 @@ type JoinedRow = { rec_id: string; slots: string | null; known: string | null } 
   [K in keyof FactsRow]: FactsRow[K] | null
 }
 
-type EventRow = JoinedRow & { body: string | null }
+type EventRow = JoinedRow & { body: string | null; skeleton: string | null }
+
+/** The wording of the push that made a payment, for muting it. None once it is muted, or when the push has no template. */
+function wordingOf(e: EventRow): PaymentWording | null {
+  if (e.known === null || e.skeleton === null || e.ignored_at !== null) return null
+  return { templateId: e.known, skeleton: e.skeleton, accepts: e.accepts ?? 0 }
+}
 
 interface StoredMerchantRow {
   key: string
@@ -80,7 +86,7 @@ export async function withSuggestions(
     const event = byRec.get(r.id)
     const key = keyOf.get(r.id) ?? null
     const named = key !== null
-    if (!event) return { ...r, suggestion: null, message: null, named }
+    if (!event) return { ...r, suggestion: null, message: null, wording: null, named }
     const template = event.known === null ? null : toFacts(event as FactsRow)
     const input = {
       amountCents: r.amountCents,
@@ -93,6 +99,7 @@ export async function withSuggestions(
       ...r,
       suggestion: suggestFor(input, template, key ? (merchants.get(key) ?? []) : []),
       message: event.body,
+      wording: wordingOf(event),
       named,
     }
   })

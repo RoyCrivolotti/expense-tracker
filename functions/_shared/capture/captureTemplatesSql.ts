@@ -33,6 +33,14 @@ export function toIgnored(r: IgnoredRow): IgnoredTemplate {
   }
 }
 
+/**
+ * Run before `DECIDE_SQL` when a payment is dismissed by muting its wording, so a payment decided in between mutes
+ * nothing. Keeps the time of the first mute.
+ */
+export const IGNORE_SQL = `UPDATE capture_templates SET ignored_at = COALESCE(ignored_at, ?3)
+WHERE owner = ?1 AND template_id = ?2
+AND EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?4 AND state = 'open')`
+
 /** Changes a row whether or not it was ignored, so a template the person holds always answers true. */
 export const UNIGNORE_SQL = `UPDATE capture_templates SET ignored_at = NULL WHERE owner = ?1 AND template_id = ?2`
 

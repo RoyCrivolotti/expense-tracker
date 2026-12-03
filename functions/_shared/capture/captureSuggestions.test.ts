@@ -291,3 +291,28 @@ describe('the suggestion on the list', () => {
     expect(stats.statements - before).toBe(11)
   })
 })
+
+describe('the wording a payment can mute', () => {
+  const wordings = async () => (await repo.listOpenRecommendations(ALICE, 10)).map((r) => r.wording)
+
+  it.each([0, 1, 13])('is the push’s template, its masked words and its %i adds', async (accepts) => {
+    await push()
+    learn('t1', `accepts = ${accepts}`)
+    expect(await wordings()).toEqual([{ templateId: 't1', skeleton: 'compra t1', accepts }])
+  })
+
+  it('is the one that made the payment when another notice joined it', async () => {
+    const id = await push({ template: 't1' })
+    await push({ template: 't2' })
+    sqlite.prepare("UPDATE capture_events SET rec_id = ?, grouped = 1 WHERE template_id = 't2'").run(id)
+    expect((await repo.listOpenRecommendations(ALICE, 10)).find((r) => r.id === id)?.wording?.templateId).toBe('t1')
+  })
+
+  it('is null once muted, and when the template has gone', async () => {
+    await push()
+    learn('t1', `ignored_at = '${T0}'`)
+    expect(await wordings()).toEqual([null])
+    sqlite.prepare('DELETE FROM capture_templates').run()
+    expect(await wordings()).toEqual([null])
+  })
+})

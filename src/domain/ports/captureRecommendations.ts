@@ -43,6 +43,13 @@ export interface RecommendationCard {
   digits: string
 }
 
+/** The wording of the push that made a payment: its template, the masked words, and how many payments of it were added. */
+export interface PaymentWording {
+  templateId: string
+  skeleton: string
+  accepts: number
+}
+
 export interface Recommendation extends NewRecommendation {
   /** A row the person already typed that looks like this payment, or null. Filled in on a list read, not on a single read. */
   possibleMatch?: PossibleMatch | null
@@ -58,6 +65,12 @@ export interface Recommendation extends NewRecommendation {
    * once the text is blanked. Filled in on a list read, not on a single read.
    */
   message?: string | null
+  /**
+   * The wording the person may mute from this payment. When several pushes joined into it, the wording of the one that
+   * made it, whose text is `message`. Null when that push has no template or it is muted. Filled in on a list read, not
+   * on a single read.
+   */
+  wording?: PaymentWording | null
   /**
    * Whether `merchantRaw` is a merchant, by `merchantKeyOf`: false for a whole message and for no text, which are never
    * shown as a name. Filled in on a list read, not on a single read.
@@ -116,13 +129,14 @@ export interface CaptureRecommendationStore {
    * batch. False when it is not open, so a double tap acts once. `takeFrom` names the recommendation that answers for
    * the transaction now: it stays submitted but stops answering for it, in the same batch and only if this one moves.
    * `nameTo` gives another open recommendation the text `name` before this one's text is blanked, in the same batch,
-   * only if this one moves and that one's text is still `was`.
+   * only if this one moves and that one's text is still `was`. `mute` mutes that template in the same batch, only if this
+   * one moves.
    */
   decideRecommendation(
     owner: string,
     id: string,
     decision:
       | { state: 'submitted'; txnId: number; at: string; takeFrom?: string }
-      | { state: 'dismissed'; at: string; nameTo?: { id: string; was: string | null; name: string } },
+      | { state: 'dismissed'; at: string; nameTo?: { id: string; was: string | null; name: string }; mute?: string },
   ): Promise<boolean>
 }

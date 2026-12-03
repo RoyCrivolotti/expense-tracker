@@ -210,15 +210,18 @@ export async function linkRecommendation(
   return { ok: true }
 }
 
+/** `mute` also mutes that template, only if this request dismisses the payment. */
 export async function dismissRecommendation(
   captures: CaptureRepository,
   owner: string,
   id: string,
   now: Date,
+  mute?: string,
 ): Promise<Decision> {
   const open = await openOne(captures, owner, id)
   if (!open.ok) return open
-  if (!(await captures.decideRecommendation(owner, id, { state: 'dismissed', at: now.toISOString() }))) {
+  const decision = { state: 'dismissed' as const, at: now.toISOString(), ...(mute === undefined ? {} : { mute }) }
+  if (!(await captures.decideRecommendation(owner, id, decision))) {
     return { ok: false, reason: 'decided' }
   }
   await learnAfterDecision(captures, owner, open.rec, { kind: 'dismissed' }, now)

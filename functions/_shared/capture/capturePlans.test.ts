@@ -70,6 +70,7 @@ import {
   LEARN_RUN_SQL,
   LIST_IGNORED_SQL,
   SEEN_IGNORED_SQL,
+  IGNORE_SQL,
   UNIGNORE_SQL,
   SEEN_TEMPLATE_SQL,
 } from './captureTemplatesSql'
@@ -297,6 +298,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     LIST_IGNORED_SQL,
     [OWNER, 100],
     /SEARCH capture_templates USING INDEX (sqlite_autoindex_capture_templates_1|idx_capture_templates_seen) \(owner=\?\)/,
+  ],
+  [
+    'ignore a template',
+    IGNORE_SQL,
+    [OWNER, 't1-1', '2026-03-30', 'rec1-1'],
+    /SEARCH capture_templates USING INDEX sqlite_autoindex_capture_templates_1 \(owner=\? AND template_id=\?\)/,
   ],
   [
     'un-ignore a template',
