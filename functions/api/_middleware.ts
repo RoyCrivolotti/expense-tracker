@@ -50,7 +50,7 @@ function leavesDatasetAlone(path: string): boolean {
     return true
   if (path === '/api/capture-cards' || path === '/api/capture-card-bills') return true
   if (/^\/api\/capture-templates\/[^/]+\/unignore$/.test(path)) return true
-  return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill)$/.test(path)
+  return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill|same|different)$/.test(path)
 }
 
 /**

@@ -26,8 +26,16 @@
  */
 export const GROUP_WINDOW_MS = 2 * 60_000
 
+/** What says how a push is worded. */
+export interface Wording {
+  /** The person's template the push belongs to, or null when it has none. */
+  templateId: string | null
+  /** The hash of the push's source and masked words (`shapeId`). */
+  shapeId: string | null
+}
+
 /** What grouping reads of a push. */
-export interface GroupablePush {
+export interface GroupablePush extends Wording {
   /** Positive cents, or null when the push showed no amount. */
   amountCents: number | null
   /**
@@ -38,15 +46,11 @@ export interface GroupablePush {
   currency: string | null
   /** The moment the push says it happened, in milliseconds since the epoch. */
   occurredAtMs: number
-  /** The person's template the push belongs to, or null when it has none. */
-  templateId: string | null
-  /** The hash of the push's source and masked words (`shapeId`). */
-  shapeId: string | null
 }
 
-const sameWording = (
-  a: GroupablePush,
-  b: GroupablePush,
+export const sameWording = (
+  a: Wording,
+  b: Wording,
 ) => (a.templateId !== null && a.templateId === b.templateId) || (a.shapeId !== null && a.shapeId === b.shapeId)
 
 const oppositeSigns = (

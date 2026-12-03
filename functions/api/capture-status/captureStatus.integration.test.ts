@@ -136,7 +136,13 @@ describe('GET /api/capture-status', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(await response.json()).toEqual({ sources: [], malformed: 0, endpoint: null, shortcutUrl: null })
+    expect(await response.json()).toEqual({
+      sources: [],
+      malformed: 0,
+      samePayment: { asked: 0, yes: 0, no: 0 },
+      endpoint: null,
+      shortcutUrl: null,
+    })
   })
 
   it('lists every source the person was counted under, in order, and names no bank of its own', async () => {

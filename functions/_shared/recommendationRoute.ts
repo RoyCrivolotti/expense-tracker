@@ -21,6 +21,8 @@ export function refuse(decision: Extract<Decision, { ok: false }> | { ok: false;
       throw new HttpError(404, 'Transaction not found')
     case 'not-a-pair':
       throw new HttpError(409, 'These two are not an announced bill and its charge')
+    case 'changed':
+      throw new HttpError(409, 'One of these two has changed since it was shown')
     case 'no-account':
       throw new HttpError(404, 'Account not found')
     case 'not-deferred':

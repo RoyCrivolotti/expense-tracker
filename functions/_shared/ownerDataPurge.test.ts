@@ -60,6 +60,7 @@ describe('purgeOwnerData', () => {
       'DELETE FROM wealth_accounts WHERE owner = ?',
       'DELETE FROM owner_revision WHERE owner = ?',
       'DELETE FROM access_requests WHERE email = ?',
+      'DELETE FROM capture_same_answers WHERE owner = ?',
     ])
   })
 

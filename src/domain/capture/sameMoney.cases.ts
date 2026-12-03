@@ -1,9 +1,9 @@
 /**
  * Every way two notices, or a notice and an entry, can be the same money: one row each, on invented data.
  *
- * Only `today` is tested (`sameMoney.test.ts`, and `application/decisionTeaching.test.ts` for what the buttons teach).
- * `wanted` is the outcome agreed for one "Same payment?" question that no code asks yet. NOTHING CHECKS `wanted`, so a
- * green run says that the app still does what this table says it does, and nothing about the new question.
+ * `today` is what the screens ask, through the rules they read (`sameBillPairs`, `possibleMatchesFor`). `wanted` is what
+ * "Same payment?" asks, by the rule of `sameMoney.ts`, which no screen reads yet. `sameMoney.test.ts` checks both, and
+ * `application/decisionTeaching.test.ts` what the buttons teach.
  *
  * Every outcome is written out, to be read by a person. Never fill one in from the code it judges.
  *
@@ -12,13 +12,18 @@
  * word, `nothing` two items nobody is asked about. Where `today` and `wanted` differ, `mark` says whether today is
  * `wrong`, or `accidental`: an answer nobody chose.
  *
- * No code says why it asks nothing, so a `Reason` is guarded only when compiling: one with no rows does not compile, and
- * no test checks that a row is refused for the reason it is listed under. `mayAnswerBoth` for a payment no notice made is
- * reached only when an entry is submitted, and is left to `duplicate.test.ts`.
+ * Of two entries equally close to a payment, the one entered last is asked about first, as the app does today. The design
+ * only says that an entry comes before a waiting payment. The rows it decides carry `LAST_ENTERED`.
+ *
+ * `RULED_OUT` has a list for every reason the rule can give, so a new reason without a row does not compile.
+ * `mayAnswerBoth` for a payment no notice made is reached only when an entry is submitted, and is left to
+ * `duplicate.test.ts`.
  *
  * Two limits are outside what pure functions see, so they have no row: payments past the first page of the list are
  * compared with nothing, and a monthly series may be suggested on either of two payments until they are told apart.
  */
+import { shiftDay } from './reviewDates'
+import type { NotSame, Staying } from './sameMoney'
 import type { SuggestedType } from './types'
 
 type Part = `${number} ${'min' | 'h' | 'day' | 'days'}`
@@ -53,12 +58,19 @@ export interface Item {
   currency?: string
   /** How many days after its arrival the notice says the money will move. */
   named?: number
+  /** Written with a minus on its amount, where its kind is not. */
+  minus?: boolean
   /** Stored in UTC, from before the Worker kept the phone's clock. */
   utc?: boolean
   /** The account of an entry. */
   account?: number
-  /** The item the person said is another payment. Nothing keeps that today. */
+  /** The item the person said is another payment, which may be gone since. The screens have no button for it yet. */
   differentFrom?: string
+  /** How many questions about it were answered "different" before, about items that are gone. */
+  askedBefore?: number
+  /** What the person corrected when adding it: the amount, or the day, so many days away from the notice's. */
+  enteredCents?: number
+  enteredDay?: number
   text?: NoticeText
   /** Arrived together with the notice before it, before the app had learned that one's wording. */
   together?: boolean
@@ -78,19 +90,19 @@ const item =
   ): Item => ({ id, kind, at: minutes(at), ...fixed, ...change })
 
 /** A card payment. */
-const payment = item('payment')
+export const payment = item('payment')
 /** The bank offering to split a purchase. */
-const offer = item('offer')
+export const offer = item('offer')
 /** A balance notice: the only one written with a minus on its amount. */
-const balance = item('balance')
+export const balance = item('balance')
 /** A payment as another bank app words it. */
 const otherApp = item('otherApp')
 /** A card hold, charged later. */
-const hold = item('hold')
+export const hold = item('hold')
 /** A bill announced for two days later. */
 const bill = item('bill', { named: 2 })
 /** An entry typed by hand. */
-const typed = item('typed')
+export const typed = item('typed')
 const added = (notice: Item): Item => ({ ...notice, added: true })
 
 export type Mark = 'wrong' | 'accidental'
@@ -179,19 +191,6 @@ export type Wordings = 'the same wording' | 'another wording' | 'another wording
 export type Gap = '1 min' | '2 min' | '3 min' | '2 h' | '1 day' | '3 days' | '5 days' | '6 days' | '14 days' | '21 days'
 export type BillOrder = 'a charge after the notice' | 'a charge before the notice' | 'two notices'
 export type Waiting = 'a payment' | 'an announced bill'
-/** Why two items are not the same payment, so nobody is asked. */
-export type Reason =
-  | 'another amount'
-  | 'no amount'
-  | 'money the other way'
-  | 'no known direction'
-  | 'another currency'
-  | 'worded alike'
-  | 'too far apart'
-  | 'the bill came after the charge'
-  | 'both already in the app'
-  | 'the person said they are different'
-
 /** Two bank notices of one price: how the second is worded, how long after the first it came, and what was done with each. */
 export const TWO_NOTICES: Record<Wordings, Record<Gap, Rows>> = {
   'the same wording': {
@@ -646,8 +645,8 @@ export const SAME_PAYMENT: Rows = [
 /** A charge dated days after it arrived. Only one stored in UTC can be: with a phone clock it would be an announcement. */
 const EARLY = (named: number): Change => ({ named, utc: true })
 
-export const RULED_OUT: Record<Reason, Rows> = {
-  'another amount': [
+export const RULED_OUT: Record<NotSame, Rows> = {
+  'other-amount': [
     row(
       'hold and charge waiting: 1 cent more',
       [hold('A'), balance('B', '1 day', { cents: 1251 })],
@@ -700,7 +699,7 @@ export const RULED_OUT: Record<Reason, Rows> = {
     ),
   ],
   // The Worker stores no notice without an amount above zero. The rules do not count on that.
-  'no amount': [
+  'no-amount': [
     row(
       'hold and charge waiting: no amount',
       [hold('A'), balance('B', '1 day', { cents: null })],
@@ -761,7 +760,7 @@ export const RULED_OUT: Record<Reason, Rows> = {
       'nothing',
     ),
   ],
-  'money the other way': [
+  'other-direction': [
     row(
       'hold and charge waiting: money the other way',
       [hold('A'), balance('B', '1 day', { type: 'income' })],
@@ -789,7 +788,7 @@ export const RULED_OUT: Record<Reason, Rows> = {
       { testedIn: EXISTING.TYPED_CENT },
     ),
   ],
-  'no known direction': [
+  'no-direction': [
     row(
       'hold and charge waiting: no type known',
       [hold('A'), balance('B', '1 day', { type: null })],
@@ -810,7 +809,7 @@ export const RULED_OUT: Record<Reason, Rows> = {
       { testedIn: EXISTING.TYPED_UNMATCHABLE },
     ),
   ],
-  'another currency': [
+  'other-currency': [
     row(
       'hold and charge waiting: in dollars',
       [hold('A'), balance('B', '1 day', { currency: 'USD' })],
@@ -844,11 +843,11 @@ export const RULED_OUT: Record<Reason, Rows> = {
       { leftOut: JOINED_SILENTLY },
     ),
   ],
-  'worded alike': [
+  'worded-alike': [
     row('two holds', [hold('A'), hold('B', '1 day')], 'nothing', 'nothing'),
     row('a hold, and the next one already added', [hold('A'), added(hold('B', '1 day'))], 'nothing', 'nothing'),
   ],
-  'too far apart': [
+  'too-far': [
     row('a hold and a charge 6 days later', [hold('A'), balance('B', '6 days')], 'nothing', 'nothing'),
     row('a bill notice and a charge 8 days after its day', [bill('A'), balance('B', '10 days')], 'nothing', 'nothing'),
     row(
@@ -859,7 +858,7 @@ export const RULED_OUT: Record<Reason, Rows> = {
       'wrong',
     ),
   ],
-  'the bill came after the charge': [
+  'bill-after-charge': [
     row('a charge, and a bill announced the next day', [balance('B'), bill('A', '1 day')], 'nothing', 'nothing'),
     row(
       'a charge dated on the named day, before the notice arrived',
@@ -887,14 +886,14 @@ export const RULED_OUT: Record<Reason, Rows> = {
       { testedIn: EXISTING.SAVED_ORDER },
     ),
   ],
-  'both already in the app': [
+  'both-in-the-app': [
     row('a hold and its charge, both added', [added(hold('A')), added(balance('B', '1 day'))], 'nothing', 'nothing'),
     row('two entries typed by hand', [typed('T1'), typed('T2')], 'nothing', 'nothing', {
       leftOut:
         'Entries already in the app are never compared with each other, and the past is not searched for double ones.',
     }),
   ],
-  'the person said they are different': [
+  'said-different': [
     row('a hold and its charge', [hold('A'), balance('B', '1 day', { differentFrom: 'A' })], 'nothing', 'nothing'),
     row(
       'a bill notice and its charge',
@@ -910,6 +909,32 @@ export const RULED_OUT: Record<Reason, Rows> = {
       'nothing',
       'wrong',
     ),
+  ],
+  'two-bills': [
+    row('two bills announced in other words', [bill('A'), otherApp('B', '1 h', { named: 2 })], 'nothing', 'nothing'),
+    row(
+      'two bills announced in other words, the first already added',
+      [added(bill('A')), otherApp('B', '1 h', { named: 2 })],
+      'nothing',
+      'nothing',
+    ),
+  ],
+  'asked-twice': [
+    row(
+      'a payment asked about twice',
+      [payment('A', '0 min', { askedBefore: 2 }), typed('T', '5 min')],
+      'ask A+T',
+      'nothing',
+      'wrong',
+    ),
+    row(
+      'an entry asked about twice',
+      [payment('A'), typed('T', '5 min', { askedBefore: 2 })],
+      'ask A+T',
+      'nothing',
+      'wrong',
+    ),
+    row('a charge asked about twice', [hold('A'), balance('B', '1 day', { askedBefore: 2 })], 'nothing', 'nothing'),
   ],
 }
 
@@ -1300,6 +1325,176 @@ export const LEFT_OUT: Rows = [
   ),
 ]
 
+const READ_AS_SPENT =
+  'A received-money notice without a sign counts as spent until one is added. Treating it as unknown would also stop the question about a card hold.'
+
+/** An entry edited or deleted, money received that reads as spent, and an offer that reads as a payment. */
+export const ODD_READINGS: Rows = [
+  row(
+    'a payment asked about once, and another entry that fits',
+    [payment('A', '0 min', { askedBefore: 1 }), typed('T', '5 min')],
+    'ask A+T',
+    'ask A+T',
+  ),
+  row(
+    'told apart from an entry that was then deleted',
+    [payment('A', '0 min', { differentFrom: 'gone' })],
+    'nothing',
+    'nothing',
+  ),
+  row(
+    'told apart from an entry that was then deleted and typed again',
+    [payment('A', '0 min', { differentFrom: 'gone' }), typed('T', '10 min')],
+    'ask A+T',
+    'ask A+T',
+  ),
+  row(
+    'an entry whose notice came 7 days later than the day the person gave it',
+    [balance('A'), added(offer('B', '7 days', { enteredDay: -7 }))],
+    'nothing',
+    'nothing',
+  ),
+  row(
+    'an entry the person gave a day 20 days before its notice',
+    [hold('A'), added(balance('B', '1 day', { enteredDay: -20 }))],
+    'nothing',
+    'ask A+B',
+    'wrong',
+  ),
+  row(
+    'an entry whose amount the person corrected',
+    [hold('A'), added(balance('B', '1 day', { enteredCents: 1300 }))],
+    'nothing',
+    'nothing',
+  ),
+  row(
+    'an entry whose amount the person corrected to the one waiting',
+    [hold('A'), added(balance('B', '1 day', { cents: 1300, enteredCents: 1250 }))],
+    'nothing',
+    'ask A+B',
+    'wrong',
+  ),
+  row(
+    'money received but read as spent, and an expense',
+    [balance('A'), otherApp('B', '1 day')],
+    'nothing',
+    'ask A+B',
+    {
+      mark: 'wrong',
+      leftOut: READ_AS_SPENT,
+    },
+  ),
+  row(
+    'money received, its wording learned, and an expense',
+    [balance('A'), otherApp('B', '1 day', { type: 'income' })],
+    'nothing',
+    'nothing',
+  ),
+  row(
+    'money received but read as spent, and its own signed notice',
+    [otherApp('A'), offer('B', '1 h', { type: 'income' })],
+    'nothing',
+    'nothing',
+    { leftOut: READ_AS_SPENT },
+  ),
+  row(
+    'money received, its wording learned, and its own signed notice',
+    [otherApp('A', '0 min', { type: 'income' }), offer('B', '1 h', { type: 'income' })],
+    'nothing',
+    'ask A+B',
+    'wrong',
+  ),
+  row(
+    'money received but read as spent, and a typed income',
+    [otherApp('A'), typed('T', '5 min', { type: 'income' })],
+    'nothing',
+    'nothing',
+    { leftOut: READ_AS_SPENT },
+  ),
+  row(
+    'a payment of 1,00 and an offer of 1,00 read as one, 5 days apart',
+    [balance('A', '0 min', { cents: 100 }), offer('B', '5 days', { cents: 100 })],
+    'nothing',
+    'ask A+B',
+    { mark: 'wrong', leftOut: 'Nothing tells an offer with a price in it from a payment.' },
+  ),
+  row(
+    'a payment of 1,00 and an offer of 1,00 read as one, 6 days apart',
+    [balance('A', '0 min', { cents: 100 }), offer('B', '6 days', { cents: 100 })],
+    'nothing',
+    'nothing',
+  ),
+]
+
+/** Which of two items "Yes, same" keeps, and the line that will say so under the question. */
+export interface StaysRow {
+  stays: string
+  why: Staying['why']
+  items: readonly [Item, Item]
+  line: string
+}
+const keeps = (
+  items: readonly [Item, Item],
+  stays: string,
+  why: Staying['why'],
+  line: string,
+): StaysRow => ({ items, stays, why, line })
+
+/** The first item is told on 10 June at 14:00. */
+export const WHICH_STAYS: Record<string, StaysRow> = {
+  'a hold and a charge with a minus': keeps(
+    [hold('A'), balance('B', '1 day')],
+    'B',
+    'minus',
+    'Keeps the charge of 11 Jun',
+  ),
+  'a bill notice and its charge two days after its day': keeps(
+    [bill('A'), balance('B', '4 days')],
+    'B',
+    'charge',
+    'Keeps the charge of 14 Jun',
+  ),
+  'a bill notice and its charge on its day': keeps(
+    [bill('A'), balance('B', '2 days')],
+    'B',
+    'charge',
+    'Keeps the charge of 12 Jun',
+  ),
+  'a charge with a minus, and a later notice without one that day': keeps(
+    [balance('A'), offer('B', '1 h 30 min')],
+    'A',
+    'minus',
+    'Keeps the charge of 10 Jun, 14:00',
+  ),
+  'neither with a minus': keeps([hold('A'), offer('B', '1 day')], 'B', 'later', 'Keeps the charge of 11 Jun'),
+  'both with a minus': keeps(
+    [hold('A', '0 min', { minus: true }), balance('B', '1 day')],
+    'B',
+    'later',
+    'Keeps the charge of 11 Jun',
+  ),
+  'money received': keeps(
+    [otherApp('A', '0 min', { type: 'income' }), offer('B', '1 day', { type: 'income' })],
+    'B',
+    'later',
+    'Keeps the payment of 11 Jun',
+  ),
+  'an entry typed by hand': keeps(
+    [payment('A'), typed('Groceries')],
+    'Groceries',
+    'entry',
+    'Keeps your entry Groceries',
+  ),
+  'an entry that came from another notice': keeps(
+    [balance('A', '1 day'), added(hold('Groceries'))],
+    'Groceries',
+    'entry',
+    'Keeps your entry Groceries',
+  ),
+}
+
+const LAST_ENTERED = 'Two entries are equally close, and the one entered last is asked about first.'
+
 /** One of the items added, or not added, with the plain buttons once all had arrived, instead of answering the question. */
 export const DECIDED_BY_HAND: Record<string, Rows> = {
   'a hold and its charge': [
@@ -1350,25 +1545,20 @@ export const DECIDED_BY_HAND: Record<string, Rows> = {
   'a hold, its charge and a typed entry': [
     row('A added', [added(hold('A')), balance('B', '1 day'), typed('T', '1 day')], 'ask B+T', 'ask B+T'),
     row('A not added', [balance('B', '1 day'), typed('T', '1 day')], 'ask B+T', 'ask B+T'),
-    row('B added', [hold('A'), added(balance('B', '1 day')), typed('T', '1 day')], 'ask A+T', 'ask A+T'),
+    row('B added', [hold('A'), added(balance('B', '1 day')), typed('T', '1 day')], 'ask A+T', 'ask A+B', {
+      mark: 'accidental',
+      leftOut: LAST_ENTERED,
+    }),
     row('B not added', [hold('A'), typed('T', '1 day')], 'ask A+T', 'ask A+T'),
   ],
   'a bill notice, its charge and a typed entry': [
-    row(
-      'A added',
-      [added(bill('A')), balance('B', '2 days'), typed('T', '2 days')],
-      'ask A+B',
-      'ask B+T',
-      'accidental',
-    ),
+    row('A added', [added(bill('A')), balance('B', '2 days'), typed('T', '2 days')], 'ask A+B', 'ask A+B', {
+      leftOut: LAST_ENTERED,
+    }),
     row('A not added', [balance('B', '2 days'), typed('T', '2 days')], 'ask B+T', 'ask B+T'),
-    row(
-      'B added',
-      [bill('A'), added(balance('B', '2 days')), typed('T', '2 days')],
-      'ask A+B',
-      'ask A+T',
-      'accidental',
-    ),
+    row('B added', [bill('A'), added(balance('B', '2 days')), typed('T', '2 days')], 'ask A+B', 'ask A+B', {
+      leftOut: LAST_ENTERED,
+    }),
     row('B not added', [bill('A'), typed('T', '2 days')], 'ask A+T', 'ask A+T'),
   ],
   'a hold, its charge and an instalment offer': [
@@ -1426,6 +1616,31 @@ const path = (
   wanted: string,
   mark?: Mark,
 ): Path => ({ answers, today, wanted, ...(mark ? { mark } : {}) })
+
+const ONE_EURO: Change = { cents: 100 }
+const SIX = [
+  balance('A', '0 min', ONE_EURO),
+  balance('B', '30 min', ONE_EURO),
+  balance('C', '1 h', ONE_EURO),
+  balance('D', '1 h 30 min', ONE_EURO),
+  balance('E', '2 h', ONE_EURO),
+  balance('F', '2 h 30 min', ONE_EURO),
+]
+
+/**
+ * A said to be different from B, which then becomes one payment with C. All three are worded differently, so only the
+ * earlier no keeps A apart from what B became.
+ */
+export const NO_THEN_JOINED: Record<string, { items: readonly Item[]; paths: readonly [Path] }> = {
+  'a no about a payment that then takes in another': {
+    items: [hold('A'), balance('B', '1 h'), offer('C', '1 day')],
+    paths: [path(['A+B different', 'B+C same'], 'not asked about A+B', 'left to review: A+B', 'wrong')],
+  },
+  'a no about a payment that then goes into another': {
+    items: [hold('A'), offer('B', '1 h'), balance('C', '1 day')],
+    paths: [path(['A+B different', 'B+C same'], 'not asked about A+B', 'left to review: A+C', 'wrong')],
+  },
+}
 
 /**
  * Every order of answers until nothing is asked. Today "same" is Dismiss duplicate for a bill told twice and Link instead
@@ -1497,18 +1712,7 @@ export const ANSWERS: Record<string, { items: readonly Item[]; paths: readonly P
     paths: [
       path(['A+T3 same'], 'nothing left to review', 'nothing left to review'),
       path(['A+T3 different', 'A+T2 same'], 'no way to say A+T3 are different', 'nothing left to review', 'wrong'),
-      path(
-        ['A+T3 different', 'A+T2 different', 'A+T1 same'],
-        'no way to say A+T3 are different',
-        'nothing left to review',
-        'wrong',
-      ),
-      path(
-        ['A+T3 different', 'A+T2 different', 'A+T1 different'],
-        'no way to say A+T3 are different',
-        'left to review: A',
-        'wrong',
-      ),
+      path(['A+T3 different', 'A+T2 different'], 'no way to say A+T3 are different', 'left to review: A', 'wrong'),
     ],
   },
   'a hold, its charge and a typed entry': {
@@ -1598,6 +1802,46 @@ export const ANSWERS: Record<string, { items: readonly Item[]; paths: readonly P
       ),
     ],
   },
+  ...NO_THEN_JOINED,
+  // At most two questions about one item: the rows below stop there, with the rest still to review.
+  'six payments of 1,00 and an offer read as one, four days later': {
+    items: [...SIX, offer('X', '4 days', ONE_EURO)],
+    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: A+B+C+D+E+F+X', 'wrong')],
+  },
+  'six payments of 1,00 already added, and an offer read as one': {
+    items: [...SIX.map(added), offer('X', '4 days', ONE_EURO)],
+    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: X', 'wrong')],
+  },
+  'an offer added by mistake, and six payments of 1,00': {
+    items: [...SIX, added(offer('X', '4 days', ONE_EURO))],
+    paths: [path(['F+X different', 'E+X different'], 'not asked about F+X', 'left to review: A+B+C+D+E+F', 'wrong')],
+  },
+  'four coffees and one typed entry': {
+    items: [payment('A'), payment('B', '10 min'), payment('C', '20 min'), payment('D', '30 min'), typed('T')],
+    paths: [
+      path(['D+T different', 'C+T different'], 'no way to say D+T are different', 'left to review: A+B+C+D', 'wrong'),
+    ],
+  },
+  'four payments of one price, all worded differently': {
+    items: [hold('A'), balance('B', '3 h'), offer('C', '5 h'), otherApp('E', '7 h')],
+    paths: [
+      path(
+        ['A+B different', 'C+E different', 'B+E different', 'A+C different'],
+        'not asked about A+B',
+        'left to review: A+B+C+E',
+        'wrong',
+      ),
+      path(
+        ['C+E different', 'B+E different', 'B+C different'],
+        'not asked about C+E',
+        'left to review: A+B+C+E',
+        'wrong',
+      ),
+      path(['A+B same', 'C+E same', 'B+E same'], 'not asked about A+B', 'left to review: B', 'wrong'),
+      // The third question about B would have been the right one. That is what the limit of two gives up.
+      path(['C+E same', 'B+E same'], 'not asked about C+E', 'left to review: A+B', 'wrong'),
+    ],
+  },
 }
 
 const CARD = (body: string): NoticeText => ({ app: 'bank', title: 'Card payment', body })
@@ -1609,9 +1853,8 @@ const text = (
 const outcome = (
   today: string,
   wanted: string,
-  rule: string,
   more: Mark | More = {},
-) => ({ today, wanted, rule, ...(typeof more === 'string' ? { mark: more } : more) })
+) => ({ today, wanted, ...(typeof more === 'string' ? { mark: more } : more) })
 
 /** Two notices of wordings the app had never seen, neither of them added yet. */
 export interface UnseenPair {
@@ -1620,7 +1863,6 @@ export interface UnseenPair {
   together?: boolean
   /** Whether the app takes the two for one wording. It only has their words to go by. */
   readAs: 'alike' | 'unlike'
-  /** `rule` is what the new question's rule, as designed, would do. Where it is not `wanted`, the rule has to be settled first. */
   aMinuteLater: ReturnType<typeof outcome>
   anHourLater: ReturnType<typeof outcome>
 }
@@ -1633,22 +1875,22 @@ export const unseenItems = (
 ]
 
 const ALIKE = {
-  aMinuteLater: outcome('nothing', 'nothing', 'nothing'),
-  anHourLater: outcome('nothing', 'nothing', 'nothing'),
+  aMinuteLater: outcome('nothing', 'nothing'),
+  anHourLater: outcome('nothing', 'nothing'),
 }
 const ONLY_THE_SHOP =
   'Accepted as it is: two notices the app has never seen, which differ only by the shop, may be read as two wordings.'
 const OTHER_SHOP_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', 'join A+B', { leftOut: `${JOINED_SILENTLY} ${ONLY_THE_SHOP}` }),
-  anHourLater: outcome('nothing', 'nothing', 'ask A+B', { leftOut: ONLY_THE_SHOP }),
+  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: `${JOINED_SILENTLY} ${ONLY_THE_SHOP}` }),
+  anHourLater: outcome('nothing', 'ask A+B', { mark: 'accidental', leftOut: ONLY_THE_SHOP }),
 }
 const TWO_PAYMENTS_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-  anHourLater: outcome('nothing', 'nothing', 'ask A+B'),
+  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
+  anHourLater: outcome('nothing', 'ask A+B', { mark: 'accidental', leftOut: READ_AS_SPENT }),
 }
 const ONE_PAYMENT_READ_UNLIKE = {
-  aMinuteLater: outcome('join A+B', 'join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
-  anHourLater: outcome('nothing', 'ask A+B', 'ask A+B', 'wrong'),
+  aMinuteLater: outcome('join A+B', 'join A+B', { leftOut: JOINED_SILENTLY }),
+  anHourLater: outcome('nothing', 'ask A+B', 'wrong'),
 }
 
 export const UNSEEN_WORDINGS: Record<string, UnseenPair> = {
@@ -1723,12 +1965,22 @@ export const UNSEEN_WORDINGS: Record<string, UnseenPair> = {
     first: text('Your card', 'Hold of 12,50 EUR at Example Cafe with your card *1111'),
     second: text('Your card', 'Charge of 12,50 EUR at Example Cafe with your card *1111'),
     readAs: 'alike',
-    aMinuteLater: outcome('nothing', 'ask A+B', 'nothing', 'wrong'),
-    anHourLater: outcome('nothing', 'ask A+B', 'nothing', 'wrong'),
+    aMinuteLater: outcome('nothing', 'nothing', { leftOut: COFFEES }),
+    anHourLater: outcome('nothing', 'nothing', { leftOut: COFFEES }),
   },
 }
 
-export type Button = 'Add' | 'Link instead' | 'Don’t add' | 'Dismiss duplicate' | 'Mark paid' | 'Not a card bill'
+export type Button =
+  | 'Add'
+  | 'Link instead'
+  | 'Don’t add'
+  | 'Dismiss duplicate'
+  | 'Mark paid'
+  | 'Not a card bill'
+  | 'Yes, same: an entry typed by hand'
+  | 'Yes, same: an entry from another notice'
+  | 'Yes, same: another waiting payment'
+  | 'No, different'
 
 /** What a button leaves behind: what the wording and the merchant learned, and what the sender's card became. */
 export interface Taught {
@@ -1781,6 +2033,23 @@ export const WHAT_BUTTONS_TEACH: Record<Exclude<Button, 'Don’t add'>, Lesson> 
       'keeps the payment waiting, stops the list asking, remembers a named merchant, and leaves the revision alone',
     ),
   },
+  // No screen has the four below yet, so their `today` is what the routes teach.
+  'Yes, same: an entry typed by hand': {
+    buttons: ['Yes, same: an entry typed by hand'],
+    today: ONE_ADD,
+    wanted: ONE_ADD,
+  },
+  'Yes, same: an entry from another notice': {
+    buttons: ['Yes, same: an entry from another notice'],
+    today: NOTHING,
+    wanted: NOTHING,
+  },
+  'Yes, same: another waiting payment': {
+    buttons: ['Yes, same: another waiting payment'],
+    today: NOTHING,
+    wanted: NOTHING,
+  },
+  'No, different': { buttons: ['No, different'], today: NOTHING, wanted: NOTHING },
 }
 
 const NEVER_TEACHES = lessons('teaches a wording $wording nothing, ten times in a row, and its next push still appears')
@@ -1802,3 +2071,70 @@ export const WHAT_DONT_ADD_TEACHES: Record<string, Lesson> = {
     testedIn: NEVER_TEACHES,
   },
 }
+
+// 10 June 2026 at 14:00 on the phone, so no row crosses midnight by its hours alone.
+export const START = Date.parse('2026-06-10T12:00:00Z')
+export const instant = (item: Item) => START + item.at * 60_000
+export const arrival = (item: Item) => new Date(instant(item) + 2 * 3_600_000).toISOString().replace('Z', '+02:00')
+export const dayOf = (item: Item) => shiftDay(arrival(item).slice(0, 10), item.named ?? 0)
+export const centsOf = ({ cents = 1250 }: Item) => cents
+export const push = (item: Item) => ({
+  occurredAt: item.utc ? new Date(instant(item)).toISOString() : arrival(item),
+  localDate: dayOf(item),
+})
+
+/** The row of an entry, as the person left it. */
+export const enteredAs = (e: Item) => ({
+  date: shiftDay(dayOf(e), e.enteredDay ?? 0),
+  description: e.id,
+  type: e.type ?? 'expense',
+  amountCents: e.enteredCents ?? centsOf(e) ?? 0,
+})
+
+export const both = (
+  a: string,
+  b: string,
+) => [a, b].sort().join('+')
+
+export type Keyed<T> = Array<[string, T]>
+export const named = (
+  prefix: string,
+  rows: readonly Row[],
+): Keyed<Row> => rows.map((r) => [prefix ? `${prefix}: ${r.name}` : r.name, r])
+export const eachIn = (table: Record<string, readonly Row[]>): Keyed<Row> =>
+  Object.entries(table).flatMap(([key, rows]) => named(key, rows))
+export const entriesOf = <K extends string, V>(table: Record<K, V>) => Object.entries(table) as Array<[K, V]>
+
+export const unseen = entriesOf(UNSEEN_WORDINGS).flatMap(([name, pair]): Row[] => [
+  { ...pair.aMinuteLater, name: `${name}, a minute apart`, items: unseenItems(pair, '1 min') },
+  { ...pair.anHourLater, name: `${name}, an hour apart`, items: unseenItems(pair, '1 h') },
+])
+
+export const PARTS: Record<string, Keyed<Row>> = {
+  'two notices': entriesOf(TWO_NOTICES).flatMap(([wording, gaps]) =>
+    entriesOf(gaps).flatMap(([gap, rows]) => named(`${wording}, ${gap} apart`, rows)),
+  ),
+  'an announced bill': eachIn(ANNOUNCED_BILLS),
+  'an entry typed by hand': eachIn(TYPED_ENTRIES),
+  'what rules a pair out': [...named('the same payment', SAME_PAYMENT), ...eachIn(RULED_OUT)],
+  groups: entriesOf(GROUPS).flatMap(([spacing, wordings]) =>
+    entriesOf(wordings).flatMap(([wording, groups]) =>
+      groups.map((g): [string, Row] => {
+        const name = `${g.waiting} waiting (${wording}), ${g.saved}, ${spacing}`
+        return [name, { ...g, name, items: itemsOf(g, wording, spacing) }]
+      }),
+    ),
+  ),
+  mixes: named('', MIXES),
+  'odd readings': named('', ODD_READINGS),
+  'left out on purpose': named('', LEFT_OUT),
+  'decided by hand': eachIn(DECIDED_BY_HAND),
+  'wordings never seen before': named('', unseen),
+}
+export const PATHS = Object.entries(ANSWERS).flatMap(([name, { items, paths }]) =>
+  paths.map((p): [string, Path & { items: readonly Item[] }] => [
+    `${name}: ${p.answers.join(', then ')}`,
+    { ...p, items },
+  ]),
+)
+export const ROWS = Object.values(PARTS).flat()

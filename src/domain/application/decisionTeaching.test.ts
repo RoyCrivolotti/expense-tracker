@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TemplateFacts } from '../capture/learn'
 import { WHAT_BUTTONS_TEACH, WHAT_DONT_ADD_TEACHES, type Button, type Taught } from '../capture/sameMoney.cases'
+import { entryKey, type Money } from '../capture/sameMoney'
 import { readPushSlots } from '../capture/slots'
 import type { NewTransaction } from '../data/dataSource'
 import type { CardBillMark } from '../ports/captureCardBills'
@@ -10,6 +11,7 @@ import type { CaptureRepository } from '../ports/captureRepository'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import { markCardBill, markNotCardBill } from './cardBillDecisions'
 import { dismissDuplicate } from './duplicateDismissal'
+import { answerSame } from './samePayment'
 import { dismissRecommendation, linkRecommendation, submitRecommendation } from './recommendationService'
 
 /* Presses the buttons of `sameMoney.cases.ts` on a repository in memory, and reads back everything they taught. */
@@ -59,6 +61,19 @@ const waiting = (
   state: 'open',
   txnId: null,
   decidedAt: null,
+})
+
+/** A waiting payment as "Same payment?" compares it. */
+const asMoney = (r: Recommendation): Money => ({
+  key: r.id,
+  amountCents: r.amountCents,
+  currency: r.currency,
+  direction: 'out',
+  date: r.localDate,
+  push: { occurredAt: r.occurredAt, localDate: r.localDate },
+  minus: false,
+  wordings: [],
+  createdAt: r.createdAt,
 })
 
 /** A bill notice and its charge, both of them waiting, whose wording and merchant remember what each press taught. */
@@ -112,6 +127,32 @@ function world() {
     },
   }
   const captures = fake as unknown as CaptureRepository
+  /** The answer about the bill notice and one other item. An entry is answered for by the charge, or by nothing. */
+  const answer = (
+    same: boolean,
+    other: 'payment' | 'entry' | 'typed entry',
+  ) => {
+    const [notice, charge] = payments.map(asMoney) as [Money, Money]
+    const { id, date, description } = transaction
+    const answeredBy = other === 'entry' ? CHARGE : null
+    const entry: Money = {
+      ...charge,
+      key: entryKey(id),
+      push: answeredBy === null ? null : charge.push,
+      entry: { row: { transactionId: id, date, description }, answeredBy },
+    }
+    const asked = {
+      ...captures,
+      moneyNear: () => Promise.resolve({ items: [notice, other === 'payment' ? charge : entry], answers: [] }),
+      answerSame: () => Promise.resolve(true),
+    }
+    const seen = { amountCents: 1250, text: 'Example Cafe' }
+    const request =
+      other === 'payment'
+        ? { other: { payment: CHARGE }, seen: { ...seen, otherText: 'Example Cafe' } }
+        : { other: { entry: id }, seen: { ...seen, otherText: description } }
+    return answerSame(asked, expenses, OWNER, NOTICE, same, request, NOW)
+  }
   const expenses = {
     insertTransaction: () => Promise.resolve(transaction),
     getTransaction: () => Promise.resolve(transaction),
@@ -124,6 +165,10 @@ function world() {
     'Dismiss duplicate': () => dismissDuplicate(captures, OWNER, NOTICE, CHARGE, NOW),
     'Mark paid': () => markCardBill(captures, OWNER, NOTICE, { accountId: CARD, statement: null, with: [] }, NOW),
     'Not a card bill': () => markNotCardBill(captures, OWNER, NOTICE, NOW),
+    'Yes, same: an entry typed by hand': () => answer(true, 'typed entry'),
+    'Yes, same: an entry from another notice': () => answer(true, 'entry'),
+    'Yes, same: another waiting payment': () => answer(true, 'payment'),
+    'No, different': () => answer(false, 'payment'),
   }
   const list = (lines: Iterable<string>) => [...lines].join(', ') || 'nothing'
   const taught = (): Taught => ({

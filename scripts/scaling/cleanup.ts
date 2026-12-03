@@ -34,6 +34,7 @@ export const OWNER_TABLES: readonly OwnerTable[] = [
   { table: 'capture_templates', column: 'owner' },
   { table: 'capture_merchants', column: 'owner' },
   { table: 'capture_card_bills', column: 'owner' },
+  { table: 'capture_same_answers', column: 'owner' },
   { table: 'push_subscriptions', column: 'owner' },
   { table: 'push_settings', column: 'owner' },
   { table: 'recommendations', column: 'owner' },

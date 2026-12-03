@@ -49,6 +49,17 @@ import {
   REMEMBER_YES_SQL,
   STATEMENT_TOTALS_SQL,
 } from './captureCardBillsSql'
+import {
+  ANSWER_ENTRY_SQL,
+  ANSWER_PAYMENTS_SQL,
+  CLOSE_SAME_SQL,
+  JOIN_DECIDED_SQL,
+  JOIN_WAITING_SQL,
+  SAME_ADDED_SQL,
+  SAME_ANSWERS_SQL,
+  SAME_TYPED_SQL,
+  SAME_WORDINGS_SQL,
+} from './captureSameSql'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from './captureStatusSql'
 import { CREATE_KEY_SQL, FIND_KEY_SQL, LIST_KEYS_SQL, REVOKE_KEY_SQL, TOUCH_KEY_SQL } from './captureKeysSql'
 import {
@@ -394,6 +405,54 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     CARD_BILL_ANSWERS_SQL,
     [OWNER, '["merchant 1","merchant 2"]'],
     /^SEARCH capture_card_bills USING INDEX sqlite_autoindex_capture_card_bills_1 \(owner=\? AND key=\?\)/,
+  ],
+  [
+    'how the pushes of a page are worded',
+    SAME_WORDINGS_SQL,
+    [OWNER, '["rec1-1","rec1-2"]'],
+    /^SCAN j VIRTUAL TABLE[\s\S]*SEARCH e USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
+    'typed entries near a page',
+    SAME_TYPED_SQL,
+    [OWNER, '2026-03-01', '2026-03-10', '[100]'],
+    /SEARCH t USING INDEX idx_txn_owner_date \(owner=\? AND date>\? AND date<\?\)[\s\S]*SEARCH r USING (COVERING )?INDEX idx_recommendations_txn \(owner=\? AND txn_id=\?\)/,
+  ],
+  [
+    'added entries near a page',
+    SAME_ADDED_SQL,
+    [OWNER, '2026-03-01', '2026-03-10', '[100]'],
+    /SEARCH r USING INDEX idx_recommendations_open \(owner=\? AND state=\? AND local_date>\? AND local_date<\?\)[\s\S]*SEARCH t USING INTEGER PRIMARY KEY[\s\S]*SEARCH e USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
+    'the answers to “Same payment?”',
+    SAME_ANSWERS_SQL,
+    [OWNER],
+    /^SEARCH capture_same_answers USING INDEX sqlite_autoindex_capture_same_answers_1 \(owner=\?\)/,
+  ],
+  [
+    'answer about two payments',
+    ANSWER_PAYMENTS_SQL,
+    [OWNER, 'rec1-1', 'a', 'b', 1, 't', 1, null, 'rec1-2', 1, null],
+    /SEARCH recommendations (EXISTS )?USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'answer about an entry',
+    ANSWER_ENTRY_SQL,
+    [OWNER, 'rec1-1', 'a', 'b', 1, 't', 1, null, 1, 1, 'x', null],
+    /SEARCH recommendations USING INDEX idx_recommendations_txn \(owner=\? AND txn_id=\?\)[\s\S]*SEARCH transactions (EXISTS )?USING INTEGER PRIMARY KEY/,
+  ],
+  ...[JOIN_WAITING_SQL, JOIN_DECIDED_SQL].map((sql, i): [string, string, string[], RegExp] => [
+    `a payment’s pushes join another: ${i}`,
+    sql,
+    [OWNER, 'rec1-1', 'a', 'b', 'rec1-2'],
+    /SEARCH capture_events USING (COVERING )?INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ]),
+  [
+    'a payment that was the same leaves the list',
+    CLOSE_SAME_SQL,
+    [OWNER, 'rec1-1', 'a', 'b', null, 't'],
+    /SEARCH recommendations (EXISTS )?USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
   ],
   [
     'mark a card’s statement paid, only while every payment is open',

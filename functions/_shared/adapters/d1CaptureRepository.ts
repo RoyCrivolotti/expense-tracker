@@ -1,19 +1,20 @@
 import { MAX_IGNORED_LISTED, TEMPLATE_LOOKUP_LIMIT } from '#src/domain/ports/captureTemplates.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
-import type { CaptureRecommendationStore, Recommendation } from '#src/domain/ports/captureRecommendations.ts'
+import type { CaptureRecommendationStore } from '#src/domain/ports/captureRecommendations.ts'
 import type { CaptureKeyStore } from '#src/domain/ports/captureKeys.ts'
 import type { CaptureLearningStore } from '#src/domain/ports/captureLearning.ts'
 import type { CaptureTemplateStore } from '#src/domain/ports/captureTemplates.ts'
 import type { Env } from '../env'
-import { CARDS_OF_RECOMMENDATIONS_SQL } from '../capture/captureCardsSql'
 import { FIND_TEMPLATES_SQL, LIST_IGNORED_SQL, UNIGNORE_SQL, toIgnored } from '../capture/captureTemplatesSql'
 import type { IgnoredRow, TemplateRow } from '../capture/captureTemplatesSql'
 import { cards } from './d1CaptureCards'
-import { cardBills, withCardBills } from './d1CaptureCardBills'
+import { cardBills } from './d1CaptureCardBills'
 import { cardBillAnswers } from './d1CaptureCardBillAnswers'
+import { sameAnswers } from './d1CaptureSameAnswers'
 import { status } from './d1CaptureStatus'
-import { findMatch, withMatches } from './d1CaptureMatches'
-import { joinedPushes, merchantRows, withSuggestions } from './d1CaptureSuggestions'
+import { asListed } from './d1CaptureList'
+import { findMatch } from './d1CaptureMatches'
+import { joinedPushes, merchantRows } from './d1CaptureSuggestions'
 import { applyDecisionLearning, countIgnoredPush, decide } from './d1CaptureWrites'
 import { counters, events } from './d1CaptureEvents'
 import { EVENT_OF_RECOMMENDATION_SQL, toEvent } from '../capture/captureLearningSql'
@@ -67,23 +68,6 @@ function keys(db: D1Database): CaptureKeyStore {
   }
 }
 
-/** Adds the card each recommendation of a page came from, in one read. */
-async function withCards(
-  db: D1Database,
-  owner: string,
-  page: Recommendation[],
-): Promise<Recommendation[]> {
-  if (page.length === 0) return page
-  const found = await rows<{ rec_id: string; source: string; last4: string }>(
-    db,
-    CARDS_OF_RECOMMENDATIONS_SQL,
-    owner,
-    JSON.stringify(page.map((r) => r.id)),
-  )
-  const byRec = new Map(found.map((r) => [r.rec_id, { source: r.source, digits: r.last4 }]))
-  return page.map((r) => ({ ...r, card: byRec.get(r.id) ?? null }))
-}
-
 function recommendations(db: D1Database): CaptureRecommendationStore {
   return {
     createRecommendation: async (rec) => {
@@ -113,13 +97,7 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
           ? await rows<RecommendationRow>(db, LIST_OPEN_AFTER_SQL, owner, limit, after.localDate, after.id)
           : await rows<RecommendationRow>(db, LIST_OPEN_FIRST_SQL, owner, limit)
       ).map(toRecommendation)
-      // The suggestion first, so the duplicate check and the card bill look at the amount and type the person will see.
-      const suggested = await withSuggestions(db, owner, await withCards(db, owner, page))
-      const [matched, billed] = await Promise.all([
-        withMatches(db, owner, suggested),
-        withCardBills(db, owner, suggested),
-      ])
-      return matched.map((r, i) => ({ ...r, cardBill: billed[i]?.cardBill ?? null }))
+      return asListed(db, owner, page)
     },
     findPossibleMatch: (
       owner,
@@ -204,5 +182,6 @@ export function createD1CaptureRepository(env: Pick<Env, 'DB'>): CaptureReposito
     ...learning(db),
     ...cardBills(db),
     ...cardBillAnswers(db),
+    ...sameAnswers(db),
   }
 }

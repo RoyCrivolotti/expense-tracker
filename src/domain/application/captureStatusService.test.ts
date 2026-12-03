@@ -18,6 +18,7 @@ function repo(over: Partial<Record<'countedSources' | 'readCounters', ReturnType
       .mockResolvedValue([
         { source: 'bank-b', recommended: 3, grouped: 1, addedAsIs: 2, edited: 0, linked: 0, dismissed: 1, open: 0 },
       ]),
+    countSameAnswers: () => Promise.resolve({ yes: 2, no: 1 }),
     countMutedTemplates: vi.fn().mockResolvedValue([{ source: 'bank-a', muted: 2 }]),
     lastCaptureAt: vi.fn((_owner: string, source: string) =>
       Promise.resolve(source === 'bank-b' ? '2026-10-20T08:00:00.000Z' : null),

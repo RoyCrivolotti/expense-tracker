@@ -6,46 +6,57 @@ import type { CaptureTemplate } from '../ports/captureTemplates'
 import { ANNOUNCED_CHARGE_DAYS, DUPLICATE_WINDOW, candidateSpan, possibleMatchesFor, type TypedRow } from './duplicate'
 import { GROUP_WINDOW_MS, sameMovement, type GroupablePush } from './grouping'
 import { sameBillPairs } from './pairs'
+import { paymentDirection, rowDirection } from './direction'
 import { readPush } from './readPush'
-import { shiftDay } from './reviewDates'
 import {
   ANNOUNCED_BILLS,
-  ANSWERS,
-  DECIDED_BY_HAND,
-  GROUPS,
-  LEFT_OUT,
-  MIXES,
+  NO_THEN_JOINED,
+  PARTS,
+  PATHS,
+  ROWS,
   RULED_OUT,
-  SAME_PAYMENT,
   TWO_NOTICES,
   TYPED_ENTRIES,
   UNSEEN_WORDINGS,
   WHAT_BUTTONS_TEACH,
   WHAT_DONT_ADD_TEACHES,
-  itemsOf,
+  WHICH_STAYS,
+  balance,
+  both,
+  centsOf,
+  dayOf,
+  enteredAs,
+  entriesOf,
+  hold,
+  instant,
   minutes,
+  payment,
+  push,
+  typed,
   unseenItems,
   type Answer,
   type Item,
-  type Path,
   type Row,
   type Span,
 } from './sameMoney.cases'
+import { memoryOf, type SameAnswer } from './sameAnswers'
+import {
+  SAME_PAYMENT_DAYS,
+  entryKey,
+  pairsToAsk,
+  sameQuestions,
+  whichStays,
+  whyNotSame,
+  type Money,
+  type NotSame,
+} from './sameMoney'
 import { signedDirection } from './sign'
 import { suggestFor } from './suggestion'
 
-/* Runs the table of `sameMoney.cases.ts` through today's rules. Only its `today` column is checked, never `wanted`. */
-
-// 10 June 2026 at 14:00 on the phone, so no row crosses midnight by its hours alone.
-const START = Date.parse('2026-06-10T12:00:00Z')
-const instant = (item: Item) => START + item.at * 60_000
-const arrival = (item: Item) => new Date(instant(item) + 2 * 3_600_000).toISOString().replace('Z', '+02:00')
-const dayOf = (item: Item) => shiftDay(arrival(item).slice(0, 10), item.named ?? 0)
-const centsOf = ({ cents = 1250 }: Item) => cents
-const push = (item: Item) => ({
-  occurredAt: item.utc ? new Date(instant(item)).toISOString() : arrival(item),
-  localDate: dayOf(item),
-})
+/*
+ * Runs the table of `sameMoney.cases.ts` twice: `today` through the rules the screens read, and `wanted` through the rule
+ * of "Same payment?" (`sameMoney.ts`).
+ */
 
 /** The wording of each notice, found as the Worker finds it: by the kind of row, or from the text of an unseen one. */
 function wordingsOf(notices: readonly Item[]): Map<string, Pick<GroupablePush, 'templateId' | 'shapeId'>> {
@@ -83,10 +94,13 @@ function typeOf(item: Item) {
 }
 
 interface Arrived {
-  /** The notices that made a payment of their own. */
-  payments: Item[]
+  /** The notices of each payment, the one that made it first. */
+  payments: Item[][]
   joins: string[]
+  wordings: ReturnType<typeof wordingsOf>
 }
+
+const hasMinus = (i: Item) => i.kind === 'balance' || i.minus === true || signedDirection(slotsOf(i), null) === 'out'
 
 /** The notices in the order they came, each joined to a waiting payment when every notice behind it allows it. */
 function arrive(items: readonly Item[]): Arrived {
@@ -94,7 +108,7 @@ function arrive(items: readonly Item[]): Arrived {
   const wordings = wordingsOf(notices)
   const asPush = (i: Item): GroupablePush => ({
     amountCents: centsOf(i),
-    amountMinus: i.kind === 'balance' || signedDirection(slotsOf(i), null) === 'out',
+    amountMinus: hasMinus(i),
     currency: i.currency ?? 'EUR',
     occurredAtMs: instant(i),
     ...wordings.get(i.id)!,
@@ -111,7 +125,7 @@ function arrive(items: readonly Item[]): Arrived {
       open.push(notice)
     } else payments.push([notice])
   }
-  return { payments: payments.map(([first]) => first!), joins }
+  return { payments, joins, wordings }
 }
 
 interface Question {
@@ -120,11 +134,6 @@ interface Question {
   goes: string
   entry?: string
 }
-
-const both = (
-  a: string,
-  b: string,
-) => [a, b].sort().join('+')
 
 /** Every order worth trying: the list turned round step by step, forwards and backwards. All of them, up to three items. */
 function shuffles<T>(list: readonly T[]): T[][] {
@@ -155,10 +164,7 @@ function questionsOf(
     const notice = e.kind === 'typed' ? answering.get(e.id) : e
     return {
       id: i + 1,
-      date: dayOf(e),
-      description: e.id,
-      type: e.type ?? 'expense',
-      amountCents: centsOf(e) ?? 0,
+      ...enteredAs(e),
       accountId: e.account ?? 1,
       answers: notice ? push(notice) : null,
     }
@@ -185,6 +191,7 @@ function questionsOf(
   return answer
 }
 
+const firsts = (payments: readonly Item[][]) => payments.map(([first]) => first!)
 const typedOf = (items: readonly Item[]) => items.filter((i) => i.kind === 'typed').sort((a, b) => a.at - b.at)
 
 /** The outcome whichever way the random ids sort: one, or two with `or` between them when chance decides. */
@@ -197,7 +204,7 @@ function todayOf(
   lastIdFirst: boolean,
 ): string {
   const { payments, joins } = arrive(items)
-  const asked = questionsOf(payments, typedOf(items), lastIdFirst).map((q) => `ask ${q.asks}`)
+  const asked = questionsOf(firsts(payments), typedOf(items), lastIdFirst).map((q) => `ask ${q.asks}`)
   return [...joins, ...asked].join(', ') || 'nothing'
 }
 
@@ -207,7 +214,7 @@ function answered(
   answers: readonly Answer[],
   lastIdFirst: boolean,
 ): string {
-  let payments = arrive(items).payments
+  let payments = firsts(arrive(items).payments)
   const answering = new Map<string, Item>()
   for (const answer of answers) {
     const [pair, verdict] = answer.split(' ') as [string, string]
@@ -225,47 +232,125 @@ function answered(
   return left.length === 0 ? 'nothing left to review' : `left to review: ${left.sort().join('+')}`
 }
 
-type Keyed<T> = Array<[string, T]>
-const named = (
-  prefix: string,
-  rows: readonly Row[],
-): Keyed<Row> => rows.map((r) => [prefix ? `${prefix}: ${r.name}` : r.name, r])
-const eachIn = (table: Record<string, readonly Row[]>): Keyed<Row> =>
-  Object.entries(table).flatMap(([key, rows]) => named(key, rows))
-const entriesOf = <K extends string, V>(table: Record<K, V>) => Object.entries(table) as Array<[K, V]>
-
-const unseen = entriesOf(UNSEEN_WORDINGS).flatMap(([name, pair]): Row[] => [
-  { ...pair.aMinuteLater, name: `${name}, a minute apart`, items: unseenItems(pair, '1 min') },
-  { ...pair.anHourLater, name: `${name}, an hour apart`, items: unseenItems(pair, '1 h') },
-])
-
-const PARTS: Record<string, Keyed<Row>> = {
-  'two notices': entriesOf(TWO_NOTICES).flatMap(([wording, gaps]) =>
-    entriesOf(gaps).flatMap(([gap, rows]) => named(`${wording}, ${gap} apart`, rows)),
-  ),
-  'an announced bill': eachIn(ANNOUNCED_BILLS),
-  'an entry typed by hand': eachIn(TYPED_ENTRIES),
-  'what rules a pair out': [...named('the same payment', SAME_PAYMENT), ...eachIn(RULED_OUT)],
-  groups: entriesOf(GROUPS).flatMap(([spacing, wordings]) =>
-    entriesOf(wordings).flatMap(([wording, groups]) =>
-      groups.map((g): [string, Row] => {
-        const name = `${g.waiting} waiting (${wording}), ${g.saved}, ${spacing}`
-        return [name, { ...g, name, items: itemsOf(g, wording, spacing) }]
-      }),
-    ),
-  ),
-  mixes: named('', MIXES),
-  'left out on purpose': named('', LEFT_OUT),
-  'decided by hand': eachIn(DECIDED_BY_HAND),
-  'wordings never seen before': named('', unseen),
+/** The items as the list hands them to the rule, in the table's letters, with the answers given before. */
+function moneyOf(
+  items: readonly Item[],
+  lastIdFirst: boolean,
+): { money: Money[]; answers: SameAnswer[]; joins: string[] } {
+  const { payments, joins, wordings } = arrive(items)
+  const keyOf = new Map<string, string>()
+  let lastId = 0
+  function entryOf(
+    e: Item,
+    from: Pick<Money, 'date' | 'push' | 'minus' | 'wordings' | 'createdAt'> & { key?: string },
+  ): Money {
+    lastId += 1
+    const row = enteredAs(e)
+    const key = entryKey(lastId)
+    keyOf.set(e.id, key)
+    return {
+      ...from,
+      key,
+      amountCents: Math.abs(row.amountCents),
+      currency: 'EUR',
+      direction: rowDirection(row.type, row.amountCents),
+      entry: { row: { ...row, transactionId: lastId }, answeredBy: from.key ?? null },
+    }
+  }
+  const typedIn = typedOf(items).map((e) =>
+    entryOf(e, { date: enteredAs(e).date, push: null, minus: false, wordings: [], createdAt: '' }),
+  )
+  const made = payments.map(([first, ...more], i): Money => {
+    // Real ids are random, so they may sort either way. The digit in front does it here.
+    const id = `${lastIdFirst ? 9 - i : i}${first!.id}`
+    const money: Money = {
+      key: id,
+      amountCents: centsOf(first!),
+      currency: first!.currency ?? 'EUR',
+      direction: paymentDirection(typeOf(first!)),
+      date: dayOf(first!),
+      push: push(first!),
+      minus: hasMinus(first!),
+      wordings: [first!, ...more].map((n) => wordings.get(n.id)!),
+      createdAt: new Date(instant(first!)).toISOString(),
+    }
+    keyOf.set(first!.id, id)
+    return first!.added ? entryOf(first!, money) : money
+  })
+  const answers = items.flatMap((i): SameAnswer[] => {
+    const a = keyOf.get(i.id) ?? i.id
+    const before = Array.from({ length: i.askedBefore ?? 0 }, (_, n) => ({ a, b: `gone ${n}`, same: false }))
+    return i.differentFrom ? [...before, { a, b: keyOf.get(i.differentFrom) ?? 'gone', same: false }] : before
+  })
+  return { money: [...made, ...typedIn], answers, joins }
 }
-const PATHS = Object.entries(ANSWERS).flatMap(([name, { items, paths }]) =>
-  paths.map((p): [string, Path & { items: readonly Item[] }] => [
-    `${name}: ${p.answers.join(', then ')}`,
-    { ...p, items },
-  ]),
-)
-const ROWS = Object.values(PARTS).flat()
+
+const nameOf = (m: Money) => m.entry?.row.description ?? m.key.slice(1)
+
+/** The pairs asked about, the same whatever order the items are listed in. */
+function pairsOf(
+  money: readonly Money[],
+  answers: readonly SameAnswer[],
+) {
+  const named = (list: readonly Money[]) =>
+    pairsToAsk(list, answers)
+      .map((pair) => ({ asks: both(nameOf(pair[0]), nameOf(pair[1])), pair }))
+      .sort((a, b) => a.asks.localeCompare(b.asks))
+  const found = named(money)
+  for (const list of shuffles(money)) expect(named(list)).toEqual(found)
+  return found
+}
+
+function wantedOf(
+  items: readonly Item[],
+  lastIdFirst: boolean,
+): string {
+  const { money, answers, joins } = moneyOf(items, lastIdFirst)
+  return [...joins, ...pairsOf(money, answers).map((q) => `ask ${q.asks}`)].join(', ') || 'nothing'
+}
+
+/** The items once the questions were answered one by one, or the pair that was not asked about. */
+function afterAnswers(
+  items: readonly Item[],
+  given: readonly Answer[],
+  lastIdFirst: boolean,
+): { money: Money[]; answers: SameAnswer[] } | string {
+  const world = moneyOf(items, lastIdFirst)
+  let { money } = world
+  const answers = [...world.answers]
+  for (const answer of given) {
+    const [asks, verdict] = answer.split(' ') as [string, string]
+    const question = pairsOf(money, answers).find((q) => q.asks === asks)
+    if (!question) return `not asked about ${asks}`
+    const [a, b] = question.pair
+    answers.push({ a: a.key, b: b.key, same: verdict === 'same' })
+    if (verdict === 'different') continue
+    const { stays } = whichStays(a, b)
+    const gone = stays === a ? b : a
+    // An entry typed by hand is answered by the payment from now on, and dated by its notice.
+    const taken =
+      stays.entry && !stays.push
+        ? { push: gone.push, date: gone.date, entry: { ...stays.entry, answeredBy: gone.key } }
+        : {}
+    const kept = { ...stays, ...taken, wordings: [...stays.wordings, ...gone.wordings] }
+    money = money.flatMap((m) => (m === gone ? [] : [m === stays ? kept : m]))
+  }
+  return { money, answers }
+}
+
+/** What the answers leave, saying so when one was not asked for, or another still is at the end. */
+function wantedAfter(
+  items: readonly Item[],
+  given: readonly Answer[],
+  lastIdFirst: boolean,
+): string {
+  const after = afterAnswers(items, given, lastIdFirst)
+  if (typeof after === 'string') return after
+  const { money, answers } = after
+  const more = pairsOf(money, answers).map((q) => `, still asked about ${q.asks}`)
+  const left = money.filter((m) => !m.entry).map(nameOf)
+  return (left.length === 0 ? 'nothing left to review' : `left to review: ${left.sort().join('+')}`) + more.join('')
+}
 
 describe.each(Object.entries(PARTS))('today, %s', (_part, rows) => {
   it.each(rows)('%s', (_name, row) => {
@@ -276,6 +361,93 @@ describe.each(Object.entries(PARTS))('today, %s', (_part, rows) => {
 describe('today, the questions answered one after the other', () => {
   it.each(PATHS)('%s', (_name, { items, answers, today: outcome }) => {
     expect(eitherWay((last) => answered(items, answers, last))).toBe(outcome)
+  })
+})
+
+describe.each(Object.entries(PARTS))('"Same payment?", %s', (_part, rows) => {
+  it.each(rows)('%s', (_name, row) => {
+    expect(eitherWay((last) => wantedOf(row.items, last))).toBe(row.wanted)
+  })
+})
+
+describe('"Same payment?", the questions answered one after the other', () => {
+  it.each(PATHS)('%s', (_name, { items, answers, wanted }) => {
+    expect(eitherWay((last) => wantedAfter(items, answers, last))).toBe(wanted)
+  })
+})
+
+describe('why two items are not asked about', () => {
+  const refused = entriesOf(RULED_OUT).flatMap(([reason, rows]) =>
+    rows.filter((r) => r.wanted === 'nothing').map((r): [NotSame, string, Row] => [reason, r.name, r]),
+  )
+  it.each(refused)('%s: %s', (reason, _name, { items }) => {
+    const { money, answers } = moneyOf(items, false)
+    const [a, b] = money as [Money, Money]
+    const memory = memoryOf(money, answers)
+    expect([whyNotSame(a, b, memory), whyNotSame(b, a, memory)]).toEqual([reason, reason])
+  })
+
+  it('is refused at least once for every reason', () => {
+    expect(new Set(refused.map(([reason]) => reason))).toEqual(new Set(Object.keys(RULED_OUT)))
+  })
+})
+
+describe('a no follows what its item became', () => {
+  it.each(entriesOf(NO_THEN_JOINED))('%s', (_name, { items, paths }) => {
+    const after = afterAnswers(items, paths[0].answers, false)
+    if (typeof after === 'string') throw new Error(after)
+    const [a, joined] = after.money as [Money, Money]
+    // The two items of an answer are stored in the order of their ids, which are random.
+    for (const answers of [after.answers, after.answers.map((x) => ({ ...x, a: x.b, b: x.a }))]) {
+      const memory = memoryOf(after.money, answers)
+      expect([whyNotSame(a, joined, memory), whyNotSame(joined, a, memory)]).toEqual([
+        'said-different',
+        'said-different',
+      ])
+      expect([memory.asked(a.key), memory.asked(joined.key)]).toEqual([1, 2])
+    }
+  })
+})
+
+describe('which of two items stays', () => {
+  it.each(entriesOf(WHICH_STAYS))('%s', (_name, { items, stays, why, line }) => {
+    const { money } = moneyOf(items, false)
+    const [a, b] = money as [Money, Money]
+    for (const kept of [whichStays(a, b), whichStays(b, a)]) {
+      expect([nameOf(kept.stays), kept.why]).toEqual([stays, why])
+      expect(line).toContain(kept.stays.entry ? stays : `${Number(kept.stays.date.slice(8))} Jun`)
+    }
+  })
+
+  it('is asked against the entry entered last, also when its id has one more digit', () => {
+    const [waiting, entry] = moneyOf([payment('A'), typed('T', '5 min')], false).money as [Money, Money]
+    const numbered = (transactionId: number): Money => ({
+      ...entry,
+      key: entryKey(transactionId),
+      entry: { ...entry.entry!, row: { ...entry.entry!.row, transactionId } },
+    })
+    expect(pairsToAsk([waiting, numbered(10), numbered(9)], [])[0]![1].key).toBe('entry:10')
+  })
+
+  it('is what each waiting payment of the list carries, with the other item', () => {
+    const { money } = moneyOf([hold('A'), balance('B', '1 day')], false)
+    expect([...sameQuestions(money, [])]).toEqual([
+      ['1B', { other: { payment: '0A' }, stays: 'this', why: 'minus' }],
+      ['0A', { other: { payment: '1B' }, stays: 'other', why: 'minus' }],
+    ])
+    const typedIn = moneyOf([payment('A'), typed('T', '5 min')], false).money
+    expect([...sameQuestions(typedIn, [])]).toEqual([
+      [
+        '0A',
+        {
+          other: {
+            entry: { transactionId: 1, description: 'T', date: '2026-06-10', amountCents: 1250, type: 'expense' },
+          },
+          stays: 'other',
+          why: 'entry',
+        },
+      ],
+    ])
   })
 })
 
@@ -333,26 +505,65 @@ describe('the table itself', () => {
   })
 
   const DAY = 1440
-  // Each window of today's rules: the rows it decides, how far apart their two items are, and its last step inside.
+  // Each window of the rules: the column it decides, the rows it decides, how far apart their two items are, and its last step inside.
   it.each([
-    ['joining on arrival', TWO_NOTICES['another wording'], GROUP_WINDOW_MS / 60_000, 1, 0],
-    ['an entry before a payment', TYPED_ENTRIES['a payment'], -DUPLICATE_WINDOW.daysBack * DAY, -DAY, 0],
-    ['an entry after a payment', TYPED_ENTRIES['a payment'], DUPLICATE_WINDOW.daysForward * DAY, DAY, 0],
+    ['today', 'joining on arrival', TWO_NOTICES['another wording'], GROUP_WINDOW_MS / 60_000, 1, 0],
+    ['today', 'an entry before a payment', TYPED_ENTRIES['a payment'], -DUPLICATE_WINDOW.daysBack * DAY, -DAY, 0],
+    ['today', 'an entry after a payment', TYPED_ENTRIES['a payment'], DUPLICATE_WINDOW.daysForward * DAY, DAY, 0],
     [
+      'today',
       'an entry after a bill’s named day',
       TYPED_ENTRIES['an announced bill'],
       DUPLICATE_WINDOW.daysForward * DAY,
       DAY,
       2,
     ],
-    ['a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2],
-    ['a charge after its notice', ANNOUNCED_BILLS['a charge after the notice'], ANNOUNCED_CHARGE_DAYS * DAY, DAY, 2],
-  ] as const)('has a row on the edge of a window and one a step past it: %s', (_name, table, edge, step, named) => {
-    const rows: readonly Row[] = Array.isArray(table) ? (table as readonly Row[]) : Object.values(table).flat()
-    const at = (gap: number) =>
-      rows.filter((r) => r.items[1]!.at - r.items[0]!.at === gap + named * DAY).map((r) => r.today !== 'nothing')
-    expect(at(edge)).toContain(true)
-    expect(at(edge + step)).toContain(false)
-    expect(at(edge + step)).not.toContain(true)
-  })
+    ['today', 'a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2],
+    [
+      'today',
+      'a charge after its notice',
+      ANNOUNCED_BILLS['a charge after the notice'],
+      ANNOUNCED_CHARGE_DAYS * DAY,
+      DAY,
+      2,
+    ],
+    ['wanted', 'two notices', TWO_NOTICES['another wording'], SAME_PAYMENT_DAYS * DAY, DAY, 0],
+    ['wanted', 'an entry before a payment', TYPED_ENTRIES['a payment'], -SAME_PAYMENT_DAYS * DAY, -DAY, 0],
+    ['wanted', 'an entry after a payment', TYPED_ENTRIES['a payment'], SAME_PAYMENT_DAYS * DAY, DAY, 0],
+    [
+      'wanted',
+      'an entry before a bill’s notice',
+      TYPED_ENTRIES['an announced bill'],
+      -SAME_PAYMENT_DAYS * DAY,
+      -DAY,
+      0,
+    ],
+    [
+      'wanted',
+      'an entry after a bill’s named day',
+      TYPED_ENTRIES['an announced bill'],
+      ANNOUNCED_CHARGE_DAYS * DAY,
+      DAY,
+      2,
+    ],
+    ['wanted', 'a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2],
+    [
+      'wanted',
+      'a charge after its notice',
+      ANNOUNCED_BILLS['a charge after the notice'],
+      ANNOUNCED_CHARGE_DAYS * DAY,
+      DAY,
+      2,
+    ],
+  ] as const)(
+    'has a row on the edge of a window and one a step past it: %s, %s',
+    (column, _name, table, edge, step, named) => {
+      const rows: readonly Row[] = Array.isArray(table) ? (table as readonly Row[]) : Object.values(table).flat()
+      const at = (gap: number) =>
+        rows.filter((r) => r.items[1]!.at - r.items[0]!.at === gap + named * DAY).map((r) => r[column] !== 'nothing')
+      expect(at(edge)).toContain(true)
+      expect(at(edge + step)).toContain(false)
+      expect(at(edge + step)).not.toContain(true)
+    },
+  )
 })

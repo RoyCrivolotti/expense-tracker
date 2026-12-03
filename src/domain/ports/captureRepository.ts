@@ -4,6 +4,7 @@ import type { CaptureCounters, CaptureEventLog } from './captureEvents'
 import type { CaptureKeyStore } from './captureKeys'
 import type { CaptureLearningStore } from './captureLearning'
 import type { CaptureRecommendationStore } from './captureRecommendations'
+import type { CaptureSameStore } from './captureSame'
 import type { CaptureStatusReads } from './captureStatusReads'
 import type { CaptureTemplateStore } from './captureTemplates'
 
@@ -23,4 +24,5 @@ export interface CaptureRepository
     CaptureTemplateStore,
     CaptureLearningStore,
     CaptureCardBillStore,
-    CaptureCardBillAnswers {}
+    CaptureCardBillAnswers,
+    CaptureSameStore {}
