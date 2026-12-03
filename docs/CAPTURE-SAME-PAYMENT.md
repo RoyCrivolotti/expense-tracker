@@ -43,7 +43,7 @@ payment decided meanwhile, or known since as a card's bill. An item that is not 
 - **Different**: both stay, and the pair is never asked about again, also after one of them joins a third. Teaches nothing.
 
 Each answer is one row of `capture_same_answers` ([migration 0048](../migrations/0048_same_answers.sql)), never rewritten: the
-memory of a no and the count of two.
+memory of a no, the count of two, and the totals `GET /api/capture-status` gives as `samePayment: { asked, yes, no }`.
 
 Every case is a row of [`sameMoney.cases.ts`](../src/domain/capture/sameMoney.cases.ts), checked through the rule alone and
 through the real statements. A new reason not to ask does not compile without one.

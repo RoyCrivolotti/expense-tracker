@@ -16,6 +16,7 @@ import { purgeOwnerData } from '#functions/_shared/ownerDataPurge.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'
 import { onRequestDelete as deleteTransaction } from '../expenses/transactions/[id]'
+import { onRequestGet as status } from '../capture-status/index'
 import { onRequestGet as list } from './index'
 import { onRequestPost as dismiss } from './[id]/dismiss'
 import { onRequestPost as submit } from './[id]/submit'
@@ -457,13 +458,29 @@ describe('of two waiting payments', () => {
   })
 })
 
+const counted = async () =>
+  (await (await w.world.call(status, { path: '/../capture-status' })).json<{ samePayment: unknown }>()).samePayment
+
+it('counts each answer, and nothing else', async () => {
+  await hold('47,30')
+  await charge('47,30')
+  expect(await counted()).toEqual({ asked: 0, yes: 0, no: 0 })
+  expect(await say('same', await asked())).toBe(200)
+  await hold('12,50')
+  await charge('12,50')
+  expect(await counted()).toEqual({ asked: 1, yes: 1, no: 0 })
+  expect(await say('different', await asked())).toBe(200)
+  expect(await counted()).toEqual({ asked: 2, yes: 1, no: 1 })
+})
+
 describe('on a database stopped at the migration before', () => {
   beforeEach(() => worldAt('0047'))
 
-  it('lists, adds and revokes as before, and answers once the migration is there', async () => {
+  it('lists, counts, adds and revokes as before, and answers once the migration is there', async () => {
     const held = (await hold('47,30'))!
     const charged = (await charge('47,30'))!
     const question = await asked()
+    expect(await counted()).toEqual({ asked: 0, yes: 0, no: 0 })
     expect(await say('same', question)).toBe(500)
     expect([stateOf(held), stateOf(charged)]).toEqual(['open', 'open'])
     await add(charged, 'Swimming', 4730)

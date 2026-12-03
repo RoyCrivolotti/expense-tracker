@@ -47,6 +47,8 @@ export interface CaptureStatus {
   sources: SourceStatus[]
   /** Requests from the person's keys in the last `STATUS_DAYS` whose body could not be read. Counts only. */
   malformed: number
+  /** How often the person answered "Same payment?", ever, and with what. No screen shows it yet. */
+  samePayment: { asked: number; yes: number; no: number }
   /** The Worker's full address for this environment, or null when none is configured or the setting is not a usable address. */
   endpoint: string | null
   /** The public iCloud share link of the generic Shortcut, or null when none is set or the setting is not a share link. */
@@ -129,11 +131,12 @@ export async function captureStatus(
   const today = now.toISOString().slice(0, 10)
   const weekFrom = shiftDay(today, -(STATUS_DAYS - 1))
   const monthFrom = shiftDay(today, -(DIAGNOSTICS_DAYS - 1))
-  const [listed, counters, outcomes, muted] = await Promise.all([
+  const [listed, counters, outcomes, muted, { yes, no }] = await Promise.all([
     captures.countedSources(owner),
     captures.readCounters(owner, monthFrom),
     captures.readSourceOutcomes(owner, monthFrom),
     captures.countMutedTemplates(owner),
+    captures.countSameAnswers(owner),
   ])
   const lasts = await Promise.all(listed.map((source) => captures.lastCaptureAt(owner, source)))
   const sources = listed.map((source, i) => {
@@ -158,6 +161,7 @@ export async function captureStatus(
   return {
     sources,
     malformed,
+    samePayment: { asked: yes + no, yes, no },
     endpoint: captureEndpointOf(setting),
     shortcutUrl: captureShortcutUrlOf(shortcutSetting),
   }

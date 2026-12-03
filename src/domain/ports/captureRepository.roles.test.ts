@@ -77,6 +77,7 @@ export const PORT_METHODS = {
   forgetCardBillAnswer: true,
   moneyNear: true,
   answerSame: true,
+  countSameAnswers: true,
 } satisfies Record<keyof CaptureRepository, true>
 
 describe('CaptureRepository roles', () => {

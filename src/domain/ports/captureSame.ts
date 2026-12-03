@@ -40,4 +40,6 @@ export interface CaptureSameStore {
     owner: string,
     answered: AnsweredSame,
   ): Promise<boolean>
+  /** How many times the person answered yes, and how many no. */
+  countSameAnswers(owner: string): Promise<{ yes: number; no: number }>
 }

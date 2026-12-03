@@ -6,6 +6,7 @@ import {
   ANSWER_ENTRY_SQL,
   ANSWER_PAYMENTS_SQL,
   CLOSE_SAME_SQL,
+  COUNT_SAME_ANSWERS_SQL,
   JOIN_DECIDED_SQL,
   JOIN_WAITING_SQL,
   SAME_BLANK_SQL,
@@ -14,6 +15,7 @@ import {
 import { withCardBills } from './d1CaptureCardBills'
 import { moneyOf, withoutCardBills } from './d1CaptureSame'
 import { withSuggestions } from './d1CaptureSuggestions'
+import { missingSchema } from './d1CaptureSupport'
 
 /** What a yes changes, every statement guarded by the yes itself. The payment is closed last. */
 function yesStatements(
@@ -79,5 +81,14 @@ export function sameAnswers(db: D1Database): CaptureSameStore {
       owner,
       answered,
     ) => answerSame(db, owner, answered),
+    countSameAnswers: async (owner) => {
+      try {
+        const row = await db.prepare(COUNT_SAME_ANSWERS_SQL).bind(owner).first<{ yes: number; no: number }>()
+        return { yes: row?.yes ?? 0, no: row?.no ?? 0 }
+      } catch (error) {
+        if (!missingSchema(error)) throw error
+        return { yes: 0, no: 0 }
+      }
+    },
   }
 }

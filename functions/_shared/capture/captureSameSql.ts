@@ -38,6 +38,9 @@ LIMIT 2000`
 /** Every answer the person gave: a handful a month. */
 export const SAME_ANSWERS_SQL = 'SELECT item_a, item_b, same FROM capture_same_answers WHERE owner = ?1'
 
+export const COUNT_SAME_ANSWERS_SQL = `SELECT COALESCE(SUM(same), 0) AS yes, COALESCE(SUM(1 - same), 0) AS no
+FROM capture_same_answers WHERE owner = ?1`
+
 const OPEN_AS_READ = (
   id: string,
   amount: string,
