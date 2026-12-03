@@ -80,6 +80,8 @@ const name = (view: ReviewView) => rowTitle(view).long
 const notAdded = (view: ReviewView) =>
   `Not added \u00b7 ${name(view)}\nOnly this suggestion is removed. Nothing is created and the app learns nothing.`
 
+const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
+
 /**
  * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
  * card's, so the card reads the whole history the way it does, and leaves out the series the person stopped there.
@@ -135,7 +137,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
   const { views, pairs, totals, list, describe } = useViews(items, model)
 
   const dontAdd = (view: ReviewView) => {
-    decide(view.rec.id, notAdded(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
+    decide(view.rec.id, dismissed(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
   }
   const rememberFor = (v: ReviewView) =>
     rememberCardOf(v, (key, accountId) => setLinked((held) => new Map(held).set(key, accountId)))

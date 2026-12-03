@@ -273,13 +273,12 @@ describe('one tap', () => {
 })
 
 describe("Don't add", () => {
-  it('removes only that payment after the window, creates nothing, and says it teaches the app nothing', async () => {
+  it('removes only that payment after the window, creates nothing, and names it in the toast', async () => {
     const actions = await show([known(A), known(B)])
 
     press('skip 1')
 
-    expect(showToast.mock.calls[0]![0]).toContain('Only this suggestion is removed')
-    expect(showToast.mock.calls[0]![0]).toContain('learns nothing')
+    expect(showToast.mock.calls[0]![0]).toBe('Dismissed \u00b7 Cafe Example')
     await tick(UNDO_MS)
     expect(decisions.dismissRecommendation).toHaveBeenCalledExactlyOnceWith(A)
     expect(actions!.submitRecommendation).not.toHaveBeenCalled()
@@ -548,7 +547,7 @@ describe('review', () => {
     const next = seed.queue!.dontAdd()
 
     expect(next).toMatchObject({ recommendationId: B })
-    expect(showToast.mock.calls[0]![0]).toContain('Not added')
+    expect(showToast.mock.calls[0]![0]).toContain('Dismissed')
     expect(next!.queue!.dontAdd()).toBeUndefined()
   })
 
