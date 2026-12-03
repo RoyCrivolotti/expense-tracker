@@ -64,8 +64,12 @@ export const INSERT_TEMPLATE_SQL = `INSERT INTO capture_templates (owner, templa
 SELECT e.owner, ?2, e.source, ?3, ?4, e.received_at, e.received_at FROM capture_events e
 WHERE e.id = ?1 AND (SELECT COUNT(*) FROM capture_templates t WHERE t.owner = e.owner) < ?5`
 
-/** The run a sibling push revealed. Only the first to learn it writes, so two pushes at once cannot disagree. */
-export const LEARN_RUN_SQL = `UPDATE capture_templates SET skeleton = ?3, merchant_start = ?4, merchant_end = ?5
+/**
+ * The run a sibling push revealed. Only the first to learn it writes, so two pushes at once cannot disagree. It also
+ * lifts a mute: the person muted the words with one merchant in them, and from here the template is every merchant's.
+ */
+export const LEARN_RUN_SQL = `UPDATE capture_templates SET skeleton = ?3, merchant_start = ?4, merchant_end = ?5,
+ignored_at = NULL
 WHERE owner = ${OWNER_OF_EVENT} AND template_id = ?2 AND merchant_start IS NULL`
 
 export const SEEN_TEMPLATE_SQL = `UPDATE capture_templates
