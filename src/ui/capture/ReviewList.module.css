@@ -152,6 +152,14 @@ section.card {
   margin-top: 0.9rem;
 }
 
+/* On a phone two Undo messages at the foot of the sheet reach past this note. The room is always there, so no row moves
+   under a finger when they come or go. */
+@media (max-width: 767px) {
+  .footNote {
+    padding-bottom: 3.5rem;
+  }
+}
+
 .error {
   margin: 0;
   padding: 0.4rem 0;

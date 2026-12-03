@@ -1,0 +1,78 @@
+import { EXIT_MS } from '../hooks/motion'
+import { useExit } from '../hooks/usePresence'
+import { Folds } from './Folds'
+import { Presence } from './Presence'
+import type { ToastAction, ToastTone } from './Toast'
+import { useToastShortcut } from './useToastShortcut'
+import styles from './Toast.module.css'
+
+/** A toast that stays up until its caller takes it down. */
+export interface HeldToast {
+  /** Its caller's name for it. */
+  heldAs: string
+  message: string
+  tone: ToastTone
+  action?: ToastAction | undefined
+}
+
+/**
+ * Only the newest is shown in full, and only it answers the shortcut, so pressing that again takes back the one before.
+ * An older one shows its first line; the rest is still there for a screen reader.
+ */
+function HeldBubble({ toast, newest }: { toast: HeldToast; newest: boolean }) {
+  const { leaving } = useExit()
+  const { action, message } = toast
+  const shortcut = newest ? action?.shortcut : undefined
+  useToastShortcut(action, newest && !leaving)
+  const [first = '', ...rest] = message.split('\n')
+  return (
+    <div
+      className={`${styles.toast} ${styles[toast.tone]} ${styles.withAction} ${styles.held} ${newest ? '' : styles.slim}`}
+      role="status"
+      aria-live="polite"
+    >
+      <div className={styles.words}>
+        <div className={styles.lines}>
+          <div className={styles.first}>{first}</div>
+          {rest.length > 0 ? <div className={styles.rest}>{rest.join('\n')}</div> : null}
+        </div>
+      </div>
+      {shortcut && action ? (
+        <span className={styles.srOnly}>
+          . Press {shortcut.label} to {action.label.toLowerCase()}.
+        </span>
+      ) : null}
+      {action ? (
+        <button
+          type="button"
+          className={styles.action}
+          aria-label={`${action.label}: ${first}`}
+          onClick={action.onAction}
+        >
+          {action.label}
+        </button>
+      ) : null}
+      {action?.shortcut ? (
+        // An older one keeps its room, so its words do not wrap anew as it shrinks.
+        <kbd className={styles.shortcut} aria-hidden="true">
+          {action.shortcut.label}
+        </kbd>
+      ) : null}
+    </div>
+  )
+}
+
+/** The held toasts, the newest at the bottom. One that arrives pushes the others up. */
+export function HeldToasts({ toasts }: { toasts: readonly HeldToast[] }) {
+  const items = toasts.map((toast, i) => ({
+    key: toast.heldAs,
+    node: <HeldBubble toast={toast} newest={i === toasts.length - 1} />,
+  }))
+  return (
+    <Presence show={toasts.length > 0} exitMs={EXIT_MS.fold}>
+      <div className={styles.stack}>
+        <Folds items={items} arriving />
+      </div>
+    </Presence>
+  )
+}

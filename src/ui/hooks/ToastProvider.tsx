@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ToastViewport, type ToastAction, type ToastItem, type ToastTone } from '../components/Toast'
+import type { HeldToast } from '../components/HeldToasts'
 import { ToastContext, type ToastOptions } from './useToast'
 import { useFailureToast } from './useFailureToast'
 
@@ -10,12 +11,8 @@ const ACTION_TOAST_MS = 6000
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastItem | null>(null)
+  const [held, setHeld] = useState<readonly HeldToast[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // What is showing, read without a render so a dismiss by key sees the toast that is up now.
-  const shown = useRef<ToastItem | null>(null)
-  useEffect(() => {
-    shown.current = toast
-  }, [toast])
 
   const clear = useCallback(() => {
     if (timer.current) clearTimeout(timer.current)
@@ -24,24 +21,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback(
     (message: string, tone: ToastTone = 'info', action?: ToastAction, options?: ToastOptions) => {
+      const heldAs = options?.heldAs
+      if (heldAs !== undefined) {
+        setHeld((was) => [...was.filter((t) => t.heldAs !== heldAs), { heldAs, message, tone, action }])
+        return
+      }
       clear()
-      setToast({ id: Date.now(), message, tone, action, key: options?.key, keepOnTap: options?.keepOnTap })
+      setToast({ id: Date.now(), message, tone, action })
       timer.current = setTimeout(
         () => setToast(null),
-        options?.holdMs ?? (action ? Math.max(ACTION_TOAST_MS, TOAST_MS[tone]) : TOAST_MS[tone]),
+        action ? Math.max(ACTION_TOAST_MS, TOAST_MS[tone]) : TOAST_MS[tone],
       )
     },
     [clear],
   )
 
-  const dismissToast = useCallback(
-    (key: string) => {
-      if (shown.current?.key !== key) return
-      clear()
-      setToast(null)
-    },
-    [clear],
-  )
+  const dismissToast = useCallback((heldAs: string) => setHeld((was) => was.filter((t) => t.heldAs !== heldAs)), [])
 
   useEffect(() => clear, [clear])
   useFailureToast(showToast)
@@ -51,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <ToastViewport toast={toast} onDismiss={() => setToast(null)} />
+      <ToastViewport toast={toast} held={held} onDismiss={() => setToast(null)} />
     </ToastContext.Provider>
   )
 }

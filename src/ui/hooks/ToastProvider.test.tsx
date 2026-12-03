@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setMotionDisabledForTests } from './motion'
+import { EXIT_MS, setMotionDisabledForTests } from './motion'
 import { ToastProvider } from './ToastProvider'
 import { useToast } from './useToast'
 
@@ -109,97 +109,71 @@ describe('ToastProvider', () => {
   })
 })
 
-describe('ToastProvider hold time', () => {
-  it('keeps a message exactly as long as the caller says, and shows a line break as one', () => {
-    function Hold() {
-      const { showToast } = useToast()
-      return (
-        <button
-          type="button"
-          onClick={() =>
-            showToast('Added\nExpense', 'success', { label: 'Undo', onAction: () => {} }, { holdMs: 5000 })
-          }
-        >
-          go
-        </button>
-      )
-    }
-    render(
-      <ToastProvider>
-        <Hold />
-      </ToastProvider>,
-    )
-    act(() => screen.getByText('go').click())
-
-    act(() => void vi.advanceTimersByTime(4999))
-    expect(screen.getByRole('status').textContent).toContain('Added\nExpense')
-    act(() => void vi.advanceTimersByTime(1))
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-})
-
-describe('ToastProvider dismissToast and taps', () => {
-  function Pair() {
+describe('held toasts', () => {
+  const onAction = vi.fn()
+  const undo = { label: 'Undo', onAction }
+  function Triggers() {
     const { showToast, dismissToast } = useToast()
     return (
       <>
-        <button
-          type="button"
-          onClick={() =>
-            showToast('First', 'success', { label: 'Undo', onAction: () => {} }, { key: 'one', keepOnTap: true })
-          }
-        >
-          first
-        </button>
-        <button type="button" onClick={() => showToast('Second', 'info', undefined, { key: 'two' })}>
-          second
-        </button>
-        <button type="button" onClick={() => dismissToast?.('one')}>
-          dismiss one
-        </button>
+        <button onClick={() => showToast('First\nwith details', 'success', undo, { heldAs: 'one' })}>hold one</button>
+        <button onClick={() => showToast('Second', 'success', undo, { heldAs: 'two' })}>hold two</button>
+        <button onClick={() => showToast('Passing', 'error')}>pass</button>
+        <button onClick={() => dismissToast?.('one')}>dismiss one</button>
       </>
     )
   }
-  const show = () =>
+  const press = (...names: string[]) => names.forEach((name) => act(() => screen.getByText(name).click()))
+  const shown = () => screen.queryAllByRole('status').map((el) => el.textContent)
+  beforeEach(() => {
+    onAction.mockReset()
     render(
       <ToastProvider>
-        <Pair />
+        <Triggers />
       </ToastProvider>,
     )
-
-  it('takes down the toast with that key', () => {
-    show()
-    act(() => screen.getByText('first').click())
-
-    act(() => screen.getByText('dismiss one').click())
-
-    expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('leaves a later toast alone when the key is of an earlier one', () => {
-    show()
-    act(() => screen.getByText('first').click())
-    act(() => screen.getByText('second').click())
+  it('stay up until their caller takes them down, each on its own', () => {
+    press('hold one', 'hold two')
+    act(() => void vi.advanceTimersByTime(60_000))
+    expect(shown()).toEqual(['Firstwith detailsUndo', 'SecondUndo'])
 
-    act(() => screen.getByText('dismiss one').click())
-
-    expect(screen.getByRole('status').textContent).toBe('Second')
+    press('dismiss one')
+    expect(shown()).toEqual(['SecondUndo'])
+    press('dismiss one')
+    expect(shown()).toEqual(['SecondUndo'])
   })
 
-  it('does nothing when no toast is up', () => {
-    show()
+  it('are joined by a passing toast, which still goes by itself', () => {
+    press('hold one', 'pass')
+    expect(shown()).toEqual(['Passing', 'Firstwith detailsUndo'])
 
-    expect(() => act(() => screen.getByText('dismiss one').click())).not.toThrow()
+    act(() => void vi.advanceTimersByTime(6_000))
+    expect(shown()).toEqual(['Firstwith detailsUndo'])
   })
 
-  it('keeps a toast up when its words are tapped only if it asked to, and a toast without that still goes', () => {
-    show()
-    act(() => screen.getByText('first').click())
-    act(() => screen.getByText('First').click())
-    expect(screen.getByRole('status').textContent).toContain('First')
+  it('stay up when their words are tapped, and run their own button', () => {
+    press('hold one', 'hold two', 'First')
+    expect(shown()).toHaveLength(2)
+    expect(onAction).not.toHaveBeenCalled()
 
-    act(() => screen.getByText('second').click())
-    act(() => screen.getByText('Second').click())
-    expect(screen.queryByRole('status')).toBeNull()
+    act(() => screen.getByRole('button', { name: 'Undo: First' }).click())
+    expect(onAction).toHaveBeenCalledOnce()
+  })
+
+  it('are inert while they leave, and take no focus as they come', () => {
+    setMotionDisabledForTests(false)
+    const button = screen.getByText('hold two')
+    button.focus()
+    press('hold one', 'hold two')
+    expect(button).toHaveFocus()
+
+    press('dismiss one')
+    const leaving = screen.getByText('First')
+    expect(leaving.closest('[inert]')).not.toBeNull()
+    act(() => void vi.advanceTimersByTime(EXIT_MS.fold))
+    expect(screen.queryByText('First')).toBeNull()
+    expect(screen.getByText('Second').closest('[inert]')).toBeNull()
   })
 })

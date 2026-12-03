@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { PossibleDuplicateError, type PossibleMatch } from '#src/data/recommendationsApi.ts'
 import { UNDO_SHORTCUT } from '../components/toastShortcuts'
 import { useToast } from '../hooks/useToast'
-import { UNDO_MS, usePendingAction } from './usePendingAction'
+import { usePendingAction } from './usePendingAction'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
 
@@ -59,6 +59,7 @@ export function useReviewDecisions(
       const toastKey = `review:${id}`
       pending.hold({
         undo: () => {
+          dismissToast?.(toastKey)
           hide(ids, false)
           putBack?.()
         },
@@ -85,7 +86,7 @@ export function useReviewDecisions(
         },
       })
       const action = { label: 'Undo', onAction: () => void pending.undo(), shortcut: UNDO_SHORTCUT }
-      showToast(message, 'success', action, { holdMs: UNDO_MS, key: toastKey, keepOnTap: true })
+      showToast(message, 'success', action, { heldAs: toastKey })
     },
     [dismissToast, done, held, hide, matched, pending, showToast],
   )

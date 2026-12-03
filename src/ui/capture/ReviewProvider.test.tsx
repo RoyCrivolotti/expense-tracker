@@ -133,7 +133,7 @@ describe('one tap', () => {
     ]
     expect(text.split('\n')[1]).toBe('Expense · Eating out · Main Debit · Tue 10 Nov · Nov budget')
     expect([tone, action.label, action.shortcut]).toEqual(['success', 'Undo', UNDO_SHORTCUT])
-    expect(options).toEqual({ holdMs: UNDO_MS, key: `review:${A}`, keepOnTap: true })
+    expect(options).toEqual({ heldAs: `review:${A}` })
     await tick(UNDO_MS - 1)
     expect(actions!.submitRecommendation).not.toHaveBeenCalled()
 
