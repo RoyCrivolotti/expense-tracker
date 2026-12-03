@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { clampDateToRange } from './datePickerGrid'
+import { useNativeDateChange } from './nativeDateChange'
 import styles from './NativeDateOverlay.module.css'
 
 /**
@@ -50,6 +50,7 @@ export function NativeDateOverlay({
   onChange: (value: string) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const pickerEvents = useNativeDateChange({ value, min, max, onChange })
 
   const openPicker = () => {
     const input = inputRef.current
@@ -73,12 +74,7 @@ export function NativeDateOverlay({
         min={min}
         max={max}
         aria-label={ariaLabel}
-        // The attributes are a hint, not a guard: iOS Safari's picker offers every
-        // date regardless of them, so a field capped at today still hands back
-        // tomorrow. Clamping here is what actually enforces the range, and it has to,
-        // because the server allows a day of timezone slack and cannot tell a genuine
-        // local "today" from one of these.
-        onChange={(e) => onChange(clampDateToRange(e.target.value, min, max))}
+        {...pickerEvents}
         onClick={openPicker}
         onKeyDown={(e) => {
           // Space opens the picker for keyboard parity with a mobile tap.
