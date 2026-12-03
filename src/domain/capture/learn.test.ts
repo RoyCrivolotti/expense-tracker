@@ -103,8 +103,8 @@ describe('learnFromAccept', () => {
     expect(learnFromAccept({ ...FRESH, accountId: 2 }, [], SAVED, true).accountId).toBe(2)
   })
 
-  it('brings an ignored template back', () => {
-    expect(learnFromAccept({ ...FRESH, ignoredAt: NOW }, [], SAVED, false).ignoredAt).toBeNull()
+  it('leaves a muted template muted', () => {
+    expect(learnFromAccept({ ...FRESH, ignoredAt: NOW }, [], SAVED, false).ignoredAt).toBe(NOW)
   })
 })
 
