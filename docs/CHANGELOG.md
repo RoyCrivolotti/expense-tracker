@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Stop recommending a kind of notification)
+
+- **"Never recommend a transaction for notifications worded…" is at the end of "Review payment".** It quotes the words it stops, removes the payment you pressed it from, and can be undone for five seconds. Other payments already waiting stay. If you have added payments from notifications worded like that, it says how many and asks again. To bring them back, choose "Suggest again" under Settings, Capture, "Muted pushes". Adding a payment that was still waiting no longer brings its wording back by itself.
+
 ## December 2026 (The type buttons fit a narrow phone)
 
 - **"Refund" is no longer cut off on a small phone.** With a narrow screen or a large font, the row of types in the add form was wider than the form, which then scrolled sideways. The last type now moves to a second line when the row is full.

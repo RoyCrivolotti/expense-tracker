@@ -27,6 +27,7 @@ vi.mock('#src/data/recommendationDecisionsApi.ts', () => ({
   dismissRecommendation: vi.fn(),
   dismissDuplicateRecommendation: vi.fn(),
   linkRecommendation: vi.fn(),
+  muteWording: vi.fn(),
 }))
 
 const A = '0b0c0d0e-1111-4222-8333-444455556661'
@@ -723,5 +724,50 @@ describe('the Home Screen icon', () => {
     await tick(0)
     expect(setAppBadge).not.toHaveBeenCalled()
     expect(clearAppBadge).not.toHaveBeenCalled()
+  })
+})
+
+describe('Never recommend a wording', () => {
+  const wording = { templateId: 't1', skeleton: 'card used <N> <C> at <M>', accepts: 0 }
+  const pressNever = async () => {
+    const actions = await show([known(A, { wording }), known(B, { wording })])
+    press('review 1')
+    const seed = vi.mocked(actions!.onAdd).mock.calls[0]![0]!
+    let next: ReturnType<NonNullable<NonNullable<typeof seed.queue>['mute']>['mute']>
+    act(() => void (next = seed.queue!.mute!.mute(false)))
+    return next!
+  }
+  const toast = () => showToast.mock.calls[0] as [string, string, { onAction: () => void }]
+
+  it('takes that payment alone off the list, and sends after the undo window', async () => {
+    vi.mocked(decisions.muteWording).mockResolvedValue(undefined)
+    expect((await pressNever())?.recommendationId).toBe(B)
+
+    expect(toast()[0]).toBe('Dismissed \u00b7 Cafe Example\nNew notifications worded like this will not show up.')
+    expect(screen.queryByTestId(A)).not.toBeInTheDocument()
+    expect(screen.getByTestId(B)).toBeInTheDocument()
+    expect(decisions.muteWording).not.toHaveBeenCalled()
+    await tick(UNDO_MS)
+    expect(vi.mocked(decisions.muteWording).mock.calls).toEqual([['t1', A, false]])
+    expect(decisions.dismissRecommendation).not.toHaveBeenCalled()
+  })
+
+  it('Undo brings the payment back and mutes nothing', async () => {
+    await pressNever()
+    act(() => toast()[2].onAction())
+    await tick(UNDO_MS * 2)
+
+    expect(screen.getByTestId(A)).toBeInTheDocument()
+    expect(decisions.muteWording).not.toHaveBeenCalled()
+  })
+
+  it('puts the payment back with the reason when the send fails', async () => {
+    vi.mocked(decisions.muteWording).mockRejectedValue(new Error('Request failed (500)'))
+    await pressNever()
+    await tick(UNDO_MS)
+
+    expect(screen.getByTestId(A)).toHaveTextContent('Request failed (500)')
+    // Read again, in case it was refused for an out-of-date count.
+    expect(api.fetchRecommendations).toHaveBeenCalledTimes(2)
   })
 })

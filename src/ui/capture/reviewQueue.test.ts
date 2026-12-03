@@ -167,3 +167,47 @@ describe('the waiting list', () => {
     expect(heard).toHaveBeenCalledTimes(3)
   })
 })
+
+describe('the wording a payment can mute', () => {
+  const worded = (
+    n: number,
+    accepts = 0,
+    skeleton = 'card used <N> <C> at <M>',
+  ): ReviewView => {
+    const plain = view(n)
+    return { ...plain, rec: { ...plain.rec, wording: { templateId: `t${n}`, skeleton, accepts } } }
+  }
+  const start = (views: ReviewView[]) => {
+    const { list, steps } = setUp(0)
+    list.set(views)
+    const mute = vi.fn()
+    return { list, mute, open: (v: ReviewView) => queuedSeed(v, list, { ...steps, mute }).queue!.mute }
+  }
+
+  it('quotes its fixed words, and is absent without a wording or without words', () => {
+    const { open } = start([])
+    expect(open(worded(1))?.words).toBe('card used … at …')
+    expect(open(view(1))).toBeUndefined()
+    expect(open(worded(1, 0, '<N> <C>'))).toBeUndefined()
+  })
+
+  it('mutes that payment’s wording, puts only that payment aside and opens the one after it', () => {
+    const views = [worded(1), worded(2), worded(3)]
+    const { open, list, mute } = start(views)
+    const next = open(views[1]!)!.mute(true)
+
+    expect(mute.mock.calls).toEqual([[views[1], 't2', true]])
+    expect(idOf(next)).toBe(ID(3))
+    expect(list.open().map((v) => v.rec.id)).toEqual([ID(1), ID(3)])
+  })
+
+  it('counts what the list last said, so a payment added since the form opened counts', () => {
+    const { open, list } = start([worded(1, 0), worded(2, 0)])
+    const button = open(worded(1, 0))!
+    expect(button.added()).toBe(0)
+    list.set([worded(1, 1)])
+    expect(button.added()).toBe(1)
+    list.set([])
+    expect(button.added()).toBe(0)
+  })
+})

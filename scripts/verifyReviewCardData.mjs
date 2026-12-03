@@ -271,6 +271,26 @@ const CARD_BILL_PAIR = () => {
   ]
 }
 
+const worded = (
+  accepts,
+  words,
+  payment,
+) => ({
+  ...payment,
+  wording: {
+    templateId: '0b0c0d0e-1111-4222-8333-00000000000a',
+    skeleton: `example bank ${words}`,
+    accepts,
+  },
+})
+
+/** One whose notification's wording was never added, then one whose wording was added 13 times. */
+const WORDED = () => [
+  worded(0, 'card used <N> <C> <M>', coffee()),
+  worded(13, 'taken today <N> <C> for <M>', gym()),
+  market(),
+]
+
 /** Each a fresh list, so two pages never share ids. */
 export const SETS = {
   one: () => [unnamed()],
@@ -283,6 +303,7 @@ export const SETS = {
   ready: () => [coffee()],
   five: () => Array.from({ length: 5 }, coffee),
   duplicates: DUPLICATES,
+  worded: WORDED,
   asks: () => [parking(), dollars(), coffee()],
   cardBills: CARD_BILLS,
   cardBillPair: CARD_BILL_PAIR,

@@ -5,6 +5,7 @@ import {
   linkRecommendation,
   markCardBill,
   markNotCardBill,
+  muteWording,
 } from './recommendationDecisionsApi'
 
 const ok = (body: unknown) =>
@@ -41,6 +42,17 @@ describe('recommendation decisions', () => {
     expect(url).toBe(`/api/recommendations/${ID}/dismiss-duplicate`)
     expect(init.method).toBe('POST')
     expect(init.body).toBe(`{"charge":"${CHARGE}"}`)
+  })
+
+  it('mutes a wording with the payment it was chosen from', async () => {
+    const fetchMock = stub({ ok: true })
+
+    await muteWording(CHARGE, ID, true)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`/api/capture-templates/${CHARGE}/ignore`)
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe(`{"recommendationId":"${ID}","confirmed":true}`)
   })
 
   it('links to the row the person typed', async () => {

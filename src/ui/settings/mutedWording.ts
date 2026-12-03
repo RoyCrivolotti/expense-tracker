@@ -27,6 +27,19 @@ export function wordingParts(skeleton: string): WordingPart[] {
   return parts
 }
 
+/**
+ * Only the words a wording always has, with "…" wherever something varies, as a button quotes it. Null when it has no
+ * words, since a quote of nothing would not say what it names.
+ */
+export function quotedWording(skeleton: string): string | null {
+  const parts = wordingParts(skeleton)
+  if (!parts.some((part) => 'text' in part)) return null
+  return parts
+    .map((part) => ('slot' in part ? '…' : part.text))
+    .filter((text, i, all) => text !== '…' || all[i - 1] !== '…')
+    .join(' ')
+}
+
 /** The same words as plain text, each slot said by its name, for a label a screen reader reads out. */
 export function wordingText(skeleton: string): string {
   return wordingParts(skeleton)

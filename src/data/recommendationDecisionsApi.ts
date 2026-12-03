@@ -7,6 +7,22 @@ export async function dismissRecommendation(id: string): Promise<void> {
   await req<{ ok: true }>(path(id, 'dismiss'), { method: 'POST' })
 }
 
+/**
+ * Mutes the wording of a payment's notification and dismisses that payment, in one request. `confirmed` says the person
+ * was told they have added payments of it; without that the server refuses to mute such a wording.
+ */
+export async function muteWording(
+  templateId: string,
+  recommendationId: string,
+  confirmed: boolean,
+): Promise<void> {
+  await req<{ ok: true }>(`/api/capture-templates/${encodeURIComponent(templateId)}/ignore`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ recommendationId, confirmed }),
+  })
+}
+
 /** Dismisses an announced bill as the duplicate of its charge, which stays. It does not count against the wording. */
 export async function dismissDuplicateRecommendation(
   id: string,
