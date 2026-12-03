@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerSame, type SameRequest } from '#src/domain/application/samePayment.ts'
+import { entryAskedAbout } from '#src/domain/application/entryAskedAbout.ts'
 import { listRecommendations } from '#src/domain/application/recommendationService.ts'
 import { PARTS, PATHS, both, centsOf, enteredAs, instant, push } from '#src/domain/capture/sameMoney.cases.ts'
 import type { Item } from '#src/domain/capture/sameMoney.cases.ts'
@@ -213,15 +214,29 @@ describe('the answers one after the other leave what the rule says', () => {
   })
 })
 
-describe('the check on adding a payment still agrees with the list', () => {
-  const alone = rows.filter(([, r]) => r.items.filter((i) => i.kind !== 'typed' && !i.added).length === 1)
-  it.each(alone)('%s', async (_name, { items }) => {
-    const { owner } = await personWith(items)
-    const [waiting] = (await listRecommendations(captures, owner, 50)).recommendations
-    const found = await captures.findPossibleMatch(owner, {
-      ...waiting!,
-      push: { occurredAt: waiting!.occurredAt, localDate: waiting!.localDate },
-    })
-    expect(found).toEqual(waiting!.possibleMatch)
+/**
+ * The payments the list asks about with another one waiting that may also be an entry: adding one is still refused, for
+ * that entry, as it would be counted twice. By the name of the row, then the payment's letter.
+ */
+const ALSO_AN_ENTRY: Record<string, Record<string, string>> = {
+  '4 waiting (all worded differently), 2 added from notices, a day apart': { C: 'S1', D: 'S1' },
+  '4 waiting (two wordings in turn), 2 added from notices, a day apart': { D: 'S1' },
+  'a bill notice, its charge and a typed entry on the notice day': { A: 'T', B: 'T' },
+  'a hold, its charge and an instalment offer: A added': { B: 'A', C: 'A' },
+}
+
+describe('adding a payment is refused for the entry the list asks about, and for no other', () => {
+  const waiting = rows.filter(([, r]) => r.items.some((i) => i.kind !== 'typed' && !i.added))
+  it.each(waiting)('%s', async (name, { items }) => {
+    const { owner, letters } = await personWith(items)
+    for (const r of (await listRecommendations(captures, owner, 50)).recommendations) {
+      if (!r.amountCents || r.suggestedType === null || (r.currency ?? 'EUR') !== 'EUR') continue
+      const row = { date: r.localDate, type: r.suggestedType, amountCents: r.amountCents }
+      const other = r.samePayment?.other
+      const asked = other && 'entry' in other ? other.entry : null
+      const found = await entryAskedAbout(captures, owner, r.id, row)
+      if (asked || !other) expect(found).toEqual(asked)
+      else expect(found?.description).toBe(ALSO_AN_ENTRY[name]?.[letters.get(r.id)!])
+    }
   })
 })

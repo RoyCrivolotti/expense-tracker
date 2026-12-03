@@ -5,7 +5,7 @@ import { memoryOf } from '../capture/sameAnswers'
 import { entryKey, whichStays, whyNotSame, type Money, type NotSame } from '../capture/sameMoney'
 import type { Recommendation } from '../ports/captureRecommendations'
 import type { CaptureRepository } from '../ports/captureRepository'
-import type { AnsweredSame } from '../ports/captureSame'
+import type { AnsweredSame, SavedRow } from '../ports/captureSame'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import type { Transaction } from '../types'
 import { learnAfterDecision, savedRow } from './recommendationLearning'
@@ -16,6 +16,8 @@ import { ValidationError } from './validationError'
 export interface SameRequest {
   other: { payment: string } | { entry: number }
   seen: { amountCents: number; text: string | null; otherText: string | null }
+  /** The row the payment was about to be saved as when it was held up for the entry, which the person may have changed. */
+  saved?: SavedRow
 }
 
 const asObject = (value: unknown): Record<string, unknown> => {
@@ -41,7 +43,19 @@ function otherOf(
   throw new ValidationError('Send either payment, the id of another recommendation, or entry, the id of a transaction')
 }
 
-/** `{ payment | entry, seen: { amountCents, text, otherText } }`. */
+function savedOf(value: unknown): Pick<SameRequest, 'saved'> {
+  if (value === undefined) return {}
+  const { date, type, amountCents } = asObject(value)
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    throw new ValidationError('saved.date must be a day')
+  }
+  if (typeof type !== 'string' || !Number.isInteger(amountCents)) {
+    throw new ValidationError('saved needs a type and whole cents')
+  }
+  return { saved: { date, type, amountCents: amountCents as number } }
+}
+
+/** `{ payment | entry, seen: { amountCents, text, otherText }, saved?: { date, type, amountCents } }`. */
 export function parseSameRequest(
   body: unknown,
   id: string,
@@ -56,6 +70,7 @@ export function parseSameRequest(
       text: textOf(seen.text),
       otherText: textOf(seen.otherText),
     },
+    ...savedOf(sent.saved),
   }
 }
 
@@ -113,7 +128,7 @@ async function readPair(
   expenses: ExpenseRepository,
   owner: string,
   id: string,
-  { other: asked, seen }: SameRequest,
+  { other: asked, seen, saved }: SameRequest,
 ): Promise<({ ok: true } & Pair) | Refused> {
   const open = await openOne(captures, owner, id)
   if (!open.ok) return open
@@ -123,7 +138,9 @@ async function readPair(
   const [otherKey, otherText, ids] = other.entry
     ? [entryKey(other.entry.id), other.entry.description, [id]]
     : [other.rec.id, other.rec.merchantRaw, [id, other.rec.id]]
-  const { items, answers } = await captures.moneyNear(owner, ids)
+  const { items, answers } = saved
+    ? await captures.moneyAsSaved(owner, id, saved)
+    : await captures.moneyNear(owner, ids)
   const item = items.find((m) => m.key === id)
   const otherItem = items.find((m) => m.key === otherKey)
   if (!item || !otherItem || item.amountCents !== seen.amountCents) return { ok: false, reason: 'changed' }

@@ -88,7 +88,7 @@ function world() {
       _owner: string,
       id: string,
     ) => Promise.resolve(payments.find((p) => p.id === id) ?? null),
-    findPossibleMatch: () => Promise.resolve(null),
+    moneyAsSaved: () => Promise.resolve({ items: [], answers: [] }),
     recommendationAnswering: () => Promise.resolve(null),
     decideRecommendation: () => Promise.resolve(true),
     merchantRows: () => Promise.resolve([]),

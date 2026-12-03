@@ -24,12 +24,26 @@ export interface AnsweredSame {
   at: string
 }
 
+/** The row a payment is about to be saved as. */
+export interface SavedRow {
+  date: string
+  type: string
+  /** As stored: below zero for an investment taken back out. */
+  amountCents: number
+}
+
 /** The person's answers to "Same payment?". */
 export interface CaptureSameStore {
   /** These open payments and every entry that may be one of them, as the list compares them. */
   moneyNear(
     owner: string,
     ids: readonly string[],
+  ): Promise<SameMoney>
+  /** An open payment as the row it is about to be saved as, and every entry that may already be it. */
+  moneyAsSaved(
+    owner: string,
+    id: string,
+    row: SavedRow,
   ): Promise<SameMoney>
   /**
    * Remembers the answer, in one batch with what a yes changes: the payment goes, and its notices join the payment that

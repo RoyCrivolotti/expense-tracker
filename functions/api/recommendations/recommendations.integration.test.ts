@@ -17,6 +17,7 @@ import { onRequestGet as list } from './index'
 import { onRequestPost as submit } from './[id]/submit'
 import { onRequestPost as dismiss } from './[id]/dismiss'
 import { onRequestPost as link } from './[id]/link'
+import { onRequestPost as different } from './[id]/different'
 
 const BASE = 'https://expenses.test/api/recommendations'
 const idOf = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -60,6 +61,7 @@ function call(
       [submit, '/submit'],
       [dismiss, '/dismiss'],
       [link, '/link'],
+      [different, '/different'],
     ]).get(handler) ?? ''
   return invokeExpenseApiRoute({
     handler,
@@ -297,7 +299,7 @@ describe('POST /api/recommendations/:id/submit', () => {
       expect((await call(submit, { n: 1, body: { ...same(), allowDuplicate: false } })).status).toBe(409)
     })
 
-    it('ignores a row of another person, a cancelled row, one that answers for another recommendation, and one outside the window', async () => {
+    it('ignores a row of another person, a cancelled row, and one outside the window', async () => {
       await seed(1)
       sqlite
         .prepare(
@@ -306,9 +308,6 @@ describe('POST /api/recommendations/:id/submit', () => {
         .run(accountId, categoryId, OTHER)
       await typedRow({ cancelled: true })
       await typedRow({ date: '2026-02-01' })
-      const owned = await typedRow()
-      await seed(2)
-      sqlite.prepare('UPDATE recommendations SET state = ?, txn_id = ? WHERE id = ?').run('submitted', owned, idOf(2))
 
       expect((await call(submit, { n: 1, body: same() })).status).toBe(201)
     })
@@ -331,6 +330,29 @@ describe('POST /api/recommendations/:id/submit', () => {
       await seed(1)
       await typedRow()
       expect((await call(submit, { n: 1, body: { ...expense(), amountCents: 1300 } })).status).toBe(201)
+    })
+
+    it('takes the answer about the row being submitted, whatever the push said, and then adds it', async () => {
+      await seed(1, { amountCents: 1820, currency: 'USD' })
+      const entry = await typedRow({ description: 'Cafe at the till', amountCents: 1690 })
+      const row = { ...expense(), amountCents: 1690 }
+      expect((await call(submit, { n: 1, body: row })).status).toBe(409)
+      const { date, type, amountCents } = row
+      const body = { entry, seen: { amountCents, text: 'CAFE EXAMPLE', otherText: 'Cafe at the till' } }
+      expect((await call(different, { n: 1, body })).status).toBe(409)
+      expect((await call(different, { n: 1, body: { ...body, saved: { date, type, amountCents } } })).status).toBe(200)
+      expect((await call(submit, { n: 1, body: row })).status).toBe(201)
+    })
+
+    it.each([
+      [{}],
+      [{ date: 'soon', type: 'expense', amountCents: 1 }],
+      [{ date: '2026-03-02', type: 'expense' }],
+      [7],
+    ])('refuses an answer about %j, which is no row', async (saved) => {
+      await seed(1)
+      const body = { entry: 1, seen: { amountCents: 1250, text: null, otherText: null }, saved }
+      expect((await call(different, { n: 1, body })).status).toBe(400)
     })
 
     it('answers 404 or 409 before it looks for a match, so a settled recommendation leaks nothing', async () => {

@@ -6,7 +6,7 @@ import { shiftDay } from '#src/domain/capture/reviewDates.ts'
 import { entryKey, sameQuestions, type Money } from '#src/domain/capture/sameMoney.ts'
 import type { SameAnswer } from '#src/domain/capture/sameAnswers.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
-import type { SameMoney } from '#src/domain/ports/captureSame.ts'
+import type { SameMoney, SavedRow } from '#src/domain/ports/captureSame.ts'
 import { SAME_ADDED_SQL, SAME_ANSWERS_SQL, SAME_TYPED_SQL, SAME_WORDINGS_SQL } from '../capture/captureSameSql'
 import { missingSchema, rows } from './d1CaptureSupport'
 
@@ -56,6 +56,14 @@ function waitingMoney(
   }
 }
 
+/** What the person is about to save, in place of what the notice said. Its notice and wordings stay. */
+const asSaved = ({ date, type, amountCents }: SavedRow) => ({
+  date,
+  amountCents: Math.abs(amountCents),
+  currency: 'EUR',
+  direction: rowDirection(type, amountCents),
+})
+
 function entryMoney(
   t: EntryRow,
   pushes: readonly AddedRow[],
@@ -100,16 +108,21 @@ async function readAnswers(
 
 /**
  * Everything "Same payment?" compares for a page of payments, in four reads run together. The days reach a week either
- * side of the page, which covers every window of the rule, and the rule itself decides.
+ * side of the page, which covers every window of the rule, and the rule itself decides. With `saved`, the page is
+ * one payment, compared as the row it is about to become.
  */
 export async function moneyOf(
   db: D1Database,
   owner: string,
   page: readonly Recommendation[],
+  saved?: SavedRow,
 ): Promise<SameMoney> {
   if (page.length === 0) return { items: [], answers: [] }
-  const days = page.flatMap((r) => [r.localDate, r.occurredAt.slice(0, 10)]).sort()
-  const amounts = page.map((r) => (r.suggestion ? r.suggestion.amountCents : r.amountCents)).filter(Boolean)
+  const days = page.flatMap((r) => [r.localDate, r.occurredAt.slice(0, 10)]).concat(saved?.date ?? [])
+  days.sort()
+  const amounts = saved
+    ? [Math.abs(saved.amountCents)]
+    : page.map((r) => (r.suggestion ? r.suggestion.amountCents : r.amountCents)).filter(Boolean)
   const near = [
     owner,
     shiftDay(days[0]!, -ANNOUNCED_CHARGE_DAYS),
@@ -125,7 +138,10 @@ export async function moneyOf(
   const pushesOf = groupBy(pushes, (p) => p.rec_id)
   return {
     items: [
-      ...page.map((r) => waitingMoney(r, pushesOf.get(r.id) ?? [])),
+      ...page.map((r) => {
+        const money = waitingMoney(r, pushesOf.get(r.id) ?? [])
+        return saved ? { ...money, ...asSaved(saved) } : money
+      }),
       ...typed.map((t) => entryMoney(t, [])),
       ...[...groupBy(added, (t) => t.id).values()].map((of) => entryMoney(of[0]!, of)),
     ],
