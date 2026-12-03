@@ -7,6 +7,8 @@ const pay = (
   over: Partial<CountedPayment> = {},
 ): CountedPayment => ({ id: `p${++n}`, amountCents, currency: 'EUR', suggestedType: 'expense', ...over })
 
+const NONE = new Set<string>()
+
 describe('what the waiting payments add up to', () => {
   it('adds money out and money in apart, every type on its side', () => {
     const totals = waitingTotals(
@@ -17,38 +19,36 @@ describe('what the waiting payments add up to', () => {
         pay(2500, { suggestedType: 'refund' }),
         pay(40000, { suggestedType: 'investment' }),
       ],
-      [],
+      NONE,
     )
     expect(totals).toEqual({ inCents: 187500, outCents: 44720 })
   })
 
   it('is zero each way with nothing waiting, and zero on the side nothing moves on', () => {
-    expect(waitingTotals([], [])).toEqual({ inCents: 0, outCents: 0 })
-    expect(waitingTotals([pay(999)], [])).toEqual({ inCents: 0, outCents: 999 })
-    expect(waitingTotals([pay(999, { suggestedType: 'income' })], [])).toEqual({ inCents: 999, outCents: 0 })
+    expect(waitingTotals([], NONE)).toEqual({ inCents: 0, outCents: 0 })
+    expect(waitingTotals([pay(999)], NONE)).toEqual({ inCents: 0, outCents: 999 })
+    expect(waitingTotals([pay(999, { suggestedType: 'income' })], NONE)).toEqual({ inCents: 999, outCents: 0 })
   })
 
-  it('counts a bill waiting twice once: the announcement of a pair is left out, its charge stays', () => {
+  it('counts two that may be one payment once: the one a yes removes is left out', () => {
     const notice = pay(6215)
     const charge = pay(6215)
     const others = [pay(340), pay(1299)]
-    expect(waitingTotals([notice, charge, ...others], []).outCents).toBe(6215 + 6215 + 340 + 1299)
-    expect(waitingTotals([notice, charge, ...others], [{ announcement: notice.id, charge: charge.id }]).outCents).toBe(
-      6215 + 340 + 1299,
-    )
+    expect(waitingTotals([notice, charge, ...others], NONE).outCents).toBe(6215 + 6215 + 340 + 1299)
+    expect(waitingTotals([notice, charge, ...others], new Set([notice.id])).outCents).toBe(6215 + 340 + 1299)
   })
 
   it('leaves out a payment not in euros, whatever its amount', () => {
-    expect(waitingTotals([pay(1820, { currency: 'USD' }), pay(500)], [])).toEqual({ inCents: 0, outCents: 500 })
-    expect(waitingTotals([pay(1820, { currency: 'GBP', suggestedType: 'income' })], [])).toEqual({
+    expect(waitingTotals([pay(1820, { currency: 'USD' }), pay(500)], NONE)).toEqual({ inCents: 0, outCents: 500 })
+    expect(waitingTotals([pay(1820, { currency: 'GBP', suggestedType: 'income' })], NONE)).toEqual({
       inCents: 0,
       outCents: 0,
     })
-    expect(waitingTotals([pay(700, { currency: null })], []).outCents).toBe(700)
+    expect(waitingTotals([pay(700, { currency: null })], NONE).outCents).toBe(700)
   })
 
   it('leaves out a payment with no amount, and one whose direction is not known', () => {
-    expect(waitingTotals([pay(null), pay(30000, { suggestedType: null }), pay(120)], [])).toEqual({
+    expect(waitingTotals([pay(null), pay(30000, { suggestedType: null }), pay(120)], NONE)).toEqual({
       inCents: 0,
       outCents: 120,
     })
@@ -56,7 +56,7 @@ describe('what the waiting payments add up to', () => {
 
   it('holds six digits and more without losing a cent', () => {
     expect(
-      waitingTotals([pay(12345678, { suggestedType: 'income' }), pay(25000000), pay(99999999), pay(1)], []),
+      waitingTotals([pay(12345678, { suggestedType: 'income' }), pay(25000000), pay(99999999), pay(1)], NONE),
     ).toEqual({ inCents: 12345678, outCents: 125000000 })
   })
 })
@@ -74,6 +74,6 @@ describe('whole euros', () => {
   })
 
   it('rounds the sum, not each payment: three of 0,40 are 1 euro, not 0', () => {
-    expect(wholeEuros(waitingTotals([pay(40), pay(40), pay(40)], []).outCents)).toBe(1)
+    expect(wholeEuros(waitingTotals([pay(40), pay(40), pay(40)], NONE).outCents)).toBe(1)
   })
 })

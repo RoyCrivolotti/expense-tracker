@@ -77,7 +77,7 @@ export function parseSameRequest(
 /** The other item as it is now, whichever kind it is. */
 type Other = { rec: Recommendation; entry?: undefined } | { rec?: undefined; entry: Transaction }
 
-type Refused = { ok: false; reason: 'missing' | 'decided' | 'no-transaction' | 'changed' }
+type Refused = { ok: false; reason: 'missing' | 'decided' | 'no-transaction' | 'changed' | 'card-bill' }
 
 async function readOther(
   captures: CaptureRepository,
@@ -138,9 +138,10 @@ async function readPair(
   const [otherKey, otherText, ids] = other.entry
     ? [entryKey(other.entry.id), other.entry.description, [id]]
     : [other.rec.id, other.rec.merchantRaw, [id, other.rec.id]]
-  const { items, answers } = saved
+  const { items, answers, cardBill } = saved
     ? await captures.moneyAsSaved(owner, id, saved)
     : await captures.moneyNear(owner, ids)
+  if (cardBill) return { ok: false, reason: 'card-bill' }
   const item = items.find((m) => m.key === id)
   const otherItem = items.find((m) => m.key === otherKey)
   if (!item || !otherItem || item.amountCents !== seen.amountCents) return { ok: false, reason: 'changed' }

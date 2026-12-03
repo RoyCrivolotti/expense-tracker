@@ -1,8 +1,7 @@
 import { canMatch, paymentDirection, type PaymentToMatch } from './duplicate'
-import type { BillPair } from './pairs'
 
 /** What the totals need of a payment waiting for a look, as the person will see it. */
-export interface CountedPayment extends Omit<PaymentToMatch, 'push' | 'localDate'> {
+export interface CountedPayment extends Omit<PaymentToMatch, 'localDate'> {
   id: string
 }
 
@@ -14,15 +13,14 @@ export interface WaitingTotals {
 
 /**
  * What the waiting payments add up to, money in and money out apart. Only a payment that can be added up counts: in
- * euros, with an amount, and a known direction (the test `canMatch` already makes for the duplicate check). The
- * announcement of a same-bill pair is left out, so a bill waiting twice counts once. An announced bill not yet charged
+ * euros, with an amount, and a known direction (the test `canMatch` makes for every comparison). Of
+ * two that may be one payment, the one in `twice` is left out, so the money counts once. An announced bill not yet charged
  * counts like any other: it is money about to move.
  */
 export function waitingTotals(
   payments: readonly CountedPayment[],
-  pairs: readonly BillPair[],
+  twice: { has: (id: string) => boolean },
 ): WaitingTotals {
-  const twice = new Set(pairs.map((p) => p.announcement))
   const totals = { inCents: 0, outCents: 0 }
   for (const p of payments) {
     const counted = { ...p, localDate: '' }

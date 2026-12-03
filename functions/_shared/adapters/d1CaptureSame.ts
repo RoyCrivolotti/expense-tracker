@@ -163,7 +163,7 @@ export function withoutCardBills(
   { items, answers }: SameMoney,
 ): SameMoney {
   const bills = new Set(page.filter(isCardBill).map((r) => r.id))
-  return { items: items.filter((m) => !bills.has(m.key)), answers }
+  return { items: items.filter((m) => !bills.has(m.key)), answers, cardBill: bills.size > 0 }
 }
 
 /**

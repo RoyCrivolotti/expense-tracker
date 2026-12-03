@@ -8,7 +8,7 @@ import * as api from '../data/recommendationsApi'
 import { allGroupsGranted } from '../domain/accessGroups'
 import type { ExpenseDataset } from '../types'
 import { makeDataset, makeTransaction } from '../testing/factories'
-import { makeRecommendation, makeReviewModel } from '../testing/reviewKit'
+import { askedAgainst, askedTogether, makeRecommendation, makeReviewModel } from '../testing/reviewKit'
 import { ExpensesApp } from './ExpensesApp'
 import { setMotionDisabledForTests } from './hooks/motion'
 import { ToastProvider } from './hooks/ToastProvider'
@@ -22,7 +22,7 @@ vi.mock('../data/captureCardsApi', async (original) => ({
 }))
 vi.mock('../data/recommendationDecisionsApi', () => ({
   dismissRecommendation: vi.fn(),
-  linkRecommendation: vi.fn(),
+  answerSame: vi.fn(),
   muteWording: vi.fn(),
 }))
 vi.mock('../data/recommendationsApi', async (original) => ({
@@ -218,7 +218,6 @@ describe('payments to review on the Dashboard', () => {
     expect(api.submitRecommendation).toHaveBeenCalledWith(
       KNOWN,
       expect.objectContaining({ amountCents: 1250, categoryId: 1, accountId: 1, type: 'expense' }),
-      undefined,
     )
     expect(await screen.findByRole('heading', { name: /^1 to review/ })).toBeInTheDocument()
   })
@@ -254,7 +253,6 @@ describe('payments to review on the Dashboard', () => {
       expect(api.submitRecommendation).toHaveBeenCalledWith(
         NEW,
         expect.objectContaining({ amountCents: 800, description: 'Bakery', date: '2026-11-09' }),
-        false,
       ),
     )
   })
@@ -310,7 +308,6 @@ describe('payments to review on the Dashboard', () => {
       expect(api.submitRecommendation).toHaveBeenCalledWith(
         NEW,
         expect.objectContaining({ accountId: 2, amountCents: 800 }),
-        false,
       ),
     )
     expect(cardsApi.linkCard).toHaveBeenCalledWith('iberia', '4821', 2)
@@ -378,92 +375,96 @@ describe('payments to review on the Dashboard', () => {
     expect(screen.queryByText(/Which account is the card/)).not.toBeInTheDocument()
   })
 
-  it('sends a payment the server says is already typed to Review, shows the entry there in full, and links it to that row', async () => {
-    vi.mocked(decisionsApi.linkRecommendation).mockResolvedValue(undefined)
-    const possibleMatch = {
+  describe('"Same payment?" in the review view', () => {
+    const ENTRY = {
       transactionId: 41,
-      description: 'Cafe',
+      description: 'Cafe at the till',
       date: '2026-11-09',
       amountCents: 1250,
       type: 'expense',
-      accountId: 2,
     }
-    vi.mocked(api.fetchRecommendations).mockResolvedValue({
-      recommendations: [{ ...known, possibleMatch }],
-      next: null,
-      openCount: 1,
-    })
-    open()
-    await screen.findByRole('heading', { name: /^1 to review/ })
-
-    expect(screen.queryByRole('button', { name: /^Add Cafe Example/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Possible duplicate')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /link/i })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^Review Cafe Example/ }))
-    const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Possible duplicate. You already have this entry:CafeMon 9 Nov · −12,50 € · Travel CreditIf it is the same payment:Link instead',
-    )
-    expect(within(dialog).queryByText(/Needs a look/)).not.toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Link instead' }))
-
-    await waitFor(() => expect(decisionsApi.linkRecommendation).toHaveBeenCalledWith(KNOWN, 41))
-    expect(api.submitRecommendation).not.toHaveBeenCalled()
-  })
-
-  it('still adds a known merchant with one tap when the server names no match', async () => {
-    vi.mocked(api.fetchRecommendations).mockResolvedValue({
-      recommendations: [{ ...known, possibleMatch: null }],
-      next: null,
-      openCount: 1,
-    })
-    open()
-    await screen.findByRole('heading', { name: /^1 to review/ })
-
-    expect(screen.getByRole('button', { name: /^Add Cafe Example/ })).toBeInTheDocument()
-  })
-
-  describe('when the server finds a typed row at submit that the list did not', () => {
-    const MATCH = { transactionId: 41, description: 'Cafe', date: '2026-11-09' }
-    const tapAdd = async () => {
-      vi.mocked(api.fetchRecommendations).mockResolvedValue({ recommendations: [known], next: null, openCount: 1 })
-      vi.mocked(api.submitRecommendation).mockRejectedValueOnce(new api.PossibleDuplicateError(MATCH))
+    const review = async (
+      recommendations: api.RecommendationInfo[],
+      row: RegExp,
+    ) => {
+      vi.mocked(api.fetchRecommendations).mockResolvedValue({
+        recommendations,
+        next: null,
+        openCount: recommendations.length,
+      })
       open()
-      await screen.findByRole('heading', { name: /^1 to review/ })
-      fireEvent.click(screen.getByRole('button', { name: /^Add Cafe Example/ }))
-      await act(async () => void (await vi.advanceTimersByTimeAsync(UNDO_MS)))
+      fireEvent.click(await screen.findByRole('button', { name: row }))
+      return within(await screen.findByRole('dialog'))
     }
+    const block = (dialog: Awaited<ReturnType<typeof review>>) => dialog.findByRole('region', { name: 'Same payment?' })
+    const wait = () => act(async () => void (await vi.advanceTimersByTimeAsync(UNDO_MS)))
+    beforeEach(() => void vi.mocked(decisionsApi.answerSame).mockResolvedValue(undefined))
 
-    it('puts the payment back as a possible duplicate to review, and no error', async () => {
-      await tapAdd()
+    it('shows the entry, and a yes takes the payment off the list and moves on to the next one', async () => {
+      const dialog = await review([{ ...known, samePayment: askedAgainst(ENTRY) }, unknown], /^Review Cafe Example/)
 
-      expect(await screen.findByText('Possible duplicate')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Add Cafe Example/ })).not.toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: /^1 to review/ })).toBeInTheDocument()
-      expect(screen.queryByText(/Couldn't/)).not.toBeInTheDocument()
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'you may have entered this already. Review it to see the entry.',
+      expect(await block(dialog)).toHaveTextContent(
+        'Same payment?Keeps your entry Cafe at the tillCafe at the till−12,50 € · Already added, 9 NovYes, sameNo, different',
       )
+      expect(dialog.queryByText(/Needs a look|Nothing in doubt/)).not.toBeInTheDocument()
+      fireEvent.click(dialog.getByRole('button', { name: /^Yes, same/ }))
+
+      expect(await dialog.findByDisplayValue('BRAND NEW PLACE')).toBeInTheDocument()
+      await wait()
+      expect(vi.mocked(decisionsApi.answerSame).mock.calls.map(([id, same]) => [id, same])).toEqual([[KNOWN, true]])
+      expect(api.submitRecommendation).not.toHaveBeenCalled()
     })
 
-    it('links the returned payment to that row from its review view', async () => {
-      vi.mocked(decisionsApi.linkRecommendation).mockResolvedValue(undefined)
-      await tapAdd()
+    it('a yes that keeps the payment on screen stays on it, under the other’s name, until it is undone', async () => {
+      const alert = { ...unknown, amountCents: 1250, merchantRaw: 'Example Bank alert: 12,50 EUR today', named: false }
+      const dialog = await review(askedTogether(alert, known), /^Review Unnamed/)
+      fireEvent.click(await dialog.findByRole('button', { name: /^Yes, same/ }))
 
-      fireEvent.click(await screen.findByRole('button', { name: /^Review Cafe Example/ }))
-      fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Link instead' }))
+      await waitFor(() => expect(dialog.getByLabelText('Description')).toHaveValue('Cafe Example'))
+      expect(dialog.queryByRole('region', { name: 'Same payment?' })).not.toBeInTheDocument()
+      expect(dialog.getByRole('heading', { name: 'Review payment' })).toHaveFocus()
+      fireEvent.click(screen.getByRole('button', { name: /^Undo/ }))
 
-      await waitFor(() => expect(decisionsApi.linkRecommendation).toHaveBeenCalledWith(KNOWN, 41))
+      expect(await block(dialog)).toBeInTheDocument()
+      expect(dialog.getByLabelText('Description')).toHaveValue('')
     })
 
-    it('adds it from Review without asking again, since the person has now seen the match', async () => {
-      await tapAdd()
+    it('a save waits for the answer before it, which says whether the payment is there already', async () => {
+      let answered = () => {}
+      vi.mocked(decisionsApi.answerSame).mockReturnValue(new Promise((resolve) => (answered = () => resolve())))
+      const dialog = await review([{ ...known, samePayment: askedAgainst(ENTRY) }], /^Review Cafe Example/)
+      fireEvent.click(await dialog.findByRole('button', { name: /^No, different/ }))
+      expect(dialog.queryByRole('region', { name: 'Same payment?' })).not.toBeInTheDocument()
+      fireEvent.click(dialog.getByRole('button', { name: 'Add transaction' }))
 
-      fireEvent.click(await screen.findByRole('button', { name: /^Review / }))
-      const form = (await screen.findByRole('dialog')).querySelector('form')!
-      fireEvent.click(within(form).getByRole('button', { name: 'Add transaction' }))
+      await waitFor(() => expect(decisionsApi.answerSame).toHaveBeenCalledOnce())
+      expect(api.submitRecommendation).not.toHaveBeenCalled()
+      act(() => answered())
+      await waitFor(() => expect(api.submitRecommendation).toHaveBeenCalledWith(KNOWN, expect.anything()))
+    })
 
-      await waitFor(() => expect(api.submitRecommendation).toHaveBeenLastCalledWith(KNOWN, expect.anything(), true))
+    it('a save the server refused for an entry asks about it there, in place of an error', async () => {
+      vi.mocked(api.submitRecommendation).mockRejectedValueOnce(
+        new api.PossibleDuplicateError(ENTRY, { date: '2026-11-10', type: 'expense', amountCents: 990 }),
+      )
+      const dialog = await review([known], /^Review Cafe Example/)
+      fireEvent.change(dialog.getByLabelText(/^Amount/), { target: { value: '9,90' } })
+      fireEvent.click(dialog.getByRole('button', { name: 'Add transaction' }))
+
+      expect(await block(dialog)).toHaveFocus()
+      expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
+      fireEvent.click(dialog.getByRole('button', { name: /^No, different/ }))
+      fireEvent.click(dialog.getByRole('button', { name: 'Add transaction' }))
+
+      await waitFor(() => expect(api.submitRecommendation).toHaveBeenCalledTimes(2))
+      expect(vi.mocked(decisionsApi.answerSame).mock.calls[0]![2]).toMatchObject({ saved: { amountCents: 990 } })
+    })
+
+    it('asks nothing about a payment the server asks nothing about', async () => {
+      const dialog = await review([{ ...known, samePayment: null }], /^Review Cafe Example/)
+
+      await dialog.findByText(/^From your bank/)
+      expect(dialog.queryByText('Same payment?')).not.toBeInTheDocument()
     })
   })
 })

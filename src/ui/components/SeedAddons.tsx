@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import type { DuplicateOffer, TransactionSeed } from '../actions'
+import type { TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 import { ChunkBoundary } from './ChunkBoundary'
 import { SeedNotice } from './SeedNotice'
@@ -7,7 +7,7 @@ import type { FormFields, Setter } from './transactionFormState'
 
 // The question about a card is only for captured payments, so it is not part of the form's own code.
 const CardQuestion = lazy(() => import('../capture/CardQuestion'))
-const DuplicateNotice = lazy(() => import('../capture/DuplicateNotice'))
+const SameBlock = lazy(() => import('../capture/SameBlock'))
 const SeriesChoice = lazy(() => import('../capture/SeriesChoice'))
 const SeedIntro = lazy(() => import('../capture/SeedIntro'))
 const SeedNotes = lazy(() => import('../capture/SeedIntro').then((m) => ({ default: m.SeedNotes })))
@@ -67,33 +67,20 @@ export function SeedEnding({
   )
 }
 
-function Duplicate({ offer, model }: { offer: DuplicateOffer; model: ExpenseModel }) {
-  const { accountId } = offer.match
-  const account = accountId === undefined ? undefined : model.lookup.account(accountId)
-  return (
-    <ChunkBoundary fallback={null}>
-      <Suspense fallback={null}>
-        <DuplicateNotice offer={offer} accountName={account?.name ?? null} />
-      </Suspense>
-    </ChunkBoundary>
-  )
-}
-
 /**
  * What a captured payment's form opens with, above its fields: the bank's message and why the payment needs a look,
- * the card-bill block for a payment that may be a deferred card's bill,
- * the entry it may duplicate, whether the list found it or the server named it as it refused a save, and the lines
- * about a monthly payment or a foreign amount.
+ * the card-bill block for a payment that may be a deferred card's bill, "Same payment?" while the list or a refused save
+ * asks it, and the lines about a monthly payment or a foreign amount.
  */
 export function SeedOpening({
   seed,
-  model,
-  duplicate,
+  form,
+  set,
   onLeave,
 }: {
   seed: TransactionSeed | undefined
-  model: ExpenseModel
-  duplicate?: DuplicateOffer | undefined
+  form: FormFields
+  set: Setter
   onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
 }) {
   return (
@@ -101,7 +88,7 @@ export function SeedOpening({
       {seed?.intro && (
         <ChunkBoundary fallback={null}>
           <Suspense fallback={null}>
-            <SeedIntro intro={seed.intro} duplicate={duplicate !== undefined} />
+            <SeedIntro intro={seed.intro} />
           </Suspense>
         </ChunkBoundary>
       )}
@@ -112,7 +99,13 @@ export function SeedOpening({
           </Suspense>
         </ChunkBoundary>
       )}
-      {duplicate && <Duplicate offer={duplicate} model={model} />}
+      {seed?.same && onLeave && (
+        <ChunkBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <SameBlock same={seed.same} form={form} set={set} onLeave={onLeave} />
+          </Suspense>
+        </ChunkBoundary>
+      )}
       {seed?.intro && seed.intro.notes.length > 0 && (
         <ChunkBoundary fallback={null}>
           <Suspense fallback={null}>

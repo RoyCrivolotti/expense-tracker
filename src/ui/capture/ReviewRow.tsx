@@ -1,13 +1,17 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import { FadingText, Fold, Folds } from '../components/Folds'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
-import { PairTie } from './PairTie'
+import { BillTie } from './BillTie'
+import { Pill } from './Pill'
 import type { ReviewApi } from './useReviewApi'
 import type { ReviewView } from './reviewFields'
 import { signedAmount } from './reviewFormat'
 import { rowButton, rowNote, rowTitle, rowWhen, type RowNote, type RowPlace } from './reviewRowText'
+import { mayBeBill, type Asked } from './samePair'
+import { EntryLine, SameAnswers, SameHead } from './SameQuestion'
+import { pairedWhen } from './sameText'
 import styles from './ReviewList.module.css'
 
 /** Opens the add form on a payment, filled from `series` when the person picked one of the series its hint offers. */
@@ -16,10 +20,10 @@ export type OnReview = (
   series?: SeriesFit,
 ) => void
 
-/** Where a row sits in a same-bill pair: the first of the two carries the heading. */
-export type Tie = 'top' | 'bottom' | null
+/** Where a row sits in a question: the first of its two, the second, or alone with an entry already in the app. */
+type Tie = 'top' | 'bottom' | 'alone' | null
 
-const TIE_CLASS = { top: styles.tieTop, bottom: styles.tieBottom } as const
+const TIE_CLASS = { top: styles.tieTop, bottom: styles.tieBottom, alone: styles.tieAlone } as const
 
 function Amount({ view, text }: { view: ReviewView; text: string }) {
   if (view.amountCents === null) return <span className={styles.noAmount}>No amount</span>
@@ -45,23 +49,6 @@ function Note({ note, failure }: { note: RowNote; failure: string | undefined })
 }
 
 /**
- * The row's one button. On a Review row it does what the row does, so only the row is announced and reached by Tab.
- * Add and Mark paid act on their own and say what they act on. `acts` is that spoken label, or null for Review.
- */
-function Pill({ face, acts, onPress }: { face: string; acts: string | null; onPress: () => void }) {
-  return (
-    <button
-      type="button"
-      className={styles.pill}
-      {...(acts ? { 'aria-label': acts } : { tabIndex: -1, 'aria-hidden': true })}
-      onClick={onPress}
-    >
-      <span className={`${styles.face} ${acts ? styles.add : styles.review}`}>{face}</span>
-    </button>
-  )
-}
-
-/**
  * The row's button when it acts on its own: what it says, what a screen reader hears, and what a press does. A tied
  * row leaves Mark paid to the tie, which says it once for both, and a bill one tap may not mark says Review.
  */
@@ -72,34 +59,77 @@ function actingPill(
   tied: boolean,
 ) {
   const button = rowButton(view)
-  if (button === 'add') return { face: 'Add', acts: `Add ${spoken}`, onPress: () => review.add(view) }
+  if (button === 'add')
+    return { face: 'Add', look: 'add' as const, acts: `Add ${spoken}`, onPress: () => review.add(view) }
   if (button === 'mark-paid' && !tied && review.mayMark(view))
-    return { face: 'Mark paid', acts: review.markLabel(view), onPress: () => review.markPaid(view) }
+    return {
+      face: 'Mark paid',
+      look: 'add' as const,
+      acts: review.markLabel(view),
+      onPress: () => review.markPaid(view),
+    }
   return null
 }
 
-/** What the tie over a same-bill pair says and offers when either half may be a card's bill. */
+/** What the heading over a card's bill told twice offers, or null when the row is in no such pair. */
 function tieBill(
   view: ReviewView,
   review: ReviewApi,
 ) {
-  const other = review.pairs.get(view.rec.id)?.other
-  const halves = other ? [view, other] : [view]
-  if (halves.every((v) => v.cardBill.kind === 'none')) return null
-  const ready = halves.find((v) => v.cardBill.kind === 'ready')
+  const pair = review.pairs.get(view.rec.id)
+  if (!pair || !mayBeBill(view, pair)) return null
+  const ready = [view, pair.other].find((v) => v.cardBill.kind === 'ready')
   return ready && review.canWrite && review.mayMark(ready)
     ? { label: review.markLabel(ready), onMark: () => review.markPaid(ready) }
     : {}
 }
 
-function TieHead({ view, review, amount }: { view: ReviewView; review: ReviewApi; amount: string }) {
+/** The heading over the items of a question, above the first. */
+function TieHead({ view, asked, review }: { view: ReviewView; asked: Asked | null; review: ReviewApi }) {
+  const bill = tieBill(view, review)
+  if (bill) return <BillTie bill={bill} />
+  return asked ? <SameHead asked={asked} canWrite={review.canWrite} /> : null
+}
+
+/** What comes under the last item of a question: the entry it is about, when it is one, and the two answers. */
+function TieFoot({ asked, review }: { asked: Asked; review: ReviewApi }) {
   return (
-    <PairTie
-      amount={amount}
-      bill={tieBill(view, review)}
-      onDismiss={review.canWrite ? () => review.dismissDuplicate(view) : undefined}
-    />
+    <>
+      {asked.entry ? <EntryLine asked={asked} /> : null}
+      {review.canWrite ? <SameAnswers asked={asked} onAnswer={review.answer} /> : null}
+    </>
   )
+}
+
+/** A row with what its question, if any, puts above it and under it. */
+function Questioned({
+  view,
+  tie,
+  review,
+  children,
+}: Omit<RowProps, 'place' | 'today' | 'onReview'> & { children: ReactNode }) {
+  const asked = review.asked(view)
+  return (
+    <>
+      <Fold show={tie === 'top' || tie === 'alone'}>
+        <TieHead view={view} asked={asked} review={review} />
+      </Fold>
+      {children}
+      <Fold show={asked !== null && (tie === 'bottom' || tie === 'alone')}>
+        {asked ? <TieFoot asked={asked} review={review} /> : null}
+      </Fold>
+    </>
+  )
+}
+
+/** The day or time under the amount. A row beside the one it was asked about gives its own day, whatever the heading. */
+function whenOf(
+  view: ReviewView,
+  { review, place, today }: Pick<RowProps, 'review' | 'place' | 'today'>,
+): string {
+  const other = review.pairs.get(view.rec.id)?.other ?? null
+  if (other || review.asked(view)) return pairedWhen(view, other, today)
+  return rowWhen(view, review.under.has(view.rec.id) ? 'card' : place, today)
 }
 
 interface RowProps {
@@ -120,7 +150,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   const format = useMoneyFormat()
   const failure = review.failures.get(view.rec.id)
   const title = rowTitle(view)
-  const when = rowWhen(view, place, today)
+  const when = whenOf(view, { review, place, today })
   const amount = signedAmount(view, format)
   const spoken = `${title.long}, ${amount || 'no amount'}`
   const note = useId()
@@ -133,10 +163,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
     onReview(view)
   }
   return (
-    <>
-      <Fold show={tie === 'top'}>
-        <TieHead view={view} review={review} amount={amount} />
-      </Fold>
+    <Questioned view={view} tie={tie} review={review}>
       <div className={`${styles.line} ${review.canWrite ? '' : styles.plain}`}>
         <div className={styles.lead}>
           <Amount view={view} text={amount} />
@@ -168,19 +195,23 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
         </div>
         {review.canWrite ? (
           <Pill
-            {...(actingPill(view, review, spoken, tie !== null) ?? { face: 'Review', acts: null, onPress: fromPill })}
+            {...(actingPill(view, review, spoken, tie !== null) ?? {
+              face: 'Review',
+              look: 'review',
+              onPress: fromPill,
+            })}
           />
         ) : null}
       </div>
-    </>
+    </Questioned>
   )
 }
 
-/** Rows in the order given, with the two of a same-bill pair tied when they sit one under the other. */
+/** Rows in the order given, with the two of a question tied when they sit one under the other. */
 export function ReviewRows({ views, ...row }: Omit<RowProps, 'view' | 'tie'> & { views: readonly ReviewView[] }) {
   const tieOf = (i: number): Tie => {
     const other = row.review.pairs.get(views[i]!.rec.id)?.other.rec.id
-    if (other === undefined) return null
+    if (other === undefined) return row.review.asked(views[i]!) ? 'alone' : null
     return views[i + 1]?.rec.id === other ? 'top' : views[i - 1]?.rec.id === other ? 'bottom' : null
   }
   const itemOf = (

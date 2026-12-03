@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
-import { makeRecommendation, makeReviewModel, makeSeriesModel, pushAt } from '#src/testing/reviewKit.ts'
+import { askedTogether, makeRecommendation, makeReviewModel, makeSeriesModel, pushAt } from '#src/testing/reviewKit.ts'
 import folds from '../components/Folds.module.css'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
@@ -36,6 +36,8 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     statementMarked: vi.fn(),
     submit: vi.fn().mockResolvedValue(makeTransaction({ id: 9 })),
     openForm: vi.fn(),
+    flush: vi.fn(),
+    refused: vi.fn(),
     ...over,
   }
 }
@@ -75,8 +77,7 @@ describe('a row', () => {
   })
 
   it("has no Don't add, Link or Change, on the card or in the sheet", () => {
-    const match = { transactionId: 7, description: 'Lunch', date: '2026-11-10' }
-    show(makeCore({ items: [rec(1), rec(2, { possibleMatch: match }), rec(3), rec(4), rec(5)] }))
+    show(makeCore({ items: [rec(1), rec(2), rec(3), rec(4), rec(5)] }))
     fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
 
     for (const label of [/don't add/i, /link/i, /change/i])
@@ -146,18 +147,15 @@ describe('a row', () => {
         expect(button).not.toHaveAttribute('aria-expanded')
   })
 
-  it('draws a note the person must decide in amber, a possible duplicate as a chip, and what it is plainly', () => {
-    const match = { transactionId: 7, description: 'Lunch', date: '2026-11-10' }
-    show(makeCore({ items: [rec(1), newPlace(2), rec(3, { possibleMatch: match }), rec(4, { currency: 'USD' })] }))
+  it('draws a note the person must decide in amber, and what it is plainly', () => {
+    show(makeCore({ items: [rec(1), newPlace(2), rec(4, { currency: 'USD' })] }))
 
-    expect(screen.getByText('Eating out').className).not.toMatch(/need|chip|bad/)
+    expect(screen.getByText('Eating out').className).not.toMatch(/need|bad/)
     expect(screen.getByText('No category')).toHaveClass(styles.need!)
-    expect(screen.getByText('Possible duplicate')).toHaveClass(styles.chip!)
     expect(screen.getByText('Not in euros')).toHaveClass(styles.need!)
     expect(screen.getByText(/US\$12\.50/)).toBeInTheDocument()
     // The note is not in the button's name, so it is tied to it: a screen reader says it after the name.
-    const [ready, , duplicate, foreign] = screen.getAllByRole('listitem')
-    expect(within(duplicate!).getByRole('button')).toHaveAccessibleDescription('Possible duplicate')
+    const [ready, , foreign] = screen.getAllByRole('listitem')
     expect(within(foreign!).getByRole('button')).toHaveAccessibleDescription('Not in euros')
     expect(within(ready!).getByRole('button', { name: ROW })).toHaveAccessibleDescription('Eating out')
   })
@@ -216,26 +214,8 @@ describe('a row', () => {
       message: `${MOVEMENT}. Thank you for banking with us`,
       reasons: ["the bank's message names no merchant", 'it has no category yet'],
       notes: [],
+      asked: false,
     })
-  })
-
-  it('carries the entry a payment may duplicate into the review view, in full, and drops the repeated reason', () => {
-    const match = {
-      transactionId: 7,
-      description: 'Lunch',
-      date: '2026-11-10',
-      amountCents: 1250,
-      type: 'expense',
-      accountId: 2,
-    }
-    const core = makeCore({ items: [rec(1, { possibleMatch: match })] })
-    show(core)
-
-    fireEvent.click(screen.getByRole('button', { name: ROW }))
-
-    const seed = vi.mocked(core.openForm).mock.calls[0]![0]
-    expect(seed.possibleMatch).toEqual(match)
-    expect(seed.intro).toMatchObject({ reasons: [] })
   })
 })
 
@@ -292,11 +272,11 @@ describe('the card’s one line', () => {
     expect(heading()).toHaveAccessibleName('4 to review −5 € going out')
   })
 
-  it('counts a bill that waits twice once, and one the bank only announced like any other', () => {
+  it('counts two that may be one payment once, and one the bank only announced like any other', () => {
     const bill = { amountCents: 6215, localDate: '2026-11-10', merchantRaw: 'EXAMPLE UTILITY' }
     const notice = rec(1, { ...bill, occurredAt: pushAt(2026, 11, 6, 10, 2) })
     const charge = rec(2, { ...bill, occurredAt: pushAt(2026, 11, 10, 8, 10) })
-    const { unmount } = show(makeCore({ items: [charge, notice, rec(3, { amountCents: 340 })] }))
+    const { unmount } = show(makeCore({ items: [...askedTogether(charge, notice), rec(3, { amountCents: 340 })] }))
     expect(heading()).toHaveAccessibleName('3 to review −66 € going out')
     unmount()
 
@@ -339,126 +319,6 @@ describe('the card’s one line', () => {
 
     show(makeCore())
     expect(strip()).toHaveAttribute('aria-expanded', 'false')
-  })
-})
-
-describe('a bill that waits twice', () => {
-  const bill = { amountCents: 6215, localDate: '2026-11-10', merchantRaw: 'EXAMPLE UTILITY' }
-  const notice = rec(1, {
-    ...bill,
-    merchantRaw: 'Heads up: 62,15 EUR is due',
-    occurredAt: pushAt(2026, 11, 6, 10, 2),
-  })
-  const charge = rec(2, { ...bill, occurredAt: pushAt(2026, 11, 10, 8, 10) })
-
-  it.each([
-    ['the announcement listed first', [notice, charge]],
-    ['the charge listed first', [charge, notice]],
-  ])('ties the two with the heading and Dismiss duplicate beside it, with %s', (_name, items) => {
-    show(makeCore({ items }))
-    const [top, bottom] = screen.getAllByRole('listitem')
-
-    expect(top).toHaveClass(styles.tieTop!)
-    expect(bottom).toHaveClass(styles.tieBottom!)
-    expect(top).toHaveTextContent('Is this a duplicate?Dismiss duplicate−62,15 €')
-    expect(screen.queryByText(/If it's duplicated/)).not.toBeInTheDocument()
-    expect(within(top!).getByText('EXAMPLE UTILITY')).toBeInTheDocument()
-    expect(within(bottom!).getByText('Unnamed')).toBeInTheDocument()
-    expect(within(bottom!).getByText('Notice, 6 Nov')).toBeInTheDocument()
-    expect(screen.getAllByText('Is this a duplicate?')).toHaveLength(1)
-  })
-
-  it('keeps Review on both rows', () => {
-    show(makeCore({ items: [charge, notice] }))
-
-    for (const row of screen.getAllByRole('listitem')) {
-      expect(within(row).getByText('Review')).toHaveClass(styles.review!)
-      expect(within(row).queryByText('Add')).not.toBeInTheDocument()
-    }
-  })
-
-  it('removes only the announcement on Dismiss duplicate, as a decision that can be undone', () => {
-    const core = makeCore({ items: [charge, notice, rec(3)] })
-    show(core)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss duplicate: the notice, −62,15 €' }))
-
-    expect(core.decide).toHaveBeenCalledOnce()
-    const [recId, message, failure] = vi.mocked(core.decide).mock.calls[0]!
-    expect(recId).toBe(id(1))
-    expect(message).toBe(
-      'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.',
-    )
-    expect(failure).toBe('remove Unnamed payment')
-    expect(core.submit).not.toHaveBeenCalled()
-  })
-
-  it('tells the review view of each about the other', () => {
-    const core = makeCore({ items: [charge, notice] })
-    show(core)
-
-    fireEvent.click(screen.getByRole('button', { name: /^Review EXAMPLE UTILITY/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Review Unnamed payment/ }))
-
-    const [first, second] = vi.mocked(core.openForm).mock.calls.map(([seed]) => seed.intro!)
-    expect(first!.pair).toMatch(
-      /^Might be the same bill as the one the bank announced on Fri 6 Nov \(−62,15 €, also waiting\)/,
-    )
-    expect(first!.reasons[0]).toBe('it might be the same bill as another one waiting')
-    expect(second!.pair).toMatch(/^Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Tue 10 Nov/)
-  })
-
-  it('only warns where the app cannot write: the heading, what to do, and no button', () => {
-    show(makeCore({ items: [charge, notice], canWrite: false, submit: undefined }))
-
-    expect(screen.getByText('Is this a duplicate?').parentElement).toHaveTextContent(
-      "Is this a duplicate?If it's duplicated, add only one.",
-    )
-    expect(within(screen.getByRole('list')).queryByRole('button')).not.toBeInTheDocument()
-  })
-
-  it('draws no tie on the card when its limit shows only one of the two, and draws it in the sheet', () => {
-    show(makeCore({ items: [rec(3), rec(4), charge, notice, rec(5)] }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.queryByText('Is this a duplicate?')).not.toBeInTheDocument()
-    // The half that is shown is an ordinary row: no amber line down its side with nothing to tie it to.
-    for (const row of screen.getAllByRole('listitem')) {
-      expect(row).not.toHaveClass(styles.tieTop!)
-      expect(row).not.toHaveClass(styles.tieBottom!)
-    }
-
-    fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
-
-    expect(within(screen.getByRole('dialog')).getByText('Is this a duplicate?')).toBeInTheDocument()
-  })
-
-  it('keeps the announcement under its charge in the sheet when the charge came days after the day named', () => {
-    const early = rec(1, { ...bill, localDate: '2026-11-08', occurredAt: pushAt(2026, 11, 6, 10, 2) })
-    show(
-      makeCore({
-        items: [charge, rec(3, { localDate: '2026-11-09', occurredAt: pushAt(2026, 11, 9) }), early, rec(4), rec(5)],
-      }),
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
-    const sheet = screen.getByRole('dialog')
-
-    // One run of rows under the charge's day holds both, so the tie is drawn and the notice gets no day of its own.
-    const tied = within(sheet).getByText('Is this a duplicate?').closest('ul')!
-    expect(within(tied).getByText('Notice, 6 Nov')).toBeInTheDocument()
-    expect(within(sheet).queryByRole('heading', { name: 'Sun 8 Nov' })).not.toBeInTheDocument()
-  })
-
-  it('ties nothing when the two are not one bill: another amount, or a charge before the day named', () => {
-    const { unmount } = show(makeCore({ items: [rec(2, { ...charge, amountCents: 6216 }), notice] }))
-    expect(screen.queryByText('Is this a duplicate?')).not.toBeInTheDocument()
-    unmount()
-
-    show(
-      makeCore({
-        items: [rec(2, { ...bill, localDate: '2026-11-09', occurredAt: pushAt(2026, 11, 9, 8, 10) }), notice],
-      }),
-    )
-    expect(screen.queryByText('Is this a duplicate?')).not.toBeInTheDocument()
   })
 })
 
@@ -812,7 +672,7 @@ describe('a payment that looks like a monthly series', () => {
     const row = screen.getByRole('listitem')
 
     expect(within(row).getByText('Video Stream')).toBeInTheDocument()
-    expect(within(row).getByText('Monthly, due 10 Nov').className).not.toMatch(/need|chip|bad/)
+    expect(within(row).getByText('Monthly, due 10 Nov').className).not.toMatch(/need|bad/)
     expect(within(row).queryByText('Add')).not.toBeInTheDocument()
     expect(within(row).getByText('Review')).toBeInTheDocument()
   })

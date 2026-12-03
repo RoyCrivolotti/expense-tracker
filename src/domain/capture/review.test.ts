@@ -285,7 +285,7 @@ const clean: ReviewFacts = {
   sightings: MIN_SIGHTINGS,
   settled: true,
   monthEdge: false,
-  possibleMatch: false,
+  samePayment: false,
 }
 
 describe('reviewReasons', () => {
@@ -303,7 +303,7 @@ describe('reviewReasons', () => {
     ['another currency', { currency: 'USD' }, 'foreign'],
     ['own money moved', { suggestedType: null }, 'own-money'],
     ['near month end', { monthEdge: true }, 'month-edge'],
-    ['a possible match', { possibleMatch: true }, 'possible-match'],
+    ['a payment that may be there already', { samePayment: true }, 'same-payment'],
     ['seen once', { sightings: MIN_SIGHTINGS - 1, settled: false }, 'new-merchant'],
     ['a description not settled', { settled: false }, 'mixed-description'],
     ['a wording never accepted', { newShape: true }, 'new-shape'],
@@ -346,7 +346,7 @@ describe('reviewReasons', () => {
   })
 
   it('lists every reason, not only the first', () => {
-    const reasons = reviewReasons({ ...clean, categoryId: null, monthEdge: true, possibleMatch: true })
-    expect(reasons).toEqual(['no-category', 'month-edge', 'possible-match'])
+    const reasons = reviewReasons({ ...clean, categoryId: null, monthEdge: true, samePayment: true })
+    expect(reasons).toEqual(['no-category', 'month-edge', 'same-payment'])
   })
 })

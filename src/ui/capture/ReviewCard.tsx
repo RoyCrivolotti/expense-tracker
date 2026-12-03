@@ -28,7 +28,9 @@ function CardBody({
   const [open, setOpen] = useCardFold()
   const body = useId()
   // The shell's own breakpoint: below 768px it is a phone layout.
-  const shown = rowsShown(views.length, useIsMobile() ? SHOWN_PHONE : SHOWN_WIDE)
+  const limit = rowsShown(views.length, useIsMobile() ? SHOWN_PHONE : SHOWN_WIDE)
+  // Never one of the two items of a question without the other.
+  const shown = review.under.has(views[limit]?.rec.id ?? '') ? limit + 1 : limit
   const more = views.length > shown || review.hasMore
   return (
     <Card className={`${styles.card} ${open ? styles.open : ''}`}>

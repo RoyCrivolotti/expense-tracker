@@ -123,9 +123,9 @@ describe('what the review does about a possible card bill', () => {
   it('is never added by a tap while it may be a card bill, and says why it needs a look', () => {
     const asked = view()
     expect(asked.oneTap).toBe(false)
-    expect(whyReasons(asked, undefined, '2026-11-02')).toContain('it may be a card bill')
+    expect(whyReasons(asked, '2026-11-02')).toContain('it may be a card bill')
     const ordinary = view({}, { statements: [] })
-    expect(whyReasons(ordinary, undefined, '2026-11-02')).not.toContain('it may be a card bill')
+    expect(whyReasons(ordinary, '2026-11-02')).not.toContain('it may be a card bill')
   })
 
   it('is never added by a tap for a known sender whose payment nothing else puts in doubt', () => {
@@ -206,7 +206,7 @@ describe('the other payments that may be the same bill', () => {
   it('take the other half of a pair whatever its day, and at most ten', () => {
     const own = at(5)
     const far = at(20)
-    expect(sameBillRows(own, [own, far], { role: 'charge', other: far })).toEqual([far])
+    expect(sameBillRows(own, [own, far], { kept: true, other: far })).toEqual([far])
     const many = Array.from({ length: 12 }, () => at(5))
     expect(sameBillRows(own, [own, ...many], undefined)).toHaveLength(10)
   })
@@ -218,9 +218,9 @@ describe('what is marked and said', () => {
   it('marks the statement to pay on the charge day for a pair, with the others ticked', () => {
     const notice = view({ localDate: '2026-11-05', occurredAt: pushAt(2026, 11, 2, 10, 2) }, remembered)
     const charge = view({ localDate: '2026-11-04', occurredAt: pushAt(2026, 11, 4) })
-    const pair = { role: 'announcement' as const, other: charge }
+    const pair = { kept: false, other: charge }
     expect(paidOnOf(notice, pair)).toBe('2026-11-04')
-    expect(paidOnOf(charge, { role: 'charge', other: notice })).toBe('2026-11-04')
+    expect(paidOnOf(charge, { kept: true, other: notice })).toBe('2026-11-04')
     const ready = readyMarking(notice, [notice, charge], pair)
     expect(ready?.marking).toEqual({
       accountId: 2,
@@ -239,8 +239,8 @@ describe('what is marked and said', () => {
     expect([notice.cardBill.kind, notice.edgeDays, charge.edgeDays]).toEqual(['ready', [], ['2026-10-31']])
 
     const pairs = new Map([
-      [notice.rec.id, { role: 'announcement' as const, other: charge }],
-      [charge.rec.id, { role: 'charge' as const, other: notice }],
+      [notice.rec.id, { kept: false, other: charge }],
+      [charge.rec.id, { kept: true, other: notice }],
     ])
     const [judged] = judgedOnPaidDay([notice, charge], pairs)
 
@@ -250,7 +250,7 @@ describe('what is marked and said', () => {
     // A charge clear of the edge leaves the notice as it was.
     const calm = view({ localDate: '2026-11-01', occurredAt: pushAt(2026, 11, 1, 12) }, remembered)
     expect(calm.edgeDays).toEqual([])
-    const quiet = new Map([[notice.rec.id, { role: 'announcement' as const, other: calm }]])
+    const quiet = new Map([[notice.rec.id, { kept: false, other: calm }]])
     expect(judgedOnPaidDay([notice], quiet)[0]!.cardBill).toEqual({ kind: 'ready', accountId: 2 })
   })
 

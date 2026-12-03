@@ -5,6 +5,8 @@ import type { Money } from '../capture/sameMoney'
 export interface SameMoney {
   items: Money[]
   answers: SameAnswer[]
+  /** Whether a payment asked for is a card's bill, which takes no answer and is left out of `items`. */
+  cardBill?: boolean
 }
 
 /** A waiting payment or an entry as it was read, so a write happens only while it is still so. */

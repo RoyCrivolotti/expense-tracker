@@ -82,7 +82,7 @@ describe("the review view's block", () => {
     const notice = view({ localDate: '2026-11-01', occurredAt: pushAt(2026, 10, 30, 10, 2) })
     const charge = view({ localDate: '2026-11-01', occurredAt: pushAt(2026, 11, 1, 0, 10) })
 
-    const seed = cardBillSeed(notice, { ...steps([notice, charge]), pair: { role: 'announcement', other: charge } })
+    const seed = cardBillSeed(notice, { ...steps([notice, charge]), pair: { kept: false, other: charge } })
 
     expect(seed?.paidOn).toBe('2026-11-01')
     expect(seed?.notice?.alternate.date).toBe('2026-10-31')

@@ -23,9 +23,8 @@ export function createWrites(
     submitRecommendation: async (
       id: string,
       input: NewTransaction,
-      allowDuplicate?: boolean,
     ) => {
-      const txn = await submitRecommendation(id, input, allowDuplicate)
+      const txn = await submitRecommendation(id, input)
       applyPatch((d) => patchAfterTransactionCreate(d, txn))
       announceRecommendationsChanged()
       return txn

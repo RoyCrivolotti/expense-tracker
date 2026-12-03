@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  dismissDuplicateRecommendation,
+  answerSame,
   dismissRecommendation,
-  linkRecommendation,
   markCardBill,
   markNotCardBill,
   muteWording,
@@ -41,15 +40,26 @@ describe('recommendation decisions', () => {
     expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].keepalive).toBe(true)
   })
 
-  it('dismisses an announcement as the duplicate of the charge it names', async () => {
+  it('answers about the payment that goes, with the other item and what was seen of both', async () => {
     const fetchMock = stub({ ok: true })
+    const seen = { amountCents: 1250, text: 'CAFE', otherText: null }
 
-    await dismissDuplicateRecommendation(ID, CHARGE)
+    await answerSame(ID, true, { other: { payment: CHARGE }, seen })
+    await answerSame(ID, false, {
+      other: { entry: 7 },
+      seen,
+      saved: { date: '2026-11-10', type: 'expense', amountCents: 5 },
+    })
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe(`/api/recommendations/${ID}/dismiss-duplicate`)
-    expect(init.method).toBe('POST')
-    expect(init.body).toBe(`{"charge":"${CHARGE}"}`)
+    const [yes, no] = fetchMock.mock.calls as Array<[string, RequestInit]>
+    expect(yes![0]).toBe(`/api/recommendations/${ID}/same`)
+    expect(JSON.parse(yes![1].body as string)).toEqual({ payment: CHARGE, seen })
+    expect(no![0]).toBe(`/api/recommendations/${ID}/different`)
+    expect(JSON.parse(no![1].body as string)).toEqual({
+      entry: 7,
+      seen,
+      saved: { date: '2026-11-10', type: 'expense', amountCents: 5 },
+    })
   })
 
   it('mutes a wording with the payment it was chosen from', async () => {
@@ -61,16 +71,6 @@ describe('recommendation decisions', () => {
     expect(url).toBe(`/api/capture-templates/${CHARGE}/ignore`)
     expect(init.method).toBe('POST')
     expect(init.body).toBe(`{"recommendationId":"${ID}","confirmed":true}`)
-  })
-
-  it('links to the row the person typed', async () => {
-    const fetchMock = stub({ ok: true })
-
-    await linkRecommendation(ID, 12)
-
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe(`/api/recommendations/${ID}/link`)
-    expect(init.body).toBe('{"transactionId":12}')
   })
 
   it('marks a card bill with the statement and the other payments it takes', async () => {

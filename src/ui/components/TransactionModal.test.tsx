@@ -1,9 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '#src/data/apiClient.ts'
-import * as decisionsApi from '#src/data/recommendationDecisionsApi.ts'
-import { PossibleDuplicateError } from '#src/data/recommendationsApi.ts'
 import type { ExpenseDataset, InstallmentPlan, Label, Transaction } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
@@ -935,7 +932,6 @@ describe('TransactionModal, a captured payment', () => {
       expect(submitRecommendation).toHaveBeenCalledWith(
         REC,
         expect.objectContaining({ amountCents: 1000, description: 'Kyoto hotel' }),
-        false,
       ),
     )
     expect(actions.createTransaction).not.toHaveBeenCalled()
@@ -1352,7 +1348,7 @@ describe('TransactionModal, the category of a payment with none suggested', () =
     fireEvent.change(select, { target: { value: String(chosen) } })
     fireEvent.click(singleForm(container).getByRole('button', { name: 'Add transaction' }))
     await waitFor(() => expect(submitRecommendation).toHaveBeenCalledTimes(1))
-    expect(submitRecommendation).toHaveBeenCalledWith('r', expect.objectContaining({ categoryId: chosen }), false)
+    expect(submitRecommendation).toHaveBeenCalledWith('r', expect.objectContaining({ categoryId: chosen }))
     expect(chosen).toBeGreaterThan(0)
   })
 })
@@ -1371,6 +1367,7 @@ describe('TransactionModal, what a captured payment opens with', () => {
     message: 'Example Bank alert: 43,80 EUR today',
     reasons: ["the bank's message names no merchant", 'it has no category yet'],
     notes: [],
+    asked: false,
   }
   const open = (over: Partial<typeof intro> = {}) =>
     renderModal({ seed: { ...seed, intro: { ...intro, ...over } }, actions: { submitRecommendation: vi.fn() } })
@@ -1418,28 +1415,11 @@ describe('TransactionModal, what a captured payment opens with', () => {
     expect(screen.queryByText(/Needs a look/)).not.toBeInTheDocument()
   })
 
-  const MATCH = { transactionId: 41, description: 'Cafe at the till', date: '2026-11-09' }
-  const withMatch = (over: Partial<typeof intro>) =>
-    renderModal({
-      seed: { ...seed, possibleMatch: MATCH, intro: { ...intro, ...over } },
-      actions: { submitRecommendation: vi.fn() },
-    })
+  it('says nothing about doubt when a question under it is the only doubt', async () => {
+    open({ reasons: [], asked: true })
 
-  it('says nothing about doubt beside a duplicate block that is the only doubt', async () => {
-    withMatch({ reasons: [] })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/^Possible duplicate/)
-    expect(screen.getByRole('region', { name: 'From your bank' })).not.toHaveTextContent(
+    expect(await screen.findByRole('region', { name: 'From your bank' })).not.toHaveTextContent(
       /Needs a look|Nothing in doubt/,
-    )
-  })
-
-  it('keeps the other reasons beside a duplicate block', async () => {
-    withMatch({ reasons: ['it has no category yet'] })
-
-    await screen.findByRole('alert')
-    expect(screen.getByRole('region', { name: 'From your bank' })).toHaveTextContent(
-      'Needs a look because it has no category yet.',
     )
   })
 
@@ -1469,18 +1449,6 @@ describe('TransactionModal, what a captured payment opens with', () => {
     )
   })
 
-  it('says what the other payment of a same-bill pair is, and only for a pair', async () => {
-    const pair =
-      "Might be the same bill as EXAMPLE UTILITY, −62,15 €, charged Mon 23 Nov and also waiting. If it's duplicated, choose Dismiss duplicate in the To review list."
-    const first = open({ pair })
-    expect(await screen.findByText(pair)).toBeInTheDocument()
-    first.unmount()
-
-    open()
-    await screen.findByRole('region', { name: 'From your bank' })
-    expect(screen.queryByText(/Might be the same bill/)).not.toBeInTheDocument()
-  })
-
   it('is titled "Review payment", since it is where the payment is looked over', async () => {
     open()
 
@@ -1492,184 +1460,5 @@ describe('TransactionModal, what a captured payment opens with', () => {
 
     expect(screen.queryByRole('region', { name: 'From your bank' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'New transaction' })).toBeInTheDocument()
-  })
-})
-
-describe('TransactionModal, a captured payment a typed row may duplicate', () => {
-  const REC = '0b0c0d0e-1111-4222-8333-444455556677'
-  const MATCH = {
-    transactionId: 41,
-    description: 'Cafe at the till',
-    date: '2026-11-09',
-    amountCents: 1250,
-    type: 'expense',
-    accountId: 1,
-  }
-  const account = () => model().lookup.account(1)!.name
-  const seed: TransactionSeed = {
-    recommendationId: REC,
-    amountCents: 1250,
-    description: 'Cafe',
-    type: 'expense',
-    accountId: 1,
-    categoryId: 1,
-  }
-  const refusedOnce = () =>
-    vi
-      .fn()
-      .mockRejectedValueOnce(new PossibleDuplicateError(MATCH))
-      .mockResolvedValue(makeTransaction({ id: 9 }))
-  const press = (container: HTMLElement) =>
-    fireEvent.click(singleForm(container).getByRole('button', { name: 'Add transaction' }))
-
-  it('offers the row it found in full with Link instead, turns the form’s button into Add anyway, and shows no error', async () => {
-    const submitRecommendation = refusedOnce()
-    const { container } = renderModal({ seed, actions: { submitRecommendation } })
-
-    press(container)
-
-    expect(await screen.findByText('Cafe at the till')).toBeInTheDocument()
-    // A live region, so a screen reader hears it: the form's own error line stays empty for this refusal.
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      `Possible duplicate. You already have this entry:Cafe at the tillMon 9 Nov · −12,50 € · ${account()}If it is the same payment:Link instead`,
-    )
-    // Above the fields, where the list's own match is shown, and brought into view there.
-    expect(screen.getByRole('alert').compareDocumentPosition(singleForm(container).getByLabelText(/^Amount/))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
-    // One button adds, and it now says what pressing it means.
-    expect(singleForm(container).getByRole('button', { name: 'Add anyway' })).toHaveAttribute('type', 'submit')
-    expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument()
-    expect(submitRecommendation).toHaveBeenCalledWith(REC, expect.anything(), false)
-  })
-
-  it('sends the same form again with the override when Add anyway is pressed', async () => {
-    const submitRecommendation = refusedOnce()
-    const onClose = vi.fn()
-    const { container } = renderModal({ seed, onClose, actions: { submitRecommendation } })
-    press(container)
-    fireEvent.click(await screen.findByRole('button', { name: 'Add anyway' }))
-
-    await waitFor(() => expect(submitRecommendation).toHaveBeenCalledTimes(2))
-    expect(submitRecommendation.mock.calls[1]).toEqual([REC, expect.objectContaining({ amountCents: 1250 }), true])
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-  })
-
-  it('shows the match the list found as soon as the form opens, and does not ask twice on Add', async () => {
-    const submitRecommendation = vi.fn().mockResolvedValue(makeTransaction({ id: 9 }))
-    const { container } = renderModal({ seed: { ...seed, possibleMatch: MATCH }, actions: { submitRecommendation } })
-
-    const block = await screen.findByRole('alert')
-    expect(block).toHaveTextContent(
-      `Possible duplicate. You already have this entry:Cafe at the tillMon 9 Nov · −12,50 € · ${account()}If it is the same payment:Link instead`,
-    )
-    // The list found it, so it is above the fields, and the form's own Add goes ahead: no second button for that.
-    expect(block.compareDocumentPosition(singleForm(container).getByLabelText(/^Amount/))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
-    expect(screen.queryByRole('button', { name: 'Add anyway' })).not.toBeInTheDocument()
-    press(container)
-
-    await waitFor(() => expect(submitRecommendation).toHaveBeenCalledWith(REC, expect.anything(), true))
-    expect(submitRecommendation).toHaveBeenCalledTimes(1)
-  })
-
-  it('links a payment to the match the list found, with the toast naming the row', async () => {
-    vi.mocked(decisionsApi.linkRecommendation).mockResolvedValue(undefined)
-    const shown: string[] = []
-    const { onClose } = renderModalWithToasts(
-      { seed: { ...seed, possibleMatch: MATCH }, actions: { submitRecommendation: vi.fn() } },
-      (m) => shown.push(m),
-    )
-    fireEvent.click(await screen.findByRole('button', { name: 'Link instead' }))
-
-    await waitFor(() => expect(decisionsApi.linkRecommendation).toHaveBeenCalledWith(REC, 41))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(shown).toEqual(['Linked \u00b7 to the row "Cafe at the till". Nothing new was added.'])
-  })
-
-  it('shows the name of the entry in full however long, and only what an older answer knows of it', async () => {
-    const long = 'Weekly groceries for the flat, shared account, with the cleaning things'
-    const bare = { transactionId: 41, description: long, date: '2026-11-09' }
-    renderModal({ seed: { ...seed, possibleMatch: bare }, actions: { submitRecommendation: vi.fn() } })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      `You already have this entry:${long}Mon 9 NovIf it is the same payment:Link instead`,
-    )
-  })
-
-  it('links the payment to the row, creates nothing and closes', async () => {
-    vi.mocked(decisionsApi.linkRecommendation).mockResolvedValue(undefined)
-    const onClose = vi.fn()
-    const { container, actions } = renderModal({ seed, onClose, actions: { submitRecommendation: refusedOnce() } })
-    press(container)
-    fireEvent.click(await screen.findByRole('button', { name: 'Link instead' }))
-
-    await waitFor(() => expect(decisionsApi.linkRecommendation).toHaveBeenCalledWith(REC, 41))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(actions.createTransaction).not.toHaveBeenCalled()
-  })
-
-  it('says why when the row cannot be linked (gone, or taken by another payment) and still lets the payment be added', async () => {
-    vi.mocked(decisionsApi.linkRecommendation).mockRejectedValue(new ApiError('Transaction not found', 404))
-    const onClose = vi.fn()
-    const { container } = renderModal({ seed, onClose, actions: { submitRecommendation: refusedOnce() } })
-    press(container)
-    fireEvent.click(await screen.findByRole('button', { name: 'Link instead' }))
-
-    expect(await screen.findByText('Transaction not found')).toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Add anyway' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-  })
-
-  it('does not let an Add anyway the form refused skip the check on the next payment', async () => {
-    const NEXT = '0b0c0d0e-1111-4222-8333-444455556678'
-    const following: TransactionSeed = { ...seed, recommendationId: NEXT, description: 'Bakery' }
-    const submitRecommendation = refusedOnce()
-    const onAdd = vi.fn()
-    const queue = fixedQueue(1, { next: () => following, dontAdd: () => following })
-    const { container, rerender, actions } = renderModal({
-      seed: { ...seed, queue },
-      actions: { submitRecommendation, onAdd },
-    })
-    fireEvent.click(singleForm(container).getByRole('button', { name: 'Add and next (1 left)' }))
-    const anyway = await screen.findByRole('button', { name: 'Add anyway' })
-    // The form refuses an empty amount, so this press saves nothing.
-    fireEvent.change(singleForm(container).getByLabelText(/amount/i), { target: { value: '' } })
-    fireEvent.click(anyway)
-    await new Promise((r) => setTimeout(r, 5))
-    fireEvent.click(singleForm(container).getByRole('button', { name: "Don't add" }))
-    expect(onAdd).toHaveBeenCalledWith(following)
-    rerender(
-      <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
-        <TransactionModal model={model()} actions={actions} editing={null} seed={following} onClose={vi.fn()} />
-      </MoneyFormatProvider>,
-    )
-    fireEvent.click(singleForm(container).getByRole('button', { name: 'Add transaction' }))
-
-    await waitFor(() => expect(submitRecommendation).toHaveBeenCalledTimes(2))
-    expect(submitRecommendation.mock.calls[1]).toEqual([NEXT, expect.anything(), false])
-  })
-
-  it('says nothing about doubt above a refused save’s duplicate block', async () => {
-    const intro = { arrived: 'Tue 10 Nov, 03:50', amount: '−43,80 €', message: null, reasons: [], notes: [] }
-    const { container } = renderModal({ seed: { ...seed, intro }, actions: { submitRecommendation: refusedOnce() } })
-    expect(await screen.findByText(/Nothing in doubt/)).toBeInTheDocument()
-
-    press(container)
-
-    await screen.findByRole('alert')
-    expect(screen.queryByText(/Nothing in doubt/)).not.toBeInTheDocument()
-  })
-
-  it('keeps a failure that is not a duplicate as the form error', async () => {
-    const submitRecommendation = vi.fn().mockRejectedValue(new Error('Offline'))
-    const { container } = renderModal({ seed, actions: { submitRecommendation } })
-
-    press(container)
-
-    expect(await screen.findByText('Offline')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add anyway' })).not.toBeInTheDocument()
   })
 })

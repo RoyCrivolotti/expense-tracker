@@ -1,4 +1,3 @@
-import type { PossibleMatch } from '../domain/capture/duplicate'
 import type {
   AccountStatement,
   ExpenseSettings,
@@ -31,8 +30,10 @@ import type {
 
 import type { SeedQueue } from './seedQueue'
 import type { SeedCardBill } from './seedCardBill'
+import type { SeedSame } from './seedSame'
 
 export type { InstallmentIntent } from './components/installmentIntent'
+export type { SeedSame, SeedSameAsk } from './seedSame'
 export type { SeedBillCard, SeedCardBill } from './seedCardBill'
 
 /** Pre-filled fields for the add modal (partial overlay on defaults). */
@@ -56,8 +57,6 @@ export interface TransactionSeed {
   notice?: SeedNotice
   /** Set for a payment from a card that is not linked to an account, so the form asks which account it is. */
   card?: SeedCard
-  /** The typed row the list already offered for this payment, so the form does not ask about it a second time. */
-  possibleMatch?: PossibleMatch
   /** What the form says above its fields for a captured payment. */
   intro?: SeedIntro
   /** The monthly series a captured payment may be, when more than one fits: the form asks which, and picking one opens it. */
@@ -66,6 +65,8 @@ export interface TransactionSeed {
   fromSeries?: string
   /** For a captured payment that is money out and a person with a deferred card: the block that marks a card's bill. */
   cardBill?: SeedCardBill
+  /** "Same payment?" about a captured payment. */
+  same?: SeedSame
 }
 
 /** What a captured payment's form opens with, above the fields. */
@@ -80,8 +81,8 @@ export interface SeedIntro {
   reasons: string[]
   /** What the form adds under that: the monthly payment it looks like, the amount as the bank wrote it. */
   notes: SeedNote[]
-  /** For a bill that may be waiting twice: what the other payment is and what to do about it. */
-  pair?: string
+  /** "Same payment?" is asked under it, which says that doubt itself. */
+  asked: boolean
 }
 
 /** One line above a captured payment's fields. `warn` is for something the person has to do. */
@@ -97,19 +98,6 @@ export interface SeedSeriesOption {
   label: string
   /** Opens the form on the payment filled from this series. */
   pick: () => void
-}
-
-/** What the add form offers when the server says a typed row already looks like the payment being added. */
-export interface DuplicateOffer {
-  match: PossibleMatch
-  /** True when the server refused a save for this row, so the form's button reads Add anyway; false for the list's own match. */
-  refused: boolean
-  /** The recommendation to link, which the offer's Link button sends to the server. */
-  recommendationId: string
-  /** Called once the link is made: tells the list, says so, and moves the queue on. */
-  onLinked: () => void
-  /** Called by the button that submits the form again, which then goes ahead whatever the match. */
-  addAnyway: () => void
 }
 
 /** A card the form asks about. `answer` is filled in by the form as the person answers. */
@@ -149,7 +137,6 @@ export interface ExpenseActions {
   submitRecommendation?: (
     id: string,
     input: NewTransaction,
-    allowDuplicate?: boolean,
   ) => Promise<Transaction>
   updateTransaction: (
     id: number,

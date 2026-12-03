@@ -152,7 +152,7 @@ export function describeRecommendation(
     sightings: history.sightings,
     settled: history.settled,
     monthEdge: dated.edgeDays.length > 0,
-    possibleMatch: rec.possibleMatch != null,
+    samePayment: rec.samePayment != null,
     newShape,
     amountRelearned,
   })
@@ -208,7 +208,6 @@ export function seedOf(
     // would file the payment under a category nobody chose.
     categoryId: view.categoryId ?? 0,
     ...noticeOf(view),
-    ...(view.rec.possibleMatch ? { possibleMatch: view.rec.possibleMatch } : {}),
     ...seriesOf(view),
     ...(view.askCard && remember
       ? {

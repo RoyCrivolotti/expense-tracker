@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { resolveMoneyFormat } from '#src/engine/money.ts'
 import { makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { TransactionSeed } from '../actions'
 import { describeRecommendation, type ReviewView } from './reviewFields'
-import { queuedSeed, WaitingList, type QueueSteps } from './reviewQueue'
+import { queuedSeed, type QueueSteps } from './reviewQueue'
+import { WaitingList } from './waitingList'
 
 const model = makeReviewModel()
 const merchants = buildMerchantIndex(model.dataset.transactions)
@@ -23,7 +25,7 @@ function setUp(count: number) {
     dontAdd: vi.fn(),
     rememberFor: () => () => Promise.resolve(null),
     choose: vi.fn(),
-    intro: () => ({ arrived: '', amount: '', message: null, reasons: [], notes: [] }),
+    intro: () => ({ arrived: '', amount: '', message: null, reasons: [], notes: [], asked: false }),
   }
   const open = (n: number) => queuedSeed(views[n - 1]!, list, steps)
   return { views, list, steps, open }
@@ -108,6 +110,27 @@ describe('deciding the payment on screen', () => {
     list.set([views[1]!])
     expect(spotOf(seed)).toEqual({ at: 1, of: 1 })
   })
+})
+
+it('a yes that removes the payment on screen shows the one after it, and no arrow leads back to it', () => {
+  const { list, steps, views } = setUp(3)
+  const [kept, goes] = views as [ReviewView, ReviewView]
+  const answer = vi.fn(() => null)
+  const same = {
+    asked: () => ({ goes, kept }),
+    answer,
+    refused: vi.fn(),
+    sent: () => Promise.resolve(),
+    format: resolveMoneyFormat('EUR', 'de-DE'),
+  }
+
+  const answered = queuedSeed(goes, list, { ...steps, same }).same!.answer(true)
+
+  expect(answer).toHaveBeenCalledExactlyOnceWith({ goes, kept }, true)
+  const next = answered.leaves ? answered.following : undefined
+  expect(idOf(next)).toBe(ID(3))
+  expect(spotOf(next)).toEqual({ at: 2, of: 2 })
+  expect(idOf(next!.queue!.previous())).toBe(ID(1))
 })
 
 describe('a payment that leaves the list under the form', () => {

@@ -14,7 +14,7 @@ import {
 import { monthName } from './cardBillText'
 import type { ReviewView } from './reviewFields'
 import { monthEdgeNotice } from './reviewNotice'
-import type { PairSide } from './reviewWhy'
+import type { PairSide } from './samePair'
 
 /** What the review view needs to ask about a card's bill, and to act on the answer. */
 interface CardBillSteps {

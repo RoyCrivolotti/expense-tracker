@@ -6,6 +6,8 @@ import type { CardBillDraft } from './cardBillSeed'
 import type { ReviewView } from './reviewFields'
 import { seedOf } from './reviewFields'
 import { dueOn } from './reviewFormat'
+import { sameSeed, type SameSteps } from './sameSeed'
+import type { WaitingList } from './waitingList'
 
 /** What a queued form does beyond showing its payment: the person's choices. */
 export interface QueueSteps {
@@ -20,61 +22,14 @@ export interface QueueSteps {
   intro: (view: ReviewView) => SeedIntro
   /** The block that marks a card's bill, for a payment the person may call one. */
   cardBill?: (view: ReviewView) => CardBillDraft | undefined
+  /** "Same payment?" about the payment, wherever the list has it. */
+  same?: SameSteps
   /** Mutes the wording of the payment's notification, and puts the payment aside. */
   mute?: (
     view: ReviewView,
     templateId: string,
     confirmed: boolean,
   ) => void
-}
-
-/**
- * The payments waiting for a look as an open form walks them: the list's latest views, in the list's order, less the
- * ones decided from the form. A saved payment stays in the views until the list is read again, and must not come back
- * under an arrow in the meantime. One put aside with "Don't add" leaves the views with the next views, and comes back
- * with them if it is undone; until those arrive it is left out here.
- */
-export class WaitingList {
-  private views: readonly ReviewView[] = []
-  private readonly saved = new Set<string>()
-  private aside = new Set<string>()
-  private readonly listeners = new Set<() => void>()
-
-  /**
-   * The list's latest views. Tells whoever watches, so a form reads its place again. A saved payment is forgotten once
-   * the list no longer has it. Until then it stays out of the arrows, even if the server took the save and still lists
-   * it: the save said it was added, and showing it again would offer to add it twice.
-   */
-  set(views: readonly ReviewView[]): void {
-    this.views = views
-    this.aside = new Set()
-    const listed = new Set(views.map((v) => v.rec.id))
-    for (const id of this.saved) if (!listed.has(id)) this.saved.delete(id)
-    this.tell()
-  }
-
-  saveOf(id: string): void {
-    this.saved.add(id)
-    this.tell()
-  }
-
-  putAside(id: string): void {
-    this.aside.add(id)
-    this.tell()
-  }
-
-  open(): ReviewView[] {
-    return this.views.filter((v) => !this.saved.has(v.rec.id) && !this.aside.has(v.rec.id))
-  }
-
-  watch = (listener: () => void): (() => void) => {
-    this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
-  }
-
-  private tell(): void {
-    for (const listener of [...this.listeners]) listener()
-  }
 }
 
 /** The series a payment may be, when more than one fits, as the form offers them: the person picks, never the app. */
@@ -146,6 +101,22 @@ function queuedMute(
   }
 }
 
+/** "Same payment?" of a queued form. A yes that removes its payment moves on as "Don't add" does. */
+function queuedSame(
+  steps: SameSteps | undefined,
+  { id, list, successor, open }: Leaving,
+): Pick<TransactionSeed, 'same'> {
+  if (!steps) return {}
+  return {
+    same: sameSeed(id, list.watch, steps, (act) => {
+      const following = successor([])
+      list.putAside(id)
+      act()
+      return { leaves: true, following: open(following) }
+    }),
+  }
+}
+
 /**
  * The add form for one payment, placed in the list of payments waiting. Every step looks the payment up again in the
  * list as it stands, so a payment decided in the meantime is never shown, and one that arrived is counted. Deciding a
@@ -185,6 +156,7 @@ export function queuedSeed(
     ...choiceOf(view, steps.choose),
     intro: steps.intro(view),
     ...(cardBill ? { cardBill } : {}),
+    ...queuedSame(steps.same, leaving),
     queue: {
       mute: queuedMute(view, steps.mute, leaving),
       spot: () => {

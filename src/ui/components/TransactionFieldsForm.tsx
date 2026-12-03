@@ -3,7 +3,7 @@ import type { Transaction } from '#src/types.ts'
 import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
 import { RECEIPT_CLIENT_POLICY } from '#src/data/receiptClientPolicy.ts'
 import type { ExpenseModel } from '../useExpenseData'
-import type { DuplicateOffer, ExpenseActions, TransactionSeed } from '../actions'
+import type { ExpenseActions, TransactionSeed } from '../actions'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { ClearableDescription } from './ClearableDescription'
 import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
@@ -38,7 +38,6 @@ interface FieldsProps {
   actions?: ExpenseActions | undefined
   /** What the form was opened for, which may ask about the card or note the date. */
   seed?: TransactionSeed | undefined
-  duplicate?: DuplicateOffer | undefined
   /** Moves the review view on after a decision taken in it, such as marking a card's bill. */
   onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
   /**
@@ -104,7 +103,7 @@ export function Fields(props: FieldsProps) {
 
   return (
     <>
-      <SeedOpening seed={seed} model={model} duplicate={props.duplicate} onLeave={props.onLeave} />
+      <SeedOpening seed={seed} form={form} set={set} onLeave={props.onLeave} />
       <FirstPaymentLine model={model} editing={editing !== null} />
       <TypeChips form={form} set={set} investmentCategoryId={investmentCategoryId} />
       <Field label={`Amount (${format.symbol})`}>

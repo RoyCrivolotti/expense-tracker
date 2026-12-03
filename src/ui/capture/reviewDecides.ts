@@ -6,11 +6,14 @@ import type { Decide, ReviewCore } from './reviewContext'
 import { transactionOf, type ReviewView } from './reviewFields'
 import { toastText } from './reviewFormat'
 import { rowTitle } from './reviewRowText'
-import type { PairSide } from './reviewWhy'
+import type { PairSide } from './samePair'
 
 /** What a message calls the payment. */
 export const name = (view: ReviewView) => rowTitle(view).long
 export const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
+
+/** What an add is checked against: what was added before, and what was answered about it. */
+export const addKey = (amountCents: number | null) => `add:${amountCents}`
 
 const wordingKey = (templateId: string) => `wording:${templateId}`
 
@@ -35,7 +38,7 @@ export const muter =
     decide(view.rec.id, said, `remove ${name(view)}`, send, { inTurn: wordingKey(templateId) })
   }
 
-/** A decision on half of a same-bill pair is about the other half too, whichever button made it. */
+/** A decision on one of two payments that may be one is about the other half too, whichever button made it. */
 export const pairedDecide =
   (
     decide: Decide,
@@ -70,7 +73,7 @@ export const adder =
     const { wording } = view.rec
     const send = () => submit(view.rec.id, input)
     decide(view.rec.id, toastText('Added', view, format), `add ${name(view)}`, send, {
-      inTurn: `add:${input.amountCents}`,
+      inTurn: addKey(input.amountCents),
       after: wording ? wordingKey(wording.templateId) : undefined,
     })
   }

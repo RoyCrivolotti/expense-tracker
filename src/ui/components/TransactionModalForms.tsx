@@ -55,7 +55,6 @@ export function SeedForm({
       model={model}
       editing={editing}
       seed={seed}
-      duplicate={queue.duplicate}
       onSubmit={queue.submit}
       onDelete={deleteWithToast(actions, showToast)}
       onDuplicate={actions.onDuplicate}

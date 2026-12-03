@@ -9,8 +9,8 @@ import { monthWord, weekdayDay } from './reviewFormat'
 /** Where a row is drawn: the Dashboard card, or the "See all" sheet, whose day headings already give the day. */
 export type RowPlace = 'card' | 'sheet'
 
-/** How a row's note is drawn: plain, something for the person to decide (amber), a failure (red) or a chip. */
-export type NoteTone = 'plain' | 'need' | 'bad' | 'chip'
+/** How a row's note is drawn: plain, something for the person to decide (amber), or a failure (red). */
+export type NoteTone = 'plain' | 'need' | 'bad'
 
 export interface RowNote {
   text: string
@@ -34,7 +34,7 @@ export function rowTitle(view: Pick<ReviewView, 'description' | 'unnamed' | 'typ
 }
 
 /** A bill the bank announced ahead of the day it names. Null for a payment pushed as it happened or reported late. */
-function announcedOn(view: Pick<ReviewView, 'date' | 'fromMessage'>): string | null {
+export function announcedOn(view: Pick<ReviewView, 'date' | 'fromMessage'>): string | null {
   return view.fromMessage && view.date > view.fromMessage.arrivedDate ? view.fromMessage.arrivedDate : null
 }
 
@@ -109,7 +109,6 @@ function cardBillNote(view: ReviewView): RowNote | null {
  */
 const NOTES: readonly Rule[] = [
   cardBillNote,
-  (v) => (has(v, 'possible-match') ? { text: 'Possible duplicate', tone: 'chip' } : null),
   (v) => (has(v, 'foreign') ? need('Not in euros') : null),
   (v) => (has(v, 'no-amount') ? need('Amount missing') : null),
   (v) => (has(v, 'zero-amount') ? need('Amount is zero') : null),

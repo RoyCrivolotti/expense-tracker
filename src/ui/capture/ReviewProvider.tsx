@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import type { PossibleMatch } from '#src/data/recommendationsApi.ts'
+import type { ReactNode } from 'react'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../useExpenseData'
 import { ReviewContext, type ReviewCore } from './reviewContext'
@@ -7,6 +6,7 @@ import { useAppBadge } from './useAppBadge'
 import { useRecommendationList } from './useRecommendationList'
 import { useHoldReloads, useReloadOnReturn } from './useReloadOnReturn'
 import { useReloadOnWorkerMessage } from './useReloadOnWorkerMessage'
+import { useRefusedAdds } from './useRefusedAdds'
 import { useReviewDecisions } from './useReviewDecisions'
 
 /**
@@ -29,26 +29,8 @@ export function ReviewProvider({
   useReloadOnReturn()
   useHoldReloads(formOpen)
   useReloadOnWorkerMessage()
-  // Matches the server found when a one-tap add was refused, until the next read brings its own.
-  const [found, setFound] = useState<ReadonlyMap<string, PossibleMatch>>(new Map())
-  const [seenLoads, setSeenLoads] = useState(list.loads)
-  if (seenLoads !== list.loads) {
-    setSeenLoads(list.loads)
-    setFound(new Map())
-  }
-  const matched = useCallback(
-    (id: string, match: PossibleMatch) => setFound((held) => new Map(held).set(id, match)),
-    [],
-  )
-  const decisions = useReviewDecisions(list.remove, matched)
-  const items = useMemo(
-    () =>
-      (list.items ?? []).map((r) => {
-        const match = found.get(r.id)
-        return match && !r.possibleMatch ? { ...r, possibleMatch: match } : r
-      }),
-    [list.items, found],
-  )
+  const { items, refused } = useRefusedAdds(list.items, list.loads)
+  const decisions = useReviewDecisions(list.remove, refused)
   const count = Math.max(0, list.openCount - decisions.hidden.size)
   useAppBadge(list.items === null ? null : count, list.loads)
   const core: ReviewCore = {
@@ -66,6 +48,8 @@ export function ReviewProvider({
     decide: (...args) => actions && decisions.decide(...args),
     statementMarked: (statement) => actions?.statementMarked(statement),
     submit: actions?.submitRecommendation,
+    flush: decisions.flush,
+    refused,
     openForm: (seed: TransactionSeed) => {
       decisions.flush()
       actions?.onAdd(seed)

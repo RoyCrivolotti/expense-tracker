@@ -104,7 +104,7 @@ export function captureOnlyChunks(build) {
     'PushSetting',
     'ReviewCard',
     'CardQuestion',
-    'DuplicateNotice',
+    'SameBlock',
     'SeriesChoice',
     'recurringMarks',
     'CaptureSetupSetting',

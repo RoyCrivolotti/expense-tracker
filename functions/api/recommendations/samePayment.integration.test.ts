@@ -430,7 +430,10 @@ describe('of two waiting payments', () => {
       await known()
 
       expect(await questions()).toBe(2)
-      expect([await say('same', question), await say('different', question)]).toEqual([409, 409])
+      for (const which of ['same', 'different'] as const) {
+        const refused = await answer(which, question.goes, question.body)
+        expect([refused.status, await refused.json()]).toEqual([409, expect.objectContaining({ code: 'card-bill' })])
+      }
       expect([stateOf(question.goes), stateOf(question.body.payment!), answers()]).toEqual(['open', 'open', []])
     })
 

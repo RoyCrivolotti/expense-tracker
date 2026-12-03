@@ -1,33 +1,34 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { dismissDuplicateRecommendation, dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
+import { dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
-import { buildMerchantIndex } from '#src/domain/capture/review.ts'
-import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
+import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import type { WaitingTotals } from '#src/domain/capture/totals.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
-import { useStoppedSuggestions } from '../tabs/stoppedSuggestions'
-import type { ExpenseModel } from '../useExpenseData'
-import { useHistoryWatch } from '../useHistoryWatch'
 import { rememberCardOf } from './cardLinks'
 import { cardBillSeed } from './cardBillSeed'
-import { judgedOnPaidDay, notCardBillAnswered } from './reviewCardBill'
+import { notCardBillAnswered } from './reviewCardBill'
 import { billMarker, oneTapBills, useNotCardBills } from './useCardBills'
 import type { ReviewCore } from './reviewContext'
 import { adder, dismissed, muter, name, pairedDecide } from './reviewDecides'
-import { describeRecommendation, type ReviewView } from './reviewFields'
-import { seriesHintsOf } from './reviewSeries'
+import type { ReviewView } from './reviewFields'
 import { introOf } from './reviewIntro'
-import { billPairs, carriedTo, pairSides, tiedOrder, totalsOf, withCarried, type Carried } from './reviewPairs'
-import { queuedSeed, WaitingList } from './reviewQueue'
+import { queuedSeed } from './reviewQueue'
 import { localToday } from './reviewToday'
-import type { PairSide } from './reviewWhy'
+import { withCarried } from './sameCarried'
+import { askedAbout, stillAsked, type Asked, type Pairs } from './samePair'
+import { useReviewViews } from './useReviewViews'
+import { sameAnswerer, sameSteps, useSameAnswers } from './useSameAnswers'
 
 /** What the card, the sheet and the rows work with: the payments as the seven fields, and what a person can do with each. */
 export interface ReviewApi {
-  /** Newest day first, with the announcement of a same-bill pair right under its charge. */
+  /** Newest day first, with the payment a yes to "Same payment?" removes right under the one it keeps. */
   views: ReviewView[]
-  /** The two halves of each bill that may be waiting twice, by payment id. */
-  pairs: ReadonlyMap<string, PairSide>
+  /** Each waiting payment that may be one with another, or one card's bill told twice, by id. */
+  pairs: Pairs
+  /** Which payment each one that does not sit in its own place sits under, by id. */
+  under: ReadonlyMap<string, string>
+  /** "Same payment?" about this payment, or null. */
+  asked: (view: ReviewView) => Asked | null
   /** Money in and out across the payments. Null while more wait than are loaded, when a sum would be short. */
   totals: WaitingTotals | null
   count: number
@@ -40,11 +41,11 @@ export interface ReviewApi {
   /** One tap. Only does anything for a payment `oneTap` allows. */
   add: (view: ReviewView) => void
   dontAdd: (view: ReviewView) => void
-  /**
-   * Removes the announcement of the pair this payment is in, and nothing else. The charge stays to be reviewed, under
-   * the announcement's merchant when it has none of its own, from the press until Undo.
-   */
-  dismissDuplicate: (view: ReviewView) => void
+  /** Answers "Same payment?": yes removes the payment the question says, no keeps both. */
+  answer: (
+    asked: Asked,
+    same: boolean,
+  ) => void
   /** Opens the add form on this payment, placed among the others so the form can move between them. */
   review: (view: ReviewView) => void
   /** Opens the add form on this payment filled from one of the series its hint offers, which the person picked. */
@@ -54,7 +55,7 @@ export interface ReviewApi {
   ) => void
   /**
    * One tap on Mark paid: marks the statement of the card this sender's bills are for paid, and takes the payment and
-   * the other half of its same-bill pair off the list, held for the undo window. Only does anything when `mayMark`.
+   * the other half of its pair off the list, held for the undo window. Only does anything when `mayMark`.
    */
   markPaid: (view: ReviewView) => void
   /**
@@ -75,39 +76,6 @@ function withLink(
   return account === undefined ? rec : { ...rec, accountId: account }
 }
 
-// Names no merchant: the payment that stays may just have taken the removed one's.
-const DUPLICATE_REMOVED =
-  'Duplicate removed\nOnly this suggestion is removed. Nothing is created and the app learns nothing.'
-
-/**
- * The payments as the seven fields, each with what the monthly series say it may be. The series are the recurring
- * card's, so the card reads the whole history the way it does, and leaves out the series the person stopped there.
- */
-function useViews(
-  items: readonly RecommendationInfo[],
-  model: ExpenseModel,
-) {
-  const merchants = useMemo(() => buildMerchantIndex(model.dataset.transactions), [model.dataset.transactions])
-  useHistoryWatch(model)
-  const { stopped } = useStoppedSuggestions()
-  const hints = useMemo(() => seriesHintsOf(items, model, merchants, stopped), [items, model, merchants, stopped])
-  const { views, pairs, totals } = useMemo(() => {
-    const described = items.map((r) => describeRecommendation(r, model, merchants, hints.get(r.id)))
-    const listed = judgedOnPaidDay(described, pairSides(described, billPairs(described)))
-    const bills = billPairs(listed)
-    return { views: tiedOrder(listed, bills), pairs: pairSides(listed, bills), totals: totalsOf(listed, bills) }
-  }, [items, model, merchants, hints])
-  // An open form reads the latest views when it moves on, not the ones it started with. Set before paint, so its
-  // counter never shows a payment just put aside.
-  const [list] = useState(() => new WaitingList())
-  useLayoutEffect(() => list.set(views), [list, views])
-  const describe = (
-    rec: RecommendationInfo,
-    hint: SeriesHint,
-  ) => describeRecommendation(rec, model, merchants, hint)
-  return { views, pairs, totals, list, describe }
-}
-
 /** Cards just linked, by `source:digits`, until the next read brings the server's own accounts. */
 function useLinkedCards(loads: number) {
   const [linked, setLinked] = useState<ReadonlyMap<string, number>>(new Map())
@@ -124,16 +92,19 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
   const { model, submit, openForm } = core
   const format = useMoneyFormat()
   const [linked, setLinked] = useLinkedCards(core.loads)
-  // Charges named by a pending or sent Dismiss duplicate, by id, until the server's own text replaces what they had.
-  const [carried, setCarried] = useState<ReadonlyMap<string, Carried>>(new Map())
-  const answers = useNotCardBills(core.loads)
-  const items = useMemo(
-    () => core.items.map((r) => notCardBillAnswered(withCarried(withLink(r, linked), carried), answers.notBills)),
-    [core.items, linked, carried, answers.notBills],
-  )
-  const { views, pairs, totals, list, describe } = useViews(items, model)
+  const answers = useSameAnswers()
+  const notBills = useNotCardBills(core.loads)
+  const items = useMemo(() => {
+    const shown = core.items.map((r) =>
+      notCardBillAnswered(withCarried(withLink(r, linked), answers.carried.get(r.id)), notBills.notBills),
+    )
+    return stillAsked(shown, answers.different)
+  }, [core.items, linked, answers.carried, answers.different, notBills.notBills])
+  const { views, pairs, under, totals, list, describe } = useReviewViews(items, model, answers.different)
   const decide = pairedDecide(core.decide, pairs)
-  const bills = { ...answers, mark: billMarker(decide, core.statementMarked) }
+  const bills = { ...notBills, mark: billMarker(decide, core.statementMarked) }
+  const answer = sameAnswerer({ decide, answers, listed: core.items, describe })
+  useLayoutEffect(() => list.answerWith(answer))
 
   const dontAdd = (view: ReviewView) => {
     decide(view.rec.id, dismissed(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
@@ -145,10 +116,13 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     series: SeriesFit,
   ) => review(describe(view.rec, { kind: 'series', series }))
   function review(view: ReviewView) {
-    const intro = (v: ReviewView) => introOf(v, pairs.get(v.rec.id), format, localToday())
+    const intro = (v: ReviewView) => introOf(v, format, localToday())
     const cardBill = (v: ReviewView) =>
       cardBillSeed(v, { ...bills, views: list.open(), pair: pairs.get(v.rec.id), format })
-    openForm(queuedSeed(view, list, { dontAdd, mute: muter(decide), rememberFor, choose: reviewAs, intro, cardBill }))
+    const same = sameSteps(list, core, answers, format)
+    openForm(
+      queuedSeed(view, list, { dontAdd, mute: muter(decide), rememberFor, choose: reviewAs, intro, cardBill, same }),
+    )
   }
   return {
     views,
@@ -163,22 +137,9 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     canWrite: core.canWrite,
     add: adder(decide, submit, format),
     dontAdd,
-    dismissDuplicate: (view) => {
-      const side = pairs.get(view.rec.id)
-      if (!side) return
-      const [notice, charge] = side.role === 'announcement' ? [view, side.other] : [side.other, view]
-      const id = charge.rec.id
-      const carry = carriedTo(charge, notice)
-      if (carry) setCarried((held) => new Map(held).set(id, carry))
-      const putBack = () => setCarried((held) => new Map([...held].filter(([k]) => k !== id)))
-      decide(
-        notice.rec.id,
-        DUPLICATE_REMOVED,
-        `remove ${name(notice)}`,
-        () => dismissDuplicateRecommendation(notice.rec.id, id),
-        { putBack: carry ? putBack : undefined },
-      )
-    },
+    under,
+    asked: (view) => askedAbout(view, pairs),
+    answer,
     review,
     reviewAs,
     ...oneTapBills(bills, views, pairs, format),
