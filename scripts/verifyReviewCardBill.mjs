@@ -4,6 +4,53 @@
  * pinned bar. Run from `verify-review-card.mjs`, which passes its helpers in.
  */
 
+/**
+ * Fonts as wide as an iPhone's, by the names of their regular and bold faces: what Linux has first, then macOS. The
+ * system font of a Linux runner is wider, and says nothing about what fits on a phone.
+ */
+const PHONE_WIDTH_FONTS = [
+  ['Liberation Sans', 'Liberation Sans Bold'],
+  ['Arial', 'Arial Bold'],
+]
+
+/** Draws the page in the first of those fonts this machine has, and says which. Null when it has none. */
+async function usePhoneWidthFont(page) {
+  const font = await page.evaluate(async (fonts) => {
+    for (const [regular, bold] of fonts) {
+      // `local()` fails when the font is not there, where a font-family would quietly fall back to another.
+      const faces = [
+        new FontFace('Phone width', `local('${regular}')`, { weight: '100 500' }),
+        new FontFace('Phone width', `local('${bold}')`, { weight: '501 900' }),
+      ]
+      try {
+        for (const face of await Promise.all(faces.map((f) => f.load()))) document.fonts.add(face)
+        return regular
+      } catch {
+        /* not on this machine */
+      }
+    }
+    return null
+  }, PHONE_WIDTH_FONTS)
+  if (font) await page.addStyleTag({ content: "* { font-family: 'Phone width' !important }" })
+  return font
+}
+
+/** The question on a row, as drawn: how wide its text is, and the room it has. */
+function measureQuestion(page) {
+  return page.evaluate(() => {
+    const note = [...document.querySelectorAll('section li p')].find((p) => p.textContent === 'Card bill payment?')
+    const shown = note?.firstElementChild ?? note
+    if (!shown) return { text: 0, room: 0, cut: true }
+    const range = document.createRange()
+    range.selectNodeContents(shown)
+    return {
+      text: range.getBoundingClientRect().width,
+      room: shown.clientWidth,
+      cut: shown.scrollWidth > shown.clientWidth + 0.5,
+    }
+  })
+}
+
 /** Each row stays one line, and the question on a row is shown whole, not cut. */
 export async function checkCardBillRows(
   { check, openCard, px, ROW_HEIGHT, TAP },
@@ -16,14 +63,9 @@ export async function checkCardBillRows(
     const card = [...document.querySelectorAll('section')].find((s) =>
       /to review/.test(s.querySelector('h2')?.textContent ?? ''),
     )
-    const notes = [...card.querySelectorAll('li p')].map((p) => {
-      const text = p.firstElementChild ?? p
-      return { text: p.textContent, cut: text.scrollWidth > text.clientWidth + 0.5 }
-    })
     const doc = document.documentElement
     return {
       heights: [...card.querySelectorAll('li')].map((li) => li.getBoundingClientRect().height),
-      notes,
       sideways: doc.scrollWidth - doc.clientWidth,
     }
   })
@@ -34,10 +76,17 @@ export async function checkCardBillRows(
     measured.heights.every((h) => Math.abs(h - ROW_HEIGHT) <= 1.5),
     measured.heights.map(px).join(', '),
   )
-  const question = measured.notes.find((n) => n.text === 'Card bill payment?')
-  const whole = question !== undefined && !question.cut
+  const font = await usePhoneWidthFont(page)
+  const fonts = PHONE_WIDTH_FONTS.map(([name]) => name).join(', ')
+  check(where, 'this machine has a font as wide as a phone’s', font !== null, `install one of: ${fonts}`)
+  const question = await measureQuestion(page)
+  const said = `${px(question.text)} of text in ${px(question.room)}, ${font}`
+  // An inline element has no width of its own, and would never read as cut.
+  check(where, 'the question on a row can be measured', question.room > 0 && question.text > 0, said)
+  const whole = !question.cut
+  console.log(`  info ${where}: the question is ${said}`)
   // At the narrowest phone the note may not fit: that is reported for a person to look at, not failed.
-  if (viewport.width >= 375) check(where, 'the question on a row is shown whole', whole, JSON.stringify(question))
+  if (viewport.width >= 375) check(where, 'the question on a row is shown whole', whole, said)
   else console.log(`  info ${where}: the question on a row is ${whole ? 'shown whole' : 'cut'}`)
   const mark = page.getByRole('button', { name: /^Mark Travel Credit September paid/ })
   const tap = await mark.boundingBox()
