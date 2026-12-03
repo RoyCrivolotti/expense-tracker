@@ -24,6 +24,6 @@ export function introOf(
     message: message ? cleanText(message) : null,
     reasons: whyReasons(view, pair, today),
     notes: introNotes(view),
-    ...(pair ? { pair: pairSentence(pair, format) } : {}),
+    ...(pair ? { pair: pairSentence(view, pair, format) } : {}),
   }
 }
