@@ -67,6 +67,10 @@ A notification tapped on the phone opens the app at `/?review=<id>` and the card
 a new decision sends the held one at once, and so does the app going out of sight. A send that fails puts the payment
 back with the reason. The add form saves at once, since it needs the new row's id for receipts, so it has no undo.
 
+A payment that leaves the list folds away from its place, in the card and the sheet, and unfolds there when it comes back
+([`Folds`](../src/ui/components/Folds.tsx)). It is off the list, the count and the totals from the press. Only its drawing
+stays, inert, and nothing in the list takes a press until the fold is over, so a double tap never reaches the next row.
+
 A payment from a card with no linked account opens with the Account field empty ("Pick an account") and a question under
 the date: which account is the card ending in those digits, with "Remember this card" on. Saving is refused until it is
 answered, with the message beside the question. The card is remembered after the payment is saved, against the account

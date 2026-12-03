@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { FoldHolder, Folds } from '../components/Folds'
 import { Modal } from '../components/Modal'
 import type { ReviewApi } from './useReviewApi'
 import type { ReviewView } from './reviewFields'
@@ -8,17 +9,27 @@ import { relativeDay } from './reviewRowText'
 import { localToday } from './reviewToday'
 import styles from './ReviewList.module.css'
 
+interface Day {
+  key: string
+  date: string
+  views: ReviewView[]
+}
+
 /** Runs of payments on one day, in the order given. The announcement of a same-bill pair stays with its charge. */
 function byDay(
   views: readonly ReviewView[],
   review: ReviewApi,
-): { date: string; views: ReviewView[] }[] {
-  const days: { date: string; views: ReviewView[] }[] = []
+): Day[] {
+  const days: Day[] = []
   for (const view of views) {
     const last = days[days.length - 1]
     const tied = review.pairs.get(view.rec.id)?.role === 'announcement'
     if (last && (last.date === view.date || tied)) last.views.push(view)
-    else days.push({ date: view.date, views: [view] })
+    else {
+      // A day can come up twice when the list is not in date order, so its name alone would not tell the two apart.
+      const before = days.filter((d) => d.date === view.date).length
+      days.push({ key: `${view.date}:${before}`, date: view.date, views: [view] })
+    }
   }
   return days
 }
@@ -48,12 +59,35 @@ function useStackedFocus(stacked: boolean) {
     if (was.current && !stacked && dialog) {
       const row =
         opened.current === null ? null : dialog.querySelector<HTMLElement>(`[data-review-id="${opened.current}"]`)
-      ;(row ?? dialog.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true })
+      // A row just decided is still folding away, and cannot take the focus.
+      const stays = row?.closest('[inert]') ? null : row
+      ;(stays ?? dialog.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true })
     }
     was.current = stacked
   }, [stacked])
   return { wrapper, remember: (view: ReviewView) => void (opened.current = view.rec.id) }
 }
+
+const CAUGHT_UP = {
+  key: 'empty',
+  node: (
+    <p className={styles.empty} aria-live="polite">
+      <b>All caught up</b>
+      Nothing is waiting for a look.
+    </p>
+  ),
+}
+
+const footNote = (canWrite: boolean) => ({
+  key: 'note',
+  node: (
+    <p className={styles.footNote}>
+      {canWrite
+        ? "From your bank's notifications. Nothing is added until you add it. Tap a payment to see the bank's message, change it, or choose “Don't add”."
+        : 'Saved copy. You can add these when you are back online.'}
+    </p>
+  ),
+})
 
 /** Every payment waiting for a look, by day. A row opens the add form on top, which then moves on to the next payment. */
 export function ReviewSheet({
@@ -81,32 +115,25 @@ export function ReviewSheet({
     // The wrapper is only there to carry `inert`: the overlay in it is fixed to the screen, so it takes no room here.
     <div ref={wrapper} inert={stacked}>
       <Modal title={`To review (${review.count})`} onClose={onClose} trapPaused={stacked}>
-        {review.views.length === 0 ? (
-          <p className={styles.empty} aria-live="polite">
-            <b>All caught up</b>
-            Nothing is waiting for a look.
-          </p>
-        ) : (
-          byDay(review.views, review).map((day) => (
-            // The first payment of the run, not the day: a day can come up twice when the list is not in date order.
-            <div key={day.views[0]!.rec.id}>
-              <h3 className={styles.day}>{dayHeading(day.date, today)}</h3>
-              <ReviewRows views={day.views} place="sheet" today={today} review={review} onReview={open} />
-            </div>
-          ))
-        )}
-        {review.hasMore ? (
-          <button type="button" className={styles.link} onClick={review.more}>
-            Show more
-          </button>
-        ) : null}
-        {review.views.length > 0 ? (
-          <p className={styles.footNote}>
-            {review.canWrite
-              ? "From your bank's notifications. Nothing is added until you add it. Tap a payment to see the bank's message, change it, or choose “Don't add”."
-              : 'Saved copy. You can add these when you are back online.'}
-          </p>
-        ) : null}
+        <FoldHolder>
+          <Folds
+            items={byDay(review.views, review).map((day) => ({
+              key: day.key,
+              node: (
+                <>
+                  <h3 className={styles.day}>{dayHeading(day.date, today)}</h3>
+                  <ReviewRows views={day.views} place="sheet" today={today} review={review} onReview={open} />
+                </>
+              ),
+            }))}
+          />
+          {review.hasMore ? (
+            <button type="button" className={styles.link} onClick={review.more}>
+              Show more
+            </button>
+          ) : null}
+          <Folds items={[review.views.length > 0 ? footNote(review.canWrite) : CAUGHT_UP]} />
+        </FoldHolder>
       </Modal>
     </div>
   )

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { makeRecommendation, makeReviewModel, makeSeriesModel, pushAt } from '#src/testing/reviewKit.ts'
+import folds from '../components/Folds.module.css'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import ReviewCard from './ReviewCard'
@@ -149,7 +150,7 @@ describe('a row', () => {
     const match = { transactionId: 7, description: 'Lunch', date: '2026-11-10' }
     show(makeCore({ items: [rec(1), newPlace(2), rec(3, { possibleMatch: match }), rec(4, { currency: 'USD' })] }))
 
-    expect(screen.getByText('Eating out').tagName).toBe('P')
+    expect(screen.getByText('Eating out').className).not.toMatch(/need|chip|bad/)
     expect(screen.getByText('No category')).toHaveClass(styles.need!)
     expect(screen.getByText('Possible duplicate')).toHaveClass(styles.chip!)
     expect(screen.getByText('Not in euros')).toHaveClass(styles.need!)
@@ -685,12 +686,52 @@ describe('the slot on the Dashboard', () => {
 
     const sheet = screen.getByRole('dialog')
     expect(within(sheet).getByText('All caught up')).toBeInTheDocument()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(EXIT_MS.fold + 10)))
     expect(screen.queryByRole('heading', { name: /to review/ })).not.toBeInTheDocument()
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await act(async () => void (await vi.advanceTimersByTimeAsync(EXIT_MS.sheet + 10)))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('folds the card away with its last payment, and unfolds it when that comes back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
+    setMotionDisabledForTests(false)
+    const heading = () => screen.getByRole('heading', { name: /to review/ })
+    const inTree = (items: RecommendationInfo[]) => (
+      <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+        <ReviewContext.Provider value={makeCore({ items })}>
+          <ReviewCardSlot />
+        </ReviewContext.Provider>
+      </MoneyFormatProvider>
+    )
+    const { rerender, container } = render(inTree([rec(1)]))
+    await screen.findByRole('heading', { name: /to review/ })
+    expect(heading().closest(`.${folds.arriving}`)).toBeNull()
+
+    rerender(inTree([]))
+    expect(heading().closest(`.${folds.leaving}`)).toHaveAttribute('inert')
+    await act(async () => void (await vi.advanceTimersByTimeAsync(EXIT_MS.fold + 10)))
+    expect(container).toBeEmptyDOMElement()
+
+    rerender(inTree([rec(1)]))
+    expect(heading().closest(`.${folds.arriving}`)).not.toBeNull()
+  })
+
+  it('sends the focus to the heading, not to the row folding away, when the payment opened was decided', () => {
+    setMotionDisabledForTests(false)
+    const five = [1, 2, 3, 4, 5].map((n) => rec(n))
+    // The count stays as it is: a new one moves the focus to the heading by itself.
+    const { rerender } = render(wrap(makeCore({ items: five })))
+    fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
+    const sheet = screen.getByRole('dialog')
+    fireEvent.click(within(sheet).getAllByRole('button', { name: /^Review Cafe Example/ })[0]!)
+    rerender(wrap(makeCore({ items: five, formOpen: true })))
+    rerender(wrap(makeCore({ items: five.slice(1), count: 5 })))
+
+    expect(sheet.querySelector(`[data-review-id="${id(1)}"]`)).not.toBeNull()
+    expect(within(sheet).getByRole('heading', { level: 2 })).toHaveFocus()
   })
 
   it('lets the sheet play its exit when it is closed with payments still waiting', async () => {
@@ -769,7 +810,7 @@ describe('a payment that looks like a monthly series', () => {
     const row = screen.getByRole('listitem')
 
     expect(within(row).getByText('Video Stream')).toBeInTheDocument()
-    expect(within(row).getByText('Monthly, due 10 Nov').tagName).toBe('P')
+    expect(within(row).getByText('Monthly, due 10 Nov').className).not.toMatch(/need|chip|bad/)
     expect(within(row).queryByText('Add')).not.toBeInTheDocument()
     expect(within(row).getByText('Review')).toBeInTheDocument()
   })

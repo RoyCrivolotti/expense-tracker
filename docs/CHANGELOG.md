@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Payments leave To review smoothly)
+
+- **A payment you add or remove in To review folds away, and the rows below slide up.** They used to jump in one go, and after "Dismiss duplicate" the row that stayed also moved sideways and changed its name at that moment, which looked like another payment. Undo plays it backwards, and a double tap no longer reaches the row that slides into place.
+
 ## December 2026 (Don't add only removes the payment)
 
 - **"Don't add" never hides later notifications.** Choosing it three times in a row on notifications worded alike, with none of them added, used to stop the next ones from appearing in To review. Now it removes that payment and nothing else. A wording muted earlier stays muted, under Settings, Capture, "Muted pushes", until you choose "Suggest again".

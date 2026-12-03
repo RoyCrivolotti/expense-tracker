@@ -28,11 +28,16 @@ function Slot({ core, sheet, onSheet }: { core: ReviewCore; sheet: boolean; onSh
   // buttons down under a finger, so the card waits for the history (watched here, as the card is not mounted yet).
   useHistoryWatch(core.model, open)
   const waiting = useWaitingForHistory(core.model, open)
+  // Whether the card has been shown, and then left: from then on it unfolds when it comes back, by Undo say.
+  const [been, setBeen] = useState<'new' | 'shown' | 'left'>('new')
+  if (open && been === 'new') setBeen('shown')
+  else if (!open && been === 'shown') setBeen('left')
   return (
-    <Presence show={(open && !waiting) || sheet} exitMs={EXIT_MS.sheet}>
+    // Long enough for the card to fold away and for the sheet, which is quicker, to slide away.
+    <Presence show={(open && !waiting) || sheet} exitMs={EXIT_MS.fold}>
       <ChunkBoundary fallback={null}>
         <Suspense fallback={null}>
-          <ReviewCard core={core} sheet={sheet} onSheet={onSheet} />
+          <ReviewCard core={core} sheet={sheet} returning={been === 'left'} onSheet={onSheet} />
         </Suspense>
       </ChunkBoundary>
     </Presence>

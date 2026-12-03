@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Fold, FoldHolder } from '../components/Folds'
 import { Presence } from '../components/Presence'
 import { Card } from '../components/primitives'
 import { EXIT_MS } from '../hooks/motion'
@@ -28,11 +29,12 @@ function CardBody({
   const body = useId()
   // The shell's own breakpoint: below 768px it is a phone layout.
   const shown = rowsShown(views.length, useIsMobile() ? SHOWN_PHONE : SHOWN_WIDE)
+  const more = views.length > shown || review.hasMore
   return (
     <Card className={`${styles.card} ${open ? styles.open : ''}`}>
       <ReviewHeader count={count} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
       <div id={body} className={styles.body} inert={!open}>
-        <div className={styles.inner}>
+        <FoldHolder className={`${styles.inner} ${more ? '' : styles.noFoot}`}>
           {review.canWrite ? null : (
             <p className={styles.readOnly}>Saved copy. You can add these when you are back online.</p>
           )}
@@ -51,14 +53,14 @@ function CardBody({
             review={review}
             onReview={onReview}
           />
-          {views.length > shown || review.hasMore ? (
+          <Fold show={more}>
             <div className={styles.foot}>
               <button type="button" className={styles.link} onClick={() => onSheet(true)}>
                 See all {count}
               </button>
             </div>
-          ) : null}
-        </div>
+          </Fold>
+        </FoldHolder>
       </div>
     </Card>
   )
@@ -125,10 +127,13 @@ function useCloseWhenEmptied(
 export default function ReviewCard({
   core,
   sheet,
+  returning = false,
   onSheet,
 }: {
   core: ReviewCore
   sheet: boolean
+  /** The card was on the Dashboard, left with its last payment, and is back. */
+  returning?: boolean
   onSheet: (open: boolean) => void
 }) {
   const review = useReviewApi(core)
@@ -144,7 +149,9 @@ export default function ReviewCard({
   }
   return (
     <>
-      {review.views.length > 0 ? <CardBody review={review} onSheet={onSheet} onReview={open} /> : null}
+      <Fold show={review.views.length > 0} arriving={returning} className={styles.place}>
+        <CardBody review={review} onSheet={onSheet} onReview={open} />
+      </Fold>
       <Presence show={sheet} exitMs={EXIT_MS.sheet}>
         <ReviewSheet review={listed} stacked={formOpen} onClose={() => onSheet(false)} onReview={open} />
       </Presence>

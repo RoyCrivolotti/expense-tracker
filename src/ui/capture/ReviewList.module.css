@@ -1,4 +1,9 @@
 /* The Dashboard card: one line when folded, the newest rows when open. */
+/* The card folds away with its last payment. The gap is the Dashboard column's (`.stack` in tabs.module.css). */
+.place {
+  --fold-gap: 1rem;
+}
+
 section.card {
   padding: 0;
   overflow: hidden;
@@ -123,7 +128,11 @@ section.card {
   border-top: 1px solid var(--color-border);
 }
 
-.inner > .rows:last-child {
+.inner > .rows {
+  transition: padding-bottom var(--motion-fold) ease-in-out;
+}
+
+.noFoot > .rows {
   padding-bottom: 0.35rem;
 }
 
@@ -184,6 +193,7 @@ section.card {
 .row {
   position: relative;
   border-top: 1px solid var(--color-border);
+  transition: padding-left var(--motion-fold) ease-in-out;
 }
 
 .rows > .row:first-child {
@@ -251,6 +261,7 @@ section.card {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--motion-fold) ease-in-out;
 }
 
 .title.unnamed {
@@ -260,7 +271,8 @@ section.card {
 /* The title is the row's button: its hit area is the whole line, and the pill sits above it. */
 .tap {
   all: unset;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 100%;
   cursor: pointer;
 }
@@ -285,16 +297,21 @@ section.card {
 }
 
 .meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   min-width: 0;
   font-size: 0.8rem;
   color: var(--color-text-muted);
+}
+
+.meta .note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meta:has(.chip) {
+.meta .note:has(.chip) {
   overflow: visible;
 }
 
@@ -377,8 +394,7 @@ section.card {
   padding-left: 0.75rem;
 }
 
-.tieTop::before,
-.tieBottom::before {
+.row::before {
   content: '';
   position: absolute;
   left: 0;
@@ -386,6 +402,13 @@ section.card {
   bottom: 0;
   width: 2px;
   background: var(--exp-warning);
+  opacity: 0;
+  transition: opacity var(--motion-fold) ease-in-out;
+}
+
+.tieTop::before,
+.tieBottom::before {
+  opacity: 1;
 }
 
 .tieTop::before {
@@ -491,6 +514,10 @@ section.card {
   .open .body,
   .inner,
   .open .inner,
+  .inner > .rows,
+  .row,
+  .row::before,
+  .title,
   .chevron {
     transition: none;
   }
