@@ -41,7 +41,7 @@ takes the payment and any others ticked with it off the list, and remembers its 
 merchant of another only when the two are an announcement and its charge: a payment ticked for its amount alone teaches
 nothing, or its sender would be one tap from then on. "Not a card bill" leaves the payment waiting and remembers a named merchant as not one, so neither the
 name nor the amount asks again. Neither teaches the wording anything, as "Dismiss duplicate" does not: a card's bill
-says nothing about what the wording's other pushes are, and three of them must not mute the bank's notices. A wrong
+says nothing about what the wording's other pushes are. A wrong
 statement is marked due again from the dashboard or the statement sheet.
 
 **Forgetting.** Settings, Capture, "Card bills" lists the remembered answers (`GET /api/capture-card-bills`), a yes as

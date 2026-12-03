@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  IGNORE_AFTER_DISMISSALS,
-  chooseAmountSlot,
-  learnFromAccept,
-  learnFromDismiss,
-  outcomeOf,
-  pushHadDigits,
-  storedSlots,
-} from './learn'
+import { chooseAmountSlot, learnFromAccept, outcomeOf, pushHadDigits, storedSlots } from './learn'
 import type { TemplateFacts } from './learn'
 import { readPushSlots } from './slots'
 import type { Slot } from './slots'
 
 const FRESH: TemplateFacts = {
   accepts: 0,
-  dismissals: 0,
-  dismissStreak: 0,
   amountSlot: null,
   amountMark: null,
   type: null,
@@ -75,18 +65,11 @@ describe('chooseAmountSlot', () => {
 })
 
 describe('learnFromAccept', () => {
-  it('counts the accept, learns slot, mark and type, and ends the streak', () => {
-    const learned = learnFromAccept(
-      { ...FRESH, dismissals: 2, dismissStreak: 2 },
-      slots('You paid 33,40 EUR'),
-      SAVED,
-      true,
-    )
+  it('counts the accept, learns slot, mark and type', () => {
+    const learned = learnFromAccept(FRESH, slots('You paid 33,40 EUR'), SAVED, true)
     expect(learned).toEqual({
       ...FRESH,
       accepts: 1,
-      dismissals: 2,
-      dismissStreak: 0,
       amountSlot: 4,
       amountMark: 'comma',
       type: 'expense',
@@ -121,44 +104,7 @@ describe('learnFromAccept', () => {
   })
 
   it('brings an ignored template back', () => {
-    expect(learnFromAccept({ ...FRESH, ignoredAt: NOW, dismissStreak: 3 }, [], SAVED, false)).toMatchObject({
-      ignoredAt: null,
-      dismissStreak: 0,
-    })
-  })
-})
-
-describe('learnFromDismiss', () => {
-  const dismissTimes = (
-    n: number,
-    from: TemplateFacts = FRESH,
-  ) => {
-    let facts = from
-    for (let i = 0; i < n; i++) facts = learnFromDismiss(facts, NOW)
-    return facts
-  }
-
-  it('counts the dismissal and the streak', () => {
-    expect(learnFromDismiss(FRESH, NOW)).toEqual({ ...FRESH, dismissals: 1, dismissStreak: 1 })
-  })
-
-  it(`ignores a template at ${IGNORE_AFTER_DISMISSALS} dismissals in a row, not before`, () => {
-    expect(dismissTimes(IGNORE_AFTER_DISMISSALS - 1).ignoredAt).toBeNull()
-    expect(dismissTimes(IGNORE_AFTER_DISMISSALS)).toMatchObject({ dismissals: 3, dismissStreak: 3, ignoredAt: NOW })
-  })
-
-  it('keeps the first ignore time on later dismissals', () => {
-    expect(learnFromDismiss(dismissTimes(3), '2026-04-01T00:00:00.000Z').ignoredAt).toBe(NOW)
-  })
-
-  it('starts the streak again after an accept', () => {
-    const accepted = learnFromAccept(dismissTimes(2), [], SAVED, false)
-    expect(dismissTimes(2, accepted)).toMatchObject({ dismissStreak: 2, ignoredAt: null })
-  })
-
-  it('never ignores a template the person has accepted once', () => {
-    const accepted = learnFromAccept(FRESH, [], SAVED, false)
-    expect(dismissTimes(10, accepted)).toMatchObject({ dismissStreak: 10, ignoredAt: null })
+    expect(learnFromAccept({ ...FRESH, ignoredAt: NOW }, [], SAVED, false).ignoredAt).toBeNull()
   })
 })
 

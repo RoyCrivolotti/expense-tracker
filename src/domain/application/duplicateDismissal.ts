@@ -12,11 +12,11 @@ const textOf = (r: Recommendation) => ({ merchantRaw: r.merchantRaw, named: merc
 
 /**
  * Dismisses an announced bill as the duplicate of its charge, `chargeId`, which stays to be reviewed. It is a dismissal
- * on the list and in the diagnostics, but teaches the announcement's wording nothing (`learnAfterDecision`). The charge
+ * on the list and in the diagnostics, but teaches the announcement's wording nothing, as any dismissal. The charge
  * takes the announcement's merchant when it has none (`nameForCharge`), in the same batch, before the announcement's
  * text is blanked; from there it is suggested and learned like any named payment. The two
  * must be the announcement and the charge `mayAnswerBoth` lets answer for one payment, so the route cannot be used to
- * dismiss any other payment without it counting. Their amounts are not compared: the list pairs them on the amount the
+ * dismiss any other payment. Their amounts are not compared: the list pairs them on the amount the
  * person sees, which a wording can have learned to read differently from the push's first reading kept here.
  */
 export async function dismissDuplicate(
@@ -42,6 +42,6 @@ export async function dismissDuplicate(
     ...(name === null ? {} : { nameTo: { id: charge.id, was: charge.merchantRaw, name } }),
   }
   if (!(await captures.decideRecommendation(owner, id, decision))) return { ok: false, reason: 'decided' }
-  await learnAfterDecision(captures, owner, open.rec, { kind: 'duplicate' }, now)
+  await learnAfterDecision(captures, owner, open.rec, { kind: 'dismissed' }, now)
   return { ok: true }
 }

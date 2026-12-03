@@ -178,54 +178,62 @@ describe('linking a recommendation', () => {
   })
 })
 
+/** Everything a decision could teach or count, as stored. */
+const taught = () => ({
+  templates: sqlite.prepare('SELECT * FROM capture_templates ORDER BY template_id').all(),
+  merchants: sqlite.prepare('SELECT * FROM capture_merchants ORDER BY key, amount_cents').all(),
+  counters: sqlite.prepare('SELECT * FROM capture_counters ORDER BY source, day').all(),
+})
+
+/** Dismisses a push and checks that only its outcome was written. */
+async function dismissLeavingNothing(body: string): Promise<void> {
+  const id = (await push(body))!
+  const before = taught()
+  expect((await decide(dismiss, id)).status).toBe(200)
+  expect(taught()).toEqual(before)
+  expect(outcome(id)).toBe('dismissed')
+}
+
 describe('dismissing', () => {
-  it('counts the dismissal and records dismissed', async () => {
-    const id = (await push(WITH_CARD('Example Cafe')))!
-    expect((await decide(dismiss, id)).status).toBe(200)
-
-    expect(outcome(id)).toBe('dismissed')
-    expect(templates()[0]).toMatchObject({ dismissals: 1, dismiss_streak: 1, ignored_at: null })
-  })
-
-  it('three times in a row ignores the template, and its next push is counted but not stored', async () => {
-    for (const merchant of ['Offer One', 'Offer Two', 'Offer Three']) {
-      const id = (await push(WITH_CARD(merchant)))!
-      await decide(dismiss, id)
+  it.each([
+    { wording: 'never added', body: WITH_CARD, adds: 0 },
+    { wording: 'never added, with no card', body: NO_CARD, adds: 0 },
+    { wording: 'added before', body: WITH_CARD, adds: 1 },
+    { wording: 'added before, its merchant known', body: NO_CARD, adds: 3 },
+  ])('teaches a wording $wording nothing, ten times in a row, and its next push still appears', async (c) => {
+    for (let i = 0; i < c.adds; i++) {
+      const added = await decide(
+        submit,
+        (await push(c.body(['Alpha Bakery', 'Delta Kiosk', 'Gamma Cafe'][i]!)))!,
+        row('Coffee'),
+      )
+      expect(added.status).toBe(201)
     }
+    // The second merchant shows where the merchant sits, so the first pushes have none and the rest do.
+    for (let i = 0; i < 10; i++) await dismissLeavingNothing(c.body(i % 2 === 0 ? 'Offer Shop' : 'Corner Store'))
+
+    if (c.adds === 3) expect(taught().merchants).not.toEqual([])
     expect(templates()).toHaveLength(1)
-    expect(templates()[0]).toMatchObject({
-      dismissals: 3,
-      dismiss_streak: 3,
-      ignored_at: expect.any(String) as unknown,
-    })
-    expect(await push(WITH_CARD('Offer Four'))).toBeNull()
-    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM capture_events').get()).toEqual({ n: 3 })
-    expect(sqlite.prepare('SELECT unrecognised FROM capture_counters').get()).toEqual({ unrecognised: 1 })
+    expect(templates()[0]).toMatchObject({ accepts: c.adds, dismissals: 0, dismiss_streak: 0, ignored_at: null })
+    expect(await push(c.body('Offer Shop'))).toEqual(expect.any(String))
   })
 
-  it('three times on one merchant mute that merchant, and a push of another is stored and teaches the run', async () => {
-    for (let i = 0; i < 3; i++) await decide(dismiss, (await push(WITH_CARD('Offer Shop')))!)
-    const muted = () =>
-      sqlite.prepare('SELECT skeleton, merchant_start, ignored_at FROM capture_templates').get() as {
-        skeleton: string
-        merchant_start: number | null
-        ignored_at: string | null
-      }
-    expect(muted()).toMatchObject({ merchant_start: null, ignored_at: expect.any(String) as unknown })
+  it('leaves the stored counts of a wording dismissed before they stopped being kept, and mutes nothing', async () => {
+    const id = (await push(WITH_CARD('Offer Shop')))!
+    sqlite.prepare('UPDATE capture_templates SET dismissals = 2, dismiss_streak = 2').run()
+    await decide(dismiss, id)
+
+    expect(templates()[0]).toMatchObject({ dismissals: 2, dismiss_streak: 2, ignored_at: null })
+    expect(await push(WITH_CARD('Offer Shop'))).toEqual(expect.any(String))
+  })
+
+  it('leaves a muted wording muted, when a payment of it was still waiting', async () => {
+    const id = (await push(WITH_CARD('Offer Shop')))!
+    sqlite.prepare('UPDATE capture_templates SET ignored_at = ?').run(NOW.toISOString())
+    await decide(dismiss, id)
+
+    expect(templates()[0]?.ignored_at).toBe(NOW.toISOString())
     expect(await push(WITH_CARD('Offer Shop'))).toBeNull()
-
-    expect(await push(WITH_CARD('Example Cafe'))).toEqual(expect.any(String))
-    expect(muted().merchant_start).not.toBeNull()
-    expect(muted().skeleton).toContain('<M>')
-    expect(muted().skeleton).not.toContain('offer')
-  })
-
-  it('never ignores a template the person accepted once', async () => {
-    await decide(submit, (await push(WITH_CARD('Example Cafe')))!, row('Coffee'))
-    for (const merchant of ['Offer One', 'Offer Two', 'Offer Three'])
-      await decide(dismiss, (await push(WITH_CARD(merchant)))!)
-
-    expect(templates()[0]).toMatchObject({ accepts: 1, dismiss_streak: 3, ignored_at: null })
   })
 })
 
@@ -268,12 +276,13 @@ describe('learning', () => {
   it('counts a decision once however often it runs', async () => {
     const id = (await push(WITH_CARD('Example Cafe')))!
     const rec = (await captures().getRecommendation(OWNER, id))!
-    expect((await decide(dismiss, id)).status).toBe(200)
-    await learnAfterDecision(captures(), OWNER, rec, { kind: 'dismissed' }, NOW)
-    expect((await decide(dismiss, id)).status).toBe(409)
+    const saved = { amountCents: 3340, type: 'expense', accountId, description: 'Coffee', categoryId }
+    expect((await decide(submit, id, row('Coffee'))).status).toBe(201)
+    await learnAfterDecision(captures(), OWNER, rec, { kind: 'submitted', saved }, NOW)
+    expect((await decide(submit, id, row('Coffee'))).status).toBe(409)
 
-    expect(templates()[0]).toMatchObject({ dismissals: 1, dismiss_streak: 1 })
-    expect(outcome(id)).toBe('dismissed')
+    expect(templates()[0]).toMatchObject({ accepts: 1 })
+    expect(outcome(id)).toBe('edited:account,description,category')
   })
 
   it('counts nothing for a second decision of another kind on the same recommendation', async () => {
@@ -291,7 +300,7 @@ describe('learning', () => {
       NOW,
     )
 
-    expect(templates()[0]).toMatchObject({ accepts: 0, dismissals: 1, amount_slot: null, type: null, account_id: null })
+    expect(templates()[0]).toMatchObject({ accepts: 0, dismissals: 0, amount_slot: null, type: null, account_id: null })
     expect(outcome(id)).toBe('dismissed')
   })
 

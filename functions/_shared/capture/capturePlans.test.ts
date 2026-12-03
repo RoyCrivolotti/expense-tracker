@@ -326,7 +326,7 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
   [
     'teach a template a decision',
     LEARN_DECISION_SQL,
-    [OWNER, 't1-1', 1, 0, 0, 4, 'comma', 'expense', null, null, 'rec1-1'],
+    [OWNER, 't1-1', 1, 4, 'comma', 'expense', null, null, 'rec1-1'],
     /SEARCH capture_templates USING INDEX sqlite_autoindex_capture_templates_1 \(owner=\? AND template_id=\?\)[\s\S]*SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
   ],
   [

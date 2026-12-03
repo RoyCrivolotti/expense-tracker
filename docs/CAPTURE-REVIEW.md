@@ -40,7 +40,7 @@ month, edge days and whether a category or account is still in use are always wo
 | --- | --- |
 | **Add** (on the row) | Only when nothing is in doubt. It sends the transaction shown, exactly |
 | **Review** (on the row, or a tap on it) | Everything else. It opens the add form, filled with only what the push said, under the bank's whole message (the list's `message`) and one line saying why the payment needs a look. Arrows beside its title ("2 of 6") move to the payment before or after in the list's order without deciding the one on screen, and what was typed for each is kept until the view closes. "Add and next (N left)" counts every other payment still waiting: a save opens the one after, or at the end of the list the one before. Its buttons are a bar that stays in view while the form scrolls |
-| **Don't add** (in the review view only) | Removes only that suggestion and creates nothing. Three in a row on one wording never added stop it being suggested ([CAPTURE.md](CAPTURE.md), "What it learns") |
+| **Don't add** (in the review view only) | Removes only that suggestion and creates nothing. It teaches nothing, so the next payment worded like it appears too |
 | **Link instead** (in the review view only) | Offered when the server names a typed row that looks the same (`possibleMatch`), shown there in full. It points the recommendation at that row and creates nothing |
 | **Dismiss duplicate** (on a same-bill pair) | Removes the announcement of the pair, below |
 
@@ -84,11 +84,9 @@ decided. The card ties the two with an amber rule under "Is this a duplicate?", 
 charge, and offers "Dismiss duplicate", which removes the announcement and leaves the charge to be reviewed. Both rows
 keep Review, and the review view of each says what the other is. It is a guess, so it only warns.
 
-The button is not "Don't add" on the announcement. A dismissal counts against the announcement's wording, and three
-of them would mute every bill the bank announces after that, so it sends `dismiss-duplicate` instead, which is a
-dismissal in the diagnostics and teaches the wording nothing. It does not count in the wording's favour either, not
-even once the charge is added: the pair is a guess, and one accept protects a wording from muting for good, which is
-too much to hang on a guess. The server takes it only for an announcement and a charge that `mayAnswerBoth` ties.
+The button is not "Don't add" on the announcement: neither teaches the wording anything and the diagnostics count both as
+dismissed, but `dismiss-duplicate` also gives the charge the announcement's merchant. The server takes it only for an
+announcement and a charge that `mayAnswerBoth` ties.
 
 The charge that stays takes the announcement's merchant when it has none of its own ([`nameForCharge`](../src/domain/capture/pairs.ts)):
 a balance notice names no merchant, and its wording can never learn one, so without it the charge would stay

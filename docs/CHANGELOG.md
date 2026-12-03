@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Don't add only removes the payment)
+
+- **"Don't add" never hides later notifications.** Choosing it three times in a row on notifications worded alike, with none of them added, used to stop the next ones from appearing in To review. Now it removes that payment and nothing else. A wording muted earlier stays muted, under Settings, Capture, "Muted pushes", until you choose "Suggest again".
+
 ## December 2026 (A credit card's monthly bill is not added as an expense)
 
 - **To review asks whether a payment is a credit card's bill.** When your bank charges a card's monthly bill to your current account, adding it as an expense counted the card's purchases twice. A payment whose name shares a word with one of your cards, or whose amount is within a fifth of what you logged on a card's unpaid statement, now asks "Card bill payment?". Its review shows the statement and how far the charge is from what you logged, and "Mark December paid" marks that statement paid and removes the payment, and the other notices of the same amount, instead of adding anything. You have five seconds to undo it. After that, mark the statement as due from the dashboard. "Not a card bill" stops it asking about that sender, and "This is a card bill" lets you say so for any payment. Once you have said a sender's payments are a card's bill, the next one in range has a "Mark paid" button on the row.

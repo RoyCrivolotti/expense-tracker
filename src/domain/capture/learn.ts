@@ -5,13 +5,10 @@ import type { NumberSlot, Slot } from './slots'
 
 /**
  * What a person's decisions on a template's pushes have taught it, one row of `capture_templates`. Everything here is
- * learned from that person alone and never shared.
+ * learned from that person alone and never shared. Only an accept teaches: a dismissal changes none of it.
  */
 export interface TemplateFacts {
   accepts: number
-  dismissals: number
-  /** Dismissals since the last accept. */
-  dismissStreak: number
   /** The `index` of the number slot that held the amount the person saved, once one slot answered it alone. */
   amountSlot: number | null
   /** The decimal mark that reading assumed. */
@@ -23,9 +20,6 @@ export interface TemplateFacts {
   /** When the template stopped being suggested. Null while it is. */
   ignoredAt: string | null
 }
-
-/** Dismissals in a row, with no accept ever, after which a template's pushes stop being suggested. */
-export const IGNORE_AFTER_DISMISSALS = 3
 
 /** What the person saved, or the row they linked, as far as a template can learn from it. */
 export interface SavedRow {
@@ -61,7 +55,7 @@ export function chooseAmountSlot(
  * An accept: the person saved the push as a row, or pointed it at one they typed. The template learns the slot that
  * held the amount when one answers it alone, the type when the amount had no sign (the last accept wins), and the account when the push showed no
  * card digits. A push with digits gets its account from the card link instead, so learning it here would only teach
- * the template one card's account. An accept also ends a dismissal streak and brings an ignored template back.
+ * the template one card's account. An accept also brings an ignored template back.
  */
 export function learnFromAccept(
   facts: TemplateFacts,
@@ -73,7 +67,6 @@ export function learnFromAccept(
   return {
     ...facts,
     accepts: facts.accepts + 1,
-    dismissStreak: 0,
     amountSlot: amount ? amount.index : facts.amountSlot,
     amountMark: amount ? amount.mark : facts.amountMark,
     // A signed push's direction is its sign's, not the wording's: learning its type would set the type of the
@@ -81,24 +74,6 @@ export function learnFromAccept(
     type: signedDirection(slots, amount ? amount.index : facts.amountSlot) === null ? saved.type : facts.type,
     accountId: hadDigits ? facts.accountId : saved.accountId,
     ignoredAt: null,
-  }
-}
-
-/**
- * A dismissal. The third in a row on a template the person has never accepted ignores it from `now` on. One accept
- * ever keeps a template from being ignored this way, since its pushes have been real at least once.
- */
-export function learnFromDismiss(
-  facts: TemplateFacts,
-  now: string,
-): TemplateFacts {
-  const dismissStreak = facts.dismissStreak + 1
-  const ignore = facts.ignoredAt === null && facts.accepts === 0 && dismissStreak >= IGNORE_AFTER_DISMISSALS
-  return {
-    ...facts,
-    dismissals: facts.dismissals + 1,
-    dismissStreak,
-    ignoredAt: ignore ? now : facts.ignoredAt,
   }
 }
 

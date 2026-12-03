@@ -31,6 +31,6 @@ LEFT JOIN recommendations r ON r.id = e.rec_id AND r.owner = e.owner
 WHERE e.owner = ?1 AND e.source IN (SELECT DISTINCT source FROM capture_counters WHERE owner = ?1) AND e.received_at >= ?2
 GROUP BY e.source`
 
-/** Per source, how many of the person's templates their dismissals muted. At most 500 templates a person. */
+/** Per source, how many of the person's templates are muted. At most 500 templates a person. */
 export const MUTED_TEMPLATES_SQL = `SELECT source, COUNT(*) AS muted FROM capture_templates
 WHERE owner = ?1 AND ignored_at IS NOT NULL GROUP BY source`

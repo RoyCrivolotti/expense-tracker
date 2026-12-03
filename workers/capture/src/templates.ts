@@ -47,7 +47,7 @@ export function matchTemplate(
 }
 
 /**
- * Whether a push that joined `row` is muted. Only when the person's dismissals ignored the template and the push is the
+ * Whether a push that joined `row` is muted. Only when the template is ignored and the push is the
  * same wording: the same skeleton, or a sibling at the template's `<M>`. A template muted before it learned its merchant
  * still holds the first merchant's words, so a sibling that differs there is another merchant: it is stored, and it
  * teaches the template its run.

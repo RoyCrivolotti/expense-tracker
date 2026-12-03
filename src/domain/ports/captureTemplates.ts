@@ -14,19 +14,20 @@ export interface CaptureTemplate {
   /** The `<M>` token's run in `skeleton`, end exclusive. Null until known. */
   merchantStart: number | null
   merchantEnd: number | null
-  /** When the person's dismissals muted it. Its pushes are then counted and never stored. */
+  /** When it was muted. Its pushes are then counted and never stored. */
   ignoredAt: string | null
 }
 
 /** The most ignored templates one list returns. A person holds at most `MAX_CAPTURE_TEMPLATES` in all. */
 export const MAX_IGNORED_LISTED = 100
 
-/** A template the person's dismissals muted, as the list of them shows it: its masked words, never a push's body. */
+/** A muted template, as the list of them shows it: its masked words, never a push's body. */
 export interface IgnoredTemplate {
   templateId: string
   source: CaptureSource
   skeleton: string
   seen: number
+  /** How often it was dismissed while a dismissal still counted. Nothing adds to it now. */
   dismissals: number
   ignoredAt: string
 }
@@ -72,10 +73,7 @@ export interface CaptureTemplateStore {
   ): Promise<void>
   /** The owner's ignored templates, the most recently ignored first, at most `MAX_IGNORED_LISTED`. */
   listIgnoredTemplates(owner: string): Promise<IgnoredTemplate[]>
-  /**
-   * Makes the template suggest again: clears its ignore and its dismissal streak, so three more dismissals in a row are
-   * needed to mute it again. False when the owner holds no such template.
-   */
+  /** Makes the template suggest again. False when the owner holds no such template. */
   unignoreTemplate(
     owner: string,
     templateId: string,

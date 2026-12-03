@@ -13,16 +13,7 @@ export type { PushInstant } from './date'
 export { GROUP_WINDOW_MS, sameMovement } from './grouping'
 export { MESSAGE_DATE_WINDOW, messageDate } from './messageDate'
 export type { GroupablePush } from './grouping'
-export {
-  IGNORE_AFTER_DISMISSALS,
-  MAX_OUTCOME,
-  chooseAmountSlot,
-  learnFromAccept,
-  learnFromDismiss,
-  outcomeOf,
-  pushHadDigits,
-  storedSlots,
-} from './learn'
+export { MAX_OUTCOME, chooseAmountSlot, learnFromAccept, outcomeOf, pushHadDigits, storedSlots } from './learn'
 export type { SavedRow, ShownRecommendation, TemplateFacts } from './learn'
 export {
   ANY_AMOUNT,

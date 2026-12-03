@@ -23,7 +23,7 @@ export interface SourceDiagnostics {
   edited: number
   linked: number
   dismissed: number
-  /** Recommendations still waiting, and wordings of this source the person's dismissals muted. */
+  /** Recommendations still waiting, and muted wordings of this source. */
   open: number
   muted: number
 }

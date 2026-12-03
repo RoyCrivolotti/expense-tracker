@@ -12,8 +12,8 @@ const FIRST_PUSH = `(SELECT id FROM capture_events WHERE owner = ?1 AND rec_id =
  * no template or it was evicted. `body` is that push's stored text, null once it is blanked. A recommendation no push made has no row. The page's ids drive the read (`CROSS JOIN`
  * keeps that order), so it never walks the person's other events.
  */
-export const SUGGESTION_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, e.body, t.template_id AS known, t.accepts, t.dismissals,
-t.dismiss_streak, t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
+export const SUGGESTION_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, e.body, t.template_id AS known, t.accepts,
+t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
 FROM json_each(?2) j
 CROSS JOIN capture_events e
 LEFT JOIN capture_templates t ON t.owner = ?1 AND t.template_id = e.template_id
@@ -24,8 +24,8 @@ AND e.id = ${FIRST_PUSH}`
  * The other pushes of each recommendation of a page, the ones that joined it after the push that made it, with what
  * their templates have learned. Read for the direction alone, so no text. Most recommendations have none.
  */
-export const JOINED_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, t.template_id AS known, t.accepts, t.dismissals,
-t.dismiss_streak, t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
+export const JOINED_EVENTS_SQL = `SELECT j.value AS rec_id, e.slots, t.template_id AS known, t.accepts,
+t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
 FROM json_each(?2) j
 CROSS JOIN capture_events e
 LEFT JOIN capture_templates t ON t.owner = ?1 AND t.template_id = e.template_id

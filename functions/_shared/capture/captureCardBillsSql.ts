@@ -67,8 +67,7 @@ ON CONFLICT(owner, key) DO UPDATE SET account_id = excluded.account_id, answer =
 
 /**
  * The outcome of the pushes behind the decided payments. Neither the template nor the merchant learns anything: a
- * card's bill says nothing about what the wording's other pushes are, and counting it as a dismissal would mute a
- * card's bills after three of them.
+ * card's bill says nothing about what the wording's other pushes are.
  */
 export const CARD_BILL_OUTCOME_SQL = `UPDATE capture_events SET outcome = 'card-bill'
 WHERE owner = ?1 AND rec_id IN (SELECT value FROM json_each(?3)) AND outcome IS NULL AND ${ALL_OPEN}`
