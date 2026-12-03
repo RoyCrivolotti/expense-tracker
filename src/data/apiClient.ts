@@ -82,3 +82,9 @@ export async function req<T>(
   if (!res.ok) throw await toApiError(res)
   return answered<T>(res)
 }
+
+/** `req` for a write that may be sent as the page closes: the browser finishes it after the page is gone. */
+export const reqKept = <T>(
+  url: string,
+  init: RequestInit,
+): Promise<T> => req<T>(url, { ...init, keepalive: true })

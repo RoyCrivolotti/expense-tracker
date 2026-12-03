@@ -33,6 +33,14 @@ describe('recommendation decisions', () => {
     expect(init.body).toBeUndefined()
   })
 
+  it('lets the browser finish a decision sent as the page closes', async () => {
+    const fetchMock = stub({ ok: true })
+
+    await dismissRecommendation(ID)
+
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].keepalive).toBe(true)
+  })
+
   it('dismisses an announcement as the duplicate of the charge it names', async () => {
     const fetchMock = stub({ ok: true })
 

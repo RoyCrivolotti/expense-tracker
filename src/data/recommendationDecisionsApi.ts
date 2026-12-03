@@ -1,10 +1,10 @@
-import { req } from './apiClient'
+import { reqKept } from './apiClient'
 import { path } from './recommendationsApi'
 
 // Kept apart from `recommendationsApi`, which the app loads at once: only the review card makes these calls.
 
 export async function dismissRecommendation(id: string): Promise<void> {
-  await req<{ ok: true }>(path(id, 'dismiss'), { method: 'POST' })
+  await reqKept<{ ok: true }>(path(id, 'dismiss'), { method: 'POST' })
 }
 
 /**
@@ -16,7 +16,7 @@ export async function muteWording(
   recommendationId: string,
   confirmed: boolean,
 ): Promise<void> {
-  await req<{ ok: true }>(`/api/capture-templates/${encodeURIComponent(templateId)}/ignore`, {
+  await reqKept<{ ok: true }>(`/api/capture-templates/${encodeURIComponent(templateId)}/ignore`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ recommendationId, confirmed }),
@@ -28,7 +28,7 @@ export async function dismissDuplicateRecommendation(
   id: string,
   chargeId: string,
 ): Promise<void> {
-  await req<{ ok: true }>(path(id, 'dismiss-duplicate'), {
+  await reqKept<{ ok: true }>(path(id, 'dismiss-duplicate'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ charge: chargeId }),
@@ -40,7 +40,7 @@ export async function linkRecommendation(
   id: string,
   transactionId: number,
 ): Promise<void> {
-  await req<{ ok: true }>(path(id, 'link'), {
+  await reqKept<{ ok: true }>(path(id, 'link'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ transactionId }),
@@ -60,7 +60,7 @@ export async function markCardBill(
   id: string,
   marking: CardBillMarking,
 ): Promise<void> {
-  await req<{ ok: true }>(path(id, 'card-bill'), {
+  await reqKept<{ ok: true }>(path(id, 'card-bill'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ accountId: marking.accountId, ...(marking.statement ?? {}), with: marking.with }),
@@ -69,5 +69,5 @@ export async function markCardBill(
 
 /** The payment is not a card bill: it stays waiting, and the list stops asking about it and its merchant. */
 export async function markNotCardBill(id: string): Promise<void> {
-  await req<{ ok: true }>(path(id, 'not-card-bill'), { method: 'POST' })
+  await reqKept<{ ok: true }>(path(id, 'not-card-bill'), { method: 'POST' })
 }

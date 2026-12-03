@@ -1,6 +1,6 @@
 import type { NewTransaction } from './dataSource'
 import type { Transaction } from '../types'
-import { ApiError, req } from './apiClient'
+import { ApiError, req, reqKept } from './apiClient'
 import type { CardBill } from '../domain/capture/cardBill'
 import type { PossibleMatch } from '../domain/capture/duplicate'
 import type { Suggestion } from '../domain/capture/suggestion'
@@ -113,7 +113,7 @@ export async function submitRecommendation(
   allowDuplicate = false,
 ): Promise<Transaction> {
   try {
-    return await req<Transaction>(path(id, 'submit'), {
+    return await reqKept<Transaction>(path(id, 'submit'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(allowDuplicate ? { ...input, allowDuplicate: true } : input),
