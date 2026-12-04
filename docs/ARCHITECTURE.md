@@ -24,13 +24,12 @@ comes through them. Both paths reach the same code. The implementation is always
 logic goes.
 
 A module path that would climb two folders or more names its file from a root declared once in `package.json`
-`"imports"`: `#src/`, `#functions/`, `#workers/`, `#scripts/` and `#fixtures/`, each the top-level folder of that
+`"imports"`: `#src/`, `#config/`, `#functions/`, `#workers/`, `#scripts/` and `#fixtures/`, each the top-level folder of that
 name. Write the file's own extension (`'#src/domain/engine/money.ts'`, `'#src/engine/index.ts'` for a folder,
 `'#src/ui/components/Modal.module.css'`): TypeScript and Node read these exactly, which is what lets Vite, Vitest,
 wrangler and the scripts all share the one declaration with no alias of their own. `./x` and `../x` stay relative.
-Lint refuses a new `'../../x'`. Some single-climb imports in `functions/` still reach `src/domain` and `config/` through
-the symlinks `functions/domain` and `functions/config` (Cloudflare's Pages Functions bundler ignores Wrangler
-`alias`), which `npm run verify` recreates (`scripts/ensure-function-symlinks.mjs`).
+Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` the same way (`'#src/domain/…'`,
+`'#config/…'`); there are no links into either folder.
 
 ## Rules
 
