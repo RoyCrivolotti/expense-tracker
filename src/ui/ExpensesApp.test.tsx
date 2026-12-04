@@ -1,10 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '../config/ledgerMode'
-import type { ExpenseDataSource } from '../data/dataSource'
 import type { ExpenseDataset } from '../types'
 import { defaultExpenseSettings } from '../engine'
 import { allGroupsGranted } from '../domain/accessGroups'
+import { type AppSource, appSource } from '../testing/appSource'
 import { makeScenario, makeWealthAccount } from '../testing/factories'
 import { installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { ExpensesApp } from './ExpensesApp'
@@ -44,10 +43,8 @@ function datasetWith(overrides: Partial<ExpenseDataset> = {}): ExpenseDataset {
   }
 }
 
-function sourceThatSucceeds(dataset: ExpenseDataset): ExpenseDataSource {
-  return {
-    canWrite: true,
-    load: vi.fn().mockResolvedValue(dataset),
+function sourceThatSucceeds(dataset: ExpenseDataset): AppSource {
+  return appSource(dataset, {
     createCategory: vi
       .fn()
       .mockResolvedValue({ id: 1, name: 'Groceries', monthlyBudgetCents: 30000, sortOrder: 0, active: true }),
@@ -55,7 +52,13 @@ function sourceThatSucceeds(dataset: ExpenseDataset): ExpenseDataSource {
       .fn()
       .mockResolvedValue({ id: 2, name: 'Main debit', kind: 'debit', settlement: 'immediate', active: true }),
     updateSettings: vi.fn().mockResolvedValue(defaultExpenseSettings()),
-  }
+  })
+}
+
+/** The app is up, which over a ledger read in parts is a moment after the first render, and setup did not open by itself. */
+async function openedWithoutSetup() {
+  await screen.findAllByRole('button', { name: 'Settings' })
+  expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull()
 }
 
 async function finishWizard(confirm: boolean) {
@@ -66,9 +69,6 @@ async function finishWizard(confirm: boolean) {
   if (confirm) fireEvent.click(await screen.findByText('Apply'))
   await waitFor(() => expect(screen.queryByText('Apply these changes?')).toBeNull())
 }
-
-// These test the whole-dataset app, which a browser asks for with `?ledger=off`; ledger mode is the default.
-beforeEach(() => localStorage.setItem(LEDGER_MODE_KEY, 'off'))
 
 describe('ExpensesApp onboarding wiring', () => {
   it('a genuine first run (empty tenant) opens the wizard automatically, and finishing it opens "add a transaction"', async () => {
@@ -90,7 +90,7 @@ describe('ExpensesApp onboarding wiring', () => {
     render(<ExpensesApp source={source} hubGrants={allGroupsGranted()} />)
 
     // Tenant already has categories/accounts, so the wizard should not auto-open.
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
+    await openedWithoutSetup()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
     fireEvent.click(await screen.findByRole('tab', { name: 'Setup' }))
@@ -105,19 +105,14 @@ describe('ExpensesApp onboarding wiring', () => {
     const source = sourceThatSucceeds(datasetWith())
     render(<ExpensesApp source={source} hubGrants={allGroupsGranted()} accountEmail="test@example.com" />)
 
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!)
     fireEvent.click(await screen.findByRole('tab', { name: 'Account' }))
     await screen.findByText('test@example.com')
   })
 })
 
 describe('ExpensesApp settings kept for a person', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    localStorage.setItem(LEDGER_MODE_KEY, 'off')
-  })
+  beforeEach(() => localStorage.clear())
 
   it('opens the setup for someone who has not skipped it, though another person on the browser did', async () => {
     localStorage.setItem('exp-onboarding-skipped:alice@example.com', '1')
@@ -200,8 +195,9 @@ describe('ExpensesApp settings kept for a person', () => {
 })
 
 describe('ExpensesApp saved copy', () => {
-  it('keeps the dataset as the copy of the account it is signed in as, and shows it to no one else', async () => {
+  it('keeps the ledger as the copy of the account it is signed in as, and shows it to no one else', async () => {
     const idb = installFakeIndexedDb()
+    const copies = () => idb.stores.get('snapshots')
     try {
       const dataset = datasetWith({ settings: { ...defaultExpenseSettings(), openingCashCents: 4_242_000 } })
       const alice = render(
@@ -212,15 +208,29 @@ describe('ExpensesApp saved copy', () => {
         />,
       )
       await waitFor(() =>
-        expect(idb.stores.get('snapshots')?.get('latest')).toMatchObject({ owner: 'alice@example.com' }),
+        expect(copies()?.get('ledger:alice@example.com')).toMatchObject({ owner: 'alice@example.com' }),
       )
       alice.unmount()
 
-      const failing: ExpenseDataSource = { canWrite: false, load: vi.fn().mockRejectedValue(new Error('503')) }
-      render(<ExpensesApp source={failing} hubGrants={allGroupsGranted()} accountEmail="bob@example.com" />)
+      const failing = appSource(datasetWith(), { readReferencePart: () => Promise.reject(new Error('503')) })
+      const refused = render(
+        <ExpensesApp source={failing} hubGrants={allGroupsGranted()} accountEmail="bob@example.com" />,
+      )
+      expect(await screen.findByRole('heading', { name: /Couldn.t load expense data/ })).toBeInTheDocument()
+      expect(screen.queryByText('Recent activity')).toBeNull()
+      refused.unmount()
 
-      expect(await screen.findByText(/Couldn.t load expense data/)).toBeInTheDocument()
-      expect(idb.stores.get('snapshots')?.has('latest')).toBe(false)
+      // A copy goes when the next person's ledger is saved, which a load that failed never gets to.
+      render(
+        <ExpensesApp
+          source={sourceThatSucceeds(datasetWith())}
+          hubGrants={allGroupsGranted()}
+          accountEmail="bob@example.com"
+        />,
+      )
+
+      await waitFor(() => expect(copies()?.get('ledger:bob@example.com')).toMatchObject({ owner: 'bob@example.com' }))
+      expect(copies()?.has('ledger:alice@example.com')).toBe(false)
     } finally {
       idb.uninstall()
     }
@@ -236,7 +246,7 @@ describe('ExpensesApp tab wiring', () => {
       wealthAccounts: [makeWealthAccount({ id: 1, name: 'Broker' })],
     })
     render(<ExpensesApp source={sourceThatSucceeds(dataset)} hubGrants={allGroupsGranted()} />)
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
+    await openedWithoutSetup()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Log check-in' }))
 
@@ -252,7 +262,7 @@ describe('ExpensesApp tab wiring', () => {
       goalScenarios: [makeScenario({ id: 1, name: 'Path A', isActive: true })],
     })
     render(<ExpensesApp source={sourceThatSucceeds(dataset)} hubGrants={allGroupsGranted()} />)
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
+    await openedWithoutSetup()
     // Both navs are in the page; the first is the rail, the last the bottom bar.
     const nav = (
       name: string,
@@ -350,7 +360,7 @@ describe('ExpensesApp Analytics handoffs', () => {
 
   it('opens Transactions on the month and filters a Spending row stands for', async () => {
     render(<ExpensesApp source={sourceThatSucceeds(dataset())} hubGrants={allGroupsGranted()} />)
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
+    await openedWithoutSetup()
 
     fireEvent.click(nav('Analytics'))
     // Analytics is a lazy chunk, and CI can take longer than the default 5 s to load it.
@@ -365,7 +375,7 @@ describe('ExpensesApp Analytics handoffs', () => {
 
   it('opens Goals with the measured spend waiting as an unsaved edit', async () => {
     render(<ExpensesApp source={sourceThatSucceeds(dataset())} hubGrants={allGroupsGranted()} />)
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Welcome' })).toBeNull())
+    await openedWithoutSetup()
 
     fireEvent.click(nav('Analytics'))
     fireEvent.click(await screen.findByRole('button', { name: 'Use in Goals' }, { timeout: 15_000 }))
@@ -399,19 +409,13 @@ describe('ExpensesApp while selecting transactions', () => {
       transactions,
     })
 
-  // Two months of data, so "Previous month" is enabled on the latest one. `afterRefresh`
-  // is what the refresh button loads.
-  function twoMonths(afterRefresh?: ExpenseDataset['transactions']) {
-    const dataset = withRows([row(1, '2026-06'), row(2, '2026-07')])
-    const load = vi.fn().mockResolvedValueOnce(dataset)
-    load.mockResolvedValue(afterRefresh ? withRows(afterRefresh) : dataset)
-    return {
-      ...sourceThatSucceeds(dataset),
-      load,
+  // Two months of data, so "Previous month" is enabled on the latest one.
+  function twoMonths() {
+    return Object.assign(sourceThatSucceeds(withRows([row(1, '2026-06'), row(2, '2026-07')])), {
       deleteTransaction: vi.fn().mockResolvedValue(undefined),
       deleteTransactions: vi.fn().mockResolvedValue(0),
       updateTransactions: vi.fn().mockResolvedValue(0),
-    }
+    })
   }
 
   async function openTransactions(source = twoMonths()) {
@@ -514,11 +518,15 @@ describe('ExpensesApp while selecting transactions', () => {
   it('keeps its month when a refresh brings in a newer one mid-selection', async () => {
     // With no month picked the header follows the newest. Mid-selection that would swap
     // July's list for August's, and the locked arrows could not bring July back.
-    const previous = await openTransactions(twoMonths([row(1, '2026-06'), row(2, '2026-07'), row(3, '2026-08')]))
+    const source = twoMonths()
+    const previous = await openTransactions(source)
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
     fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
     expect(screen.getByText('1 selected')).toBeInTheDocument()
 
+    // A row in a newer month is saved elsewhere, and the refresh finds it.
+    source.dataset = withRows([row(1, '2026-06'), row(2, '2026-07'), row(3, '2026-08')])
+    source.move()
     const refresh = screen.getByRole('button', { name: 'Refresh data' })
     fireEvent.click(refresh)
     await waitFor(() => expect(refresh).toBeEnabled())
@@ -590,7 +598,7 @@ describe('ExpensesApp while selecting transactions', () => {
     await openTransactions()
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }))
     fireEvent.click(screen.getByRole('radio', { name: 'All' }))
-    expect(screen.getByText('Row 1')).toBeInTheDocument()
+    expect(await screen.findByText('Row 1')).toBeInTheDocument()
     expect(screen.getByText('Row 2')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
