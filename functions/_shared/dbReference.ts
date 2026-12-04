@@ -1,6 +1,6 @@
-import type { ReferenceTables } from '../domain/data/ledgerParts'
-import type { WealthCheckin } from '../domain/types'
-import { defaultExpenseSettings } from '../domain/engine/defaults'
+import type { ReferenceTables } from '#src/domain/data/ledgerParts.ts'
+import type { WealthCheckin } from '#src/domain/types.ts'
+import { defaultExpenseSettings } from '#src/domain/engine/defaults.ts'
 import type { Env } from './env'
 import {
   toAccount,

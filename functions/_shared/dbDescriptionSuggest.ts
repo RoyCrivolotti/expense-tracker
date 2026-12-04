@@ -3,8 +3,8 @@ import {
   type DescriptionMatch,
   type DescriptionSuggestRequest,
   type DescriptionSuggestResult,
-} from '../domain/data/descriptionSuggest'
-import { descriptionCollator, inSuggestionOrder } from '../domain/engine/descriptionSearch'
+} from '#src/domain/data/descriptionSuggest.ts'
+import { descriptionCollator, inSuggestionOrder } from '#src/domain/engine/descriptionSearch.ts'
 import { ensureDescriptionNorm } from './descriptionNormBackfill'
 import { suggestSql, type SuggestRow } from './descriptionSuggestSql'
 import type { Env } from './env'

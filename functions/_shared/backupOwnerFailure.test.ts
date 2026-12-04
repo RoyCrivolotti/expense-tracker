@@ -5,8 +5,8 @@
  * throws so that the cron invocation shows as failed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { memoryBackupStore } from '#src/testing/memoryBackupStore.ts'
 import { manifestKey, ownerBackupKey } from './backupKeys'
 import type { BackupPolicy } from './backupPolicy'

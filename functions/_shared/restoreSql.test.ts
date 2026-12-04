@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { EXPORT_TABLES } from '../domain/data/exportTables'
+import { EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
 import { migratedDatabase } from '#src/testing/sqliteD1.ts'
 import { emptyTables, literal, placeholderKey, restoreScript, restoreStatements, tablesOfDataset } from './restoreSql'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
-import { defaultExpenseSettings } from '../domain/engine/defaults'
+import { defaultExpenseSettings } from '#src/domain/engine/defaults.ts'
 
 describe('literal', () => {
   it('writes numbers as they are and null as NULL', () => {

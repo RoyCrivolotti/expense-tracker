@@ -12,7 +12,7 @@ import type { TxnFilter } from '#src/domain/engine/transactions.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
-import { MAX_FILTER_EDIT_ROWS } from '../domain/data/bulkEdit'
+import { MAX_FILTER_EDIT_ROWS } from '#src/domain/data/bulkEdit.ts'
 import { idsSql, matchGuardSql } from './transactionQuerySql'
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 

@@ -1,4 +1,4 @@
-import type { NewTransaction } from '../domain/data/dataSource'
+import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 
 // Plan link columns are patched through a dedicated path (planLinkColumns), not
 // the generic COLUMN map, so the schedule/index invariants stay centralised in

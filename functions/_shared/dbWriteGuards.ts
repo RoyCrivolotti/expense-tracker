@@ -1,5 +1,5 @@
-import type { BulkTransactionPatch } from '../domain/data/dataSource'
-import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from '../domain/data/amountSign'
+import type { BulkTransactionPatch } from '#src/domain/data/dataSource.ts'
+import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from '#src/domain/data/amountSign.ts'
 import type { Env } from './env'
 import type { TxnRow } from './rows'
 import { guardSql } from './batchGuard'

@@ -11,9 +11,9 @@
  * opened for months — every missing month is created in one pass, oldest first.
  */
 import type { Env } from './env'
-import type { InstallmentPlan, StoredTransaction } from '../domain/types'
-import { nextInstallmentSuggestion, type InstallmentSuggestion } from '../domain/engine/installments'
-import { monthsBetweenBudget } from '../domain/engine/dates'
+import type { InstallmentPlan, StoredTransaction } from '#src/domain/types.ts'
+import { nextInstallmentSuggestion, type InstallmentSuggestion } from '#src/domain/engine/installments.ts'
+import { monthsBetweenBudget } from '#src/domain/engine/dates.ts'
 import { maybeCompletePlan } from './dbPlanLink'
 import { bumpRevision, serverBudgetMonth } from './dbRevision'
 import { descriptionNorm } from './descriptionNorm'

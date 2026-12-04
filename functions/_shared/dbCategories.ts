@@ -1,5 +1,5 @@
-import type { Category } from '../domain/types'
-import type { DeleteCategoryOptions, DeleteCategoryResult, NewCategory } from '../domain/data/dataSource'
+import type { Category } from '#src/domain/types.ts'
+import type { DeleteCategoryOptions, DeleteCategoryResult, NewCategory } from '#src/domain/data/dataSource.ts'
 import { buildUpdate, type ColumnMap, type Coerce } from './dbUpdate'
 import type { Env } from './env'
 import { HttpError } from './http'

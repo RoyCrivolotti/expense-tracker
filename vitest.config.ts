@@ -43,7 +43,6 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: NODE_TESTS,
-          exclude: ['functions/domain/**'],
         },
       },
       {
@@ -52,7 +51,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['functions/domain/**', ...NODE_TESTS],
+          exclude: NODE_TESTS,
         },
       },
     ],
@@ -78,7 +77,6 @@ export default defineConfig({
         // as source until now, which made a stub whose only job is to make an import
         // resolve look like untested application code.
         'src/test/**',
-        'functions/domain/**',
       ],
       reporter: ['text', 'lcov', 'json-summary'],
       thresholds: {

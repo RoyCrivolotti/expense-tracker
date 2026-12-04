@@ -8,8 +8,8 @@
  * app never shows (when a label or a scenario was created) start again, and a receipt's bytes are in R2 and not in
  * a backup, so each restored attachment row gets a key that names nothing (see {@link placeholderKey}).
  */
-import { EXPORT_TABLES, type ExportTable } from '../domain/data/exportTables'
-import type { ExpenseDataset } from '../domain/types'
+import { EXPORT_TABLES, type ExportTable } from '#src/domain/data/exportTables.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { descriptionNorm } from './descriptionNorm'
 
 export type BackupTables = Record<ExportTable, object[]>

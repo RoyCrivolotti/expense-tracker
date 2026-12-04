@@ -3,7 +3,7 @@ import {
   type ExportChunk,
   type ExportChunkRequest,
   type ExportTable,
-} from '../domain/data/exportTables'
+} from '#src/domain/data/exportTables.ts'
 import type { Env } from './env'
 import { toTransaction, type QueryRow } from './dbTransactionQuery'
 import { checkinsOf } from './dbReference'

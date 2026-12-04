@@ -1,4 +1,4 @@
-import type { ReceiptStore } from '../domain/ports/receiptStore'
+import type { ReceiptStore } from '#src/domain/ports/receiptStore.ts'
 import { createR2ReceiptStore } from './adapters/r2ReceiptStore'
 import type { Env } from './env'
 

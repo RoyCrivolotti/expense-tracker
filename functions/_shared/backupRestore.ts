@@ -5,8 +5,8 @@
  * by table, so a part that is missing, cut short or from another run is an error and not a restore that quietly
  * lacks rows.
  */
-import { EXPORT_TABLES, isExportTable, type ExportTable } from '../domain/data/exportTables'
-import type { ExpenseDataset } from '../domain/types'
+import { EXPORT_TABLES, isExportTable, type ExportTable } from '#src/domain/data/exportTables.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { ownerBackupKey, manifestKey } from './backupKeys'
 import { BackupFormatError, emptyCounts, parseBackupManifest, type BackupManifest } from './backupFormat'
 import { emptyTables, tablesOfDataset, type BackupTables } from './restoreSql'

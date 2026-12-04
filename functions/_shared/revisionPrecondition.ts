@@ -1,4 +1,4 @@
-import { BULK_REVISION_MESSAGE } from '../domain/data/bulkEdit'
+import { BULK_REVISION_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 import type { ExpensesData } from './env'
 import { HttpError } from './http'
 

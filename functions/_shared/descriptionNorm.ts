@@ -1,4 +1,4 @@
-import { normalizeDesc } from '../domain/engine/recurringDetect'
+import { normalizeDesc } from '#src/domain/engine/recurringDetect.ts'
 
 /**
  * What `transactions.description_norm` holds for a description: the same function the engines group

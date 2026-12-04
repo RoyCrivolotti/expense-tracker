@@ -111,7 +111,7 @@ changed files only:
   too-compressed-to-read?
 - Does new logic live at the right layer — this repo has real layering:
   `src/domain` is framework-agnostic business/application logic shared by
-  the UI and by `functions/domain` (a symlink) on the backend; Pages
+  the UI and by the Functions on the backend; Pages
   Functions under `functions/api` are thin handlers; UI "intent" modules
   (e.g. `installmentIntent.ts`, `transactionSaveIntent.ts`) are pure
   validate-then-build functions kept separate from the components that call

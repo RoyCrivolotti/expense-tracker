@@ -17,14 +17,14 @@
  * owners, inactive labels, rows with none and rows with several.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { Label } from '../domain/types'
-import { mulberry32 } from '../domain/engine/rng'
+import type { Label } from '#src/domain/types.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
 import { randomLedger } from '#src/testing/randomLedger.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OTHER_OWNER, OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { LABEL_IDS_SQL } from './transactionQuerySql'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 
 /** The subquery as it was written before the join order was fixed. */
 const OLD_LABEL_IDS_SQL = `(SELECT json_group_array(tl.label_id)

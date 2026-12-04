@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXPORT_FORMAT } from '../domain/data/exportTables'
+import { EXPORT_FORMAT } from '#src/domain/data/exportTables.ts'
 import {
   BACKUP_FORMAT,
   BackupFormatError,

@@ -1,7 +1,7 @@
-import type { TransactionAttachment } from '../domain/types'
-import type { NewAttachment } from '../domain/data/dataSource'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import type { ReceiptStore } from '../domain/ports/receiptStore'
+import type { TransactionAttachment } from '#src/domain/types.ts'
+import type { NewAttachment } from '#src/domain/data/dataSource.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import type { ReceiptStore } from '#src/domain/ports/receiptStore.ts'
 import {
   checkThumb,
   checkUpload,
@@ -10,7 +10,7 @@ import {
   supportsThumbnail,
   type ReceiptContentType,
   type ReceiptLimits,
-} from '../domain/data/receiptRules'
+} from '#src/domain/data/receiptRules.ts'
 import { receiptKey, receiptThumbKey, sha256Hex } from './receiptKeys'
 import { HttpError } from './http'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXPORT_FORMAT } from '../domain/data/exportTables'
+import { EXPORT_FORMAT } from '#src/domain/data/exportTables.ts'
 import { memoryBackupStore } from '#src/testing/memoryBackupStore.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { manifestKey, ownerBackupKey, partKey, stateKey } from './backupKeys'

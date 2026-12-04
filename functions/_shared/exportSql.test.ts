@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXPORT_TABLES } from '../domain/data/exportTables'
+import { EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
 import { exportSql } from './exportSql'
 
 const OWNER = 'owner@example.com'

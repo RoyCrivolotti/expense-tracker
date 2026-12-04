@@ -6,9 +6,9 @@
  * edits, and the number of statements to a constant.
  */
 import { describe, expect, it } from 'vitest'
-import type { BulkTransactionPatch } from '../domain/data/dataSource'
-import { mulberry32 } from '../domain/engine/rng'
-import type { Transaction } from '../domain/types'
+import type { BulkTransactionPatch } from '#src/domain/data/dataSource.ts'
+import { mulberry32 } from '#src/domain/engine/rng.ts'
+import type { Transaction } from '#src/domain/types.ts'
 import { randomLedger } from '#src/testing/randomLedger.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OTHER_OWNER, OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'

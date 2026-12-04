@@ -2,8 +2,8 @@ import { describe, expect, it, vi, type Mock } from 'vitest'
 import { insertTransaction, updateTransaction } from './dbTransactionWrite'
 import { bulkUpdateTransactions, bulkInsertTransactions } from './dbTransactionBulkWrite'
 import type { Env } from './env'
-import { AMOUNT_SIGN_MESSAGE } from '../domain/data/amountSign'
-import { BULK_CHANGED_MESSAGE } from '../domain/data/bulkEdit'
+import { AMOUNT_SIGN_MESSAGE } from '#src/domain/data/amountSign.ts'
+import { BULK_CHANGED_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 
 function envWith(first: unknown): Env {
   return {

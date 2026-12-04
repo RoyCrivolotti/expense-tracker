@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mapAppError, toHttpError } from './mapAppError'
 import { HttpError, readJson } from './http'
-import { ValidationError } from '../domain/application/validationError'
+import { ValidationError } from '#src/domain/application/validationError.ts'
 
 describe('toHttpError', () => {
   afterEach(() => {

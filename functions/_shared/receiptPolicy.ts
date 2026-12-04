@@ -1,5 +1,5 @@
-import policy from '../config/receipt-policy.json'
-import type { ReceiptLimits } from '../domain/data/receiptRules'
+import policy from '#config/receipt-policy.json'
+import type { ReceiptLimits } from '#src/domain/data/receiptRules.ts'
 import type { Env } from './env'
 
 /**

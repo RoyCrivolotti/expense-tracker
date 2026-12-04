@@ -1,5 +1,5 @@
-import type { AttachmentSource, NewAttachment } from '../domain/data/dataSource'
-import type { TransactionAttachment } from '../domain/types'
+import type { AttachmentSource, NewAttachment } from '#src/domain/data/dataSource.ts'
+import type { TransactionAttachment } from '#src/domain/types.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { toAttachment, type AttachmentRow } from './rows'

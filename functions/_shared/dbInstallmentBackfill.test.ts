@@ -3,7 +3,7 @@ import { backfillInstallments } from './dbInstallmentBackfill'
 import type { Env } from './env'
 import type { TxnRow } from './rows'
 import type { InstallmentPlanRow } from './planningRows'
-import { defaultBudgetMonth, shiftBudgetMonth } from '../domain/engine/dates'
+import { defaultBudgetMonth, shiftBudgetMonth } from '#src/domain/engine/dates.ts'
 
 function currentBudgetMonth(): string {
   return new Date().toISOString().slice(0, 7)

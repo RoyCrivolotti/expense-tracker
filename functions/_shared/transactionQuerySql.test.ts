@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_CASE_FOLDS, MAX_FILTER_LABELS } from '../domain/data/transactionQuery'
-import type { TxnFilter } from '../domain/engine/transactions'
+import { MAX_CASE_FOLDS, MAX_FILTER_LABELS } from '#src/domain/data/transactionQuery.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
 import { countSql, idsSql, matchGuardSql, netSpendSql, oneSql, pageSql } from './transactionQuerySql'
 
 const OWNER = 'owner@example.com'

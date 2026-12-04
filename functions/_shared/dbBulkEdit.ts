@@ -13,8 +13,8 @@ import {
   isFilterTarget,
   type BulkTarget,
   type FilterTarget,
-} from '../domain/data/bulkEdit'
-import type { BulkTransactionPatch } from '../domain/data/dataSource'
+} from '#src/domain/data/bulkEdit.ts'
+import type { BulkTransactionPatch } from '#src/domain/data/dataSource.ts'
 import type { Env } from './env'
 import { planBulkUpdate, runBulkBatch } from './dbTransactionBulkWrite'
 import { HttpError } from './http'

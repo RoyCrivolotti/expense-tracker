@@ -3,7 +3,7 @@ import type { Env } from '../_shared/env'
 import { HttpError } from '../_shared/http'
 import { createInMemoryAccessDb } from '../_shared/testing/inMemoryAccessDb'
 import { invokeApiRoute } from '../_shared/testing/invokeApiRoute'
-import { ValidationError } from '../domain/application/validationError'
+import { ValidationError } from '#src/domain/application/validationError.ts'
 
 const OWNER = 'owner@example.com'
 

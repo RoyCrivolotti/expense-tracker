@@ -5,7 +5,7 @@
  * `loadDataset` returns. A reader who still holds the current token, in the same budget month, has the
  * current dataset. See docs/ARCHITECTURE.md, "Dataset revision", for where the writes are covered.
  */
-import { DEFAULT_BUDGET_ROLLOVER_DAY, defaultBudgetMonth } from '../domain/engine/dates'
+import { DEFAULT_BUDGET_ROLLOVER_DAY, defaultBudgetMonth } from '#src/domain/engine/dates.ts'
 import { datasetEtag } from './datasetEtag'
 
 /** What a conditional read is compared against: the owner's token, and the budget month it was read in. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ValidationError } from '../domain/application/validationError'
+import { ValidationError } from '#src/domain/application/validationError.ts'
 import { monthRangeParams, singleParams } from './ledgerPartParams'
 
 const url = (query: string) => new URL(`https://expenses.test/api/expenses/cube?${query}`)

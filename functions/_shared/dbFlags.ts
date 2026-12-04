@@ -1,5 +1,5 @@
-import type { NewFlag } from '../domain/data/dataSource'
-import type { Flag } from '../domain/types'
+import type { NewFlag } from '#src/domain/data/dataSource.ts'
+import type { Flag } from '#src/domain/types.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { applyLabelToFlaggedTransactionsStatement } from './dbLabels'

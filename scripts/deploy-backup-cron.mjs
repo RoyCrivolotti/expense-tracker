@@ -34,12 +34,6 @@ function run(
   })
 }
 
-const prep = run('node', ['scripts/ensure-function-symlinks.mjs'])
-if (prep.status !== 0) {
-  process.stderr.write(prep.stderr ?? prep.stdout ?? '')
-  process.exit(prep.status ?? 1)
-}
-
 const deploy = run('npx', ['wrangler', 'deploy', '--config', 'workers/backup-cron/wrangler.toml'])
 const output = `${deploy.stdout ?? ''}${deploy.stderr ?? ''}`
 // Each stream on its own: the filter cuts from `whoami`, on stdout, to the end of its text, and the error is on stderr.

@@ -2,9 +2,9 @@
  * Where a resumable backup run is, for one owner and day: started fresh or carried on from its saved state, and
  * saved.
  */
-import type { BackupStore } from '../domain/ports/backupStore'
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
+import type { BackupStore } from '#src/domain/ports/backupStore.ts'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { partKey, stateKey } from './backupKeys'
 import { BACKUP_FORMAT, emptyCounts, parseBackupState, type BackupState } from './backupFormat'
 import type { BackupPolicy } from './backupPolicy'
