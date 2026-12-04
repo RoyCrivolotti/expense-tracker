@@ -1,11 +1,11 @@
-import type { ExpenseSettings } from '../domain/types'
-import { DEFAULT_BUDGET_ROLLOVER_DAY } from '../domain/engine/dates'
-import { parseLevers } from '../domain/engine/goalLevers'
-import { DEFAULT_MARKET_VOLATILITY } from '../domain/engine/marketVolatility'
-import { parseMilestones } from '../domain/engine/milestones'
-import { DEFAULT_CURRENCY_CODE, DEFAULT_NUMBER_LOCALE } from '../domain/engine/money'
-import { DEFAULT_INFLATION_RATE } from '../domain/engine/projectionConstants'
-import { tipsSeenField } from '../domain/onboarding/tips'
+import type { ExpenseSettings } from '#src/domain/types.ts'
+import { DEFAULT_BUDGET_ROLLOVER_DAY } from '#src/domain/engine/dates.ts'
+import { parseLevers } from '#src/domain/engine/goalLevers.ts'
+import { DEFAULT_MARKET_VOLATILITY } from '#src/domain/engine/marketVolatility.ts'
+import { parseMilestones } from '#src/domain/engine/milestones.ts'
+import { DEFAULT_CURRENCY_CODE, DEFAULT_NUMBER_LOCALE } from '#src/domain/engine/money.ts'
+import { DEFAULT_INFLATION_RATE } from '#src/domain/engine/projectionConstants.ts'
+import { tipsSeenField } from '#src/domain/onboarding/tips.ts'
 
 export interface SettingsRow {
   opening_cash_cents: number

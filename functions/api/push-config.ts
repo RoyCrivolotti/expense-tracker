@@ -1,5 +1,5 @@
 import type { Env, ExpensesData } from '../_shared/env'
-import { vapidPublicKeyOf } from '../domain/application/pushService'
+import { vapidPublicKeyOf } from '#src/domain/application/pushService.ts'
 import { json } from '../_shared/http'
 
 /**

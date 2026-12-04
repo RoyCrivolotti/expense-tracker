@@ -6,8 +6,8 @@ import {
   bulkCountMessage,
   bulkTooManyLinksMessage,
   bulkTooManyMessage,
-} from '../domain/data/bulkEdit'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
+} from '#src/domain/data/bulkEdit.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import {
   OTHER,

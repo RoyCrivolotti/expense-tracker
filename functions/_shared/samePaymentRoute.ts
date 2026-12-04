@@ -1,4 +1,4 @@
-import { answerSame, parseSameRequest } from '../domain/application/samePayment'
+import { answerSame, parseSameRequest } from '#src/domain/application/samePayment.ts'
 import { createD1CaptureRepository } from './adapters/d1CaptureRepository'
 import type { Env, ExpensesData } from './env'
 import { json, readJson } from './http'

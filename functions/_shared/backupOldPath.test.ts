@@ -7,10 +7,10 @@
  * day's files brought it to and not the size it was pruned down to.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
-import type { BackupStore } from '../domain/ports/backupStore'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import type { ExpenseDataset } from '../domain/types'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
+import type { BackupStore } from '#src/domain/ports/backupStore.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import type { BackupPolicy } from './backupPolicy'
 import { runAllBackups, runScheduledBackup, type BackupDeps } from './backupService'

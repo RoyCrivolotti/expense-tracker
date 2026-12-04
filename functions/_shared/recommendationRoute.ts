@@ -1,5 +1,5 @@
-import type { Decision } from '../domain/application/recommendationService'
-import { RECOMMENDATION_ID_PATTERN } from '../domain/application/recommendationService'
+import type { Decision } from '#src/domain/application/recommendationService.ts'
+import { RECOMMENDATION_ID_PATTERN } from '#src/domain/application/recommendationService.ts'
 import { HttpError } from './http'
 import { routeParam } from './params'
 

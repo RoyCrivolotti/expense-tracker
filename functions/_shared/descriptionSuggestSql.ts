@@ -15,7 +15,7 @@
  * those, and the walk stops at one past the cap of descriptions. Ordering the matches is not done here:
  * SQLite cannot sort as the browser's collator does, so the Worker sorts the (bounded) result.
  */
-import { prefixUpperBound } from '../domain/engine/descriptionSearch'
+import { prefixUpperBound } from '#src/domain/engine/descriptionSearch.ts'
 
 export interface SuggestSql {
   sql: string

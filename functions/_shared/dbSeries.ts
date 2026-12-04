@@ -1,4 +1,4 @@
-import type { RecurringSeries } from '../domain/engine/recurringSeries'
+import type { RecurringSeries } from '#src/domain/engine/recurringSeries.ts'
 import { ensureDescriptionNorm } from './descriptionNormBackfill'
 import { foldSeries } from './seriesFold'
 import { SERIES_SQL, type SeriesTuple } from './seriesSql'

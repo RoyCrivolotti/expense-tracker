@@ -1,5 +1,5 @@
-import type { Account } from '../domain/types'
-import type { DeleteAccountOptions, DeleteAccountResult, NewAccount } from '../domain/data/dataSource'
+import type { Account } from '#src/domain/types.ts'
+import type { DeleteAccountOptions, DeleteAccountResult, NewAccount } from '#src/domain/data/dataSource.ts'
 import { buildUpdate, type ColumnMap, type Coerce } from './dbUpdate'
 import type { Env } from './env'
 import { HttpError } from './http'

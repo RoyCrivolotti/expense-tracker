@@ -1,4 +1,4 @@
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
 
 /** One owner whose backup threw. */
 export interface OwnerFailure {

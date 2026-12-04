@@ -1,8 +1,8 @@
-import type { WealthCheckin } from '../domain/types'
-import type { NewWealthCheckin } from '../domain/data/dataSource'
+import type { WealthCheckin } from '#src/domain/types.ts'
+import type { NewWealthCheckin } from '#src/domain/data/dataSource.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
-import { addDaysIso } from '../domain/engine/dates'
+import { addDaysIso } from '#src/domain/engine/dates.ts'
 import {
   toWealthCheckin,
   toWealthCheckinEntry,

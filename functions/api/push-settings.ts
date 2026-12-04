@@ -1,6 +1,6 @@
 import type { Env, ExpensesData } from '../_shared/env'
 import { createD1PushRepository } from '../_shared/adapters/d1PushRepository'
-import { savePushSettings } from '../domain/application/pushService'
+import { savePushSettings } from '#src/domain/application/pushService.ts'
 import { json, readJson } from '../_shared/http'
 import { mapAppError } from '../_shared/mapAppError'
 

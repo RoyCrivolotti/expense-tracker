@@ -8,7 +8,7 @@
  * thing about a row's own columns, and a test holds them to it. Whether a row is the target of another
  * row's `settled_by` is a lookup in the same table, so it sits beside them in `PAYMENT_SQL`.
  */
-import type { MonthRange } from '../domain/data/ledgerParts'
+import type { MonthRange } from '#src/domain/data/ledgerParts.ts'
 import { COLUMNS, LABEL_IDS_SQL, STATUS_JOINS, STATUS_SQL, type Sql } from './transactionQuerySql'
 
 /**

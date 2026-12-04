@@ -1,4 +1,4 @@
-import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER, type WriteReceipt } from '../domain/data/writeReceipt'
+import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER, type WriteReceipt } from '#src/domain/data/writeReceipt.ts'
 
 /**
  * The answer to a write that worked, with what it did to the owner's revision. A failed write gets none: the browser

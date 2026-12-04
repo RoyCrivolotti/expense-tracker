@@ -4,7 +4,7 @@
  * set on the worker; nothing else changes what the cron does.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
 import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { memoryBackupStore } from '#src/testing/memoryBackupStore.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'

@@ -7,10 +7,10 @@
  * a dataset, is held to the SQL chunk for chunk.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { EXPORT_CHUNK_ROWS, EXPORT_TABLES, type ExportChunk, type ExportTable } from '../domain/data/exportTables'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import { defaultExpenseSettings } from '../domain/engine/defaults'
-import type { ExpenseDataset, Transaction } from '../domain/types'
+import { EXPORT_CHUNK_ROWS, EXPORT_TABLES, type ExportChunk, type ExportTable } from '#src/domain/data/exportTables.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import { defaultExpenseSettings } from '#src/domain/engine/defaults.ts'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
 import { adversarialLedger } from '#src/testing/adversarialLedger.ts'
 import { exportChunkOf } from '#src/testing/inMemoryExport.ts'
 import { randomLedger } from '#src/testing/randomLedger.ts'

@@ -5,7 +5,7 @@
  * reads as parts. An invocation does as much as its budget allows (D1 queries plus bucket calls, and rows),
  * saves where it got to, and the next one carries on from there. A backup exists once its manifest does.
  */
-import { EXPORT_CHUNK_ROWS, EXPORT_FORMAT, EXPORT_TABLES, type ExportChunk } from '../domain/data/exportTables'
+import { EXPORT_CHUNK_ROWS, EXPORT_FORMAT, EXPORT_TABLES, type ExportChunk } from '#src/domain/data/exportTables.ts'
 import { manifestKey, stateKey } from './backupKeys'
 import { BACKUP_FORMAT, type BackupManifest, type PartLine } from './backupFormat'
 import { reportFailedBackups, type OwnerFailure } from './backupFailures'

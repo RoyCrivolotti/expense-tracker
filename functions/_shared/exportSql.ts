@@ -3,7 +3,7 @@
  * orders by the table's primary key so the rows come off its index with no sort, reads one row past the
  * limit to tell whether another chunk follows, and binds a fixed handful of values.
  */
-import { statementPosition, type ExportTable } from '../domain/data/exportTables'
+import { statementPosition, type ExportTable } from '#src/domain/data/exportTables.ts'
 import { COLUMNS, LABEL_IDS_SQL, STATUS_JOINS, STATUS_SQL, type Sql, type SqlParam } from './transactionQuerySql'
 import { IN_ID_LIST } from './sqlIdList'
 

@@ -6,11 +6,11 @@
  * `filterTransactions` over the dataset the API serves.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { MAX_FILTER_EDIT_ROWS } from '../domain/data/bulkEdit'
-import { validateTxnFilter } from '../domain/application/transactionQueryService'
-import { filterTransactions, type TxnFilter } from '../domain/engine/transactions'
-import type { ExpenseDataset, Transaction } from '../domain/types'
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
+import { MAX_FILTER_EDIT_ROWS } from '#src/domain/data/bulkEdit.ts'
+import { validateTxnFilter } from '#src/domain/application/transactionQueryService.ts'
+import { filterTransactions, type TxnFilter } from '#src/domain/engine/transactions.ts'
+import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { OWNER, allPages, awkwardLedger, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { filterStream, vocabularyOf } from '#src/testing/randomTransactionFilters.ts'

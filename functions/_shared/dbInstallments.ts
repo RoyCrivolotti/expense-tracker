@@ -1,5 +1,5 @@
-import type { NewInstallmentPlan } from '../domain/data/dataSource'
-import type { InstallmentPlan } from '../domain/types'
+import type { NewInstallmentPlan } from '#src/domain/data/dataSource.ts'
+import type { InstallmentPlan } from '#src/domain/types.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory } from './ownership'

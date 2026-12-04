@@ -1,4 +1,4 @@
-import type { BackupObjectMeta, BackupStore } from '../domain/ports/backupStore'
+import type { BackupObjectMeta, BackupStore } from '#src/domain/ports/backupStore.ts'
 import type { BackupPolicy } from './backupPolicy'
 import { backupUnitOf, manifestKey, utcDateFromKey } from './backupKeys'
 

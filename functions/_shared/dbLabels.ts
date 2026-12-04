@@ -1,5 +1,5 @@
-import type { NewLabel } from '../domain/data/dataSource'
-import type { Label, Transaction } from '../domain/types'
+import type { NewLabel } from '#src/domain/data/dataSource.ts'
+import type { Label, Transaction } from '#src/domain/types.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedLabel, assertOwnedTransaction } from './ownership'

@@ -1,4 +1,4 @@
-import type { Usage } from '../domain/data/usage'
+import type { Usage } from '#src/domain/data/usage.ts'
 import type { Env } from './env'
 import { USAGE_SQL, type UsageRow } from './usageSql'
 

@@ -1,4 +1,4 @@
-import type { NewTransaction } from '../domain/data/dataSource'
+import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedPlan } from './ownership'

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { AMOUNT_SIGN_MESSAGE } from '../domain/data/amountSign'
+import { AMOUNT_SIGN_MESSAGE } from '#src/domain/data/amountSign.ts'
 import {
   BULK_CHANGED_MESSAGE,
   MAX_FILTER_EDIT_ROWS,
   bulkCountMessage,
   bulkTooManyMessage,
-} from '../domain/data/bulkEdit'
-import type { BulkTransactionPatch } from '../domain/data/dataSource'
-import { normalizeDesc } from '../domain/engine/normalizeDescription'
+} from '#src/domain/data/bulkEdit.ts'
+import type { BulkTransactionPatch } from '#src/domain/data/dataSource.ts'
+import { normalizeDesc } from '#src/domain/engine/normalizeDescription.ts'
 import {
   OTHER,
   OTHER_IDS,
@@ -22,7 +22,7 @@ import {
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 import { guardSql } from './batchGuard'
 import { bulkUpdateTransactions } from './dbTransactionBulkWrite'
-import type { TxnFilter } from '../domain/engine/transactions'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
 
 /**
  * The filter form of bulk edit on a real SQLite database with the real migrations, which refuses a statement

@@ -4,7 +4,7 @@
  * manifest is what makes it a backup: without one the folder is a run that has not finished, and nothing
  * reads it. The older format, one `{owner}/{date}.json` holding the whole dataset, is unchanged and still read.
  */
-import { EXPORT_FORMAT, EXPORT_TABLES, type ExportTable } from '../domain/data/exportTables'
+import { EXPORT_FORMAT, EXPORT_TABLES, type ExportTable } from '#src/domain/data/exportTables.ts'
 
 export const BACKUP_FORMAT = 1
 

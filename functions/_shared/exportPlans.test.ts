@@ -5,7 +5,7 @@
  * sort, and on a statement that reads another owner's rows through an index that is not the owner's.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { EXPORT_TABLES, type ExportTable } from '../domain/data/exportTables'
+import { EXPORT_TABLES, type ExportTable } from '#src/domain/data/exportTables.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OWNER, planOf, queryDb, type QueryDb } from '#src/testing/transactionQueryKit.ts'
 import { CHECKIN_ENTRIES_SQL, exportSql } from './exportSql'

@@ -7,10 +7,10 @@ import type {
   WealthAccountKind,
   WealthCheckin,
   WealthCheckinEntry,
-} from '../domain/types'
-import { parseContributionSchedule } from '../domain/engine/contributionSchedule'
-import { lifeEventsFrom } from '../domain/engine/lifeEvents'
-import { DEFAULT_HOME_CARRY_RATE, DEFAULT_RETIREMENT_YEARS } from '../domain/engine/projectionConstants'
+} from '#src/domain/types.ts'
+import { parseContributionSchedule } from '#src/domain/engine/contributionSchedule.ts'
+import { lifeEventsFrom } from '#src/domain/engine/lifeEvents.ts'
+import { DEFAULT_HOME_CARRY_RATE, DEFAULT_RETIREMENT_YEARS } from '#src/domain/engine/projectionConstants.ts'
 
 export interface GoalScenarioRow {
   id: number

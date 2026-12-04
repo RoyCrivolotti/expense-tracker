@@ -1,5 +1,5 @@
-import type { WealthAccount } from '../domain/types'
-import type { DeleteWealthAccountResult, NewWealthAccount } from '../domain/data/dataSource'
+import type { WealthAccount } from '#src/domain/types.ts'
+import type { DeleteWealthAccountResult, NewWealthAccount } from '#src/domain/data/dataSource.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { toWealthAccount, type WealthAccountRow } from './planningRows'

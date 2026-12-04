@@ -1,5 +1,5 @@
-import type { BackupAlerts } from '../domain/ports/backupAlerts'
-import type { BackupStore } from '../domain/ports/backupStore'
+import type { BackupAlerts } from '#src/domain/ports/backupAlerts.ts'
+import type { BackupStore } from '#src/domain/ports/backupStore.ts'
 import type { BackupPolicy } from './backupPolicy'
 import { applyPrunePlan, buildPrunePlan } from './backupPrune'
 

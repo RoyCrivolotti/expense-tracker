@@ -1,4 +1,4 @@
-import { ValidationError } from '../domain/application/validationError'
+import { ValidationError } from '#src/domain/application/validationError.ts'
 
 /** What a request's query string says, still unchecked: the application layer validates the values. */
 export interface RawTransactionQuery {

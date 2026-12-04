@@ -10,9 +10,9 @@
  * The owner is the first predicate of every statement and the only thing that scopes it; it is
  * never read from the filter.
  */
-import { SUMMARY_COUNT_CAP, caseFolds } from '../domain/data/transactionQuery'
-import type { TransactionKey } from '../domain/data/transactionQuery'
-import type { TxnFilter } from '../domain/engine/transactions'
+import { SUMMARY_COUNT_CAP, caseFolds } from '#src/domain/data/transactionQuery.ts'
+import type { TransactionKey } from '#src/domain/data/transactionQuery.ts'
+import type { TxnFilter } from '#src/domain/engine/transactions.ts'
 import { guardSql } from './batchGuard'
 import { IN_ID_LIST, idList } from './sqlIdList'
 

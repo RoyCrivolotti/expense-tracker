@@ -1,5 +1,5 @@
-import type { ExpenseRepository } from '../domain/ports/expenseRepository'
-import type { AccessRepository } from '../domain/ports/accessRepository'
+import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
+import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 
 export interface Env {
   DB: D1Database

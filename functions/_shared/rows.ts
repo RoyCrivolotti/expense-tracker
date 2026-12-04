@@ -8,7 +8,7 @@ import type {
   StoredTransaction,
   TransactionAttachment,
   TxnType,
-} from '../domain/types'
+} from '#src/domain/types.ts'
 
 export { toSettings, type SettingsRow } from './settingsRow'
 
