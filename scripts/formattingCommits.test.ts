@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isolatedGit, isolatedGitEnv } from './isolatedGit.ts'
 import { filesTouchedByPr, ignoredRevisions, linesWrittenByPr, parseIgnoreFile, prLines } from './formattingCommits.mjs'
 
 const SCRIPTS = path.resolve(import.meta.dirname)
@@ -41,14 +42,17 @@ describe('linesWrittenByPr', () => {
 
 describe('in a repository with a formatting commit', () => {
   const dirs: string[] = []
+  // formattingCommits.mjs runs git in this process, so the redirecting variables are removed here too.
+  beforeEach(() => {
+    const clean = isolatedGitEnv()
+    for (const name of Object.keys(process.env)) if (!(name in clean)) vi.stubEnv(name, undefined)
+  })
   afterEach(() => {
+    vi.unstubAllEnvs()
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   })
 
-  const git = (
-    cwd: string,
-    ...args: string[]
-  ) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  const git = isolatedGit
   const write = (
     cwd: string,
     file: string,
@@ -74,8 +78,6 @@ describe('in a repository with a formatting commit', () => {
     const cwd = realpathSync(mkdtempSync(path.join(tmpdir(), 'formatting-commits-')))
     dirs.push(cwd)
     git(cwd, 'init', '-q', '-b', 'main')
-    git(cwd, 'config', 'user.email', 't@example.com')
-    git(cwd, 'config', 'user.name', 't')
     write(cwd, 'src/a.ts', 'function a() {\n  const one = 1\n  const two = 2\n  return one + two\n}\n')
     write(cwd, 'src/ui/B.tsx', 'function B() {\n  const one = 1\n  const two = 2\n  return one + two\n}\n')
     commit(cwd, 'base')
@@ -129,7 +131,11 @@ describe('in a repository with a formatting commit', () => {
     // Line 3 (the real change) is covered; the lines the reformat rewrote are not.
     write(cwd, 'coverage/lcov.info', lcov({ 2: 0, 3: 1, 4: 0 }))
     const run = () =>
-      spawnSync('node', [path.join(SCRIPTS, 'check-diff-coverage.mjs'), '--base', 'main'], { cwd, encoding: 'utf8' })
+      spawnSync('node', [path.join(SCRIPTS, 'check-diff-coverage.mjs'), '--base', 'main'], {
+        cwd,
+        encoding: 'utf8',
+        env: isolatedGitEnv(),
+      })
     const withList = run()
     expect(withList.stdout).toContain('1/1 changed lines covered')
     expect(withList.status).toBe(0)
@@ -150,8 +156,6 @@ describe('in a repository with a formatting commit', () => {
     const cwd = realpathSync(mkdtempSync(path.join(tmpdir(), 'formatting-commits-')))
     dirs.push(cwd)
     git(cwd, 'init', '-q', '-b', 'main')
-    git(cwd, 'config', 'user.email', 't@example.com')
-    git(cwd, 'config', 'user.name', 't')
     write(cwd, 'src/a.ts', 'function a() {\n  const one = 1\n  return one\n}\n')
     write(cwd, '.git-blame-ignore-revs', '# nothing yet\n')
     commit(cwd, 'base')
@@ -178,6 +182,7 @@ describe('in a repository with a formatting commit', () => {
     const result = spawnSync('node', [path.join(SCRIPTS, 'check-diff-coverage.mjs'), '--base', 'main'], {
       cwd,
       encoding: 'utf8',
+      env: isolatedGitEnv(),
     })
     expect(result.stdout).toContain('0/2 changed lines covered')
     expect(result.status).toBe(1)
@@ -192,6 +197,7 @@ describe('in a repository with a formatting commit', () => {
     const result = spawnSync('node', [path.join(SCRIPTS, 'check-pr-screenshots.mjs'), '--base', 'main', '--pr', '1'], {
       cwd,
       encoding: 'utf8',
+      env: isolatedGitEnv(),
     })
     // It goes on to read the PR description (which fails here, there is no PR), where a skipped file would stop it.
     expect(result.stdout).not.toContain('nothing to require')
