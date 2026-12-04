@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LEDGER_MODE_KEY } from '#src/config/ledgerMode.ts'
 import type { ExpenseDataSource } from '#src/data/dataSource.ts'
 import { type FakeIndexedDb, installFakeIndexedDb } from '#src/testing/fakeIndexedDb.ts'
+import { appSource } from '#src/testing/appSource.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { memorySource } from '#src/testing/ledgerSource.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
@@ -93,6 +94,13 @@ function ledgerSource() {
   return Object.assign(memorySource(dataset), { canWrite: true, load: vi.fn().mockResolvedValue(dataset) })
 }
 
+/** The copy the app keeps of Alice's ledger. */
+const COPY = `ledger:${ALICE}`
+
+/** A ledger read in parts and nothing else, whose server is out of reach when `fails`. */
+const partsOnly = (fails = false) =>
+  appSource(dataset, fails ? { readReferencePart: () => Promise.reject(new TypeError('Load failed')) } : {})
+
 const gate = (source: ExpenseDataSource) => (
   <ToastProvider>
     <AccessGate source={source} />
@@ -123,19 +131,19 @@ async function visitOnline(
 }
 
 describe('with the network out and a copy saved', () => {
-  it('opens the dataset app on the copy, read-only, for the person it names', async () => {
-    await visitOnline(datasetSource(), 'latest')
+  it('opens the app on the copy, read-only, for the person it names', async () => {
+    await visitOnline(partsOnly(), COPY)
     statusFor = 'down'
     setOnline(false)
-    const source = datasetSource()
+    const unread = partsOnly()
 
-    render(gate(source))
+    render(gate(unread))
 
     expect(await screen.findByText('Recent activity')).toBeInTheDocument()
     expect(screen.getByText("You're offline")).toBeInTheDocument()
     expect(screen.getByText(/Viewing saved data from .*Editing is disabled until you reconnect/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument()
-    expect(source.load).not.toHaveBeenCalled()
+    expect(unread.calls).toEqual([])
     expect(screen.queryByText('Can’t reach the server')).not.toBeInTheDocument()
   })
 
@@ -192,10 +200,10 @@ describe('with the network out and a copy saved', () => {
   })
 
   it('opens it too when the browser says it is online but the server does not answer, and says so', async () => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
     statusFor = 'down'
 
-    render(gate(datasetSource(true)))
+    render(gate(partsOnly(true)))
 
     expect(await screen.findByText('Recent activity')).toBeInTheDocument()
     expect(screen.getByText('Showing saved data')).toBeInTheDocument()
@@ -226,13 +234,13 @@ describe('with the network out and a store that does not answer', () => {
   afterEach(() => vi.useRealTimers())
 
   it('says the person is offline after three seconds, with Try again, and not Checking access for ever', async () => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
     idb.hangOpen()
     statusFor = 'down'
     setOnline(false)
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-    render(gate(datasetSource(true)))
+    render(gate(partsOnly(true)))
     await act(() => vi.dynamicImportSettled())
     await act(() => vi.advanceTimersByTimeAsync(2999))
     expect(screen.getByText('Checking access')).toBeInTheDocument()
@@ -248,7 +256,7 @@ describe('with the network out and no copy', () => {
   it('says the person is offline and offers Try again, which opens the app once there is a connection', async () => {
     statusFor = 'down'
     setOnline(false)
-    render(gate(datasetSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
@@ -262,7 +270,7 @@ describe('with the network out and no copy', () => {
 
   it('keeps today’s wording and Sign in while the browser thinks it is online', async () => {
     statusFor = 'down'
-    render(gate(datasetSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByRole('heading', { name: 'Can’t reach the server' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
@@ -271,30 +279,30 @@ describe('with the network out and no copy', () => {
 
 describe('when the server answers', () => {
   it.each([401, 403, 503] as const)('shows the screen for a %i whatever the device holds', async (code) => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
     statusFor = code
     setOnline(false)
 
-    render(gate(datasetSource(true)))
+    render(gate(partsOnly(true)))
 
     expect(await screen.findByRole('heading', { name: 'Couldn’t check access' })).toBeInTheDocument()
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
     // A 401 or a 403 is a refusal, so what the device kept is dropped; a 503 is the server failing, which says nothing about the person.
     await afterCleanUp()
-    expect(savedKeys()).toEqual(code === 503 ? ['latest'] : [])
+    expect(savedKeys()).toEqual(code === 503 ? [COPY] : [])
   })
 
   it('tells an answer from a lost connection by what happened and not by its words', async () => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
     statusFor = 'worded like down'
     setOnline(false)
 
-    render(gate(datasetSource(true)))
+    render(gate(partsOnly(true)))
 
     expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
     await afterCleanUp()
-    expect(savedKeys()).toEqual(['latest'])
+    expect(savedKeys()).toEqual([COPY])
   })
 
   it('drops every copy, the ledger’s too, for a person it refuses', async () => {
@@ -323,25 +331,25 @@ describe('when the server answers', () => {
   // The source cannot load, so the app shows only what the device kept: the copy is still there if it opens on it,
   // and nothing puts it back if it does not.
   it.each(['owner without Expenses', 'with Expenses'] as const)('keeps the copy for %s', async (kind) => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
     statusFor = kind
 
-    render(gate(datasetSource(true)))
+    render(gate(partsOnly(true)))
 
     expect(await screen.findByText('Recent activity')).toBeInTheDocument()
     await afterCleanUp()
-    expect(savedKeys()).toEqual(['latest'])
+    expect(savedKeys()).toEqual([COPY])
   })
 
   it('opens the app as before when the person is allowed, and keeps the copy', async () => {
-    await visitOnline(datasetSource(), 'latest')
+    await visitOnline(partsOnly(), COPY)
 
-    render(gate(datasetSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByText('Recent activity')).toBeInTheDocument()
     expect(screen.queryByText('Showing saved data')).not.toBeInTheDocument()
     // The control for the read-only test above: with the server in reach the same source can add.
     expect(screen.getByRole('button', { name: 'Add transaction' })).toBeInTheDocument()
-    expect(savedKeys()).toEqual(['latest'])
+    expect(savedKeys()).toEqual([COPY])
   })
 })
