@@ -48,6 +48,9 @@ function DatasetApp(props: ExpensesAppProps) {
   return <ExpensesAppView {...props} data={useExpenseData(props.source, props.accountEmail)} />
 }
 
+/** An error's message ends in a full stop only when someone wrote it as a sentence; a browser's or a server's often does not. */
+const asSentence = (message: string) => (message.endsWith('.') ? message : `${message}.`)
+
 /** The app over data a hook has loaded: the whole dataset (`useExpenseData`) or a ledger (`useLedgerData`). */
 export function ExpensesAppView({
   source,
@@ -59,8 +62,9 @@ export function ExpensesAppView({
   if (data.status === 'loading') return <AppLoadingSkeleton label="Loading expenses" />
   if (data.status === 'error' || !data.model) {
     return (
-      <div className={styles.center}>
-        <p>Couldn&apos;t load expense data{data.error ? `: ${data.error}` : ''}.</p>
+      <div className={styles.center} role="alert">
+        <h1 className={styles.errorTitle}>Couldn&apos;t load expense data</h1>
+        {data.error ? <p>{asSentence(data.error)}</p> : null}
         <button type="button" className={styles.retryButton} onClick={data.reload}>
           Try again
         </button>

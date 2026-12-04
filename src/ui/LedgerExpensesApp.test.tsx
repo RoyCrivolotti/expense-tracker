@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../data/apiClient'
 import { apiDataSource } from '../data/apiDataSource'
@@ -336,7 +336,7 @@ describe('LedgerExpensesApp, offline', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
     renderApp(source, 'on', 'alex@example.com')
-    await screen.findByText(/You are offline and no saved data is available/)
+    await screen.findByText('You are offline and no saved data is available.')
     expect(source.calls).toEqual([])
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -358,7 +358,7 @@ describe('LedgerExpensesApp, offline', () => {
     const source = servingSource()
     source.readReferencePart = () => Promise.reject(new ApiError('Refused', status))
     renderApp(source, 'on', 'alex@example.com')
-    await screen.findByText(/Couldn't load expense data: Refused/)
+    await screen.findByText('Refused.')
     expect(screen.queryByText('Recent activity')).toBeNull()
     await waitFor(async () => expect(await loadLedgerSnapshot('alex@example.com')).toBeNull())
     expect(source.load).not.toHaveBeenCalled()
@@ -387,7 +387,9 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = () => Promise.reject(new Error('down'))
     renderApp(source)
-    await screen.findByText("Couldn't load expense data: down.")
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByRole('heading', { name: "Couldn't load expense data" })).toBeInTheDocument()
+    expect(within(alert).getByText('down.')).toBeInTheDocument()
     expect(screen.queryByText('the whole dataset app')).toBeNull()
     source.readReferencePart = read
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
