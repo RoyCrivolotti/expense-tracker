@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (When your data can't be opened)
+
+- **If your data can't be read when the app starts, it says why and offers Try again.** It no longer falls back to an older way of loading everything at once. With a saved copy on the device, that opens instead, as before.
+
 ## December 2026 (One question for a payment told twice)
 
 - **To review asks "Same payment?" when two notices, or a notice and an entry you already have, may be one payment.** A bank often tells one payment several ways: a card hold and then the charge, a bill's notice and then the charge, a purchase and then its balance message. The two are shown together, with a line saying which one stays. "Yes, same" removes the other, and "No, different" keeps both and is never asked again. Both can be undone. The same question is in the review view.

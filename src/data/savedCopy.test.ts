@@ -60,11 +60,11 @@ describe('whose copy this device keeps', () => {
     expect(await savedCopyOwner(false)).toBeNull()
   })
 
-  it('is the owner of the dataset copy', async () => {
+  it('counts the dataset copy only for a browser that loads the whole dataset', async () => {
     await saveOfflineSnapshot(ALICE, dataset())
 
     expect(await savedCopyOwner(false)).toBe(ALICE)
-    expect(await savedCopyOwner(true)).toBe(ALICE)
+    expect(await savedCopyOwner(true)).toBeNull()
   })
 
   it('is no one’s for a copy this build cannot open, or one that names no one', async () => {
@@ -88,19 +88,19 @@ describe('whose copy this device keeps', () => {
     expect(await savedCopyOwner(true)).toBeNull()
   })
 
-  it('is the same person when both kinds of copy are theirs', async () => {
-    await saveOfflineSnapshot(ALICE, dataset())
-    await putLedgerCopy(ALICE)
-
-    expect(await savedCopyOwner(true)).toBe(ALICE)
-  })
-
-  it('is no one’s when the copies name two people, since nothing here says which is holding the phone', async () => {
+  it('is the owner of the copy this browser can open when the other kind names someone else', async () => {
     await saveOfflineSnapshot(ALICE, dataset())
     await putLedgerCopy(BOB)
 
-    expect(await savedCopyOwner(true)).toBeNull()
+    expect(await savedCopyOwner(true)).toBe(BOB)
     expect(await savedCopyOwner(false)).toBe(ALICE)
+  })
+
+  it('is no one’s when the copies name two people, since nothing here says which is holding the phone', async () => {
+    await putLedgerCopy(ALICE)
+    await putLedgerCopy(BOB)
+
+    expect(await savedCopyOwner(true)).toBeNull()
   })
 
   it('is no one’s where the browser keeps no database, or the store cannot be read', async () => {

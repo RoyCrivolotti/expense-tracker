@@ -27,8 +27,8 @@ export interface ExpensesAppProps {
 /**
  * Reads the ledger in parts (`src/config/ledgerMode.ts`) unless this browser turned that off, and then reads the
  * whole dataset, as it always did. The ledger path is a separate chunk, which a browser that turned it off downloads
- * and never runs. It hands back to `DatasetApp` for a source without parts, for a ledger with a month of more rows
- * than one request returns, and when the reference cannot be read and nothing is saved.
+ * and never runs. It hands back to `DatasetApp` only for a source without parts and for a ledger with a month of
+ * more rows than one request returns.
  */
 export function ExpensesApp(props: ExpensesAppProps) {
   const [mode] = useState(currentLedgerMode)

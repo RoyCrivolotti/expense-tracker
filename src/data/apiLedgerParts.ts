@@ -33,7 +33,7 @@ function unavailable(
 /**
  * What a response means for a part. A server that has no such route answers 404, or the single-page
  * app's index.html with a 200 that is not JSON; a body that is JSON but the wrong shape is a deploy
- * whose parts changed format. Both mean the caller should load the way it always has. A 400 is the
+ * whose parts changed format. Both mean this server cannot open the ledger in parts. A 400 is the
  * server refusing a range for its size, which the caller answers with a smaller range, unless `refused` says
  * what else a 400 means for this read (a list or summary refuses a filter or a cursor).
  */

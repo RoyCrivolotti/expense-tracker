@@ -28,12 +28,10 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   `shadow` is honoured in development and staging builds only and counts as `on` anywhere else; there `ledgerShadow.ts`
   compares the held ledger with the whole dataset and reports, and shows nothing. A read in the background that fails
   raises a toast that offers to read again.
-- **Three cases give the ledger to the whole-dataset app, and a ledger's size is not one of them.** The source has no
-  parts (an older server). One month holds more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000): `planRowRanges`
-  cannot read it as rows and the whole-dataset read, which has no such bound, can, so this is the one ledger whose shape
-  the app hands back. It is decided from the reference once, at the start; a month that outgrows the bound in a session
-  that is open is reported, and the next start hands the ledger back. Or the reference cannot be read, or the browser is
-  offline, and this owner has no snapshot (another owner's does not count).
+- **Only a source without parts, or a ledger with a month of more rows than a request returns, is given to the
+  whole-dataset app.** `planRowRanges` cannot read such a month as rows (`MAX_ROWS_PER_REQUEST`, 5,000).
+  Offline, or when the reference cannot be read, the session's own open shows this owner's snapshot (another owner's does
+  not count), or says what went wrong with a Try again that starts over. `?ledger=off` is the way to the old load.
 
 ## Reading in parts
 
@@ -41,13 +39,13 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   the reference first and the rows and sums after it. A part with another revision was read after a write, so the
   reference is read again and only parts that still carry its revision are kept. After three attempts the load throws
   `LedgerChangedError`, so a ledger that is written to constantly never yields a mix of two states. The reference is read
-  once to open: `chooseLedger` reads it to decide between the ledger and the whole-dataset app, and the source it returns
+  once to open: `chooseLedger` reads it to find a month too large to read, and the source it returns
   answers the session's first read of the reference with that one (`priorReference.ts`), so a cold open does not ask the
   server twice. The first read also leaves out the sums of the months it reads as rows, which nothing uses; every later
   read asks for every month's, so that a month held as rows can be given up whatever happened to it. The browser's HTTP
   cache does the revalidation: a request that names `If-None-Match` itself skips that cache, so the client sends none,
   and a 304 that reaches it anyway is read again past the cache. A server without the routes, or a body of another
-  shape, is a `PartsUnavailableError`, and the caller loads the whole dataset. Requests stay inside the route bounds
+  shape, is a `PartsUnavailableError`, and the open fails with it. Requests stay inside the route bounds
   (`planRowRanges`, `planCubeRanges`), and a ledger built from parts has no receipt list: the parts count a row's
   receipts, and a screen that shows them asks for the lists it needs through `model.ensureReceipts` (the edit sheet for
   its transaction, a claim for its rows, the storage meter for all of them). A few lists are one request each; more

@@ -102,7 +102,7 @@ no deploy.
   edits means the parts agree with the dataset.
 - The way back for everyone is to change the default in `src/config/ledgerMode.ts` and deploy: the default is never
   stored, only what an address asked for, so reverting it moves every browser that was never asked.
-- When it falls back to the old load, and what it holds, are in [LEDGER-MODE.md](./LEDGER-MODE.md#the-switch-and-the-fallback).
+- When the old load runs, and what it holds, are in [LEDGER-MODE.md](./LEDGER-MODE.md#the-switch-and-the-fallback).
   With it on, the Transactions list is read a page at a time from the list and summary routes, and its count says
   `1000+` once there are more matches than the summary counts.
 - `npm run verify:ledger-mode` compares the demo instance's screens under `?ledger=off` and `?ledger=on`
