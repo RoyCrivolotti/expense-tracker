@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '#src/config/ledgerMode.ts'
 import type { ExpenseDataSource } from '#src/data/dataSource.ts'
 import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
-import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import type { ExpenseDataset, ExpenseSettings } from '#src/types.ts'
-import { ExpensesApp } from '../ExpensesApp'
-import { ToastProvider } from '../hooks/ToastProvider'
+import { ExpensesApp } from '#src/ui/ExpensesApp.tsx'
+import { ToastProvider } from '#src/ui/hooks/ToastProvider.tsx'
+import { appSource } from './appSource'
+import { makeDataset, makeTransaction } from './factories'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {
@@ -24,12 +24,8 @@ beforeAll(() => {
 })
 /** Shared by the tests that open the whole app on a source whose settings one account keeps, as every device of theirs reads them. */
 
-// These test the whole-dataset app, which a browser asks for with `?ledger=off`.
-beforeEach(() => {
-  // What a person skipped on this browser must not leak into the next test.
-  localStorage.clear()
-  localStorage.setItem(LEDGER_MODE_KEY, 'off')
-})
+// What a person skipped on this browser must not leak into the next test.
+beforeEach(() => localStorage.clear())
 
 export const SET_UP = {
   categories: [{ id: 1, name: 'Groceries', monthlyBudgetCents: 30000, sortOrder: 0, active: true }],
@@ -57,22 +53,29 @@ export const written = new WeakMap<
 >()
 export const writesOf = (source: ExpenseDataSource) => written.get(source)!
 
-export function sourceFor(
+/** A source over what `dataset` answers when it is read, which is the store's settings as they are saved by then. */
+function sourceOver(
   store: Store,
-  transactions = [makeTransaction()],
-  canWrite = true,
-  flags: ExpenseDataset['flags'] = [],
+  dataset: () => ExpenseDataset,
+  extra: Partial<Omit<ExpenseDataSource, 'load'>> = {},
 ): ExpenseDataSource {
-  const dataset = (): ExpenseDataset => makeDataset({ ...SET_UP, transactions, flags, settings: store.settings })
   const update = vi.fn((patch: Partial<ExpenseSettings>) => {
     if (store.failWrites) return Promise.reject(new Error('offline'))
     store.settings = { ...store.settings, ...patch }
     return Promise.resolve(store.settings)
   })
-  const source: ExpenseDataSource = { canWrite, load: () => Promise.resolve(dataset()), updateSettings: update }
+  const source = appSource(dataset, { ...extra, updateSettings: update })
   written.set(source, update)
   return source
 }
+
+export const sourceFor = (
+  store: Store,
+  transactions = [makeTransaction()],
+  canWrite = true,
+  flags: ExpenseDataset['flags'] = [],
+): ExpenseDataSource =>
+  sourceOver(store, () => makeDataset({ ...SET_UP, transactions, flags, settings: store.settings }), { canWrite })
 
 export function open(
   source: ExpenseDataSource,
@@ -94,18 +97,12 @@ export async function settingsHelp() {
 }
 
 /** An account with nothing in it yet, whose first run opens setup. */
-export const emptySource = (store: Store): ExpenseDataSource => {
-  const base = sourceFor(store, [])
-  const source: ExpenseDataSource = {
-    ...base,
-    load: () => Promise.resolve(makeDataset({ settings: store.settings })),
+export const emptySource = (store: Store): ExpenseDataSource =>
+  sourceOver(store, () => makeDataset({ settings: store.settings }), {
     createCategory: vi
       .fn()
       .mockResolvedValue({ id: 1, name: 'Groceries', monthlyBudgetCents: 30000, sortOrder: 0, active: true }),
     createAccount: vi
       .fn()
       .mockResolvedValue({ id: 2, name: 'Main debit', kind: 'debit', settlement: 'immediate', active: true }),
-  }
-  written.set(source, writesOf(base))
-  return source
-}
+  })

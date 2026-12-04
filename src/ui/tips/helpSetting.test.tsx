@@ -1,7 +1,15 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setMotionDisabledForTests } from '../hooks/motion'
-import { dashboardReady, card, emptySource, open, settingsHelp, sourceFor, storeWith } from './tipsHarness'
+import {
+  dashboardReady,
+  card,
+  emptySource,
+  open,
+  settingsHelp,
+  sourceFor,
+  storeWith,
+} from '#src/testing/tipsHarness.tsx'
 
 describe('Help in Settings, Setup', () => {
   beforeEach(() => setMotionDisabledForTests(true))
