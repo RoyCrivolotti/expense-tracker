@@ -5,3 +5,5 @@
 b5549e8a6001b112733e5714da01f4ea6f6928e5
 # Rewrote every import that climbed two folders to a #src-style root, by script: same files resolved, same bundles.
 4efaec2f5349d6f43c6fae3eaf44ac850513a71c
+# Moved the Functions' imports of src/domain and config/ off two symlinks onto #src and #config, by script: same files resolved, same bundles.
+96b4ec0a0fad4ac95b2dd839a0464231770b3830
