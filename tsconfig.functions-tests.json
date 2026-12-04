@@ -9,7 +9,7 @@
     "types": ["vite/client", "vitest/globals", "node", "@cloudflare/workers-types"]
   },
   "include": ["functions/**/*.test.ts", "workers/**/*.test.ts"],
-  "exclude": ["functions/domain", "functions/config", "functions/**/*.client.*.test.ts",
+  "exclude": ["functions/**/*.client.*.test.ts",
     "functions/_shared/loadDataset.scaling.test.ts",
     "functions/_shared/dbUsage.parity.test.ts"
   ],
