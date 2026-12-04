@@ -4,18 +4,18 @@ import { startingFrom } from './priorReference'
 
 export type LedgerSource = ExpenseDataSource & LedgerPartsSource
 
-/** `'fallback'` is the whole-dataset app; anything else is the ledger, with the source that serves its parts. */
-export type Chosen = 'fallback' | { ledger: LedgerSource }
+/**
+ * `'fallback'` is the whole-dataset app, `oversizedMonth` the month (`YYYY-MM`) that keeps the ledger from being
+ * opened, and `ledger` the source that serves its parts.
+ */
+export type Chosen = 'fallback' | { oversizedMonth: string } | { ledger: LedgerSource }
 
 /** Only a browser that says it is offline is: where there is no `navigator.onLine` to ask, the network is tried. */
 const isOnline = (): boolean => typeof navigator === 'undefined' || navigator.onLine !== false
 
-/**
- * A month of more rows than one request returns cannot be read as rows (`planRowRanges` refuses it), and the
- * whole-dataset app, whose one read has no such bound, is the only app that opens that ledger.
- */
-const hasOversizedMonth = ({ rowsPerMonth }: ReferencePart): boolean =>
-  Object.values(rowsPerMonth).some((rows) => rows > MAX_ROWS_PER_REQUEST)
+/** The oldest month of more rows than one request returns, which cannot be read as rows (`planRowRanges` refuses it). */
+const oversizedMonthOf = ({ months, rowsPerMonth }: ReferencePart): string | undefined =>
+  months.find((month) => (rowsPerMonth[month] ?? 0) > MAX_ROWS_PER_REQUEST)
 
 /**
  * How to open this ledger: in parts, unless the source cannot serve them or one month is too large to read. The size
@@ -28,7 +28,8 @@ export async function chooseLedger(source: ExpenseDataSource): Promise<Chosen> {
   if (!isOnline()) return { ledger: source }
   try {
     const reference = await source.readReferencePart()
-    return hasOversizedMonth(reference) ? 'fallback' : { ledger: startingFrom(source, reference) }
+    const oversizedMonth = oversizedMonthOf(reference)
+    return oversizedMonth ? { oversizedMonth } : { ledger: startingFrom(source, reference) }
   } catch {
     return { ledger: source }
   }

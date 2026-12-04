@@ -8,6 +8,7 @@ import type { LedgerMode } from '../config/ledgerMode'
 import { AppLoadingSkeleton } from './components/AppLoadingSkeleton'
 import type { ExpensesAppProps, ExpensesAppView } from './ExpensesApp'
 import { useBackgroundErrorToast } from './hooks/useBackgroundErrorToast'
+import { OversizedMonthScreen } from './OversizedMonthScreen'
 import { useLedgerData } from './useLedgerData'
 
 /** What the app is showing: `checking` until the choice is made, and then what `chooseLedger` made of it. */
@@ -76,5 +77,6 @@ export default function LedgerExpensesApp({
   }, [])
   if (choice === 'checking') return <AppLoadingSkeleton label="Loading expenses" />
   if (choice === 'fallback') return fallback
+  if ('oversizedMonth' in choice) return <OversizedMonthScreen month={choice.oversizedMonth} />
   return <LedgerApp {...props} mode={mode} ledger={choice.ledger} onStartAgain={startAgain} view={view} />
 }

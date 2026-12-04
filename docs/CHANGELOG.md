@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (When your data can't be opened)
 
 - **If your data can't be read when the app starts, it says why and offers Try again.** It no longer falls back to an older way of loading everything at once. With a saved copy on the device, that opens instead, as before.
+- **A month with more than 5,000 transactions can't be opened, and the app says which month it is.**
 
 ## December 2026 (One question for a payment told twice)
 

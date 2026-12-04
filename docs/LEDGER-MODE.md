@@ -28,10 +28,12 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   `shadow` is honoured in development and staging builds only and counts as `on` anywhere else; there `ledgerShadow.ts`
   compares the held ledger with the whole dataset and reports, and shows nothing. A read in the background that fails
   raises a toast that offers to read again.
-- **Only a source without parts, or a ledger with a month of more rows than a request returns, is given to the
-  whole-dataset app.** `planRowRanges` cannot read such a month as rows (`MAX_ROWS_PER_REQUEST`, 5,000).
+- **Only a source without parts is given to the whole-dataset app.** Ledger mode never goes back to it by itself.
   Offline, or when the reference cannot be read, the session's own open shows this owner's snapshot (another owner's does
   not count), or says what went wrong with a Try again that starts over. `?ledger=off` is the way to the old load.
+- **A month of more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000) is refused at the start, by name.**
+  `planRowRanges` cannot read it as rows, and part of a month would give wrong totals. It is decided from the reference
+  once, at the start; a month that outgrows the bound in a session that is open is reported, and the next start refuses.
 
 ## Reading in parts
 
@@ -39,7 +41,7 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   the reference first and the rows and sums after it. A part with another revision was read after a write, so the
   reference is read again and only parts that still carry its revision are kept. After three attempts the load throws
   `LedgerChangedError`, so a ledger that is written to constantly never yields a mix of two states. The reference is read
-  once to open: `chooseLedger` reads it to find a month too large to read, and the source it returns
+  once to open: `chooseLedger` reads it to find a month too large to open, and the source it returns
   answers the session's first read of the reference with that one (`priorReference.ts`), so a cold open does not ask the
   server twice. The first read also leaves out the sums of the months it reads as rows, which nothing uses; every later
   read asks for every month's, so that a month held as rows can be given up whatever happened to it. The browser's HTTP

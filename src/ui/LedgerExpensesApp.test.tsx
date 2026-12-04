@@ -7,6 +7,7 @@ import { holdParts } from '../data/ledgerHold'
 import { readLedgerParts } from '../data/ledgerLoader'
 import { loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { allGroupsGranted } from '../domain/accessGroups'
+import { MAX_ROWS_PER_REQUEST } from '../domain/data/ledgerParts'
 import { HOLD_IN_FULL_ROWS, HYDRATED_DATA_MONTHS } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
@@ -365,6 +366,22 @@ describe('LedgerExpensesApp, offline', () => {
 })
 
 describe('LedgerExpensesApp, a ledger it cannot open', () => {
+  const REFUSAL =
+    'March 2027 has more than 5,000 transactions, and the app can read at most 5,000 in one month. Nothing is lost. To open it again, restore the last backup from before they were added.'
+
+  /** Serves `dataset` with one month as large as a month that cannot be read. */
+  function growMarch(source: ReturnType<typeof servingSource>) {
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = async () => {
+      const reference = await read()
+      return {
+        ...reference,
+        months: [...reference.months, '2027-03'],
+        rowsPerMonth: { ...reference.rowsPerMonth, '2027-03': MAX_ROWS_PER_REQUEST + 1 },
+      }
+    }
+  }
+
   it('says why when the reference cannot be read and nothing is saved, and Try again reads it again', async () => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
@@ -375,6 +392,63 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     source.readReferencePart = read
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Recent activity')
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it('names the month that is too large to read, and opens nothing', async () => {
+    const source = servingSource()
+    growMarch(source)
+    renderApp(source)
+    await screen.findByRole('heading', { name: "Can't open this ledger" })
+    expect(screen.getByText(REFUSAL)).toBeTruthy()
+    expect(screen.queryByText('the whole dataset app')).toBeNull()
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it('names that month too when it is Try again that finds it', async () => {
+    const source = servingSource()
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = () => Promise.reject(new Error('down'))
+    renderApp(source)
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    source.readReferencePart = read
+    growMarch(source)
+    fireEvent.click(retry)
+    await screen.findByText(REFUSAL)
+  })
+
+  it('stays open when a month outgrows the bound meanwhile, reports the refresh, and refuses at the next start', async () => {
+    const source = servingSource()
+    let reload: () => void = () => undefined
+    const view: typeof ExpensesAppView = (props) => {
+      reload = props.data.reload
+      return (
+        <>
+          <p>refresh: {String(props.data.refreshOutcome)}</p>
+          <ExpensesAppView {...props} />
+        </>
+      )
+    }
+    const app = () => (
+      <ToastProvider>
+        <LedgerExpensesApp
+          source={source}
+          mode="on"
+          fallback={<p>the whole dataset app</p>}
+          view={view}
+          hubGrants={allGroupsGranted()}
+        />
+      </ToastProvider>
+    )
+    const open = render(app())
+    await screen.findByText('Recent activity')
+    growMarch(source)
+    act(() => reload())
+    await screen.findByText('refresh: fail')
+    expect(screen.getByText('Recent activity')).toBeTruthy()
+    open.unmount()
+    render(app())
+    await screen.findByText(REFUSAL)
     expect(source.load).not.toHaveBeenCalled()
   })
 })

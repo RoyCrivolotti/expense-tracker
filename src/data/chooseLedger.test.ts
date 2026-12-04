@@ -24,7 +24,7 @@ function setOnline(online: boolean) {
 /** The source the session is given, for a ledger that is opened in parts. */
 async function ledgerOf(source: ExpenseDataSource) {
   const chosen = await chooseLedger(source)
-  if (chosen === 'fallback') throw new Error('expected the ledger')
+  if (chosen === 'fallback' || 'oversizedMonth' in chosen) throw new Error('expected the ledger')
   return chosen.ledger
 }
 
@@ -59,19 +59,19 @@ describe('chooseLedger', () => {
       )
     const ledgerWith = (...months: ReturnType<typeof rowsIn>[]) => serving(makeDataset({ transactions: months.flat() }))
 
-    it('is the whole-dataset app’s, after one read of the reference', async () => {
+    it('is named and the ledger is not opened, after one read of the reference', async () => {
       const source = ledgerWith(rowsIn('2026-09', MAX_ROWS_PER_REQUEST + 1))
-      expect(await chooseLedger(source)).toBe('fallback')
+      expect(await chooseLedger(source)).toEqual({ oversizedMonth: '2026-09' })
       expect(source.calls.filter((call) => call === 'reference')).toHaveLength(1)
     })
 
-    it('is the whole-dataset app’s when the months around it are small', async () => {
+    it('is the one named when the months around it are small', async () => {
       const source = ledgerWith(
         rowsIn('2026-10', 1, 1),
         rowsIn('2026-09', MAX_ROWS_PER_REQUEST + 1, 10),
         rowsIn('2026-01', 1, 900_000),
       )
-      expect(await chooseLedger(source)).toBe('fallback')
+      expect(await chooseLedger(source)).toEqual({ oversizedMonth: '2026-09' })
     })
 
     it('is not a month of exactly that many, nor the same rows spread over months', async () => {
