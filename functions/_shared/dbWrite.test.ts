@@ -176,6 +176,10 @@ function envForSettleGuard(opts: {
               if (checkedId === settledById) return Promise.resolve({ ok: 1 })
               return Promise.resolve(targetExists ? { ok: 1 } : null)
             }
+            if (sql.startsWith('SELECT budget_month, settled_by FROM transactions')) {
+              // Settled by some other payment, which is why the guarded UPDATE matched nothing.
+              return Promise.resolve(targetExists ? { budget_month: '2026-01', settled_by: settledById + 1 } : null)
+            }
             return Promise.resolve(null)
           }),
           // deriveOne's labelIds lookup; no test here cares about labels.

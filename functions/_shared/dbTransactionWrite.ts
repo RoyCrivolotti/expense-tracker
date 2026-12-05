@@ -9,6 +9,7 @@ import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './owne
 import { maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
 import { COLUMN, patchValue, type PatchableTxnKey, type TxnPatch } from './dbTransactionPatch'
 import { assertAmountSignAgainstRow, assertPatchOwnership, settleGuard } from './dbWriteGuards'
+import { monthFull, roomForOneSql } from './monthRoom'
 
 /**
  * Attach derived status and current labels to a stored row. Exported so
@@ -77,10 +78,12 @@ export async function insertTransaction(
   await assertOwnedCategory(env, owner, input.categoryId)
   if (input.flagId != null) await assertOwnedFlag(env, owner, input.flagId)
   const planLink = await resolvePlanLink(env, owner, input)
+  // The month's room is read by the insert itself, so two inserts into a month with room for one cannot both land.
+  const room = roomForOneSql(owner, input.budgetMonth)
   const row = await env.DB.prepare(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, notes, plan_id, installment_index, flag_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${room.sql} RETURNING *`,
   )
     .bind(
       owner,
@@ -97,9 +100,11 @@ export async function insertTransaction(
       planLink?.planId ?? null,
       planLink?.installmentIndex ?? null,
       input.flagId ?? null,
+      ...room.params,
     )
     .first<TxnRow>()
-  if (!row) throw new HttpError(500, 'Insert failed')
+  // The room is the only condition the insert has, so no row means the month is full.
+  if (!row) throw monthFull(input.budgetMonth)
   if (planLink) await maybeCompletePlan(env, owner, planLink.planId)
   if (input.flagId != null) await maybeApplyAutoLabelStatement(env, owner, row.id, input.flagId).run()
   return deriveOne(env, owner, toStoredTxn(row))
@@ -136,6 +141,41 @@ export function reportSnapshotStatement(
   return env.DB.prepare(REPORT_SNAPSHOT_SQL).bind(owner, paymentId)
 }
 
+/**
+ * An edit that sets a month moves the row only when it is in another month, and only then needs room there. A row
+ * already in the month passes whatever the month holds, so an oversized month can still be edited.
+ */
+function moveGuard(
+  owner: string,
+  month: string | undefined,
+): { clause: string; values: (string | number)[] } {
+  if (month == null) return { clause: '', values: [] }
+  const room = roomForOneSql(owner, month)
+  return { clause: ` AND (budget_month = ? OR ${room.sql})`, values: [month, ...room.params] }
+}
+
+/**
+ * The guards and a missing row all return zero rows. Tell them apart rather than reporting "not found" for a row the
+ * caller can see.
+ */
+async function whyNotUpdated(
+  env: Env,
+  owner: string,
+  id: number,
+  patch: TxnPatch,
+): Promise<HttpError> {
+  const current = await env.DB.prepare('SELECT budget_month, settled_by FROM transactions WHERE id = ? AND owner = ?')
+    .bind(id, owner)
+    .first<{ budget_month: string; settled_by: number | null }>()
+  if (!current) return new HttpError(404, 'Transaction not found')
+  const settledElsewhere = new HttpError(409, 'Transaction is already settled by another reimbursement')
+  if (patch.settledBy != null && current.settled_by != null && current.settled_by !== patch.settledBy) {
+    return settledElsewhere
+  }
+  if (patch.budgetMonth != null && current.budget_month !== patch.budgetMonth) return monthFull(patch.budgetMonth)
+  return patch.settledBy != null ? settledElsewhere : new HttpError(404, 'Transaction not found')
+}
+
 export async function updateTransaction(
   env: Env,
   owner: string,
@@ -151,22 +191,13 @@ export async function updateTransaction(
   const sets = keys.map((k) => `${COLUMN[k]} = ?`).concat(norm.sets, link.sets, "updated_at = datetime('now')")
   const values = keys.map((k) => patchValue(k, patch[k])).concat(norm.values, link.values)
   const guard = settleGuard(patch.settledBy)
+  const move = moveGuard(owner, patch.budgetMonth)
   const row = await env.DB.prepare(
-    `UPDATE transactions SET ${sets.join(', ')} WHERE id = ? AND owner = ?${guard.clause} RETURNING *`,
+    `UPDATE transactions SET ${sets.join(', ')} WHERE id = ? AND owner = ?${guard.clause}${move.clause} RETURNING *`,
   )
-    .bind(...values, id, owner, ...guard.values)
+    .bind(...values, id, owner, ...guard.values, ...move.values)
     .first<TxnRow>()
-  if (!row) {
-    // The guard and a genuinely missing row both return zero rows. Tell them apart
-    // rather than reporting "not found" for a row the caller can see.
-    if (patch.settledBy != null) {
-      const exists = await env.DB.prepare('SELECT 1 AS ok FROM transactions WHERE id = ? AND owner = ?')
-        .bind(id, owner)
-        .first<{ ok: number }>()
-      if (exists) throw new HttpError(409, 'Transaction is already settled by another reimbursement')
-    }
-    throw new HttpError(404, 'Transaction not found')
-  }
+  if (!row) throw await whyNotUpdated(env, owner, id, patch)
   if (patch.settledBy != null) await reportSnapshotStatement(env, owner, patch.settledBy).run()
   if (patch.flagId != null) await maybeApplyAutoLabelStatement(env, owner, row.id, patch.flagId).run()
   // installmentIndex alone is a no-op in planLinkColumns (it requires planId in

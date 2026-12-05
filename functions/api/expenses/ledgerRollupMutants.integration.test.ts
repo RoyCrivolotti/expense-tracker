@@ -14,7 +14,7 @@ import { emptySmallestMonth } from '#functions/_shared/testing/rollupScenarioKit
 import { pinningScenarios } from '#functions/_shared/testing/rollupScenarios.ts'
 import { shapeScenarios } from '#functions/_shared/testing/rollupScenariosShape.ts'
 import { MUTANTS, type Mutant } from '#functions/_shared/testing/rollupMutants.ts'
-import { newKit } from '#functions/_shared/testing/rollupWorld.ts'
+import { newKit, standInForMonths } from '#functions/_shared/testing/rollupWorld.ts'
 import { assertRollup } from '#functions/_shared/testing/rollupKit.ts'
 import { seedRows, walk } from '#functions/_shared/testing/rollupWalk.ts'
 
@@ -63,12 +63,14 @@ async function backfillIsWrong(sql: string): Promise<boolean> {
   for (const raced of [false, true]) {
     const sqlite = migratedDatabase('0038')
     for (const file of LATER_TABLES) applyMigration(sqlite, file) // the walks purge an owner, which deletes from those tables
+    const dropStandIn = standInForMonths(sqlite)
     const k = await newKit(sqlite, sqliteD1(sqlite, newStats()), raced ? 22 : 21)
     await seedRows(k, 20)
     await walk(k, 100, false)
     sqlite.exec(
       "INSERT INTO transactions (owner, date, budget_month, description, account_id, category_id, type, amount_cents, cancelled) SELECT owner, date, budget_month, 'Zero', account_id, category_id, type, 0, cancelled FROM transactions WHERE amount_cents > 0 LIMIT 3",
     )
+    dropStandIn()
     try {
       if (raced) {
         const { setup, backfill } = parts(sql)

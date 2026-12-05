@@ -18,6 +18,7 @@ import { maybeCompletePlan } from './dbPlanLink'
 import { bumpRevision, serverBudgetMonth } from './dbRevision'
 import { descriptionNorm } from './descriptionNorm'
 import { IN_ID_LIST, idList } from './sqlIdList'
+import { roomForOneSql } from './monthRoom'
 import { toStoredTxn, type TxnRow } from './rows'
 import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
 
@@ -31,6 +32,9 @@ import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
  * DO NOTHING` is the same idiom this file's sibling already uses for
  * setStatementPaid/setCashActual, and closes the race atomically.
  *
+ * Nor does it insert into a month already at the row bound (`monthRoom.ts`). It is never refused for that: it
+ * returns null as for a row that exists, so the read that ran it still succeeds.
+ *
  * Skips re-validating account/category ownership: an installment plan's
  * account_id/category_id can never dangle or belong to another owner —
  * deleteAccount/deleteCategory (dbAccounts.ts, dbCategories.ts) always either
@@ -42,10 +46,11 @@ async function insertBackfillRow(
   owner: string,
   suggestion: InstallmentSuggestion,
 ): Promise<TxnRow | null> {
+  const room = roomForOneSql(owner, suggestion.budgetMonth)
   return env.DB.prepare(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, plan_id, installment_index)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ? WHERE ${room.sql}
      ON CONFLICT(owner, plan_id, installment_index)
        WHERE plan_id IS NOT NULL AND installment_index IS NOT NULL
      DO NOTHING
@@ -63,6 +68,7 @@ async function insertBackfillRow(
       suggestion.amountCents,
       suggestion.planId,
       suggestion.installmentIndex,
+      ...room.params,
     )
     .first<TxnRow>()
 }
@@ -80,7 +86,9 @@ async function backfillPlan(
   let suggestion = nextInstallmentSuggestion(plan, txns)
   while (suggestion && monthsBetweenBudget(suggestion.budgetMonth, currentBudgetMonth) >= 0) {
     const row = await insertBackfillRow(env, owner, suggestion)
-    if (!row) break // another request already backfilled this index
+    // Another request already backfilled this index, or its month is full: that month cannot take the row without
+    // becoming one the app cannot open. The read goes on, and a later read adds it once the month has room.
+    if (!row) break
     txns = [...txns, toStoredTxn(row)]
     inserted = true
     wrote.any = true

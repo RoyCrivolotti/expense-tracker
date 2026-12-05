@@ -18,3 +18,13 @@ export async function newKit(
   await seedReference(k)
   return k
 }
+
+/**
+ * Today's routes read `ledger_months` before they add a row to a month (`monthRoom.ts`), and a database from before
+ * migration 0039 has no such table, so every write to it would fail. An empty stand-in gives every month room. Drop it
+ * with the function this returns before 0039 runs, so the migration creates the real table and fills it itself.
+ */
+export function standInForMonths(sqlite: Pick<Sqlite, 'exec'>): () => void {
+  sqlite.exec('CREATE TABLE ledger_months (owner TEXT NOT NULL, budget_month TEXT NOT NULL, n INTEGER NOT NULL)')
+  return () => sqlite.exec('DROP TABLE ledger_months')
+}

@@ -8,6 +8,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { apiDataSource } from '#src/data/apiDataSource.ts'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { IMPORT_CHUNK, ImportStopped, importInChunks } from '#src/ui/settings/importInChunks.ts'
+import { MAX_ROWS_PER_REQUEST } from '#src/domain/data/ledgerParts.ts'
+import { monthOverflowMessage } from '#src/domain/data/monthBound.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
 import { migratedDatabase, newStats, sqliteD1, type SqliteD1Stats } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
@@ -121,6 +123,33 @@ describe('importing a file over the real routes', () => {
     await importInChunks(fixed, send)
     expect(saved()).toEqual(batch(250).map((r) => r.description))
     expect(new Set(saved()).size).toBe(250)
+  })
+
+  it('stops at the request that would take a month past the bound, naming it, with the requests before it saved', async () => {
+    const inAugust = (): number =>
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS n FROM transactions WHERE owner = ? AND budget_month = '2026-08'")
+          .get(OWNER) as {
+          n: number
+        }
+      ).n
+    // Room for 150 more: the first request fits and the second does not.
+    sqlite
+      .prepare(
+        `WITH RECURSIVE r(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM r WHERE i < ?)
+         INSERT INTO transactions (owner, date, budget_month, description, account_id, category_id, type, amount_cents, cancelled)
+         SELECT ?, '2026-08-10', '2026-08', 'Filler', ?, ?, 'expense', 500, 0 FROM r`,
+      )
+      .run(MAX_ROWS_PER_REQUEST - 150 - inAugust(), OWNER, VISA, CAT.groceries)
+    const stopped = (await importInChunks(batch(250), send).catch((error: unknown) => error)) as ImportStopped
+    expect(stopped).toBeInstanceOf(ImportStopped)
+    expect(stopped.imported).toBe(100)
+    expect(stopped.maybeSaved).toBe(false)
+    expect(stopped.message).toContain(`The next 100 were refused and not saved: ${monthOverflowMessage('2026-08')}.`)
+    expect(sent.map((s) => s.status)).toEqual([201, 409])
+    expect(saved()).toEqual(batch(100).map((r) => r.description))
+    expect(inAugust()).toBe(MAX_ROWS_PER_REQUEST - 50)
   })
 
   it('may leave a request saved that the browser never heard back from, which is what the message warns of', async () => {
