@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExpenseDataSource } from '../data/dataSource'
-import type { ExpenseModel, useExpenseData } from './useExpenseData'
+import type { ExpenseData, ExpenseModel } from './useExpenseData'
 import { useExpenseActions } from './useExpenseActions'
 import type { ExpenseModalState } from './actions'
 import { useExpenseTheme } from './hooks/useExpenseTheme'
@@ -45,10 +45,10 @@ function useViewMonth(
 export interface ReadyProps {
   source: ExpenseDataSource
   model: ExpenseModel
-  applyPatch: ReturnType<typeof useExpenseData>['applyPatch']
+  applyPatch: ExpenseData['applyPatch']
   reload: () => void
   refreshing: boolean
-  refreshOutcome: ReturnType<typeof useExpenseData>['refreshOutcome']
+  refreshOutcome: ExpenseData['refreshOutcome']
   viewMonth?: (month: string) => void
   hydrating: boolean
   ownerAccess?: { pendingCount: number }
