@@ -6,6 +6,7 @@ import type { ExpenseDataset } from '../domain/types'
 import {
   type HeldLedger,
   evictMonths,
+  heldAsWindow,
   holdCells,
   holdParts,
   holdReceiptLists,
@@ -353,7 +354,7 @@ export class LedgerSession {
 
   private wantsSeries(): boolean {
     const { held, offline } = this.state
-    return this.watching > 0 && held !== null && held.cells !== null && !offline && Date.now() >= this.seriesRetryAt
+    return this.watching > 0 && held !== null && heldAsWindow(held) && !offline && Date.now() >= this.seriesRetryAt
   }
 
   /** The series held were read after the last write that touched them, under the revision the rows were read under. */
@@ -458,7 +459,7 @@ export class LedgerSession {
         const started = this.epochs.cube
         const parts = await Promise.all(rangesOfMonths(months).map((range) => this.source.readCubePart(range)))
         const held = this.state.held
-        if (!held || held.cells === null) break
+        if (!held || !heldAsWindow(held)) break
         if (this.epochs.cube !== started) continue
         for (const month of months) this.stale.delete(month)
         const revision = parts[0]?.revision ?? held.revision

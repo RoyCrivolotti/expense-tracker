@@ -6,6 +6,7 @@ export {
   HOLD_IN_FULL_ROWS,
   HYDRATED_DATA_MONTHS,
   chooseHydratedMonths,
+  holdsAsWindow,
   hydratedMonthsFor,
 } from './hydration'
 export type { HydrationPolicy } from './hydration'

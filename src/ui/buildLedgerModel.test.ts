@@ -6,7 +6,7 @@ import { comparable } from '../testing/ledgerSource'
 import { randomLedger } from '../testing/randomLedger'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { buildExpenseModel } from './buildExpenseModel'
-import { sumsOf } from './modelSums'
+import { isWindow, sumsOf } from './modelSums'
 import { buildLedgerModel, fixedHistoryOf } from './buildLedgerModel'
 
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
@@ -46,6 +46,23 @@ describe('buildLedgerModel, for a ledger that holds every row', () => {
       expect(model.lookup.settledBy(row.id).map((t) => t.id)).toEqual(whole.lookup.settledBy(row.id).map((t) => t.id))
     }
     expect(model.descriptionIndex.resolve('Rent')).toEqual(whole.descriptionIndex.resolve('Rent'))
+  })
+})
+
+describe('buildLedgerModel, for a window whose months are all held as rows', () => {
+  const dataset = syntheticLedger({ months: 5, perMonth: 20, seed: 8 })
+  const ledger = ledgerFor(dataset, '2031-01', WINDOWED)
+
+  it('is a window, with sums that are the same rows as the dataset, when it is told it is one', () => {
+    expect(ledger.cells).toEqual([])
+    const model = buildLedgerModel(ledger, { window: true })
+    expect(isWindow(model)).toBe(true)
+    expect(comparable(sumsOf(model).transactions)).toEqual(comparable(model.dataset.transactions))
+    expect(comparable(model.dataset.transactions)).toEqual(comparable(dataset.transactions))
+  })
+
+  it('is a ledger held in full when it is not told so', () => {
+    expect(isWindow(buildLedgerModel(ledger))).toBe(false)
   })
 })
 

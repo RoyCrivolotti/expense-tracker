@@ -4,6 +4,7 @@ import type { Transaction } from '../domain/types'
 import { patchAfterBulkDelete, patchAfterBulkUpdate } from '../ui/datasetPatches'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { memorySource, type TestSource } from '../testing/ledgerSource'
+import { syntheticLedger } from '../testing/syntheticLedger'
 import { LedgerSession } from './ledgerSession'
 
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
@@ -150,5 +151,33 @@ describe('LedgerSession, the series after a write to rows that are not held', ()
     ['labels', {}],
   ])('does not read them again after %s', async (_name, patch) => {
     expect(await read(patch)).toBe(0)
+  })
+})
+
+describe('LedgerSession, a window that every month fits in', () => {
+  it('reads the sums of a month a write moved, though it held none, as any window does', async () => {
+    const small = syntheticLedger({ months: 5, perMonth: 10, seed: 9 })
+    const source = memorySource(small)
+    const session = new LedgerSession(source, { policy: WINDOWED })
+    await session.open()
+    await flush()
+    const held = session.getState().held!
+    expect(held.cells).toEqual([])
+    const row = small.transactions.find((t) => !t.cancelled && !held.pinned.some((p) => p.id === t.id))!
+    const other = small.categories.find((category) => category.id !== row.categoryId)!
+    const edited = { ...row, categoryId: other.id }
+    source.dataset = { ...small, transactions: small.transactions.map((t) => (t.id === row.id ? edited : t)) }
+    source.calls.length = 0
+
+    session.patch((d) => patchAfterBulkUpdate(d, [edited]))
+    await flush()
+
+    const month = row.budgetMonth
+    expect(source.calls).toEqual([`cube:${month}..${month}`])
+    const fresh = new LedgerSession(memorySource(source.dataset), { policy: WINDOWED })
+    await fresh.open()
+    await fresh.refresh()
+    const ofMonth = (s: LedgerSession) => s.getState().held!.cells!.filter((cell) => cell.budgetMonth === month)
+    expect(ofMonth(session)).toEqual(ofMonth(fresh))
   })
 })

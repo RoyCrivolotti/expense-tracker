@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { LedgerPartsSource } from '../data/dataSource'
+import { heldAsWindow } from '../data/ledgerHold'
 import type { SessionOptions } from '../data/ledgerSession'
 import { TransactionPager } from '../data/transactionPager'
 import { onWriteReceipt } from '../data/writeReceipts'
@@ -76,7 +77,7 @@ export function useLedgerData(
 
   const { held, series, offline } = state
   // A ledger held in full has every row to work the series out from, as the screens do without a history.
-  const windowed = held !== null && held.cells !== null
+  const windowed = held !== null && heldAsWindow(held)
   const note = historyNoteOf(windowed && !series, state)
   const model = useMemo<ExpenseModel | undefined>(
     () => ledgerModelOf({ held, series, windowed, offline, note, session, usage, pagedList, source }),

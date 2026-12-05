@@ -8,6 +8,7 @@ import { comparable, memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import {
   evictMonths,
+  heldAsWindow,
   holdCells,
   holdParts,
   holdReceiptLists,
@@ -67,6 +68,16 @@ describe('holdParts', () => {
     expect(held.cells).toBeNull()
     expect(held.rows.size).toBe(held.months.length)
     expect(held.rowCount).toBe(small.transactions.length)
+  })
+
+  it('holds a window that every month fits in as a window, with an empty list of sums', async () => {
+    const small = syntheticLedger({ months: 5, perMonth: 10, seed: 1 })
+    const held = holdParts(await readLedgerParts(memorySource(small), { policy: WINDOWED, omitHeldSums: true }))
+    expect(held.cells).toEqual([])
+    expect(heldAsWindow(held)).toBe(true)
+    expect(held.rows.size).toBe(5)
+    const full = holdParts(await readLedgerParts(memorySource(small), { omitHeldSums: true }))
+    expect(heldAsWindow(full)).toBe(false)
   })
 
   it('counts the receipts of the pinned rows and of the rows it holds', async () => {

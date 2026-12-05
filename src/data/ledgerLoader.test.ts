@@ -172,6 +172,39 @@ describe('loadLedger, requests', () => {
   )
 })
 
+describe('readLedgerParts, a window that every month fits in', () => {
+  const small = syntheticLedger({ months: 5, perMonth: 10, seed: 4 })
+
+  it('is still a window: on a first read it asks for no sums and returns an empty list of them, not none', async () => {
+    const source = memorySource(small)
+    const parts = await readLedgerParts(source, { policy: WINDOWED, omitHeldSums: true })
+    expect(parts.cube).toEqual([])
+    expect(source.calls.filter((call) => call.startsWith('cube:'))).toEqual([])
+    expect(new Set(parts.rows.flatMap((read) => read.transactions.map((t) => t.budgetMonth))).size).toBe(5)
+  })
+
+  it('asks for the sums of every month on a later read, so that a month can be given up again', async () => {
+    const source = memorySource(small)
+    const parts = await readLedgerParts(source, { policy: WINDOWED })
+    const months = sortedMonths(small.transactions.map((t) => t.budgetMonth))
+    expect(source.calls.filter((call) => call.startsWith('cube:'))).toEqual([`cube:${months[0]}..${months.at(-1)}`])
+    expect(parts.cube?.flatMap((read) => read.cells).length).toBeGreaterThan(0)
+  })
+
+  it('is a window of any length the policy names, three months included', async () => {
+    const parts = await readLedgerParts(memorySource(small), {
+      policy: { fullBelowRows: 0, dataMonths: 3 },
+      omitHeldSums: true,
+    })
+    expect(parts.cube?.flatMap((read) => read.cells).length).toBeGreaterThan(0)
+  })
+
+  it('has no sums at all, not an empty list, when the policy holds it in full', async () => {
+    const parts = await readLedgerParts(memorySource(small), { omitHeldSums: true })
+    expect(parts.cube).toBeNull()
+  })
+})
+
 describe('loadLedger, when the ledger moves while it is read', () => {
   const dataset = syntheticLedger({ months: 12, perMonth: 10, seed: 2 })
   const calls = (
@@ -279,7 +312,7 @@ describe('readLedgerParts', () => {
   it('returns the parts as they were read, with the sums of every month when it is windowed', async () => {
     const parts = await readLedgerParts(memorySource(dataset), { policy: WINDOWED })
     expect(parts.rows.length).toBeGreaterThan(0)
-    expect(parts.cube.flatMap((read) => read.cells).length).toBeGreaterThan(0)
+    expect((parts.cube ?? []).flatMap((read) => read.cells).length).toBeGreaterThan(0)
     expect(parts.reference.revision).toBe('r0')
   })
 
@@ -290,7 +323,7 @@ describe('readLedgerParts', () => {
     const parts = await readLedgerParts(source, { policy: WINDOWED, hydrate: () => named })
     const held = new Set(parts.rows.flatMap((read) => read.transactions.map((t) => t.budgetMonth)))
     expect([...held].sort()).toEqual(expect.arrayContaining(named))
-    expect(parts.cube.length).toBeGreaterThan(0)
+    expect(parts.cube?.length).toBeGreaterThan(0)
   })
 
   it('is what loadLedger assembles', async () => {

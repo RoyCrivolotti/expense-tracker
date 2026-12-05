@@ -4,6 +4,7 @@ import type { LedgerUsage } from '../data/ledgerUsage'
 import { type UsageKind, type UsageView, heldCount } from './definitions/recordUsage'
 import { UsageNote } from './ledgerUsageNote'
 import { NOTE_WORDS } from './ledgerUsageWords'
+import { isWindow } from './modelSums'
 import type { ExpenseModel } from './useExpenseData'
 
 /** What names one record according to the server's counts, which are the whole ledger's. */
@@ -28,7 +29,7 @@ function useCounts(
   model: ExpenseModel,
 ): UsageView {
   const state = useSyncExternalStore(store.subscribe, store.getState)
-  const windowed = model.sums !== undefined
+  const windowed = isWindow(model)
   useEffect(() => (windowed ? store.watch() : undefined), [store, windowed])
   useEffect(() => {
     const { usage } = store.getState()

@@ -7,6 +7,15 @@ import type { ExpenseModel } from './useExpenseData'
  * It lives apart from `buildExpenseModel` on purpose: the lazy tabs import it, and importing that module from them
  * makes the bundler split React DOM out of the entry chunk into one more file to load before the first paint.
  */
+/**
+ * Whether the model is of a ledger held as a window rather than in full: the screens read the counts, the series and
+ * "select all" from the server for one. The session decides it when it reads the ledger (`heldAsWindow`), and the model
+ * carries the answer as `sums`, which a window has even while every month it holds is rows.
+ */
+export function isWindow(model: Pick<ExpenseModel, 'sums'>): boolean {
+  return model.sums !== undefined
+}
+
 export function sumsOf(model: Pick<ExpenseModel, 'dataset' | 'sums'>): ExpenseDataset {
   return model.sums ?? model.dataset
 }

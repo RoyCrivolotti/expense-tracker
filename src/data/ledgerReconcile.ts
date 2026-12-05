@@ -9,7 +9,7 @@ import { referenceTablesOf } from '../domain/data/ledgerParts'
 import { sortedMonths } from '../domain/engine/dates'
 import { assembleRows, isPinned, ledgerDataset, settlementPaymentIds } from '../domain/ledger'
 import type { ExpenseDataset, Transaction, TransactionAttachment } from '../domain/types'
-import { type HeldLedger, ledgerOfHeld } from './ledgerHold'
+import { type HeldLedger, heldAsWindow, ledgerOfHeld } from './ledgerHold'
 import { wantedMonths } from './ledgerWindows'
 import type { Resource } from './ledgerResources'
 
@@ -215,10 +215,9 @@ export function reconcileHeld(
   }
   const fresh = wantedMonths(next, viewed).filter((month) => !rows.has(month) && !held.months.includes(month))
   for (const month of fresh) rows.set(month, byMonth.get(month) ?? [])
-  const stale =
-    held.cells === null
-      ? []
-      : sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
+  const stale = heldAsWindow(held)
+    ? sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
+    : []
   const changed = { reference, rows: delta.changed, receipts: receiptsChanged }
   return { held: next, changed, stale, partialReceipts: receipts.partial }
 }

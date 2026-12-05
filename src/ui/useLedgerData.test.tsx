@@ -267,6 +267,39 @@ describe('useLedgerData, the recurring series', () => {
     expect(result.current.backgroundError).toBeNull()
   })
 
+  it('treats a window that every month fits in as a window: export, recent activity and series from the server', async () => {
+    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 3 })
+    const source = memorySource(fewMonths)
+    const { result } = renderHook(() => useLedgerData(source, { policy: WINDOWED }))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const model = result.current.model!
+    expect(model.dataset.transactions).toHaveLength(fewMonths.transactions.length)
+    expect(model.sums).toBeDefined()
+    expect(model.exportAll?.count).toBe(fewMonths.transactions.length)
+    expect(model.recent).toBeDefined()
+    expect(model.historyNote).toMatch(/Reading the recurring charges/)
+    act(() => void model.watchHistory!())
+    await waitFor(() => expect(result.current.model!.history).toBeDefined())
+    expect(source.calls).toContain('series')
+    expect(labels(result.current.model!.history!)).toEqual(labels(fixedHistoryOf(fewMonths.transactions)))
+  })
+
+  it('lets the size policy alone decide, one row either side of its line', async () => {
+    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 4 })
+    const rows = fewMonths.transactions.length
+    const source = memorySource(fewMonths)
+    const sized = (fullBelowRows: number) => ({ policy: { fullBelowRows, dataMonths: HYDRATED_DATA_MONTHS } })
+    const over = renderHook(() => useLedgerData(source, sized(rows - 1)))
+    await waitFor(() => expect(over.result.current.status).toBe('ready'))
+    expect(over.result.current.model!.sums).toBeDefined()
+    expect(over.result.current.model!.exportAll?.count).toBe(rows)
+    over.unmount()
+    const under = renderHook(() => useLedgerData(source, sized(rows)))
+    await waitFor(() => expect(under.result.current.status).toBe('ready'))
+    expect(under.result.current.model!.sums).toBeUndefined()
+    expect(under.result.current.model!.exportAll).toBeUndefined()
+  })
+
   it('says nothing about a model that holds every row', async () => {
     const source = memorySource(small)
     const { result } = renderHook(() => useLedgerData(source))

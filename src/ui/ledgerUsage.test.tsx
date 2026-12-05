@@ -200,6 +200,17 @@ describe('the counts of a window', () => {
   })
 })
 
+describe('the counts of a window that every month fits in', () => {
+  it('are the server’s, as for any window, though the rows held are every row', async () => {
+    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 2 })
+    const source = memorySource(fewMonths)
+    const sink = open(source, WINDOWED)
+    await waitFor(() => expect(sink.usage?.count('category', fewMonths.categories[0]!.id) ?? null).not.toBeNull())
+    expect(counts(sink, fewMonths)).toEqual(truth(fewMonths))
+    expect(source.calls.filter((call) => call === 'usage')).toHaveLength(1)
+  })
+})
+
 describe('the counts of a ledger held in full', () => {
   it('are its own rows’, certain, and nothing is asked of the server', async () => {
     const source = memorySource(small)

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { MatchingTarget } from '../data/dataSource'
 import type { ExpenseActions } from './actions'
 import { type EditRows, useSelectionCore } from './tabs/useTransactionSelection'
+import { isWindow } from './modelSums'
 import type { BarOverrides, SelectionHook } from './transactionListView'
 
 /** Every row the list holds is chosen, and more match: the next step is all of them. */
@@ -84,9 +85,10 @@ export const usePagedSelection: SelectionHook = (
   const filterKey = JSON.stringify(filter)
   const target = chosen?.filterKey === filterKey ? chosen.target : null
   const offer = list.matching ?? null
+  const windowed = isWindow(model)
   const existingIds = useMemo(
-    () => (model.sums === undefined ? model.dataset.transactions.map((t) => t.id) : undefined),
-    [model.dataset.transactions, model.sums],
+    () => (windowed ? undefined : model.dataset.transactions.map((t) => t.id)),
+    [model.dataset.transactions, windowed],
   )
 
   const edit = editVia(actions, target, offer, () => setChosen(null))
