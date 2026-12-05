@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { WHOLE_DATASET_READ, appSource } from './appSource'
+import { appSource } from './appSource'
 import { makeDataset, makeTransaction } from './factories'
 
 describe('appSource', () => {
@@ -8,10 +8,6 @@ describe('appSource', () => {
     expect((await source.readReferencePart()).rowCount).toBe(2)
     expect(source.canWrite).toBe(true)
     expect(appSource(makeDataset(), { canWrite: false }).canWrite).toBe(false)
-  })
-
-  it('throws on a read of the whole dataset', () => {
-    expect(() => appSource(makeDataset()).load()).toThrow(WHOLE_DATASET_READ)
   })
 
   it('answers the writes the test hands it, and a read the test answers in its own way', async () => {

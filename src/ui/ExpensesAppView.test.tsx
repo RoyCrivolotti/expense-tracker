@@ -28,8 +28,7 @@ const months = [...new Set(dataset.transactions.map((t) => t.budgetMonth))].sort
 
 function servingSource() {
   const parts = memorySource(dataset)
-  return Object.assign(parts, { canWrite: false, load: vi.fn().mockResolvedValue(dataset) }) as typeof parts &
-    ExpenseDataSource & { load: ReturnType<typeof vi.fn> }
+  return Object.assign(parts, { canWrite: false }) as typeof parts & ExpenseDataSource
 }
 
 const app = (source: LedgerSource) => (
@@ -39,11 +38,10 @@ const app = (source: LedgerSource) => (
 )
 
 describe('ExpensesApp', () => {
-  it('reads the ledger in parts, and never the whole dataset', async () => {
+  it('reads the ledger in parts', async () => {
     const source = servingSource()
     render(app(source))
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
     expect(source.calls[0]).toBe('reference')
   })
 })
@@ -63,7 +61,7 @@ describe('ExpensesAppView, a model that holds only the months looked at', () => 
 
   const view = (d: ExpenseData) => (
     <ToastProvider>
-      <ExpensesAppView source={{ canWrite: false, load: vi.fn() }} hubGrants={allGroupsGranted()} data={d} />
+      <ExpensesAppView source={{ canWrite: false }} hubGrants={allGroupsGranted()} data={d} />
     </ToastProvider>
   )
 

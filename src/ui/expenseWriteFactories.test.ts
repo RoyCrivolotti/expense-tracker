@@ -9,7 +9,7 @@ import { statementWrites, transactionWrites } from './transactionWrites'
 import { makeDataset } from '../testing/factories'
 import { useExpenseActions } from './useExpenseActions'
 
-const source: ExpenseDataSource = { canWrite: true, load: vi.fn() }
+const source: ExpenseDataSource = { canWrite: true }
 const applyPatch = vi.fn()
 
 /** The keys of each object `useExpenseActions` spreads into the actions, in the order it spreads them. */

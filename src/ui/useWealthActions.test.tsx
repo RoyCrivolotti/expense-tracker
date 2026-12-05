@@ -20,7 +20,6 @@ describe('useExpenseActions — wealth accounts', () => {
     const createWealthAccount = vi.fn().mockResolvedValue(makeAccount(1))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createWealthAccount,
     }
     let dataset: ExpenseDataset = baseDataset
@@ -42,7 +41,6 @@ describe('useExpenseActions — wealth accounts', () => {
     const updateWealthAccount = vi.fn().mockResolvedValue(makeAccount(1))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       updateWealthAccount,
     }
     let dataset: ExpenseDataset = makeDataset({ wealthAccounts: [makeAccount(1)] })
@@ -62,7 +60,6 @@ describe('useExpenseActions — wealth accounts', () => {
     const deleteWealthAccount = vi.fn().mockResolvedValue({ archived: true })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       deleteWealthAccount,
     }
     let dataset: ExpenseDataset = makeDataset({ wealthAccounts: [makeAccount(1)] })
@@ -83,7 +80,6 @@ describe('useExpenseActions — wealth accounts', () => {
     const deleteWealthAccount = vi.fn().mockResolvedValue({ archived: false })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       deleteWealthAccount,
     }
     let dataset: ExpenseDataset = makeDataset({ wealthAccounts: [makeAccount(1), makeAccount(2)] })
@@ -105,7 +101,6 @@ describe('useExpenseActions — wealth checkins', () => {
     const createWealthCheckin = vi.fn().mockResolvedValue(makeCheckin(1))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createWealthCheckin,
     }
     let dataset: ExpenseDataset = baseDataset
@@ -127,7 +122,6 @@ describe('useExpenseActions — wealth checkins', () => {
     const updateWealthCheckin = vi.fn().mockResolvedValue(makeCheckin(1))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       updateWealthCheckin,
     }
     let dataset: ExpenseDataset = makeDataset({ wealthCheckins: [makeCheckin(1)] })
@@ -147,7 +141,6 @@ describe('useExpenseActions — wealth checkins', () => {
     const deleteWealthCheckin = vi.fn().mockResolvedValue(undefined)
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       deleteWealthCheckin,
     }
     let dataset: ExpenseDataset = makeDataset({ wealthCheckins: [makeCheckin(1)] })

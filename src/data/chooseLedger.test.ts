@@ -10,8 +10,7 @@ import { readLedgerParts } from './ledgerLoader'
 
 const dataset = syntheticLedger({ months: 8, perMonth: 8, seed: 6 })
 
-const serving = (data = dataset) =>
-  Object.assign(memorySource(data), { canWrite: false, load: () => Promise.resolve(data) })
+const serving = (data = dataset) => Object.assign(memorySource(data), { canWrite: false })
 
 afterEach(() => {
   vi.unstubAllGlobals()

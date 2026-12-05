@@ -8,7 +8,6 @@ import type {
   AccountStatement,
   CashActual,
   Category,
-  ExpenseDataset,
   ExpenseSettings,
   Flag,
   Label,
@@ -201,7 +200,6 @@ export interface LedgerPartsSource {
 export interface ExpenseDataSource extends Partial<LedgerPartsSource> {
   /** Whether mutations are supported; the UI hides add/edit when false. */
   readonly canWrite: boolean
-  load(): Promise<ExpenseDataset>
   createTransaction?(input: NewTransaction): Promise<Transaction>
   createTransactions?(inputs: NewTransaction[]): Promise<Transaction[]>
   updateTransaction?(

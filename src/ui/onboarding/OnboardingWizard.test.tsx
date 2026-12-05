@@ -27,7 +27,6 @@ function datasetWith(overrides: Partial<ExpenseDataset> = {}): ExpenseDataset {
 function noopSource(): ExpenseDataSource {
   return {
     canWrite: true,
-    load: vi.fn(),
     createCategory: vi.fn(),
     createAccount: vi.fn(),
     updateSettings: vi.fn(),
@@ -354,7 +353,6 @@ describe('OnboardingWizard', () => {
       .mockResolvedValue({ id: 2, name: 'Main debit', kind: 'debit', settlement: 'immediate', active: true })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi
         .fn()
         .mockResolvedValue({ id: 1, name: 'x', monthlyBudgetCents: 0, sortOrder: 0, active: true }),
@@ -428,7 +426,6 @@ describe('OnboardingWizard', () => {
       const updateSettings = vi.fn().mockResolvedValue(defaultExpenseSettings())
       const source: ExpenseDataSource = {
         canWrite: true,
-        load: vi.fn(),
         createCategory,
         createAccount,
         updateSettings,

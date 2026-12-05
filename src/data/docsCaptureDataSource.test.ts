@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { byApiOrder } from '../domain/ledger'
-import { docsCaptureDataSource } from './docsCaptureDataSource'
+import { docsCaptureDataSource, loadDocsCaptureDataset } from './docsCaptureDataSource'
 import { loadLedger } from './ledgerLoader'
 
 describe('docsCaptureDataSource.updateSettings', () => {
   it('returns the whole settings with the patch merged on, as the API does', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
 
     const updated = await docsCaptureDataSource.updateSettings!({ cashReserveMonths: 6 })
 
@@ -16,7 +16,7 @@ describe('docsCaptureDataSource.updateSettings', () => {
   })
 
   it('keeps a choice of levers beside the rest of the settings', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
 
     const updated = await docsCaptureDataSource.updateSettings!({ goalLevers: ['rentMonthlyCents'] })
 
@@ -27,7 +27,7 @@ describe('docsCaptureDataSource.updateSettings', () => {
 
 describe('docsCaptureDataSource tips', () => {
   it('starts as an established account, so the gallery pictures carry no tip, and keeps a list written to it', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     expect(dataset.settings).not.toHaveProperty('tipsSeen')
 
     const updated = await docsCaptureDataSource.updateSettings!({ tipsSeen: [] })
@@ -39,7 +39,7 @@ describe('docsCaptureDataSource tips', () => {
 
 describe('docsCaptureDataSource.updateTransaction', () => {
   it('keeps the edited row’s id and merges the patch onto it, unlike a fresh stub', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const before = dataset.transactions[0]!
 
     const updated = await docsCaptureDataSource.updateTransaction!(before.id, {
@@ -60,7 +60,7 @@ describe('docsCaptureDataSource.updateTransaction', () => {
   })
 
   it('persists the merge, so a later read of the same row sees it', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.transactions[1]!
 
     await docsCaptureDataSource.updateTransaction!(target.id, { description: 'First edit' })
@@ -77,7 +77,7 @@ describe('docsCaptureDataSource.updateTransaction', () => {
 
 describe('docsCaptureDataSource.updateTransactions', () => {
   it('renames the chosen rows and leaves everything else on them alone', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const [a, b] = dataset.transactions
 
     const { updated, transactions } = await docsCaptureDataSource.updateTransactions!([a!.id, b!.id], {
@@ -95,7 +95,7 @@ describe('docsCaptureDataSource.updateTransactions', () => {
 
 describe('docsCaptureDataSource.updateFlag', () => {
   it('merges a partial patch onto the existing flag, unlike a fresh stub', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const before = dataset.flags.find((f) => f.name === 'Work travel')!
 
     // The auto-label editor's actual save: a patch with nothing but this one field.
@@ -111,7 +111,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
   })
 
   it('persists the merge, so a later read of the same flag sees it', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Tax deductible')!
 
     await docsCaptureDataSource.updateFlag!(target.id, { autoLabelId: 2 })
@@ -123,7 +123,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
   })
 
   it('clears autoLabelId on an explicit null, same contract as the real API', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
 
     await docsCaptureDataSource.updateFlag!(target.id, { autoLabelId: 3 })
@@ -134,7 +134,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
   })
 
   it('retroactively labels every transaction already carrying the flag', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
     const flagged = dataset.transactions.filter((t) => t.flagId === target.id)
     const untouchedRow = dataset.transactions.find((t) => t.flagId !== target.id)!
@@ -156,7 +156,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
   })
 
   it('does not duplicate the label when the same auto-label is configured twice', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
     const flaggedRow = dataset.transactions.find((t) => t.flagId === target.id)!
 
@@ -168,7 +168,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
   })
 
   it('does not fan out a label when the flag has no auto-label configured', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Tax deductible')!
     const flaggedRow = dataset.transactions.find((t) => t.flagId === target.id)
 
@@ -183,7 +183,7 @@ describe('docsCaptureDataSource.updateFlag', () => {
 
 describe('docsCaptureDataSource auto-label forward apply', () => {
   it('labels a newly created transaction whose flag has an auto-label', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
     await docsCaptureDataSource.updateFlag!(target.id, { autoLabelId: 1 })
 
@@ -203,7 +203,7 @@ describe('docsCaptureDataSource auto-label forward apply', () => {
   })
 
   it('labels a transaction when its flagId is updated to a flag with an auto-label', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
     await docsCaptureDataSource.updateFlag!(target.id, { autoLabelId: 1 })
     const unflaggedRow = dataset.transactions.find((t) => t.flagId == null)!
@@ -216,7 +216,7 @@ describe('docsCaptureDataSource auto-label forward apply', () => {
   })
 
   it('does not duplicate a label the transaction already carries independently', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Work travel')!
     await docsCaptureDataSource.updateFlag!(target.id, { autoLabelId: 1 })
     const unflaggedRow = dataset.transactions.find((t) => t.flagId == null)!
@@ -230,7 +230,7 @@ describe('docsCaptureDataSource auto-label forward apply', () => {
   })
 
   it('does not label a transaction whose flag has no auto-label', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.flags.find((f) => f.name === 'Tax deductible')!
     const unflaggedRow = dataset.transactions.find((t) => t.flagId == null)!
 
@@ -244,7 +244,7 @@ describe('docsCaptureDataSource auto-label forward apply', () => {
 
 describe('docsCaptureDataSource.createLabel', () => {
   it('registers the new label so a same-session updateLabel finds it', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
 
     const created = await docsCaptureDataSource.createLabel!({
       name: 'Madrid trip',
@@ -264,7 +264,7 @@ describe('docsCaptureDataSource.createLabel', () => {
 
 describe('docsCaptureDataSource.updateLabel', () => {
   it('merges a partial patch onto the existing label, unlike a fresh stub', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
     const label = await docsCaptureDataSource.createLabel!({
       name: 'Work trip',
       color: '#6366f1',
@@ -283,7 +283,7 @@ describe('docsCaptureDataSource.updateLabel', () => {
   })
 
   it('persists the merge, so a later read of the same label sees it', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
     const label = await docsCaptureDataSource.createLabel!({
       name: 'Friend trip',
       color: '#f59e0b',
@@ -301,7 +301,7 @@ describe('docsCaptureDataSource.updateLabel', () => {
 
 describe('docsCaptureDataSource.createTransaction', () => {
   it('registers the new row so a same-session lookup by id finds it', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
 
     const created = await docsCaptureDataSource.createTransaction!({
       date: '2026-09-30',
@@ -324,7 +324,7 @@ describe('docsCaptureDataSource.createTransaction', () => {
 
 describe('docsCaptureDataSource.setTransactionLabels', () => {
   it('merges labelIds onto the existing row, keeping everything else intact', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const before = dataset.transactions[0]!
 
     const updated = await docsCaptureDataSource.setTransactionLabels!(before.id, [1, 2])
@@ -336,7 +336,7 @@ describe('docsCaptureDataSource.setTransactionLabels', () => {
   })
 
   it('persists the merge, so a later read of the same row sees it', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.transactions[1]!
 
     await docsCaptureDataSource.setTransactionLabels!(target.id, [3])
@@ -347,7 +347,7 @@ describe('docsCaptureDataSource.setTransactionLabels', () => {
   })
 
   it('rejects rather than fabricating a row for an id nothing loaded', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
 
     await expect(docsCaptureDataSource.setTransactionLabels!(999_999, [1])).rejects.toThrow('Transaction not found')
   })
@@ -356,7 +356,7 @@ describe('docsCaptureDataSource.setTransactionLabels', () => {
 describe('docsCaptureDataSource scenarios', () => {
   /** What a scenario is made from: a seeded one without its id and plan flag. */
   async function seedInput() {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const { id, isActive, ...input } = dataset.goalScenarios[0]!
     void id
     void isActive
@@ -405,7 +405,7 @@ describe('docsCaptureDataSource scenarios', () => {
   })
 
   it('rejects rather than fabricating a scenario for an id nothing loaded', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
 
     await expect(docsCaptureDataSource.updateScenario!(999_999, { name: 'x' })).rejects.toThrow('Scenario not found')
     await expect(docsCaptureDataSource.activateScenario!(999_999)).rejects.toThrow('Scenario not found')
@@ -424,7 +424,7 @@ describe('docsCaptureDataSource scenarios', () => {
     const { input } = await seedInput()
     const made = await docsCaptureDataSource.createScenario!({ ...input, name: 'A copy' })
 
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
 
     await expect(docsCaptureDataSource.activateScenario!(made.id)).rejects.toThrow('Scenario not found')
   })
@@ -434,7 +434,7 @@ describe('docsCaptureDataSource ledger parts', () => {
   const source = docsCaptureDataSource as Required<typeof docsCaptureDataSource>
 
   it('serves the dataset it loads in parts, with the demo flags and plans among the pinned rows', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const reference = await source.readReferencePart()
     expect(reference.rowCount).toBe(dataset.transactions.length)
     expect(reference.reference.flags).toEqual(dataset.flags)
@@ -443,7 +443,7 @@ describe('docsCaptureDataSource ledger parts', () => {
   })
 
   it('moves the revision when a row is added and when a flag is, and not when nothing changed', async () => {
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
     const start = await source.readReferencePart()
     const first = start.revision
     expect((await source.readReferencePart()).revision).toBe(first)
@@ -463,7 +463,7 @@ describe('docsCaptureDataSource ledger parts', () => {
     expect(afterRow.rowCount).toBe(start.rowCount + 1)
     expect(created.id).toBeGreaterThan(0)
 
-    await docsCaptureDataSource.load()
+    await loadDocsCaptureDataset()
     const base = (await source.readReferencePart()).revision
     await docsCaptureDataSource.createFlag!({
       name: 'Another',
@@ -478,7 +478,7 @@ describe('docsCaptureDataSource ledger parts', () => {
   })
 
   it('shows a row edited since the load in the months part, and loads as a ledger', async () => {
-    const dataset = await docsCaptureDataSource.load()
+    const dataset = await loadDocsCaptureDataset()
     const target = dataset.transactions[0]!
     await docsCaptureDataSource.updateTransaction!(target.id, { description: 'Edited for the parts test' })
     const rows = await source.readMonthsPart({ from: target.budgetMonth, to: target.budgetMonth })
@@ -488,13 +488,13 @@ describe('docsCaptureDataSource ledger parts', () => {
   })
 
   it('lists what it loads in the order the API returns rows, with the demo rows among them', async () => {
-    const { transactions } = await docsCaptureDataSource.load()
+    const { transactions } = await loadDocsCaptureDataset()
     expect(transactions).toEqual([...transactions].sort(byApiOrder))
     expect(transactions.some((t) => t.planId != null)).toBe(true)
   })
 
   it('builds the demo claim from the fixture in its own order, which sorting first would change', async () => {
-    const { transactions } = await docsCaptureDataSource.load()
+    const { transactions } = await loadDocsCaptureDataset()
     const refund = transactions.find((t) => t.id === 970_500)
     const settled = transactions.find((t) => t.settledBy === 970_500)
     expect(refund?.amountCents).toBe(settled?.amountCents)

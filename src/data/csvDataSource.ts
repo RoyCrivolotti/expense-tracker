@@ -31,10 +31,12 @@ const inApiOrder = (dataset: ExpenseDataset): ExpenseDataset => ({
 let parsed: ExpenseDataset | undefined
 const demo = () => ({ dataset: (parsed ??= inApiOrder(parseDemoFixture())), revision: 'demo' })
 
+/** The whole demo ledger, in the order the API serves it. The source below serves it in parts. */
+export function loadDemoDataset(): Promise<ExpenseDataset> {
+  return Promise.resolve(inApiOrder(parseDemoFixture()))
+}
+
 export const csvDataSource: LedgerSource = {
   canWrite: false,
-  load(): Promise<ExpenseDataset> {
-    return Promise.resolve(inApiOrder(parseDemoFixture()))
-  },
   ...inMemoryLedgerParts(demo),
 }
