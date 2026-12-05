@@ -28,8 +28,8 @@ async function walk(
 
 /**
  * Every transaction of the ledger, newest first, read a chunk at a time from the server, for a file that must hold
- * all of them when the browser holds only a window, in the order a dataset lists them (so the file is the one a classic
- * export writes). The server's walk is not a snapshot, so a write made in between
+ * all of them when the browser holds only a window, in the order a dataset lists them (so the file is the one a ledger
+ * held in full writes). The server's walk is not a snapshot, so a write made in between
  * (from another tab) starts it again rather than hand back a file that mixes two states.
  */
 export async function exportAllTransactions(

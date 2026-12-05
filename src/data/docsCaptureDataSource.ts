@@ -18,7 +18,7 @@ import type {
   WealthCheckin,
 } from '../types'
 import type {
-  ExpenseDataSource,
+  LedgerSource,
   NewAccount,
   NewCategory,
   NewGoalScenario,
@@ -99,7 +99,7 @@ async function heldDataset(): Promise<HeldDataset> {
   }
 }
 
-export const docsCaptureDataSource: ExpenseDataSource = {
+export const docsCaptureDataSource: LedgerSource = {
   canWrite: true,
   load(): Promise<ExpenseDataset> {
     return Promise.resolve(parseDemoFixture()).then((dataset) => {

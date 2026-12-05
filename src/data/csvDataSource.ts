@@ -7,7 +7,7 @@
 import csvText from '#fixtures/demo-expenses.csv?raw'
 import type { ExpenseDataset } from '../types'
 import { parseWorkbookCsv } from './parseWorkbookCsv'
-import type { ExpenseDataSource } from './dataSource'
+import type { LedgerSource } from './dataSource'
 import { byApiOrder } from '../domain/ledger'
 import { inMemoryLedgerParts } from './inMemoryLedgerParts'
 
@@ -31,7 +31,7 @@ const inApiOrder = (dataset: ExpenseDataset): ExpenseDataset => ({
 let parsed: ExpenseDataset | undefined
 const demo = () => ({ dataset: (parsed ??= inApiOrder(parseDemoFixture())), revision: 'demo' })
 
-export const csvDataSource: ExpenseDataSource = {
+export const csvDataSource: LedgerSource = {
   canWrite: false,
   load(): Promise<ExpenseDataset> {
     return Promise.resolve(inApiOrder(parseDemoFixture()))

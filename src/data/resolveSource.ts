@@ -1,4 +1,4 @@
-import type { ExpenseDataSource } from './dataSource'
+import type { LedgerSource } from './dataSource'
 import { apiDataSource } from './apiDataSource'
 
 /**
@@ -6,7 +6,7 @@ import { apiDataSource } from './apiDataSource'
  * dev mode dynamically imports the CSV source (so the ?raw import is never
  * resolved in production builds and the CSV is fully tree-shaken).
  */
-export async function resolveSource(): Promise<ExpenseDataSource> {
+export async function resolveSource(): Promise<LedgerSource> {
   if (import.meta.env.DEV) {
     if (import.meta.env.VITE_DOCS_CAPTURE) {
       const { docsCaptureDataSource } = await import('./docsCaptureDataSource')

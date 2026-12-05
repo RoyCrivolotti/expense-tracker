@@ -1,7 +1,6 @@
-import { useEffect, useState, lazy, Suspense } from 'react'
-import type { ExpenseDataSource } from '../data/dataSource'
-import { useExpenseData, type ExpenseData } from './useExpenseData'
-import { currentLedgerMode } from '../config/ledgerMode'
+import { useEffect, lazy, Suspense } from 'react'
+import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
+import type { ExpenseData } from './useExpenseData'
 import { type GroupGrants } from '../domain/accessGroups'
 import { LeaveGuardProvider } from './nav/LeaveGuardProvider'
 import { prefetchOnboardingWizard } from './components/onboardingChunk'
@@ -18,47 +17,40 @@ import styles from './ExpensesApp.module.css'
 const LedgerExpensesApp = lazy(() => import('./LedgerExpensesApp'))
 
 export interface ExpensesAppProps {
-  source: ExpenseDataSource
+  source: LedgerSource
   ownerAccess?: { pendingCount: number }
   accountEmail?: string
   hubGrants: GroupGrants
 }
 
-/**
- * Reads the ledger in parts (`src/config/ledgerMode.ts`) unless this browser turned that off, and then reads the
- * whole dataset, as it always did. The ledger path is a separate chunk, which a browser that turned it off downloads
- * and never runs. It hands back to `DatasetApp` only for a source without parts.
- */
+/** The app over a ledger read in parts (`LedgerExpensesApp`), which is the only way it reads one. */
 export function ExpensesApp(props: ExpensesAppProps) {
-  const [mode] = useState(currentLedgerMode)
   const { canWrite } = props.source
   const { accountEmail } = props
   useEffect(() => {
     if (canWrite && !isOnboardingSkipped(accountEmail)) prefetchOnboardingWizard()
   }, [canWrite, accountEmail])
-  if (mode === 'off') return <DatasetApp {...props} />
   return (
     <Suspense fallback={<AppLoadingSkeleton label="Loading expenses" />}>
-      <LedgerExpensesApp {...props} fallback={<DatasetApp {...props} />} view={ExpensesAppView} />
+      <LedgerExpensesApp {...props} view={ExpensesAppView} />
     </Suspense>
   )
-}
-
-function DatasetApp(props: ExpensesAppProps) {
-  return <ExpensesAppView {...props} data={useExpenseData(props.source, props.accountEmail)} />
 }
 
 /** An error's message ends in a full stop only when someone wrote it as a sentence; a browser's or a server's often does not. */
 const asSentence = (message: string) => (message.endsWith('.') ? message : `${message}.`)
 
-/** The app over data a hook has loaded: the whole dataset (`useExpenseData`) or a ledger (`useLedgerData`). */
+/**
+ * The app over data a hook has loaded (`useLedgerData`). Its source need not serve the ledger in parts: the screens
+ * read the model they are given, and write through whatever the source has.
+ */
 export function ExpensesAppView({
   source,
   ownerAccess,
   accountEmail,
   hubGrants,
   data,
-}: ExpensesAppProps & { data: ExpenseData }) {
+}: Omit<ExpensesAppProps, 'source'> & { source: ExpenseDataSource; data: ExpenseData }) {
   if (data.status === 'loading') return <AppLoadingSkeleton label="Loading expenses" />
   if (data.status === 'error' || !data.model) {
     return (

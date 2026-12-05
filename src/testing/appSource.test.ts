@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { hasLedgerParts } from '../data/dataSource'
 import { WHOLE_DATASET_READ, appSource } from './appSource'
 import { makeDataset, makeTransaction } from './factories'
 
 describe('appSource', () => {
   it('serves the dataset in parts, and can be written to unless the test says not', async () => {
     const source = appSource(makeDataset({ transactions: [makeTransaction({ id: 1 }), makeTransaction({ id: 2 })] }))
-    expect(hasLedgerParts(source)).toBe(true)
     expect((await source.readReferencePart()).rowCount).toBe(2)
     expect(source.canWrite).toBe(true)
     expect(appSource(makeDataset(), { canWrite: false }).canWrite).toBe(false)

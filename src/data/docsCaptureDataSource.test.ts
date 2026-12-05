@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { hasLedgerParts } from '../domain/data/dataSource'
 import { byApiOrder } from '../domain/ledger'
 import { docsCaptureDataSource } from './docsCaptureDataSource'
 import { loadLedger } from './ledgerLoader'
@@ -436,7 +435,6 @@ describe('docsCaptureDataSource ledger parts', () => {
 
   it('serves the dataset it loads in parts, with the demo flags and plans among the pinned rows', async () => {
     const dataset = await docsCaptureDataSource.load()
-    expect(hasLedgerParts(docsCaptureDataSource)).toBe(true)
     const reference = await source.readReferencePart()
     expect(reference.rowCount).toBe(dataset.transactions.length)
     expect(reference.reference.flags).toEqual(dataset.flags)

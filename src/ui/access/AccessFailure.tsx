@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { currentLedgerMode } from '#src/config/ledgerMode.ts'
-import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { LedgerSource } from '#src/data/dataSource.ts'
 import { AppLoadingSkeleton } from '../components/AppLoadingSkeleton'
 import { AccessConnectionError } from './AccessConnectionError'
 import { AllowedAccessView } from './AccessGateViews'
@@ -16,7 +15,7 @@ interface Props {
   message: string
   /** The server replied (with a refusal or an error), so this is not a network that failed. */
   answered: boolean
-  source: ExpenseDataSource
+  source: LedgerSource
   onRetry: () => void
 }
 
@@ -33,7 +32,7 @@ export function AccessFailure({ message, answered, source, onRetry }: Props) {
     if (!unreachable) return
     let active = true
     void import('#src/data/savedCopy.ts')
-      .then((copy) => copy.savedCopyOwner(currentLedgerMode() !== 'off'))
+      .then((copy) => copy.savedCopyOwner())
       .catch(() => null)
       .then((found) => {
         if (active) setOwner(found)

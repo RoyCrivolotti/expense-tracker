@@ -1,9 +1,8 @@
 /**
- * Whose copy this device keeps for when the network does not answer, and getting rid of it. It reads the keys of
- * the store and not the ledger's snapshot module, which only a browser that turned the ledger on loads, and it is
- * loaded only when the access check has failed, so the sign-in path of a browser that is online carries none of it.
+ * Whose copy this device keeps for when the network does not answer, and getting rid of it. It is loaded only when
+ * the access check has failed, so the sign-in path of a browser that is online carries none of it.
  */
-import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, readSnapshot, withStore } from './offlineCache'
+import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
 const ask = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -20,38 +19,34 @@ interface Named {
 }
 
 /**
- * The person the saved copy is for, or null when there is none this build can open. `withLedger` says which copies
- * count, since each way of reading opens only its own: the ledger's in a browser that reads the ledger in parts, and
- * the whole dataset's in one that does not. Copies that name more than one person name no one: nothing here can say
- * which of them is holding the phone. A store that does not answer within a few seconds counts as holding nothing.
+ * The person the saved copy is for, or null when there is none this build can open. Only a ledger's copy counts: the
+ * copy an older build kept of the whole dataset (`latest`) is one the app can no longer open. Copies that name more
+ * than one person name no one: nothing here can say which of them is holding the phone. A store that does not answer
+ * within a few seconds counts as holding nothing.
  */
-export async function savedCopyOwner(withLedger: boolean): Promise<string | null> {
+export async function savedCopyOwner(): Promise<string | null> {
   if (typeof indexedDB === 'undefined') return null
   let timer: ReturnType<typeof setTimeout> | undefined
   const giveUp = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), LOOK_UP_MS)
   })
   try {
-    return await Promise.race([lookUp(withLedger), giveUp])
+    return await Promise.race([lookUp(), giveUp])
   } finally {
     clearTimeout(timer)
   }
 }
 
-async function lookUp(withLedger: boolean): Promise<string | null> {
+async function lookUp(): Promise<string | null> {
   try {
     const owners = await withStore('readonly', async (store) => {
       const found = new Set<string>()
       const note = (record: Named | undefined) => {
         if (record?.version === SNAPSHOT_VERSION && record.owner) found.add(record.owner)
       }
-      if (!withLedger) {
-        note(await readSnapshot(store))
-      } else {
-        for (const key of await ask(store.getAllKeys())) {
-          if (typeof key === 'string' && key.startsWith(LEDGER_KEY_PREFIX))
-            note((await ask(store.get(key))) as Named | undefined)
-        }
+      for (const key of await ask(store.getAllKeys())) {
+        if (typeof key === 'string' && key.startsWith(LEDGER_KEY_PREFIX))
+          note((await ask(store.get(key))) as Named | undefined)
       }
       return found
     })

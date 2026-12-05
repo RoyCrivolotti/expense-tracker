@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../data/apiClient'
 import { apiDataSource } from '../data/apiDataSource'
-import type { ExpenseDataSource } from '../data/dataSource'
+import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import { holdParts } from '../data/ledgerHold'
 import { readLedgerParts } from '../data/ledgerLoader'
 import { loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
@@ -45,14 +45,13 @@ function servingSource(
 }
 
 function renderApp(
-  source: ExpenseDataSource,
+  source: LedgerSource,
   accountEmail?: string,
 ) {
   return render(
     <ToastProvider>
       <LedgerExpensesApp
         source={source}
-        fallback={<p>the whole dataset app</p>}
         view={ExpensesAppView}
         hubGrants={allGroupsGranted()}
         {...(accountEmail ? { accountEmail } : {})}
@@ -66,40 +65,32 @@ describe('LedgerExpensesApp', () => {
     const source = servingSource()
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.calls.filter((c) => c === 'reference')).toHaveLength(1)
     expect(source.load).not.toHaveBeenCalled()
   })
 
-  it('stays on the ledger for one too large to hold in full, which is held as a window', async () => {
+  it('opens a ledger too large to hold in full, which is held as a window', async () => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
-  it('stays on the ledger for a ledger of exactly the full size, which is held in full', async () => {
+  it('opens a ledger of exactly the full size, which is held in full', async () => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
-  })
-
-  it('hands back to the whole dataset for a source that cannot serve parts', async () => {
-    renderApp({ canWrite: false, load: vi.fn().mockResolvedValue(dataset) })
-    await screen.findByText('the whole dataset app')
   })
 })
 
 describe('LedgerExpensesApp, the source the view writes to', () => {
   /** Renders the app over `source` with a view that only says which source it was given. */
-  async function sourceGiven(source: ExpenseDataSource): Promise<ExpenseDataSource | undefined> {
+  async function sourceGiven(source: LedgerSource): Promise<ExpenseDataSource | undefined> {
     let given: ExpenseDataSource | undefined
     const view = ((props: { source: ExpenseDataSource }) => {
       given = props.source
@@ -107,12 +98,7 @@ describe('LedgerExpensesApp, the source the view writes to', () => {
     }) as unknown as typeof ExpensesAppView
     render(
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>,
     )
     await screen.findByText('the view')
@@ -163,22 +149,17 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
   }
 
   function renderWatched(
-    source: ExpenseDataSource,
+    source: LedgerSource,
     view: typeof ExpensesAppView,
   ) {
     return render(
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>,
     )
   }
 
-  it('goes on as a window, and says nothing of handing back, when it grows past the full size between two refreshes', async () => {
+  it('goes on as a window when it grows past the full size between two refreshes', async () => {
     const source = servingSource(long)
     const { seen, handle, view } = watched()
     renderWatched(source, view)
@@ -189,7 +170,6 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     act(() => handle.data!.reload())
     await waitFor(() => expect(handle.data!.model!.sums).toBeDefined())
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
   })
 
   it('tells the user, with a way to read again, when a read in the background fails', async () => {
@@ -288,7 +268,6 @@ describe('LedgerExpensesApp, offline', () => {
     const source = servingSource()
     renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
@@ -351,7 +330,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByRole('heading', { name: "Couldn't load expense data" })).toBeInTheDocument()
     expect(within(alert).getByText('down.')).toBeInTheDocument()
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     source.readReferencePart = read
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Recent activity')
@@ -364,7 +342,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     renderApp(source)
     await screen.findByRole('heading', { name: "Can't open this ledger" })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
@@ -394,12 +371,7 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     }
     const app = () => (
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>
     )
     const open = render(app())

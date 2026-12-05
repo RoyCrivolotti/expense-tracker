@@ -2,16 +2,15 @@
  * The access check that does not answer. With the network out, a device that holds a copy of someone's data opens the
  * app on it, read-only, for the person it names; with none it says what happened. Each test visits the app online
  * once, as the person did, and then loses the network or the server, so the copy under test is the one the app
- * wrote itself, in the dataset app and in the ledger app.
+ * wrote itself.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '#src/config/ledgerMode.ts'
-import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { LedgerSource } from '#src/data/dataSource.ts'
+import { SNAPSHOT_VERSION, withStore } from '#src/data/offlineCache.ts'
 import { type FakeIndexedDb, installFakeIndexedDb } from '#src/testing/fakeIndexedDb.ts'
 import { appSource } from '#src/testing/appSource.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
-import { memorySource } from '#src/testing/ledgerSource.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { AccessGate } from './AccessGate'
@@ -79,20 +78,8 @@ beforeEach(() => {
 afterEach(() => {
   idb.uninstall()
   vi.unstubAllGlobals()
-  window.localStorage.removeItem(LEDGER_MODE_KEY)
   setOnline(true)
 })
-
-function datasetSource(fails = false): ExpenseDataSource & { load: ReturnType<typeof vi.fn> } {
-  return {
-    canWrite: true,
-    load: vi.fn(() => (fails ? Promise.reject(new TypeError('Load failed')) : Promise.resolve(dataset))),
-  }
-}
-
-function ledgerSource() {
-  return Object.assign(memorySource(dataset), { canWrite: true, load: vi.fn().mockResolvedValue(dataset) })
-}
 
 /** The copy the app keeps of Alice's ledger. */
 const COPY = `ledger:${ALICE}`
@@ -101,7 +88,7 @@ const COPY = `ledger:${ALICE}`
 const partsOnly = (fails = false) =>
   appSource(dataset, fails ? { readReferencePart: () => Promise.reject(new TypeError('Load failed')) } : {})
 
-const gate = (source: ExpenseDataSource) => (
+const gate = (source: LedgerSource) => (
   <ToastProvider>
     <AccessGate source={source} />
   </ToastProvider>
@@ -118,21 +105,33 @@ async function afterCleanUp() {
   await idb.settled()
 }
 
-/** The person opens the app with a connection, so that it keeps a copy for next time, in the mode that keeps `key`. */
-async function visitOnline(
-  source: ExpenseDataSource,
-  key: string,
-) {
-  window.localStorage.setItem(LEDGER_MODE_KEY, key === 'latest' ? 'off' : 'on')
+/** The person opens the app with a connection, so that it keeps a copy for next time. */
+async function visitOnline(source: LedgerSource = partsOnly()) {
   const view = render(gate(source))
   await screen.findByText('Recent activity')
-  await waitFor(() => expect(savedKeys()).toContain(key))
+  await waitFor(() => expect(savedKeys()).toContain(COPY))
   view.unmount()
 }
 
+/** Puts a record in the store as it is, for the copies the app itself does not write. */
+const put = (record: Record<string, unknown>) =>
+  withStore(
+    'readwrite',
+    (store) =>
+      new Promise<void>((resolve, reject) => {
+        const request = store.put(record)
+        request.onsuccess = () => resolve()
+        request.onerror = () => reject(request.error ?? new Error('put failed'))
+      }),
+  )
+
+/** The copy a build that loaded the whole dataset kept of Alice's, which the app can no longer open. */
+const OLDER_COPY = 'latest'
+const putOlderCopy = () => put({ key: OLDER_COPY, version: SNAPSHOT_VERSION, owner: ALICE, dataset })
+
 describe('with the network out and a copy saved', () => {
   it('opens the app on the copy, read-only, for the person it names', async () => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     statusFor = 'down'
     setOnline(false)
     const unread = partsOnly()
@@ -147,27 +146,12 @@ describe('with the network out and a copy saved', () => {
     expect(screen.queryByText('Can’t reach the server')).not.toBeInTheDocument()
   })
 
-  it('opens the ledger app on the ledger’s copy', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
-    statusFor = 'down'
-    setOnline(false)
-    const source = ledgerSource()
-
-    render(gate(source))
-
-    expect(await screen.findByText('Recent activity')).toBeInTheDocument()
-    expect(screen.getByText(/Viewing saved data from .*Editing is disabled until you reconnect/)).toBeInTheDocument()
-    expect(source.calls).toEqual([])
-  })
-
-  it('opens nothing in a browser that reads the ledger when the dataset copy is all it has, and says so', async () => {
-    await visitOnline(datasetSource(), 'latest')
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
+  it('opens nothing when the copy an older build kept of the whole dataset is all the device has, and says so', async () => {
+    await putOlderCopy()
     statusFor = 'down'
     setOnline(false)
 
-    render(gate(ledgerSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
@@ -175,32 +159,18 @@ describe('with the network out and a copy saved', () => {
   })
 
   it('offers Sign in there when the browser is online and the server does not answer', async () => {
-    await visitOnline(datasetSource(), 'latest')
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
+    await putOlderCopy()
     statusFor = 'down'
 
-    render(gate(ledgerSource()))
+    render(gate(partsOnly(true)))
 
     expect(await screen.findByRole('heading', { name: 'Can’t reach the server' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
   })
 
-  it('does not open a dataset browser on a copy only the ledger can read', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'off')
-    statusFor = 'down'
-    setOnline(false)
-
-    render(gate(datasetSource(true)))
-
-    expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
-    expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
-  })
-
   it('opens it too when the browser says it is online but the server does not answer, and says so', async () => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     statusFor = 'down'
 
     render(gate(partsOnly(true)))
@@ -210,20 +180,13 @@ describe('with the network out and a copy saved', () => {
     expect(screen.getByText(/Couldn't reach the server .*Editing is disabled until then/)).toBeInTheDocument()
   })
 
-  it('does not open it for no one when the copies name two people', async () => {
-    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
+  it('opens it for no one when the copies name two people', async () => {
+    await visitOnline()
     statusFor = 'down'
     setOnline(false)
-    await new Promise<void>((resolve) => {
-      const request = indexedDB.open('expense-tracker-offline', 1)
-      request.onsuccess = () => {
-        const tx = request.result.transaction('snapshots', 'readwrite')
-        tx.objectStore('snapshots').put({ key: `ledger:${BOB}`, version: 9, owner: BOB })
-        tx.oncomplete = () => resolve()
-      }
-    })
+    await put({ key: `ledger:${BOB}`, version: SNAPSHOT_VERSION, owner: BOB })
 
-    render(gate(ledgerSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
@@ -234,7 +197,7 @@ describe('with the network out and a store that does not answer', () => {
   afterEach(() => vi.useRealTimers())
 
   it('says the person is offline after three seconds, with Try again, and not Checking access for ever', async () => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     idb.hangOpen()
     statusFor = 'down'
     setOnline(false)
@@ -279,7 +242,7 @@ describe('with the network out and no copy', () => {
 
 describe('when the server answers', () => {
   it.each([401, 403, 503] as const)('shows the screen for a %i whatever the device holds', async (code) => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     statusFor = code
     setOnline(false)
 
@@ -293,7 +256,7 @@ describe('when the server answers', () => {
   })
 
   it('tells an answer from a lost connection by what happened and not by its words', async () => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     statusFor = 'worded like down'
     setOnline(false)
 
@@ -305,24 +268,24 @@ describe('when the server answers', () => {
     expect(savedKeys()).toEqual([COPY])
   })
 
-  it('drops every copy, the ledger’s too, for a person it refuses', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
+  it('drops every copy, an older build’s too, for a person it refuses', async () => {
+    await visitOnline()
+    await putOlderCopy()
     statusFor = 'rejected'
 
-    render(gate(ledgerSource()))
+    render(gate(partsOnly()))
 
     await screen.findByText(ALICE)
     await waitFor(() => expect(savedKeys()).toEqual([]))
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
   })
 
-  it('drops every copy, the ledger’s too, for a person who is allowed but has no Expenses group', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
+  it('drops every copy, an older build’s too, for a person who is allowed but has no Expenses group', async () => {
+    await visitOnline()
+    await putOlderCopy()
     statusFor = 'without Expenses'
 
-    render(gate(ledgerSource()))
+    render(gate(partsOnly()))
 
     expect(await screen.findByRole('heading', { name: 'No expense tracker access' })).toBeInTheDocument()
     await waitFor(() => expect(savedKeys()).toEqual([]))
@@ -331,7 +294,7 @@ describe('when the server answers', () => {
   // The source cannot load, so the app shows only what the device kept: the copy is still there if it opens on it,
   // and nothing puts it back if it does not.
   it.each(['owner without Expenses', 'with Expenses'] as const)('keeps the copy for %s', async (kind) => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
     statusFor = kind
 
     render(gate(partsOnly(true)))
@@ -342,7 +305,7 @@ describe('when the server answers', () => {
   })
 
   it('opens the app as before when the person is allowed, and keeps the copy', async () => {
-    await visitOnline(partsOnly(), COPY)
+    await visitOnline()
 
     render(gate(partsOnly()))
 

@@ -5,7 +5,7 @@ import { makeDataset, makeTransaction } from '../testing/factories'
 import { memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { chooseLedger } from './chooseLedger'
-import type { ExpenseDataSource } from './dataSource'
+import type { LedgerSource } from './dataSource'
 import { readLedgerParts } from './ledgerLoader'
 
 const dataset = syntheticLedger({ months: 8, perMonth: 8, seed: 6 })
@@ -22,18 +22,13 @@ function setOnline(online: boolean) {
 }
 
 /** The source the session is given, for a ledger that is opened in parts. */
-async function ledgerOf(source: ExpenseDataSource) {
+async function ledgerOf(source: LedgerSource) {
   const chosen = await chooseLedger(source)
-  if (chosen === 'fallback' || 'oversizedMonth' in chosen) throw new Error('expected the ledger')
+  if ('oversizedMonth' in chosen) throw new Error('expected the ledger')
   return chosen.ledger
 }
 
 describe('chooseLedger', () => {
-  it('hands a source that cannot serve parts to the whole-dataset app without reading anything', async () => {
-    const plain: ExpenseDataSource = { canWrite: false, load: () => Promise.resolve(dataset) }
-    expect(await chooseLedger(plain)).toBe('fallback')
-  })
-
   it('reads the reference once, and the session that opens from the source it returns does not read it again', async () => {
     const source = serving()
     await readLedgerParts(await ledgerOf(source))

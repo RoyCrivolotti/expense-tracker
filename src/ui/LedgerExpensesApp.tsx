@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiDataSource } from '../data/apiDataSource'
 import { withLedgerWrites } from '../data/apiLedgerWrites'
-import { type Chosen, type LedgerSource, chooseLedger } from '../data/chooseLedger'
+import { type Chosen, chooseLedger } from '../data/chooseLedger'
+import type { LedgerSource } from '../data/dataSource'
 import { AppLoadingSkeleton } from './components/AppLoadingSkeleton'
 import type { ExpensesAppProps, ExpensesAppView } from './ExpensesApp'
 import { useBackgroundErrorToast } from './hooks/useBackgroundErrorToast'
@@ -34,16 +35,10 @@ function LedgerApp({
 }
 
 /**
- * The app over a ledger read in parts, which is what a browser runs unless `src/config/ledgerMode.ts` was told to turn
- * it off. It lives in its own chunk, so a browser that turned it off never runs it. It is handed the app's view
- * rather than importing it:
+ * The app over a ledger read in parts. It lives in its own chunk and is handed the app's view rather than importing it:
  * a lazy chunk that imports its entry makes the bundler split shared code into more files loaded at startup.
  */
-export default function LedgerExpensesApp({
-  fallback,
-  view,
-  ...props
-}: ExpensesAppProps & { fallback: ReactElement; view: typeof ExpensesAppView }) {
+export default function LedgerExpensesApp({ view, ...props }: ExpensesAppProps & { view: typeof ExpensesAppView }) {
   const [choice, setChoice] = useState<Choice>('checking')
   const [attempt, setAttempt] = useState(0)
   const { source } = props
@@ -59,7 +54,6 @@ export default function LedgerExpensesApp({
     setAttempt((n) => n + 1)
   }, [])
   if (choice === 'checking') return <AppLoadingSkeleton label="Loading expenses" />
-  if (choice === 'fallback') return fallback
   if ('oversizedMonth' in choice) return <OversizedMonthScreen month={choice.oversizedMonth} />
   return <LedgerApp {...props} ledger={choice.ledger} onStartAgain={startAgain} view={view} />
 }
