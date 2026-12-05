@@ -47,8 +47,9 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
 - **A screen reads one of two row lists, and the wrong one is wrong only when the model holds a window.**
   `ExpenseModel.dataset.transactions` is the real rows: what is shown as a transaction and what engines that read dates,
   descriptions, labels or links are given. `sumsOf(model)` adds one row per summed cell and goes to the engines that
-  only add amounts and to the spending groups. While the model holds every row there are no cells and both lists are the
-  same array. For a window the model also carries `history`, the recurring series of the whole history, which the
+  only add amounts and to the spending groups. A model of a ledger held in full has no `sums`, and both lists are the
+  same array; a window always has them, the same rows as `dataset` while every month it has is held as rows, and
+  `isWindow(model)` is how a screen asks which it is. For a window the model also carries `history`, the recurring series of the whole history, which the
   Overview and Spending hand to the engines that would otherwise classify fixed spend from the rows they are given. A
   new screen that adds amounts reads `sumsOf(model)`, and one that lists or searches rows reads `dataset`.
   [ENGINE-HISTORY.md](./ENGINE-HISTORY.md) says which engine is which. A list that shows a month the model holds only as
@@ -58,6 +59,22 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   `ledgerPinnedReadings.client.integration.test.ts` those the Flagged card, expense and past reports, reimbursement
   links and instalment plans make, from a session moved between months and written to, over the real routes. They
   read rows whatever their age, so they are right only while every row they follow is pinned.
+
+## Held in full or as a window
+
+- **The size policy decides once, when the ledger is read, and the answer stands.** `holdsAsWindow(rowCount, policy)`
+  (`src/domain/ledger/hydration.ts`) holds a ledger of up to `fullBelowRows` rows in full and a larger one as a window of
+  `dataMonths` months with data. A window whose months all fit in it is still a window: it holds an empty list of sums,
+  not none, and reads the series, counts, export and recent activity from the server like any other. The held ledger
+  carries the answer as `cells` being a list (`heldAsWindow`), and the model as `sums` being set (`isWindow`); nothing
+  else asks whether any month happens to be a sum, which would change as the screens move between months.
+- **`?window=3` in the address holds any ledger as a window of that many months, on staging and development builds
+  only.** It is kept for the tab's session and `?window=off` forgets it (`src/config/ledgerWindow.ts`); a production
+  build ignores both the address and what was kept. It is for checking the window on a ledger too small to be held as
+  one. A window shorter than `HYDRATED_DATA_MONTHS` (13) does not give the figures of every row: the spending groups and
+  their detail, movers, the pace signals and, while the month is open, the Overview's figures read rows 12 months back
+  ([ENGINE-HISTORY.md](./ENGINE-HISTORY.md), "Where a bound changes the output"), and the sweeps hold exactly that (`ledgerSweep.test.ts`,
+  `ledgerModelSweep.test.ts`). Only a window of 13 or more is compared figure for figure.
 
 ## The session
 
