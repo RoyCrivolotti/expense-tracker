@@ -21,7 +21,7 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { OWNER, OTHER, createExpenseWorld, pinClock, type World } from '../_shared/testing/expenseWorld'
 import { seedLedger, type SeededIds } from '../_shared/testing/seedLedger'
 import { onRequestGet as getStatus } from './access/status'
-import { onRequestGet as getDataset } from './expenses/index'
+import { onRequestGet as getReference } from './expenses/reference'
 import { onRequestGet as getOne, onRequestDelete as deleteOne } from './expenses/transactions/[id]'
 
 let idp: Idp
@@ -112,11 +112,11 @@ describe('with the Access settings off', () => {
       }
 
       const read = await world.call(getOne, { ...target, ...forged })
-      const dataset = await world.call(getDataset, forged)
+      const reference = await world.call(getReference, forged)
       const status = await world.call(getStatus, forged)
       const write = await world.call(deleteOne, { ...spare, ...forged })
 
-      expect([read.status, dataset.status, status.status, write.status]).toEqual([503, 503, 503, 503])
+      expect([read.status, reference.status, status.status, write.status]).toEqual([503, 503, 503, 503])
       expect(await read.json()).toEqual({ error: 'Sign-in checking is not set up correctly' })
       expect(sqlite.prepare('SELECT COUNT(*) AS n FROM transactions WHERE id = ?').get(ids.spareTransaction)).toEqual({
         n: 1,
@@ -188,7 +188,7 @@ describe('with the Access settings on', () => {
 
     expect((await world.call(getStatus, { headers: { 'cf-access-jwt-assertion': jwt } })).status).toBe(200)
     expect((await world.call(getStatus, { headers: bad })).status).toBe(401)
-    expect((await world.call(getDataset, { headers: bad })).status).toBe(401)
+    expect((await world.call(getReference, { headers: bad })).status).toBe(401)
     const write = await world.call(deleteOne, {
       method: 'DELETE',
       path: `/transactions/${ids.spareTransaction}`,

@@ -109,7 +109,7 @@ const call = (
 describe('the route list', () => {
   it('is read from the files and is not empty', () => {
     expect(routes.length).toBeGreaterThan(40)
-    expect(routes.map((r) => r.key)).toContain('GET /api/expenses')
+    expect(routes.map((r) => r.key)).toContain('GET /api/expenses/reference')
     expect(routes.map((r) => r.key)).toContain('DELETE /api/expenses/transactions/1')
     expect(routes.map((r) => r.key)).toContain('PATCH /api/access/admin/users/someone%40example.com/grants')
   })

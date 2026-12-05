@@ -258,7 +258,7 @@ describe('GET /reference', () => {
     expect(world.log.some((sql) => /installment_plans/.test(sql))).toBe(false)
   })
 
-  it('reads on when the backfill fails, as GET /api/expenses does, and says so in the log', async () => {
+  it('reads on when the backfill fails, as `loadDataset` does, and says so in the log', async () => {
     pinClock('2026-11-02')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     world.intercept((sql) => {

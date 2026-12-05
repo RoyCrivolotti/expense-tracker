@@ -38,10 +38,10 @@ describe('the route matrix, over a seeded database', () => {
     ).toBeGreaterThan(SIZE * 0.9)
   })
 
-  it('answers a repeat of the dataset read with a 304 after one statement', async () => {
+  it('answers a repeat of the reference read with a 304 after one statement', async () => {
     const { results } = await run(false)
-    const first = results.find((r) => r.name === 'GET /api/expenses')
-    const again = results.find((r) => r.name === 'GET /api/expenses, 304')
+    const first = results.find((r) => r.name === 'GET reference')
+    const again = results.find((r) => r.name === 'GET reference, 304')
     expect(again?.bytes).toBe(0)
     expect(again?.summary.statements).toBe(1)
     expect(first?.summary.statements).toBeGreaterThan(10)

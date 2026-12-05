@@ -29,7 +29,6 @@ import {
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getMonths } from './transactions/months'
@@ -46,7 +45,6 @@ let fate: Fate
 
 function routeFetch() {
   const reads: Array<[string, Handler]> = [
-    ['/api/expenses', getDataset],
     ['/api/expenses/transactions/months', getMonths],
     ['/api/expenses/transactions/list', getList],
     ['/api/expenses/transactions/summary', getSummary],
@@ -103,7 +101,7 @@ const byId = (ids: number[]): number[] => [...ids].sort((a, b) => a - b)
 
 /** The classic client: the whole dataset held, patched by what each write answered. */
 async function classicClient(): Promise<Client> {
-  let held = await apiDataSource.load()
+  let held = await world.dataset()
   const { result } = renderHook(() =>
     useExpenseActions(
       apiDataSource,
@@ -120,7 +118,7 @@ async function classicClient(): Promise<Client> {
   return {
     remove: (id) => act(() => result.current!.deleteTransaction(id)),
     shown: () => Promise.resolve(of(held)),
-    fresh: async () => of(await apiDataSource.load()),
+    fresh: async () => of(await world.dataset()),
   }
 }
 

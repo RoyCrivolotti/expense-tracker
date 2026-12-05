@@ -31,14 +31,13 @@ import {
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDescriptions } from './descriptions/suggest'
-import { onRequestGet as getDataset } from './index'
 import { onRequestPatch as patchBulk } from './transactions/bulk'
 import { onRequestGet as getUsage } from './usage'
 
 interface Served {
   sqlite: DatabaseSync
   world: World
-  /** What GET /api/expenses serves. */
+  /** The whole dataset, as `loadDataset` reads it. */
   dataset: ExpenseDataset
 }
 
@@ -47,7 +46,7 @@ async function serve(source: ExpenseDataset): Promise<Served> {
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, source)
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  return { sqlite, world, dataset: (await (await world.call(getDataset)).json()) as ExpenseDataset }
+  return { sqlite, world, dataset: await world.dataset() }
 }
 
 function routeFetch(
@@ -121,7 +120,7 @@ describe('the usage counts a client keeps', () => {
     })
     store.noteWrite(true)
 
-    const now = (await (await served.world.call(getDataset)).json()) as ExpenseDataset
+    const now = await served.world.dataset()
     await vi.waitFor(() => {
       const { categories, accounts, flags, labels } = store.getState().usage!
       expect({ categories, accounts, flags, labels }).toEqual(usageFromDataset(now))

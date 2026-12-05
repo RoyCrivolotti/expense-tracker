@@ -3,7 +3,6 @@
  * nothing from the database but the synthetic owner's rows. The runner is `routeMatrix.ts`.
  */
 import { shiftBudgetMonth } from '#src/domain/engine/dates.ts'
-import { onRequestGet as getDataset } from '#functions/api/expenses/index.ts'
 import { onRequestGet as getReference } from '#functions/api/expenses/reference.ts'
 import { onRequestGet as getMonths } from '#functions/api/expenses/transactions/months.ts'
 import { onRequestGet as getCube } from '#functions/api/expenses/cube.ts'
@@ -78,34 +77,23 @@ const range = (
 
 export const READ_CASES: Case[] = [
   {
-    name: 'GET /api/expenses',
-    writes: false,
-    request: () => get(getDataset, ''),
-    after: (
-      _b,
-      r,
-      s,
-    ) => {
-      s.etag = r.headers.get('etag')
-    },
-  },
-  {
-    name: 'GET /api/expenses, 304',
-    writes: false,
-    request: (s) => get(getDataset, '', s.etag ? { 'if-none-match': s.etag } : {}),
-  },
-  {
     name: 'GET reference',
     writes: false,
     request: () => get(getReference, '/reference'),
     after: (
       b,
-      _r,
+      r,
       s,
     ) => {
+      s.etag = r.headers.get('etag')
       s.otherCategoryId =
         (b as { reference?: { categories?: { id: number }[] } }).reference?.categories?.[1]?.id ?? null
     },
+  },
+  {
+    name: 'GET reference, 304',
+    writes: false,
+    request: (s) => get(getReference, '/reference', s.etag ? { 'if-none-match': s.etag } : {}),
   },
   {
     name: 'GET transactions/months, 3 months',

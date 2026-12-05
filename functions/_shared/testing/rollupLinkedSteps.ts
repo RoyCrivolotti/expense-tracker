@@ -1,11 +1,10 @@
 /**
  * The writes that reach transactions from somewhere else: settling and unsettling, a flag deleted, an instalment
- * plan created, switched off and deleted, the backfill that a GET of the dataset runs, a category or account
+ * plan created, switched off and deleted, the backfill that a read of the dataset runs, a category or account
  * deleted with its rows moved, the fill of `description_norm`, and an owner purged and restored from a backup.
  * The three raw statements stand for rows the routes cannot make any more (a payment recorded before its
  * covered count was kept) or only make in one shape.
  */
-import { onRequestGet as getDataset } from '#functions/api/expenses/index.ts'
 import { onRequestDelete as deleteAccount } from '#functions/api/expenses/accounts/[id].ts'
 import { onRequestDelete as deleteCategory } from '#functions/api/expenses/categories/[id].ts'
 import { onRequestDelete as deleteFlag } from '#functions/api/expenses/flags/[id].ts'
@@ -114,7 +113,7 @@ export const dropFlag: Step = async (
   return `drop flag ${id} ${reply.status}`
 }
 
-/** A plan on the card, due since June, then a GET of the dataset, which inserts a row for every month due. */
+/** A plan on the card, due since June, then a read of the dataset, which inserts a row for every month due. */
 export const newPlan: Step = async (
   k,
   owner,
@@ -133,8 +132,8 @@ export const newPlan: Step = async (
     active: true,
   }
   const reply = await call(k, owner, postPlan, '/installment-plans', { method: 'POST', body })
-  const read = await call(k, owner, getDataset, '')
-  return `plan ${reply.status}, dataset ${read.status} (${idsOf(k, 'transactions', owner, 'plan_id IS NOT NULL').length} plan rows)`
+  await loadDataset(k.world.env, owner)
+  return `plan ${reply.status}, dataset read (${idsOf(k, 'transactions', owner, 'plan_id IS NOT NULL').length} plan rows)`
 }
 
 export const switchPlan: Step = async (
@@ -149,7 +148,7 @@ export const switchPlan: Step = async (
     params: { id: String(id) },
     body: { active: chance(k, 0.5) },
   })
-  await call(k, owner, getDataset, '')
+  await loadDataset(k.world.env, owner)
   return `plan ${id} switched ${reply.status}`
 }
 
@@ -215,4 +214,7 @@ export const purgeAndRestore: Step = async (
 export const readDataset: Step = async (
   k,
   owner,
-) => `dataset ${(await call(k, owner, getDataset, '')).status}`
+) => {
+  await loadDataset(k.world.env, owner)
+  return 'dataset read'
+}

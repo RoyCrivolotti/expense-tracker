@@ -3,7 +3,7 @@
  * The browser's reading of the ledger in parts, end to end: `apiDataSource` fetching the three routes
  * through the real auth middleware and the D1 adapter's SQL on SQLite with the real migrations, and
  * `loadLedger` putting what came back together. The ledger it builds is held to the one made from
- * `GET /api/expenses` over the same database, which is what a browser holds today.
+ * `loadDataset` over the same database, the read the daily backup makes.
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -35,7 +35,6 @@ import {
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'
 import { onRequestGet as getMonths } from './transactions/months'
 
@@ -46,7 +45,7 @@ interface Served {
   name: string
   sqlite: DatabaseSync
   world: World
-  /** What GET /api/expenses serves. */
+  /** The whole dataset, as `loadDataset` reads it. */
   dataset: ExpenseDataset
 }
 
@@ -77,7 +76,7 @@ async function serve(
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, source)
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  const dataset = (await (await world.call(getDataset)).json()) as ExpenseDataset
+  const dataset = await world.dataset()
   return { name, sqlite, world, dataset }
 }
 

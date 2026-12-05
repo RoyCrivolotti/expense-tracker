@@ -4,7 +4,7 @@
  * ledger through `apiDataSource` and the real routes (auth middleware, the D1 adapter's SQL on SQLite with
  * the real migrations), holds a window of 13 months and asks for the series like a screen that reads them,
  * and the readings the Overview, Spending and the Upcoming card make of that model are compared with the
- * same readings of the model `GET /api/expenses` makes. The series are only worth having if those agree.
+ * same readings of the model that `loadDataset` makes. The series are only worth having if those agree.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { apiDataSource } from '#src/data/apiDataSource.ts'
@@ -37,7 +37,6 @@ import {
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getCube } from './cube'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'
 import { onRequestGet as getSeries } from './series'
 import { onRequestGet as getMonths } from './transactions/months'
@@ -54,7 +53,7 @@ const PERIODS = [
 interface Served {
   name: string
   world: World
-  /** What GET /api/expenses serves. */
+  /** The whole dataset, as `loadDataset` reads it. */
   dataset: ExpenseDataset
 }
 
@@ -85,7 +84,7 @@ async function serve(
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, source)
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  const dataset = (await (await world.call(getDataset)).json()) as ExpenseDataset
+  const dataset = await world.dataset()
   return { name, world, dataset }
 }
 
