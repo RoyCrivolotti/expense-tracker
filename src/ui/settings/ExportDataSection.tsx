@@ -25,6 +25,10 @@ export function ExportDataSection({ model, month }: ExportDataProps) {
   const { exportAll } = model
   const unsaved = monthUnsaved(model, month)
   const monthNote = useId()
+  const allNote = useId()
+  // Every transaction of a window is read from the server, so a window kept offline has nothing to write it from. Only
+  // a window kept offline has `savedMonths`.
+  const allOffline = exportAll !== undefined && model.savedMonths !== undefined
 
   const exportEverything = () => {
     if (!exportAll) return downloadTransactionsCsv(model.dataset, {})
@@ -56,9 +60,21 @@ export function ExportDataSection({ model, month }: ExportDataProps) {
           {unsavedExportLine(fullMonthLabel(month))}
         </p>
       )}
-      <button type="button" className={styles.addBtn} disabled={reading !== null} onClick={exportEverything}>
+      <button
+        type="button"
+        className={styles.addBtn}
+        disabled={reading !== null}
+        aria-disabled={allOffline || undefined}
+        aria-describedby={allOffline ? allNote : undefined}
+        onClick={() => !allOffline && exportEverything()}
+      >
         {reading === null ? 'Export all transactions to CSV' : `Exporting ${COUNT.format(reading)} rows…`}
       </button>
+      {allOffline && (
+        <p id={allNote} className={own.note}>
+          Exporting every transaction needs a connection.
+        </p>
+      )}
       {failed && (
         <p role="alert" className={own.error}>
           Couldn’t read every transaction, so nothing was saved. Try again once you’re connected.

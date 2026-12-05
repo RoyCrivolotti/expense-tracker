@@ -103,3 +103,22 @@ describe('ExportDataSection offline, on a copy that has the rows of some months 
     expect(screen.queryByText(/isn't available offline/)).toBeNull()
   })
 })
+
+describe('ExportDataSection offline, exporting every transaction of a window', () => {
+  it('offers no file, since every row is read from the server, and says why', () => {
+    const read = vi.fn(() => Promise.resolve(dataset.transactions))
+    render(<ExportDataSection model={{ ...windowed(read), savedMonths: new Set([month]) }} month={month} />)
+    expect(exportAll()).toHaveAttribute('aria-disabled', 'true')
+    expect(exportAll()).toHaveAccessibleDescription('Exporting every transaction needs a connection.')
+    fireEvent.click(exportAll())
+    expect(read).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('writes a ledger held in full offline from its own rows', () => {
+    render(<ExportDataSection model={buildExpenseModel(dataset)} month={month} />)
+    expect(exportAll()).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(exportAll())
+    expect(download).toHaveBeenLastCalledWith(dataset, {})
+  })
+})

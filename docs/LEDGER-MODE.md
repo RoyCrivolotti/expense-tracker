@@ -235,7 +235,8 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   row has none and writes its dataset. The read walks [`GET /export`](./API.md#get-export) a chunk at a time
   (`exportAllTransactions`), starts again when two chunks were read under another revision, up to three times, and
   puts the rows newest first so the file is the one a ledger held in full gives. The section says how many rows it is
-  reading, and a read that fails writes nothing.
+  reading, and a read that fails writes nothing. Offline on a window's copy there is nothing to read it from, so the
+  button is switched off and says it needs a connection.
 - **A window's Recent activity is the server's, since the newest rows may be in a month the window does not hold.** A
   model that holds a window carries `recent`: "Latest" is the first page of the list route with a limit of eight, and
   "Recently added" is [`GET /transactions/recent`](./API.md#get-transactionslist), the eight highest ids. The Dashboard
