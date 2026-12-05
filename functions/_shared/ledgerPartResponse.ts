@@ -18,7 +18,7 @@ export interface ServePart<T extends object> {
 }
 
 /**
- * One ledger part as the dataset route serves the dataset: `no-cache` lets the browser keep the body
+ * One ledger part: `no-cache` lets the browser keep the body
  * but makes it ask first, and a matching `If-None-Match` is answered with a 304 after two rows are read.
  * The body carries the revision token it was read under, which a client compares across parts.
  *

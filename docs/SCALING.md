@@ -6,11 +6,10 @@ what was measured and how to repeat it, and the design for ledgers too large to 
 
 ## How data reaches the browser
 
-`GET /api/expenses` runs `loadDataset` ([`db.ts`](../functions/_shared/db.ts)) and returns every table of the owner in
+`GET /api/expenses` ran `loadDataset` ([`db.ts`](../functions/_shared/db.ts)) and returned every table of the owner in
 one document. The app used to load it once, keep all of it in memory and run every engine in `src/domain/engine/` over
-the full `Transaction[]`. That app has been removed: the browser now reads the ledger in parts
-([LEDGER-MODE.md](./LEDGER-MODE.md)) and no longer asks for this route. The daily backup still calls `loadDataset` for
-every owner.
+the full `Transaction[]`. That app and the route have been removed: the browser reads the ledger in parts
+([LEDGER-MODE.md](./LEDGER-MODE.md)). The daily backup still calls `loadDataset` for every owner.
 
 A browser that already holds the current version gets a 304 after two rows are read, before any dataset query. The ETag
 is built from a per-owner revision that every write replaces ([decision](./decisions/revision-token-and-etag.md)).
@@ -99,8 +98,8 @@ below. Other `*.scaling.test.ts` files measure one route each in the same way.
    milliseconds on a desktop, but a phone is several times slower and pays for the clone on every mutation.
 3. **D1 rows read.** Every load reads every row. D1 billed about 2.3 rows read per transaction for it (2,189 at 910
    transactions, against about 1.1 in the stand-in's column above), so the Free plan's daily 5 million covers about 200
-   loads at 10,000 transactions, 40 at 50,000 and 9 at 250,000, if the slope holds. A 304 skips the load, so the figure
-   counts opens that follow a change. On Workers Paid a load at 250,000 transactions reads about 575,000 rows, which
+   loads at 10,000 transactions, 40 at 50,000 and 9 at 250,000, if the slope holds. A 304 skipped the load, so the figure
+   counted opens that followed a change. On Workers Paid a load at 250,000 transactions reads about 575,000 rows, which
    costs $0.0006 at the rate above once the monthly allowance is used up.
 4. **The single-file backup would meet the same limit**, since it runs the same load for every owner in one invocation.
 5. **A load issues 19 D1 queries** on a deployed D1 (the table below), inside the limit of 50.
@@ -117,8 +116,7 @@ for the current handlers; the bulk routes that grow with the rows have their for
 
 | Route | Statements | Rows read at 303 | Rows read at 910 | Per 1,000 more | Rows written |
 | --- | --- | --- | --- | --- | --- |
-| `GET /api/expenses` | 19 | 774 | 2,189 | about 2,330 | 0 |
-| `GET /api/expenses`, unchanged (304) | 1 | 1 | 1 | none | 0 |
+| `loadDataset` (measured when it was served as `GET /api/expenses`) | 19 | 774 | 2,189 | about 2,330 | 0 |
 | `GET /reference` | 20 | 546 | 1,224 | | 0 |
 | `GET /transactions/months`, 3 months | 2 | 863 | 549 | | 0 |
 | `GET /cube`, 12 months | 2 | 890 | 1,415 | | 0 |

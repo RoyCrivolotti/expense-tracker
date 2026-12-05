@@ -2,6 +2,9 @@
 
 For an engineer deciding how clients learn nothing changed. Write-path rules: [ARCHITECTURE.md](../ARCHITECTURE.md).
 
+*Since written:* `GET /api/expenses` has been removed. The same token and 304 now serve each ledger part, with the part
+name in the tag in place of the format number ([API.md](../API.md)).
+
 **Context.** `GET /api/expenses` returns every table, and most opens find nothing changed. A conditional read needs a
 check that is cheap and cannot say "unchanged" when something changed.
 
