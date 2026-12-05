@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataSource } from '../data/dataSource'
 import type { ExpenseDataset } from '../types'
 import { defaultExpenseSettings } from '../engine'
-import { LEDGER_MODE_KEY } from '../config/ledgerMode'
 import { allGroupsGranted } from '../domain/accessGroups'
+import { type AppSource, appSource } from '../testing/appSource'
 import { ExpensesApp } from './ExpensesApp'
 
 // The setup box is a separate chunk, slower to arrive than nothing and quicker than the data.
@@ -29,20 +28,15 @@ const empty: ExpenseDataset = {
   settings: defaultExpenseSettings(),
 }
 
-function slowSource(): ExpenseDataSource {
-  return {
-    canWrite: true,
-    load: () => new Promise((resolve) => setTimeout(() => resolve(empty), 500)),
-    createCategory: vi.fn(),
-    createAccount: vi.fn(),
-    updateSettings: vi.fn(),
-  }
+/** A ledger whose first read, the one the app waits for, takes longer than the chunk. */
+function slowSource(): AppSource {
+  const source = appSource(empty, { createCategory: vi.fn(), createAccount: vi.fn(), updateSettings: vi.fn() })
+  const read = source.readReferencePart.bind(source)
+  source.readReferencePart = () => new Promise((resolve) => setTimeout(resolve, 500)).then(read)
+  return source
 }
 
-beforeEach(() => {
-  localStorage.clear()
-  localStorage.setItem(LEDGER_MODE_KEY, 'off')
-})
+beforeEach(() => localStorage.clear())
 
 describe('ExpensesApp on a first run, with a setup chunk that takes a moment', () => {
   it('has the setup box up by the time the empty Dashboard is, because the chunk was asked for at start', async () => {

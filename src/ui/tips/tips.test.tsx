@@ -5,7 +5,7 @@ import { makeTransaction } from '#src/testing/factories.ts'
 import { ExpensesApp } from '../ExpensesApp'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { setMotionDisabledForTests } from '../hooks/motion'
-import { card, dashboardReady, hide, open, sourceFor, storeWith, writesOf } from './tipsHarness'
+import { card, dashboardReady, hide, open, sourceFor, storeWith, writesOf } from '#src/testing/tipsHarness.tsx'
 
 /** What each line of the checklist says, with the words a screen reader gets for its tick. */
 const lines = () =>
@@ -87,7 +87,9 @@ describe('the Getting started card and what is remembered on the account', () =>
       </ToastProvider>,
     )
 
-    expect(await screen.findByRole('region', { name: 'Getting started' })).toBeInTheDocument()
+    // At once, on the screens that were up. The app then reads the ledger again for the person now signed in and
+    // builds its screens anew, and those would show the card whatever this visit had put away.
+    expect(card()).toBeInTheDocument()
   })
 
   it('stays gone for the visit when the save fails, and comes back on the next load', async () => {

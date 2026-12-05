@@ -5,7 +5,7 @@ import { setMotionDisabledForTests } from '../hooks/motion'
 import { FlaggedCard } from '../tabs/FlaggedCard'
 import { TransactionsTips } from './TransactionsTips'
 import { TipsProvider } from './TipsProvider'
-import { dashboardReady, open, sourceFor, storeWith, writesOf } from './tipsHarness'
+import { dashboardReady, open, sourceFor, storeWith, writesOf } from '#src/testing/tipsHarness.tsx'
 import type { ExpenseModel } from '../useExpenseData'
 import { buildLookup } from '../format'
 

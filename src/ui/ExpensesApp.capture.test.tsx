@@ -1,12 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '../config/ledgerMode'
-import type { ExpenseDataSource } from '../data/dataSource'
 import * as cardsApi from '../data/captureCardsApi'
 import * as decisionsApi from '../data/recommendationDecisionsApi'
 import * as api from '../data/recommendationsApi'
 import { allGroupsGranted } from '../domain/accessGroups'
 import type { ExpenseDataset } from '../types'
+import { appSource } from '../testing/appSource'
 import { makeDataset, makeTransaction } from '../testing/factories'
 import { askedAgainst, askedTogether, makeRecommendation, makeReviewModel } from '../testing/reviewKit'
 import { ExpensesApp } from './ExpensesApp'
@@ -59,20 +58,15 @@ const unknown = makeRecommendation({
   localDate: '2026-11-09',
 })
 
-function source(): ExpenseDataSource {
-  return { canWrite: true, load: vi.fn().mockResolvedValue(dataset) }
-}
-
 const open = () =>
   render(
     <ToastProvider>
-      <ExpensesApp source={source()} hubGrants={allGroupsGranted()} />
+      <ExpensesApp source={appSource(dataset)} hubGrants={allGroupsGranted()} />
     </ToastProvider>,
   )
 
 beforeEach(() => {
   localStorage.clear()
-  localStorage.setItem(LEDGER_MODE_KEY, 'off')
   localStorage.setItem('exp-review-card', 'open')
   setMotionDisabledForTests(true)
   vi.useFakeTimers({ shouldAdvanceTime: true })

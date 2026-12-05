@@ -1,13 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '../config/ledgerMode'
-import type { ExpenseDataSource } from '../data/dataSource'
 import type * as cardsApi from '../data/captureCardsApi'
 import * as decisionsApi from '../data/recommendationDecisionsApi'
 import * as api from '../data/recommendationsApi'
 import { allGroupsGranted } from '../domain/accessGroups'
 import type { RecommendationInfo } from '../data/recommendationsApi'
 import type { ExpenseDataset } from '../types'
+import { appSource } from '../testing/appSource'
 import { makeDataset, makeTransaction } from '../testing/factories'
 import { makeRecommendation, makeReviewModel } from '../testing/reviewKit'
 import { ExpensesApp } from './ExpensesApp'
@@ -60,27 +59,25 @@ function waiting(n: number) {
   )
 }
 
-function source(): ExpenseDataSource {
-  return { canWrite: true, load: vi.fn().mockResolvedValue(dataset) }
-}
-
 const open = () =>
   render(
     <ToastProvider>
-      <ExpensesApp source={source()} hubGrants={allGroupsGranted()} />
+      <ExpensesApp source={appSource(dataset)} hubGrants={allGroupsGranted()} />
     </ToastProvider>,
   )
 
 beforeEach(() => {
   phone()
   localStorage.clear()
-  localStorage.setItem(LEDGER_MODE_KEY, 'off')
   localStorage.setItem('exp-review-card', 'open')
   setMotionDisabledForTests(true)
   vi.useFakeTimers({ shouldAdvanceTime: true })
   vi.mocked(decisionsApi.dismissRecommendation).mockResolvedValue(undefined)
 })
 afterEach(() => {
+  // The app comes down while the server still answers: a payment added with one tap is sent on the way out when its
+  // undo window is still open, and the row that comes back is put into the ledger.
+  cleanup()
   vi.useRealTimers()
   vi.resetAllMocks()
   setMotionDisabledForTests(true)

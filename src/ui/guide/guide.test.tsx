@@ -7,7 +7,7 @@ import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { HelpSetting } from '../settings/HelpSetting'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { TipsProvider } from '../tips/TipsProvider'
-import { card, dashboardReady, open, settingsHelp, sourceFor, storeWith } from '../tips/tipsHarness'
+import { card, dashboardReady, open, settingsHelp, sourceFor, storeWith } from '#src/testing/tipsHarness.tsx'
 import { GuideHost } from './GuideHost'
 import { useGuide } from './guideContext'
 
