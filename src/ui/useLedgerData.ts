@@ -8,7 +8,7 @@ import { onWriteReceipt } from '../data/writeReceipts'
 import { historyNoteOf, ledgerModelOf } from './ledgerDataModel'
 import { sessionWithCounts, useListFailure } from './ledgerWrites'
 import { pagedListOf } from './pagedTransactionList'
-import { keepSeries, openLedger, reloadLedger, type Phase } from './useLedgerLoad'
+import { keepSeries, openLedger, reloadLedger, viewAndKeep, type Phase } from './useLedgerLoad'
 import type { ExpenseData, ExpenseModel, RefreshOutcome } from './useExpenseData'
 
 /** A search box sets the filter at every key; the list is read once the text has held still this long. */
@@ -58,8 +58,8 @@ function shown({
  * rows of that month's window are read. Receipt lists are read when a screen asks for them (`ensureReceipts`).
  *
  * Offline, or when the read fails, the owner's snapshot is shown instead and the session is read-only until a
- * refresh reads. A start or refresh that reads replaces the snapshot, and so do series read later under the rows'
- * revision.
+ * refresh reads. A start, a refresh or a month change that reads months replaces the snapshot, and so do series read
+ * later under the rows' revision.
  */
 export function useLedgerData(
   source: LedgerPartsSource,
@@ -105,7 +105,7 @@ export function useLedgerData(
     [session, pager, phase, owner, noteRead],
   )
 
-  const viewMonth = useCallback((month: string) => void session.view(month), [session])
+  const viewMonth = useCallback((month: string) => void viewAndKeep(session, owner, month), [session, owner])
 
   return {
     ...shown({ phase, model, offline: state.offline, snapshotAt, failure }),

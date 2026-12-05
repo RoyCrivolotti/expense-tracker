@@ -59,6 +59,21 @@ export function keepSeries(
   keep(session, owner)
 }
 
+/**
+ * Shows `month` and keeps the copy again if that read months that were not held, so that a month opened with a
+ * network is still there without one. Giving months up alone saves nothing: the copy already had them.
+ */
+export async function viewAndKeep(
+  session: LedgerSession,
+  owner: string | undefined,
+  month: string,
+): Promise<void> {
+  const before = session.getState().held?.rows
+  await session.view(month)
+  const after = session.getState().held?.rows
+  if (before && after && [...after.keys()].some((held) => !before.has(held))) keep(session, owner)
+}
+
 interface OpenState {
   alive: RefObject<boolean>
   setPhase: (phase: Phase) => void

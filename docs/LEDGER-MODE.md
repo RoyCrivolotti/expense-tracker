@@ -141,8 +141,9 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   `saveLedgerSnapshot` (`src/data/ledgerSnapshot.ts`) keeps the current owner's held ledger under a key that names them
   and removes every other record in the store, so a second person on the same browser never opens the first one's
   figures from this snapshot. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset
-  field), another ledger format or another owner is discarded when it is found. Saving and loading never throw. A
-  window's copy keeps the recurring series too, when they were read under the revision its rows were read under with
+  field), another ledger format or another owner is discarded when it is found. Saving and loading never throw. It is
+  saved after an open, a refresh and a change of month that read months not held (`viewAndKeep`), so a month opened
+  online is there offline afterwards. A window's copy keeps the recurring series too, when they were read under the revision its rows were read under with
   no write since that could change one, and none otherwise (`copyOf` in `ledgerSessionCopy.ts`), so offline the
   fixed and flexible figures are the ones shown online. They are read when a screen first wants them, after the rows,
   so the copy is saved again once they land. Restored, they count as read under the copy's revision: a refresh that

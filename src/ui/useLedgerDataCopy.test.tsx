@@ -131,3 +131,49 @@ describe('useLedgerData, the copy of a ledger held in full', () => {
       expect(overview(kept, month, months.at(-1)!)).toEqual(overview(shown, month, months.at(-1)!))
   })
 })
+
+describe('useLedgerData, the copy after a change of month', () => {
+  const months = sortedMonths(big.transactions.map((t) => t.budgetMonth))
+  const oldest = months[0]!
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
+
+  it('keeps a month that was read for the month shown, so it is there offline', async () => {
+    await online(
+      big,
+      WINDOWED,
+      () => undefined,
+      () => true,
+    )
+    expect(stored()!.ledger.rows.map(([month]) => month)).not.toContain(oldest)
+    await online(
+      big,
+      WINDOWED,
+      (data) => act(() => data.viewMonth!(oldest)),
+      (record) => record.ledger.rows.some(([month]) => month === oldest),
+    )
+    expect((await offline(big, WINDOWED)).savedMonths).toContain(oldest)
+  })
+
+  it('saves nothing for a month whose rows were already held, nor offline', async () => {
+    const source = memorySource(big)
+    const hook = renderHook(() => useLedgerData(source, { owner: OWNER, policy: WINDOWED }))
+    await waitFor(() => expect(stored()).toBeDefined())
+    // The window around the month before the newest reaches one month further back, which is read and kept.
+    act(() => hook.result.current.viewMonth!(months.at(-2)!))
+    await waitFor(() => expect(stored()!.ledger.rows).toHaveLength(HYDRATED_DATA_MONTHS + 1))
+    const first = stored()!.savedAt
+    await settle()
+    act(() => hook.result.current.viewMonth!(months.at(-1)!))
+    await settle()
+    expect(stored()!.savedAt).toBe(first)
+    hook.unmount()
+
+    setOnline(false)
+    const quiet = memorySource(big)
+    const kept = renderHook(() => useLedgerData(quiet, { owner: OWNER, policy: WINDOWED }))
+    await waitFor(() => expect(kept.result.current.fromCache).toBe(true))
+    act(() => kept.result.current.viewMonth!(oldest))
+    await settle()
+    expect(stored()!.savedAt).toBe(first)
+  })
+})
