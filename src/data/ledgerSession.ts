@@ -281,7 +281,7 @@ export class LedgerSession {
     const beyond = reach !== undefined && !holdsEvery(held, reach.ids)
     const before = datasetOfHeld(held)
     const after = patch(before)
-    const done = reconcileHeld(held, before, after, this.state.viewed)
+    const done = reconcileHeld(held, before, after, this.state.viewed, this.policy.dataMonths)
     this.trail.vouch(vouched, done.held.revision)
     const changed = Object.values(done.changed).some(Boolean)
     const cascade = changed ? cascadeOf(before, after) : null

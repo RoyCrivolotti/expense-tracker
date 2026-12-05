@@ -10,7 +10,7 @@ import {
 } from '../domain/ledger'
 import type { Ledger } from '../domain/ledger'
 import type { ExpenseDataset, Transaction } from '../domain/types'
-import { sortedMonths } from '../domain/engine/dates'
+import { shiftBudgetMonth, sortedMonths } from '../domain/engine/dates'
 import {
   patchAfterAttachmentAdd,
   patchAfterAttachmentDelete,
@@ -81,7 +81,7 @@ async function apply(
 ) {
   const before = datasetOfHeld(held)
   const after = patch(before)
-  const reconciled = reconcileHeld(held, before, after, viewed)
+  const reconciled = reconcileHeld(held, before, after, viewed, HYDRATED_DATA_MONTHS)
   const patchedTruth = patch(truth)
   const next =
     reconciled.held.cells === null ? reconciled.held : await refetch(reconciled.held, reconciled.stale, patchedTruth)
@@ -102,7 +102,7 @@ describe('reconcileHeld, for one change at a time', () => {
   it('answers nothing changed for a patch that changes nothing', async () => {
     const held = await hold(dataset, newest, WINDOWED)
     const before = datasetOfHeld(held)
-    const reconciled = reconcileHeld(held, before, structuredClone(before), newest)
+    const reconciled = reconcileHeld(held, before, structuredClone(before), newest, HYDRATED_DATA_MONTHS)
     expect(reconciled.held).toBe(held)
     expect(reconciled.changed).toEqual({ reference: false, rows: false, receipts: false })
     expect(reconciled.stale).toEqual([])
@@ -218,11 +218,26 @@ describe('reconcileHeld, for one change at a time', () => {
     const held = await hold(dataset, newest, WINDOWED)
     const before = datasetOfHeld(held)
     const after = { ...before, settings: { ...before.settings, openingCashCents: 7 } }
-    const reconciled = reconcileHeld(held, before, after, newest)
+    const reconciled = reconcileHeld(held, before, after, newest, HYDRATED_DATA_MONTHS)
     expect(reconciled.changed).toEqual({ reference: true, rows: false, receipts: false })
     expect(reconciled.held.reference.settings.openingCashCents).toBe(7)
     expect(reconciled.held.rows).toEqual(held.rows)
     expect(reconciled.held.revision).toBeNull()
+  })
+
+  it('holds a new month as rows only when it is inside the window of the length the session holds', async () => {
+    const ledger = syntheticLedger({ months: 24, perMonth: 10, seed: 3 })
+    const list = sortedMonths(ledger.transactions.map((t) => t.budgetMonth))
+    const viewed = list[3]!
+    const held = await hold(ledger, viewed, { fullBelowRows: 0, dataMonths: 3 })
+    const before = datasetOfHeld(held)
+    const earlier = shiftBudgetMonth(list[0]!, -1)
+    const after = patchAfterTransactionCreate(before, row(900_006, earlier))
+    // Four months back from the one shown: inside a window of 13, outside one of 3.
+    expect(reconcileHeld(held, before, after, viewed, 13).held.rows.has(earlier)).toBe(true)
+    const done = reconcileHeld(held, before, after, viewed, 3)
+    expect(done.held.rows.has(earlier)).toBe(false)
+    expect(done.stale).toContain(earlier)
   })
 
   it('holds a ledger in full with no sums to read again', async () => {
@@ -301,6 +316,7 @@ describe('reconcileHeld, receipts', () => {
       datasetOfHeld(held),
       patchAfterAttachmentAdd(datasetOfHeld(held), added),
       '2026-02',
+      HYDRATED_DATA_MONTHS,
     )
     expect(done.changed.receipts).toBe(true)
     expect(done.held.receipts.get(1)!.map((a) => a.id)).toEqual([1, 2, 9])
@@ -316,6 +332,7 @@ describe('reconcileHeld, receipts', () => {
       datasetOfHeld(held),
       patchAfterAttachmentAdd(datasetOfHeld(held), added),
       '2026-02',
+      HYDRATED_DATA_MONTHS,
     )
     expect(done.partialReceipts).toEqual([1])
     expect(done.held.receipts.get(1)!.map((a) => a.id)).toEqual([9])
@@ -324,7 +341,7 @@ describe('reconcileHeld, receipts', () => {
   it('drops a deleted receipt and the count when it was the last', async () => {
     const held = await loaded([1, 2])
     const before = datasetOfHeld(held)
-    const once = reconcileHeld(held, before, patchAfterAttachmentDelete(before, 3), '2026-02')
+    const once = reconcileHeld(held, before, patchAfterAttachmentDelete(before, 3), '2026-02', HYDRATED_DATA_MONTHS)
     expect(once.held.receipts.get(2)).toEqual([])
     expect(once.held.attachmentCounts[2]).toBeUndefined()
     const twice = reconcileHeld(
@@ -332,6 +349,7 @@ describe('reconcileHeld, receipts', () => {
       datasetOfHeld(once.held),
       patchAfterAttachmentDelete(datasetOfHeld(once.held), 1),
       '2026-02',
+      HYDRATED_DATA_MONTHS,
     )
     expect(twice.held.attachmentCounts[1]).toBe(1)
   })
@@ -339,7 +357,7 @@ describe('reconcileHeld, receipts', () => {
   it('forgets the receipts of a deleted transaction', async () => {
     const held = await loaded([1, 2])
     const before = datasetOfHeld(held)
-    const done = reconcileHeld(held, before, patchAfterTransactionDelete(before, 1), '2026-02')
+    const done = reconcileHeld(held, before, patchAfterTransactionDelete(before, 1), '2026-02', HYDRATED_DATA_MONTHS)
     expect(done.held.receipts.has(1)).toBe(false)
     expect(done.held.attachmentCounts[1]).toBeUndefined()
     expect(done.held.receipts.get(2)).toHaveLength(1)
