@@ -3,11 +3,24 @@ import { formatCentsCompact } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { NeedsCard } from '../shared/NeedsLine'
+import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
-/** Flexible categories against their own 3-month average, biggest move first. */
-export function MoversCard({ movers, hasEarlierMonth }: { movers: Mover[]; hasEarlierMonth: boolean }) {
+/**
+ * Flexible categories against their own 3-month average, biggest move first. `unsaved` is set offline when the month
+ * or one of the three before has rows that are not on this device.
+ */
+export function MoversCard({
+  movers,
+  hasEarlierMonth,
+  unsaved = null,
+}: {
+  movers: Mover[]
+  hasEarlierMonth: boolean
+  unsaved?: Unsaved
+}) {
   const format = useMoneyFormat()
+  if (unsaved) return <NeedsCard title="What changed">{unsavedLine(unsaved)}</NeedsCard>
   // With no month before, every category would be set against an average of nothing.
   if (!hasEarlierMonth || movers.length === 0) {
     return (

@@ -249,4 +249,9 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   and only a window kept offline has it. The header month shows a filled dot on a saved month and a hollow one on the
   rest, the Transactions list says "Not saved on this device. Connect to see its rows." in place of an empty month, and
   a line under the list says how many months it is showing, since the totals of every month are known and the rows of
-  most are not.
+  most are not. A card that reads rows says so in place of its figures when its month, or a month it compares with, has
+  no saved rows (`src/ui/analytics/unsavedMonths.ts`): on the Overview, where the income went, the pace (the month
+  before too) and what changed (the three before), whose hints are left out with them. A card that only adds totals
+  is right for every month and says nothing. The KPI tiles read rows only while their month is open, of it and of the
+  months they compare it with; rows booked ahead of the open month can leave those out of the newest window, and then
+  the tiles keep the month's figures, drop the comparison and say why.

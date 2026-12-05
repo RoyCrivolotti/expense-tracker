@@ -191,3 +191,42 @@ describe('OverviewView', () => {
     expect(svg.querySelectorAll('circle')).toHaveLength(1)
   })
 })
+
+describe('OverviewView offline, on a copy that has the rows of some months only', () => {
+  const saving = ['2026-02', '2026-03']
+  const offline = (saved: string[]) => ({ ...model(), savedMonths: new Set(saved) })
+  const MONTH = "This month isn't available offline. Reconnect to see it."
+  const EARLIER = "This compares with months that aren't available offline. Reconnect to see it."
+
+  it('says so on every card that reads the rows of a month that is not saved, and keeps the totals', () => {
+    renderView({ model: offline(saving), month: '2026-01' })
+    expect(screen.getAllByText(MONTH)).toHaveLength(3)
+    for (const title of ['Flexible spending pace', 'Where the income went', 'What changed'])
+      expect(screen.getByText(title).closest('div')!.textContent).toContain(MONTH)
+    expect(screen.getAllByText('Income').length).toBeGreaterThan(0)
+    expect(screen.getByText('Spending baseline')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'See the month' })).toBeNull()
+  })
+
+  it('says a saved month compares with months that are not, and shows what reads only its own rows', () => {
+    renderView({ model: offline(saving), month: '2026-02', openMonth: '2026-03' })
+    expect(screen.getAllByText(EARLIER)).toHaveLength(2)
+    expect(screen.queryByText(MONTH)).toBeNull()
+    expect(screen.getByText(/income this month/)).toBeTruthy()
+  })
+
+  it('keeps the open month’s tiles without the comparison when the month it is compared with is not saved', () => {
+    renderView({ model: offline(['2026-03']) })
+    expect(screen.getAllByText(EARLIER)).toHaveLength(3)
+    expect(screen.getAllByText('no comparison')).toHaveLength(5)
+    expect(screen.queryByText(/first 10 days of last month/)).toBeNull()
+    expect(screen.getAllByText('Income').length).toBeGreaterThan(0)
+  })
+
+  it('says nothing where every month a card reads is saved', () => {
+    renderView({ model: offline(['2025-12', '2026-01', ...saving]) })
+    expect(screen.queryByText(MONTH)).toBeNull()
+    expect(screen.queryByText(EARLIER)).toBeNull()
+    expect(screen.getByRole('button', { name: 'See the month' })).toBeTruthy()
+  })
+})

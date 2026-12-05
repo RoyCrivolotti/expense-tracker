@@ -5,6 +5,7 @@ import { Card } from '#src/ui/components/primitives.tsx'
 import { ALLOCATION_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
 import { NeedsCard } from '../shared/NeedsLine'
+import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
 interface Segment {
@@ -27,12 +28,16 @@ function segmentsOf(a: Allocation): Segment[] {
 export function AllocationBar({
   allocation,
   throughDay,
+  unsaved = null,
 }: {
   allocation: Allocation
   /** Days of the open month counted so far, or null for a whole month. */
   throughDay: number | null
+  /** Set when the month's rows are not on this device, offline: the split needs each row. */
+  unsaved?: Unsaved
 }) {
   const format = useMoneyFormat()
+  if (unsaved) return <NeedsCard title="Where the income went">{unsavedLine(unsaved)}</NeedsCard>
   if (allocation.incomeCents <= 0) {
     return <NeedsCard title="Where the income went">Shows once this month has income.</NeedsCard>
   }

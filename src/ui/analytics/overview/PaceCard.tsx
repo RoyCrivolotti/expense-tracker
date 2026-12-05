@@ -5,6 +5,7 @@ import { Card } from '#src/ui/components/primitives.tsx'
 import { PACE_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
 import { NeedsCard } from '../shared/NeedsLine'
+import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
 function fillClass(pace: SpendingPace): string {
@@ -82,7 +83,17 @@ function PaceMeter({ pace, isFuture }: { pace: SpendingPace; isFuture: boolean }
   )
 }
 
-export function PaceCard({ pace, isFuture }: { pace: SpendingPace; isFuture: boolean }) {
+/** `unsaved` is set offline when the month or the one before has rows that are not on this device. */
+export function PaceCard({
+  pace,
+  isFuture,
+  unsaved = null,
+}: {
+  pace: SpendingPace
+  isFuture: boolean
+  unsaved?: Unsaved
+}) {
+  if (unsaved) return <NeedsCard title="Flexible spending pace">{unsavedLine(unsaved)}</NeedsCard>
   if (pace.flexibleBudgetCents <= 0) {
     return (
       <NeedsCard title="Flexible spending pace">
