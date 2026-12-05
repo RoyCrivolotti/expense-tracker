@@ -290,8 +290,8 @@ describe('a ledger held as a window, after a write to months it holds only as su
 
   const cellsOf = (session: LedgerSession) => session.getState().held!.cells
 
-  async function opened(): Promise<LedgerSession> {
-    const session = new LedgerSession(apiDataSource as Required<typeof apiDataSource>, { policy: WINDOWED })
+  async function opened(policy = WINDOWED): Promise<LedgerSession> {
+    const session = new LedgerSession(apiDataSource as Required<typeof apiDataSource>, { policy })
     await session.open()
     return session
   }
@@ -375,6 +375,13 @@ describe('a ledger held as a window, after a write to months it holds only as su
 
   it.each(writes)('has the sums of the months %s reached, once it reads again', async (_name, write) => {
     const session = await opened()
+    await write(session, unheld(session, 40), true)
+
+    await vi.waitFor(async () => expect(cellsOf(session)).toEqual(await truth()), wait)
+  })
+
+  it.each(writes)('has the sums of the months %s reached under a window of 3 months as well', async (_name, write) => {
+    const session = await opened({ fullBelowRows: 0, dataMonths: 3 })
     await write(session, unheld(session, 40), true)
 
     await vi.waitFor(async () => expect(cellsOf(session)).toEqual(await truth()), wait)

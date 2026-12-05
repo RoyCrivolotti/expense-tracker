@@ -8,7 +8,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { apiDataSource } from '#src/data/apiDataSource.ts'
-import { ledgerOfHeld } from '#src/data/ledgerHold.ts'
+import { heldAsWindow, ledgerOfHeld } from '#src/data/ledgerHold.ts'
 import { LedgerSession } from '#src/data/ledgerSession.ts'
 import { sortedMonths } from '#src/domain/engine/dates.ts'
 import { seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
@@ -170,16 +170,20 @@ async function windowedModel(
   month: string,
   withSeries: boolean,
   seen: string[] = [],
+  policy = WINDOWED,
 ) {
   vi.stubGlobal('fetch', routeFetch(c.world, seen))
-  const session = new LedgerSession(apiDataSource as Required<typeof apiDataSource>, { policy: WINDOWED })
+  const session = new LedgerSession(apiDataSource as Required<typeof apiDataSource>, { policy })
   await session.open(month)
   const stop = session.watchSeries()
   await vi.waitFor(() => expect(session.getState().series, String(session.getState().error)).not.toBeNull())
   const { held, series } = session.getState()
-  const built = buildLedgerModel(ledgerOfHeld(held!), { attachmentCounts: held!.attachmentCounts })
+  const built = buildLedgerModel(ledgerOfHeld(held!), {
+    window: heldAsWindow(held!),
+    attachmentCounts: held!.attachmentCounts,
+  })
   const model = withSeries ? withHistory(built, series!) : built
-  return { model, series: series!, windowed: held!.cells !== null, session, stop }
+  return { model, series: series!, windowed: heldAsWindow(held!), session, stop }
 }
 
 /** The model the screens have after a write: the rows as they are now, with the series as they were read. */
@@ -292,6 +296,47 @@ describe('a windowed model with the served series', () => {
         }
       }
       expect(offered).toBeGreaterThan(0)
+    },
+    SLOW,
+  )
+})
+
+/**
+ * Short ledgers over the routes, held by a session under windows of 3, 6 and 13 months, for every viewed month: 5
+ * months (a window of 13 holds every month and no sums), exactly 13, and 14. Under a window of 13 every reading is the
+ * whole ledger's; a shorter window differs only in the Overview and Spending readings, whose engines read rows 12 months
+ * back (docs/ENGINE-HISTORY.md, "Where a bound changes the output"). The Upcoming card reads the served series and is
+ * the whole ledger's under any window.
+ */
+describe('short ledgers held as windows of 3, 6 and 13 months', () => {
+  const short: Served[] = []
+  beforeAll(async () => {
+    for (const count of [5, 13, 14])
+      short.push(await serve(`${count} months`, syntheticLedger({ months: count, perMonth: 15, seed: 40 + count })))
+  }, SLOW)
+
+  it.each([3, 6, HYDRATED_DATA_MONTHS])(
+    'reads what the whole ledger reads, but for what reads 12 months back under a shorter window, at %i months',
+    async (window) => {
+      const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+      for (const c of short) {
+        const whole = buildExpenseModel(c.dataset)
+        const seen = new Set<string>()
+        for (const month of whole.months) {
+          const { model, windowed, stop } = await windowedModel(c, month, true, [], policy)
+          stop()
+          expect(windowed, `${c.name} ${month}`).toBe(true)
+          for (const key of differing(readings(whole, month), readings(model, month))) seen.add(key.split(':')[0]!)
+          for (const today of todays(whole))
+            expect(upcomingNames(model, today), `${c.name} ${month} ${today}`).toBe(upcomingNames(whole, today))
+        }
+        const label = `${c.name}, window ${window}`
+        expect(
+          [...seen].filter((screen) => !['overview', 'spending', 'detail'].includes(screen)),
+          label,
+        ).toEqual([])
+        expect(seen.size > 0, label).toBe(window < Math.min(HYDRATED_DATA_MONTHS, whole.months.length))
+      }
     },
     SLOW,
   )

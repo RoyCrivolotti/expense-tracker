@@ -249,3 +249,48 @@ describe('other ledgers, windowed', () => {
     }
   }, 120_000)
 })
+
+/**
+ * Short ledgers and short windows, with the model built as the session builds it (`window: true`): 5 months (a window of
+ * 13 holds every month and has no sums), exactly 13, and 14, under windows of 3, 6 and 13, for every viewed month and
+ * one past the newest. The tables never differ, since they add sums. Under a window of 13 nothing differs; a shorter
+ * window differs only in the Overview and Spending readings, whose engines read rows 12 months back
+ * (docs/ENGINE-HISTORY.md, "Where a bound changes the output").
+ */
+describe.each([5, 13, 14])('a ledger of %i months, as the session holds it', (count) => {
+  const shapes = [
+    syntheticLedger({ months: count, perMonth: 10, seed: count }),
+    syntheticLedger({ months: count, perMonth: 30, seed: count + 200, endMonth: '2027-02' }),
+  ]
+
+  /** Every reading that differed from every row, for any shape and viewed month, under a window of `window` months. */
+  function differences(window: number): string[] {
+    const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+    const seen = new Set<string>()
+    for (const dataset of shapes) {
+      const whole = buildExpenseModel(dataset)
+      const history = fixedHistoryOf(dataset.transactions)
+      const list = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
+      for (const month of [...list, '2031-01']) {
+        const model = buildLedgerModel(ledgerFor(dataset, month, policy), { window: true, history })
+        expect(differing(tables(whole), tables(model)), `${window} ${month}`).toEqual([])
+        for (const key of differing(readings(whole, month), readings(model, month))) seen.add(key.split(':')[0]!)
+      }
+    }
+    return [...seen].sort()
+  }
+
+  it('reads the same as every row under a window of 13 months', () => {
+    expect(differences(HYDRATED_DATA_MONTHS)).toEqual([])
+  }, 120_000)
+
+  it.each([3, 6])(
+    'differs only in the Overview and Spending readings under a window of %i months',
+    (window) => {
+      const got = differences(window)
+      expect(got.filter((screen) => !['overview', 'spending', 'detail'].includes(screen))).toEqual([])
+      expect(got.length > 0).toBe(window < count)
+    },
+    120_000,
+  )
+})
