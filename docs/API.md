@@ -25,13 +25,12 @@ fit together is in [SCALING.md](./SCALING.md).
   label is looked up by key, so a read of n transactions visits about 3n to 5n rows, whatever number of labels the owner
   has (3n when few rows carry a label, 5n when four in ten carry one to three). D1 bills the rows visited, not the rows
   returned. A cost below that says "rows returned" means this, plus any rows a filter rules out on the way.
-- **Conditional reads.** The dataset, reference, months, cube, series, usage and receipt list routes send a weak
+- **Conditional reads.** The reference, months, cube, series, usage and receipt list routes send a weak
   `ETag` and `Cache-Control: private, no-cache`. A matching `If-None-Match` gets a 304 after two rows are read, before
   anything else runs. The tag is built from the owner's revision token, which every write request replaces
   ([decision](./decisions/revision-token-and-etag.md)).
-- **Tags.** `W/"<token>-<budget month>-<DATASET_FORMAT>"` for the dataset, and `W/"<token>-<budget
-  month>-<part><PARTS_FORMAT>[-<from>..<to>]"` for a part (one transaction's receipt list ends `-txn<id>`), so a tag held
-  for one range never matches another. A change to a response's JSON shape moves the format number in
+- **Tags.** `W/"<token>-<budget month>-<part><PARTS_FORMAT>[-<from>..<to>]"` (one transaction's receipt list ends
+  `-txn<id>`), so a tag held for one range never matches another. A change to a response's JSON shape moves the format number in
   [`datasetEtag.ts`](../functions/_shared/datasetEtag.ts).
 - **`revision`.** A part's body starts with the token it was read under. Two responses with different `revision`s were
   read from different states of the ledger, so fetch again.
@@ -39,16 +38,6 @@ fit together is in [SCALING.md](./SCALING.md).
   began, and `x-revision-after`, the token it has now. `after` is left out when another write began or ended during the
   request, and `before` when the owner had no token. A failed write sends neither. A client that holds the `before`
   revision and applies the write itself may hold `after` from then on; anything else reads again.
-
-## GET /api/expenses
-
-Every table of the owner in one document, with transaction status derived. Parameters: none. Code:
-[`index.ts`](../functions/api/expenses/index.ts). The app no longer calls it: it reads the parts below.
-
-- Response: the dataset, or a 304 on a tag match. A 200 runs the installment backfill first, which inserts instalments
-  that have fallen due on credit-card plans, so a GET can write and move the revision.
-- Cost: a 304 reads two rows. A 200 reads every row of every table of the owner. D1 billed about 2.3 rows read per
-  transaction when measured ([SCALING.md](./SCALING.md#on-a-deployed-d1) says where they go).
 
 ## GET /reference
 
@@ -103,7 +92,7 @@ The receipts of one transaction, oldest first, or of every transaction the calle
 [`attachments/index.ts`](../functions/api/expenses/attachments/index.ts).
 
 - Parameters: `transactionId`, optional. Without it the answer is every receipt the caller has, by transaction and then
-  id, which is what the dataset route carries and what a screen that needs them all asks for (the storage meter). A
+  id, which is what a screen that needs them all asks for (the storage meter). A
   non-positive or non-integer id is a 400. A transaction that is not the caller's has no receipts as far as the caller
   can tell.
 - Conditional like the ledger parts: a weak `ETag` from the owner's revision token (scoped to the transaction when

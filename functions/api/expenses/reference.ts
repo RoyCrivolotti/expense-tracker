@@ -6,8 +6,8 @@ import { mapAppError } from '#functions/_shared/mapAppError.ts'
 
 /**
  * The reference tables, the pinned rows and what the ledger holds (docs/API.md). It
- * runs the installment backfill when the browser's copy is not current, as `GET /api/expenses` does,
- * and fails the same way: a backfill that throws is logged and the read goes on.
+ * runs the installment backfill when the browser's copy is not current, as `loadDataset` does, and a
+ * backfill that throws is logged and the read goes on.
  */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { repo, owner } = context.data

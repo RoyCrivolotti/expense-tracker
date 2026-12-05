@@ -10,13 +10,11 @@ import { apiLedgerParts } from '#src/data/apiLedgerParts.ts'
 import { exportAllTransactions } from '#src/data/exportAllTransactions.ts'
 import { exportTransactionsCsv } from '#src/data/exportCsv.ts'
 import { EXPORT_CHUNK_ROWS } from '#src/domain/data/exportTables.ts'
-import type { ExpenseDataset } from '#src/domain/types.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OWNER, createExpenseWorld, type Handler } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getExport } from './export'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'
 
 const SLOW = 120_000
@@ -32,7 +30,7 @@ async function serve() {
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, source)
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  const dataset = (await (await world.call(getDataset)).json()) as ExpenseDataset
+  const dataset = await world.dataset()
   const reference = (await (await world.call(getReference)).json()) as { rowCount: number }
   const exportCalls: string[] = []
   const handlers: Array<[string, Handler]> = [['/api/expenses/export', getExport]]

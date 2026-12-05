@@ -10,7 +10,7 @@ import { createExpenseWorld, pinClock, type World } from '../_shared/testing/exp
 import { seedLedger, type SeededIds } from '../_shared/testing/seedLedger'
 import { onRequestGet as getAttachment } from './expenses/attachments/[id]'
 import { onRequestGet as listAttachments } from './expenses/attachments/index'
-import { onRequestGet as getDataset } from './expenses/index'
+import { onRequestGet as getReference } from './expenses/reference'
 import { onRequestGet as getExport } from './expenses/export'
 import { onRequestGet as getOne } from './expenses/transactions/[id]'
 
@@ -49,12 +49,12 @@ describe('the headers of an answer', () => {
     expect(anonymous.headers.get('x-content-type-options')).toBe('nosniff')
   })
 
-  it('keep the Cache-Control a route chose: the dataset and the receipt list are revalidated, the export is not stored', async () => {
-    const dataset = await world.call(getDataset, {})
+  it('keep the Cache-Control a route chose: the reference part and the receipt list are revalidated, the export is not stored', async () => {
+    const reference = await world.call(getReference, {})
     const list = await world.call(listAttachments, { path: '/attachments' })
     const exported = await world.call(getExport, { path: '/export?table=transactions' })
 
-    expect(dataset.headers.get('cache-control')).toBe('private, no-cache')
+    expect(reference.headers.get('cache-control')).toBe('private, no-cache')
     expect(list.headers.get('cache-control')).toBe('private, no-cache')
     expect(exported.headers.get('cache-control')).toBe('private, no-store')
   })
@@ -72,9 +72,9 @@ describe('the headers of an answer', () => {
   })
 
   it('keep a 304 empty, with its tag and Cache-Control', async () => {
-    const first = await world.call(getDataset, {})
+    const first = await world.call(getReference, {})
 
-    const again = await world.call(getDataset, { headers: { 'if-none-match': first.headers.get('etag')! } })
+    const again = await world.call(getReference, { headers: { 'if-none-match': first.headers.get('etag')! } })
 
     expect(again.status).toBe(304)
     expect(await again.text()).toBe('')

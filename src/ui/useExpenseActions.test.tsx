@@ -44,7 +44,7 @@ vi.mock('../data/recommendationsApi', () => ({
 
 describe('useExpenseActions', () => {
   it('returns undefined for read-only sources', () => {
-    const source: ExpenseDataSource = { canWrite: false, load: vi.fn() }
+    const source: ExpenseDataSource = { canWrite: false }
     const { result } = renderHook(() => useExpenseActions(source, vi.fn(), vi.fn()))
     expect(result.current).toBeUndefined()
   })
@@ -53,7 +53,6 @@ describe('useExpenseActions', () => {
     const createTransaction = vi.fn().mockResolvedValue(savedTxn)
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createTransaction,
     }
     let dataset = baseDataset
@@ -72,7 +71,7 @@ describe('useExpenseActions', () => {
 
   it('submitRecommendation adds the row it returns and tells the list', async () => {
     vi.mocked(submitRecommendation).mockResolvedValue(savedTxn)
-    const source: ExpenseDataSource = { canWrite: true, load: vi.fn() }
+    const source: ExpenseDataSource = { canWrite: true }
     let dataset = baseDataset
     const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
       dataset = patch(dataset)
@@ -90,7 +89,7 @@ describe('useExpenseActions', () => {
 
   it('submitRecommendation changes nothing when the server refuses', async () => {
     vi.mocked(submitRecommendation).mockRejectedValue(new Error('already decided'))
-    const source: ExpenseDataSource = { canWrite: true, load: vi.fn() }
+    const source: ExpenseDataSource = { canWrite: true }
     const applyPatch = vi.fn()
     const { result } = renderHook(() => useExpenseActions(source, applyPatch, vi.fn()))
 
@@ -106,7 +105,6 @@ describe('useExpenseActions', () => {
     const updateTransactions = vi.fn().mockResolvedValue({ updated: 1, transactions: [updatedTxn] })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       updateTransactions,
     }
     let dataset = { ...baseDataset, transactions: [savedTxn] }
@@ -125,7 +123,6 @@ describe('useExpenseActions', () => {
   it('updateTransactions resolves with the count the server reports, not the count asked for', async () => {
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       updateTransactions: vi.fn().mockResolvedValue({ updated: 1, transactions: [savedTxn] }),
     }
     const { result } = renderHook(() => useExpenseActions(source, vi.fn(), vi.fn()))
@@ -139,7 +136,6 @@ describe('useExpenseActions', () => {
   it('deleteTransactions resolves with the server count but still drops every requested id', async () => {
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       deleteTransactions: vi.fn().mockResolvedValue({ deleted: 1, requested: 2 }),
     }
     let dataset = { ...baseDataset, transactions: [savedTxn] }
@@ -164,9 +160,7 @@ describe('useExpenseActions — flags', () => {
     const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
       dataset = patch(dataset)
     })
-    const { result } = renderHook(() =>
-      useExpenseActions({ canWrite: true, load: vi.fn(), ...source }, applyPatch, vi.fn()),
-    )
+    const { result } = renderHook(() => useExpenseActions({ canWrite: true, ...source }, applyPatch, vi.fn()))
     return { actions: result.current!, applyPatch, read: () => dataset }
   }
 
@@ -242,9 +236,7 @@ describe('useExpenseActions — labels', () => {
     const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
       dataset = patch(dataset)
     })
-    const { result } = renderHook(() =>
-      useExpenseActions({ canWrite: true, load: vi.fn(), ...source }, applyPatch, vi.fn()),
-    )
+    const { result } = renderHook(() => useExpenseActions({ canWrite: true, ...source }, applyPatch, vi.fn()))
     return { actions: result.current!, applyPatch, read: () => dataset }
   }
 
@@ -301,7 +293,7 @@ describe('useExpenseActions — labels', () => {
   it('setTransactionLabels calls source and applies the transaction it returns', async () => {
     const labelled: Transaction = { ...savedTxn, labelIds: [7] }
     const setTransactionLabels = vi.fn().mockResolvedValue(labelled)
-    const source: ExpenseDataSource = { canWrite: true, load: vi.fn(), setTransactionLabels }
+    const source: ExpenseDataSource = { canWrite: true, setTransactionLabels }
     let dataset = { ...baseDataset, transactions: [savedTxn] }
     const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
       dataset = patch(dataset)
@@ -332,9 +324,7 @@ describe('useExpenseActions — attachments', () => {
     const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
       dataset = patch(dataset)
     })
-    const { result } = renderHook(() =>
-      useExpenseActions({ canWrite: true, load: vi.fn(), ...source }, applyPatch, vi.fn()),
-    )
+    const { result } = renderHook(() => useExpenseActions({ canWrite: true, ...source }, applyPatch, vi.fn()))
     return { actions: result.current!, applyPatch, read: () => dataset }
   }
 
@@ -394,9 +384,7 @@ describe('useExpenseActions — what a write reached', () => {
         reach?: WriteReach,
       ) => void
     >()
-    const { result } = renderHook(() =>
-      useExpenseActions({ canWrite: true, load: vi.fn(), ...source }, applyPatch, vi.fn()),
-    )
+    const { result } = renderHook(() => useExpenseActions({ canWrite: true, ...source }, applyPatch, vi.fn()))
     return { applyPatch, actions: () => result.current! }
   }
 

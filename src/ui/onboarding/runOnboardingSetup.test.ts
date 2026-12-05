@@ -138,7 +138,6 @@ describe('runOnboardingSetup', () => {
     })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory,
       createAccount,
       updateSettings,
@@ -177,7 +176,6 @@ describe('runOnboardingSetup', () => {
       .mockResolvedValue({ id: 2, name: 'Debit', kind: 'debit', settlement: 'immediate', active: true })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       updateSettings: vi.fn().mockResolvedValue(defaultExpenseSettings()),
@@ -209,7 +207,6 @@ describe('runOnboardingSetup', () => {
       .mockResolvedValueOnce({ id: 3, name: 'Visa', kind: 'credit', settlement: 'deferred', active: true })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       updateSettings: vi.fn().mockResolvedValue(defaultExpenseSettings()),
@@ -250,7 +247,6 @@ describe('runOnboardingSetup', () => {
     const updateSettings = vi.fn()
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       updateSettings,
@@ -290,7 +286,6 @@ describe('runOnboardingSetup', () => {
     const updateSettings = vi.fn().mockResolvedValue({ ...existingSettings, currencyCode: 'USD' })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount: vi.fn(),
       updateSettings,
@@ -332,7 +327,6 @@ describe('runOnboardingSetup', () => {
     const updateSettings = vi.fn()
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       updateSettings,
@@ -383,7 +377,6 @@ describe('runOnboardingSetup', () => {
     const updateSettings = vi.fn().mockResolvedValue({ ...existingSettings, defaultAccountId: 9 })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       updateSettings,
@@ -420,7 +413,6 @@ describe('runOnboardingSetup', () => {
     const createAccount = vi.fn().mockRejectedValue(new Error('network error'))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory,
       deleteCategory,
       createAccount,
@@ -466,7 +458,6 @@ describe('runOnboardingSetup', () => {
     const deleteAccount = vi.fn().mockResolvedValue({ reassignedToId: null })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory: vi.fn(),
       createAccount,
       deleteAccount,
@@ -505,7 +496,6 @@ describe('runOnboardingSetup', () => {
     const createAccount = vi.fn().mockRejectedValue(new Error('original setup error'))
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory,
       deleteCategory,
       createAccount,
@@ -543,7 +533,6 @@ describe('runOnboardingSetup', () => {
       .mockResolvedValueOnce({ id: 11, name: 'Hobbies', monthlyBudgetCents: 0, sortOrder: 6, active: true })
     const source: ExpenseDataSource = {
       canWrite: true,
-      load: vi.fn(),
       createCategory,
       createAccount: vi.fn(),
       updateSettings: vi.fn(),

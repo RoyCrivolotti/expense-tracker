@@ -7,6 +7,7 @@
 import { vi } from 'vitest'
 import type { Env } from '../env'
 import { createD1ExpenseRepository } from '../adapters/d1ExpenseRepository'
+import type { ExpenseDataset } from '#src/domain/types.ts'
 import { invokeExpenseApiRoute } from './invokeExpenseApiRoute'
 import type { HostChoice } from './localHost'
 
@@ -48,6 +49,11 @@ export interface World {
   ): Promise<Response>
   /** Look at every statement before it runs, and throw to fail it. */
   intercept(intercept: (sql: string) => void): void
+  /**
+   * The owner's whole dataset, read as the daily backup reads it and put through JSON the way it is
+   * stored. Like the backup's read it runs the installment backfill, so it can write.
+   */
+  dataset(owner?: string): Promise<ExpenseDataset>
 }
 
 /** A minimal R2 stand-in with the surface the receipt adapter uses. */
@@ -134,6 +140,7 @@ export function createExpenseWorld(
     intercept: (fn) => {
       intercepting = fn
     },
+    dataset: async (owner = OWNER) => JSON.parse(JSON.stringify(await repo.loadDataset(owner))) as ExpenseDataset,
   }
 }
 

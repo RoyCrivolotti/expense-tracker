@@ -27,7 +27,6 @@ function datasetWith(overrides: Partial<ExpenseDataset> = {}): ExpenseDataset {
 function sourceThatSucceeds(): ExpenseDataSource {
   return {
     canWrite: true,
-    load: vi.fn(),
     createCategory: vi
       .fn()
       .mockResolvedValue({ id: 1, name: 'Groceries', monthlyBudgetCents: 30000, sortOrder: 0, active: true }),

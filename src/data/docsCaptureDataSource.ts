@@ -55,7 +55,7 @@ function stubTxn(input: NewTransaction): Transaction {
 }
 
 /**
- * The rows handed out by the last `load`.
+ * The rows handed out by the last `loadDocsCaptureDataset`.
  *
  * Every other mutation here can answer from its input alone, but a *patch*
  * cannot: returning a stub built from the patch replaces the real row with one
@@ -67,11 +67,11 @@ let loaded: Transaction[] = []
 let loadedFlags: Flag[] = []
 let loadedLabels: Label[] = []
 let loadedSettings: ExpenseSettings = defaultExpenseSettings()
-/** The scenarios as the page has them: the seeded ones, and any made or changed since the last load. */
+/** The scenarios as the page has them: the seeded ones, and any made or changed since the last `loadDocsCaptureDataset`. */
 let loadedScenarios: GoalScenario[] = []
 
 /**
- * What the ledger parts are cut from: the last load with the rows, flags, labels, settings and scenarios
+ * What the ledger parts are cut from: the last `loadDocsCaptureDataset` with the rows, flags, labels, settings and scenarios
  * as the page has changed them. Every mutation above replaces one of those with a new value and never
  * edits one in place, so a different value is the sign that the ledger moved and the revision follows it.
  */
@@ -80,7 +80,7 @@ let seenState: unknown[] = []
 let stateRevision = 0
 
 async function heldDataset(): Promise<HeldDataset> {
-  baseline ??= await docsCaptureDataSource.load()
+  baseline ??= await loadDocsCaptureDataset()
   const state = [loaded, loadedFlags, loadedLabels, loadedSettings, loadedScenarios]
   if (state.some((value, i) => value !== seenState[i])) {
     seenState = state
@@ -99,25 +99,30 @@ async function heldDataset(): Promise<HeldDataset> {
   }
 }
 
+/**
+ * The whole seeded ledger, which also puts the page back to its seeded state. The source below serves the ledger in
+ * parts, cut from this.
+ */
+export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
+  return Promise.resolve(parseDemoFixture()).then((dataset) => {
+    const enriched = enrichDocsCaptureDataset({
+      ...dataset,
+      goalScenarios: docsCaptureGoalScenarios(),
+      wealthAccounts: docsCaptureWealthAccounts(),
+      wealthCheckins: docsCaptureWealthCheckins(),
+    })
+    loaded = [...enriched.transactions].sort(byApiOrder)
+    loadedFlags = enriched.flags
+    loadedLabels = enriched.labels
+    loadedSettings = enriched.settings
+    loadedScenarios = enriched.goalScenarios
+    baseline = enriched
+    return { ...enriched, transactions: loaded }
+  })
+}
+
 export const docsCaptureDataSource: LedgerSource = {
   canWrite: true,
-  load(): Promise<ExpenseDataset> {
-    return Promise.resolve(parseDemoFixture()).then((dataset) => {
-      const enriched = enrichDocsCaptureDataset({
-        ...dataset,
-        goalScenarios: docsCaptureGoalScenarios(),
-        wealthAccounts: docsCaptureWealthAccounts(),
-        wealthCheckins: docsCaptureWealthCheckins(),
-      })
-      loaded = [...enriched.transactions].sort(byApiOrder)
-      loadedFlags = enriched.flags
-      loadedLabels = enriched.labels
-      loadedSettings = enriched.settings
-      loadedScenarios = enriched.goalScenarios
-      baseline = enriched
-      return { ...enriched, transactions: loaded }
-    })
-  },
   ...inMemoryLedgerParts(heldDataset),
   // Registered in `loaded`, not just returned: a same-session follow-up call that
   // looks the new row up by id (setTransactionLabels, then an immediate edit)

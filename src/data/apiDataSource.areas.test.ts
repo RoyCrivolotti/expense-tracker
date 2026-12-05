@@ -12,7 +12,6 @@ import { flagsAndLabelsRoutes, referenceRoutes } from './apiReferenceRoutes'
  */
 const KEYS = [
   'canWrite',
-  'load',
   'readReferencePart',
   'readMonthsPart',
   'readCubePart',
@@ -90,9 +89,9 @@ describe('apiDataSource areas', () => {
     expect([...owners].filter(([, areas]) => areas.length > 1)).toEqual([])
   })
 
-  it('has every method the source has beyond its own load and the ledger parts', () => {
+  it('has every method the source has beyond the ledger parts', () => {
     const areaKeys = Object.values(AREAS).flatMap((area) => Object.keys(area))
-    const own = ['canWrite', 'load', ...KEYS.filter((key) => key.startsWith('read'))]
+    const own = ['canWrite', ...KEYS.filter((key) => key.startsWith('read'))]
     expect([...areaKeys, ...own].sort()).toEqual([...KEYS].sort())
   })
 
@@ -114,7 +113,7 @@ describe('apiDataSource areas', () => {
       | keyof typeof wealthRoutes
     /** The two writes only a ledger read in pages carries, which `withLedgerWrites` adds. */
     type AddedByLedgerWrites = 'addLabelsToTransactions' | 'updateMatchingTransactions'
-    type Offered = Exclude<keyof ExpenseDataSource, 'canWrite' | 'load' | keyof LedgerPartsSource | AddedByLedgerWrites>
+    type Offered = Exclude<keyof ExpenseDataSource, 'canWrite' | keyof LedgerPartsSource | AddedByLedgerWrites>
     expectTypeOf<AreaKeys>().toEqualTypeOf<Offered>()
   })
 })

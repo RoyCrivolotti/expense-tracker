@@ -11,7 +11,6 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { loadDataset } from '#functions/_shared/db.ts'
 import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { seedLedger } from '#functions/_shared/testing/seedLedger.ts'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getExport } from './export'
 
 let world: World
@@ -121,7 +120,7 @@ describe('GET /export', () => {
 
     expect(world.token()).toBe(token)
     expect(count('transactions')).toBe(rows)
-    await world.call(getDataset)
+    await world.dataset()
     expect(count('transactions')).toBeGreaterThan(rows)
   })
 

@@ -20,7 +20,7 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { shifted } from '#src/testing/transactionQueryKit.ts'
 import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
-import { onRequestGet as getDataset } from '../index'
+import { onRequestGet as getReference } from '../reference'
 import { onRequestPut as putSettings } from '../settings/index'
 import { onRequestDelete as deleteBulk, onRequestPatch as patchBulk } from './bulk'
 import { onRequestPost as postLabels } from './bulk/labels'
@@ -107,10 +107,10 @@ describe('PATCH /transactions/bulk with a filter', () => {
     expect(rows(OTHER)).toEqual(before)
   })
 
-  it('moves the revision and the dataset’s ETag, like every other write', async () => {
+  it('moves the revision and the reference part’s ETag, like every other write', async () => {
     const month = firstMonth()
-    // Reading the dataset may insert instalments that have fallen due, which is a write; do it first.
-    const etag = (await world.call(getDataset)).headers.get('etag')
+    // Reading the reference part may insert instalments that have fallen due, which is a write; do it first.
+    const etag = (await world.call(getReference)).headers.get('etag')
     const looked = await look(`month=${month}`)
     const token = world.token()
 
@@ -123,7 +123,7 @@ describe('PATCH /transactions/bulk with a filter', () => {
 
     expect(response.status).toBe(200)
     expect(world.token()).not.toBe(token)
-    expect((await world.call(getDataset)).headers.get('etag')).not.toBe(etag)
+    expect((await world.call(getReference)).headers.get('etag')).not.toBe(etag)
   })
 
   it('names the same revision as the summary, which is the owner’s token', async () => {

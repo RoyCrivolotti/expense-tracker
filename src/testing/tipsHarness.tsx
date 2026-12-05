@@ -57,7 +57,7 @@ export const writesOf = (source: ExpenseDataSource) => written.get(source)!
 function sourceOver(
   store: Store,
   dataset: () => ExpenseDataset,
-  extra: Partial<Omit<ExpenseDataSource, 'load'>> = {},
+  extra: Partial<ExpenseDataSource> = {},
 ): LedgerSource {
   const update = vi.fn((patch: Partial<ExpenseSettings>) => {
     if (store.failWrites) return Promise.reject(new Error('offline'))

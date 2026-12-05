@@ -89,7 +89,7 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
     compares it with that, through `assertRevisionUnchanged`, and never with the table, which by then holds the new
     token. A write that worked answers with that token and the one the second replacement left (`withWriteReceipt`),
     the second only when the token it replaced was the one the first left.
-  - `backfillInstallments`, when it inserted rows. It writes during a GET (the dataset, reference and usage routes), and
+  - `backfillInstallments`, when it inserted rows. It writes during a GET (the reference and usage routes), and
     the backup reaches it through `loadDataset`.
   - `purgeOwnerData`, which deletes the row, and anything else that writes those tables outside the API (a seed script,
     SQL by hand, a data migration), which deletes or replaces it, as the generators in `scripts/` do.
@@ -100,9 +100,9 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   case.
 - **The tag is read before the data it describes.** A write in between leaves the tag older than the data, which costs
   one reload. The other order could pair a new tag with old data and serve it until the next write.
-- **A change to a response's JSON raises its format constant**, `DATASET_FORMAT` or `PARTS_FORMAT` in
+- **A change to a response's JSON raises its format constant**, `PARTS_FORMAT` in
   `functions/_shared/datasetEtag.ts`, or browsers keep the old shape under a tag that still matches.
-  `datasetEtag.test.ts` and `ledgerPartsEtag.test.ts` fail when a shape moves without it. The reasons for the design are
+  `ledgerPartsEtag.test.ts` and the usage and series tests fail when a shape moves without it. The reasons for the design are
   in [the decision record](./decisions/revision-token-and-etag.md).
 
 ### Reads that run in SQL

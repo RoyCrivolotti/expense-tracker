@@ -36,12 +36,10 @@ const dataset = syntheticLedger({ months: 8, perMonth: 8, seed: 6 })
 /** More months with data than a window holds as rows. */
 const long = syntheticLedger({ months: HYDRATED_DATA_MONTHS + 11, perMonth: 8, seed: 6 })
 
-/** A source that serves parts and, as the app's own does, the whole dataset. */
-function servingSource(
-  data: ExpenseDataset = dataset,
-): TestSource & ExpenseDataSource & { load: ReturnType<typeof vi.fn> } {
+/** A source that serves the dataset in parts. */
+function servingSource(data: ExpenseDataset = dataset): TestSource & ExpenseDataSource {
   const parts = memorySource(data)
-  return Object.assign(parts, { canWrite: false, load: vi.fn().mockResolvedValue(data) })
+  return Object.assign(parts, { canWrite: false })
 }
 
 function renderApp(
@@ -66,7 +64,6 @@ describe('LedgerExpensesApp', () => {
     renderApp(source)
     await screen.findByText('Recent activity')
     expect(source.calls.filter((c) => c === 'reference')).toHaveLength(1)
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('opens a ledger too large to hold in full, which is held as a window', async () => {
@@ -75,7 +72,6 @@ describe('LedgerExpensesApp', () => {
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('opens a ledger of exactly the full size, which is held in full', async () => {
@@ -84,7 +80,6 @@ describe('LedgerExpensesApp', () => {
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 })
 
@@ -268,7 +263,6 @@ describe('LedgerExpensesApp, offline', () => {
     const source = servingSource()
     renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('says so when offline with no snapshot of this owner’s, and Try again opens the ledger once online', async () => {
@@ -281,7 +275,6 @@ describe('LedgerExpensesApp, offline', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('shows the owner’s snapshot when the reference cannot be read', async () => {
@@ -290,7 +283,6 @@ describe('LedgerExpensesApp, offline', () => {
     source.readReferencePart = () => Promise.reject(new Error('down'))
     renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it.each([401, 403])('shows nothing and forgets the snapshot when the server answers %i', async (status) => {
@@ -301,7 +293,6 @@ describe('LedgerExpensesApp, offline', () => {
     await screen.findByText('Refused.')
     expect(screen.queryByText('Recent activity')).toBeNull()
     await waitFor(async () => expect(await loadLedgerSnapshot('alex@example.com')).toBeNull())
-    expect(source.load).not.toHaveBeenCalled()
   })
 })
 
@@ -333,7 +324,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     source.readReferencePart = read
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('names the month that is too large to read, and opens nothing', async () => {
@@ -342,7 +332,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     renderApp(source)
     await screen.findByRole('heading', { name: "Can't open this ledger" })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
-    expect(source.load).not.toHaveBeenCalled()
   })
 
   it('names that month too when it is Try again that finds it', async () => {
@@ -383,6 +372,5 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     open.unmount()
     render(app())
     await screen.findByText(REFUSAL)
-    expect(source.load).not.toHaveBeenCalled()
   })
 })

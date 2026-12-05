@@ -23,9 +23,7 @@ function harness(
   const applyPatch = vi.fn((patch: (d: ExpenseDataset) => ExpenseDataset) => {
     dataset = patch(dataset)
   })
-  const { result } = renderHook(() =>
-    useExpenseActions({ canWrite: true, load: vi.fn(), ...source }, applyPatch, vi.fn()),
-  )
+  const { result } = renderHook(() => useExpenseActions({ canWrite: true, ...source }, applyPatch, vi.fn()))
   return { actions: result.current!, read: () => dataset }
 }
 

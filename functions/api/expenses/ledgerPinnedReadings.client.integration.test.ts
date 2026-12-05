@@ -6,7 +6,7 @@
  * age. The session reads a ledger through the real routes, the auth middleware and the D1 adapter's SQL on SQLite
  * with the real migrations, is moved from month to month with only a few months allowed to stay held, and the model
  * the app builds from what it holds is read the way the screens read it. Every reading must equal the one over the
- * model of the whole dataset (`GET /api/expenses`), on a synthetic ledger, the adversarial one and random ones.
+ * model of the whole dataset (`loadDataset`), on a synthetic ledger, the adversarial one and random ones.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { apiDataSource } from '#src/data/apiDataSource.ts'
@@ -51,7 +51,6 @@ import {
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getAttachments } from './attachments/index'
 import { onRequestGet as getCube } from './cube'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getReference } from './reference'
 import { onRequestPatch as patchBulk } from './transactions/bulk'
 import { onRequestGet as getMonths } from './transactions/months'
@@ -64,7 +63,7 @@ const HELD_MONTHS = 13
 interface Served {
   name: string
   world: World
-  /** What GET /api/expenses serves. */
+  /** The whole dataset, as `loadDataset` reads it. */
   dataset: ExpenseDataset
 }
 
@@ -221,7 +220,7 @@ async function serve(
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, withReceipts(withDanglingLinks(withOldPayments(source))))
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  const dataset = (await (await world.call(getDataset)).json()) as ExpenseDataset
+  const dataset = await world.dataset()
   return { name, world, dataset }
 }
 
@@ -426,7 +425,7 @@ describe('a write that changes which rows are pinned', () => {
           viewed: string,
           settles = false,
         ) => {
-          const whole = buildExpenseModel((await (await c.world.call(getDataset)).json()) as ExpenseDataset)
+          const whole = buildExpenseModel(await c.world.dataset())
           const compare = async () => {
             const { model } = await windowedModel(session)
             expect(readings(model, viewed), `${name} ${step}`).toEqual(readings(whole, viewed))

@@ -28,7 +28,6 @@ import {
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
 import { onRequestGet as getDescriptions } from './descriptions/suggest'
-import { onRequestGet as getDataset } from './index'
 
 let world: World
 let dataset: ExpenseDataset
@@ -49,7 +48,7 @@ beforeAll(async () => {
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, descriptionDataset(11))
   world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  dataset = (await (await world.call(getDataset)).json()) as ExpenseDataset
+  dataset = await world.dataset()
 })
 
 afterAll(() => {

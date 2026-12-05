@@ -1,12 +1,11 @@
 /**
- * The per-owner revision behind the weak ETag on GET /api/expenses.
+ * The per-owner revision behind the weak ETag of every ledger part.
  *
  * `owner_revision.token` is opaque and random, and is replaced by every write that can change what
  * `loadDataset` returns. A reader who still holds the current token, in the same budget month, has the
  * current dataset. See docs/ARCHITECTURE.md, "Dataset revision", for where the writes are covered.
  */
 import { DEFAULT_BUDGET_ROLLOVER_DAY, defaultBudgetMonth } from '#src/domain/engine/dates.ts'
-import { datasetEtag } from './datasetEtag'
 
 /** What a conditional read is compared against: the owner's token, and the budget month it was read in. */
 export interface OwnerRevision {
@@ -116,14 +115,4 @@ export async function readOwnerRevision(
     .first<{ token: string | null; rollover_day: number | null }>()
   const token = row?.token ?? (await ensureRevision(db, owner))
   return { token, budgetMonth: serverBudgetMonth(row?.rollover_day, now) }
-}
-
-/** The ETag for the dataset as it stands; see {@link readOwnerRevision} for when to call it. */
-export async function readDatasetEtag(
-  db: D1Database,
-  owner: string,
-  now: Date = new Date(),
-): Promise<string> {
-  const { token, budgetMonth } = await readOwnerRevision(db, owner, now)
-  return datasetEtag(token, budgetMonth)
 }

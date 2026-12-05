@@ -1,7 +1,7 @@
 /**
  * The export reads a ledger a chunk at a time, one table after another, so that nothing has to hold all
  * of it: the CSV export and the backup both walk it with the `next` cursor each chunk hands back.
- * The tables are the keys of the dataset `GET /api/expenses` serves, and a row is the shape the dataset
+ * The tables are the keys of the dataset `loadDataset` reads, and a row is the shape the dataset
  * carries for it (a transaction with its derived status and label ids, a check-in with its entries).
  */
 

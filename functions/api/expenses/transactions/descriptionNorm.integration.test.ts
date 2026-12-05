@@ -12,7 +12,6 @@ import { AWKWARD_DESCRIPTIONS } from '#src/testing/awkwardDescriptions.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
-import { onRequestGet as getDataset } from '../index'
 import { onRequestPost as postPlan } from '../installment-plans/index'
 import { onRequestPatch as patchBulk, onRequestPost as postBulk } from './bulk'
 import { onRequestPatch as patchOne } from './[id]'
@@ -151,7 +150,7 @@ describe('the routes that write a description', () => {
     expect(created.status).toBe(201)
     const before = stored().length
 
-    expect((await world.call(getDataset)).status).toBe(200)
+    await world.dataset()
 
     const fresh = stored().filter((r) => r.description === 'Sofá À Crédito')
     expect(stored().length).toBeGreaterThan(before)

@@ -25,7 +25,6 @@ import {
   type Handler,
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getSummary } from './transactions/summary'
 
@@ -35,7 +34,7 @@ interface Served {
   name: string
   sqlite: DatabaseSync
   world: World
-  /** What GET /api/expenses serves. */
+  /** The whole dataset, as `loadDataset` reads it. */
   dataset: ExpenseDataset
 }
 
@@ -109,7 +108,7 @@ async function serve(
   sqlite.exec('PRAGMA foreign_keys = OFF')
   seedDataset(sqlite, OWNER, dataset)
   const world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-  return { name, sqlite, world, dataset: (await (await world.call(getDataset)).json()) as ExpenseDataset }
+  return { name, sqlite, world, dataset: await world.dataset() }
 }
 
 beforeAll(async () => {
@@ -261,7 +260,7 @@ describe('a list read in pages while the ledger is written to', () => {
           pager.loadMore()
           await settled(pager)
         }
-        const before = (await (await walked.world.call(getDataset)).json()) as ExpenseDataset
+        const before = await walked.world.dataset()
         for (let edit = 1 + Math.floor(rnd() * 4); edit > 0; edit -= 1) {
           // Half the edits land in the rows already read, behind the cursor, and half anywhere in the ledger.
           const read = [...pager.getState().rows]
@@ -269,7 +268,7 @@ describe('a list read in pages while the ledger is written to', () => {
           if (rnd() < 0.3) walked.sqlite.prepare('DELETE FROM transactions WHERE id = ?').run(row.id)
           else walked.sqlite.prepare('UPDATE transactions SET date = ? WHERE id = ?').run(other.date, row.id)
         }
-        const truth = (await (await walked.world.call(getDataset)).json()) as ExpenseDataset
+        const truth = await walked.world.dataset()
         const wanted = filterTransactions(truth.transactions, {}).map(withSortedLabels)
         const unrefreshed = (await drain(pager)).rows.map((t) => t.id)
         if (unrefreshed.join() !== wanted.map((t) => t.id).join()) behind += 1

@@ -1,23 +1,8 @@
 /**
- * Bump this whenever the JSON shape of GET /api/expenses changes. The ETag only says the data is
- * unchanged; a browser holding a body in the old shape would otherwise get a 304 for it after the
- * deploy and keep using it until the owner's next write. `datasetEtag.test.ts` fails when the shape
- * moves, so the bump cannot be forgotten.
- */
-export const DATASET_FORMAT = 1
-
-/** Weak, because the body can be re-encoded in transit (compression) without changing what it means. */
-export function datasetEtag(
-  token: string,
-  budgetMonth: string,
-): string {
-  return `W/"${token}-${budgetMonth}-${DATASET_FORMAT}"`
-}
-
-/**
  * Bump this whenever the JSON shape of a ledger part (GET /api/expenses/reference, /transactions/months,
- * /cube, /series or /usage) or of the receipt list (GET /api/expenses/attachments) changes, for the same reason as {@link DATASET_FORMAT}. `ledgerPartsEtag.test.ts` fails when
- * a shape moves.
+ * /cube, /series or /usage) or of the receipt list (GET /api/expenses/attachments) changes. The ETag only says the
+ * data is unchanged; a browser holding a body in the old shape would otherwise get a 304 for it after a deploy and
+ * keep using it until the owner's next write. `ledgerPartsEtag.test.ts` fails when a shape moves.
  */
 export const PARTS_FORMAT = 1
 
@@ -26,8 +11,8 @@ export type PartName = 'reference' | 'months' | 'cube' | 'series' | 'usage' | 'a
 /**
  * The tag of one ledger part. It carries the part and the range asked for (`scope`), because a client
  * that keeps tags by hand could otherwise offer the tag of one range for another and be told nothing
- * changed. The token and budget month are the same as the dataset's, so a write or a new month moves
- * every part's tag together with the dataset's.
+ * changed. The token and budget month come from the owner's revision, so a write or a new month moves
+ * every part's tag together.
  */
 export function partEtag(
   part: PartName,

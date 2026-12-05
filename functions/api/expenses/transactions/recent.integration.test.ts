@@ -6,14 +6,13 @@
  */
 import { describe, expect, it } from 'vitest'
 import { latestTransactions, recentlyAdded } from '#src/domain/engine/index.ts'
-import type { ExpenseDataset, Transaction } from '#src/domain/types.ts'
+import type { Transaction } from '#src/domain/types.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { CAT, CHECKING } from '#src/testing/syntheticReference.ts'
 import { shifted } from '#src/testing/transactionQueryKit.ts'
 import { OTHER, OWNER, createExpenseWorld } from '#functions/_shared/testing/expenseWorld.ts'
-import { onRequestGet as getDataset } from '../index'
 import { onRequestPost as createTransaction } from './index'
 import { onRequestGet as getList } from './list'
 import { onRequestGet as getRecent } from './recent'
@@ -64,7 +63,7 @@ const get = async (
 describe('GET /transactions/recent', () => {
   it('answers the eight rows saved last, whatever their date, as the dataset carries them', async () => {
     const world = await ledger()
-    const dataset = await (await world.call(getDataset)).json<ExpenseDataset>()
+    const dataset = await world.dataset()
     const { items } = await (await get(world)).json<{ items: Transaction[] }>()
     expect(items).toHaveLength(8)
     // Reading the dataset creates the instalments that have fallen due, which are rows saved last too.
@@ -76,7 +75,7 @@ describe('GET /transactions/recent', () => {
 
   it('is a different list from the newest by date, which the list route gives with a limit of eight', async () => {
     const world = await ledger()
-    const dataset = await (await world.call(getDataset)).json<ExpenseDataset>()
+    const dataset = await world.dataset()
     const page = await (
       await world.call(getList, { path: '/transactions/list?limit=8' })
     ).json<{
@@ -101,7 +100,7 @@ describe('GET /transactions/recent', () => {
     const response = await get(world, '?limit=50')
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     const { items } = await response.json<{ items: Transaction[] }>()
-    const mine = new Set((await (await world.call(getDataset)).json<ExpenseDataset>()).transactions.map((t) => t.id))
+    const mine = new Set((await world.dataset()).transactions.map((t) => t.id))
     expect(items.length).toBe(50)
     expect(items.every((t) => mine.has(t.id))).toBe(true)
   })

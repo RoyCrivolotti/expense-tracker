@@ -1,16 +1,15 @@
 // @vitest-environment node
 /**
- * A month of more rows than one request carries (5,000): the whole-dataset read has no such bound, and the route that
- * reads a month as rows refuses it, which is why `chooseLedger` refuses to open that ledger.
+ * A month of more rows than one request carries (5,000): the whole-dataset read has no such bound, and the daily backup
+ * depends on that, while the route that reads a month as rows refuses it, which is why `chooseLedger` refuses to open
+ * that ledger.
  */
 import { describe, expect, it } from 'vitest'
 import { MAX_ROWS_PER_REQUEST } from '#src/domain/data/ledgerParts.ts'
-import type { ExpenseDataset } from '#src/domain/types.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { OWNER, createExpenseWorld } from '#functions/_shared/testing/expenseWorld.ts'
-import { onRequestGet as getDataset } from './index'
 import { onRequestGet as getMonths } from './transactions/months'
 
 function serve() {
@@ -25,10 +24,10 @@ function serve() {
 }
 
 describe('a month of more rows than one request carries', () => {
-  it('is served whole by the dataset route, which has no row bound', async () => {
+  it('is read whole by `loadDataset`, which has no row bound', async () => {
     const { world, inMonth } = serve()
     expect(inMonth).toBeGreaterThan(MAX_ROWS_PER_REQUEST)
-    const dataset = await (await world.call(getDataset)).json<ExpenseDataset>()
+    const dataset = await world.dataset()
     expect(dataset.transactions.length).toBeGreaterThanOrEqual(inMonth)
   })
 

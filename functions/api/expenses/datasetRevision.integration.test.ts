@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
- * GET /api/expenses answers 304 from a per-owner revision (docs/ARCHITECTURE.md, "Dataset revision").
- * A write the revision misses is a stale 304 until the owner's next write, so these tests drive every
- * mutating route through the real middleware and a real SQLite database, and check the revision and
- * the dataset move together.
+ * The ledger parts answer 304 from a per-owner revision (docs/ARCHITECTURE.md, "Dataset revision"). A write
+ * the revision misses is a stale 304 until the owner's next write, so these tests drive every mutating route
+ * through the real middleware and a real SQLite database, and check the revision and the dataset move
+ * together. The reference part stands for the parts: every part is tagged from the same revision.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
@@ -15,7 +15,8 @@ import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER } from '#src/domain/data/
 import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { scenarioInput, uploadForm } from '#functions/_shared/testing/seedBodies.ts'
 import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
-import { onRequestGet } from './index'
+import { onRequestGet } from './reference'
+import { onRequestGet as getMonths } from './transactions/months'
 
 type Handler = PagesFunction<Env, string, ExpensesData>
 type RouteModules = Record<string, Record<string, unknown>>
@@ -274,7 +275,6 @@ const CASES: Record<string, (ids: SeededIds) => Request & { status: number }> = 
 }
 
 const READ_CASES: Record<string, (ids: SeededIds) => Request> = {
-  'GET /': () => ({ path: '' }),
   'GET /attachments': (ids) => ({ path: `/attachments?transactionId=${ids.transactions[0]}` }),
   'GET /attachments/:id': (ids) => ({ path: `/attachments/${ids.attachment}`, params: id(ids.attachment) }),
   'GET /cube': () => ({ path: '/cube?from=2026-01&to=2026-12' }),
@@ -293,12 +293,30 @@ const READ_CASES: Record<string, (ids: SeededIds) => Request> = {
   }),
 }
 
-async function getDataset(
+async function getReference(
   world: World,
   headers?: Record<string, string>,
 ) {
   const response = await world.call(onRequestGet, { ...(headers ? { headers } : {}) })
   return { response, etag: response.headers.get('etag'), text: await response.text() }
+}
+
+/**
+ * The rows of the sofa plan, read through the months part, which the app calls and which runs no backfill of its
+ * own: a row is only there if an earlier read of a route that backfills put it there.
+ */
+async function sofaRows(
+  world: World,
+  plan: number,
+): Promise<{ planId?: number }[]> {
+  const response = await world.call(getMonths, { path: '/transactions/months?from=2026-01&to=2027-12' })
+  const { transactions } = await response.json<{ transactions: { planId?: number }[] }>()
+  return transactions.filter((t) => t.planId === plan)
+}
+
+/** The whole dataset as one string, read the way the backup reads it, to see whether a write changed any of it. */
+async function datasetText(world: World): Promise<string> {
+  return JSON.stringify(await world.dataset())
 }
 
 let sqlite: ReturnType<typeof migratedDatabase>
@@ -339,7 +357,8 @@ describe('the revision moves with every write route', () => {
   it.each(mutating.map((route) => [route.key, route] as const))(
     '%s changes the ETag and the dataset',
     async (key, route) => {
-      const before = await getDataset(world)
+      const before = await getReference(world)
+      const datasetBefore = await datasetText(world)
       const tokenBefore = world.token()
 
       const request = CASES[key]!(ids)
@@ -352,10 +371,10 @@ describe('the revision moves with every write route', () => {
       })
       expect(response.status, await response.clone().text()).toBe(request.status)
 
-      const after = await getDataset(world)
+      const after = await getReference(world)
       expect(world.token()).not.toBe(tokenBefore)
       expect(after.etag).not.toBe(before.etag)
-      expect(after.text).not.toBe(before.text)
+      expect(await datasetText(world)).not.toBe(datasetBefore)
     },
   )
 })
@@ -368,7 +387,8 @@ describe('a read never moves the revision', () => {
 
   const reads = routesFor(['Get'])
   it.each(reads.map((route) => [route.key, route] as const))('%s leaves the ETag alone', async (key, route) => {
-    const before = await getDataset(world)
+    const before = await getReference(world)
+    const datasetBefore = await datasetText(world)
     const tokenBefore = world.token()
     const request = READ_CASES[key]!(ids)
 
@@ -378,10 +398,10 @@ describe('a read never moves the revision', () => {
     })
     expect(response.status).toBe(200)
 
-    const after = await getDataset(world)
+    const after = await getReference(world)
     expect(world.token()).toBe(tokenBefore)
     expect(after.etag).toBe(before.etag)
-    expect(after.text).toBe(before.text)
+    expect(await datasetText(world)).toBe(datasetBefore)
   })
 
   it('leaves it alone for HEAD and OPTIONS', async () => {
@@ -669,7 +689,7 @@ describe('the receipt a write sends', () => {
     const request = CASES['POST /transactions']!(ids)
 
     const response = await world.call(route.handler, { method: 'POST', path: request.path, body: request.body })
-    const read = await getDataset(world)
+    const read = await getReference(world)
 
     expect(response.status).toBe(201)
     expect(receipt(response).after).toBe(world.token())
@@ -677,21 +697,21 @@ describe('the receipt a write sends', () => {
   })
 })
 
-describe('GET /api/expenses', () => {
-  it('sends the dataset unchanged, with a weak ETag and no-cache', async () => {
-    const { response, etag, text } = await getDataset(world)
+describe('GET /api/expenses/reference', () => {
+  it('sends the part unchanged, with a weak ETag and no-cache', async () => {
+    const { response, etag, text } = await getReference(world)
 
     expect(response.status).toBe(200)
-    expect(etag).toMatch(/^W\/"[0-9a-f]{16}-2026-10-\d+"$/)
+    expect(etag).toMatch(/^W\/"[0-9a-f]{16}-2026-10-reference\d+"$/)
     expect(response.headers.get('cache-control')).toBe('private, no-cache')
-    const expected = await createD1ExpenseRepository(world.env).loadDataset(OWNER)
-    expect(JSON.parse(text)).toEqual(JSON.parse(JSON.stringify(expected)))
+    const expected = await createD1ExpenseRepository(world.env).readLedgerReference(OWNER)
+    expect(JSON.parse(text)).toEqual({ revision: world.token(), ...JSON.parse(JSON.stringify(expected)) })
   })
 
   it('answers a matching If-None-Match with 304, an empty body and the same headers', async () => {
-    const { etag } = await getDataset(world)
+    const { etag } = await getReference(world)
 
-    const { response, text } = await getDataset(world, { 'if-none-match': etag! })
+    const { response, text } = await getReference(world, { 'if-none-match': etag! })
 
     expect(response.status).toBe(304)
     expect(text).toBe('')
@@ -700,18 +720,18 @@ describe('GET /api/expenses', () => {
   })
 
   it('answers 304 when the browser sends the tag among others', async () => {
-    const { etag } = await getDataset(world)
+    const { etag } = await getReference(world)
 
-    const { response } = await getDataset(world, { 'if-none-match': `W/"nope", ${etag}` })
+    const { response } = await getReference(world, { 'if-none-match': `W/"nope", ${etag}` })
 
     expect(response.status).toBe(304)
   })
 
   it('reads nothing but the revision for a 304: no dataset query and no backfill', async () => {
-    const { etag } = await getDataset(world)
+    const { etag } = await getReference(world)
     world.clearLog()
 
-    const { response } = await getDataset(world, { 'if-none-match': etag! })
+    const { response } = await getReference(world, { 'if-none-match': etag! })
 
     expect(response.status).toBe(304)
     const beyondAuth = world.log.filter((sql) => !/allowed_users|user_group_grants/.test(sql))
@@ -719,17 +739,17 @@ describe('GET /api/expenses', () => {
     expect(beyondAuth[0]).toContain('owner_revision')
   })
 
-  it('runs the whole load for a 200, for contrast', async () => {
+  it('runs the whole read for a 200, for contrast', async () => {
     world.clearLog()
 
-    await getDataset(world)
+    await getReference(world)
 
     const beyondAuth = world.log.filter((sql) => !/allowed_users|user_group_grants/.test(sql))
     expect(beyondAuth.length).toBeGreaterThan(10)
   })
 
-  it('sends the whole dataset again to a browser holding the tag from before a write', async () => {
-    const { etag: stale } = await getDataset(world)
+  it('sends the part again to a browser holding the tag from before a write', async () => {
+    const { etag: stale } = await getReference(world)
     const write = await world.call((await import('./settings/index')).onRequestPut, {
       method: 'PUT',
       path: '/settings',
@@ -737,17 +757,20 @@ describe('GET /api/expenses', () => {
     })
     expect(write.status).toBe(200)
 
-    const { response, etag, text } = await getDataset(world, { 'if-none-match': stale! })
+    const { response, etag, text } = await getReference(world, { 'if-none-match': stale! })
 
     expect(response.status).toBe(200)
     expect(etag).not.toBe(stale)
-    expect((JSON.parse(text) as { settings: { openingCashCents: number } }).settings.openingCashCents).toBe(777_700)
+    expect(
+      (JSON.parse(text) as { reference: { settings: { openingCashCents: number } } }).reference.settings
+        .openingCashCents,
+    ).toBe(777_700)
   })
 
   it('never matches a tag the other owner holds, even with the same data and the same clock', async () => {
-    const mine = await getDataset(world)
+    const mine = await getReference(world)
 
-    const theirs = await getDataset(world, {})
+    const theirs = await getReference(world, {})
     expect(theirs.etag).toBe(mine.etag)
 
     const other = await world.call(onRequestGet, { email: OTHER, headers: { 'if-none-match': mine.etag! } })
@@ -778,19 +801,16 @@ describe('GET /api/expenses', () => {
 
 describe('the budget month is part of the tag', () => {
   it('changes at the turn of the month with no write, and the installment that falls due comes with it', async () => {
-    const { etag: october } = await getDataset(world)
-    expect((await getDataset(world, { 'if-none-match': october! })).response.status).toBe(304)
+    const { etag: october } = await getReference(world)
+    expect((await getReference(world, { 'if-none-match': october! })).response.status).toBe(304)
 
     pinClock('2026-11-02')
-    const november = await getDataset(world, { 'if-none-match': october! })
+    const november = await getReference(world, { 'if-none-match': october! })
 
     expect(november.response.status).toBe(200)
     expect(november.etag).not.toBe(october)
     expect(november.etag).toContain('-2026-11-')
-    const sofa = (JSON.parse(november.text) as { transactions: { planId?: number }[] }).transactions.filter(
-      (t) => t.planId === ids.plan,
-    )
-    expect(sofa).toHaveLength(1)
+    expect(await sofaRows(world, ids.plan)).toHaveLength(1)
   })
 
   it('changes on the owner’s rollover day, not the calendar month', async () => {
@@ -801,27 +821,27 @@ describe('the budget month is part of the tag', () => {
     })
     expect(put.status).toBe(200)
     pinClock('2026-10-14')
-    const before = await getDataset(world)
+    const before = await getReference(world)
     expect(before.etag).toContain('-2026-10-')
-    expect((await getDataset(world, { 'if-none-match': before.etag! })).response.status).toBe(304)
+    expect((await getReference(world, { 'if-none-match': before.etag! })).response.status).toBe(304)
 
     pinClock('2026-10-15')
-    const after = await getDataset(world, { 'if-none-match': before.etag! })
+    const after = await getReference(world, { 'if-none-match': before.etag! })
 
     expect(after.response.status).toBe(200)
     expect(after.etag).toContain('-2026-11-')
   })
 
-  it('settles after one more load once a rollover has backfilled rows', async () => {
-    const { etag: october } = await getDataset(world)
+  it('settles at once after a rollover has backfilled rows', async () => {
+    const { etag: october } = await getReference(world)
     pinClock('2026-11-02')
-    const first = await getDataset(world, { 'if-none-match': october! })
-    // The backfill moved the revision after the tag was read, so the tag sent with the rows is already
-    // behind. Sending it would be wrong the other way round (a newer tag on older data).
-    const second = await getDataset(world, { 'if-none-match': first.etag! })
-    const third = await getDataset(world, { 'if-none-match': second.etag! })
+    const first = await getReference(world, { 'if-none-match': october! })
+    // The backfill moved the revision after the first tag was read, so the part reads the tag again and
+    // sends the one that names the state the backfill left. The next request is already a 304.
+    const second = await getReference(world, { 'if-none-match': first.etag! })
+    const third = await getReference(world, { 'if-none-match': second.etag! })
 
-    expect([first.response.status, second.response.status, third.response.status]).toEqual([200, 200, 304])
+    expect([first.response.status, second.response.status, third.response.status]).toEqual([200, 304, 304])
   })
 })
 
@@ -830,7 +850,7 @@ describe('the installment backfill, the one write that happens on a read', () =>
     pinClock('2026-11-02')
     const before = world.token()
 
-    await getDataset(world)
+    await getReference(world)
 
     expect(world.token()).not.toBe(before)
   })
@@ -843,12 +863,9 @@ describe('the installment backfill, the one write that happens on a read', () =>
       if (sql.includes('INSERT INTO owner_revision')) bumps += 1
     })
 
-    const { text } = await getDataset(world)
+    await getReference(world)
 
-    const sofa = (JSON.parse(text) as { transactions: { planId?: number }[] }).transactions.filter(
-      (t) => t.planId === ids.plan,
-    )
-    expect(sofa).toHaveLength(3)
+    expect(await sofaRows(world, ids.plan)).toHaveLength(3)
     expect(bumps).toBe(1)
     expect(world.token()).not.toBe(before)
   })
@@ -856,18 +873,18 @@ describe('the installment backfill, the one write that happens on a read', () =>
   it('leaves it alone when nothing was due', async () => {
     const before = world.token()
 
-    await getDataset(world)
-    await getDataset(world)
+    await getReference(world)
+    await getReference(world)
 
     expect(world.token()).toBe(before)
   })
 
   it('leaves it alone the second time, when the rows are already there', async () => {
     pinClock('2026-11-02')
-    await getDataset(world)
+    await getReference(world)
     const after = world.token()
 
-    await getDataset(world)
+    await getReference(world)
 
     expect(world.token()).toBe(after)
   })
@@ -888,13 +905,13 @@ describe('the installment backfill, the one write that happens on a read', () =>
 
 describe('removing an owner', () => {
   it('deletes the revision, and a browser holding the old tag gets a full 200 if they come back', async () => {
-    const { etag: old } = await getDataset(world)
+    const { etag: old } = await getReference(world)
     expect(world.token()).not.toBeNull()
 
     await purgeOwnerData(world.env, OWNER)
     expect(world.token()).toBeNull()
 
-    const { response, etag } = await getDataset(world, { 'if-none-match': old! })
+    const { response, etag } = await getReference(world, { 'if-none-match': old! })
     expect(response.status).toBe(200)
     expect(etag).not.toBe(old)
   })

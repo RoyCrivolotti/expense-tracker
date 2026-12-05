@@ -41,7 +41,7 @@ interface Served {
   name: string
   kit: QueryDb
   repo: ExpenseRepository
-  /** What GET /api/expenses serves, labels ascending. */
+  /** What `loadDataset` returns, labels ascending. */
   rows: Transaction[]
   dataset: ExpenseDataset
   months: string[]
