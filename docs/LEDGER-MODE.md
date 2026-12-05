@@ -251,7 +251,9 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   a line under the list says how many months it is showing, since the totals of every month are known and the rows of
   most are not. A card that reads rows says so in place of its figures when its month, or a month it compares with, has
   no saved rows (`src/ui/analytics/unsavedMonths.ts`): on the Overview, where the income went, the pace (the month
-  before too) and what changed (the three before), whose hints are left out with them. A card that only adds totals
-  is right for every month and says nothing. The KPI tiles read rows only while their month is open, of it and of the
-  months they compare it with; rows booked ahead of the open month can leave those out of the newest window, and then
-  the tiles keep the month's figures, drop the comparison and say why.
+  before too) and what changed (the three before), whose hints are left out with them; on Spending, a grouping by fixed
+  or flexible, label or description (its 12-month trend too), and a category's item counts and biggest expenses, whose
+  amounts are totals and stay (all of a category's figures while its month is open, when the three months its change
+  is against are cut to the same days), with the sort by items hidden. A card that only adds totals is right for every month and says nothing. The KPI tiles read rows only
+  while their month is open, of it and of the months they compare it with; rows booked ahead of the open month can
+  leave those out of the newest window, and then the tiles keep the month's figures, drop the comparison and say why.

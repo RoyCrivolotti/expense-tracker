@@ -3,7 +3,7 @@ import type { AnalyticsBasis, SpendingGroupBy, SpendingSort } from '#src/engine/
 import { sortSpendingRows } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import type { SpendingMode } from './spendingMode'
-import { spendingRows } from './spendingModel'
+import { spendingRows, spendingUnsaved } from './spendingModel'
 
 /** Which grouping, view, sort and row are chosen, and the rows they give for the month. */
 export function useSpendingSelection(
@@ -29,8 +29,14 @@ export function useSpendingSelection(
     [model, month, basis, today, openMonth, groupBy],
   )
   const [sortBy, setSortBy] = useState<SpendingSort>('amount')
-  const ordered = useMemo(() => sortSpendingRows(rows, sortBy), [rows, sortBy])
-  const selected = rows.find((r) => r.key === selectedKey) ?? null
+  const unsaved = useMemo(
+    () => spendingUnsaved(model, { month, groupBy, today, openMonth }),
+    [model, month, groupBy, today, openMonth],
+  )
+  // Offline, a month without its rows has no item counts to sort by: its rows stay in order of amount.
+  const ordered = useMemo(() => sortSpendingRows(rows, unsaved.rows ? 'amount' : sortBy), [rows, sortBy, unsaved.rows])
+  // Offline, a grouping whose rows are not saved shows none, so none can be open either.
+  const selected = unsaved.groups ? null : (rows.find((r) => r.key === selectedKey) ?? null)
   const changeGroupBy = (next: SpendingGroupBy) => {
     setGroupBy(next)
     setSelectedKey(null)
@@ -47,6 +53,7 @@ export function useSpendingSelection(
     rows,
     ordered,
     selected,
+    unsaved,
     changeGroupBy,
   }
 }

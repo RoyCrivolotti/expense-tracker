@@ -5,8 +5,14 @@
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import { sumsOf } from '#src/ui/modelSums.ts'
 import type { AnalyticsBasis, SpendingGroupBy } from '#src/engine/index.ts'
-import { classifierFromGroups, computeSpendingGroupDetail, computeSpendingGroups } from '#src/engine/index.ts'
+import {
+  classifierFromGroups,
+  computeSpendingGroupDetail,
+  computeSpendingGroups,
+  sameDaysCut,
+} from '#src/engine/index.ts'
 import { isCellRow } from '#src/domain/ledger/index.ts'
+import { averageMonths, monthUnsaved, trendMonths, unsavedFor } from '../unsavedMonths'
 
 const TOP_COUNT = 5
 
@@ -57,4 +63,27 @@ export function spendingDetail(
     rolloverDay: model.dataset.settings.budgetRolloverDay,
   })
   return { ...detail, topTransactions: detail.topTransactions.filter((t) => !isCellRow(t)).slice(0, TOP_COUNT) }
+}
+
+/** What the Spending view cannot show offline, for a month or a trend whose rows are not on this device. */
+export interface SpendingUnsaved {
+  /**
+   * The rows of the grouping: by fixed or flexible, label or description, each row and its trend read rows; by
+   * category, only while the month is open, when it and the three months its change is against are cut to its days.
+   */
+  groups: boolean
+  /** The item counts, and the biggest expenses in a row's detail: a category's amounts are totals, its counts are not. */
+  rows: boolean
+}
+
+/** Which parts of the Spending view read rows that are not on this device, offline on a window's copy. */
+export function spendingUnsaved(
+  model: ExpenseModel,
+  { month, groupBy, today, openMonth }: Pick<SpendingQuery, 'month' | 'groupBy' | 'today' | 'openMonth'>,
+): SpendingUnsaved {
+  const rows = monthUnsaved(model, month)
+  if (groupBy !== 'category')
+    return { groups: unsavedFor(model, month, trendMonths(model.months, month)) !== null, rows }
+  const open = sameDaysCut(month, today, openMonth, model.dataset.settings.budgetRolloverDay) !== null
+  return { groups: open && unsavedFor(model, month, averageMonths(model.months, month)) !== null, rows }
 }

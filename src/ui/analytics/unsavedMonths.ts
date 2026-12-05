@@ -14,6 +14,9 @@ export type Unsaved = 'month' | 'earlier' | null
 export const UNSAVED_WORDS = {
   month: "This month isn't available offline. Reconnect to see it.",
   earlier: "This compares with months that aren't available offline. Reconnect to see it.",
+  groups: "These groups aren't available offline for this month. Reconnect to see them.",
+  items: "Item counts aren't available offline for this month.",
+  rows: "These transactions aren't available offline. Reconnect to see them.",
 } as const
 
 /** The line for a card that cannot be shown. */
@@ -43,6 +46,12 @@ export const averageMonths = (
   months: readonly string[],
   month: string,
 ): string[] => months.filter((m) => m < month).slice(-3)
+
+/** The months with data up to `month` that a 12-month trend shows, as the spending groups and their detail take them. */
+export const trendMonths = (
+  months: readonly string[],
+  month: string,
+): string[] => months.filter((m) => m <= month).slice(-12)
 
 /** The month before, when it has data, as `computeSpendingPace` is given it. */
 export function paceMonths(

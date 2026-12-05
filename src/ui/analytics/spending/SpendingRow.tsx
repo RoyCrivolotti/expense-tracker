@@ -11,10 +11,12 @@ interface Props {
   row: SpendingGroupRow
   selected: boolean
   onSelect: (key: string) => void
+  /** False when the month's rows are not on this device, offline: a count of none would read as a fact. */
+  counted?: boolean
 }
 
 /** One ranked row: name, bullet or sparkline, amount, and the move vs the 3-month average. */
-export function SpendingRow({ row, selected, onSelect }: Props) {
+export function SpendingRow({ row, selected, onSelect, counted = true }: Props) {
   const format = useMoneyFormat()
   const bullet = buildBulletModel(row)
   return (
@@ -27,9 +29,11 @@ export function SpendingRow({ row, selected, onSelect }: Props) {
       <span className={styles.rowName}>
         {row.color && <span className={styles.labelDot} style={{ background: row.color }} />}
         <span className={styles.rowTitle}>{row.name}</span>
-        <small className={styles.rowCount}>
-          {row.txnCount} item{row.txnCount === 1 ? '' : 's'}
-        </small>
+        {counted && (
+          <small className={styles.rowCount}>
+            {row.txnCount} item{row.txnCount === 1 ? '' : 's'}
+          </small>
+        )}
       </span>
       <span className={styles.rowMiddle}>
         {bullet ? (

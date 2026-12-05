@@ -2,6 +2,8 @@ import type { SpendingGroupDetail } from '#src/engine/index.ts'
 import { formatCents, formatCentsCompact, shortMonthLabel } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { NeedsLine } from '../shared/NeedsLine'
+import { UNSAVED_WORDS } from '../unsavedMonths'
 import styles from './spending.module.css'
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -44,10 +46,12 @@ interface Props {
   model: ExpenseModel
   /** Opens Transactions filtered to this row, when the grouping supports it. */
   onOpenTransactions?: (() => void) | undefined
+  /** True when the month's rows are not on this device, offline, so its biggest expenses are not known. */
+  rowsUnsaved?: boolean
 }
 
 /** A row's story: stats, monthly history against the budget, and the biggest transactions. */
-export function SpendingDetailBody({ detail, model, onOpenTransactions }: Props) {
+export function SpendingDetailBody({ detail, model, onOpenTransactions, rowsUnsaved = false }: Props) {
   const format = useMoneyFormat()
   return (
     <div className={styles.detailBody}>
@@ -67,7 +71,8 @@ export function SpendingDetailBody({ detail, model, onOpenTransactions }: Props)
         </p>
       )}
       <HistoryBars detail={detail} />
-      {detail.topTransactions.length > 0 && (
+      {rowsUnsaved && <NeedsLine>{UNSAVED_WORDS.rows}</NeedsLine>}
+      {!rowsUnsaved && detail.topTransactions.length > 0 && (
         <div className={styles.topList}>
           <h4 className={styles.topTitle}>Biggest this month</h4>
           {detail.topTransactions.map((t) => (
