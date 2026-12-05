@@ -4,3 +4,10 @@
   color: var(--exp-danger, #e5484d);
   text-align: center;
 }
+
+.note {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}

@@ -19,6 +19,10 @@ export const UNSAVED_WORDS = {
   rows: "These transactions aren't available offline. Reconnect to see them.",
 } as const
 
+/** What the export of a month says, offline, when the month's rows are not on this device. */
+export const unsavedExportLine = (monthLabel: string): string =>
+  `${monthLabel} isn't available offline. Reconnect to export it.`
+
 /** The line for a card that cannot be shown. */
 export const unsavedLine = (unsaved: 'month' | 'earlier'): string => UNSAVED_WORDS[unsaved]
 

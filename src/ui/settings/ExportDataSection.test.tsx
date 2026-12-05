@@ -80,3 +80,26 @@ describe('ExportDataSection', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+describe('ExportDataSection offline, on a copy that has the rows of some months only', () => {
+  const months = [...new Set(dataset.transactions.map((t) => t.budgetMonth))].sort()
+  const offline = (saved: string[]): ExpenseModel => ({ ...buildExpenseModel(dataset), savedMonths: new Set(saved) })
+
+  it('offers no file of a month whose rows are not saved, and says why', () => {
+    render(<ExportDataSection model={offline([months[1]!])} month={months[0]!} />)
+    const button = screen.getByRole('button', { name: `Export ${months[0]} to CSV` })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAccessibleDescription(/isn't available offline\. Reconnect to export it\./)
+    fireEvent.click(button)
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('writes a month whose rows are saved, and says nothing', () => {
+    render(<ExportDataSection model={offline([months[1]!])} month={months[1]!} />)
+    const button = screen.getByRole('button', { name: `Export ${months[1]} to CSV` })
+    expect(button).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(button)
+    expect(download).toHaveBeenLastCalledWith(dataset, { month: months[1] })
+    expect(screen.queryByText(/isn't available offline/)).toBeNull()
+  })
+})
