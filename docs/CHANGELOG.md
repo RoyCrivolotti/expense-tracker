@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (One way of loading)
+
+- **The app loads your data one way only.** The older way, which loaded everything in one go, is gone. Nothing looks different, apart from Settings, About this app, which no longer has a "Reads your data" line: there is one answer now.
+- **A copy saved for offline use by a much older version is not opened any more.** If that is all a device has, it asks for a connection, and the next time you open the app online it saves a fresh copy.
+
 ## December 2026 (When your data can't be opened)
 
 - **If your data can't be read when the app starts, it says why and offers Try again.** It no longer falls back to an older way of loading everything at once. With a saved copy on the device, that opens instead, as before.

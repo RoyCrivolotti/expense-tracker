@@ -1,7 +1,7 @@
 # Scale proof
 
 For an engineer deciding how ledger mode should hold a large ledger (its 5,000-row limit was measured here and has since
-been lifted): what opening the app costs with the whole dataset (classic) and with the ledger read in parts, from 1,000 to 100,000 transactions. Everything here ran on
+been lifted, and the whole-dataset app it is compared with, "classic", has since been removed): what opening the app costs with the whole dataset (classic) and with the ledger read in parts, from 1,000 to 100,000 transactions. Everything here ran on
 one laptop and made no call to Cloudflare, so it costs nothing to repeat. How the two modes work is in
 [LEDGER-MODE.md](./LEDGER-MODE.md), and the platform limits and the deployed-D1 figures are in
 [SCALING.md](./SCALING.md).

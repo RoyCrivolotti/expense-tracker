@@ -7,17 +7,16 @@ what was measured and how to repeat it, and the design for ledgers too large to 
 ## How data reaches the browser
 
 `GET /api/expenses` runs `loadDataset` ([`db.ts`](../functions/_shared/db.ts)) and returns every table of the owner in
-one document. The UI loads it once (`useExpenseData`), keeps all of it in memory and runs every engine in
-`src/domain/engine/` over the full `Transaction[]`. It clones the dataset on each local mutation
-([`datasetPatches.ts`](../src/ui/datasetPatches.ts)) and keeps a snapshot in IndexedDB for offline reading
-([`offlineCache.ts`](../src/data/offlineCache.ts)). The daily backup calls `loadDataset` for every owner as well. That is the path of a browser that turned ledger mode off
-(`?ledger=off`); the default reads the ledger in parts ([LEDGER-MODE.md](./LEDGER-MODE.md)).
+one document. The app used to load it once, keep all of it in memory and run every engine in `src/domain/engine/` over
+the full `Transaction[]`. That app has been removed: the browser now reads the ledger in parts
+([LEDGER-MODE.md](./LEDGER-MODE.md)) and no longer asks for this route. The daily backup still calls `loadDataset` for
+every owner.
 
 A browser that already holds the current version gets a 304 after two rows are read, before any dataset query. The ETag
 is built from a per-owner revision that every write replaces ([decision](./decisions/revision-token-and-etag.md)).
 
 The same data can be read in parts instead: the reference tables with the pinned rows, the real rows of a range of
-months, and per-month sums ([API.md](./API.md)). The data source offers both ways, and `loadLedger`
+months, and per-month sums ([API.md](./API.md)). `loadLedger`
 ([`ledgerLoader.ts`](../src/data/ledgerLoader.ts)) assembles the parts into a `Ledger`. Each part carries the revision
 it was read under, so a write that lands between two reads is noticed, the reference is read again, and after three
 attempts the load fails. Two states of the ledger are never mixed.
