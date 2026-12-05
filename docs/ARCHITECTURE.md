@@ -132,6 +132,9 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   else writes them.** Nothing may `REPLACE` a row of `transactions`, which deletes without firing the trigger, and a
   migration that rebuilds the table must create the triggers again. `ledgerRollup.integration.test.ts` holds the tables
   to a `GROUP BY` after every write path ([decision](./decisions/ledger-rollup.md)).
+- **Every write that adds a row to a budget month or moves one into it checks the month's room** with
+  `functions/_shared/monthRoom.ts`, in the same statement or batch as the write, so the app can always read a month in
+  one request. A new write path that skips it can make a ledger the app refuses to open.
 - **The recurring series are specified by the engine.** `seriesFromTransactions` in
   `src/domain/engine/recurringSeries.ts` reduces what `groupTransactions` builds to what the detectors read,
   `seriesSql.ts` and `seriesFold.ts` are the only places the server reads and groups a series, and
