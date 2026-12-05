@@ -312,10 +312,5 @@ export interface ExpenseDataSource extends Partial<LedgerPartsSource> {
   deleteWealthCheckin?(id: number): Promise<void>
 }
 
-/**
- * Whether a source can serve the ledger in parts. A source serves all of the reads or none: `apiDataSource` and
- * `inMemoryLedgerParts` are built whole, so the first read and the newest stand for every one of them.
- */
-export function hasLedgerParts(source: ExpenseDataSource): source is ExpenseDataSource & LedgerPartsSource {
-  return source.readReferencePart !== undefined && source.readTransactionPage !== undefined
-}
+/** A source that serves the ledger in parts, which is the only kind the app opens. */
+export type LedgerSource = ExpenseDataSource & LedgerPartsSource

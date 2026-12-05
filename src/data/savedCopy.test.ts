@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultExpenseSettings } from '../engine'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import type { ExpenseDataset } from '../types'
-import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, saveOfflineSnapshot, withStore } from './offlineCache'
+import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 import { forgetSavedCopies, savedCopyOwner } from './savedCopy'
 
 const ALICE = 'alice@example.com'
@@ -54,62 +54,55 @@ const putLedgerCopy = (
 
 const keys = () => [...(fake.stores.get('snapshots')?.keys() ?? [])]
 
+/** The copy a build that loaded the whole dataset kept, under the one key it had. */
+const putDatasetCopy = (owner: string) => put({ key: 'latest', version: SNAPSHOT_VERSION, owner, dataset: dataset() })
+
 describe('whose copy this device keeps', () => {
   it('is no one’s when nothing was saved', async () => {
-    expect(await savedCopyOwner(true)).toBeNull()
-    expect(await savedCopyOwner(false)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
   })
 
-  it('counts the dataset copy only for a browser that loads the whole dataset', async () => {
-    await saveOfflineSnapshot(ALICE, dataset())
-
-    expect(await savedCopyOwner(false)).toBe(ALICE)
-    expect(await savedCopyOwner(true)).toBeNull()
-  })
-
-  it('is no one’s for a copy this build cannot open, or one that names no one', async () => {
-    await put({ key: 'latest', version: SNAPSHOT_VERSION - 1, owner: ALICE })
-    expect(await savedCopyOwner(false)).toBeNull()
-
-    await put({ key: 'latest', version: SNAPSHOT_VERSION })
-    expect(await savedCopyOwner(false)).toBeNull()
-  })
-
-  it('counts a ledger’s copy only for a browser that reads the ledger in parts', async () => {
+  it('is the owner of the ledger’s copy', async () => {
     await putLedgerCopy(ALICE)
 
-    expect(await savedCopyOwner(true)).toBe(ALICE)
-    expect(await savedCopyOwner(false)).toBeNull()
+    expect(await savedCopyOwner()).toBe(ALICE)
   })
 
-  it('ignores a ledger copy this build cannot open', async () => {
-    await putLedgerCopy(ALICE, SNAPSHOT_VERSION - 1)
+  it('is no one’s when all there is is the copy an older build kept of the whole dataset, which the app cannot open', async () => {
+    await putDatasetCopy(ALICE)
 
-    expect(await savedCopyOwner(true)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
   })
 
-  it('is the owner of the copy this browser can open when the other kind names someone else', async () => {
-    await saveOfflineSnapshot(ALICE, dataset())
+  it('does not count that older copy beside a ledger’s, whoever it names', async () => {
+    await putDatasetCopy(ALICE)
     await putLedgerCopy(BOB)
 
-    expect(await savedCopyOwner(true)).toBe(BOB)
-    expect(await savedCopyOwner(false)).toBe(ALICE)
+    expect(await savedCopyOwner()).toBe(BOB)
+  })
+
+  it('is no one’s for a ledger copy this build cannot open, or one that names no one', async () => {
+    await putLedgerCopy(ALICE, SNAPSHOT_VERSION - 1)
+    expect(await savedCopyOwner()).toBeNull()
+
+    await put({ key: `${LEDGER_KEY_PREFIX}${ALICE}`, version: SNAPSHOT_VERSION })
+    expect(await savedCopyOwner()).toBeNull()
   })
 
   it('is no one’s when the copies name two people, since nothing here says which is holding the phone', async () => {
     await putLedgerCopy(ALICE)
     await putLedgerCopy(BOB)
 
-    expect(await savedCopyOwner(true)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
   })
 
   it('is no one’s where the browser keeps no database, or the store cannot be read', async () => {
-    await saveOfflineSnapshot(ALICE, dataset())
+    await putLedgerCopy(ALICE)
     fake.failNext('get')
-    expect(await savedCopyOwner(false)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
 
     vi.stubGlobal('indexedDB', undefined)
-    expect(await savedCopyOwner(false)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
   })
 
   describe('when the store is slow', () => {
@@ -119,7 +112,7 @@ describe('whose copy this device keeps', () => {
       fake.hangOpen()
       vi.useFakeTimers()
       let answer: string | null | undefined
-      void savedCopyOwner(true).then((owner) => (answer = owner))
+      void savedCopyOwner().then((owner) => (answer = owner))
 
       await vi.advanceTimersByTimeAsync(2999)
       expect(answer).toBeUndefined()
@@ -129,10 +122,10 @@ describe('whose copy this device keeps', () => {
     })
 
     it('leaves no timer behind when the store answers', async () => {
-      await saveOfflineSnapshot(ALICE, dataset())
+      await putLedgerCopy(ALICE)
       vi.useFakeTimers()
       let answer: string | null | undefined
-      void savedCopyOwner(false).then((owner) => (answer = owner))
+      void savedCopyOwner().then((owner) => (answer = owner))
 
       await vi.advanceTimersByTimeAsync(50)
 
@@ -143,21 +136,21 @@ describe('whose copy this device keeps', () => {
 })
 
 describe('forgetting the copies', () => {
-  it('removes the dataset copy and every ledger copy', async () => {
-    await saveOfflineSnapshot(ALICE, dataset())
+  it('removes every ledger copy, and the copy an older build kept of the whole dataset', async () => {
+    await putDatasetCopy(ALICE)
     await putLedgerCopy(ALICE)
     await putLedgerCopy(BOB)
 
     await forgetSavedCopies()
 
     expect(keys()).toEqual([])
-    expect(await savedCopyOwner(true)).toBeNull()
+    expect(await savedCopyOwner()).toBeNull()
   })
 
   it('has nothing to do for an empty store, and never throws', async () => {
     await expect(forgetSavedCopies()).resolves.toBeUndefined()
 
-    await saveOfflineSnapshot(ALICE, dataset())
+    await putLedgerCopy(ALICE)
     fake.failNext('delete')
     await expect(forgetSavedCopies()).resolves.toBeUndefined()
 

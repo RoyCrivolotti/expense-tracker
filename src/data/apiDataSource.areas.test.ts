@@ -71,7 +71,7 @@ describe('apiDataSource keys', () => {
   })
 })
 
-/** The area objects `apiDataSource` spreads after its own keys and the lazy ledger parts. */
+/** The area objects `apiDataSource` spreads after its own keys and the ledger parts. */
 const AREAS: Record<string, object> = {
   transactionRoutes,
   attachmentRoutes,
@@ -90,7 +90,7 @@ describe('apiDataSource areas', () => {
     expect([...owners].filter(([, areas]) => areas.length > 1)).toEqual([])
   })
 
-  it('has every method the source has beyond its own load and the lazy ledger parts', () => {
+  it('has every method the source has beyond its own load and the ledger parts', () => {
     const areaKeys = Object.values(AREAS).flatMap((area) => Object.keys(area))
     const own = ['canWrite', 'load', ...KEYS.filter((key) => key.startsWith('read'))]
     expect([...areaKeys, ...own].sort()).toEqual([...KEYS].sort())

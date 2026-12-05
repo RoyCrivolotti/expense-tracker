@@ -1,5 +1,4 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import type { HeldLedger } from '../data/ledgerHold'
 import type { LedgerSession } from '../data/ledgerSession'
 import { isAccessDenied } from '../data/apiClient'
 import { forgetLedgerSnapshot, loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
@@ -13,9 +12,6 @@ const reason = (error: unknown): string => (error instanceof Error ? error.messa
 const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine)
 
 export type Phase = 'loading' | 'ready' | 'error'
-
-/** The caller's `onSettled`, read when a read settles rather than when the session opened. */
-type Settled = RefObject<((held: HeldLedger) => void) | undefined>
 
 /**
  * Opens the session if the browser is online. Null when it is open, otherwise why it is not, and whether the server
@@ -35,21 +31,17 @@ async function openOnline(
   }
 }
 
-/** Keeps what is held as the owner's snapshot (it never throws and nothing waits for it) and says it settled. */
+/** Keeps what is held as the owner's snapshot. It never throws and nothing waits for it. */
 function keep(
   session: LedgerSession,
   owner: string | undefined,
-  settled: ((held: HeldLedger) => void) | undefined,
 ): void {
   const { held, viewed } = session.getState()
-  if (!held) return
-  if (owner) void saveLedgerSnapshot(owner, held, viewed)
-  settled?.(held)
+  if (held && owner) void saveLedgerSnapshot(owner, held, viewed)
 }
 
 interface OpenState {
   alive: RefObject<boolean>
-  settled: Settled
   setPhase: (phase: Phase) => void
   setFailure: (failure: string | undefined) => void
   setSnapshotAt: (savedAt: string | undefined) => void
@@ -62,7 +54,7 @@ interface OpenState {
 export function openLedger(
   session: LedgerSession,
   owner: string | undefined,
-  { alive, settled, setPhase, setFailure, setSnapshotAt }: OpenState,
+  { alive, setPhase, setFailure, setSnapshotAt }: OpenState,
 ): () => void {
   alive.current = true
   const restore = async (): Promise<boolean> => {
@@ -73,7 +65,7 @@ export function openLedger(
     return true
   }
   const begin = async () => {
-    const error = await openOnline(session, () => keep(session, owner, settled.current))
+    const error = await openOnline(session, () => keep(session, owner))
     if (error?.denied && owner) void forgetLedgerSnapshot(owner)
     if (error === null || (!error.denied && (await restore()))) return setPhase('ready')
     if (!alive.current) return
@@ -93,7 +85,6 @@ interface ReloadState {
   owner: string | undefined
   noteRead: (worked: boolean | null) => void
   alive: RefObject<boolean>
-  settled: Settled
 }
 
 interface ReloadSetters {
@@ -105,7 +96,7 @@ interface ReloadSetters {
 
 /** A refresh: a first open again after a failure, otherwise a read of the ledger and then of the list's page. */
 export function reloadLedger(
-  { session, pager, phase, owner, noteRead, alive, settled }: ReloadState,
+  { session, pager, phase, owner, noteRead, alive }: ReloadState,
   { setPhase, setAttempt, setRefreshing, setRefreshOutcome }: ReloadSetters,
 ): void {
   if (phase === 'error') {
@@ -125,7 +116,7 @@ export function reloadLedger(
   }
   session.refresh().then(
     async () => {
-      keep(session, owner, settled.current)
+      keep(session, owner)
       const worked = await pager.refresh({ summary: true })
       noteRead(worked)
       return finish(worked === false ? 'fail' : 'ok')

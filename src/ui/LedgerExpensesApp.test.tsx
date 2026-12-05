@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../data/apiClient'
 import { apiDataSource } from '../data/apiDataSource'
-import type { ExpenseDataSource } from '../data/dataSource'
+import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import { holdParts } from '../data/ledgerHold'
 import { readLedgerParts } from '../data/ledgerLoader'
 import { loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
@@ -15,7 +15,7 @@ import { type TestSource, memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { patchAfterFlagDelete } from './referencePatches'
 import { ExpensesAppView } from './ExpensesApp'
-import LedgerExpensesApp from './LedgerExpensesApp'
+import { LedgerExpensesApp } from './LedgerExpensesApp'
 import { ToastProvider } from './hooks/ToastProvider'
 
 beforeAll(() => {
@@ -45,16 +45,13 @@ function servingSource(
 }
 
 function renderApp(
-  source: ExpenseDataSource,
-  mode: 'on' | 'shadow' = 'on',
+  source: LedgerSource,
   accountEmail?: string,
 ) {
   return render(
     <ToastProvider>
       <LedgerExpensesApp
         source={source}
-        mode={mode}
-        fallback={<p>the whole dataset app</p>}
         view={ExpensesAppView}
         hubGrants={allGroupsGranted()}
         {...(accountEmail ? { accountEmail } : {})}
@@ -64,79 +61,36 @@ function renderApp(
 }
 
 describe('LedgerExpensesApp', () => {
-  afterEach(() => {
-    Reflect.deleteProperty(globalThis, '__ledgerShadow')
-    vi.restoreAllMocks()
-  })
-
   it('shows the app over the ledger for a ledger small enough to hold in full, without reading the dataset', async () => {
     const source = servingSource()
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.calls.filter((c) => c === 'reference')).toHaveLength(1)
     expect(source.load).not.toHaveBeenCalled()
   })
 
-  it('stays on the ledger for one too large to hold in full, which is held as a window', async () => {
+  it('opens a ledger too large to hold in full, which is held as a window', async () => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
-  it('stays on the ledger for a ledger of exactly the full size, which is held in full', async () => {
+  it('opens a ledger of exactly the full size, which is held in full', async () => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS })
     renderApp(source)
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
-  })
-
-  it('hands back to the whole dataset for a source that cannot serve parts', async () => {
-    renderApp({ canWrite: false, load: vi.fn().mockResolvedValue(dataset) })
-    await screen.findByText('the whole dataset app')
-  })
-
-  it('compares the ledger with the whole dataset in shadow mode, and finds nothing when they agree', async () => {
-    const source = servingSource()
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(source.load).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect((globalThis as { __ledgerShadow?: { checks: number } }).__ledgerShadow?.checks).toBe(1))
-    expect((globalThis as { __ledgerShadow?: { differences: string[] } }).__ledgerShadow?.differences).toEqual([])
-  })
-
-  it('reports in shadow mode what differs from the whole dataset', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const source = servingSource()
-    source.load.mockResolvedValue({ ...dataset, categories: dataset.categories.slice(1) })
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(warn).toHaveBeenCalled())
-    expect((globalThis as { __ledgerShadow?: { differences: string[] } }).__ledgerShadow?.differences).toContain(
-      'categories differ',
-    )
-  })
-
-  it('survives a whole dataset that cannot be read in shadow mode', async () => {
-    const source = servingSource()
-    source.load.mockRejectedValue(new Error('down'))
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(source.load).toHaveBeenCalled())
-    expect((globalThis as { __ledgerShadow?: unknown }).__ledgerShadow).toBeUndefined()
   })
 })
 
 describe('LedgerExpensesApp, the source the view writes to', () => {
   /** Renders the app over `source` with a view that only says which source it was given. */
-  async function sourceGiven(source: ExpenseDataSource): Promise<ExpenseDataSource | undefined> {
+  async function sourceGiven(source: LedgerSource): Promise<ExpenseDataSource | undefined> {
     let given: ExpenseDataSource | undefined
     const view = ((props: { source: ExpenseDataSource }) => {
       given = props.source
@@ -144,13 +98,7 @@ describe('LedgerExpensesApp, the source the view writes to', () => {
     }) as unknown as typeof ExpensesAppView
     render(
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          mode="on"
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>,
     )
     await screen.findByText('the view')
@@ -201,23 +149,17 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
   }
 
   function renderWatched(
-    source: ExpenseDataSource,
+    source: LedgerSource,
     view: typeof ExpensesAppView,
   ) {
     return render(
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          mode="on"
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>,
     )
   }
 
-  it('goes on as a window, and says nothing of handing back, when it grows past the full size between two refreshes', async () => {
+  it('goes on as a window when it grows past the full size between two refreshes', async () => {
     const source = servingSource(long)
     const { seen, handle, view } = watched()
     renderWatched(source, view)
@@ -228,7 +170,6 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     act(() => handle.data!.reload())
     await waitFor(() => expect(handle.data!.model!.sums).toBeDefined())
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
   })
 
   it('tells the user, with a way to read again, when a read in the background fails', async () => {
@@ -312,7 +253,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
     expect(source.calls).toEqual([])
   })
@@ -325,9 +266,8 @@ describe('LedgerExpensesApp, offline', () => {
     await saveLedgerSnapshot('alex@example.com', held, held.months.at(-1)!)
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
@@ -335,7 +275,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('sam@example.com')
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('You are offline and no saved data is available.')
     expect(source.calls).toEqual([])
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
@@ -348,7 +288,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     const source = servingSource()
     source.readReferencePart = () => Promise.reject(new Error('down'))
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
     expect(source.load).not.toHaveBeenCalled()
   })
@@ -357,7 +297,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     const source = servingSource()
     source.readReferencePart = () => Promise.reject(new ApiError('Refused', status))
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Refused.')
     expect(screen.queryByText('Recent activity')).toBeNull()
     await waitFor(async () => expect(await loadLedgerSnapshot('alex@example.com')).toBeNull())
@@ -390,7 +330,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByRole('heading', { name: "Couldn't load expense data" })).toBeInTheDocument()
     expect(within(alert).getByText('down.')).toBeInTheDocument()
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     source.readReferencePart = read
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Recent activity')
@@ -403,7 +342,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     renderApp(source)
     await screen.findByRole('heading', { name: "Can't open this ledger" })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
-    expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
   })
 
@@ -433,13 +371,7 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     }
     const app = () => (
       <ToastProvider>
-        <LedgerExpensesApp
-          source={source}
-          mode="on"
-          fallback={<p>the whole dataset app</p>}
-          view={view}
-          hubGrants={allGroupsGranted()}
-        />
+        <LedgerExpensesApp source={source} view={view} hubGrants={allGroupsGranted()} />
       </ToastProvider>
     )
     const open = render(app())

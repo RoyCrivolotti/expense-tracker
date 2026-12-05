@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { LedgerSource } from '#src/data/dataSource.ts'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ApiError, isAccessDenied } from '#src/data/apiClient.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
@@ -20,7 +20,7 @@ function dropSavedCopies(): void {
   )
 }
 
-export function AccessGate({ source }: { source: ExpenseDataSource }) {
+export function AccessGate({ source }: { source: LedgerSource }) {
   const [access, setAccess] = useState<AccessStatusResponse | null>(null)
   const [failure, setFailure] = useState<{ message: string; answered: boolean } | null>(null)
   const [attempt, setAttempt] = useState(0)

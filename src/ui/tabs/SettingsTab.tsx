@@ -197,7 +197,7 @@ export function SettingsTab({
 
       {view === 'setup' && <SetupView model={model} actions={actions} onRunSetup={onRunSetup} />}
 
-      {view === 'account' && <AccountView model={model} ownerAccess={ownerAccess} accountEmail={accountEmail} />}
+      {view === 'account' && <AccountView ownerAccess={ownerAccess} accountEmail={accountEmail} />}
 
       {view === 'capture' && <CaptureView model={model} />}
 

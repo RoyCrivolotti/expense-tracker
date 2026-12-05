@@ -54,13 +54,13 @@ describe('SettingsTab sections', () => {
     expect(screen.getByLabelText('Default account')).toBeInTheDocument()
   })
 
-  it('tells on the Account tab which build runs and how it reads the data', () => {
+  it('tells on the Account tab which build runs', () => {
     renderSettings()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Account' }))
 
     expect(screen.getByText('About this app')).toBeInTheDocument()
-    expect(screen.getByText('Reads your data').nextElementSibling).toHaveTextContent('As one dataset (classic)')
+    expect(screen.getByText('Version').nextElementSibling).toHaveTextContent(/\S/)
   })
 
   it('keeps the capture cards on their own tab, off the Account one', async () => {

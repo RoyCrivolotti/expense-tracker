@@ -1,14 +1,14 @@
 # Ledger mode
 
-For a contributor changing how the browser holds and reads a ledger in parts: the switch, the session, the lists read in
+For a contributor changing how the browser holds and reads a ledger in parts: the start, the session, the lists read in
 pages and the writes, with the rules each one keeps. What each route answers is in [API.md](./API.md), and why the design
 is what it is in [SCALING.md](./SCALING.md) and [the decision record](./decisions/ledger-model.md). The rules that hold
 for the whole app are in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-**Status.** Ledger mode is how the app reads a ledger unless a browser turns it off. A ledger of up to `HOLD_IN_FULL_ROWS`
-(10,000) rows is held in full and the screens behave as they do over the whole dataset; a larger one is held as a window
-of months with per-month sums for the rest, and nothing hands the app back for its size. The full size was 5,000 rows
-until the limit was lifted. What a window cannot work out from its rows is read from the server (the last section).
+**Status.** Ledger mode is the only way the app reads a ledger. A ledger of up to `HOLD_IN_FULL_ROWS` (10,000) rows is
+held in full and the screens behave as they do over the whole dataset; a larger one is held as a window of months with
+per-month sums for the rest. What a window cannot work out from its rows is read from the server (the last section). The
+app that loaded the whole dataset in one request, which the figures here compare it with, has been removed.
 Measured on one laptop ([SCALE-PROOF.md](./SCALE-PROOF.md)): at 1,000 and 5,000 rows ledger mode reads about three
 times the rows of the whole-dataset load and opens about twice as slowly, with nothing gained. At 10,000 rows a window
 has a shorter longest main-thread block (55 ms against 158 on the laptop profile, 87 against 235 on the phone profile)
@@ -17,20 +17,12 @@ until between 25,000 and 50,000 rows. A ledger of 9,978 rows held in full measur
 whole-dataset load (170 ms on the laptop profile, 260 ms on the phone profile, past the 200 ms line) and a Dashboard 280
 to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
 
-## The switch and the fallback
+## The start
 
-- **Reading the ledger in parts is on unless a browser turns it off, and a browser that turned it off runs the old load
-  unchanged.** `ExpensesApp` reads the mode once (`src/config/ledgerMode.ts`). `?ledger=off` in the address is kept
-  in local storage as `off`, and `?ledger=on` turns it back on; with nothing kept the mode is `on`, so `off` is stored
-  and not removed. `off` renders the whole-dataset app and nothing else runs. `on` and `shadow` load
-  `LedgerExpensesApp`, a lazy chunk that is handed the app's view as a prop (importing it back makes the bundler split
-  shared code into files every browser loads at startup). The service worker precaches the chunk for every browser.
-  `shadow` is honoured in development and staging builds only and counts as `on` anywhere else; there `ledgerShadow.ts`
-  compares the held ledger with the whole dataset and reports, and shows nothing. A read in the background that fails
-  raises a toast that offers to read again.
-- **Only a source without parts is given to the whole-dataset app.** Ledger mode never goes back to it by itself.
-  Offline, or when the reference cannot be read, the session's own open shows this owner's snapshot (another owner's does
-  not count), or says what went wrong with a Try again that starts over. `?ledger=off` is the way to the old load.
+- **The app opens a ledger in parts or not at all.** `ExpensesApp` renders `LedgerExpensesApp`, and the source it is
+  given is typed as one that serves the parts (`LedgerSource`). Offline, or when the reference cannot be read, the
+  session's own open shows this owner's snapshot (another owner's does not count), or says what went wrong with a Try
+  again that starts over. A read in the background that fails raises a toast that offers to read again.
 - **A month of more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000) is refused at the start, by name.**
   `planRowRanges` cannot read it as rows, and part of a month would give wrong totals. It is decided from the reference
   once, at the start; a month that outgrows the bound in a session that is open is reported, and the next start refuses.
@@ -60,7 +52,7 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   Overview and Spending hand to the engines that would otherwise classify fixed spend from the rows they are given. A
   new screen that adds amounts reads `sumsOf(model)`, and one that lists or searches rows reads `dataset`.
   [ENGINE-HISTORY.md](./ENGINE-HISTORY.md) says which engine is which. A list that shows a month the model holds only as
-  sums shows nothing for it, never a cell. A model built from `dataset` alone (`applyPatch` in `useExpenseData.ts`) has
+  sums shows nothing for it, never a cell. A model built from `dataset` alone (`buildExpenseModel`) has
   no `sums` or `history`, so it is right only for a model that holds every row. `ledgerModelSweep.test.ts` holds the
   readings the Overview, the Spending view and the monthly tables make to the same readings over every row, and
   `ledgerPinnedReadings.client.integration.test.ts` those the Flagged card, expense and past reports, reimbursement
@@ -130,13 +122,14 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   the real routes.
 - **The offline snapshot of a ledger is one record per owner, read-only, and never fails a load.**
   `saveLedgerSnapshot` (`src/data/ledgerSnapshot.ts`) keeps the current owner's held ledger under a key that names them
-  and removes every other owner's, so a second person on the same browser never opens the first one's figures from
-  this snapshot. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset field, as for the
-  whole-dataset snapshot), another ledger format or another owner is discarded when it is found. Saving and loading
-  never throw. Offline, or when a read fails, the session holds the snapshot: it reads nothing, refuses writes, and a
-  refresh that reads ends it. The whole-dataset snapshot in `offlineCache.ts` shares no key with it. Its one record,
-  `latest`, names its owner and is replaced by whoever loads next, so a load that fails or an offline start shows it
-  only to the person it is for. Neither snapshot is shown when the server has answered 401 or 403, which removes it.
+  and removes every other record in the store, so a second person on the same browser never opens the first one's
+  figures from this snapshot. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset
+  field), another ledger format or another owner is discarded when it is found. Saving and loading never throw.
+  Offline, or when a read fails, the session holds the snapshot: it reads nothing, refuses writes, and a refresh that
+  reads ends it. The snapshot is not shown when the server has answered 401 or 403 to the open, which removes it. The
+  store's database and store names (`offlineCache.ts`) are what every saved copy is found under, so they do not change.
+  Builds that loaded the whole dataset kept one record there under `latest`; nothing opens it, the lookup for a saved
+  copy does not count it, and the next save of a ledger removes it.
 
 ## Lists in pages
 

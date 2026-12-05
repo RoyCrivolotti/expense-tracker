@@ -29,4 +29,6 @@ or fewer hydrates every month, so a small ledger behaves as it always has.
 - A synced local replica of the database: offline mode is a read-only snapshot with no sync, and a replica would still
   download the history the ledger exists to avoid.
 
-Note, 2026-11-04: the full size became 10,000 rows (`HOLD_IN_FULL_ROWS`) and nothing hands a larger ledger back for its size any more: above it the ledger is a window, as described here. A ledger with a month of more rows than a request returns is not opened ([LEDGER-MODE.md](../LEDGER-MODE.md#the-switch-and-the-fallback)).
+Note, 2026-11-04: the full size became 10,000 rows (`HOLD_IN_FULL_ROWS`) and nothing hands a larger ledger back for its size any more: above it the ledger is a window, as described here. A ledger with a month of more rows than a request returns is not opened ([LEDGER-MODE.md](../LEDGER-MODE.md#the-start)).
+
+Note, 2026-12-05: the app that held every transaction and loaded them in one request has been removed. The browser reads the ledger in parts only.

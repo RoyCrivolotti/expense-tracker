@@ -205,7 +205,6 @@ const savedKeys = (page) =>
 function serveApi(site) {
   const dataset = demoDataset()
   site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
-  site.state.api.set('/api/expenses', dataset)
   serveLedgerParts(site, dataset)
 }
 
@@ -217,9 +216,8 @@ function serveApi(site) {
 async function savedCopyWithNoNetwork(
   browser,
   engine,
-  ledger,
 ) {
-  const where = `${engine}, ${ledger ? 'the ledger read in parts, ' : ''}a saved copy then no network`
+  const where = `${engine}, a saved copy then no network`
   const site = await startSite({ root: DIST })
   serveApi(site)
   const context = await browser.newContext()
@@ -234,8 +232,7 @@ async function savedCopyWithNoNetwork(
         () => false,
       )
   try {
-    // The ledger switch is kept in the browser, so the launch with no network is not given it again.
-    await page.goto(`${site.origin}/?ledger=${ledger ? 'on' : 'off'}`)
+    await page.goto(`${site.origin}/`)
     await controlled(page)
     check(
       where,
@@ -244,7 +241,7 @@ async function savedCopyWithNoNetwork(
       await page.locator('body').innerText(),
     )
     check(where, 'online, there is no saved-data notice', (await page.getByText('Viewing saved data').count()) === 0)
-    const kept = ledger ? `ledger:${OWNER}` : 'latest'
+    const kept = `ledger:${OWNER}`
     check(
       where,
       `online, the app keeps its copy (${kept})`,
@@ -254,9 +251,8 @@ async function savedCopyWithNoNetwork(
     const asked = site.state.requests.map((request) => request.path)
     check(
       where,
-      `online, it read the data ${ledger ? 'in parts' : 'whole'}`,
-      asked.includes(ledger ? '/api/expenses/reference' : '/api/expenses') &&
-        asked.includes('/api/expenses/reference') === ledger,
+      'online, it read the data in parts and never as one dataset',
+      asked.includes('/api/expenses/reference') && !asked.includes('/api/expenses'),
       asked.filter((path) => path.startsWith('/api/')).join(', '),
     )
 
@@ -298,6 +294,92 @@ async function savedCopyWithNoNetwork(
       where,
       'back online, the data is live again and editable',
       (await shown(NEWEST_DESCRIPTION)) && (await page.getByRole('button', { name: 'Add transaction' }).count()) > 0,
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** Leaves the browser's database holding one record: the copy of the whole dataset that builds before this one kept. */
+const keepOnlyTheOlderCopy = (
+  page,
+  owner,
+) =>
+  page.evaluate(
+    (owner) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('expense-tracker-offline', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('snapshots', 'readwrite')
+          tx.objectStore('snapshots').clear()
+          tx.objectStore('snapshots').put({ key: 'latest', version: 9, owner, savedAt: new Date().toISOString() })
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    owner,
+  )
+
+/**
+ * A device whose only copy is the one an older build kept of the whole dataset, which the app can no longer open. With
+ * no network the launch ends on the connection screen and not on an app with nothing to show, and the next visit with a
+ * network replaces that copy with the ledger's.
+ */
+async function olderCopyWithNoNetwork(
+  browser,
+  engine,
+) {
+  const where = `${engine}, only an older build's copy then no network`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const shown = (text) =>
+    page
+      .getByText(text)
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      )
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    check(
+      where,
+      'online, the app shows the data and keeps the ledger\u2019s copy',
+      (await shown(NEWEST_DESCRIPTION)) &&
+        (await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 5_000)),
+      (await savedKeys(page)).join(', '),
+    )
+    await keepOnlyTheOlderCopy(page, OWNER)
+    check(where, 'the device holds only the older copy', (await savedKeys(page)).join() === 'latest')
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    // WebKit is not set offline (see `goOffline`), so there the screen is the one for a server that does not answer.
+    check(
+      where,
+      'offline, the launch ends on the connection screen',
+      await shown(engine === 'chromium' ? 'You\u2019re offline' : 'Can\u2019t reach the server'),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and shows no data', (await page.getByText(NEWEST_DESCRIPTION).count()) === 0)
+    check(where, 'and offers Try again', (await page.getByRole('button', { name: 'Try again' }).count()) > 0)
+    if (engine !== 'chromium')
+      check(where, 'and offers Sign in', (await page.getByRole('button', { name: 'Sign in' }).count()) > 0)
+
+    await comeBack(site, context, engine)
+    await page.reload()
+    check(where, 'back online, the app opens', await shown(NEWEST_DESCRIPTION), await page.locator('body').innerText())
+    check(
+      where,
+      'and the older copy is replaced by the ledger\u2019s',
+      await until(async () => (await savedKeys(page)).join() === `ledger:${OWNER}`, 5_000),
+      (await savedKeys(page)).join(', '),
     )
   } finally {
     await context.close()
@@ -589,8 +671,8 @@ try {
     const browser = await LAUNCH[engine].launch()
     try {
       await firstVisitThenNoNetwork(browser, engine)
-      await savedCopyWithNoNetwork(browser, engine, false)
-      await savedCopyWithNoNetwork(browser, engine, true)
+      await savedCopyWithNoNetwork(browser, engine)
+      await olderCopyWithNoNetwork(browser, engine)
       await updateFromDeployed(browser, engine, tmp)
       await updateBeforeRegistration(browser, engine, tmp)
       await updateThatCannotInstall(browser, engine, tmp)

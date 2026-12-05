@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, vi } from 'vitest'
-import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { ExpenseDataSource, LedgerSource } from '#src/data/dataSource.ts'
 import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseDataset, ExpenseSettings } from '#src/types.ts'
@@ -58,7 +58,7 @@ function sourceOver(
   store: Store,
   dataset: () => ExpenseDataset,
   extra: Partial<Omit<ExpenseDataSource, 'load'>> = {},
-): ExpenseDataSource {
+): LedgerSource {
   const update = vi.fn((patch: Partial<ExpenseSettings>) => {
     if (store.failWrites) return Promise.reject(new Error('offline'))
     store.settings = { ...store.settings, ...patch }
@@ -74,11 +74,11 @@ export const sourceFor = (
   transactions = [makeTransaction()],
   canWrite = true,
   flags: ExpenseDataset['flags'] = [],
-): ExpenseDataSource =>
+): LedgerSource =>
   sourceOver(store, () => makeDataset({ ...SET_UP, transactions, flags, settings: store.settings }), { canWrite })
 
 export function open(
-  source: ExpenseDataSource,
+  source: LedgerSource,
   accountEmail = 'one@example.com',
 ) {
   return render(
@@ -97,7 +97,7 @@ export async function settingsHelp() {
 }
 
 /** An account with nothing in it yet, whose first run opens setup. */
-export const emptySource = (store: Store): ExpenseDataSource =>
+export const emptySource = (store: Store): LedgerSource =>
   sourceOver(store, () => makeDataset({ settings: store.settings }), {
     createCategory: vi
       .fn()

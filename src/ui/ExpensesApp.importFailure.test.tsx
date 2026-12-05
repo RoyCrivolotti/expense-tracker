@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { ExpenseDataSource, NewTransaction } from '../data/dataSource'
+import type { NewTransaction } from '../data/dataSource'
 import { allGroupsGranted } from '../domain/accessGroups'
 import { EXPORT_CSV_HEADER } from '../domain/data/exportCsvFormat'
 import { type AppSource, appSource } from '../testing/appSource'
@@ -54,7 +54,7 @@ function droppingSource(): AppSource {
   return source
 }
 
-async function importWithSecondRequestDropped(source: ExpenseDataSource) {
+async function importWithSecondRequestDropped(source: AppSource) {
   render(
     <ToastProvider>
       <ExpensesApp source={source} hubGrants={allGroupsGranted()} />

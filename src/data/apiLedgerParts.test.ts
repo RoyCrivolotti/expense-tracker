@@ -221,7 +221,7 @@ describe('apiLedgerParts, receipts', () => {
 
   it('is served through apiDataSource', async () => {
     serve(json([receipt]))
-    await expect(apiDataSource.readReceiptsPart!(12)).resolves.toEqual([receipt])
+    await expect(apiDataSource.readReceiptsPart(12)).resolves.toEqual([receipt])
   })
 })
 
@@ -280,17 +280,17 @@ describe('apiLedgerParts, transactions', () => {
 
   it('is served through apiDataSource', async () => {
     serve(json(page), json(summary))
-    await expect(apiDataSource.readTransactionPage!({})).resolves.toEqual(page)
-    await expect(apiDataSource.readTransactionSummary!({})).resolves.toEqual(summary)
+    await expect(apiDataSource.readTransactionPage({})).resolves.toEqual(page)
+    await expect(apiDataSource.readTransactionSummary({})).resolves.toEqual(summary)
   })
 })
 
 describe('apiDataSource, ledger parts', () => {
-  it('serves the three parts through the same client, loaded when first used', async () => {
+  it('serves the three parts through the same client', async () => {
     const fetchMock = serve(json(reference), json(rows), json(cube))
-    await expect(apiDataSource.readReferencePart!()).resolves.toEqual(reference)
-    await expect(apiDataSource.readMonthsPart!({ from: '2025-01', to: '2025-03' })).resolves.toEqual(rows)
-    await expect(apiDataSource.readCubePart!({ from: '2025-01', to: '2025-03' })).resolves.toEqual(cube)
+    await expect(apiDataSource.readReferencePart()).resolves.toEqual(reference)
+    await expect(apiDataSource.readMonthsPart({ from: '2025-01', to: '2025-03' })).resolves.toEqual(rows)
+    await expect(apiDataSource.readCubePart({ from: '2025-01', to: '2025-03' })).resolves.toEqual(cube)
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 })
@@ -339,7 +339,7 @@ describe('apiLedgerParts, series', () => {
 
   it('is served through apiDataSource', async () => {
     serve(json({ revision: 'abc', series: [] }))
-    await expect(apiDataSource.readSeriesPart!()).resolves.toEqual({ revision: 'abc', series: [] })
+    await expect(apiDataSource.readSeriesPart()).resolves.toEqual({ revision: 'abc', series: [] })
   })
 
   describe('while the server is still preparing the descriptions it groups on', () => {
@@ -399,7 +399,7 @@ describe('apiLedgerParts, usage', () => {
 
   it('is served through apiDataSource', async () => {
     serve(json(usage))
-    await expect(apiDataSource.readUsagePart!()).resolves.toEqual(usage)
+    await expect(apiDataSource.readUsagePart()).resolves.toEqual(usage)
   })
 })
 

@@ -1,7 +1,7 @@
 /**
  * The bulk writes that a request cannot hold in one piece, or that name their rows by a filter. A ledger read in
  * pages lists more rows than one request may name, so `withLedgerWrites` gives its source these in place of the
- * single-request ones, and the whole-dataset app, which never selects that many, does not carry them.
+ * single-request ones.
  */
 import type { BulkTransactionPatch, ExpenseDataSource, MatchingTarget } from './dataSource'
 import { req } from './apiClient'

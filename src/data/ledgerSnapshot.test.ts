@@ -58,14 +58,36 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     expect((await loadLedgerSnapshot('sam@example.com'))!.viewed).toBe('2026-04')
   })
 
-  it('leaves the records of the older, whole-dataset snapshot alone', async () => {
-    fake.stores.set('snapshots', new Map([['latest', { key: 'latest', version: SNAPSHOT_VERSION }]]))
+  it('removes the copy of the whole dataset that an older build kept, which nothing opens any more', async () => {
+    fake.stores.set(
+      'snapshots',
+      new Map([['latest', { key: 'latest', version: SNAPSHOT_VERSION, owner: 'alex@example.com' }]]),
+    )
     await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
-    expect(
-      records()
-        .map((r) => r.key)
-        .sort(),
-    ).toEqual(['latest', 'ledger:alex@example.com'])
+    expect(records().map((r) => r.key)).toEqual(['ledger:alex@example.com'])
+  })
+
+  it('leaves that older copy where it is when the ledger could not be saved', async () => {
+    fake.stores.set('snapshots', new Map([['latest', { key: 'latest', version: SNAPSHOT_VERSION }]]))
+    fake.failNext('getAllKeys')
+    expect(await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')).toBe(false)
+    expect(records().map((r) => r.key)).toEqual(['latest'])
+  })
+
+  it('keeps the tips put away, and opens a snapshot from before they existed as having no list, with no version bump', async () => {
+    const saved = await held()
+    const settings = { ...saved.reference.settings, tipsSeen: ['getting-started'] }
+    await saveLedgerSnapshot('alex@example.com', { ...saved, reference: { ...saved.reference, settings } }, '2026-03')
+    expect((await loadLedgerSnapshot('alex@example.com'))!.held.reference.settings.tipsSeen).toEqual([
+      'getting-started',
+    ])
+
+    // `tipsSeen` is optional on purpose: a snapshot written by a build from before it has no such key and must still open.
+    const stored = records()[0]!.ledger as { reference: { settings: Record<string, unknown> } }
+    delete stored.reference.settings.tipsSeen
+    const older = await loadLedgerSnapshot('alex@example.com')
+    expect(older!.held.rowCount).toBe(saved.rowCount)
+    expect(older!.held.reference.settings).not.toHaveProperty('tipsSeen')
   })
 
   it('discards a snapshot written by a build that read the dataset differently, and removes it', async () => {

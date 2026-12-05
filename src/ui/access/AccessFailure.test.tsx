@@ -5,6 +5,8 @@
  */
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { appSource } from '#src/testing/appSource.ts'
+import { makeDataset } from '#src/testing/factories.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { AccessFailure } from './AccessFailure'
 
@@ -24,14 +26,7 @@ afterEach(() => setOnline(true))
 
 describe('the access failure when the saved copy cannot be looked up', () => {
   it('shows the offline screen, with Try again only', async () => {
-    render(
-      <AccessFailure
-        message="Load failed"
-        answered={false}
-        source={{ canWrite: false, load: vi.fn() }}
-        onRetry={vi.fn()}
-      />,
-    )
+    render(<AccessFailure message="Load failed" answered={false} source={appSource(makeDataset())} onRetry={vi.fn()} />)
 
     expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()

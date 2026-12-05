@@ -2,15 +2,14 @@
 /**
  * Fail verify if the production JS bundle grows past budget. Guards the win from
  * dropping Recharts (the lazy Goals chunk went 108 KB -> ~8 KB gzip): re-adding a heavy
- * chart/vendor lib would blow these limits. Four are kept: the bundle without the chunks only the ledger mode
- * loads (the whole-dataset app and everything both ways of reading the ledger run), the code only the Goals tab loads
- * (its own chunk, the chunks split out of it and its lazy card), the code only the ledger mode loads, and the code only
- * the capture screens load on demand, all found from the imports in the built files by `bundleGraph.mjs`.
+ * chart/vendor lib would blow these limits. Three are kept: the bundle without the capture chunks, the code only the
+ * Goals tab loads (its own chunk, the chunks split out of it and its lazy card), and the code only the capture screens
+ * load on demand, the last two found from the imports in the built files by `bundleGraph.mjs`.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
-import { captureOnlyChunks, goalsOnlyChunks, ledgerOnlyChunks } from './bundleGraph.mjs'
+import { captureOnlyChunks, goalsOnlyChunks } from './bundleGraph.mjs'
 
 const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 
@@ -20,13 +19,11 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // what the growth bought. The point is to catch a vendor library or a whole feature arriving by accident (dropping
 // Recharts took the lazy Goals chunk from 108 KB to about 8 KB), not to count bytes.
 //
-// TOTAL: the JS outside the chunks only the ledger mode loads, which is what a browser that turned the ledger mode off
-// runs. LEDGER: the chunks only the ledger mode loads, which every other browser downloads too, since it is the default.
-// GOALS: the Goals tab's own chunk and the chunks split out of it, which overlap TOTAL.
+// TOTAL: all the JS but the capture chunks. GOALS: the Goals tab's own chunk and the chunks split out of it, which
+// overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit; TOTAL
 // keeps room for that, since a limit with none fails a build for nothing the change did.
-const TOTAL_MAX_GZIP = 335_300
-const LEDGER_MAX_GZIP = 18_700
+const TOTAL_MAX_GZIP = 349_200
 const GOALS_MAX_GZIP = 100_500
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
@@ -60,20 +57,6 @@ if (goalsOnly.size === 0) {
   console.error('check-bundle-budget: found no Goals-only chunk in dist/assets, so the Goals limit would count nothing')
   process.exit(1)
 }
-const ledgerOnly = new Set(
-  ledgerOnlyChunks({
-    files: jsFiles,
-    read: (name) => readFileSync(join(assetsDir, name), 'utf8'),
-    indexHtml: readFileSync(join(assetsDir, '..', 'index.html'), 'utf8'),
-  }),
-)
-if (ledgerOnly.size === 0) {
-  console.error(
-    'check-bundle-budget: found no ledger-only chunk in dist/assets, so the ledger limit would count nothing',
-  )
-  process.exit(1)
-}
-
 const captureOnly = new Set(
   captureOnlyChunks({
     files: jsFiles,
@@ -90,12 +73,10 @@ if (captureOnly.size === 0) {
 
 let total = 0
 let goals = 0
-let ledger = 0
 let capture = 0
 for (const name of jsFiles) {
   const size = gzipBytes(join(assetsDir, name))
-  if (ledgerOnly.has(name)) ledger += size
-  else if (captureOnly.has(name)) capture += size
+  if (captureOnly.has(name)) capture += size
   else total += size
   if (goalsOnly.has(name)) goals += size
 }
@@ -103,10 +84,7 @@ for (const name of jsFiles) {
 const kb = (n) => `${(n / 1000).toFixed(1)} KB`
 const failures = []
 if (total > TOTAL_MAX_GZIP) {
-  failures.push(`JS without the ledger-only chunks ${kb(total)} gzip exceeds budget ${kb(TOTAL_MAX_GZIP)}`)
-}
-if (ledger > LEDGER_MAX_GZIP) {
-  failures.push(`ledger-only JS ${kb(ledger)} gzip exceeds budget ${kb(LEDGER_MAX_GZIP)}`)
+  failures.push(`JS without the capture-only chunks ${kb(total)} gzip exceeds budget ${kb(TOTAL_MAX_GZIP)}`)
 }
 if (capture > CAPTURE_MAX_GZIP) {
   failures.push(`capture-only JS ${kb(capture)} gzip exceeds budget ${kb(CAPTURE_MAX_GZIP)}`)
@@ -125,6 +103,6 @@ const bytes = (
   max,
 ) => `${n.toLocaleString('en-US')} of ${max.toLocaleString('en-US')}`
 console.log(
-  `bundle budget OK (${bytes(total, TOTAL_MAX_GZIP)} bytes gzip without the ledger chunks, ` +
-    `ledger-only ${bytes(ledger, LEDGER_MAX_GZIP)}, capture-only ${bytes(capture, CAPTURE_MAX_GZIP)}, Goals-only ${bytes(goals, GOALS_MAX_GZIP)})`,
+  `bundle budget OK (${bytes(total, TOTAL_MAX_GZIP)} bytes gzip without the capture chunks, ` +
+    `capture-only ${bytes(capture, CAPTURE_MAX_GZIP)}, Goals-only ${bytes(goals, GOALS_MAX_GZIP)})`,
 )

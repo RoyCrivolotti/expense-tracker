@@ -1,4 +1,4 @@
-import type { ExpenseDataSource } from '#src/data/dataSource.ts'
+import type { LedgerSource } from '#src/data/dataSource.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ExpensesApp } from '../ExpensesApp'
 import { NoExpenseAccessScreen } from './NoExpenseAccessScreen'
@@ -6,7 +6,7 @@ import { RequestAccessScreen } from './RequestAccessScreen'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 
-export function AllowedAccessView({ access, source }: { access: AccessStatusResponse; source: ExpenseDataSource }) {
+export function AllowedAccessView({ access, source }: { access: AccessStatusResponse; source: LedgerSource }) {
   if (lacksExpenseAccess(access)) return <NoExpenseAccessScreen email={access.email} />
   const ownerAccess =
     access.isOwner && access.pendingCount !== undefined ? { pendingCount: access.pendingCount } : undefined

@@ -1,6 +1,6 @@
 /**
  * What the browser keeps of a ledger so that it can be shown without the network. One record per signed-in
- * owner, under a key that names them, and only the current owner's: saving removes every other owner's, so a
+ * owner, under a key that names them, and only the current owner's: saving removes every other record, so a
  * second person on the same browser never opens the first one's figures, and a snapshot of someone else's is
  * discarded when it is found. A snapshot written by a build that read the dataset differently (`SNAPSHOT_VERSION`
  * moves whenever the dataset gains a required field) or in another ledger format is discarded too: reading it
@@ -108,7 +108,11 @@ const done = <T>(request: IDBRequest<T>): Promise<T> =>
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
   })
 
-/** Keeps `held` as `owner`'s snapshot and removes every other owner's. Resolves false when it could not. */
+/**
+ * Keeps `held` as `owner`'s snapshot and removes every other record: another owner's snapshot, and the copy of the
+ * whole dataset that builds before this one kept under `latest`, which nothing opens any more. Resolves false when it
+ * could not.
+ */
 export async function saveLedgerSnapshot(
   owner: string,
   held: HeldLedger,
@@ -128,8 +132,7 @@ export async function saveLedgerSnapshot(
     await withStore('readwrite', async (store) => {
       const keys = await done(store.getAllKeys())
       for (const key of keys) {
-        if (typeof key === 'string' && key.startsWith(LEDGER_KEY_PREFIX) && key !== record.key)
-          await done(store.delete(key))
+        if (key !== record.key) await done(store.delete(key))
       }
       await done(store.put(record))
     })

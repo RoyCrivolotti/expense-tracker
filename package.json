@@ -65,7 +65,6 @@
     "verify:goals-nav": "node scripts/verify-goals-nav.mjs",
     "verify:goals-desktop": "node scripts/verify-goals-desktop.mjs",
     "verify:section-tabs": "node scripts/verify-section-tabs.mjs",
-    "verify:ledger-mode": "node scripts/verify-ledger-mode.mjs",
     "verify:review-card": "node scripts/verify-review-card.mjs",
     "verify:review-return": "node scripts/verify-review-return.mjs",
     "verify:offline-start": "node scripts/verify-offline-start.mjs",

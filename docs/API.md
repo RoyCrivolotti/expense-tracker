@@ -43,7 +43,7 @@ fit together is in [SCALING.md](./SCALING.md).
 ## GET /api/expenses
 
 Every table of the owner in one document, with transaction status derived. Parameters: none. Code:
-[`index.ts`](../functions/api/expenses/index.ts).
+[`index.ts`](../functions/api/expenses/index.ts). The app no longer calls it: it reads the parts below.
 
 - Response: the dataset, or a 304 on a tag match. A 200 runs the installment backfill first, which inserts instalments
   that have fallen due on credit-card plans, so a GET can write and move the revision.

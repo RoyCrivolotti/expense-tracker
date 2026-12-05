@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { LEDGER_MODE_KEY } from '../config/ledgerMode'
-import type { ExpenseDataSource } from '../data/dataSource'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import { allGroupsGranted } from '../domain/accessGroups'
 import { memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
@@ -24,10 +23,6 @@ beforeAll(() => {
   })
 })
 
-afterEach(() => {
-  window.localStorage.removeItem(LEDGER_MODE_KEY)
-})
-
 const dataset = syntheticLedger({ months: 8, perMonth: 8, seed: 6 })
 const months = [...new Set(dataset.transactions.map((t) => t.budgetMonth))].sort()
 
@@ -37,48 +32,19 @@ function servingSource() {
     ExpenseDataSource & { load: ReturnType<typeof vi.fn> }
 }
 
-const app = (source: ExpenseDataSource) => (
+const app = (source: LedgerSource) => (
   <ToastProvider>
     <ExpensesApp source={source} hubGrants={allGroupsGranted()} />
   </ToastProvider>
 )
 
-describe('ExpensesApp, which way it reads', () => {
-  it('reads the ledger in parts, and not the dataset, unless this browser turned it off', async () => {
+describe('ExpensesApp', () => {
+  it('reads the ledger in parts, and never the whole dataset', async () => {
     const source = servingSource()
     render(app(source))
     await screen.findByText('Recent activity')
     expect(source.load).not.toHaveBeenCalled()
     expect(source.calls[0]).toBe('reference')
-  })
-
-  it('reads the whole dataset, and no part, when this browser turned it off', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'off')
-    const source = servingSource()
-    render(app(source))
-    await screen.findByText('Recent activity')
-    expect(source.load).toHaveBeenCalledTimes(1)
-    expect(source.calls).toEqual([])
-  })
-
-  it('reads the ledger in parts, and not the dataset, when this browser asked for it', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    const source = servingSource()
-    render(app(source))
-    await screen.findByText('Recent activity')
-    expect(source.load).not.toHaveBeenCalled()
-    expect(source.calls[0]).toBe('reference')
-  })
-
-  it('turns off again when the address says off', async () => {
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
-    window.history.replaceState(null, '', '/?ledger=off')
-    const source = servingSource()
-    render(app(source))
-    await screen.findByText('Recent activity')
-    window.history.replaceState(null, '', '/')
-    expect(source.load).toHaveBeenCalledTimes(1)
-    expect(source.calls).toEqual([])
   })
 })
 

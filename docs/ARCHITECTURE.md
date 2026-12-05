@@ -202,24 +202,24 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
 - **A write to rows the browser may not hold is read back, not patched.** The patch functions map only the rows the
   session holds, so `LedgerSession.patch` takes what the write reached
   ([the session](./LEDGER-MODE.md#the-session)).
-- **Ledger mode is the default, and the whole-dataset app stays whole behind `?ledger=off`.** Code only ledger mode needs
-  sits in chunks only it loads, which `scripts/check-bundle-budget.mjs` counts apart from the path a browser that turned it
-  off downloads ([the switch](./LEDGER-MODE.md#the-switch-and-the-fallback)).
+- **The app reads a ledger in parts and has no other way to open one.** The source the app is given is typed as one
+  that serves the parts, so a source that cannot is a type error and not a case the app handles
+  ([the start](./LEDGER-MODE.md#the-start)).
 - **The installed app opens with no network, and a launch with one still reaches Cloudflare Access.** The service worker
   precaches the shell (`index.html`) with the assets it names, answers a navigation from the network, and answers it with
   the shell only when the network fails ([`src/sw/sw.ts`](../src/sw/sw.ts)). A shell that answered first would
   skip the sign-in Access asks for, and the home-screen app on iOS has a cookie jar of its own. The worker never answers
   an API URL, an Access URL or a request of the app for its data, and keeps no response outside its precache
   ([the choice](./decisions/service-worker-shell.md)).
-- **What the browser keeps about a ledger is one person's, because a browser can be used by more than one.** The
-  offline copies (`latest` in `offlineCache.ts`, `ledger:<owner>` in `ledgerSnapshot.ts`) name their owner and are shown
-  to no one else, nor after the server answers 401 or 403 or the person signs out. With no network the access check
-  cannot answer, and the app opens on the copy for the person it names, read-only, without knowing who is holding the
-  phone: offline nothing can confirm it, so the device's own lock is the only one. Copies that name two people open for neither
-  ([Access](./ACCESS.md#with-no-network)). The settings that name what a ledger holds (the series
-  stopped, the suggestions dismissed, the setup skipped) are kept under `OWNER_KEYS` plus the account email
-  (`hooks/accountOwner.ts`). What is the device's alone carries no description, amount or name from a ledger: the theme, which days are folded,
-  the milestone toggle and the ledger switch.
+- **What the browser keeps about a ledger is one person's, because a browser can be used by more than one.** The offline
+  copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when the
+  ledger opens and the server answers 401 or 403, when the access check refuses the person, and when they sign out. With
+  no network the access check cannot answer, and the app opens on the copy for the person it names, read-only, without
+  knowing who is holding the phone: offline nothing can confirm it, so the device's own lock is the only one. Copies
+  that name two people open for neither ([Access](./ACCESS.md#with-no-network)). The settings that name what a ledger
+  holds (the series stopped, the suggestions dismissed, the setup skipped) are kept under `OWNER_KEYS` plus the account
+  email (`hooks/accountOwner.ts`). What is the device's alone carries no description, amount or name from a ledger: the
+  theme, which days are folded and the milestone toggle.
   A receipt already in the browser's cache is shown to whoever asks for its URL on that browser: `max-age` one year,
   accepted, and said in `attachments/[id].ts`.
 

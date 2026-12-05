@@ -88,25 +88,16 @@ never commit passwords).
 
 To use a different demo email: `DEMO_EMAIL=you@example.com npm run seed:demo-staging`.
 
-## Reading the ledger in parts (browser switch)
+## Reading the ledger in parts
 
-By default the app reads the ledger in parts ([API.md](./API.md)) and builds every screen from them. A browser can turn
-that off and load the whole ledger with one `GET /api/expenses` instead. The switch is kept in that browser, so it needs
-no deploy.
+The app reads the ledger in parts ([API.md](./API.md)) and builds every screen from them
+([LEDGER-MODE.md](./LEDGER-MODE.md)). There is no switch to another way of loading: `?ledger=off`, `?ledger=on` and
+`?ledger=shadow` in an address do nothing, and a browser that still holds `expenses-ledger-mode` in local storage from
+when they did is not affected by it. If the ledger cannot be opened after a deploy, the way back is Pages' rollback to
+the deployment before it.
 
-- `?ledger=off` in the address turns it off for this browser (kept in local storage as `expenses-ledger-mode`, as `off`)
-  and `?ledger=on` turns it on again. An installed phone app has no address bar, so this does not reach it.
-- `?ledger=shadow` does the same and also loads the whole dataset after the ledger settles and compares the two. It
-  counts as `on` anywhere but a development or `--mode staging` build. Differences go to the console as
-  `[ledger shadow]` and to `window.__ledgerShadow` (`checks` and `differences`); an empty `differences` after a few
-  edits means the parts agree with the dataset.
-- The way back for everyone is to change the default in `src/config/ledgerMode.ts` and deploy: the default is never
-  stored, only what an address asked for, so reverting it moves every browser that was never asked.
-- When the old load runs, and what it holds, are in [LEDGER-MODE.md](./LEDGER-MODE.md#the-switch-and-the-fallback).
-  With it on, the Transactions list is read a page at a time from the list and summary routes, and its count says
-  `1000+` once there are more matches than the summary counts.
-- `npm run verify:ledger-mode` compares the demo instance's screens under `?ledger=off` and `?ledger=on`
-  ([TESTING.md](./TESTING.md#real-browser-checks-manual)).
+The Transactions list is read a page at a time from the list and summary routes, and its count says `1000+` once there
+are more matches than the summary counts.
 
 ## Pruning old deployments
 
