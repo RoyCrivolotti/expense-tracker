@@ -15,7 +15,7 @@ import { type TestSource, memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { patchAfterFlagDelete } from './referencePatches'
 import { ExpensesAppView } from './ExpensesApp'
-import LedgerExpensesApp from './LedgerExpensesApp'
+import { LedgerExpensesApp } from './LedgerExpensesApp'
 import { ToastProvider } from './hooks/ToastProvider'
 
 beforeAll(() => {

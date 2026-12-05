@@ -35,10 +35,10 @@ function LedgerApp({
 }
 
 /**
- * The app over a ledger read in parts. It lives in its own chunk and is handed the app's view rather than importing it:
- * a lazy chunk that imports its entry makes the bundler split shared code into more files loaded at startup.
+ * The app over a ledger read in parts. It is handed the app's view rather than importing it, since `ExpensesApp.tsx`
+ * imports this file.
  */
-export default function LedgerExpensesApp({ view, ...props }: ExpensesAppProps & { view: typeof ExpensesAppView }) {
+export function LedgerExpensesApp({ view, ...props }: ExpensesAppProps & { view: typeof ExpensesAppView }) {
   const [choice, setChoice] = useState<Choice>('checking')
   const [attempt, setAttempt] = useState(0)
   const { source } = props

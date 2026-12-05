@@ -3,42 +3,18 @@
  * Local `vite dev` uses the read-only CSV source instead. The routes live in the area modules, assembled here.
  */
 import type { ExpenseDataset } from '../types'
-import type { LedgerPartsSource, LedgerSource } from './dataSource'
+import type { LedgerSource } from './dataSource'
 import { req } from './apiClient'
+import { apiLedgerParts } from './apiLedgerParts'
 import { attachmentRoutes, transactionRoutes } from './apiLedgerRoutes'
 import { planningRoutes, wealthRoutes } from './apiPlanningRoutes'
 import { flagsAndLabelsRoutes, referenceRoutes } from './apiReferenceRoutes'
 import { BASE } from './apiRoutes'
 
-/**
- * The ledger parts are imported on first use, so a browser that loads the whole dataset never fetches
- * the code that reads them.
- */
-const parts = () => import('./apiLedgerParts').then((m) => m.apiLedgerParts)
-const PART_READS = [
-  'readReferencePart',
-  'readMonthsPart',
-  'readCubePart',
-  'readReceiptsPart',
-  'readTransactionPage',
-  'readTransactionSummary',
-  'readSeriesPart',
-  'readUsagePart',
-  'readTransactionExport',
-  'readRecentTransactions',
-  'readDescriptionSuggest',
-] as const
-const lazyParts = Object.fromEntries(
-  PART_READS.map((name) => [
-    name,
-    (...args: unknown[]) => parts().then((p) => (p[name] as (...a: unknown[]) => unknown)(...args)),
-  ]),
-) as unknown as LedgerPartsSource
-
 export const apiDataSource: LedgerSource = {
   canWrite: true,
   load: () => req<ExpenseDataset>(BASE),
-  ...lazyParts,
+  ...apiLedgerParts,
   ...transactionRoutes,
   ...attachmentRoutes,
   ...flagsAndLabelsRoutes,

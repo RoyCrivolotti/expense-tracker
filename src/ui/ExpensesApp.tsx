@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect } from 'react'
 import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import type { ExpenseData } from './useExpenseData'
 import { type GroupGrants } from '../domain/accessGroups'
@@ -12,9 +12,8 @@ import { AssumedInflationContext } from './hooks/assumedInflationContext'
 import { MarketVolatilityContext } from './hooks/marketVolatilityContext'
 import { MoneyFormatProvider } from './hooks/MoneyFormatProvider'
 import { ExpensesAppReady, type ReadyProps } from './ExpensesAppReady'
+import { LedgerExpensesApp } from './LedgerExpensesApp'
 import styles from './ExpensesApp.module.css'
-
-const LedgerExpensesApp = lazy(() => import('./LedgerExpensesApp'))
 
 export interface ExpensesAppProps {
   source: LedgerSource
@@ -30,11 +29,7 @@ export function ExpensesApp(props: ExpensesAppProps) {
   useEffect(() => {
     if (canWrite && !isOnboardingSkipped(accountEmail)) prefetchOnboardingWizard()
   }, [canWrite, accountEmail])
-  return (
-    <Suspense fallback={<AppLoadingSkeleton label="Loading expenses" />}>
-      <LedgerExpensesApp {...props} view={ExpensesAppView} />
-    </Suspense>
-  )
+  return <LedgerExpensesApp {...props} view={ExpensesAppView} />
 }
 
 /** An error's message ends in a full stop only when someone wrote it as a sentence; a browser's or a server's often does not. */

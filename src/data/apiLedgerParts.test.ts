@@ -286,7 +286,7 @@ describe('apiLedgerParts, transactions', () => {
 })
 
 describe('apiDataSource, ledger parts', () => {
-  it('serves the three parts through the same client, loaded when first used', async () => {
+  it('serves the three parts through the same client', async () => {
     const fetchMock = serve(json(reference), json(rows), json(cube))
     await expect(apiDataSource.readReferencePart()).resolves.toEqual(reference)
     await expect(apiDataSource.readMonthsPart({ from: '2025-01', to: '2025-03' })).resolves.toEqual(rows)
