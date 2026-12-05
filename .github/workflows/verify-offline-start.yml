@@ -25,6 +25,7 @@ on:
       - 'src/main.tsx'
       - 'src/ui/access/**'
       - 'src/data/offlineCache.ts'
+      - 'src/data/ledgerSnapshot.ts'
       - 'src/data/savedCopy.ts'
       - 'src/ui/hooks/PwaUpdatePrompt.tsx'
       - '.github/workflows/verify-offline-start.yml'
