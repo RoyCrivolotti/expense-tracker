@@ -8,6 +8,7 @@ import { patchAfterInstallmentPlanDelete } from '../ui/planningPatches'
 import { patchAfterTransactionCreate, patchAfterTransactionUpdate } from '../ui/datasetPatches'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { makeTransaction } from '../testing/factories'
+import { syntheticLedger } from '../testing/syntheticLedger'
 import { memorySource, type TestSource } from '../testing/ledgerSource'
 import { holdParts } from './ledgerHold'
 import { readLedgerParts } from './ledgerLoader'
@@ -65,6 +66,16 @@ describe('LedgerSession, the recurring series', () => {
     session.watchSeries()
     await flush()
     expect(seriesCalls(source)).toBe(1)
+  })
+
+  it('reads them for a window that every month fits in, which holds no sums but is still a window', async () => {
+    const small = syntheticLedger({ months: 5, perMonth: 10, seed: 6 })
+    const { session, source } = await open(memorySource(small))
+    expect(session.getState().held!.cells).toEqual([])
+    session.watchSeries()
+    await flush()
+    expect(seriesCalls(source)).toBe(1)
+    expect(session.getState().series).toEqual(seriesFromTransactions(small.transactions))
   })
 
   it('reads nothing for a ledger held in full, where the rows are the series', async () => {

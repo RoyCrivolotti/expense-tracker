@@ -4,6 +4,7 @@ import {
   HOLD_IN_FULL_ROWS,
   HYDRATED_DATA_MONTHS,
   chooseHydratedMonths,
+  holdsAsWindow,
   hydratedMonthsFor,
 } from './hydration'
 
@@ -59,6 +60,16 @@ describe('chooseHydratedMonths', () => {
       '2025-02',
       '2025-03',
     ])
+  })
+})
+
+describe('holdsAsWindow', () => {
+  it("holds a ledger in full up to the policy's row count, and as a window past it, whatever its months", () => {
+    expect(holdsAsWindow(HOLD_IN_FULL_ROWS)).toBe(false)
+    expect(holdsAsWindow(HOLD_IN_FULL_ROWS + 1)).toBe(true)
+    expect(holdsAsWindow(0, { fullBelowRows: 0, dataMonths: 3 })).toBe(false)
+    expect(holdsAsWindow(1, { fullBelowRows: 0, dataMonths: 3 })).toBe(true)
+    expect(holdsAsWindow(0, { fullBelowRows: -1, dataMonths: 3 })).toBe(true)
   })
 })
 

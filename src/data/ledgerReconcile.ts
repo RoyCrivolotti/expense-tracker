@@ -9,7 +9,7 @@ import { referenceTablesOf } from '../domain/data/ledgerParts'
 import { sortedMonths } from '../domain/engine/dates'
 import { assembleRows, isPinned, ledgerDataset, settlementPaymentIds } from '../domain/ledger'
 import type { ExpenseDataset, Transaction, TransactionAttachment } from '../domain/types'
-import { type HeldLedger, ledgerOfHeld } from './ledgerHold'
+import { type HeldLedger, heldAsWindow, ledgerOfHeld } from './ledgerHold'
 import { wantedMonths } from './ledgerWindows'
 import type { Resource } from './ledgerResources'
 
@@ -179,14 +179,16 @@ function recount(
 
 /**
  * `before` is what `datasetOfHeld` gave and `after` what a patch made of it. A month with no row before
- * that has some now is held with those rows when it is one the screens want, because they are all of
- * its rows; any other month the patch put an unpinned row in is left to the sums.
+ * that has some now is held with those rows when it is one the screens want (in the windows of `windowMonths` months
+ * the session holds), because they are all of its rows; any other month the patch put an unpinned row in is left to
+ * the sums.
  */
 export function reconcileHeld(
   held: HeldLedger,
   before: ExpenseDataset,
   after: ExpenseDataset,
   viewed: string,
+  windowMonths: number,
 ): Reconciled {
   const reference = !sameTables(before, after)
   const delta = diffRows(before, after)
@@ -213,12 +215,13 @@ export function reconcileHeld(
     receipts: receipts.receipts,
     rows,
   }
-  const fresh = wantedMonths(next, viewed).filter((month) => !rows.has(month) && !held.months.includes(month))
+  const fresh = wantedMonths(next, viewed, windowMonths).filter(
+    (month) => !rows.has(month) && !held.months.includes(month),
+  )
   for (const month of fresh) rows.set(month, byMonth.get(month) ?? [])
-  const stale =
-    held.cells === null
-      ? []
-      : sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
+  const stale = heldAsWindow(held)
+    ? sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
+    : []
   const changed = { reference, rows: delta.changed, receipts: receiptsChanged }
   return { held: next, changed, stale, partialReceipts: receipts.partial }
 }

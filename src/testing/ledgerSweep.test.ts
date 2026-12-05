@@ -10,6 +10,7 @@ import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, ledgerFor } f
 import { buildExpenseModel } from '../ui/buildExpenseModel'
 import { buildOverviewData } from '../ui/analytics/overview/overviewModel'
 import { ADVERSARIAL_ROLLOVER_DAY, adversarialLedger } from './adversarialLedger'
+import { syntheticLedger } from './syntheticLedger'
 import { LATER, differing, fingerprint, openAt, outputs, plain, wholeLedger } from './engineOutputs'
 import { GLOBAL_DIFFERENCES, INTENDED_DIFFERENCES, ONLY_WHILE_OPEN, PACE_ENVELOPE_FIELDS } from './intendedDifferences'
 
@@ -194,4 +195,80 @@ describe('the Overview screen model', () => {
     // The model builds its classifier from the rows it is handed, so everything that reads one can differ.
     expect([...differs.keys()].sort()).toEqual(['allocation', 'fixedCosts', 'movers', 'pace', 'signals'].sort())
   })
+})
+
+/**
+ * The engines that read rows up to 12 months back from the viewed month (docs/ENGINE-HISTORY.md, "Where a bound changes
+ * the output"): the movers, the pace signals, the spending groups and their detail, and, while the month is open, the
+ * Overview's figures, which cut each earlier month at the same day. A window shorter than 13 months does not hold what
+ * they read, so under one they differ from every row by design. The month before is always held, so the month's own
+ * comparison with it never differs, and with the month closed no Overview figure does.
+ */
+const readsTwelveMonthsBack = (
+  key: string,
+  open: boolean,
+): boolean =>
+  key === 'movers' ||
+  key === 'signals' ||
+  /^(groups|detail)By/.test(key) ||
+  (open && key.startsWith('kpis:') && !key.startsWith('kpis:month:prevMonth:'))
+
+/**
+ * Short ledgers and short windows: 5 months (a window of 13 holds every month and no sums), exactly 13, and 14 (one
+ * month summed), each under windows of 3, 6 and 13, every viewed month and one past the newest, closed and open, with
+ * the whole history's classifier and series passed in. A window of 13 differs from every row only in the global lists;
+ * a shorter one differs as well in what reads 12 months back, and in nothing else.
+ */
+describe.each([5, 13, 14])('a ledger of %i months', (count) => {
+  const shapes = [
+    syntheticLedger({ months: count, perMonth: 10, seed: count }),
+    syntheticLedger({ months: count, perMonth: 30, seed: count + 100, endMonth: '2027-02' }),
+  ]
+
+  /**
+   * Every key that differed from every row, for any shape and viewed month, under a window of `window` months, with the
+   * month closed and with it open.
+   */
+  function differences(window: number): { closed: string[]; open: string[] } {
+    const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+    const seen = { closed: new Set<string>(), open: new Set<string>() }
+    for (const data of shapes) {
+      const all = wholeLedger(data)
+      const own = classifyFixedSpend(data.transactions)
+      const series = recurringFixedGroups(data.transactions)
+      const list = sortedMonths(data.transactions.map((t) => t.budgetMonth))
+      const keys = Object.keys(outputs(data, all, list[0]!, own))
+      for (const month of [...list, nextMonth(list.at(-1)!)]) {
+        const lists = assembleRows(ledgerFor(data, month, policy))
+        const closed = differing(data, month, all, lists, keys, { clock: LATER, classifier: own, groups: series })
+        const open = differing(data, month, all, lists, keys, { clock: openAt(month), classifier: own, groups: series })
+        for (const key of closed) seen.closed.add(key)
+        for (const key of open) seen.open.add(key)
+      }
+    }
+    return { closed: [...seen.closed].sort(), open: [...seen.open].sort() }
+  }
+
+  const unexplained = (
+    keys: string[],
+    explained: (key: string) => boolean,
+  ) => keys.filter((key) => !(key in GLOBAL_DIFFERENCES) && !explained(key))
+
+  it('differs from every row only in the global lists under a window of 13 months', () => {
+    const { closed, open } = differences(HYDRATED_DATA_MONTHS)
+    expect(unexplained([...closed, ...open], () => false)).toEqual([])
+  }, 120_000)
+
+  it.each([3, 6])(
+    'differs as well only in what reads 12 months back under a window of %i months',
+    (window) => {
+      const { closed, open } = differences(window)
+      expect(unexplained(closed, (key) => readsTwelveMonthsBack(key, false))).toEqual([])
+      expect(unexplained(open, (key) => readsTwelveMonthsBack(key, true))).toEqual([])
+      // A window that holds every month differs in nothing else; a shorter one does, which is why the window is 13.
+      const shorter = window < count
+      expect([...closed, ...open].some((key) => readsTwelveMonthsBack(key, true))).toBe(shorter)
+    },
+    120_000,
+  )
 })

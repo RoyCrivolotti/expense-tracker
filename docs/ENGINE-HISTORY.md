@@ -99,7 +99,8 @@ changes no engine. The parts of a ledger are in [SCALING.md](./SCALING.md). Thes
 - **Hydrated months** are chosen by budget month. `chooseHydratedMonths` takes the 13 newest months with data up to and
   including the viewed month (`HYDRATED_DATA_MONTHS`), and every row booked to them is real. A calendar window of M-13 to M
   is one month more than the readers need when there is no gap and too short across one. `hydratedMonthsFor` is the size
-  policy: a ledger of at most `HOLD_IN_FULL_ROWS` (10,000) rows hydrates every month and has no cells.
+  policy: a ledger of at most `HOLD_IN_FULL_ROWS` (10,000) rows hydrates every month and has no cells, and
+  `holdsAsWindow` is that one decision, which a window whose months all fit in it does not undo.
 - **Cells** (`buildCells`) never contain a pinned row, or an investment would be counted twice. A cell is kept when its sum
   is zero or every row in it is cancelled, because a month exists as soon as it has a row and the Goals pace counts a month
   from its first counted row. A cell is a `MonthCell`, not a `Transaction`, so it cannot be put in `dataset.transactions`

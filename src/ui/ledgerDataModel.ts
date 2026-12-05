@@ -56,6 +56,7 @@ export function ledgerModelOf({
       }
     : undefined
   const built = buildLedgerModel(ledgerOfHeld(held), {
+    window: windowed,
     attachmentCounts: held.attachmentCounts,
     ...(descriptions ? { descriptions } : {}),
   })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ExpenseModel } from './useExpenseData'
 import { HISTORY_WORDS } from './historyWords'
+import { isWindow } from './modelSums'
 
 /** Tells a model that reads `history` from the server that this screen uses it, for as long as the screen is mounted. */
 export function useHistoryWatch(
@@ -11,12 +12,12 @@ export function useHistoryWatch(
 }
 
 /**
- * True while a model that holds only some of the rows has no `history` yet. The monthly series need every row they
- * are made of, so a screen that reads them offers nothing until the history arrives, rather than series built from
- * the months that happen to be loaded.
+ * True while a model of a window has no `history` yet. The monthly series need every row they are made of, so a screen
+ * that reads them offers nothing until the history arrives, rather than series built from the months that happen to be
+ * loaded.
  */
-export function historyPending({ sums, history }: ExpenseModel): boolean {
-  return sums !== undefined && history === undefined
+export function historyPending(model: ExpenseModel): boolean {
+  return isWindow(model) && model.history === undefined
 }
 
 /** How long a screen holds something back for the history before it shows without it. */

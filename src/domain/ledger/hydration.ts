@@ -41,6 +41,18 @@ export function chooseHydratedMonths(
   return count > 0 ? upToViewed.slice(-count) : []
 }
 
+/**
+ * Whether a ledger of `rowCount` rows is held as a window under `policy`, rather than in full. It is asked once, when the
+ * ledger is read, and the answer stands whatever months happen to fit in the window: a window whose months are all held
+ * as rows is still a window, and the screens read the series, the counts and the export from the server for it.
+ */
+export function holdsAsWindow(
+  rowCount: number,
+  policy: HydrationPolicy = DEFAULT_HYDRATION_POLICY,
+): boolean {
+  return rowCount > policy.fullBelowRows
+}
+
 /** Every month when the ledger is small, otherwise the window around `viewed`. */
 export function hydratedMonthsFor(
   dataMonths: Iterable<string>,
@@ -48,6 +60,6 @@ export function hydratedMonthsFor(
   viewed: string,
   policy: HydrationPolicy = DEFAULT_HYDRATION_POLICY,
 ): string[] {
-  if (rowCount <= policy.fullBelowRows) return sortedMonths(dataMonths)
+  if (!holdsAsWindow(rowCount, policy)) return sortedMonths(dataMonths)
   return chooseHydratedMonths(dataMonths, viewed, policy.dataMonths)
 }

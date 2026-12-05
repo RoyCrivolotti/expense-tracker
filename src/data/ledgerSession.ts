@@ -6,6 +6,7 @@ import type { ExpenseDataset } from '../domain/types'
 import {
   type HeldLedger,
   evictMonths,
+  heldAsWindow,
   holdCells,
   holdParts,
   holdReceiptLists,
@@ -14,7 +15,7 @@ import {
   receiptsToRead,
   touchMonths,
 } from './ledgerHold'
-import { missingMonths, monthsToHold, wantedMonths } from './ledgerWindows'
+import { missingMonths, readOptionsFor, wantedMonths } from './ledgerWindows'
 import { readLedgerParts } from './ledgerLoader'
 import { type Cascade, cascadeOf } from './ledgerCascade'
 import { rangesOfMonths, receiptsByTransaction, seriesAreCurrent, showsRowsChanged } from './ledgerSessionHelpers'
@@ -172,12 +173,7 @@ export class LedgerSession {
   }
 
   private readOptions(viewed: string | undefined) {
-    return {
-      policy: this.policy,
-      ...(viewed ? { viewed } : {}),
-      hydrate: (reference: Parameters<typeof monthsToHold>[0]) =>
-        monthsToHold(reference, viewed ?? reference.months[reference.months.length - 1] ?? '', this.policy),
-    }
+    return readOptionsFor(viewed, this.policy)
   }
 
   /**
@@ -285,7 +281,7 @@ export class LedgerSession {
     const beyond = reach !== undefined && !holdsEvery(held, reach.ids)
     const before = datasetOfHeld(held)
     const after = patch(before)
-    const done = reconcileHeld(held, before, after, this.state.viewed)
+    const done = reconcileHeld(held, before, after, this.state.viewed, this.policy.dataMonths)
     this.trail.vouch(vouched, done.held.revision)
     const changed = Object.values(done.changed).some(Boolean)
     const cascade = changed ? cascadeOf(before, after) : null
@@ -358,7 +354,7 @@ export class LedgerSession {
 
   private wantsSeries(): boolean {
     const { held, offline } = this.state
-    return this.watching > 0 && held !== null && held.cells !== null && !offline && Date.now() >= this.seriesRetryAt
+    return this.watching > 0 && held !== null && heldAsWindow(held) && !offline && Date.now() >= this.seriesRetryAt
   }
 
   /** The series held were read after the last write that touched them, under the revision the rows were read under. */
@@ -463,7 +459,7 @@ export class LedgerSession {
         const started = this.epochs.cube
         const parts = await Promise.all(rangesOfMonths(months).map((range) => this.source.readCubePart(range)))
         const held = this.state.held
-        if (!held || held.cells === null) break
+        if (!held || !heldAsWindow(held)) break
         if (this.epochs.cube !== started) continue
         for (const month of months) this.stale.delete(month)
         const revision = parts[0]?.revision ?? held.revision

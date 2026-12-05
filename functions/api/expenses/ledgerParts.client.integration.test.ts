@@ -139,6 +139,35 @@ describe('a ledger read from the routes', () => {
   )
 
   it(
+    'holds what the whole dataset makes of short ledgers under windows of 3, 6 and 13 months, a first read included',
+    async () => {
+      for (const count of [5, 13, 14]) {
+        const c = await serve(`${count} months`, syntheticLedger({ months: count, perMonth: 20, seed: 60 + count }))
+        vi.stubGlobal('fetch', routeFetch(c.world))
+        const months = sortedMonths(c.dataset.transactions.map((t) => t.budgetMonth))
+        for (const window of [3, 6, HYDRATED_DATA_MONTHS]) {
+          const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+          for (const month of [...months, '2031-01']) {
+            for (const omitHeldSums of [false, true]) {
+              const loaded = await loadLedger(apiDataSource as Required<typeof apiDataSource>, {
+                viewed: month,
+                policy,
+                omitHeldSums,
+              })
+              const whole = ledgerFor(c.dataset, month, policy)
+              const label = `${c.name} window ${window} ${month}${omitHeldSums ? ' first read' : ''}`
+              expect(listsOf(loaded.ledger), label).toEqual(listsOf(whole))
+              expect(ledgerMonths(loaded.ledger), label).toEqual(ledgerMonths(whole))
+              expect(ledgerRowCount(loaded.ledger), label).toBe(ledgerRowCount(whole))
+            }
+          }
+        }
+      }
+    },
+    SLOW,
+  )
+
+  it(
     'carries the label ids in the order the dataset does',
     async () => {
       for (const c of cases) {

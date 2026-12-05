@@ -7,7 +7,7 @@ import { saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { noteWriteResponse } from '../data/writeReceipts'
 import { sortedMonths } from '../domain/engine/dates'
 import { newestChargesOfSeries, seriesFromTransactions } from '../domain/engine/recurringSeries'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow } from '../domain/ledger'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { comparable, memorySource } from '../testing/ledgerSource'
@@ -24,8 +24,11 @@ import {
 import { patchAfterInstallmentPlanCreate, patchAfterInstallmentPlanDelete } from './planningPatches'
 import { patchAfterStatementPaid, patchAfterTransactionCreate, patchAfterTransactionUpdate } from './datasetPatches'
 import { buildExpenseModel } from './buildExpenseModel'
+import { sumsOf } from './modelSums'
+import type { ExpenseModel } from './useExpenseData'
 import { fixedHistoryOf } from './buildLedgerModel'
 import { useLedgerData } from './useLedgerData'
+import { LEDGER_WINDOW_KEY } from '../config/ledgerWindow'
 
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
 const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
@@ -267,6 +270,39 @@ describe('useLedgerData, the recurring series', () => {
     expect(result.current.backgroundError).toBeNull()
   })
 
+  it('treats a window that every month fits in as a window: export, recent activity and series from the server', async () => {
+    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 3 })
+    const source = memorySource(fewMonths)
+    const { result } = renderHook(() => useLedgerData(source, { policy: WINDOWED }))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const model = result.current.model!
+    expect(model.dataset.transactions).toHaveLength(fewMonths.transactions.length)
+    expect(model.sums).toBeDefined()
+    expect(model.exportAll?.count).toBe(fewMonths.transactions.length)
+    expect(model.recent).toBeDefined()
+    expect(model.historyNote).toMatch(/Reading the recurring charges/)
+    act(() => void model.watchHistory!())
+    await waitFor(() => expect(result.current.model!.history).toBeDefined())
+    expect(source.calls).toContain('series')
+    expect(labels(result.current.model!.history!)).toEqual(labels(fixedHistoryOf(fewMonths.transactions)))
+  })
+
+  it('lets the size policy alone decide, one row either side of its line', async () => {
+    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 4 })
+    const rows = fewMonths.transactions.length
+    const source = memorySource(fewMonths)
+    const sized = (fullBelowRows: number) => ({ policy: { fullBelowRows, dataMonths: HYDRATED_DATA_MONTHS } })
+    const over = renderHook(() => useLedgerData(source, sized(rows - 1)))
+    await waitFor(() => expect(over.result.current.status).toBe('ready'))
+    expect(over.result.current.model!.sums).toBeDefined()
+    expect(over.result.current.model!.exportAll?.count).toBe(rows)
+    over.unmount()
+    const under = renderHook(() => useLedgerData(source, sized(rows)))
+    await waitFor(() => expect(under.result.current.status).toBe('ready'))
+    expect(under.result.current.model!.sums).toBeUndefined()
+    expect(under.result.current.model!.exportAll).toBeUndefined()
+  })
+
   it('says nothing about a model that holds every row', async () => {
     const source = memorySource(small)
     const { result } = renderHook(() => useLedgerData(source))
@@ -282,6 +318,55 @@ describe('useLedgerData, the recurring series', () => {
     await new Promise((resolve) => setTimeout(resolve, 10))
     expect(result.current.model!.history).toBeUndefined()
     expect(source.calls).not.toContain('series')
+  })
+})
+
+describe('useLedgerData, the window switch in the address', () => {
+  /** The months the model has only as sums: those of its cell rows. */
+  const summed = (model: ExpenseModel) =>
+    sortedMonths(
+      sumsOf(model)
+        .transactions.filter(isCellRow)
+        .map((t) => t.budgetMonth),
+    )
+  const monthsOf = (dataset: ExpenseDataset) => sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    window.sessionStorage.removeItem(LEDGER_WINDOW_KEY)
+    window.history.replaceState(null, '', '/')
+  })
+
+  // The source is made once, outside the hook: the hook opens a session per source, so one made on every render would
+  // open a new session on every render, without end.
+  it('holds a small ledger as a window of the length asked for', async () => {
+    window.history.replaceState(null, '', '/?window=3')
+    const source = memorySource(small)
+    const { result } = renderHook(() => useLedgerData(source))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const model = result.current.model!
+    expect(summed(model)).toEqual(monthsOf(small).slice(0, -3))
+    expect(model.exportAll?.count).toBe(small.transactions.length)
+  })
+
+  it('leaves a policy the caller names as it is', async () => {
+    window.history.replaceState(null, '', '/?window=3')
+    const source = memorySource(big)
+    const { result } = renderHook(() => useLedgerData(source, { policy: WINDOWED }))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(summed(result.current.model!)).toEqual(monthsOf(big).slice(0, -HYDRATED_DATA_MONTHS))
+  })
+
+  it('changes nothing in a production build: the ledger is held in full', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('PROD', true)
+    vi.stubEnv('MODE', 'production')
+    window.history.replaceState(null, '', '/?window=3')
+    const source = memorySource(small)
+    const { result } = renderHook(() => useLedgerData(source))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.model!.sums).toBeUndefined()
+    expect(result.current.model!.dataset.transactions).toHaveLength(small.transactions.length)
   })
 })
 
