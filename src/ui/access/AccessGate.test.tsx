@@ -304,6 +304,14 @@ describe('when the server answers', () => {
     expect(savedKeys()).toEqual([COPY])
   })
 
+  it('removes the copy an older build kept once the ledger is saved', async () => {
+    await putOlderCopy()
+
+    await visitOnline()
+
+    await waitFor(() => expect(savedKeys()).toEqual([COPY]))
+  })
+
   it('opens the app as before when the person is allowed, and keeps the copy', async () => {
     await visitOnline()
 
