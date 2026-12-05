@@ -8,7 +8,7 @@ import { onWriteReceipt } from '../data/writeReceipts'
 import { historyNoteOf, ledgerModelOf } from './ledgerDataModel'
 import { sessionWithCounts, useListFailure } from './ledgerWrites'
 import { pagedListOf } from './pagedTransactionList'
-import { openLedger, reloadLedger, type Phase } from './useLedgerLoad'
+import { keepSeries, openLedger, reloadLedger, type Phase } from './useLedgerLoad'
 import type { ExpenseData, ExpenseModel, RefreshOutcome } from './useExpenseData'
 
 /** A search box sets the filter at every key; the list is read once the text has held still this long. */
@@ -58,7 +58,8 @@ function shown({
  * rows of that month's window are read. Receipt lists are read when a screen asks for them (`ensureReceipts`).
  *
  * Offline, or when the read fails, the owner's snapshot is shown instead and the session is read-only until a
- * refresh reads. Every read that works replaces the snapshot.
+ * refresh reads. A start or refresh that reads replaces the snapshot, and so do series read later under the rows'
+ * revision.
  */
 export function useLedgerData(
   source: LedgerPartsSource,
@@ -83,6 +84,10 @@ export function useLedgerData(
   useEffect(() => openLedger(session, owner, { alive, setPhase, setFailure, setSnapshotAt }), [session, owner, attempt])
 
   const { held, series, offline } = state
+  const revision = held?.revision
+  const keptSeries = useRef<unknown>(null)
+  // The series are read after the rows, when a screen first wants them, so the copy saved at the start has none.
+  useEffect(() => keepSeries(session, owner, keptSeries), [session, owner, series, revision])
   // A ledger held in full has every row to work the series out from, as the screens do without a history.
   const windowed = held !== null && heldAsWindow(held)
   const note = historyNoteOf(windowed && !series, state)

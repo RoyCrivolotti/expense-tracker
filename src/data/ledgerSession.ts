@@ -19,6 +19,7 @@ import { missingMonths, readOptionsFor, wantedMonths } from './ledgerWindows'
 import { readLedgerParts } from './ledgerLoader'
 import { type Cascade, cascadeOf } from './ledgerCascade'
 import { rangesOfMonths, receiptsByTransaction, seriesAreCurrent, showsRowsChanged } from './ledgerSessionHelpers'
+import { type SeriesRead, type SessionCopy, copyOf, restoredSeriesRead } from './ledgerSessionCopy'
 import { type Reconciled, datasetOfHeld, reconcileHeld, resourcesTouched } from './ledgerReconcile'
 import { reshapesSeries, touchesSeries } from './touchesSeries'
 import { type Epochs, NO_EPOCHS, bump, mergeRead, stillCurrent } from './ledgerResources'
@@ -110,7 +111,7 @@ export class LedgerSession {
   private watching = 0
   private readingSeries = false
   /** The revision the held series were read under, and how many writes that touched series the session had seen. */
-  private seriesRead: { revision: string; writes: number } | null = null
+  private seriesRead: SeriesRead = null
   private seriesWrites = 0
   /** No read of the series is started before this time, after one failed or gave up, until the user refreshes. */
   private seriesRetryAt = 0
@@ -163,14 +164,21 @@ export class LedgerSession {
 
   /**
    * Holds a snapshot instead of reading: the screens show what was kept, the months not held stay as sums, and
-   * a write is refused. `refresh` leaves this state once it reads.
+   * a write is refused. `refresh` leaves this state once it reads. The series kept with it were read under its
+   * revision, so they count as read there: a refresh that finds the ledger unchanged keeps them, and one that finds
+   * it moved reads them again when a screen wants them.
    */
   restore(
     held: HeldLedger,
     viewed: string,
+    series: RecurringSeries[] | null = null,
   ): void {
-    this.set({ held, viewed, error: null, offline: true })
+    this.seriesRead = restoredSeriesRead(held, series, this.seriesWrites)
+    this.set({ held, viewed, error: null, offline: true, series: this.seriesRead ? series : null, seriesFailed: false })
   }
+
+  /** What to keep on the device (`copyOf`): null while nothing is held, and while what is held is a copy itself. */
+  copy = (): SessionCopy | null => copyOf(this.state, this.seriesRead, this.seriesWrites)
 
   private readOptions(viewed: string | undefined) {
     return readOptionsFor(viewed, this.policy)

@@ -31,13 +31,32 @@ async function openOnline(
   }
 }
 
-/** Keeps what is held as the owner's snapshot. It never throws and nothing waits for it. */
-function keep(
+/**
+ * Keeps what is held as the owner's snapshot, with the series if they belong with it (`LedgerSession.copy`). It never
+ * throws and nothing waits for it.
+ */
+export function keep(
   session: LedgerSession,
   owner: string | undefined,
 ): void {
-  const { held, viewed } = session.getState()
-  if (held && owner) void saveLedgerSnapshot(owner, held, viewed)
+  const copy = session.copy()
+  if (copy && owner) void saveLedgerSnapshot(owner, copy.held, copy.viewed, copy.series)
+}
+
+/**
+ * Keeps the copy again once it can have series it did not: they arrive after the rows, when a screen first reads them,
+ * and are kept only when they were read under the rows' revision (`LedgerSession.copy`). `kept` holds the series last
+ * kept, so that each list is saved once.
+ */
+export function keepSeries(
+  session: LedgerSession,
+  owner: string | undefined,
+  kept: RefObject<unknown>,
+): void {
+  const series = session.copy()?.series
+  if (!series || series === kept.current) return
+  kept.current = series
+  keep(session, owner)
 }
 
 interface OpenState {
@@ -60,7 +79,7 @@ export function openLedger(
   const restore = async (): Promise<boolean> => {
     const snapshot = owner ? await loadLedgerSnapshot(owner) : null
     if (!snapshot || !alive.current) return false
-    session.restore(snapshot.held, snapshot.viewed)
+    session.restore(snapshot.held, snapshot.viewed, snapshot.series)
     setSnapshotAt(snapshot.savedAt)
     return true
   }
