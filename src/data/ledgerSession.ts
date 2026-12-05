@@ -14,7 +14,7 @@ import {
   receiptsToRead,
   touchMonths,
 } from './ledgerHold'
-import { missingMonths, monthsToHold, wantedMonths } from './ledgerWindows'
+import { missingMonths, readOptionsFor, wantedMonths } from './ledgerWindows'
 import { readLedgerParts } from './ledgerLoader'
 import { type Cascade, cascadeOf } from './ledgerCascade'
 import { rangesOfMonths, receiptsByTransaction, seriesAreCurrent, showsRowsChanged } from './ledgerSessionHelpers'
@@ -172,12 +172,7 @@ export class LedgerSession {
   }
 
   private readOptions(viewed: string | undefined) {
-    return {
-      policy: this.policy,
-      ...(viewed ? { viewed } : {}),
-      hydrate: (reference: Parameters<typeof monthsToHold>[0]) =>
-        monthsToHold(reference, viewed ?? reference.months[reference.months.length - 1] ?? '', this.policy),
-    }
+    return readOptionsFor(viewed, this.policy)
   }
 
   /**

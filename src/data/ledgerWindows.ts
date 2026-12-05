@@ -40,6 +40,21 @@ export function monthsToHold(
     : windows(reference.months, viewed, policy.dataMonths)
 }
 
+/**
+ * What a held ledger is read with: the policy, and the windows around `viewed` (the newest month when there is none) as
+ * the months to read as rows.
+ */
+export function readOptionsFor(
+  viewed: string | undefined,
+  policy: HydrationPolicy,
+) {
+  return {
+    policy,
+    ...(viewed ? { viewed } : {}),
+    hydrate: (reference: ReferencePart) => monthsToHold(reference, viewed ?? reference.months.at(-1) ?? '', policy),
+  }
+}
+
 export function missingMonths(
   held: HeldLedger,
   wanted: readonly string[],
