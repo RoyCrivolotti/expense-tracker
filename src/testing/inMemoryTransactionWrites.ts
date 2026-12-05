@@ -4,7 +4,9 @@ import { withoutSettlement } from '../domain/engine/flagGroups'
 import type { StoredTransaction, Transaction } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { dropAttachmentsFor } from './inMemoryAttachments'
+import { monthFullMessage, monthOverflowMessage, rowsPerMonth } from '../domain/data/monthBound'
 import {
+  assertMonthsHaveRoom,
   assertOwnedAccount,
   assertOwnedCategory,
   assertOwnedFlag,
@@ -64,6 +66,7 @@ export function insertOne(
   assertOwnedCategory(store, input.categoryId)
   if (input.flagId != null) assertOwnedFlag(store, input.flagId)
   const planLink = resolvePlanLink(store, input)
+  assertMonthsHaveRoom(store, new Map([[input.budgetMonth, 1]]), monthFullMessage)
   const stored: StoredTransaction = {
     id: nextId(store.transactions),
     date: input.date,
@@ -89,6 +92,17 @@ export const insertTransaction: Op<'insertTransaction'> = (
   input,
 ) => Promise.resolve(insertOne(state, owner, input))
 
+/** An edit that moves the row to another month needs room there; one that leaves it where it is never does. */
+function assertRoomToMove(
+  store: OwnerStore,
+  existing: StoredTransaction,
+  month: string | undefined,
+): void {
+  if (month != null && month !== existing.budgetMonth) {
+    assertMonthsHaveRoom(store, new Map([[month, 1]]), monthFullMessage)
+  }
+}
+
 export const updateTransaction: Op<'updateTransaction'> = (
   state,
   owner,
@@ -106,6 +120,7 @@ export const updateTransaction: Op<'updateTransaction'> = (
   if (!amountSignAllowed(patch.amountCents ?? existing.amountCents, patch.type ?? existing.type)) {
     throw new RepoHttpError(400, AMOUNT_SIGN_MESSAGE)
   }
+  assertRoomToMove(store, existing, patch.budgetMonth)
   const { planId: nextPlanId, installmentIndex: nextIndex, flagId: nextFlagId, ...rest } = patch
   let updated: StoredTransaction = { ...existing, ...rest, id: existing.id }
   if ('flagId' in patch) {
@@ -171,4 +186,12 @@ export const bulkInsertTransactions: Op<'bulkInsertTransactions'> = (
   state,
   owner,
   inputs,
-) => Promise.resolve(inputs.map((input) => insertOne(state, owner, input)))
+) => {
+  // Mirrors the D1 adapter, which refuses the whole request before the first row is written.
+  assertMonthsHaveRoom(
+    state.storeFor(owner),
+    rowsPerMonth(inputs.map((input) => input.budgetMonth)),
+    monthOverflowMessage,
+  )
+  return Promise.resolve(inputs.map((input) => insertOne(state, owner, input)))
+}
