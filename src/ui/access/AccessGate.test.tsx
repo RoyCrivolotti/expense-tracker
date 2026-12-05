@@ -110,11 +110,12 @@ async function afterCleanUp() {
   await idb.settled()
 }
 
-/** The person opens the app with a connection, so that it keeps a copy for next time. */
+/** The person opens the app with a connection, so that it keeps a copy for next time, in the mode that keeps `key`. */
 async function visitOnline(
   source: ExpenseDataSource,
   key: string,
 ) {
+  window.localStorage.setItem(LEDGER_MODE_KEY, key === 'latest' ? 'off' : 'on')
   const view = render(gate(source))
   await screen.findByText('Recent activity')
   await waitFor(() => expect(savedKeys()).toContain(key))
@@ -152,7 +153,7 @@ describe('with the network out and a copy saved', () => {
     expect(source.calls).toEqual([])
   })
 
-  it('opens a browser that reads the ledger on the dataset copy when that is all it has', async () => {
+  it('opens nothing in a browser that reads the ledger when the dataset copy is all it has, and says so', async () => {
     await visitOnline(datasetSource(), 'latest')
     window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
     statusFor = 'down'
@@ -160,8 +161,21 @@ describe('with the network out and a copy saved', () => {
 
     render(gate(ledgerSource()))
 
-    expect(await screen.findByText('Recent activity')).toBeInTheDocument()
-    expect(screen.getByText(/Viewing saved data from/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'You’re offline' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
+  })
+
+  it('offers Sign in there when the browser is online and the server does not answer', async () => {
+    await visitOnline(datasetSource(), 'latest')
+    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
+    statusFor = 'down'
+
+    render(gate(ledgerSource()))
+
+    expect(await screen.findByRole('heading', { name: 'Can’t reach the server' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
   })
 
   it('does not open a dataset browser on a copy only the ledger can read', async () => {
@@ -189,8 +203,7 @@ describe('with the network out and a copy saved', () => {
   })
 
   it('does not open it for no one when the copies name two people', async () => {
-    await visitOnline(datasetSource(), 'latest')
-    window.localStorage.setItem(LEDGER_MODE_KEY, 'on')
+    await visitOnline(ledgerSource(), `ledger:${ALICE}`)
     statusFor = 'down'
     setOnline(false)
     await new Promise<void>((resolve) => {

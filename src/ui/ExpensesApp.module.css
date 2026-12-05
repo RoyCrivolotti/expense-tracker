@@ -9,6 +9,11 @@
   text-align: center;
   color: var(--color-text-muted);
 }
+.errorTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-text);
+}
 .retryButton {
   font: inherit;
   font-size: 0.9rem;

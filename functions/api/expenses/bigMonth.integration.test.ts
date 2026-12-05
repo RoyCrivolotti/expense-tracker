@@ -1,8 +1,7 @@
 // @vitest-environment node
 /**
- * A month of more rows than one request carries (5,000): the whole-dataset read has no such bound, so the app that
- * reads a ledger in one request opens it, and the route that reads a month as rows refuses it, which is why
- * `chooseLedger` gives that ledger to the whole-dataset app.
+ * A month of more rows than one request carries (5,000): the whole-dataset read has no such bound, and the route that
+ * reads a month as rows refuses it, which is why `chooseLedger` refuses to open that ledger.
  */
 import { describe, expect, it } from 'vitest'
 import { MAX_ROWS_PER_REQUEST } from '#src/domain/data/ledgerParts.ts'

@@ -8,6 +8,7 @@ import type { LedgerMode } from '../config/ledgerMode'
 import { AppLoadingSkeleton } from './components/AppLoadingSkeleton'
 import type { ExpensesAppProps, ExpensesAppView } from './ExpensesApp'
 import { useBackgroundErrorToast } from './hooks/useBackgroundErrorToast'
+import { OversizedMonthScreen } from './OversizedMonthScreen'
 import { useLedgerData } from './useLedgerData'
 
 /** What the app is showing: `checking` until the choice is made, and then what `chooseLedger` made of it. */
@@ -16,11 +17,13 @@ type Choice = 'checking' | Chosen
 function LedgerApp({
   mode,
   ledger,
+  onStartAgain,
   view: View,
   ...props
 }: ExpensesAppProps & {
   mode: Exclude<LedgerMode, 'off'>
   ledger: LedgerSource
+  onStartAgain: () => void
   view: typeof ExpensesAppView
 }) {
   // Shadow mode reads the whole dataset after the ledger settles and holds the two to each other.
@@ -41,7 +44,9 @@ function LedgerApp({
     [props.source],
   )
   useBackgroundErrorToast(data.backgroundError, data.reload)
-  return <View {...props} source={source} data={data} />
+  // Nothing is open after a failure, so Try again starts over from the choice, which checks what it reads.
+  const shown = data.status === 'error' ? { ...data, reload: onStartAgain } : data
+  return <View {...props} source={source} data={shown} />
 }
 
 /**
@@ -57,15 +62,21 @@ export default function LedgerExpensesApp({
   ...props
 }: ExpensesAppProps & { mode: Exclude<LedgerMode, 'off'>; fallback: ReactElement; view: typeof ExpensesAppView }) {
   const [choice, setChoice] = useState<Choice>('checking')
-  const { source, accountEmail } = props
+  const [attempt, setAttempt] = useState(0)
+  const { source } = props
   useEffect(() => {
     let alive = true
-    void chooseLedger(source, accountEmail).then((next) => alive && setChoice(next))
+    void chooseLedger(source).then((next) => alive && setChoice(next))
     return () => {
       alive = false
     }
-  }, [source, accountEmail])
+  }, [source, attempt])
+  const startAgain = useCallback(() => {
+    setChoice('checking')
+    setAttempt((n) => n + 1)
+  }, [])
   if (choice === 'checking') return <AppLoadingSkeleton label="Loading expenses" />
   if (choice === 'fallback') return fallback
-  return <LedgerApp {...props} mode={mode} ledger={choice.ledger} view={view} />
+  if ('oversizedMonth' in choice) return <OversizedMonthScreen month={choice.oversizedMonth} />
+  return <LedgerApp {...props} mode={mode} ledger={choice.ledger} onStartAgain={startAgain} view={view} />
 }

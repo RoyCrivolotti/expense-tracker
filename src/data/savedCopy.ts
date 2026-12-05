@@ -20,10 +20,10 @@ interface Named {
 }
 
 /**
- * The person the saved copy is for, or null when there is none this build can open. `withLedger` says whether a
- * ledger's copies count, which they do only in a browser that reads the ledger in parts. Copies that name more than
- * one person (two people used this browser, one with each way of reading) name no one: nothing here can say which of
- * them is holding the phone. A store that does not answer within a few seconds counts as holding nothing.
+ * The person the saved copy is for, or null when there is none this build can open. `withLedger` says which copies
+ * count, since each way of reading opens only its own: the ledger's in a browser that reads the ledger in parts, and
+ * the whole dataset's in one that does not. Copies that name more than one person name no one: nothing here can say
+ * which of them is holding the phone. A store that does not answer within a few seconds counts as holding nothing.
  */
 export async function savedCopyOwner(withLedger: boolean): Promise<string | null> {
   if (typeof indexedDB === 'undefined') return null
@@ -45,8 +45,9 @@ async function lookUp(withLedger: boolean): Promise<string | null> {
       const note = (record: Named | undefined) => {
         if (record?.version === SNAPSHOT_VERSION && record.owner) found.add(record.owner)
       }
-      note(await readSnapshot(store))
-      if (withLedger) {
+      if (!withLedger) {
+        note(await readSnapshot(store))
+      } else {
         for (const key of await ask(store.getAllKeys())) {
           if (typeof key === 'string' && key.startsWith(LEDGER_KEY_PREFIX))
             note((await ask(store.get(key))) as Named | undefined)

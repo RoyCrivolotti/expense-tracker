@@ -1,11 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../data/apiClient'
 import { apiDataSource } from '../data/apiDataSource'
 import type { ExpenseDataSource } from '../data/dataSource'
 import { holdParts } from '../data/ledgerHold'
 import { readLedgerParts } from '../data/ledgerLoader'
-import { saveLedgerSnapshot } from '../data/ledgerSnapshot'
+import { loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { allGroupsGranted } from '../domain/accessGroups'
+import { MAX_ROWS_PER_REQUEST } from '../domain/data/ledgerParts'
 import { HOLD_IN_FULL_ROWS, HYDRATED_DATA_MONTHS } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
@@ -98,13 +100,6 @@ describe('LedgerExpensesApp', () => {
 
   it('hands back to the whole dataset for a source that cannot serve parts', async () => {
     renderApp({ canWrite: false, load: vi.fn().mockResolvedValue(dataset) })
-    await screen.findByText('the whole dataset app')
-  })
-
-  it('hands back when the first read fails and there is no snapshot to go on', async () => {
-    const source = servingSource()
-    source.readReferencePart = () => Promise.reject(new Error('down'))
-    renderApp(source)
     await screen.findByText('the whole dataset app')
   })
 
@@ -336,10 +331,126 @@ describe('LedgerExpensesApp, offline', () => {
     expect(source.load).not.toHaveBeenCalled()
   })
 
-  it('hands back to the whole dataset, whose own snapshot may serve, when offline with no ledger snapshot or another owner’s', async () => {
+  it('says so when offline with no snapshot of this owner’s, and Try again opens the ledger once online', async () => {
     await snapshotFor('sam@example.com')
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
-    renderApp(servingSource(), 'on', 'alex@example.com')
-    await screen.findByText('the whole dataset app')
+    const source = servingSource()
+    renderApp(source, 'on', 'alex@example.com')
+    await screen.findByText('You are offline and no saved data is available.')
+    expect(source.calls).toEqual([])
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Recent activity')
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it('shows the owner’s snapshot when the reference cannot be read', async () => {
+    await snapshotFor('alex@example.com')
+    const source = servingSource()
+    source.readReferencePart = () => Promise.reject(new Error('down'))
+    renderApp(source, 'on', 'alex@example.com')
+    await screen.findByText('Recent activity')
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it.each([401, 403])('shows nothing and forgets the snapshot when the server answers %i', async (status) => {
+    await snapshotFor('alex@example.com')
+    const source = servingSource()
+    source.readReferencePart = () => Promise.reject(new ApiError('Refused', status))
+    renderApp(source, 'on', 'alex@example.com')
+    await screen.findByText('Refused.')
+    expect(screen.queryByText('Recent activity')).toBeNull()
+    await waitFor(async () => expect(await loadLedgerSnapshot('alex@example.com')).toBeNull())
+    expect(source.load).not.toHaveBeenCalled()
+  })
+})
+
+describe('LedgerExpensesApp, a ledger it cannot open', () => {
+  const REFUSAL =
+    'March 2027 has more than 5,000 transactions, and the app can read at most 5,000 in one month. Nothing is lost. To open it again, restore the last backup from before they were added.'
+
+  /** Serves `dataset` with one month as large as a month that cannot be read. */
+  function growMarch(source: ReturnType<typeof servingSource>) {
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = async () => {
+      const reference = await read()
+      return {
+        ...reference,
+        months: [...reference.months, '2027-03'],
+        rowsPerMonth: { ...reference.rowsPerMonth, '2027-03': MAX_ROWS_PER_REQUEST + 1 },
+      }
+    }
+  }
+
+  it('says why when the reference cannot be read and nothing is saved, and Try again reads it again', async () => {
+    const source = servingSource()
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = () => Promise.reject(new Error('down'))
+    renderApp(source)
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByRole('heading', { name: "Couldn't load expense data" })).toBeInTheDocument()
+    expect(within(alert).getByText('down.')).toBeInTheDocument()
+    expect(screen.queryByText('the whole dataset app')).toBeNull()
+    source.readReferencePart = read
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Recent activity')
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it('names the month that is too large to read, and opens nothing', async () => {
+    const source = servingSource()
+    growMarch(source)
+    renderApp(source)
+    await screen.findByRole('heading', { name: "Can't open this ledger" })
+    expect(screen.getByText(REFUSAL)).toBeTruthy()
+    expect(screen.queryByText('the whole dataset app')).toBeNull()
+    expect(source.load).not.toHaveBeenCalled()
+  })
+
+  it('names that month too when it is Try again that finds it', async () => {
+    const source = servingSource()
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = () => Promise.reject(new Error('down'))
+    renderApp(source)
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    source.readReferencePart = read
+    growMarch(source)
+    fireEvent.click(retry)
+    await screen.findByText(REFUSAL)
+  })
+
+  it('stays open when a month outgrows the bound meanwhile, reports the refresh, and refuses at the next start', async () => {
+    const source = servingSource()
+    let reload: () => void = () => undefined
+    const view: typeof ExpensesAppView = (props) => {
+      reload = props.data.reload
+      return (
+        <>
+          <p>refresh: {String(props.data.refreshOutcome)}</p>
+          <ExpensesAppView {...props} />
+        </>
+      )
+    }
+    const app = () => (
+      <ToastProvider>
+        <LedgerExpensesApp
+          source={source}
+          mode="on"
+          fallback={<p>the whole dataset app</p>}
+          view={view}
+          hubGrants={allGroupsGranted()}
+        />
+      </ToastProvider>
+    )
+    const open = render(app())
+    await screen.findByText('Recent activity')
+    growMarch(source)
+    act(() => reload())
+    await screen.findByText('refresh: fail')
+    expect(screen.getByText('Recent activity')).toBeTruthy()
+    open.unmount()
+    render(app())
+    await screen.findByText(REFUSAL)
+    expect(source.load).not.toHaveBeenCalled()
   })
 })
