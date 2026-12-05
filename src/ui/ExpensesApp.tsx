@@ -39,7 +39,7 @@ export function ExpensesApp(props: ExpensesAppProps) {
   if (mode === 'off') return <DatasetApp {...props} />
   return (
     <Suspense fallback={<AppLoadingSkeleton label="Loading expenses" />}>
-      <LedgerExpensesApp {...props} mode={mode} fallback={<DatasetApp {...props} />} view={ExpensesAppView} />
+      <LedgerExpensesApp {...props} fallback={<DatasetApp {...props} />} view={ExpensesAppView} />
     </Suspense>
   )
 }

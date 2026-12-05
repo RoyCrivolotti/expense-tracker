@@ -46,14 +46,12 @@ function servingSource(
 
 function renderApp(
   source: ExpenseDataSource,
-  mode: 'on' | 'shadow' = 'on',
   accountEmail?: string,
 ) {
   return render(
     <ToastProvider>
       <LedgerExpensesApp
         source={source}
-        mode={mode}
         fallback={<p>the whole dataset app</p>}
         view={ExpensesAppView}
         hubGrants={allGroupsGranted()}
@@ -64,11 +62,6 @@ function renderApp(
 }
 
 describe('LedgerExpensesApp', () => {
-  afterEach(() => {
-    Reflect.deleteProperty(globalThis, '__ledgerShadow')
-    vi.restoreAllMocks()
-  })
-
   it('shows the app over the ledger for a ledger small enough to hold in full, without reading the dataset', async () => {
     const source = servingSource()
     renderApp(source)
@@ -102,36 +95,6 @@ describe('LedgerExpensesApp', () => {
     renderApp({ canWrite: false, load: vi.fn().mockResolvedValue(dataset) })
     await screen.findByText('the whole dataset app')
   })
-
-  it('compares the ledger with the whole dataset in shadow mode, and finds nothing when they agree', async () => {
-    const source = servingSource()
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(source.load).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect((globalThis as { __ledgerShadow?: { checks: number } }).__ledgerShadow?.checks).toBe(1))
-    expect((globalThis as { __ledgerShadow?: { differences: string[] } }).__ledgerShadow?.differences).toEqual([])
-  })
-
-  it('reports in shadow mode what differs from the whole dataset', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const source = servingSource()
-    source.load.mockResolvedValue({ ...dataset, categories: dataset.categories.slice(1) })
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(warn).toHaveBeenCalled())
-    expect((globalThis as { __ledgerShadow?: { differences: string[] } }).__ledgerShadow?.differences).toContain(
-      'categories differ',
-    )
-  })
-
-  it('survives a whole dataset that cannot be read in shadow mode', async () => {
-    const source = servingSource()
-    source.load.mockRejectedValue(new Error('down'))
-    renderApp(source, 'shadow')
-    await screen.findByText('Recent activity')
-    await waitFor(() => expect(source.load).toHaveBeenCalled())
-    expect((globalThis as { __ledgerShadow?: unknown }).__ledgerShadow).toBeUndefined()
-  })
 })
 
 describe('LedgerExpensesApp, the source the view writes to', () => {
@@ -146,7 +109,6 @@ describe('LedgerExpensesApp, the source the view writes to', () => {
       <ToastProvider>
         <LedgerExpensesApp
           source={source}
-          mode="on"
           fallback={<p>the whole dataset app</p>}
           view={view}
           hubGrants={allGroupsGranted()}
@@ -208,7 +170,6 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
       <ToastProvider>
         <LedgerExpensesApp
           source={source}
-          mode="on"
           fallback={<p>the whole dataset app</p>}
           view={view}
           hubGrants={allGroupsGranted()}
@@ -312,7 +273,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
     expect(source.calls).toEqual([])
   })
@@ -325,7 +286,7 @@ describe('LedgerExpensesApp, offline', () => {
     await saveLedgerSnapshot('alex@example.com', held, held.months.at(-1)!)
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
     expect(screen.queryByText('the whole dataset app')).toBeNull()
     expect(source.load).not.toHaveBeenCalled()
@@ -335,7 +296,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('sam@example.com')
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     const source = servingSource()
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('You are offline and no saved data is available.')
     expect(source.calls).toEqual([])
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
@@ -348,7 +309,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     const source = servingSource()
     source.readReferencePart = () => Promise.reject(new Error('down'))
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
     expect(source.load).not.toHaveBeenCalled()
   })
@@ -357,7 +318,7 @@ describe('LedgerExpensesApp, offline', () => {
     await snapshotFor('alex@example.com')
     const source = servingSource()
     source.readReferencePart = () => Promise.reject(new ApiError('Refused', status))
-    renderApp(source, 'on', 'alex@example.com')
+    renderApp(source, 'alex@example.com')
     await screen.findByText('Refused.')
     expect(screen.queryByText('Recent activity')).toBeNull()
     await waitFor(async () => expect(await loadLedgerSnapshot('alex@example.com')).toBeNull())
@@ -435,7 +396,6 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
       <ToastProvider>
         <LedgerExpensesApp
           source={source}
-          mode="on"
           fallback={<p>the whole dataset app</p>}
           view={view}
           hubGrants={allGroupsGranted()}

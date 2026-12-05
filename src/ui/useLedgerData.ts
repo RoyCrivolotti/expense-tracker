@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { LedgerPartsSource } from '../data/dataSource'
-import type { HeldLedger } from '../data/ledgerHold'
 import type { SessionOptions } from '../data/ledgerSession'
 import { TransactionPager } from '../data/transactionPager'
 import { onWriteReceipt } from '../data/writeReceipts'
@@ -19,8 +18,6 @@ export interface LedgerDataOptions extends SessionOptions {
    * owner's alone (see `ledgerSnapshot.ts`).
    */
   owner?: string | undefined
-  /** Told what was held after a read that worked, a first load or a refresh; not for a snapshot or a write. */
-  onSettled?: ((held: HeldLedger) => void) | undefined
 }
 
 interface Shown {
@@ -60,10 +57,6 @@ export function useLedgerData(
   options?: LedgerDataOptions,
 ): ExpenseData {
   const owner = options?.owner
-  const settled = useRef(options?.onSettled)
-  useEffect(() => {
-    settled.current = options?.onSettled
-  })
   const pager = useMemo(() => new TransactionPager(source, { settleMs: LIST_SETTLE_MS }), [source])
   const [session, usage] = useMemo(() => sessionWithCounts(source, pager, options), [source, pager]) // eslint-disable-line react-hooks/exhaustive-deps -- options are read once
   const state = useSyncExternalStore(session.subscribe, session.getState)
@@ -79,10 +72,7 @@ export function useLedgerData(
   const { failure: listFailure, noteRead, applyPatch } = useListFailure(session, pager)
   const alive = useRef(true)
 
-  useEffect(
-    () => openLedger(session, owner, { alive, settled, setPhase, setFailure, setSnapshotAt }),
-    [session, owner, attempt],
-  )
+  useEffect(() => openLedger(session, owner, { alive, setPhase, setFailure, setSnapshotAt }), [session, owner, attempt])
 
   const { held, series, offline } = state
   // A ledger held in full has every row to work the series out from, as the screens do without a history.
@@ -96,7 +86,7 @@ export function useLedgerData(
   const reload = useCallback(
     () =>
       reloadLedger(
-        { session, pager, phase, owner, noteRead, alive, settled },
+        { session, pager, phase, owner, noteRead, alive },
         { setPhase, setAttempt, setRefreshing, setRefreshOutcome },
       ),
     [session, pager, phase, owner, noteRead],
