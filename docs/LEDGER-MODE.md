@@ -245,16 +245,19 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   when a later charge is logged, and for a window that charge may be in a month it does not hold. `model.newestCharges`
   (`newestChargesOfSeries`) is handed to `stillStopped` as `known`, and the Settings section reads the series while
   something is stopped.
-- **Offline, a window says which months it has rows for.** `model.savedMonths` is the set of months saved on the device,
-  and only a window kept offline has it. The header month shows a filled dot on a saved month and a hollow one on the
-  rest, the Transactions list says "Not saved on this device. Connect to see its rows." in place of an empty month, and
-  a line under the list says how many months it is showing, since the totals of every month are known and the rows of
-  most are not. A card that reads rows says so in place of its figures when its month, or a month it compares with, has
-  no saved rows (`src/ui/analytics/unsavedMonths.ts`): on the Overview, where the income went, the pace (the month
-  before too) and what changed (the three before), whose hints are left out with them; on Spending, a grouping by fixed
-  or flexible, label or description (its 12-month trend too), and a category's item counts and biggest expenses, whose
-  amounts are totals and stay (all of a category's figures while its month is open, when the three months its change
-  is against are cut to the same days), with the sort by items hidden; and the export of the month in
-  Settings. A card that only adds totals is right for every month and says nothing. The KPI tiles read rows only
-  while their month is open, of it and of the months they compare it with; rows booked ahead of the open month can
-  leave those out of the newest window, and then the tiles keep the month's figures, drop the comparison and say why.
+- **Offline, a window says which months it has rows for.** `model.savedMonths` is the set of months saved on the
+  device, and only a window kept offline has it. The header month shows a filled dot on a saved month and a hollow one
+  on the rest, the Transactions list says "This month's transactions aren't available offline. Reconnect to see them."
+  for such a month, above the rows every month keeps (investments, instalments, flagged and settled rows) or in place
+  of an empty list, and a range of dates that reaches one says some of its months are not saved; either way the count
+  and net spend show a dash, since they would read as the whole month's (`offlineWindowNotes`). A line under the list
+  says how many months it is showing, since the totals of every month are known and the rows of most are not. A card
+  that reads rows says so in place of its figures when its month, or a month it compares with, has no saved rows
+  (`src/ui/analytics/unsavedMonths.ts`): on the Overview, where the income went, the pace (the month before too) and
+  what changed (the three before), whose hints are left out with them; on Spending, a grouping by fixed or flexible,
+  label or description (its 12-month trend too), and a category's item counts and biggest expenses, whose amounts are
+  totals and stay (all of a category's figures while its month is open, when the three months its change is against
+  are cut to the same days), with the sort by items hidden; and the export of the month in Settings. A card that only
+  adds totals is right for every month and says nothing. The KPI tiles read rows only while their month is open, of it
+  and of the months they compare it with; rows booked ahead of the open month can leave those out of the newest
+  window, and then the tiles keep the month's figures, drop the comparison and say why.

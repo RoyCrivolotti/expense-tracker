@@ -12,6 +12,7 @@ import { randomLedger } from '../testing/randomLedger'
 import { buildExpenseModel } from './buildExpenseModel'
 import { ConnectivityContext } from './hooks/connectivityContext'
 import { pagedListOf } from './pagedTransactionList'
+import { OFFLINE_LIST_WORDS } from './tabs/offlineWindowNotes'
 import type { ListView } from './transactionListView'
 import type { ExpenseModel } from './useExpenseData'
 
@@ -170,11 +171,13 @@ describe('the paged list offline, over a window that has only some months saved'
   const [saved, other] = [ledger.transactions[0]!.budgetMonth, '2001-01']
 
   it('says a month that is not saved has no rows here, in place of an empty list, and how many months are saved', () => {
-    const { last } = mount(memorySource(ledger), { month: other }, { readOnly: true, saved: [saved, '2026-01'] })
+    const unsaved = [...new Set(ledger.transactions.map((t) => t.budgetMonth))].find((m) => m !== saved)!
+    const filter = { month: unsaved, query: 'no description here' }
+    const { last } = mount(memorySource(ledger), filter, { readOnly: true, saved: [saved, '2026-01'] })
     expect(ids(last())).toEqual([])
-    expect(screen.getByTestId('footer')).toHaveTextContent('Showing the 2 months saved here.')
+    expect(screen.getByTestId('footer')).toHaveTextContent('Showing the 2 months available offline.')
     render(<>{last().failed}</>)
-    expect(screen.getByText('Not saved on this device. Connect to see its rows.')).toBeInTheDocument()
+    expect(screen.getByText(OFFLINE_LIST_WORDS.month)).toBeInTheDocument()
   })
 
   it('lists a saved month, with only the count of months saved under it, and says nothing for a range of dates', () => {
@@ -187,7 +190,43 @@ describe('the paged list offline, over a window that has only some months saved'
       { readOnly: true, saved: [saved] },
     )
     expect(dates.last().failed).toBeUndefined()
-    expect(screen.getAllByTestId('footer').at(-1)).toHaveTextContent('Showing the 1 month saved here.')
+    expect(screen.getAllByTestId('footer').at(-1)).toHaveTextContent('Showing the 1 month available offline.')
+  })
+
+  const months = [...new Set(ledger.transactions.map((t) => t.budgetMonth))].sort()
+  const [first, second] = [months[0]!, months[1]!]
+
+  it('says a month that is not saved is not, above the rows it keeps, and gives no count or net spend for it', () => {
+    const { last } = mount(memorySource(ledger), { month: first }, { readOnly: true, saved: [second] })
+    expect(ids(last()).length).toBeGreaterThan(0)
+    expect(last()).toMatchObject({ count: null, totalCents: null })
+    render(<>{last().notice}</>)
+    expect(screen.getByText(OFFLINE_LIST_WORDS.month)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a range of dates', { dateFrom: `${first}-01`, dateTo: `${second}-28` }],
+    ['the last months, ending in a saved one', { dateFrom: `${first}-01`, dateTo: `${second}-28`, month: second }],
+    ['every date', {}],
+    ['a search over every date', { query: 'a' }],
+  ])('says %s reaches months not saved, and gives no count or net spend', (_name, filter) => {
+    const { last } = mount(memorySource(ledger), filter, { readOnly: true, saved: [second] })
+    expect(last()).toMatchObject({ count: null, totalCents: null })
+    render(<>{last().failed}</>)
+    expect(screen.getByText(OFFLINE_LIST_WORDS.range)).toBeInTheDocument()
+  })
+
+  it('gives the count and net spend of a range whose months are all saved', () => {
+    const { last } = mount(
+      memorySource(ledger),
+      { dateFrom: `${second}-01`, dateTo: `${second}-28` },
+      {
+        readOnly: true,
+        saved: months.slice(1),
+      },
+    )
+    expect(last().count).not.toBeNull()
+    expect(last().notice).toBeUndefined()
   })
 
   it('has no such notes for a model that holds every row', () => {

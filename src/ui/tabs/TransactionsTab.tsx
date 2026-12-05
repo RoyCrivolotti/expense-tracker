@@ -60,6 +60,7 @@ export function TransactionsTab({
       <p className={styles.visuallyHidden} role="status">
         {announcement}
       </p>
+      {state.notice}
       <StaleList stale={state.stale}>
         <ResultsList
           model={model}

@@ -24,7 +24,7 @@ function SavedMark({ saved }: { saved: boolean }) {
     <span
       role="img"
       className={saved ? styles.saved : styles.unsaved}
-      aria-label={saved ? 'Saved on this device' : 'Not saved on this device'}
+      aria-label={saved ? 'Available offline' : 'Not available offline'}
     />
   )
 }
