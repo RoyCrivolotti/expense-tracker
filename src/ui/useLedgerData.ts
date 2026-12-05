@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { currentWindowPolicy } from '../config/ledgerWindow'
 import type { LedgerPartsSource } from '../data/dataSource'
 import { heldAsWindow } from '../data/ledgerHold'
 import type { SessionOptions } from '../data/ledgerSession'
@@ -19,6 +20,12 @@ export interface LedgerDataOptions extends SessionOptions {
    * owner's alone (see `ledgerSnapshot.ts`).
    */
   owner?: string | undefined
+}
+
+/** The caller's options, with the window the address asked for (`src/config/ledgerWindow.ts`) unless they name a policy. */
+function withWindowSwitch(options: LedgerDataOptions | undefined): LedgerDataOptions | undefined {
+  const policy = options?.policy ? undefined : currentWindowPolicy()
+  return policy ? { ...options, policy } : options
 }
 
 interface Shown {
@@ -59,7 +66,7 @@ export function useLedgerData(
 ): ExpenseData {
   const owner = options?.owner
   const pager = useMemo(() => new TransactionPager(source, { settleMs: LIST_SETTLE_MS }), [source])
-  const [session, usage] = useMemo(() => sessionWithCounts(source, pager, options), [source, pager]) // eslint-disable-line react-hooks/exhaustive-deps -- options are read once
+  const [session, usage] = useMemo(() => sessionWithCounts(source, pager, withWindowSwitch(options)), [source, pager]) // eslint-disable-line react-hooks/exhaustive-deps -- options are read once
   const state = useSyncExternalStore(session.subscribe, session.getState)
   const pagedList = useMemo(() => pagedListOf(pager), [pager])
   useEffect(() => () => pager.dispose(), [pager])
