@@ -13,6 +13,8 @@ import type { FormFields, Setter } from './transactionFormState'
 import type { InstallmentDraft } from './installmentIntent'
 import { useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { usePinnedFoot } from '../hooks/usePinnedFoot'
+import { DeleteQuestion } from './DeleteTransactionConfirm'
+import { useConfirmedDelete } from './useConfirmedDelete'
 import styles from './TransactionForm.module.css'
 
 export function FormError({ message }: { message: string | null }) {
@@ -54,6 +56,8 @@ export function FormActions({
   onDelete,
   onDuplicate,
   onClose,
+  onTrapPausedChange,
+  model,
 }: {
   view: 'fields' | 'installment'
   editing: Transaction | null
@@ -65,26 +69,35 @@ export function FormActions({
   onDelete?: ((id: number) => Promise<void>) | undefined
   onDuplicate?: ((txn: Transaction) => void) | undefined
   onClose: () => void
+  onTrapPausedChange?: ((paused: boolean) => void) | undefined
+  model: ExpenseModel
 }) {
+  const del = useConfirmedDelete(editing, onDelete, onClose, onTrapPausedChange)
+  // Nothing else may act on a row that is being deleted.
+  const held = busy || del.deleting
   return (
     <ActionsBar pinned={queue !== undefined}>
       {queue && view === 'fields' ? <FormError message={err} /> : null}
       {view === 'fields' && editing && onDelete && (
-        <button
-          type="button"
-          className={styles.delete}
-          disabled={busy}
-          onClick={() => void onDelete(editing.id).then(onClose)}
-        >
+        <button type="button" className={styles.delete} disabled={held} onClick={() => del.ask(true)}>
           Delete
         </button>
       )}
+      <DeleteQuestion del={del} txn={editing} lookup={model.lookup} />
       {view === 'fields' && editing && onDuplicate && (
-        <button type="button" className={styles.secondary} disabled={busy} onClick={() => onDuplicate(editing)}>
+        <button type="button" className={styles.secondary} disabled={held} onClick={() => onDuplicate(editing)}>
           Duplicate
         </button>
       )}
-      <SaveButtons view={view} queue={queue} busy={busy} uploading={uploading} editing={editing} retrying={retrying} />
+      <SaveButtons
+        view={view}
+        queue={queue}
+        busy={busy}
+        uploading={uploading}
+        editing={editing}
+        retrying={retrying}
+        deleting={del.deleting}
+      />
     </ActionsBar>
   )
 }

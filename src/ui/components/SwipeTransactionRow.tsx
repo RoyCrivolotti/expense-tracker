@@ -5,18 +5,10 @@ import { useSwipeReveal } from '../hooks/useSwipeReveal'
 import type { Lookup } from '../format'
 import { EXIT_MS, foldDone } from '../hooks/motion'
 import { useToast } from '../hooks/useToast'
-import { ConfirmSheet } from './ConfirmSheet'
+import { DeleteTransactionConfirm } from './DeleteTransactionConfirm'
 import { PresenceValue } from './Presence'
 import { SwipeRowSlide } from './SwipeRowSlide'
 import styles from './TransactionList.module.css'
-
-function deleteConfirmMessage(
-  txn: Transaction,
-  lookup: Lookup,
-): string {
-  const label = txn.description || lookup.categoryName(txn.categoryId)
-  return `"${label}" will be removed permanently.`
-}
 
 interface SwipeRowProps {
   txn: Transaction
@@ -98,16 +90,14 @@ export function SwipeTransactionRow({
           />
         </div>
       </div>
-      {/* A plain boolean Presence would run deleteConfirmMessage as eager JSX on every
-          render of every row in this unvirtualized list; PresenceValue's function-as-
-          children form only builds it once a delete is actually pending. */}
+      {/* A plain boolean Presence would build the question as eager JSX on every render of
+          every row in this unvirtualized list; PresenceValue's function-as-children form
+          only builds it once a delete is actually pending. */}
       <PresenceValue value={pendingDelete ? txn : null} exitMs={EXIT_MS.sheet}>
         {(heldTxn) => (
-          <ConfirmSheet
-            title="Delete transaction?"
-            message={deleteConfirmMessage(heldTxn, lookup)}
-            confirmLabel="Delete"
-            destructive
+          <DeleteTransactionConfirm
+            txn={heldTxn}
+            lookup={lookup}
             onConfirm={() => void confirmDelete()}
             onCancel={() => setPendingDelete(false)}
           />

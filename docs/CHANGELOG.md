@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Delete asks first in the edit sheet)
+
+- **Delete in a transaction's edit sheet asks "Delete transaction?" before it removes anything**, the same question a swiped row asks. It used to delete on the first tap. If the delete fails, the sheet stays open and says why.
+
 ## December 2026 (When the recurring charges or receipts can't be fetched)
 
 - **Analytics says "Fetching your recurring charges" at the top, as its cards do.** When they can't be fetched it says "Couldn't fetch your recurring charges, so the figures here may be off."
