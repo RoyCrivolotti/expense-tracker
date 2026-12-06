@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { PagerState, TransactionPager } from '../data/transactionPager'
 import { computeCashReconciliation } from '../domain/engine/cashReconciliation'
 import { filteredStatementPayments, pagedListRows } from '../domain/engine/pagedListRows'
@@ -45,6 +45,58 @@ function figuresOf(
   }
 }
 
+/**
+ * How many rows down a list a reader is followed with pages before the rows held give way to them. Past it the pages
+ * that replace the list are shorter than what the reader had, and they are moved.
+ */
+const FOLLOWED_ROWS = 500
+
+/**
+ * Whether the pages read so far can take the place of a list of `held` rows without moving whoever is reading it.
+ * `down` says the reader was down the page when the rows held could first give way: at the top nothing above them can
+ * change, and one page is as good as all of them.
+ */
+function pagesReach(
+  { rows, complete, error }: PagerState,
+  held: number,
+  down: boolean,
+): boolean {
+  if (complete || error !== null) return true
+  if (rows.length === 0) return false
+  return !down || rows.length >= Math.min(held, FOLLOWED_ROWS)
+}
+
+/**
+ * The list of the rows held and not of pages: while nothing can be read (`readOnly`), and after that until the pages
+ * reach as far down as the rows held do (`pagesReach`), which this reads them for. A list that went from the rows held
+ * to no rows while its first page was on its way, or to a first page shorter than the list a reader was down, would
+ * take the screen from under them and leave them somewhere else.
+ *
+ * Where the reader is is noted as `readOnly` ends, before the screen is drawn again. Read later, when a page of rows
+ * has come, the scroll position is no guide: WebKit gave 0 there for a reader two hundred rows down.
+ */
+function useHeldList(
+  pager: TransactionPager,
+  state: PagerState,
+  list: () => ListView,
+): ListView | null {
+  const { readOnly } = useConnectivityState()
+  const [kept, setKept] = useState<'no' | 'top' | 'down'>(readOnly ? 'top' : 'no')
+  const [was, setWas] = useState(readOnly)
+  const holding = readOnly || kept !== 'no'
+  const held = useMemo(() => (holding ? list() : null), [holding, list])
+  const reached = pagesReach(state, held?.results.length ?? 0, kept === 'down')
+  if (was !== readOnly) {
+    setWas(readOnly)
+    setKept(readOnly || window.scrollY <= 0 ? 'top' : 'down')
+  } else if (!readOnly && kept !== 'no' && reached) setKept('no')
+  const { rows, loading } = state
+  useEffect(() => {
+    if (!readOnly && kept !== 'no' && !reached && rows.length > 0 && !loading) pager.loadMore()
+  }, [pager, readOnly, kept, reached, rows.length, loading])
+  return held
+}
+
 function usePagedRows(
   pager: TransactionPager,
   model: ExpenseModel,
@@ -74,12 +126,12 @@ function usePagedRows(
   // Read from the pager whenever it changes: the figures it was taken from are the ones in `state`.
   const matching = useMemo(() => pager.matching(), [pager, state]) // eslint-disable-line react-hooks/exhaustive-deps -- `state` is what changes it
   // Offline there are no pages to read, but a ledger held in full is still there to filter.
-  const held = useMemo(() => {
-    if (!readOnly) return null
+  const heldList = useCallback(() => {
     const list = listOfHeldRows(model, sums, filter)
     const notes = model.savedMonths && offlineWindowNotes(model.savedMonths, model.months, filter, list.listRows.length)
     return notes ? { ...list, ...notes } : list
-  }, [readOnly, model, sums, filter])
+  }, [model, sums, filter])
+  const held = useHeldList(pager, state, heldList)
   if (held) return held
   // A first page that failed has no rows to show, and saying so is not the same as saying nothing matches.
   const failed =

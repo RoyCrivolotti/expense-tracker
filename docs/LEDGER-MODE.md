@@ -37,6 +37,12 @@ measured, and a small ledger held as a window has not been measured.
   limit ends no request (`src/data/answerLimits.ts`): a read that lands later still opens the app, or brings the
   snapshot up to date. One read is out at a time, so Try again, or a refresh on the snapshot, waits again for a read
   still on its way and reads anew only after one that failed: a second read would answer later than the first.
+- **A screen that is being read stays where it is when the snapshot gives way.** A screen that can change things shows
+  more than one that cannot, so the list of transactions goes on listing the rows held until its first page has come,
+  and for a reader down the list until the pages reach as far as those rows did (`useHeldList`), and `KeepPlace` puts
+  the row under the reader back where it was for the moment the screen takes to gain its cards. What was typed stays,
+  since nothing is built again. A reader more than 500 rows down is not followed: the pages are shorter than the list
+  they had, and they lose their place (WebKit leaves them at another row, or at the top).
 - **A month of more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000) is refused at the start, by name.**
   `planRowRanges` cannot read it as rows, and part of a month would give wrong totals. It is decided from the reference
   once, at the start; a month that outgrows the bound in a session that is open is reported, and the next start refuses.
@@ -211,7 +217,7 @@ measured, and a small ledger held as a window has not been measured.
   hook and takes back the rows with the statement payments merged in, the net spend and a count that says `1000+`
   when the summary stopped counting. A footer under the list reads the next page when the end comes near the
   screen and offers to try again when one failed, and never retries by itself. While the model is read-only the rows
-  it holds are listed, since there are no pages to read.
+  it holds are listed, since there are no pages to read, and they stay listed until the first page has come.
 - **Selecting every row a filter matches is selecting the filter, with the count and revision the user was shown.**
   `TransactionPager.matching()` gives them while the figures fit the list (the filter is not being typed, nothing is
   being read, and the count is not capped: an edit reaches at most 1,000 rows). The choice keeps that count and revision

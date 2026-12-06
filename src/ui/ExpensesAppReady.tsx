@@ -8,6 +8,7 @@ import { needsOnboarding } from '../domain/onboarding/needsOnboarding'
 import type { GroupGrants } from '../domain/accessGroups'
 import { useGuardLeave } from './nav/leaveGuardContext'
 import { ExpensesOnboarding } from './components/ExpensesOnboarding'
+import { KeepPlace } from './components/KeepPlace'
 import { PresenceValue } from './components/Presence'
 import { ActiveTransactionModal } from './ActiveTransactionModal'
 import { ReviewProvider } from './capture/ReviewProvider'
@@ -157,6 +158,7 @@ export function ExpensesAppReady(props: ReadyProps) {
           onAdd={() => actions?.onAdd()}
           onClose={() => onboarding.setOnboardingOpen(false)}
         />
+        <KeepPlace watch={readOnly} />
         <ExpensesShell
           {...props}
           shell={shell}
