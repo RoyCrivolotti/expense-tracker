@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (When the recurring charges or receipts can't be fetched)
+
+- **Analytics says "Fetching your recurring charges" at the top, as its cards do.** When they can't be fetched it says "Couldn't fetch your recurring charges, so the figures here may be off."
+
 ## December 2026 (Every ledger loads the same way)
 
 - **The app now loads every ledger the way it loaded a large one.** It keeps the last 13 months of transactions on the device, totals for the months before, and asks the server for the rest. The figures are the same. You may see a few things arrive a moment later: Analytics says "Reading the recurring charges" until they are in, Upcoming appears once they are, the counts in Settings say "Reading the counts…" first, and exporting every transaction says how many rows it is reading.

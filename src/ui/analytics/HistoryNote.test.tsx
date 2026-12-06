@@ -9,10 +9,10 @@ describe('HistoryNote', () => {
   it('says what the model says about the figures that need the recurring charges, as a status', () => {
     render(
       <HistoryNote
-        model={modelWith('Reading the recurring charges. Until they arrive, the figures use the months loaded.')}
+        model={modelWith('Fetching your recurring charges. Until they arrive, the figures use the months loaded.')}
       />,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('Reading the recurring charges.')
+    expect(screen.getByRole('status')).toHaveTextContent('Fetching your recurring charges.')
   })
 
   it('says nothing for a model that has what it needs', () => {
