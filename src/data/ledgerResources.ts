@@ -52,11 +52,16 @@ function withRowsOfUnsummedMonths(
  * Puts what a full read brought into what is held, resource by resource. A resource written to since the
  * read started keeps its value. The revision is the read's only when every resource took it: otherwise
  * what is held is part this read and part later local writes, and no revision describes that.
+ *
+ * `fromCopy` says that what is held is a saved copy and not something this session read. Its receipt lists were read
+ * under its revision, by a session that would have heard of a change, and nobody has told this one of any. So once the
+ * revision has moved none is kept: a receipt swapped for another elsewhere leaves the count as it was.
  */
 export function mergeRead(
   held: HeldLedger,
   read: HeldLedger,
   current: Record<Resource, boolean>,
+  fromCopy = false,
 ): HeldLedger {
   let next = held
   if (current.reference) {
@@ -75,7 +80,10 @@ export function mergeRead(
   // A list read before is kept while the counts say the transaction still has that many receipts; one that no
   // longer fits was changed elsewhere, or belongs to a row that is no longer held, and is read again on request.
   // The lists of rows the counts do not cover go with them, so every receipt is no longer held.
-  const receipts = [...next.receipts].filter(([id, list]) => (next.attachmentCounts[id] ?? 0) === list.length)
+  const outdated = fromCopy && (held.revision === null || held.revision !== read.revision)
+  const receipts = outdated
+    ? []
+    : [...next.receipts].filter(([id, list]) => (next.attachmentCounts[id] ?? 0) === list.length)
   next = { ...next, receipts: new Map(receipts) }
   delete next.everyReceipt
   return { ...next, revision: current.reference && current.rows && current.cube ? read.revision : null }

@@ -301,6 +301,24 @@ describe('LedgerExpensesApp, offline', () => {
     expect(source.calls.filter((call) => call === 'reference')).toHaveLength(2)
   })
 
+  it('asks who is signed in on Try again, while the server has not said', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+    const confirm = vi.fn(() => Promise.resolve(false))
+    render(
+      <ToastProvider>
+        <LedgerExpensesApp
+          source={servingSource()}
+          view={ExpensesAppView}
+          hubGrants={allGroupsGranted()}
+          accountEmail="alex@example.com"
+          standIn={{ confirm }}
+        />
+      </ToastProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+  })
+
   it.each([401, 403])('shows nothing and forgets the snapshot when the server answers %i', async (status) => {
     await snapshotFor('alex@example.com')
     const source = servingSource()

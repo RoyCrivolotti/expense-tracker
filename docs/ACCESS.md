@@ -83,7 +83,11 @@ token or the value of a setting.
 
 The app asks for the person's access before anything else, and with no network nothing can answer. A device that holds a
 saved copy of someone's data then opens the app on it, for the person the copy names, read-only, with a line that says
-when it was saved and that nothing can be changed until there is a connection. Offline nothing can confirm who is
+when it was saved and that nothing can be changed until there is a connection. A network that takes the request and
+never answers (a train, a Wi-Fi that wants a sign-in first) is treated the same once the server has had four seconds:
+the page cannot read who is signed in, so it shows no copy before the server has said or has had that time. The app
+asks again when the person refreshes, and an answer that comes late still counts. If it names the same person, the app
+reads their data where it is; if it names someone else, or refuses, the copy leaves the screen. Offline nothing can confirm who is
 holding the phone, so whoever can open the installed app on an unlocked device reads the last person's figures there.
 The device's own lock is what protects them, and turning this check on does not change that. A device with no copy says
 the person is offline and offers Try again only. A ledger copy of a large ledger holds the rows of the months last
@@ -95,12 +99,13 @@ one gets the connection screen, and the next ledger saved there removes it.
 
 The access check removes every copy on the device when it refuses the person: a 401 or 403, an answer that they are
 not allowed, or one that lets them in without the Expenses group (the owner always has it). Signing out removes them
-all as well. Loading the data is narrower. A 401 or 403 when the ledger opens removes only the signed-in person's copy,
-and leaves any other. A 503 is
-the server failing and says nothing about the person, so it leaves the copy and shows the "Couldn't check access"
-screen. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
-is offline. The copy is only a fallback for a server that does not answer: with the network back, refreshing reads the
-data again, and closing the app and opening it again runs the whole access check.
+all as well. Loading the data does the same for the signed-in person: a 401 or 403 when the ledger opens removes their
+copy. Opening the app for one person removes a copy that names another. A 503 is the server failing and says nothing about the person,
+so it leaves the copy and shows the "Couldn't check access" screen. A session that has ended leaves the copy too:
+Access answers the app's request with a redirect to its sign-in page, which a page's request cannot follow, so the app
+sees a request that failed and not a refusal. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
+is offline. With a server that answers, the copy is what the app shows first, read-only, for the moment its data takes to
+arrive. With the network back, refreshing asks for the person's access and reads the data again.
 
 ## Going back
 

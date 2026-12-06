@@ -1,0 +1,196 @@
+import type { RefObject } from 'react'
+import { LEDGER_ANSWER_MS, NO_ANSWER, within } from '../data/answerLimits'
+import { isAccessDenied } from '../data/apiClient'
+import type { LedgerSession } from '../data/ledgerSession'
+import { forgetLedgerSnapshot, loadLedgerSnapshot } from '../data/ledgerSnapshot'
+import { reason } from '../data/reason'
+import type { RefreshOutcome } from './useExpenseData'
+import { type Phase, keep, viewAndKeep } from './useLedgerLoad'
+
+const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine)
+
+const OFFLINE = 'You are offline and no saved data is available.'
+
+/** A store that has not handed the copy over by now does not hold the start up: the server is asked without it. */
+const COPY_WAIT_MS = 1000
+
+export interface StartOptions {
+  owner: string | undefined
+  /**
+   * True while the server has not said who is signed in and the owner is the person a saved copy names: the copy is
+   * shown and the server is not read, since what it answered would be kept under a name nobody has confirmed.
+   */
+  standIn: boolean
+}
+
+export interface StartState {
+  alive: RefObject<boolean>
+  setPhase: (phase: Phase) => void
+  setFailure: (failure: string | undefined) => void
+  setSnapshotAt: (savedAt: string | undefined) => void
+  setCatchingUp: (catchingUp: boolean) => void
+  setRefreshOutcome: (outcome: RefreshOutcome) => void
+}
+
+/**
+ * Opens the ledger for an owner. Their saved copy is shown at once when there is one, read-only as it is with no
+ * network, and the server is read behind it: the screens change to what it answers when it does, and stay on the copy
+ * when it does not. With no copy the read is the open, and the loading screen stays until it answers. Either way the
+ * wait has a limit (`LEDGER_ANSWER_MS`), after which the app says the server did not answer, on the copy or on the
+ * screen that offers to try again. The read is not ended by it, so an answer that comes later still opens the app.
+ * One read is out at a time: trying again, or refreshing, while it is on its way waits for it, since its answer is the
+ * soonest there is and a second read would only come later.
+ *
+ * A write is not possible against the copy: the session refuses one while what it holds is a copy, and the screens
+ * offer none (`readOnly`), until the server's rows have replaced it.
+ */
+export class LedgerStart {
+  private live = true
+  private waitingForServer: boolean
+  private onCopy = false
+  /** The read of the server that is on its way, if one is: true when it brought the ledger. */
+  private out: Promise<boolean> | null = null
+  private limit: ReturnType<typeof setTimeout> | undefined
+  /** True once the start has shown what it can without the server and waits to be told it may read. */
+  private waited = false
+  private readonly session: LedgerSession
+  private readonly owner: string | undefined
+  private readonly state: StartState
+
+  constructor(
+    session: LedgerSession,
+    { owner, standIn }: StartOptions,
+    state: StartState,
+  ) {
+    this.session = session
+    this.owner = owner
+    this.state = state
+    this.waitingForServer = standIn
+    state.alive.current = true
+    void this.begin()
+  }
+
+  /** The server has said the owner is the person signed in: the ledger is read, behind the copy if one is shown. */
+  confirmed = (): void => {
+    if (!this.waitingForServer) return
+    this.waitingForServer = false
+    if (!this.live || !this.waited || this.out || !isOnline()) return
+    if (!this.onCopy) this.wait()
+    void this.read()
+  }
+
+  /**
+   * Try again, from the screen a start that failed leaves. The wait shows again; a read that is still on its way is
+   * waited for, and one that failed is made again.
+   */
+  again = (): void => {
+    if (!this.live) return
+    this.wait()
+    if (this.out) this.arm(false)
+    else void this.begin()
+  }
+
+  /** The read on its way, for a refresh to wait for rather than read a second time. */
+  pending = (): Promise<boolean> | null => this.out
+
+  stop = (): void => {
+    this.live = false
+    this.state.alive.current = false
+    clearTimeout(this.limit)
+  }
+
+  private wait(): void {
+    this.state.setFailure(undefined)
+    this.state.setPhase('loading')
+  }
+
+  private fail(message: string): void {
+    this.state.setFailure(message)
+    this.state.setPhase('error')
+  }
+
+  private async begin(): Promise<void> {
+    this.onCopy = await this.restore()
+    if (!this.live) return
+    if (this.waitingForServer || !isOnline()) {
+      this.waited = true
+      if (!this.onCopy) this.fail(isOnline() ? NO_ANSWER : OFFLINE)
+      return
+    }
+    await this.read()
+  }
+
+  private read(): Promise<boolean> {
+    this.out = this.readOnce()
+    return this.out
+  }
+
+  /** Starts the limit of a wait, on the copy or on the loading screen. */
+  private arm(copy: boolean): void {
+    clearTimeout(this.limit)
+    this.limit = setTimeout(() => this.unanswered(copy), LEDGER_ANSWER_MS)
+  }
+
+  private async restore(): Promise<boolean> {
+    const snapshot = this.owner ? await within(loadLedgerSnapshot(this.owner), COPY_WAIT_MS, null) : null
+    if (!snapshot || !this.live) return false
+    // Said before the copy is drawn: a copy the server is about to be read for never says it could not be reached.
+    this.state.setCatchingUp(!this.waitingForServer && isOnline())
+    this.session.restore(snapshot.held, snapshot.viewed, snapshot.series)
+    this.state.setSnapshotAt(snapshot.savedAt)
+    this.state.setPhase('ready')
+    return true
+  }
+
+  private async readOnce(): Promise<boolean> {
+    const { session, state } = this
+    const copy = this.onCopy
+    const before = session.getState()
+    // A copy that has been waiting already says the server could not be reached, and says so until it answers.
+    state.setCatchingUp(copy && !this.waited)
+    this.arm(copy)
+    try {
+      await (copy ? session.refresh() : session.open())
+    } catch (error) {
+      if (this.live) this.failed(error, copy)
+      return false
+    } finally {
+      clearTimeout(this.limit)
+      this.out = null
+    }
+    keep(session, this.owner)
+    if (!this.live) return true
+    this.onCopy = false
+    state.setCatchingUp(false)
+    state.setFailure(undefined)
+    state.setPhase('ready')
+    if (copy) this.landedBehindCopy(before)
+    return true
+  }
+
+  /** The limit passed. The copy says the server could not be reached; with none, the screen that offers to try again does. */
+  private unanswered(copy: boolean): void {
+    if (!this.live) return
+    if (copy) this.state.setCatchingUp(false)
+    else this.fail(NO_ANSWER)
+  }
+
+  private failed(
+    error: unknown,
+    copy: boolean,
+  ): void {
+    this.state.setCatchingUp(false)
+    if (isAccessDenied(error)) {
+      if (this.owner) void forgetLedgerSnapshot(this.owner)
+      this.fail(reason(error))
+    } else if (!copy) this.fail(reason(error))
+  }
+
+  /** What the server's answer changed is said, and the month the screens moved to meanwhile is read if it is not held. */
+  private landedBehindCopy(before: ReturnType<LedgerSession['getState']>): void {
+    const now = this.session.getState()
+    const revision = before.held?.revision ?? null
+    if (revision === null || now.held?.revision !== revision) this.state.setRefreshOutcome('ok')
+    if (now.viewed !== before.viewed) void viewAndKeep(this.session, this.owner, now.viewed)
+  }
+}

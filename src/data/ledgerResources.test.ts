@@ -104,4 +104,27 @@ describe('mergeRead', () => {
     const other = mergeRead(withLists(b.attachmentCounts[id]! + 1), b, { reference: true, rows: true, cube: true })
     expect(other.receipts.has(id)).toBe(false)
   })
+
+  it.each([
+    { held: 'the revision read', kept: true },
+    { held: 'an older revision', kept: false },
+    { held: 'no known revision', kept: false },
+  ])('of a saved copy at $held, keeps a receipt list the counts agree with: $kept', async ({ held, kept }) => {
+    const { a, b } = await twoStates()
+    const id = Number(Object.keys(b.attachmentCounts)[0])
+    const list = Array.from({ length: b.attachmentCounts[id]! }, (_, i) => ({
+      id: i + 1,
+      transactionId: id,
+      contentType: 'image/jpeg',
+      byteSize: 1,
+      createdAt: 'x',
+      hasThumb: true,
+    }))
+    const revision = held === 'the revision read' ? b.revision : held === 'an older revision' ? a.revision : null
+    const copy = { ...holdReceipts({ ...a, attachmentCounts: { ...a.attachmentCounts } }, id, list), revision }
+    const all = { reference: true, rows: true, cube: true }
+    expect(mergeRead(copy, b, all, true).receipts.has(id)).toBe(kept)
+    // What a session read itself keeps the list either way: it was told of every change made here.
+    expect(mergeRead(copy, b, all).receipts.has(id)).toBe(true)
+  })
 })

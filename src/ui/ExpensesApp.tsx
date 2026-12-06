@@ -20,6 +20,11 @@ export interface ExpensesAppProps {
   ownerAccess?: { pendingCount: number }
   accountEmail?: string
   hubGrants: GroupGrants
+  /**
+   * Set while the server has not said who is signed in and `accountEmail` is the person a saved copy names: the app
+   * shows that copy and reads nothing. `confirm` asks the server again, and resolves true when it names that person.
+   */
+  standIn?: { confirm: () => Promise<boolean> } | undefined
 }
 
 /** The app over a ledger read in parts (`LedgerExpensesApp`), which is the only way it reads one. */
@@ -68,6 +73,7 @@ export function ExpensesAppView({
       refreshing={data.refreshing}
       refreshOutcome={data.refreshOutcome}
       fromCache={data.fromCache ?? false}
+      catchingUp={data.catchingUp ?? false}
       {...(data.snapshotAt ? { snapshotAt: data.snapshotAt } : {})}
       {...(data.viewMonth ? { viewMonth: data.viewMonth } : {})}
       hydrating={data.hydrating ?? false}
@@ -85,20 +91,21 @@ function ExpensesAppLoaded({
   refreshing,
   refreshOutcome,
   fromCache,
+  catchingUp,
   snapshotAt,
   viewMonth,
   hydrating,
   ownerAccess,
   accountEmail,
   hubGrants,
-}: ReadyProps & { fromCache: boolean; snapshotAt?: string }) {
+}: ReadyProps & { fromCache: boolean; catchingUp: boolean; snapshotAt?: string }) {
   // What earlier builds kept on this device under keys that named no one cannot be told apart, so it is dropped.
   useEffect(() => {
     if (accountEmail) forgetUnownedSettings()
   }, [accountEmail])
   return (
     <AccountOwnerContext value={accountEmail}>
-      <ConnectivityProvider fromCache={fromCache} {...(snapshotAt ? { snapshotAt } : {})}>
+      <ConnectivityProvider fromCache={fromCache} catchingUp={catchingUp} {...(snapshotAt ? { snapshotAt } : {})}>
         <MoneyFormatProvider
           currencyCode={model.dataset.settings.currencyCode}
           numberLocale={model.dataset.settings.numberLocale}

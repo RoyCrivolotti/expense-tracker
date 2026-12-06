@@ -220,7 +220,7 @@ export class LedgerSession {
       if (mine !== this.refreshes || !parts) return this.latest
       const read = holdParts(parts)
       const current = stillCurrent(started, this.epochs)
-      const held = this.state.held ? mergeRead(this.state.held, read, current) : read
+      const held = this.state.held ? mergeRead(this.state.held, read, current, this.state.offline) : read
       if (current.cube) this.stale.clear()
       this.set({ held, error: null, offline: false })
       void this.readSeries()

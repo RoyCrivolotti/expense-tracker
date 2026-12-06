@@ -24,9 +24,19 @@ measured, and a small ledger held as a window has not been measured.
 ## The start
 
 - **The app opens a ledger in parts or not at all.** `ExpensesApp` renders `LedgerExpensesApp`, and the source it is
-  given is typed as one that serves the parts (`LedgerSource`). Offline, or when the reference cannot be read, the
-  session's own open shows this owner's snapshot (another owner's does not count), or says what went wrong with a Try
-  again that starts over. A read in the background that fails raises a toast that offers to read again.
+  given is typed as one that serves the parts (`LedgerSource`). A read in the background that fails raises a toast that
+  offers to read again.
+- **The owner's snapshot is shown first, and the server is read behind it.** `LedgerStart` (`src/ui/ledgerStart.ts`)
+  restores this owner's snapshot when there is one (another owner's does not count, and is removed), which the screens
+  show at once, and then reads the ledger. Until that read lands the session holds a snapshot, so it refuses writes and
+  the screens offer none: nothing can be written against rows that may be out of date. While the read is on its way the
+  refresh button turns and nothing says the server could not be reached (`catchingUp`); when it lands the screens
+  change to it where they are, and say "Updated" if the ledger had moved since the snapshot. When it fails, or has not
+  landed after `LEDGER_ANSWER_MS`, the app stays on the snapshot and says so, as it does offline. With no snapshot the
+  loading screen stays, and after the limit, or a failure, the screen that says what went wrong offers a Try again. The
+  limit ends no request (`src/data/answerLimits.ts`): a read that lands later still opens the app, or brings the
+  snapshot up to date. One read is out at a time, so Try again, or a refresh on the snapshot, waits again for a read
+  still on its way and reads anew only after one that failed: a second read would answer later than the first.
 - **A month of more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000) is refused at the start, by name.**
   `planRowRanges` cannot read it as rows, and part of a month would give wrong totals. It is decided from the reference
   once, at the start; a month that outgrows the bound in a session that is open is reported, and the next start refuses.
@@ -167,11 +177,12 @@ measured, and a small ledger held as a window has not been measured.
   so the copy is saved again once they land. Restored, they count as read under the copy's revision: a refresh that
   finds the ledger unchanged keeps them. The usage counts are not kept, since only the editors show them and the
   editors are hidden offline, and neither is the Upcoming card.
-  Offline, or when a read fails, the session holds the snapshot: it reads nothing, refuses writes, and a refresh that
-  reads ends it. The snapshot is not shown when the server has answered 401 or 403 to the open, which removes it. The
-  store's database and store names (`offlineCache.ts`) are what every saved copy is found under, so they do not change.
-  Builds that loaded the whole dataset kept one record there under `latest`; nothing opens it, the lookup for a saved
-  copy does not count it, and the next save of a ledger removes it.
+  While the session holds the snapshot it refuses writes, and a read that lands ends it, keeping the snapshot's receipt
+  lists only if the ledger has not moved. A read the server answers with 401 or 403 at the start removes the snapshot
+  and shows nothing of it; a failure of any other kind (no answer, a 5xx) leaves it. The store's database and store
+  names (`offlineCache.ts`) are what every saved copy is found under, so they do not change. Builds that loaded the
+  whole dataset kept one record there under `latest`; nothing opens it, the lookup for a saved copy does not count it,
+  and the next save of a ledger removes it.
 
 ## Lists in pages
 
