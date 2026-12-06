@@ -72,6 +72,7 @@ export function ledgerModelOf({
       ? {
           exportAll: { count: held.rowCount, read: () => exportAllTransactions(source) },
           recent: recentActivityOf(source),
+          everyReceipt: { read: held.everyReceipt === true, ensure: session.loadEveryReceipt },
         }
       : {}),
     ...(windowed && series ? { newestCharges: newestChargesOfSeries(series) } : {}),

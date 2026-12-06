@@ -140,11 +140,22 @@ function DataView({
   month: string
   actions: ExpenseActions | undefined
 }) {
-  const { ensureReceipts, attachmentCounts } = model
+  const { ensureReceipts, attachmentCounts, everyReceipt } = model
+  const everyRead = everyReceipt?.read
+  const ensureEvery = everyReceipt?.ensure
+  // A new function whenever what is held moves, so the meter asks again after a refresh that dropped the lists.
   const ensureAll = useMemo(
-    () => (ensureReceipts ? () => ensureReceipts(Object.keys(attachmentCounts ?? {}).map(Number)) : undefined),
-    [ensureReceipts, attachmentCounts],
+    () =>
+      ensureEvery
+        ? () => everyRead === false && ensureEvery()
+        : ensureReceipts
+          ? () => ensureReceipts(Object.keys(attachmentCounts ?? {}).map(Number))
+          : undefined,
+    [everyRead, ensureEvery, ensureReceipts, attachmentCounts],
   )
+  // A window counts only the receipts of the rows it holds, so its figure waits for every receipt to be read.
+  const pending =
+    everyReceipt && !everyReceipt.read ? Math.max(1, model.receiptsPending ?? 0) : (model.receiptsPending ?? 0)
   return (
     <>
       <SectionTitle>Export</SectionTitle>
@@ -163,7 +174,8 @@ function DataView({
 
       <ReceiptStorageSetting
         attachments={model.dataset.attachments}
-        pending={model.receiptsPending ?? 0}
+        pending={pending}
+        canRead={model.savedMonths === undefined}
         {...(ensureAll ? { ensureAll } : {})}
       />
     </>

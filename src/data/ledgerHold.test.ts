@@ -10,6 +10,7 @@ import {
   evictMonths,
   heldAsWindow,
   holdCells,
+  holdEveryReceipt,
   holdParts,
   holdReceiptLists,
   holdReceipts,
@@ -279,5 +280,15 @@ describe('receipts', () => {
     expect(kept.receipts.get(ids[1]!)!.map((a) => a.id)).toEqual([3])
     const again = holdReceiptLists(start, [ids[0]!, ids[1]!], lists, true)
     expect(again.receipts.get(ids[0]!)!.map((a) => a.id)).toEqual([1, 2])
+  })
+
+  it('holds every receipt from one answer, and an empty list for one the counts name that it no longer has', async () => {
+    // The receipts of the second transaction were deleted elsewhere after the counts were read.
+    const every = holdEveryReceipt(await held(), withReceipts.attachments.slice(0, 2))
+    expect(every.everyReceipt).toBe(true)
+    expect(every.receipts.get(ids[0]!)!.map((a) => a.id)).toEqual([1, 2])
+    expect(every.receipts.get(ids[1]!)).toEqual([])
+    expect(every.attachmentCounts[ids[1]!]).toBeUndefined()
+    expect(receiptsPending(every)).toBe(0)
   })
 })

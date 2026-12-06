@@ -60,11 +60,19 @@ describe('ReceiptStorageSetting', () => {
     expect(ensureAll).toHaveBeenCalledTimes(1)
   })
 
-  it('shows no figure while lists are pending, since it would be partial, and shows it once they are in', () => {
+  it('says it is reading while lists are pending, with no figure since it would be partial, and shows it once they are in', () => {
     const attachments = [makeAttachment({ id: 1, byteSize: 900 })]
-    const { container, rerender } = render(<ReceiptStorageSetting attachments={attachments} pending={1} />)
-    expect(container).toBeEmptyDOMElement()
+    const { rerender } = render(<ReceiptStorageSetting attachments={attachments} pending={1} />)
+    expect(screen.getByText('Reading the receipts…')).toBeInTheDocument()
+    expect(screen.queryByText(/receipt stored/)).toBeNull()
     rerender(<ReceiptStorageSetting attachments={attachments} pending={0} />)
     expect(screen.getByText(/1 receipt stored/)).toBeInTheDocument()
+    expect(screen.queryByText('Reading the receipts…')).toBeNull()
+  })
+
+  it('says nothing while lists are pending that cannot be read, offline', () => {
+    const attachments = [makeAttachment({ id: 1, byteSize: 900 })]
+    const { container } = render(<ReceiptStorageSetting attachments={attachments} pending={1} canRead={false} />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

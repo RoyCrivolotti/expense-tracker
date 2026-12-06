@@ -45,7 +45,10 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   (`planRowRanges`, `planCubeRanges`), and a ledger built from parts has no receipt list: the parts count a row's
   receipts, and a screen that shows them asks for the lists it needs through `model.ensureReceipts` (the edit sheet for
   its transaction, a claim for its rows, the storage meter for all of them). A few lists are one request each; more
-  than a few are one request for every receipt the owner has ([`GET /attachments`](./API.md#get-attachments)).
+  than a few are one request for every receipt the owner has ([`GET /attachments`](./API.md#get-attachments)), and all
+  of them are held. A window's parts count only the receipts of the rows it holds, so the storage meter asks for every
+  receipt through `model.everyReceipt` and says it is reading them until they are held (`HeldLedger.everyReceipt`,
+  dropped by a read of the whole ledger, which drops the lists the counts no longer cover). Offline it says nothing.
 - **A screen reads one of two row lists, and the wrong one is wrong only when the model holds a window.**
   `ExpenseModel.dataset.transactions` is the real rows: what is shown as a transaction and what engines that read dates,
   descriptions, labels or links are given. `sumsOf(model)` adds one row per summed cell and goes to the engines that

@@ -360,6 +360,47 @@ describe('LedgerSession, receipts', () => {
     })
   })
 
+  describe('every receipt, for a window that holds only some rows', () => {
+    const long = syntheticLedger({ months: 20, perMonth: 10, seed: 6 })
+    const oldest = sortedMonths(long.transactions.map((t) => t.budgetMonth))[0]!
+    const old = long.transactions.find((t) => t.budgetMonth === oldest && t.flagId == null && t.planId == null)!
+    const withOld = {
+      ...long,
+      attachments: [...long.attachments, makeAttachment({ id: 9_001, transactionId: old.id })],
+    }
+
+    it('counts only the receipts of the rows it holds, and reads every one in one request, once', async () => {
+      const source = memorySource(withOld)
+      const session = new LedgerSession(source, { policy: WINDOWED })
+      await session.open()
+      source.calls.length = 0
+      expect(session.getState().held!.attachmentCounts[old.id]).toBeUndefined()
+      session.loadEveryReceipt()
+      await flush()
+      const held = session.getState().held!
+      expect(calls(source, 'receipts')).toEqual(['receipts'])
+      expect(held.everyReceipt).toBe(true)
+      expect(
+        ledgerOfHeld(held)
+          .reference.attachments.map((a) => a.id)
+          .sort(),
+      ).toEqual(withOld.attachments.map((a) => a.id).sort())
+      session.loadEveryReceipt()
+      await flush()
+      expect(calls(source, 'receipts')).toEqual(['receipts'])
+    })
+
+    it('reads them all again after a read of the whole ledger, which holds no receipts', async () => {
+      const source = memorySource(withOld)
+      const session = new LedgerSession(source, { policy: WINDOWED })
+      await session.open()
+      session.loadEveryReceipt()
+      await flush()
+      await session.refresh()
+      expect(session.getState().held!.everyReceipt).toBeUndefined()
+    })
+  })
+
   it('reports a list that cannot be read and holds the others', async () => {
     const { source, session } = await opened()
     const read = source.readReceiptsPart.bind(source)
