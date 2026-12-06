@@ -4,7 +4,9 @@ export { buildCells, cellRows, isCellRow } from './cells'
 export {
   DEFAULT_HYDRATION_POLICY,
   HOLD_IN_FULL_ROWS,
+  HOLD_NONE_IN_FULL,
   HYDRATED_DATA_MONTHS,
+  SIZE_POLICY,
   chooseHydratedMonths,
   holdsAsWindow,
   hydratedMonthsFor,

@@ -3,6 +3,7 @@ import { LedgerChangedError, PartTooLargeError } from '../domain/data/ledgerPart
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
+  SIZE_POLICY,
   assembleRows,
   ledgerFor,
   ledgerMonths,
@@ -48,9 +49,16 @@ describe('loadLedger, compared with the whole dataset', () => {
   const months = sortedMonths(adversarial.transactions.map((t) => t.budgetMonth))
 
   it('holds every month as real rows for a ledger under the size policy, with no sums', async () => {
-    const loaded = await loadLedger(memorySource(synthetic))
+    const loaded = await loadLedger(memorySource(synthetic), { policy: SIZE_POLICY })
     expect(loaded.ledger.cells).toEqual([])
     expect(loaded.ledger.hydratedMonths).toEqual(sortedMonths(synthetic.transactions.map((t) => t.budgetMonth)))
+    await expectSameAsWhole(synthetic, '2026-01', SIZE_POLICY)
+  })
+
+  it('holds the window by default, however few rows the ledger has', async () => {
+    const loaded = await loadLedger(memorySource(synthetic))
+    expect(loaded.ledger.hydratedMonths).toHaveLength(HYDRATED_DATA_MONTHS)
+    expect(loaded.ledger.cells.length).toBeGreaterThan(0)
     await expectSameAsWhole(synthetic, '2026-01')
   })
 
@@ -120,7 +128,7 @@ describe('loadLedger, requests', () => {
 
   it('reads the reference, then one rows request and nothing else for a ledger it holds in full', async () => {
     const source = memorySource(syntheticLedger({ months: 12, perMonth: 20, seed: 1 }))
-    await loadLedger(source)
+    await loadLedger(source, { policy: SIZE_POLICY })
     expect(source.calls).toHaveLength(2)
     expect(source.calls[0]).toBe('reference')
     expect(source.calls[1]).toMatch(/^months:/)
@@ -200,7 +208,7 @@ describe('readLedgerParts, a window that every month fits in', () => {
   })
 
   it('has no sums at all, not an empty list, when the policy holds it in full', async () => {
-    const parts = await readLedgerParts(memorySource(small), { omitHeldSums: true })
+    const parts = await readLedgerParts(memorySource(small), { policy: SIZE_POLICY, omitHeldSums: true })
     expect(parts.cube).toBeNull()
   })
 })

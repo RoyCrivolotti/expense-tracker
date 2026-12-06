@@ -212,7 +212,7 @@ also warming the server (740 ms to the Dashboard).
 - **Ledger mode against classic at 1,000 and 5,000 rows.** About 3 times the rows visited and 3 to 8 requests for 1,
   with nothing gained: the heap, the longest block and the screen are the same, and the Dashboard takes about twice as
   long on localhost, more on a network with latency. Up to the full size it is overhead that buys no headroom.
-- **Ledger mode against classic at 10,000 rows, held in full** (9,978 rows, median of 3 runs, 2026-11-04, Chromium, this
+- **Ledger mode against classic at 10,000 rows, held in full** (history: no ledger is held in full now; 9,978 rows, median of 3 runs, 2026-11-04, Chromium, this
   laptop). Dashboard 667 ms against 389 on the laptop profile and 866 against 509 on the phone profile; Transactions 191
   against 149 and 345 against 276; the longest block 169 against 170 ms and 260 against 258 ms, which is past the 200 ms
   line on the phone profile either way; heap 6 MB against 5; 9 requests against 2. Holding the ledger in full through
@@ -220,7 +220,9 @@ also warming the server (740 ms to the Dashboard).
 
 ## What it means for the limit
 
-The limit was lifted after this was written, and the full size is now 10,000 rows (`HOLD_IN_FULL_ROWS`). Past it, window
+The limit was lifted after this was written, and the full size became 10,000 rows (`HOLD_IN_FULL_ROWS`). Since December
+2026 no ledger is held in full (every ledger is a window, [LEDGER-MODE.md](./LEDGER-MODE.md)), so the figures here for a
+ledger held in full are history. Past the full size, window
 mode moves the cost from the browser to the database. The browser stops stalling, but the rows read, which
 D1 bills and the Free plan caps, grow about 6 times on every cold open: by the estimate 350k rows at 25,000 (7 percent
 of a day's 5 million), 700k at 50,000 and 1.4M at 100,000 (taken before the series read was changed, see the note under the plans). Two thirds of that was the series and a sixth the sums, and

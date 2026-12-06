@@ -40,6 +40,8 @@ import { onRequestGet as getMonths } from './transactions/months'
 
 const SLOW = 60_000
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+/** A window long enough that every month is read as rows, so every row's labels come back. */
+const EVERY_MONTH: HydrationPolicy = { fullBelowRows: 0, dataMonths: 10_000 }
 
 interface Served {
   name: string
@@ -171,7 +173,7 @@ describe('a ledger read from the routes', () => {
     async () => {
       for (const c of cases) {
         vi.stubGlobal('fetch', routeFetch(c.world))
-        const loaded = await loadLedger(apiDataSource as Required<typeof apiDataSource>)
+        const loaded = await loadLedger(apiDataSource as Required<typeof apiDataSource>, { policy: EVERY_MONTH })
         const served = new Map(loaded.ledger.hydrated.map((row) => [row.id, row.labelIds]))
         for (const row of c.dataset.transactions)
           expect(served.get(row.id), `${c.name} ${row.id}`).toEqual(row.labelIds ?? [])

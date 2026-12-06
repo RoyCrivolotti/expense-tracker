@@ -24,20 +24,34 @@ interface Props {
   pending?: number
   /** Reads every receipt list, for a model that reads them on request. */
   ensureAll?: () => void
+  /** False offline, where the lists still to be read cannot be: the section says nothing rather than read for ever. */
+  canRead?: boolean
 }
 
 /**
  * How much of the receipts quota is gone.
  *
- * Hidden until the first receipt exists: a storage meter reading 0 B is noise
- * on a screen nobody scrolls, and the limit is enforced server-side with a clear
- * message whether or not this is on screen.
+ * Says it is reading while receipt lists are still to be read, then is hidden until the first receipt exists: a storage
+ * meter reading 0 B is noise on a screen nobody scrolls, and the limit is enforced server-side with a clear message
+ * whether or not this is on screen.
  */
-export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll }: Props) {
+export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, canRead = true }: Props) {
   useEffect(() => {
     ensureAll?.()
   }, [ensureAll])
-  if (pending > 0 || attachments.length === 0) return null
+  // Until every list is read the figure would be partial, and the section would pop in when it lands.
+  if (pending > 0 && !canRead) return null
+  if (pending > 0) {
+    return (
+      <>
+        <SectionTitle>Receipt storage</SectionTitle>
+        <Card>
+          <p className={styles.settingHint}>Reading the receipts…</p>
+        </Card>
+      </>
+    )
+  }
+  if (attachments.length === 0) return null
 
   const usage = computeReceiptStorage(attachments, RECEIPT_CLIENT_POLICY.maxOwnerBytes)
   const pct = Math.round(usage.ratio * 100)

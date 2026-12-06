@@ -7,7 +7,7 @@ import { saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { noteWriteResponse } from '../data/writeReceipts'
 import { sortedMonths } from '../domain/engine/dates'
 import { newestChargesOfSeries, seriesFromTransactions } from '../domain/engine/recurringSeries'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, isCellRow } from '../domain/ledger'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { comparable, memorySource } from '../testing/ledgerSource'
@@ -24,7 +24,7 @@ import {
 import { patchAfterInstallmentPlanCreate, patchAfterInstallmentPlanDelete } from './planningPatches'
 import { patchAfterStatementPaid, patchAfterTransactionCreate, patchAfterTransactionUpdate } from './datasetPatches'
 import { buildExpenseModel } from './buildExpenseModel'
-import { sumsOf } from './modelSums'
+import { isWindow, sumsOf } from './modelSums'
 import type { ExpenseModel } from './useExpenseData'
 import { fixedHistoryOf } from './buildLedgerModel'
 import { useLedgerData } from './useLedgerData'
@@ -40,15 +40,26 @@ afterEach(() => {
 })
 
 describe('useLedgerData', () => {
-  it('loads, and gives the screens the model buildExpenseModel makes from the whole dataset', async () => {
+  it('loads a ledger that fits in the window as a window holding every row, as buildExpenseModel would', async () => {
     const source = memorySource(small)
     const { result } = renderHook(() => useLedgerData(source))
     expect(result.current.status).toBe('loading')
     await waitFor(() => expect(result.current.status).toBe('ready'))
     const whole = buildExpenseModel(small)
-    expect(comparable(result.current.model!.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
-    expect(result.current.model!.months).toEqual(whole.months)
+    const model = result.current.model!
+    expect(comparable(model.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
+    expect(model.months).toEqual(whole.months)
     expect(result.current.fromCache).toBe(false)
+    expect(isWindow(model)).toBe(true)
+    expect(comparable(sumsOf(model).transactions)).toEqual(comparable(whole.dataset.transactions))
+  })
+
+  it('loads the model buildExpenseModel makes from the whole dataset, with no sums, under the size policy', async () => {
+    const source = memorySource(small)
+    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const whole = buildExpenseModel(small)
+    expect(comparable(result.current.model!.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
     expect(result.current.model!.sums).toBeUndefined()
   })
 
@@ -208,7 +219,7 @@ describe('useLedgerData, the recurring series', () => {
     expect(rows.map((t) => t.id)).toEqual(newestFirst.map((t) => t.id))
 
     const full = memorySource(small)
-    const whole = renderHook(() => useLedgerData(full))
+    const whole = renderHook(() => useLedgerData(full, { policy: SIZE_POLICY }))
     await waitFor(() => expect(whole.result.current.status).toBe('ready'))
     expect(whole.result.current.model!.exportAll).toBeUndefined()
     expect(whole.result.current.model!.recent).toBeUndefined()
@@ -303,16 +314,16 @@ describe('useLedgerData, the recurring series', () => {
     expect(under.result.current.model!.exportAll).toBeUndefined()
   })
 
-  it('says nothing about a model that holds every row', async () => {
+  it('says nothing about a model the size policy holds in full', async () => {
     const source = memorySource(small)
-    const { result } = renderHook(() => useLedgerData(source))
+    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(result.current.model!.historyNote).toBeUndefined()
   })
 
-  it('gives a model that holds every row no series, since the rows are the series', async () => {
+  it('gives a model the size policy holds in full no series, since the rows are the series', async () => {
     const source = memorySource(small)
-    const { result } = renderHook(() => useLedgerData(source))
+    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
     act(() => void result.current.model!.watchHistory!())
     await new Promise((resolve) => setTimeout(resolve, 10))
@@ -357,7 +368,7 @@ describe('useLedgerData, the window switch in the address', () => {
     expect(summed(result.current.model!)).toEqual(monthsOf(big).slice(0, -HYDRATED_DATA_MONTHS))
   })
 
-  it('changes nothing in a production build: the ledger is held in full', async () => {
+  it('changes nothing in a production build: the window is the default 13 months', async () => {
     vi.stubEnv('DEV', false)
     vi.stubEnv('PROD', true)
     vi.stubEnv('MODE', 'production')
@@ -365,7 +376,7 @@ describe('useLedgerData, the window switch in the address', () => {
     const source = memorySource(small)
     const { result } = renderHook(() => useLedgerData(source))
     await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(result.current.model!.sums).toBeUndefined()
+    expect(summed(result.current.model!)).toEqual([])
     expect(result.current.model!.dataset.transactions).toHaveLength(small.transactions.length)
   })
 })

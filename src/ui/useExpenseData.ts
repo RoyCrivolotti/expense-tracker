@@ -62,6 +62,12 @@ export interface ExpenseModel {
   receiptsPending?: number
   /** Reads the receipt lists of these transactions into `dataset.attachments`; present with `attachmentCounts`. */
   ensureReceipts?: (ids: readonly number[]) => void
+  /**
+   * Set when `dataset.transactions` is not every transaction, whose `attachmentCounts` then count only the receipts of
+   * the rows it holds: whether every receipt the owner has is in `dataset.attachments` yet, and the read that puts them
+   * there. A screen that adds every receipt up waits for it.
+   */
+  everyReceipt?: { read: boolean; ensure: () => void }
   /** Set when the Transactions list is read in pages from the server rather than filtered from `dataset`. */
   pagedList?: PagedList
   /**
@@ -70,8 +76,9 @@ export interface ExpenseModel {
    */
   exportAll?: { count: number; read: () => Promise<Transaction[]> }
   /**
-   * Set when `dataset.transactions` is not every transaction: reads of the Dashboard's recent activity from the server,
-   * since the newest rows by date or by when they were saved may be in a month the model does not hold.
+   * Set when `dataset.transactions` is not every transaction and the server can be reached: reads of the Dashboard's
+   * recent activity from the server, since the newest rows by date or by when they were saved may be in a month the model
+   * does not hold.
    */
   recent?: RecentActivity
   /**

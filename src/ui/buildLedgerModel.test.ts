@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, isCellRow, ledgerFor } from '../domain/ledger'
 import { sortedMonths } from '../domain/engine/dates'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { comparable } from '../testing/ledgerSource'
@@ -11,7 +11,7 @@ import { buildLedgerModel, fixedHistoryOf } from './buildLedgerModel'
 
 const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
 
-describe('buildLedgerModel, for a ledger that holds every row', () => {
+describe('buildLedgerModel, for a ledger the size policy holds in full', () => {
   const datasets = [
     syntheticLedger({ months: 30, perMonth: 25, seed: 5 }),
     adversarialLedger(),
@@ -22,7 +22,7 @@ describe('buildLedgerModel, for a ledger that holds every row', () => {
   it('is the model buildExpenseModel makes from the whole dataset', () => {
     for (const dataset of datasets) {
       const whole = buildExpenseModel(dataset)
-      const model = buildLedgerModel(ledgerFor(dataset, '2026-01'))
+      const model = buildLedgerModel(ledgerFor(dataset, '2026-01', SIZE_POLICY))
       expect(comparable(model.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
       expect({ ...model.dataset, transactions: [] }).toEqual({ ...whole.dataset, transactions: [] })
       expect(model.months).toEqual(whole.months)
@@ -30,7 +30,7 @@ describe('buildLedgerModel, for a ledger that holds every row', () => {
   })
 
   it('has no separate sums and no history, so every engine reads the same list as today', () => {
-    const model = buildLedgerModel(ledgerFor(datasets[0]!, '2026-01'))
+    const model = buildLedgerModel(ledgerFor(datasets[0]!, '2026-01', SIZE_POLICY))
     expect(model.sums).toBeUndefined()
     expect(model.history).toBeUndefined()
     expect(sumsOf(model)).toBe(model.dataset)
@@ -40,7 +40,7 @@ describe('buildLedgerModel, for a ledger that holds every row', () => {
   it('looks rows up the way the whole dataset does', () => {
     const dataset = datasets[0]!
     const whole = buildExpenseModel(dataset)
-    const model = buildLedgerModel(ledgerFor(dataset, '2026-01'))
+    const model = buildLedgerModel(ledgerFor(dataset, '2026-01', SIZE_POLICY))
     for (const row of dataset.transactions.slice(0, 200)) {
       expect(model.lookup.settlementFor(row.id)?.id).toBe(whole.lookup.settlementFor(row.id)?.id)
       expect(model.lookup.settledBy(row.id).map((t) => t.id)).toEqual(whole.lookup.settledBy(row.id).map((t) => t.id))

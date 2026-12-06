@@ -83,7 +83,10 @@ describe('an import whose second request fails', () => {
     const reads = ledger.calls.length
     await importAll(result.current.actions!)
     await new Promise((resolve) => setTimeout(resolve, 30))
-    expect(ledger.calls).toHaveLength(reads)
+    // A window reads again the sums of the month the saved rows went into, as after any added row, once; nothing else.
+    const after = ledger.calls.slice(reads)
+    expect(after.filter((call) => call.startsWith('cube:'))).toHaveLength(1)
+    expect(after.filter((call) => !call.startsWith('cube:'))).toEqual([])
     expect(result.current.data.model!.dataset.transactions).toHaveLength(base.transactions.length + 2)
   })
 })

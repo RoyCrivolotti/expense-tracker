@@ -8,12 +8,15 @@ import { sortedMonths } from '../engine/dates'
 export const HYDRATED_DATA_MONTHS = 13
 
 /**
- * A ledger of at most this many rows is held in full: every month is real rows, and the screens behave exactly as
- * they do over the whole dataset. Above it the ledger is held as a window with sums for the rest. The browser's main
- * thread is what this protects: the longest block grows with the rows held, and a phone starts to lag in the
- * thousands (docs/SCALE-PROOF.md).
+ * A ledger of at most this many rows is held in full by `SIZE_POLICY`: every month is real rows, and the screens behave
+ * exactly as they do over the whole dataset. Above it the ledger is held as a window with sums for the rest. The
+ * browser's main thread is what the line protects: the longest block grows with the rows held, and a phone starts to
+ * lag in the thousands (docs/SCALE-PROOF.md).
  */
 export const HOLD_IN_FULL_ROWS = 10_000
+
+/** No ledger has this many rows or fewer, so a policy with it as `fullBelowRows` holds every ledger as a window. */
+export const HOLD_NONE_IN_FULL = -1
 
 export interface HydrationPolicy {
   /** At most this many rows hydrate every month. */
@@ -22,8 +25,19 @@ export interface HydrationPolicy {
   dataMonths: number
 }
 
-export const DEFAULT_HYDRATION_POLICY: HydrationPolicy = {
+/** Small ledgers in full, larger ones as a window: the policy the app ran on before every ledger became a window. */
+export const SIZE_POLICY: HydrationPolicy = {
   fullBelowRows: HOLD_IN_FULL_ROWS,
+  dataMonths: HYDRATED_DATA_MONTHS,
+}
+
+/**
+ * Every ledger is held as a window, whatever its size, so the path a large ledger depends on is the one used every day.
+ * Setting this to `SIZE_POLICY` holds small ledgers in full again. That also turns red the tests that hold the default
+ * to a window (16 of them today), which is intended: each says what holding a ledger in full would change.
+ */
+export const DEFAULT_HYDRATION_POLICY: HydrationPolicy = {
+  fullBelowRows: HOLD_NONE_IN_FULL,
   dataMonths: HYDRATED_DATA_MONTHS,
 }
 
@@ -53,7 +67,7 @@ export function holdsAsWindow(
   return rowCount > policy.fullBelowRows
 }
 
-/** Every month when the ledger is small, otherwise the window around `viewed`. */
+/** Every month when `policy` holds the ledger in full, otherwise the window around `viewed`. */
 export function hydratedMonthsFor(
   dataMonths: Iterable<string>,
   rowCount: number,

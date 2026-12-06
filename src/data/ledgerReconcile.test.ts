@@ -4,6 +4,7 @@ import { ledgerReferenceOf } from '../domain/ledger/partsOfDataset'
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
+  SIZE_POLICY,
   assembleRows,
   buildLedger,
   partitionPinned,
@@ -243,7 +244,7 @@ describe('reconcileHeld, for one change at a time', () => {
   it('holds a ledger in full with no sums to read again', async () => {
     const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
     const viewed = sortedMonths(small.transactions.map((t) => t.budgetMonth)).at(-1)!
-    const held = await hold(small, viewed)
+    const held = await hold(small, viewed, SIZE_POLICY)
     const { next, stale, truth } = await apply(
       held,
       small,

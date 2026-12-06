@@ -10,12 +10,13 @@ export function NeedsLine({ children }: { children: ReactNode }) {
   return <p className={styles.needs}>{children}</p>
 }
 
-/** A whole card that has nothing to show yet: its title and what it needs. */
-export function NeedsCard({ title, children }: { title: string; children: ReactNode }) {
+/** A whole card that has nothing to show yet: its title, what it needs, and anything said after it. */
+export function NeedsCard({ title, children, after }: { title: string; children: ReactNode; after?: ReactNode }) {
   return (
     <Card>
       <h3 className={styles.needsTitle}>{title}</h3>
       <NeedsLine>{children}</NeedsLine>
+      {after}
     </Card>
   )
 }

@@ -59,27 +59,22 @@ function renderApp(
 }
 
 describe('LedgerExpensesApp', () => {
-  it('shows the app over the ledger for a ledger small enough to hold in full, without reading the dataset', async () => {
+  it('shows the app over the ledger, without reading the dataset', async () => {
     const source = servingSource()
     renderApp(source)
     await screen.findByText('Recent activity')
     expect(source.calls.filter((c) => c === 'reference')).toHaveLength(1)
   })
 
-  it('opens a ledger too large to hold in full, which is held as a window', async () => {
+  // Every ledger is a window, so the size that used to decide between the two no longer changes how it opens.
+  it.each([HOLD_IN_FULL_ROWS, HOLD_IN_FULL_ROWS + 1])('opens a ledger of %i rows as a window', async (rowCount) => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
-    source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
+    source.readReferencePart = async () => ({ ...(await read()), rowCount })
     renderApp(source)
     await screen.findByText('Recent activity')
-  })
-
-  it('opens a ledger of exactly the full size, which is held in full', async () => {
-    const source = servingSource()
-    const read = source.readReferencePart.bind(source)
-    source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS })
-    renderApp(source)
-    await screen.findByText('Recent activity')
+    // A window's Dashboard reads its recent activity from the server; one held in full lists its own rows.
+    await waitFor(() => expect(source.calls).toContain('page'))
   })
 })
 
@@ -154,17 +149,19 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
     )
   }
 
-  it('goes on as a window when it grows past the full size between two refreshes', async () => {
+  it('is a window from the first read, whatever its size, and goes on as one after a refresh', async () => {
     const source = servingSource(long)
     const { seen, handle, view } = watched()
     renderWatched(source, view)
     await screen.findByText('Recent activity')
-    const all = long.transactions.length
-    expect(seen.at(-1)).toBe(all)
+    expect(seen.at(-1)).toBeLessThan(long.transactions.length)
+    expect(handle.data!.model!.sums).toBeDefined()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
     act(() => handle.data!.reload())
-    await waitFor(() => expect(handle.data!.model!.sums).toBeDefined())
+    await waitFor(() => expect(source.calls.filter((call) => call === 'reference')).toHaveLength(2))
+    await waitFor(() => expect(handle.data!.refreshing).toBe(false))
+    expect(handle.data!.model!.sums).toBeDefined()
   })
 
   it('tells the user, with a way to read again, when a read in the background fails', async () => {
@@ -263,6 +260,9 @@ describe('LedgerExpensesApp, offline', () => {
     const source = servingSource()
     renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
+    // Not even the Dashboard's recent activity, which a window reads from the server online.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(source.calls).toEqual([])
   })
 
   it('says so when offline with no snapshot of this owner’s, and Try again opens the ledger once online', async () => {

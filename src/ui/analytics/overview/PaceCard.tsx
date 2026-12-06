@@ -5,6 +5,7 @@ import { Card } from '#src/ui/components/primitives.tsx'
 import { PACE_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
 import { NeedsCard } from '../shared/NeedsLine'
+import { FetchingCharges } from '../HistoryNote'
 import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
@@ -32,7 +33,7 @@ function clamp01(v: number): number {
  * Flexible spending against the pace the budget implies. Fixed costs are counted
  * but stay out of the clock: rent on the 1st is not "ahead of pace".
  */
-function PaceMeter({ pace, isFuture }: { pace: SpendingPace; isFuture: boolean }) {
+function PaceMeter({ pace, isFuture, fetching }: { pace: SpendingPace; isFuture: boolean; fetching: boolean }) {
   const format = useMoneyFormat()
   const pct = clamp01(pace.flexibleSpentCents / pace.flexibleBudgetCents)
   const tickPct = clamp01(pace.shouldBeTodayCents / pace.flexibleBudgetCents)
@@ -45,6 +46,7 @@ function PaceMeter({ pace, isFuture }: { pace: SpendingPace; isFuture: boolean }
   return (
     <Card>
       <h3 className={styles.cardTitle}>Flexible spending pace</h3>
+      <FetchingCharges show={fetching} />
       <p className={styles.cardSub}>
         {pace.open ? `Day ${pace.dayOfMonth} of ${pace.daysInMonth} — fixed costs are counted separately.` : closedNote}
       </p>
@@ -83,25 +85,33 @@ function PaceMeter({ pace, isFuture }: { pace: SpendingPace; isFuture: boolean }
   )
 }
 
-/** `unsaved` is set offline when the month or the one before has rows that are not on this device. */
+/**
+ * `unsaved` is set offline when the month or the one before has rows that are not on this device. `fetching` is set
+ * while the recurring charges are read: the fixed costs, and so the flexible budget, are worked out without them.
+ */
 export function PaceCard({
   pace,
   isFuture,
   unsaved = null,
+  fetching = false,
 }: {
   pace: SpendingPace
   isFuture: boolean
   unsaved?: Unsaved
+  fetching?: boolean
 }) {
   if (unsaved) return <NeedsCard title="Flexible spending pace">{unsavedLine(unsaved)}</NeedsCard>
   if (pace.flexibleBudgetCents <= 0) {
     return (
-      <NeedsCard title="Flexible spending pace">
+      <NeedsCard
+        title="Flexible spending pace"
+        after={<FetchingCharges show={fetching && pace.totalBudgetCents > 0} />}
+      >
         {pace.totalBudgetCents <= 0
           ? 'Shows once your categories have monthly budgets.'
           : 'Your fixed costs already use up your monthly budget.'}
       </NeedsCard>
     )
   }
-  return <PaceMeter pace={pace} isFuture={isFuture} />
+  return <PaceMeter pace={pace} isFuture={isFuture} fetching={fetching} />
 }
