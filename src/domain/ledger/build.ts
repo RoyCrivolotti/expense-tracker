@@ -29,7 +29,7 @@ export function buildLedger(
 }
 
 /**
- * The ledger a screen showing `viewed` would hold under `policy`: every month while the ledger is small,
+ * The ledger a screen showing `viewed` would hold under `policy`: every month when it holds the ledger in full,
  * the window of months with data ending at `viewed` once it is not.
  */
 export function ledgerFor(

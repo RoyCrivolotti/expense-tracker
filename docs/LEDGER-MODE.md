@@ -5,17 +5,21 @@ pages and the writes, with the rules each one keeps. What each route answers is 
 is what it is in [SCALING.md](./SCALING.md) and [the decision record](./decisions/ledger-model.md). The rules that hold
 for the whole app are in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-**Status.** Ledger mode is the only way the app reads a ledger. A ledger of up to `HOLD_IN_FULL_ROWS` (10,000) rows is
-held in full and the screens behave as they do over the whole dataset; a larger one is held as a window of months with
-per-month sums for the rest. What a window cannot work out from its rows is read from the server (the last section). The
-app that loaded the whole dataset in one request, which the figures here compare it with, has been removed.
-Measured on one laptop ([SCALE-PROOF.md](./SCALE-PROOF.md)): at 1,000 and 5,000 rows ledger mode reads about three
-times the rows of the whole-dataset load and opens about twice as slowly, with nothing gained. At 10,000 rows a window
-has a shorter longest main-thread block (55 ms against 158 on the laptop profile, 87 against 235 on the phone profile)
-and the same heap, and uses less memory from 25,000 rows, but its Dashboard opens slower than the whole-dataset load
-until between 25,000 and 50,000 rows. A ledger of 9,978 rows held in full measured the same longest block as the
-whole-dataset load (170 ms on the laptop profile, 260 ms on the phone profile, past the 200 ms line) and a Dashboard 280
-to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
+**Status.** Ledger mode is the only way the app reads a ledger, and every ledger, whatever its size, is held as a
+window: 13 months of rows with per-month sums for the rest, and from the server what a window cannot work out from its
+rows (the last section). The path a large ledger depends on is then the one used every day. Until December 2026 a
+ledger of up to `HOLD_IN_FULL_ROWS` (10,000) rows was held in full and the screens behaved as they do over the whole
+dataset; that size policy is still in the code as `SIZE_POLICY`, unused, so going back is one constant
+(`DEFAULT_HYDRATION_POLICY`). The app that loaded the whole dataset in one request has been removed.
+
+History, measured on one laptop before every ledger became a window ([SCALE-PROOF.md](./SCALE-PROOF.md)), against that
+app: at 1,000 and 5,000 rows ledger mode read about three times the rows of the whole-dataset load and opened about
+twice as slowly. At 10,000 rows a window had a shorter longest main-thread block (55 ms against 158 on the laptop
+profile, 87 against 235 on the phone profile) and the same heap, and used less memory from 25,000 rows, but its
+Dashboard opened slower than the whole-dataset load until between 25,000 and 50,000 rows. A ledger of 9,978 rows held
+in full measured the same longest block as the whole-dataset load (170 ms on the laptop profile, 260 ms on the phone
+profile, past the 200 ms line) and a Dashboard 280 to 360 ms slower. Sizes between 4,938 and 9,978 rows were not
+measured, and a small ledger held as a window has not been measured.
 
 ## The start
 
@@ -67,19 +71,22 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
 
 ## Held in full or as a window
 
-- **The size policy decides once, when the ledger is read, and the answer stands.** `holdsAsWindow(rowCount, policy)`
+- **The policy decides once, when the ledger is read, and the answer stands.** `holdsAsWindow(rowCount, policy)`
   (`src/domain/ledger/hydration.ts`) holds a ledger of up to `fullBelowRows` rows in full and a larger one as a window of
-  `dataMonths` months with data. A window whose months all fit in it is still a window: it holds an empty list of sums,
-  not none, and reads the series, counts, export and recent activity from the server like any other. The held ledger
-  carries the answer as `cells` being a list (`heldAsWindow`), and the model as `sums` being set (`isWindow`); nothing
-  else asks whether any month happens to be a sum, which would change as the screens move between months.
-- **`?window=3` in the address holds any ledger as a window of that many months, on staging and development builds
+  `dataMonths` months with data. The default policy's `fullBelowRows` is `HOLD_NONE_IN_FULL` (-1), so every ledger is a
+  window; `SIZE_POLICY` (10,000 rows) is the old one, which tests name when they are about a ledger held in full. A window
+  whose months all fit in it is still a window: it holds an empty list of sums, not none, and reads the series, counts,
+  export and recent activity from the server like any other. The held ledger carries the answer as `cells` being a list
+  (`heldAsWindow`), and the model as `sums` being set (`isWindow`); nothing else asks whether any month happens to be a
+  sum, which would change as the screens move between months.
+- **`?window=3` in the address holds the ledger as a window of that many months, on staging and development builds
   only.** It is kept for the tab's session and `?window=off` forgets it (`src/config/ledgerWindow.ts`); a production
-  build ignores both the address and what was kept. It is for checking the window on a ledger too small to be held as
-  one. A window shorter than `HYDRATED_DATA_MONTHS` (13) does not give the figures of every row: the spending groups and
-  their detail, movers, the pace signals and, while the month is open, the Overview's figures read rows 12 months back
-  ([ENGINE-HISTORY.md](./ENGINE-HISTORY.md), "Where a bound changes the output"), and the sweeps hold exactly that (`ledgerSweep.test.ts`,
-  `ledgerModelSweep.test.ts`). Only a window of 13 or more is compared figure for figure.
+  build ignores both the address and what was kept. It is for trying a shorter window on a ledger that fits in the
+  default one. A window shorter than `HYDRATED_DATA_MONTHS` (13) does not give the figures of every row: the spending
+  groups and their detail, movers, the pace signals and, while the month is open, the Overview's figures read rows 12
+  months back ([ENGINE-HISTORY.md](./ENGINE-HISTORY.md), "Where a bound changes the output"), and the sweeps hold exactly
+  that (`ledgerSweep.test.ts`, `ledgerModelSweep.test.ts`). Only a window of 13 or more is compared figure for figure,
+  and the sweeps run the default policy itself for ledgers of 5, 13 and 14 months.
 
 ## The session
 

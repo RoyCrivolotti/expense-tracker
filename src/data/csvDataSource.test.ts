@@ -5,11 +5,16 @@ import { csvDataSource, loadDemoDataset } from './csvDataSource'
 import { loadLedger } from './ledgerLoader'
 
 describe('csvDataSource, ledger parts', () => {
-  it('reads a ledger that holds every row of the dataset it loads', async () => {
+  it('reads a ledger whose window holds every row of the dataset it loads', async () => {
     const dataset = await loadDemoDataset()
     const loaded = await loadLedger(csvDataSource)
     expect(loaded.rowCount).toBe(dataset.transactions.length)
-    expect(comparable(assembleRows(loaded.ledger).real)).toEqual(comparable(assembleRows(ledgerFor(dataset, '')).real))
+    expect(loaded.ledger.cells).toEqual([])
+    const newest = loaded.ledger.hydratedMonths.at(-1)!
+    expect(comparable(assembleRows(loaded.ledger).real)).toEqual(
+      comparable(assembleRows(ledgerFor(dataset, newest)).real),
+    )
+    expect(assembleRows(loaded.ledger).real).toHaveLength(dataset.transactions.length)
   })
 
   it('names the same revision every time, because the fixture never changes', async () => {

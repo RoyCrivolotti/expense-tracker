@@ -2,6 +2,17 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Every ledger loads the same way)
+
+- **The app now loads every ledger the way it loaded a large one.** It keeps the last 13 months of transactions on the device, totals for the months before, and asks the server for the rest. The figures are the same. You may see a few things arrive a moment later: Analytics says "Reading the recurring charges" until they are in, Upcoming appears once they are, the counts in Settings say "Reading the counts…" first, and exporting every transaction says how many rows it is reading.
+- **The receipt storage meter in Settings counts every receipt, and says "Reading the receipts…" while it adds them up.** With more than 10,000 transactions it used to count only the receipts of the last 13 months.
+- **Opening the app makes two more small requests**, for Recent activity on the Dashboard. In Transactions, a row you selected that was then deleted on another device is counted as selected but "not shown", rather than dropped from the selection.
+- **Once you have more than 13 months of data**, the older months are kept on the phone as totals only:
+  - Opening the app makes a third small request, for the totals of the older months.
+  - In the add form, a description you last used more than 13 months ago is suggested only when you type the start of one of its words, and after the newer ones.
+  - In To review, "you usually call this merchant…" only remembers the last 13 months, so a merchant last seen before that looks new.
+  - Offline, search covers only the months available offline, and an older month shows its totals with a line saying its transactions aren't available offline.
+
 ## December 2026 (One way of loading)
 
 - **The app loads your data one way only.** The older way, which loaded everything in one go, is gone. Nothing looks different, apart from Settings, About this app, which no longer has a "Reads your data" line: there is one answer now.

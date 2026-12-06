@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { sortedMonths } from '../domain/engine/dates'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode, SpendingGroupBy } from '../domain/engine'
 import { computeCashReconciliation, computeMonthlyTotals, computeYearlyOverview } from '../domain/engine'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, holdsAsWindow, isCellRow, ledgerFor } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { LATER, openAt, plain } from '../testing/outputContext'
@@ -251,8 +251,9 @@ describe('other ledgers, windowed', () => {
 })
 
 /**
- * Short ledgers and short windows, with the model built as the session builds it (`window: true`): 5 months (a window of
- * 13 holds every month and has no sums), exactly 13, and 14, under windows of 3, 6 and 13, for every viewed month and
+ * Short ledgers and short windows, with the model built as the session builds it (as a window, which the default policy
+ * holds every ledger as): 5 months (a window of 13 holds every month and has no sums), exactly 13, and 14, under the
+ * default policy and windows of 3 and 6, for every viewed month and
  * one past the newest. The tables never differ, since they add sums. Under a window of 13 nothing differs; a shorter
  * window differs only in the Overview and Spending readings, whose engines read rows 12 months back
  * (docs/ENGINE-HISTORY.md, "Where a bound changes the output").
@@ -263,16 +264,22 @@ describe.each([5, 13, 14])('a ledger of %i months, as the session holds it', (co
     syntheticLedger({ months: count, perMonth: 30, seed: count + 200, endMonth: '2027-02' }),
   ]
 
-  /** Every reading that differed from every row, for any shape and viewed month, under a window of `window` months. */
-  function differences(window: number): string[] {
-    const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+  /**
+   * Every reading that differed from every row, for any shape and viewed month, under a window of `window` months, or
+   * under the default policy, held as the session holds it.
+   */
+  function differences(window: number | 'default'): string[] {
+    const policy: HydrationPolicy | undefined =
+      window === 'default' ? undefined : { fullBelowRows: 0, dataMonths: window }
     const seen = new Set<string>()
     for (const dataset of shapes) {
       const whole = buildExpenseModel(dataset)
       const history = fixedHistoryOf(dataset.transactions)
       const list = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
+      const asWindow = holdsAsWindow(dataset.transactions.length, policy)
+      expect(asWindow).toBe(true)
       for (const month of [...list, '2031-01']) {
-        const model = buildLedgerModel(ledgerFor(dataset, month, policy), { window: true, history })
+        const model = buildLedgerModel(ledgerFor(dataset, month, policy), { window: asWindow, history })
         expect(differing(tables(whole), tables(model)), `${window} ${month}`).toEqual([])
         for (const key of differing(readings(whole, month), readings(model, month))) seen.add(key.split(':')[0]!)
       }
@@ -280,8 +287,8 @@ describe.each([5, 13, 14])('a ledger of %i months, as the session holds it', (co
     return [...seen].sort()
   }
 
-  it('reads the same as every row under a window of 13 months', () => {
-    expect(differences(HYDRATED_DATA_MONTHS)).toEqual([])
+  it('reads the same as every row under the default policy, a window of 13 months', () => {
+    expect(differences('default')).toEqual([])
   }, 120_000)
 
   it.each([3, 6])(

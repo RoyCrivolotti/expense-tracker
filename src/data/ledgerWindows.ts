@@ -29,7 +29,7 @@ export function wantedMonths(
   return heldAsWindow(held) ? windows(held.months, viewed, count) : held.months
 }
 
-/** The months to read as rows for a reference: every month while the ledger is small, otherwise the windows. */
+/** The months to read as rows for a reference: every month when the policy holds the ledger in full, otherwise the windows. */
 export function monthsToHold(
   reference: ReferencePart,
   viewed: string,

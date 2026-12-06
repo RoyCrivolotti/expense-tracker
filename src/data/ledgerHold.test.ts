@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, buildLedger, ledgerFor } from '../domain/ledger'
+import {
+  HYDRATED_DATA_MONTHS,
+  type HydrationPolicy,
+  SIZE_POLICY,
+  assembleRows,
+  buildLedger,
+  ledgerFor,
+} from '../domain/ledger'
 import type { Ledger } from '../domain/ledger'
 import { sortedMonths } from '../domain/engine/dates'
 import { adversarialLedger } from '../testing/adversarialLedger'
@@ -65,7 +72,7 @@ describe('holdParts', () => {
 
   it('holds every month and no sums for a ledger under the size policy', async () => {
     const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const held = holdParts(await readLedgerParts(memorySource(small)))
+    const held = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY }))
     expect(held.cells).toBeNull()
     expect(held.rows.size).toBe(held.months.length)
     expect(held.rowCount).toBe(small.transactions.length)
@@ -77,7 +84,8 @@ describe('holdParts', () => {
     expect(held.cells).toEqual([])
     expect(heldAsWindow(held)).toBe(true)
     expect(held.rows.size).toBe(5)
-    const full = holdParts(await readLedgerParts(memorySource(small), { omitHeldSums: true }))
+    expect(heldAsWindow(holdParts(await readLedgerParts(memorySource(small), { omitHeldSums: true })))).toBe(true)
+    const full = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY, omitHeldSums: true }))
     expect(heldAsWindow(full)).toBe(false)
   })
 
@@ -190,7 +198,8 @@ describe('giving months up again', () => {
   })
 
   it('gives nothing up for a ledger held in full', async () => {
-    const held = holdParts(await readLedgerParts(memorySource(syntheticLedger({ months: 12, perMonth: 10, seed: 1 }))))
+    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
+    const held = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY }))
     expect(evictMonths(held, [], 2)).toBe(held)
   })
 })
