@@ -1,0 +1,61 @@
+name: Retry a browser job that never started
+
+# A WebKit job runs on a Mac, the account runs few Mac jobs at once, and GitHub cancels a job that waited 15 minutes
+# or more for a runner. That job ran no step, so nothing was tested, and the workflow's gate goes red. This runs when
+# one of the browser workflows finishes and, if that is what happened, asks GitHub to run the failed jobs again.
+# `scripts/retry-unstarted-jobs.mjs` decides (a run is retried only when every job that did not pass either ran no step
+# or is a gate, it is the newest run of its workflow on its branch, and at most twice, possibly only once: GitHub does
+# not say that the end of a re-run it started with this token fires this workflow again); this only calls it. The gates are unchanged and run again with the re-run, so they
+# still fail unless every engine passed. A job that ran a step and failed or timed out is never retried.
+#
+# Why this is safe in a public repository. `workflow_run` runs the copy of this file on the default branch, with the
+# base repository's token, even when the run that triggered it came from a fork's pull request. So it:
+#   - checks out the default branch, never the triggering run's commit, and runs nothing of that run's;
+#   - takes the run's id and nothing else from the event, and reads the rest from the API (the script refuses an id
+#     that is not a number, and a run whose workflow name is not in its list);
+#   - asks for `actions: write` alone, the permission that re-runs a job, and writes nothing in the repository.
+# The workflow names below must match the `name:` of the workflows and `WATCHED` in the script; a test keeps them equal.
+on:
+  workflow_run:
+    workflows:
+      - Verify Goals in a browser
+      - Verify the To review card in a browser
+      - Verify the offline start in a browser
+    types: [completed]
+
+permissions:
+  actions: write
+
+# One retry per triggering run at a time, so a re-run by hand and the automatic one cannot both fire. It does not cancel
+# the one running; GitHub keeps one waiting behind it and a third replaces that waiting one, which is harmless since
+# every one of them reads the run again.
+concurrency:
+  group: retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    # A run that passed has nothing to retry; this keeps the Actions list to the runs that failed. The script reads the
+    # conclusion again from the API.
+    if: github.event.workflow_run.conclusion != 'success'
+    name: retry (run ${{ github.event.workflow_run.id }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The default branch's own copy of the script. `ref` is written out so that no input from the event can pick it.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts/retry-unstarted-jobs.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Re-run the run if a job never started
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/retry-unstarted-jobs.mjs
