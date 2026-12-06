@@ -55,35 +55,39 @@ describe.each(LEDGERS)('the Spending view offline on a copy of a window, %s', (_
   const whole = buildExpenseModel(dataset)
   const lacks = (month: string) => months.includes(month) && !saved.has(month)
 
-  const cases = months.flatMap((month) =>
+  const casesOf = (month: string) =>
     [LATER, openAt(newest)].flatMap((clock) =>
       BASES.flatMap((basis) => GROUPS.map((groupBy) => ({ month, basis, groupBy, ...clock }))),
-    ),
-  )
+    )
 
-  it('says which parts read rows the copy lacks, and shows every other figure as over every row', () => {
-    for (const query of cases) {
-      const { month, groupBy } = query
-      const trend = months.filter((m) => m <= month).slice(-12)
-      const unsaved = spendingUnsaved(copy, query)
-      const at = JSON.stringify(query)
-      const open = query.openMonth === month
-      const before = months.filter((m) => m < month).slice(-3)
-      const groups = groupBy === 'category' ? open && [month, ...before].some(lacks) : trend.some(lacks)
-      expect(unsaved, at).toEqual({ groups, rows: lacks(month) })
-      if (unsaved.groups) continue
-      const shown = spendingRows(copy, query)
-      const exact = spendingRows(whole, query)
-      expect(plain(asShown(shown, !unsaved.rows)), at).toEqual(plain(asShown(exact, !unsaved.rows)))
-      const first = exact[0]
-      if (!first) continue
-      const detail = (model: typeof whole) => spendingDetail(model, { ...query, months: model.months, key: first.key })
-      const { topTransactions, ...figures } = detail(copy)
-      const { topTransactions: exactTop, ...exactFigures } = detail(whole)
-      expect(plain(figures), at).toEqual(plain(exactFigures))
-      if (!unsaved.rows) expect(plain(topTransactions), at).toEqual(plain(exactTop))
-    }
-  })
+  // A test per month, so that no one test adds up every case of a ledger.
+  it.each(months)(
+    'in %s, says which parts read rows the copy lacks, and shows every other figure as over every row',
+    (m) => {
+      for (const query of casesOf(m)) {
+        const { month, groupBy } = query
+        const trend = months.filter((m) => m <= month).slice(-12)
+        const unsaved = spendingUnsaved(copy, query)
+        const at = JSON.stringify(query)
+        const open = query.openMonth === month
+        const before = months.filter((m) => m < month).slice(-3)
+        const groups = groupBy === 'category' ? open && [month, ...before].some(lacks) : trend.some(lacks)
+        expect(unsaved, at).toEqual({ groups, rows: lacks(month) })
+        if (unsaved.groups) continue
+        const shown = spendingRows(copy, query)
+        const exact = spendingRows(whole, query)
+        expect(plain(asShown(shown, !unsaved.rows)), at).toEqual(plain(asShown(exact, !unsaved.rows)))
+        const first = exact[0]
+        if (!first) continue
+        const detail = (model: typeof whole) =>
+          spendingDetail(model, { ...query, months: model.months, key: first.key })
+        const { topTransactions, ...figures } = detail(copy)
+        const { topTransactions: exactTop, ...exactFigures } = detail(whole)
+        expect(plain(figures), at).toEqual(plain(exactFigures))
+        if (!unsaved.rows) expect(plain(topTransactions), at).toEqual(plain(exactTop))
+      }
+    },
+  )
 })
 
 describe('the Spending view online, and offline on a ledger held in full', () => {
