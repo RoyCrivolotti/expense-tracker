@@ -109,6 +109,7 @@ describe('useLedgerData, the series in the copy of a window', () => {
     const kept = await offline(big, WINDOWED)
     expect(kept.history).toBeUndefined()
     expect(kept.historyNote).toBe('The fixed and flexible figures use only the months available offline.')
+    expect(kept.recent).toBeUndefined()
   })
 })
 

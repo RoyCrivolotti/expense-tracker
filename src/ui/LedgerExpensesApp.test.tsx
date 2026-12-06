@@ -263,6 +263,9 @@ describe('LedgerExpensesApp, offline', () => {
     const source = servingSource()
     renderApp(source, 'alex@example.com')
     await screen.findByText('Recent activity')
+    // Not even the Dashboard's recent activity, which a window reads from the server online.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(source.calls).toEqual([])
   })
 
   it('says so when offline with no snapshot of this owner’s, and Try again opens the ledger once online', async () => {

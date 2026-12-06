@@ -68,15 +68,24 @@ export function ledgerModelOf({
     watchHistory: session.watchSeries,
     useUsage: ledgerUsageHook(usage, held.revision),
     pagedList,
-    ...(windowed
-      ? {
-          exportAll: { count: held.rowCount, read: () => exportAllTransactions(source) },
-          recent: recentActivityOf(source),
-          everyReceipt: { read: held.everyReceipt === true, ensure: session.loadEveryReceipt },
-        }
-      : {}),
+    ...(windowed ? windowReads(held, offline, session, source) : {}),
     ...(windowed && series ? { newestCharges: newestChargesOfSeries(series) } : {}),
     ...(windowed && offline ? { savedMonths: new Set(held.rows.keys()) } : {}),
     ...(note ? { historyNote: note } : {}),
+  }
+}
+
+/** What a window reads from the server, since its rows cannot tell it. */
+function windowReads(
+  held: HeldLedger,
+  offline: boolean,
+  session: LedgerSession,
+  source: LedgerPartsSource,
+): Partial<ExpenseModel> {
+  return {
+    exportAll: { count: held.rowCount, read: () => exportAllTransactions(source) },
+    everyReceipt: { read: held.everyReceipt === true, ensure: session.loadEveryReceipt },
+    // Offline the Dashboard lists the rows saved, rather than ask a server it cannot reach.
+    ...(offline ? {} : { recent: recentActivityOf(source) }),
   }
 }

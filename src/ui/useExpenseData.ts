@@ -76,8 +76,9 @@ export interface ExpenseModel {
    */
   exportAll?: { count: number; read: () => Promise<Transaction[]> }
   /**
-   * Set when `dataset.transactions` is not every transaction: reads of the Dashboard's recent activity from the server,
-   * since the newest rows by date or by when they were saved may be in a month the model does not hold.
+   * Set when `dataset.transactions` is not every transaction and the server can be reached: reads of the Dashboard's
+   * recent activity from the server, since the newest rows by date or by when they were saved may be in a month the model
+   * does not hold.
    */
   recent?: RecentActivity
   /**
