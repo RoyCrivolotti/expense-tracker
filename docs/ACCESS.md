@@ -99,8 +99,9 @@ one gets the connection screen, and the next ledger saved there removes it.
 
 The access check removes every copy on the device when it refuses the person: a 401 or 403, an answer that they are
 not allowed, or one that lets them in without the Expenses group (the owner always has it). Signing out removes them
-all as well. Loading the data does the same for the signed-in person: a 401 or 403 when the ledger opens removes their
-copy. Opening the app for one person removes a copy that names another. A 503 is the server failing and says nothing about the person,
+all as well. Loading the data does the same for the signed-in person: a 401 or 403 to a read of the ledger, when it
+opens or on a refresh, removes their copy, takes the data off the screen and asks for their access again. Opening the
+app for one person removes a copy that names another. A 503 is the server failing and says nothing about the person,
 so it leaves the copy and shows the "Couldn't check access" screen. A session that has ended leaves the copy too:
 Access answers the app's request with a redirect to its sign-in page, which a page's request cannot follow, so the app
 sees a request that failed and not a refusal. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person

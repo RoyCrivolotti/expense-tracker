@@ -21,6 +21,8 @@ export interface StartOptions {
    * shown and the server is not read, since what it answered would be kept under a name nobody has confirmed.
    */
   standIn: boolean
+  /** The server refused the person (a 401 or 403). Their copy is already forgotten and nothing of it is shown. */
+  onRefused: () => void
 }
 
 export interface StartState {
@@ -55,15 +57,17 @@ export class LedgerStart {
   private waited = false
   private readonly session: LedgerSession
   private readonly owner: string | undefined
+  private readonly onRefused: () => void
   private readonly state: StartState
 
   constructor(
     session: LedgerSession,
-    { owner, standIn }: StartOptions,
+    { owner, standIn, onRefused }: StartOptions,
     state: StartState,
   ) {
     this.session = session
     this.owner = owner
+    this.onRefused = onRefused
     this.state = state
     this.waitingForServer = standIn
     state.alive.current = true
@@ -183,6 +187,7 @@ export class LedgerStart {
     if (isAccessDenied(error)) {
       if (this.owner) void forgetLedgerSnapshot(this.owner)
       this.fail(reason(error))
+      this.onRefused()
     } else if (!copy) this.fail(reason(error))
   }
 

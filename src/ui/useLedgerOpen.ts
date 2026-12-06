@@ -16,6 +16,8 @@ export interface OpenOptions {
    * is shown. `confirm` asks the server, and resolves true when it names the owner; the ledger is read once it has.
    */
   standIn?: { confirm: () => Promise<boolean> } | undefined
+  /** The server refused the person a read of the ledger (a 401 or 403), and what was shown of it has been taken away. */
+  onRefused?: (() => void) | undefined
 }
 
 /**
@@ -42,13 +44,18 @@ export function useLedgerOpen(
     latest.current = options
     busy.current = refreshing
   })
+  const onRefused = useCallback(() => latest.current?.onRefused?.(), [])
 
   const start = useRef<LedgerStart | null>(null)
   useEffect(() => {
     const state = { alive, setPhase, setFailure, setSnapshotAt, setCatchingUp, setRefreshOutcome }
-    start.current = new LedgerStart(session, { owner, standIn: latest.current?.standIn !== undefined }, state)
+    start.current = new LedgerStart(
+      session,
+      { owner, standIn: latest.current?.standIn !== undefined, onRefused },
+      state,
+    )
     return start.current.stop
-  }, [session, owner])
+  }, [session, owner, onRefused])
   // The server has named the owner. A refresh the user asked for reads the ledger itself, so this stands back for it.
   const confirmed = options?.standIn === undefined
   useEffect(() => {
@@ -67,10 +74,11 @@ export function useLedgerOpen(
           alive,
           start: start.current,
           confirm: latest.current?.standIn?.confirm,
+          onRefused,
         },
-        { setRefreshing, setRefreshOutcome },
+        { setPhase, setFailure, setRefreshing, setRefreshOutcome },
       ),
-    [session, pager, phase, owner, noteRead],
+    [session, pager, phase, owner, noteRead, onRefused],
   )
   return { phase, failure, snapshotAt, catchingUp, refreshing, refreshOutcome, reload }
 }

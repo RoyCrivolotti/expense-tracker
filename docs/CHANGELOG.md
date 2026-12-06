@@ -7,6 +7,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **On a connection that takes requests and never answers (a train, a Wi-Fi that wants its own sign-in), the app opens on your saved data after a few seconds**, read-only. It used to sit on the loading screen for a minute or more. When the server answers, the screen updates where you are.
 - **With a connection that works, your saved data shows at once while the latest is fetched**, with the refresh button turning. Nothing can be changed until the latest has arrived.
 - **With nothing saved yet, the loading screen gives way to "Try again" after a few seconds.** An answer that comes late still opens the app, and pressing Try again never makes the wait longer.
+- **When the server no longer lets you in, what was available offline is removed along with what is on screen**, on a refresh as well as when the app opens.
 
 ## December 2026 (Delete asks first in the edit sheet)
 

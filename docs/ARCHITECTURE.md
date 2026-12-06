@@ -216,9 +216,9 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   an API URL, an Access URL or a request of the app for its data, and keeps no response outside its precache
   ([the choice](./decisions/service-worker-shell.md)).
 - **What the browser keeps about a ledger is one person's, because a browser can be used by more than one.** The offline
-  copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when the
-  ledger opens and the server answers 401 or 403, when the access check refuses the person, when the app opens for
-  someone else, and when they sign out. The page cannot read who is signed in, so no copy is shown
+  copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when a read
+  of the ledger, at the start or on a refresh, is answered 401 or 403, when the access check refuses the person, when
+  the app opens for someone else, and when they sign out. The page cannot read who is signed in, so no copy is shown
   before the server has said, or has had a few seconds to. With no network, or no answer in that time, the access check
   cannot answer, and the app opens on the copy for the person it names, read-only, without
   knowing who is holding the phone: offline nothing can confirm it, so the device's own lock is the only one. Copies

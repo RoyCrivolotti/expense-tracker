@@ -1,6 +1,8 @@
 import type { RefObject } from 'react'
 import type { LedgerSession } from '../data/ledgerSession'
-import { saveLedgerSnapshot } from '../data/ledgerSnapshot'
+import { isAccessDenied } from '../data/apiClient'
+import { forgetLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
+import { reason } from '../data/reason'
 import type { TransactionPager } from '../data/transactionPager'
 import type { LedgerStart } from './ledgerStart'
 import type { RefreshOutcome } from './useExpenseData'
@@ -66,9 +68,12 @@ interface ReloadState {
    * is read only then, since a read made for someone else would be kept under the owner's name.
    */
   confirm: (() => Promise<boolean>) | undefined
+  onRefused: (() => void) | undefined
 }
 
 interface ReloadSetters {
+  setPhase: (phase: Phase) => void
+  setFailure: (failure: string | undefined) => void
   setRefreshing: (refreshing: boolean) => void
   setRefreshOutcome: (outcome: RefreshOutcome) => void
 }
@@ -76,11 +81,12 @@ interface ReloadSetters {
 /**
  * A refresh: the start tried again after a failure, otherwise a read of the ledger and then of the list's page. While
  * the start's own read behind a saved copy is still on its way the refresh waits for that one: nothing can have been
- * written since it was made, and it answers sooner than a second read would.
+ * written since it was made, and it answers sooner than a second read would. A read the server refuses the person (a
+ * 401 or 403) takes their copy off the device and the data off the screen.
  */
 export function reloadLedger(
-  { session, pager, phase, owner, noteRead, alive, start, confirm }: ReloadState,
-  { setRefreshing, setRefreshOutcome }: ReloadSetters,
+  { session, pager, phase, owner, noteRead, alive, start, confirm, onRefused }: ReloadState,
+  { setPhase, setFailure, setRefreshing, setRefreshOutcome }: ReloadSetters,
 ): void {
   if (phase === 'error') return void start?.again()
   const startedAt = Date.now()
@@ -102,5 +108,13 @@ export function reloadLedger(
     noteRead(worked)
     return worked === false ? 'fail' : 'ok'
   }
-  read().then(finish, () => finish('fail'))
+  read().then(finish, (failed: unknown) => {
+    if (isAccessDenied(failed) && alive.current) {
+      if (owner) void forgetLedgerSnapshot(owner)
+      setFailure(reason(failed))
+      setPhase('error')
+      onRefused?.()
+    }
+    return finish('fail')
+  })
 }

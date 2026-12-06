@@ -340,13 +340,15 @@ describe.each(EACH_PART)('when the %s fail', (part) => {
     await withCopy()
     const source = memorySource(dataset)
     failWith(source, part, error)
-    const { result } = open(source)
+    const onRefused = vi.fn()
+    const { result } = open(source, { owner: OWNER, onRefused })
     await pass(10)
 
     expect(result.current.status).toBe('ready')
     expect(result.current.fromCache).toBe(true)
     expect(result.current.catchingUp).toBe(false)
     expect(storedKeys()).toEqual([`ledger:${OWNER}`])
+    expect(onRefused).not.toHaveBeenCalled()
   })
 
   it.each(failures)('with no copy and %s: says what went wrong', async (_, error) => {
@@ -362,27 +364,34 @@ describe.each(EACH_PART)('when the %s fail', (part) => {
 })
 
 describe.each(EACH_PART)('when the %s are refused', (part) => {
-  it.each([401, 403])('with a copy and a %i: takes the copy off the screen and off the device', async (status) => {
-    await withCopy()
-    const source = memorySource(dataset)
-    failWith(source, part, new ApiError('Not allowed', status))
-    const { result } = open(source)
-    await pass(10)
+  it.each([401, 403])(
+    'with a copy and a %i: takes the copy off the screen and off the device, and says who to ask',
+    async (status) => {
+      await withCopy()
+      const source = memorySource(dataset)
+      failWith(source, part, new ApiError('Not allowed', status))
+      const onRefused = vi.fn()
+      const { result } = open(source, { owner: OWNER, onRefused })
+      await pass(10)
 
-    expect(result.current.status).toBe('error')
-    expect(result.current.model).toBeUndefined()
-    expect(result.current.error).toBe('Not allowed')
-    expect(storedKeys()).toEqual([])
-  })
+      expect(result.current.status).toBe('error')
+      expect(result.current.model).toBeUndefined()
+      expect(result.current.error).toBe('Not allowed')
+      expect(storedKeys()).toEqual([])
+      expect(onRefused).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it.each([401, 403])('with no copy and a %i: opens nothing', async (status) => {
     await withoutCopy()
     const source = memorySource(dataset)
     failWith(source, part, new ApiError('Not allowed', status))
-    const { result } = open(source)
+    const onRefused = vi.fn()
+    const { result } = open(source, { owner: OWNER, onRefused })
     await pass(10)
 
     expect(result.current.status).toBe('error')
+    expect(onRefused).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -676,6 +685,46 @@ describe('while the server has not said who is signed in', () => {
     expect(result.current.status).toBe('ready')
     expect(result.current.fromCache).toBe(false)
   })
+})
+
+describe('a refresh the server refuses', () => {
+  it.each([401, 403])('takes the data off the screen and the copy off the device on a %i', async (status) => {
+    await withCopy()
+    const source = memorySource(dataset)
+    const onRefused = vi.fn()
+    const { result } = open(source, { owner: OWNER, onRefused })
+    await pass(10)
+    expect(result.current.fromCache).toBe(false)
+
+    failWith(source, 'reference', new ApiError('Not allowed', status))
+    act(() => result.current.reload())
+    await pass(1000)
+
+    expect(result.current.status).toBe('error')
+    expect(result.current.model).toBeUndefined()
+    expect(storedKeys()).toEqual([])
+    expect(onRefused).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([new TypeError('Load failed'), new ApiError('Request failed (502)', 502)])(
+    'leaves both where they are when the refresh only fails (%s)',
+    async (error) => {
+      await withCopy()
+      const source = memorySource(dataset)
+      const onRefused = vi.fn()
+      const { result } = open(source, { owner: OWNER, onRefused })
+      await pass(10)
+
+      failWith(source, 'reference', error)
+      act(() => result.current.reload())
+      await pass(1000)
+
+      expect(result.current.status).toBe('ready')
+      expect(result.current.refreshOutcome).toBe('fail')
+      expect(storedKeys()).toEqual([`ledger:${OWNER}`])
+      expect(onRefused).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('a store that does not hand the copy over', () => {

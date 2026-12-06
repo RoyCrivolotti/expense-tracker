@@ -52,7 +52,7 @@ function afterFailure(err: unknown): (was: Gate) => Gate {
 }
 
 /**
- * What the server says of the person, asked at the start and again for a refresh. With no answer within
+ * What the server says of the person, asked at the start and again on `askAgain`. With no answer within
  * `ACCESS_ANSWER_MS` the gate goes on as it does for a network that failed; the request is not ended, and what it says
  * later still counts. One request is out at a time: asking while it is on its way waits for it again, since its answer
  * is the soonest there is and a second request would only come later. `confirm` asks for a refresh, and resolves true
@@ -120,7 +120,7 @@ function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(UNASKED)
     ask()
   }, [ask])
-  return { ...gate, confirm, startOver }
+  return { ...gate, askAgain: ask, confirm, startOver }
 }
 
 /**
@@ -134,7 +134,7 @@ function useAccessAnswer(shownFor: RefObject<string | null>) {
  */
 export function AccessGate({ source }: { source: LedgerSource }) {
   const shownFor = useRef<string | null>(null)
-  const { access, failure, confirm, startOver } = useAccessAnswer(shownFor)
+  const { access, failure, askAgain, confirm, startOver } = useAccessAnswer(shownFor)
   const unreachable = failure !== null && !failure.answered && classifyAccessError(failure.message) === 'connection'
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
   useEffect(() => {
@@ -143,7 +143,7 @@ export function AccessGate({ source }: { source: LedgerSource }) {
 
   if (isAdminPath()) return <OwnerAccessAdminScreen />
   if (access && access.status !== 'allowed') return <DeniedAccessView access={access} />
-  if (access) return <AllowedAccessView key={access.email} access={access} source={source} />
+  if (access) return <AllowedAccessView key={access.email} access={access} source={source} onRefused={askAgain} />
   if (copyOwner) {
     return (
       <AllowedAccessView
@@ -151,6 +151,7 @@ export function AccessGate({ source }: { source: LedgerSource }) {
         access={{ status: 'allowed', email: copyOwner, groups: OFFLINE_GROUPS }}
         source={source}
         standIn={{ confirm }}
+        onRefused={askAgain}
       />
     )
   }

@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCESS_ANSWER_MS } from '#src/data/answerLimits.ts'
+import { ApiError } from '#src/data/apiClient.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { sortedMonths } from '#src/domain/engine/dates.ts'
 import type { ExpenseDataset } from '#src/domain/types.ts'
@@ -373,5 +374,24 @@ describe('a refresh while the app is open on a copy the server has not confirmed
     await pass(ACCESS_ANSWER_MS + 1000)
     expect(shows("Couldn't refresh")).toBe(true)
     expect(shows('Showing saved data')).toBe(true)
+  })
+})
+
+describe('a read of the ledger the server refuses after it let the person in', () => {
+  it.each([401, 403])('asks who they are again on a %i, and shows what the server says then', async (code) => {
+    await aliceVisits()
+    const source = appSource(alices)
+    render(gate(source))
+    await pass()
+    expect(canAdd()).toBe(true)
+
+    source.readReferencePart = () => Promise.reject(new ApiError('Not allowed', code))
+    status = () => Promise.resolve(json({ status: 'rejected', email: ALICE }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
+    await pass(1000)
+
+    expect(shows('Only in Alice’s ledger')).toBe(false)
+    expect(shows(ALICE)).toBe(true)
+    expect(savedKeys()).toEqual([])
   })
 })

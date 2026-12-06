@@ -178,11 +178,11 @@ measured, and a small ledger held as a window has not been measured.
   finds the ledger unchanged keeps them. The usage counts are not kept, since only the editors show them and the
   editors are hidden offline, and neither is the Upcoming card.
   While the session holds the snapshot it refuses writes, and a read that lands ends it, keeping the snapshot's receipt
-  lists only if the ledger has not moved. A read the server answers with 401 or 403 at the start removes the snapshot
-  and shows nothing of it; a failure of any other kind (no answer, a 5xx) leaves it. The store's database and store
-  names (`offlineCache.ts`) are what every saved copy is found under, so they do not change. Builds that loaded the
-  whole dataset kept one record there under `latest`; nothing opens it, the lookup for a saved copy does not count it,
-  and the next save of a ledger removes it.
+  lists only if the ledger has not moved. A read the server answers with 401 or 403, at the start or on a refresh,
+  removes the snapshot and takes what was shown off the screen; a failure of any other kind (no answer, a 5xx) leaves
+  both. The store's database and store names (`offlineCache.ts`) are what every saved copy is found under, so they do
+  not change. Builds that loaded the whole dataset kept one record there under `latest`; nothing opens it, the lookup
+  for a saved copy does not count it, and the next save of a ledger removes it.
 
 ## Lists in pages
 

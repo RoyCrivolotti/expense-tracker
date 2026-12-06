@@ -25,6 +25,8 @@ export interface ExpensesAppProps {
    * shows that copy and reads nothing. `confirm` asks the server again, and resolves true when it names that person.
    */
   standIn?: { confirm: () => Promise<boolean> } | undefined
+  /** The server refused the person a read of the ledger, so whoever checks access should ask it what they may see. */
+  onRefused?: (() => void) | undefined
 }
 
 /** The app over a ledger read in parts (`LedgerExpensesApp`), which is the only way it reads one. */

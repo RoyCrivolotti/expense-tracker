@@ -16,8 +16,8 @@ function LedgerApp({
   ledger: LedgerSource
   view: typeof ExpensesAppView
 }) {
-  const { standIn } = props
-  const data = useLedgerData(ledger, { owner: props.accountEmail, standIn })
+  const { standIn, onRefused } = props
+  const data = useLedgerData(ledger, { owner: props.accountEmail, standIn, onRefused })
   // The lists of a ledger read in pages are longer than a request may name, so its writes to the API are the ones that split them.
   const source = useMemo(
     () => (props.source === apiDataSource ? withLedgerWrites(props.source) : props.source),
