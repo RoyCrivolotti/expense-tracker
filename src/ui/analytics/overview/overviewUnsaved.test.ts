@@ -106,12 +106,18 @@ describe.each(LEDGERS)('the Overview offline on a copy of a window, %s', (_name,
     expect(months.some(lacks)).toBe(months.length > length)
   })
 
-  /** Every month, under a clock where every month is closed and one where the open month is open, each basis and period. */
-  const cases = months.flatMap((month) =>
-    [LATER, openAt(open ?? newest)].flatMap((clock) =>
+  /**
+   * A month under a clock where every month is closed, each basis and period, and also under the clock where the open
+   * month is open for that month and any after it. A month before the open one is closed under both clocks, and nothing
+   * read here depends on the day then, so the second clock would only repeat the first.
+   */
+  const casesOf = (month: string) => {
+    const openMonth = open ?? newest
+    const clocks = month >= openMonth ? [LATER, openAt(openMonth)] : [LATER]
+    return clocks.flatMap((clock) =>
       BASES.flatMap((basis) => PERIODS.map(([period, compare]) => ({ month, period, compare, basis, ...clock }))),
-    ),
-  )
+    )
+  }
 
   /** Why a card reading the rows of the month and of `earlier` cannot be shown, worked out apart from the app's own rule. */
   const why = (
@@ -119,37 +125,44 @@ describe.each(LEDGERS)('the Overview offline on a copy of a window, %s', (_name,
     earlier: string[],
   ) => (lacks(month) ? 'month' : earlier.some(lacks) ? 'earlier' : null)
 
-  it('says which cards read rows the copy lacks, and shows every other figure as over every row', () => {
-    for (const options of cases) {
-      const { month, period, compare, openMonth } = options
-      const shown = buildOverviewData(copy, options)
-      const exact = cards(buildOverviewData(whole, options))
-      const before = months.filter((m) => m < month).slice(-3)
-      const prior = months.includes(priorBudgetMonth(month)) ? [priorBudgetMonth(month)] : []
-      const kpis = month === openMonth ? why(month, compared(months, month, period, compare)) : null
-      expect(shown.unsaved).toEqual({
-        kpis,
-        allocation: why(month, []),
-        pace: why(month, prior),
-        movers: why(month, before),
-      })
-      const figures = cards(shown)
-      const at = JSON.stringify(options)
-      for (const card of ['baseline', 'fixedCosts', 'unpaid'] as const)
-        expect(figures[card], `${card} ${at}`).toEqual(exact[card])
-      if (kpis === null) expect(figures.kpis, `kpis ${at}`).toEqual(exact.kpis)
-      if (kpis === 'earlier') expect(figures.kpis, `kpis ${at}`).toEqual({ ...(exact.kpis as object), baseline: null })
-      for (const card of ['allocation', 'pace', 'movers'] as const)
-        if (shown.unsaved[card] === null) expect(figures[card], `${card} ${at}`).toEqual(exact[card])
-      const hints = shown.signals.map((signal) => signal.kind)
-      if (shown.unsaved.pace) expect(hints).not.toContain('pace')
-      if (shown.unsaved.movers) expect(hints).not.toContain('mover')
-    }
-  })
+  // A test per month, so that no one test adds up every case of a ledger: the whole sweep runs for seconds on a slow runner.
+  it.each(months)(
+    'in %s, says which cards read rows the copy lacks, and shows every other figure as over every row',
+    (m) => {
+      for (const options of casesOf(m)) {
+        const { month, period, compare, openMonth } = options
+        const shown = buildOverviewData(copy, options)
+        const exact = cards(buildOverviewData(whole, options))
+        const before = months.filter((m) => m < month).slice(-3)
+        const prior = months.includes(priorBudgetMonth(month)) ? [priorBudgetMonth(month)] : []
+        const kpis = month === openMonth ? why(month, compared(months, month, period, compare)) : null
+        expect(shown.unsaved).toEqual({
+          kpis,
+          allocation: why(month, []),
+          pace: why(month, prior),
+          movers: why(month, before),
+        })
+        const figures = cards(shown)
+        const at = JSON.stringify(options)
+        for (const card of ['baseline', 'fixedCosts', 'unpaid'] as const)
+          expect(figures[card], `${card} ${at}`).toEqual(exact[card])
+        if (kpis === null) expect(figures.kpis, `kpis ${at}`).toEqual(exact.kpis)
+        if (kpis === 'earlier')
+          expect(figures.kpis, `kpis ${at}`).toEqual({ ...(exact.kpis as object), baseline: null })
+        for (const card of ['allocation', 'pace', 'movers'] as const)
+          if (shown.unsaved[card] === null) expect(figures[card], `${card} ${at}`).toEqual(exact[card])
+        const hints = shown.signals.map((signal) => signal.kind)
+        if (shown.unsaved.pace) expect(hints).not.toContain('pace')
+        if (shown.unsaved.movers) expect(hints).not.toContain('mover')
+      }
+    },
+  )
 
   if (open)
     it("drops the KPI tiles' comparison, and keeps their figures, when the months they compare with are not saved", () => {
-      const shown = cases.filter((c) => c.month === open && c.openMonth === open).map((c) => buildOverviewData(copy, c))
+      const shown = casesOf(open)
+        .filter((c) => c.openMonth === open)
+        .map((c) => buildOverviewData(copy, c))
       expect(shown.map((data) => data.unsaved.kpis)).toContain('earlier')
     })
 })
