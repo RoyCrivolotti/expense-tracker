@@ -157,8 +157,8 @@ measured, and a small ledger held as a window has not been measured.
   the real routes.
 - **The offline snapshot of a ledger is one record per owner, read-only, and never fails a load.**
   `saveLedgerSnapshot` (`src/data/ledgerSnapshot.ts`) keeps the current owner's held ledger under a key that names them
-  and removes every other record in the store, so a second person on the same browser never opens the first one's
-  figures from this snapshot. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset
+  and removes every other record in the store, and so does loading one, so a second person on the same browser never
+  opens the first one's figures from this snapshot, not even before their own ledger has been saved. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset
   field), another ledger format or another owner is discarded when it is found. Saving and loading never throw. It is
   saved after an open, a refresh and a change of month that read months not held (`viewAndKeep`), so a month opened
   online is there offline afterwards. A window's copy keeps the recurring series too, when they were read under the revision its rows were read under with
