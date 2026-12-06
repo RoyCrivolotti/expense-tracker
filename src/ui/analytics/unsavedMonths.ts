@@ -16,6 +16,7 @@ export const UNSAVED_WORDS = {
   earlier: "This compares with months that aren't available offline. Reconnect to see it.",
   groups: "These groups aren't available offline for this month. Reconnect to see them.",
   items: "Item counts aren't available offline for this month.",
+  changes: "The changes compare with months that aren't available offline. Reconnect to see them.",
   rows: "These transactions aren't available offline. Reconnect to see them.",
 } as const
 

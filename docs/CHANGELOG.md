@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Delete asks first in the edit sheet)
 
 - **Delete in a transaction's edit sheet asks "Delete transaction?" before it removes anything**, the same question a swiped row asks. It used to delete on the first tap. If the delete fails, the sheet stays open and says why.
+- **Offline, Spending by category shows this month's amounts even when a month it compares with isn't available offline.** It used to hide the whole list. Now only the ▲/▼ changes are left out, with a line saying why.
 
 ## December 2026 (When the recurring charges or receipts can't be fetched)
 
