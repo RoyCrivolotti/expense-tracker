@@ -157,6 +157,8 @@ coverage → build → bundle budget. Lint there keeps a cache that CI never use
 after changing a shared type or switching branches, since it only re-checks files that changed. See
 [docs/TESTING.md](docs/TESTING.md), "How CI runs the checks".
 
+**Browser checks on a Mac.** A WebKit job that waits 15 minutes or more for a runner is cancelled with no steps and turns its gate red. `retry-unstarted-jobs.yml` re-runs such a run by itself, twice at most (maybe once), and never one whose job ran a step; see [docs/TESTING.md](docs/TESTING.md), "How CI runs the checks".
+
 **A green `verify` does not mean CI will be green.** Two required checks run only in CI:
 
 - **Diff coverage** — 90% of the PR's changed `.ts`/`.tsx` lines. Much stricter than the

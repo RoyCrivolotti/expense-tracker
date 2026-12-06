@@ -33,7 +33,9 @@ All changes — code, docs, config — must go through a pull request with the
 5. **Wait for CI** — both `verify` and `deploy-preview` must pass. If `verify`
    fails, fix locally and push again. An open PR with a failing or not-yet-checked
    CI run is not finished work — don't stop until you've confirmed the actual run
-   is green. `deploy-preview` deploys a staging preview (it does not run `verify`) and posts its URL
+   is green. A red WebKit browser check whose job ran no step (it never got a Mac) is re-run by
+   `retry-unstarted-jobs.yml` up to twice; read the job's steps before re-running it by hand
+   (`docs/TESTING.md`). `deploy-preview` deploys a staging preview (it does not run `verify`) and posts its URL
    into the PR description automatically once it succeeds — no manual step needed,
    don't hand-add a second one.
 6. **Mark ready and merge** — `gh pr ready <n> && gh pr merge <n> --delete-branch`.
