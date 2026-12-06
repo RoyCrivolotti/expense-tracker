@@ -285,6 +285,22 @@ describe('LedgerExpensesApp, offline', () => {
     await screen.findByText('Recent activity')
   })
 
+  it('reads the reference once to open, and once more for each Try again', async () => {
+    const source = servingSource()
+    const read = source.readReferencePart.bind(source)
+    source.readReferencePart = () => {
+      source.calls.push('reference')
+      return Promise.reject(new Error('down'))
+    }
+    renderApp(source, 'alex@example.com')
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(source.calls).toEqual(['reference'])
+    source.readReferencePart = read
+    fireEvent.click(retry)
+    await screen.findByText('Recent activity')
+    expect(source.calls.filter((call) => call === 'reference')).toHaveLength(2)
+  })
+
   it.each([401, 403])('shows nothing and forgets the snapshot when the server answers %i', async (status) => {
     await snapshotFor('alex@example.com')
     const source = servingSource()
@@ -332,6 +348,23 @@ describe('LedgerExpensesApp, a ledger it cannot open', () => {
     renderApp(source)
     await screen.findByRole('heading', { name: "Can't open this ledger" })
     expect(screen.getByText(REFUSAL)).toBeTruthy()
+  })
+
+  it('reads none of that ledger’s rows, and leaves a copy saved before the month grew on the device', async () => {
+    const fake = installFakeIndexedDb()
+    try {
+      const held = holdParts(await readLedgerParts(memorySource(dataset)))
+      await saveLedgerSnapshot('alex@example.com', held, held.months.at(-1)!)
+      const source = servingSource()
+      growMarch(source)
+      renderApp(source, 'alex@example.com')
+      await screen.findByText(REFUSAL)
+      expect(screen.queryByText('Recent activity')).toBeNull()
+      expect(source.calls).toEqual(['reference'])
+      expect(await loadLedgerSnapshot('alex@example.com')).not.toBeNull()
+    } finally {
+      fake.uninstall()
+    }
   })
 
   it('names that month too when it is Try again that finds it', async () => {

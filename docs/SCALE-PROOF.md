@@ -38,7 +38,8 @@ the estimates as an order of magnitude. The finding is the growth with size and 
   migrations, no `sqlite_stat1`. Node 22, Chromium from Playwright 1.61, on an Apple Silicon laptop.
 - **Server.** The real route handlers through the real middleware, over a SQLite file. Rows visited are SQLite's own
   scan statistics (`sqlite3_stmt_scanstatus`), summed over every node of the plan, sorters included. The client side of
-  the open is the app's own `chooseLedger`, `LedgerSession` and `TransactionPager`, replayed against those handlers.
+  the open is the app's own check of the reference (`chooseLedger` then), `LedgerSession` and `TransactionPager`, replayed
+  against those handlers.
 - **Browser.** A production build of the app, with the two guards that kept window mode out at the time (`refuseWindow` in
   `LedgerExpensesApp` and the row limit in `chooseLedger`, both since removed) rewritten as the build read them.
   Classic is the same build with `?ledger=off`; ledger mode is `?ledger=on`, held in full up to the full size and window

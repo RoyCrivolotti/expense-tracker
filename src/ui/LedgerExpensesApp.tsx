@@ -1,16 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { apiDataSource } from '../data/apiDataSource'
 import { withLedgerWrites } from '../data/apiLedgerWrites'
-import { type Chosen, chooseLedger } from '../data/chooseLedger'
 import type { LedgerSource } from '../data/dataSource'
-import { AppLoadingSkeleton } from './components/AppLoadingSkeleton'
+import { refusingOversizedMonth } from '../data/oversizedMonth'
 import type { ExpensesAppProps, ExpensesAppView } from './ExpensesApp'
 import { useBackgroundErrorToast } from './hooks/useBackgroundErrorToast'
 import { OversizedMonthScreen } from './OversizedMonthScreen'
 import { useLedgerData } from './useLedgerData'
-
-/** What the app is showing: `checking` until the choice is made, and then what `chooseLedger` made of it. */
-type Choice = 'checking' | Chosen
 
 function LedgerApp({
   ledger,
@@ -29,31 +25,23 @@ function LedgerApp({
     [props.source],
   )
   useBackgroundErrorToast(data.backgroundError, data.reload)
-  // Nothing is open after a failure, so Try again starts over from the choice, which checks what it reads.
+  // Nothing is open after a failure, so Try again starts over, which checks what it reads.
   const shown = data.status === 'error' ? { ...data, reload: onStartAgain } : data
   return <View {...props} source={source} data={shown} />
 }
 
 /**
- * The app over a ledger read in parts. It is handed the app's view rather than importing it, since `ExpensesApp.tsx`
- * imports this file.
+ * The app over a ledger read in parts. The session's own first read says whether the ledger can be opened
+ * (`refusingOversizedMonth`), so nothing is read ahead of it. It is handed the app's view rather than importing it,
+ * since `ExpensesApp.tsx` imports this file.
  */
 export function LedgerExpensesApp({ view, ...props }: ExpensesAppProps & { view: typeof ExpensesAppView }) {
-  const [choice, setChoice] = useState<Choice>('checking')
+  const [oversizedMonth, setOversizedMonth] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const { source } = props
-  useEffect(() => {
-    let alive = true
-    void chooseLedger(source).then((next) => alive && setChoice(next))
-    return () => {
-      alive = false
-    }
-  }, [source, attempt])
-  const startAgain = useCallback(() => {
-    setChoice('checking')
-    setAttempt((n) => n + 1)
-  }, [])
-  if (choice === 'checking') return <AppLoadingSkeleton label="Loading expenses" />
-  if ('oversizedMonth' in choice) return <OversizedMonthScreen month={choice.oversizedMonth} />
-  return <LedgerApp {...props} ledger={choice.ledger} onStartAgain={startAgain} view={view} />
+  // A new source for each attempt, so that Try again opens a new session.
+  const ledger = useMemo(() => refusingOversizedMonth(source, setOversizedMonth), [source, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
+  const startAgain = useCallback(() => setAttempt((n) => n + 1), [])
+  if (oversizedMonth !== null) return <OversizedMonthScreen month={oversizedMonth} />
+  return <LedgerApp {...props} ledger={ledger} onStartAgain={startAgain} view={view} />
 }

@@ -39,9 +39,9 @@ measured, and a small ledger held as a window has not been measured.
   the reference first and the rows and sums after it. A part with another revision was read after a write, so the
   reference is read again and only parts that still carry its revision are kept. After three attempts the load throws
   `LedgerChangedError`, so a ledger that is written to constantly never yields a mix of two states. The reference is read
-  once to open: `chooseLedger` reads it to find a month too large to open, and the source it returns
-  answers the session's first read of the reference with that one (`priorReference.ts`), so a cold open does not ask the
-  server twice. The first read also leaves out the sums of the months it reads as rows, which nothing uses; every later
+  once to open: the check for a month too large to open rides on the session's own first read of it
+  (`refusingOversizedMonth`), which fails that read when it finds one, so nothing is read ahead of the session and a
+  cold open does not ask the server twice. The first read also leaves out the sums of the months it reads as rows, which nothing uses; every later
   read asks for every month's, so that a month held as rows can be given up whatever happened to it. The browser's HTTP
   cache does the revalidation: a request that names `If-None-Match` itself skips that cache, so the client sends none,
   and a 304 that reaches it anyway is read again past the cache. A server without the routes, or a body of another
