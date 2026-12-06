@@ -4,8 +4,8 @@ import { downloadCsv, monthlySummaryCsv } from '#src/data/exportCsv.ts'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthlySummaryRows } from '../monthlySummaryRows'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
-import { useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
-import { HistoryNote } from '../HistoryNote'
+import { fetchingCharges, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
+import { FetchingCharges, HistoryNote } from '../HistoryNote'
 import type { TransactionsEntry } from '#src/ui/tabs/transactionsEntry.ts'
 import { Card, EmptyState } from '#src/ui/components/primitives.tsx'
 import { Modal } from '#src/ui/components/Modal.tsx'
@@ -50,12 +50,15 @@ function Detail({
   )
   const preset = presetFor(groupBy, row, month, basis)
   return (
-    <SpendingDetailBody
-      detail={detail}
-      model={model}
-      onOpenTransactions={preset && onOpenTransactions ? () => onOpenTransactions(preset) : undefined}
-      rowsUnsaved={monthUnsaved(model, month)}
-    />
+    <>
+      <FetchingCharges show={groupBy === 'fixedFlexible' && fetchingCharges(model)} />
+      <SpendingDetailBody
+        detail={detail}
+        model={model}
+        onOpenTransactions={preset && onOpenTransactions ? () => onOpenTransactions(preset) : undefined}
+        rowsUnsaved={monthUnsaved(model, month)}
+      />
+    </>
   )
 }
 
@@ -105,6 +108,7 @@ export function SpendingView({ model, month, basis, today, openMonth, onOpenTran
         <div className={isMobile || !selected ? undefined : styles.split}>
           <SpendingList
             month={month}
+            fetching={groupBy === 'fixedFlexible' && fetchingCharges(model)}
             unsaved={sel.unsaved}
             rows={sel.rows}
             ordered={sel.ordered}
@@ -151,6 +155,7 @@ function MobileDetail({
 
 function SpendingList({
   month,
+  fetching,
   unsaved,
   rows,
   ordered,
@@ -158,6 +163,8 @@ function SpendingList({
   onSelect,
 }: {
   month: string
+  /** Set while the recurring charges are read and the rows split fixed from flexible without them. */
+  fetching: boolean
   unsaved: SpendingUnsaved
   rows: SpendingGroupRow[]
   ordered: SpendingGroupRow[]
@@ -169,6 +176,7 @@ function SpendingList({
       <p className={styles.listHint}>
         {unsaved.groups ? fullMonthLabel(month) : `${fullMonthLabel(month)} — tap a row for its story.`}
       </p>
+      <FetchingCharges show={fetching && !unsaved.groups} />
       {unsaved.groups ? (
         <NeedsLine>{UNSAVED_WORDS.groups}</NeedsLine>
       ) : rows.length === 0 ? (

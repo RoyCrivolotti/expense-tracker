@@ -20,6 +20,11 @@ export function historyPending(model: ExpenseModel): boolean {
   return isWindow(model) && model.history === undefined
 }
 
+/** True while a window's recurring charges are on their way: not once they could not be read, nor offline. */
+export function fetchingCharges({ historyNote }: ExpenseModel): boolean {
+  return historyNote === HISTORY_WORDS.loading
+}
+
 /** How long a screen holds something back for the history before it shows without it. */
 export const HISTORY_WAIT_MS = 3000
 

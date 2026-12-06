@@ -5,6 +5,7 @@ import { Card } from '#src/ui/components/primitives.tsx'
 import { ALLOCATION_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
 import { NeedsCard } from '../shared/NeedsLine'
+import { FetchingCharges } from '../HistoryNote'
 import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
@@ -29,12 +30,15 @@ export function AllocationBar({
   allocation,
   throughDay,
   unsaved = null,
+  fetching = false,
 }: {
   allocation: Allocation
   /** Days of the open month counted so far, or null for a whole month. */
   throughDay: number | null
   /** Set when the month's rows are not on this device, offline: the split needs each row. */
   unsaved?: Unsaved
+  /** Set while the recurring charges are read: the split of fixed from flexible is worked out without them. */
+  fetching?: boolean
 }) {
   const format = useMoneyFormat()
   if (unsaved) return <NeedsCard title="Where the income went">{unsavedLine(unsaved)}</NeedsCard>
@@ -47,6 +51,7 @@ export function AllocationBar({
   return (
     <Card>
       <h3 className={styles.cardTitle}>Where the income went</h3>
+      <FetchingCharges show={fetching} />
       <p className={styles.cardSub}>
         {throughDay === null
           ? `Of ${formatCentsCompact(allocation.incomeCents, format)} income this month.`

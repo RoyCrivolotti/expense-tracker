@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Every ledger loads the same way)
 
 - **The app now loads every ledger the way it loaded a large one.** It keeps the last 13 months of transactions on the device, totals for the months before, and asks the server for the rest. The figures are the same. You may see a few things arrive a moment later: Analytics says "Reading the recurring charges" until they are in, Upcoming appears once they are, the counts in Settings say "Reading the counts…" first, and exporting every transaction says how many rows it is reading.
+- **Cards that depend on your regular payments say so while those are being fetched.** On Analytics, the spending pace, where the income went, what changed, the detected fixed costs, the pace and "below your average" highlights, and Spending grouped by fixed and flexible show "Fetching your recurring charges. This may change in a moment…" until they arrive.
 - **The receipt storage meter in Settings counts every receipt, and says "Reading the receipts…" while it adds them up.** With more than 10,000 transactions it used to count only the receipts of the last 13 months.
 - **Opening the app makes two more small requests**, for Recent activity on the Dashboard. In Transactions, a row you selected that was then deleted on another device is counted as selected but "not shown", rather than dropped from the selection.
 - **Once you have more than 13 months of data**, the older months are kept on the phone as totals only:

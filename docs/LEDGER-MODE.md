@@ -143,10 +143,13 @@ measured, and a small ledger held as a window has not been measured.
   starts), which reads them once. `useLedgerData` folds the rows written since they were read into them (`foldNewerRows`), so
   logging the charge the Upcoming card offers clears it at once, and the Overview and Spending keep the split as of the
   last read until then. While the model has no `history` (the first read has not landed, it failed, or the browser is
-  offline on a copy saved before any were read) it says so (`historyNote`, which `HistoryNote` shows): the figures that need it use the months loaded, and the
-  Upcoming card offers nothing, because the rows of a window can show a charge as regular that the whole history does
-  not. A read that fails, or finds the ledger at another revision three times, is reported and not started again for a
-  minute, and a refresh lifts that. A screen that starts reading `history` calls the hook.
+  offline on a copy saved before any were read) it says so (`historyNote`, which `HistoryNote` shows): the figures that
+  need it use the months loaded, and the Upcoming card offers nothing, because the rows of a window can show a charge
+  as regular that the whole history does not. While the first read is on its way, each card whose figures it can change
+  says so on the card itself (`FetchingCharges`): the pace, where the income went, what changed, the detected fixed
+  costs, the pace and mover highlights, and Spending grouped by fixed and flexible, list and detail. The totals, the
+  other groupings and the baseline never change with it and say nothing. A read that fails, or finds the ledger at
+  another revision three times, is reported and not started again for a minute, and a refresh lifts that. A screen that starts reading `history` calls the hook.
   `ledgerSeries.client.integration.test.ts` holds those readings, and the card after a write, to those of every row, over
   the real routes.
 - **The offline snapshot of a ledger is one record per owner, read-only, and never fails a load.**
