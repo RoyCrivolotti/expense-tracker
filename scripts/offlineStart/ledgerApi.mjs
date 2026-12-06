@@ -5,6 +5,7 @@
 import { tsImport } from 'tsx/esm/api'
 
 const { inMemoryLedgerParts } = await tsImport('#src/data/inMemoryLedgerParts.ts', import.meta.url)
+const { parseTransactionQuery } = await tsImport('#functions/_shared/transactionQueryParams.ts', import.meta.url)
 
 export function serveLedgerParts(
   site,
@@ -19,6 +20,14 @@ export function serveLedgerParts(
     '/api/expenses/series': () => parts.readSeriesPart(),
     '/api/expenses/usage': () => parts.readUsagePart(),
     '/api/expenses/attachments': () => parts.readReceiptsPart(),
+    // What the Transactions tab reads its list from, with the query read as the real routes read it.
+    '/api/expenses/transactions/list': (url) => {
+      const { filter, limit, cursor } = parseTransactionQuery(url)
+      return parts.readTransactionPage(filter, { limit, cursor })
+    },
+    '/api/expenses/transactions/summary': (url) => parts.readTransactionSummary(parseTransactionQuery(url).filter),
+    '/api/expenses/transactions/recent': (url) =>
+      parts.readRecentTransactions({ limit: Number(url.searchParams.get('limit') ?? 8) }),
   }
   for (const [path, answer] of Object.entries(routes)) site.state.api.set(path, answer)
 }

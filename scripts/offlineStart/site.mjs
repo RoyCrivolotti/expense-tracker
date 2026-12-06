@@ -25,13 +25,16 @@ const TYPES = {
  * `root` can be changed while the server runs, which is a deploy. `failing` maps a path to a status it answers with,
  * `down` makes every connection fail, and `requests` lists what the server was asked for. `api` maps an API path to the
  * JSON it answers with, or to a function of the URL that returns it (or a promise of it); any other API path is a 404.
+ * `holding` maps a path, or `*` for every path, to a promise the answer waits for: a connection that takes the request
+ * and says nothing until the promise settles, which `hold` makes.
  */
 export async function startSite({ root, access = null, port = 0 }) {
-  const state = { root, failing: new Map(), requests: [], down: false, api: new Map() }
+  const state = { root, failing: new Map(), requests: [], down: false, api: new Map(), holding: new Map() }
   const sockets = new Set()
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://site')
     state.requests.push({ path: url.pathname, mode: req.headers['sec-fetch-mode'] ?? '' })
+    await (state.holding.get(url.pathname) ?? state.holding.get('*'))
     if (access && !(req.headers.cookie ?? '').includes('CF_Authorization=ok')) {
       res.writeHead(302, { location: `${access}/login` })
       return res.end()
@@ -76,6 +79,15 @@ export async function startSite({ root, access = null, port = 0 }) {
   return {
     origin: `http://127.0.0.1:${bound}`,
     state,
+    /** Holds every answer to `path` (`*` for every path) until the function it returns is called. */
+    hold(path = '*') {
+      let release
+      state.holding.set(path, new Promise((resolve) => (release = resolve)))
+      return () => {
+        state.holding.delete(path)
+        release()
+      }
+    },
     /** A refused connection, as when the device has no network. */
     async takeDown() {
       state.down = true

@@ -2,7 +2,8 @@ name: Verify the offline start in a browser
 
 # `npm run verify` runs the service worker's code (`check-service-worker.mjs`), but only a browser installs a worker,
 # updates one and answers a navigation with it. This builds the app and checks, in Chromium and WebKit, that it opens
-# with no network after one visit and shows the copy of the data it kept, that the update from the worker deployed before
+# with no network after one visit and shows the copy of the data it kept, that a network or a server that says nothing
+# does not hold the launch past its limits, that the update from the worker deployed before
 # the shell was precached lands and cannot strand anyone, and that a launch still reaches Cloudflare Access when the
 # session has ended (`scripts/verify-offline-start.mjs`). A worker that fails while it loads does not fail the build or
 # the app, only the next launch with no network, so nothing else would notice.
@@ -24,6 +25,10 @@ on:
       - 'package-lock.json'
       - 'src/main.tsx'
       - 'src/ui/access/**'
+      - 'src/ui/ledgerStart.ts'
+      - 'src/ui/useLedgerOpen.ts'
+      - 'src/ui/useLedgerLoad.ts'
+      - 'src/data/answerLimits.ts'
       - 'src/data/offlineCache.ts'
       - 'src/data/ledgerSnapshot.ts'
       - 'src/data/savedCopy.ts'

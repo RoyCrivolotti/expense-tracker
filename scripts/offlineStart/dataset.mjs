@@ -14,8 +14,17 @@ export const NEWEST_DESCRIPTION = 'Corner cafe, saved copy'
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** @param {Date} today */
-export function demoDataset(today = new Date()) {
+/** The description of one of the rows added to make a month long (`more`), by how far down them it is. */
+export const deepDescription = (down) => `Corner shop ${down}, saved copy`
+
+/**
+ * @param {Date} today
+ * @param {number} more rows added to the month, for a list long enough to scroll: every day has several
+ */
+export function demoDataset(
+  today = new Date(),
+  more = 0,
+) {
   const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`
   const row = (
     id,
@@ -40,7 +49,12 @@ export function demoDataset(today = new Date()) {
     flags: [],
     labels: [],
     attachments: [],
-    transactions: [row(2, 2, NEWEST_DESCRIPTION, 450), row(1, 1, 'Groceries, saved copy', 3_800)],
+    transactions: [
+      row(2, 2, NEWEST_DESCRIPTION, 450),
+      row(1, 1, 'Groceries, saved copy', 3_800),
+      // Dated on the first, under the two rows above, so the newest row stays the newest.
+      ...Array.from({ length: more }, (_, i) => row(1_000 - i, 1, deepDescription(i), 500 + i)),
+    ],
     accountStatements: [],
     cashActuals: [],
     installmentPlans: [],
