@@ -65,9 +65,9 @@ export interface ExpenseModel {
   /**
    * Set when `dataset.transactions` is not every transaction, whose `attachmentCounts` then count only the receipts of
    * the rows it holds: whether every receipt the owner has is in `dataset.attachments` yet, and the read that puts them
-   * there. A screen that adds every receipt up waits for it.
+   * there, and whether that read last failed. A screen that adds every receipt up waits for it.
    */
-  everyReceipt?: { read: boolean; ensure: () => void }
+  everyReceipt?: { read: boolean; failed: boolean; ensure: () => void }
   /** Set when the Transactions list is read in pages from the server rather than filtered from `dataset`. */
   pagedList?: PagedList
   /**

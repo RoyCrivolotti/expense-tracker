@@ -70,6 +70,13 @@ describe('ReceiptStorageSetting', () => {
     expect(screen.queryByText('Reading the receipts…')).toBeNull()
   })
 
+  it('says the read failed, and how to try again, in place of reading', () => {
+    const attachments = [makeAttachment({ id: 1, byteSize: 900 })]
+    render(<ReceiptStorageSetting attachments={attachments} pending={1} failed />)
+    expect(screen.getByText("Couldn't read the receipts. Refresh to try again.")).toBeInTheDocument()
+    expect(screen.queryByText('Reading the receipts…')).toBeNull()
+  })
+
   it('says nothing while lists are pending that cannot be read, offline', () => {
     const attachments = [makeAttachment({ id: 1, byteSize: 900 })]
     const { container } = render(<ReceiptStorageSetting attachments={attachments} pending={1} canRead={false} />)

@@ -305,9 +305,14 @@ describe('the screens that show receipts, over a model that reads the lists on r
     }
     expect(meter(pending)).toBe('Receipt storageReading the receipts…')
     // A window whose own rows' lists are all read still waits for the rest, or it would add up only those.
-    const partial = { ...(await readAll()), everyReceipt: { read: false, ensure: vi.fn() } }
+    const partial = { ...(await readAll()), everyReceipt: { read: false, failed: false, ensure: vi.fn() } }
     expect(meter(partial)).toBe('Receipt storageReading the receipts…')
     expect(partial.everyReceipt.ensure).toHaveBeenCalled()
+    // A read of them that failed says so, and offline, where none can be read, it says nothing.
+    const failed = { ...partial, everyReceipt: { ...partial.everyReceipt, failed: true } }
+    expect(meter(failed)).toBe("Receipt storageCouldn't read the receipts. Refresh to try again.")
+    expect(meter({ ...partial, savedMonths: new Set<string>() })).not.toContain('Receipt storage')
+    expect(meter({ ...failed, savedMonths: new Set<string>() })).not.toContain('Receipt storage')
   })
 
   it('shows a claim the same once its rows’ lists are read, and waits until then', async () => {

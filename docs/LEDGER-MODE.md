@@ -52,7 +52,9 @@ measured, and a small ledger held as a window has not been measured.
   than a few are one request for every receipt the owner has ([`GET /attachments`](./API.md#get-attachments)), and all
   of them are held. A window's parts count only the receipts of the rows it holds, so the storage meter asks for every
   receipt through `model.everyReceipt` and says it is reading them until they are held (`HeldLedger.everyReceipt`,
-  dropped by a read of the whole ledger, which drops the lists the counts no longer cover). Offline it says nothing.
+  dropped by a read of the whole ledger, which drops the lists the counts no longer cover). Offline it says nothing. A
+  read of them that fails is kept as `SessionState.receiptsFailed` until one works, and the meter says so; a refresh,
+  or opening Settings again, reads them again.
 - **A screen reads one of two row lists, and the wrong one is wrong only when the model holds a window.**
   `ExpenseModel.dataset.transactions` is the real rows: what is shown as a transaction and what engines that read dates,
   descriptions, labels or links are given. `sumsOf(model)` adds one row per summed cell and goes to the engines that

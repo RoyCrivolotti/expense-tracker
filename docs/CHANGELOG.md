@@ -6,6 +6,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Analytics says "Fetching your recurring charges" at the top, as its cards do.** When they can't be fetched it says "Couldn't fetch your recurring charges, so the figures here may be off."
 - **The cards that depend on your recurring charges say so when they can't be fetched**, not only while they are being fetched: "Couldn't fetch your recurring charges. These figures may be off." The line goes once a later fetch works.
+- **Receipt storage in Settings says when your receipts can't be read**: "Couldn't read the receipts. Refresh to try again." It used to say "Reading the receipts…" until Settings was opened again.
 
 ## December 2026 (Every ledger loads the same way)
 

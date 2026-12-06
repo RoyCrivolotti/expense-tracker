@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, buildLedger } from '../domain/ledger'
 import type { Ledger } from '../domain/ledger'
 import { sortedMonths } from '../domain/engine/dates'
@@ -398,6 +398,35 @@ describe('LedgerSession, receipts', () => {
       await flush()
       await session.refresh()
       expect(session.getState().held!.everyReceipt).toBeUndefined()
+    })
+  })
+
+  describe('a read of every receipt that fails', () => {
+    it('is noted until a later read works, which the next call makes', async () => {
+      const source = memorySource(small)
+      const read = source.readReceiptsPart.bind(source)
+      source.readReceiptsPart = vi.fn().mockRejectedValueOnce(new Error('down')).mockImplementation(read)
+      const session = new LedgerSession(source, { policy: WINDOWED })
+      await session.open()
+      session.loadEveryReceipt()
+      await flush()
+      expect(session.getState().receiptsFailed).toBe(true)
+      expect(session.getState().held!.everyReceipt).toBeUndefined()
+      session.loadEveryReceipt()
+      await flush()
+      expect(session.getState().receiptsFailed).toBe(false)
+      expect(session.getState().held!.everyReceipt).toBe(true)
+    })
+
+    it('is not noted for the lists of a few transactions, which only the screen that asked for them shows', async () => {
+      const source = memorySource(small)
+      source.readReceiptsPart = vi.fn().mockRejectedValue(new Error('down'))
+      const session = new LedgerSession(source, { policy: WINDOWED })
+      await session.open()
+      session.loadReceipts([ids[0]!])
+      await flush()
+      expect(session.getState().error).toBe('down')
+      expect(session.getState().receiptsFailed).toBe(false)
     })
   })
 

@@ -83,7 +83,7 @@ export function useLedgerData(
 
   useEffect(() => openLedger(session, owner, { alive, setPhase, setFailure, setSnapshotAt }), [session, owner, attempt])
 
-  const { held, series, offline } = state
+  const { held, series, offline, receiptsFailed } = state
   const revision = held?.revision
   const keptSeries = useRef<unknown>(null)
   // The series are read after the rows, when a screen first wants them, so the copy saved at the start has none.
@@ -92,8 +92,8 @@ export function useLedgerData(
   const windowed = held !== null && heldAsWindow(held)
   const note = historyNoteOf(windowed && !series, state)
   const model = useMemo<ExpenseModel | undefined>(
-    () => ledgerModelOf({ held, series, windowed, offline, note, session, usage, pagedList, source }),
-    [held, series, windowed, offline, note, session, usage, pagedList, source],
+    () => ledgerModelOf({ held, series, windowed, offline, receiptsFailed, note, session, usage, pagedList, source }),
+    [held, series, windowed, offline, receiptsFailed, note, session, usage, pagedList, source],
   )
 
   const reload = useCallback(
