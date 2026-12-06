@@ -6,7 +6,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { classifyFixedSpend, recurringFixedGroups, sortedMonths } from '../domain/engine'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, assembleRows, ledgerFor } from '../domain/ledger'
 import { buildExpenseModel } from '../ui/buildExpenseModel'
 import { buildOverviewData } from '../ui/analytics/overview/overviewModel'
 import { ADVERSARIAL_ROLLOVER_DAY, adversarialLedger } from './adversarialLedger'
@@ -37,8 +37,8 @@ interface Snapshot {
   windowed: Fingerprints
   /** The same lists, with the engines handed the classifier and series of the whole history. */
   windowedWithHistory: Fingerprints
-  /** Over the lists from the default size policy. */
-  defaultPolicy: Fingerprints
+  /** Over the lists from the size policy, which holds a ledger this small in full. */
+  sizePolicy: Fingerprints
 }
 
 /** The pace without the fields the envelope feeds. */
@@ -73,14 +73,14 @@ function snapshots(mode: 'closed' | 'open'): Map<string, Snapshot> {
           reference: run(whole, month, mode),
           windowed: run(windowed, month, mode),
           windowedWithHistory: run(windowed, month, mode, true),
-          defaultPolicy: run(assembleRows(ledgerFor(ds, month)), month, mode),
+          sizePolicy: run(assembleRows(ledgerFor(ds, month, SIZE_POLICY)), month, mode),
         },
       ]
     }),
   )
 }
 
-type Side = 'windowed' | 'windowedWithHistory' | 'defaultPolicy'
+type Side = 'windowed' | 'windowedWithHistory' | 'sizePolicy'
 
 /** For each consumer, the viewed months in which the lists gave a different answer. */
 function sweep(
@@ -143,8 +143,8 @@ describe.each(['closed', 'open'] as const)('viewed-month sweep, %s month', (mode
     expect([...sweep(snaps, 'windowedWithHistory').keys()].sort()).toEqual(Object.keys(GLOBAL_DIFFERENCES).sort())
   })
 
-  it("is exactly today's behaviour under the default size policy", () => {
-    expect([...sweep(snaps, 'defaultPolicy').keys()]).toEqual([])
+  it('differs in nothing under the size policy, which holds a ledger this small in full', () => {
+    expect([...sweep(snaps, 'sizePolicy').keys()]).toEqual([])
   })
 
   it('gives the whole ledger the same answers whether or not it is handed its own classifier and series', () => {
@@ -152,6 +152,12 @@ describe.each(['closed', 'open'] as const)('viewed-month sweep, %s month', (mode
       const lists = whole
       expect(run(lists, month, mode, true), month).toEqual(snaps.get(month)!.reference)
     }
+  })
+})
+
+describe('the default policy', () => {
+  it('holds this ledger as the 13 month window, so the sweep above is what the app runs', () => {
+    for (const month of months) expect(ledgerFor(ds, month), month).toEqual(ledgerFor(ds, month, WINDOWED))
   })
 })
 
@@ -226,11 +232,13 @@ describe.each([5, 13, 14])('a ledger of %i months', (count) => {
   ]
 
   /**
-   * Every key that differed from every row, for any shape and viewed month, under a window of `window` months, with the
+   * Every key that differed from every row, for any shape and viewed month, under a window of `window` months (or the
+   * default policy, which is a window of 13 whatever the ledger's size), with the
    * month closed and with it open.
    */
-  function differences(window: number): { closed: string[]; open: string[] } {
-    const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+  function differences(window: number | 'default'): { closed: string[]; open: string[] } {
+    const policy: HydrationPolicy | undefined =
+      window === 'default' ? undefined : { fullBelowRows: 0, dataMonths: window }
     const seen = { closed: new Set<string>(), open: new Set<string>() }
     for (const data of shapes) {
       const all = wholeLedger(data)
@@ -254,8 +262,13 @@ describe.each([5, 13, 14])('a ledger of %i months', (count) => {
     explained: (key: string) => boolean,
   ) => keys.filter((key) => !(key in GLOBAL_DIFFERENCES) && !explained(key))
 
-  it('differs from every row only in the global lists under a window of 13 months', () => {
-    const { closed, open } = differences(HYDRATED_DATA_MONTHS)
+  it('differs from every row only in the global lists under the default policy, a window of 13 months', () => {
+    for (const data of shapes) {
+      const newest = sortedMonths(data.transactions.map((t) => t.budgetMonth)).at(-1)!
+      // The newest window sums the oldest month of a 14 month ledger: the default policy really is a window.
+      expect(ledgerFor(data, newest).cells.length > 0).toBe(count > HYDRATED_DATA_MONTHS)
+    }
+    const { closed, open } = differences('default')
     expect(unexplained([...closed, ...open], () => false)).toEqual([])
   }, 120_000)
 

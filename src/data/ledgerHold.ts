@@ -13,6 +13,7 @@ import type {
 import { sortedMonths } from '../domain/engine/dates'
 import type { Ledger, LedgerParts, MonthCell } from '../domain/ledger'
 import type { Transaction, TransactionAttachment } from '../domain/types'
+import { receiptsByTransaction } from './ledgerSessionHelpers'
 
 export interface HeldLedger {
   /** The revision the parts were read under, or null after a local write, which the server answered with another. */
@@ -39,6 +40,12 @@ export interface HeldLedger {
    * parts only say how many each has (`attachmentCounts`). A transaction with none read has no entry.
    */
   receipts: ReadonlyMap<number, readonly TransactionAttachment[]>
+  /**
+   * Every receipt the owner has is in `receipts`, from one read of them all (`holdEveryReceipt`). A window's parts count
+   * only the receipts of the rows it holds, so a screen that adds every receipt up waits for this. A fresh read of the
+   * ledger holds no receipts and drops it.
+   */
+  everyReceipt?: true
 }
 
 function mergeCounts(...lists: readonly AttachmentCounts[]): AttachmentCounts {
@@ -235,4 +242,18 @@ export function receiptsToRead(
 /** How many transactions have receipts that no screen has asked for yet. */
 export function receiptsPending(held: HeldLedger): number {
   return receiptsToRead(held, Object.keys(held.attachmentCounts).map(Number)).length
+}
+
+/**
+ * Holds every receipt in `all`, an answer that lists each one the owner has: the list of every transaction it names
+ * that is not held already, and an empty list for one the parts counted receipts for that it has none of.
+ */
+export function holdEveryReceipt(
+  held: HeldLedger,
+  all: readonly TransactionAttachment[],
+): HeldLedger {
+  const byTransaction = receiptsByTransaction(all)
+  const ids = [...new Set([...byTransaction.keys(), ...Object.keys(held.attachmentCounts).map(Number)])]
+  const lists = ids.map((id) => byTransaction.get(id) ?? [])
+  return { ...holdReceiptLists(held, ids, lists, false), everyReceipt: true }
 }

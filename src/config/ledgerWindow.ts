@@ -1,16 +1,12 @@
 /**
- * A switch for trying the window on a ledger of any size: `?window=3` in the address holds the ledger as a window of
- * that many months with data, however few rows it has, and it is kept for the rest of the tab's session.
- * `?window=off` forgets it. Only a development or staging build honours it, so a window can be tried on staging data
- * of any size: a production build ignores both the address and anything kept, and the size policy decides as it always
- * does.
+ * A switch for trying a window of another length: `?window=3` in the address holds the ledger as a window of that many
+ * months with data, and it is kept for the rest of the tab's session. `?window=off` forgets it. Only a development or
+ * staging build honours it, so a short window can be tried on staging data that fits in the default one: a production
+ * build ignores both the address and anything kept, and holds every ledger as the default window of 13 months.
  */
-import type { HydrationPolicy } from '../domain/ledger'
+import { HOLD_NONE_IN_FULL, type HydrationPolicy } from '../domain/ledger'
 
 export const LEDGER_WINDOW_KEY = 'expenses-ledger-window'
-
-/** No ledger has this many rows or fewer, so every ledger is held as a window (`holdsAsWindow`). */
-const EVERY_LEDGER = -1
 
 export interface LedgerWindowInput {
   /** A development or staging build, where the switch is honoured. */
@@ -42,7 +38,7 @@ export function readLedgerWindow({ checking, search, storage }: LedgerWindowInpu
 
 /** The size policy for a window of `months` months, whatever the ledger's size. */
 export function windowOf(months: number): HydrationPolicy {
-  return { fullBelowRows: EVERY_LEDGER, dataMonths: months }
+  return { fullBelowRows: HOLD_NONE_IN_FULL, dataMonths: months }
 }
 
 /** The policy the switch asks for in this tab, or undefined when it asks for none or the build does not honour it. */

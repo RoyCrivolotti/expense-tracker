@@ -19,6 +19,7 @@ import {
 import {
   type HydrationPolicy,
   HYDRATED_DATA_MONTHS,
+  SIZE_POLICY,
   assembleRows,
   buildCells,
   buildLedger,
@@ -137,10 +138,10 @@ describe('the model against the engines: seeded random ledgers', () => {
     expect(failures(WINDOWED, MUST_MATCH_WITH_HISTORY, true)).toEqual([])
   })
 
-  it('hands the engines the whole dataset when the ledger is small', () => {
+  it('hands the engines the whole dataset when the size policy holds the ledger in full', () => {
     for (const seed of seeds) {
       const ds = randomLedger(seed)
-      const ledger = ledgerFor(ds, '2026-06')
+      const ledger = ledgerFor(ds, '2026-06', SIZE_POLICY)
       expect(ledger.cells).toEqual([])
       expect(assembleRows(ledger)).toEqual({ linear: ds.transactions, real: ds.transactions })
     }

@@ -8,6 +8,7 @@ import {
   evictMonths,
   heldAsWindow,
   holdCells,
+  holdEveryReceipt,
   holdParts,
   holdReceiptLists,
   holdsEvery,
@@ -18,7 +19,7 @@ import {
 import { missingMonths, readOptionsFor, wantedMonths } from './ledgerWindows'
 import { readLedgerParts } from './ledgerLoader'
 import { type Cascade, cascadeOf } from './ledgerCascade'
-import { rangesOfMonths, receiptsByTransaction, seriesAreCurrent, showsRowsChanged } from './ledgerSessionHelpers'
+import { rangesOfMonths, seriesAreCurrent, showsRowsChanged } from './ledgerSessionHelpers'
 import { type SeriesRead, type SessionCopy, copyOf, restoredSeriesRead } from './ledgerSessionCopy'
 import { type Reconciled, datasetOfHeld, reconcileHeld, resourcesTouched } from './ledgerReconcile'
 import { reshapesSeries, touchesSeries } from './touchesSeries'
@@ -107,6 +108,7 @@ export class LedgerSession {
   private readonly stale = new Set<string>()
   private flushing = false
   private readonly readingReceipts = new Set<number>()
+  private readingEvery = false
   /** Screens that read the series right now, and whether a read of it is on its way. */
   private watching = 0
   private readingSeries = false
@@ -408,17 +410,28 @@ export class LedgerSession {
     void this.readReceipts(ids, false)
   }
 
-  /** `again` reads a list that is held too, for one that a write left partial. */
+  /**
+   * Reads every receipt the owner has, once for each read of the ledger, for a screen that adds them all up: a window's
+   * parts count only the receipts of the rows it holds (`HeldLedger.everyReceipt`).
+   */
+  loadEveryReceipt = (): void => {
+    if (this.state.held?.everyReceipt || this.readingEvery) return
+    this.readingEvery = true
+    void this.readReceipts([], false, true).finally(() => (this.readingEvery = false))
+  }
+
+  /** `again` reads a list that is held too, for one that a write left partial; `every` reads them all. */
   private async readReceipts(
     ids: readonly number[],
     again: boolean,
+    every = false,
   ): Promise<void> {
     const held = this.state.held
     if (!held || this.state.offline) return
     const wanted = (again ? [...ids] : receiptsToRead(held, ids)).filter((id) => !this.readingReceipts.has(id))
     for (const id of wanted) this.readingReceipts.add(id)
     try {
-      if (!again && wanted.length > RECEIPT_REQUESTS_AT_ONCE) await this.readAllReceipts(wanted)
+      if (every || (!again && wanted.length > RECEIPT_REQUESTS_AT_ONCE)) await this.readAllReceipts()
       else await this.readReceiptLists(wanted, again)
     } catch (error) {
       this.set({ error: reason(error) })
@@ -442,19 +455,10 @@ export class LedgerSession {
   }
 
   /** More than a few lists are one request for every receipt, as the dataset carries them, not a request each. */
-  private async readAllReceipts(wanted: number[]): Promise<void> {
+  private async readAllReceipts(): Promise<void> {
     const all = await this.source.readReceiptsPart()
     const now = this.state.held
-    if (!now) return
-    const byTransaction = receiptsByTransaction(all)
-    this.set({
-      held: holdReceiptLists(
-        now,
-        wanted,
-        wanted.map((id) => byTransaction.get(id) ?? []),
-        false,
-      ),
-    })
+    if (now) this.set({ held: holdEveryReceipt(now, all) })
   }
 
   /** Reads again the sums of the months a write moved, until none is waiting. */

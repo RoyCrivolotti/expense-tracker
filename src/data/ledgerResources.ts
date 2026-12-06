@@ -74,7 +74,9 @@ export function mergeRead(
   else if (current.rows) next = { ...next, rows: withRowsOfUnsummedMonths(held, next.rows) }
   // A list read before is kept while the counts say the transaction still has that many receipts; one that no
   // longer fits was changed elsewhere, or belongs to a row that is no longer held, and is read again on request.
+  // The lists of rows the counts do not cover go with them, so every receipt is no longer held.
   const receipts = [...next.receipts].filter(([id, list]) => (next.attachmentCounts[id] ?? 0) === list.length)
   next = { ...next, receipts: new Map(receipts) }
+  delete next.everyReceipt
   return { ...next, revision: current.reference && current.rows && current.cube ? read.revision : null }
 }

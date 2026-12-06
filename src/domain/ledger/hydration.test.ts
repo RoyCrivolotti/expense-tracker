@@ -3,6 +3,7 @@ import {
   DEFAULT_HYDRATION_POLICY,
   HOLD_IN_FULL_ROWS,
   HYDRATED_DATA_MONTHS,
+  SIZE_POLICY,
   chooseHydratedMonths,
   holdsAsWindow,
   hydratedMonthsFor,
@@ -19,7 +20,7 @@ const run = (
 
 describe('HOLD_IN_FULL_ROWS', () => {
   // Every other test uses the constant by name, so changing it would pass them all. This one makes a change deliberate.
-  // It is the size a ledger is held in full up to, and nothing hands the app back above it: a larger ledger is a window.
+  // It is the size the size policy holds a ledger in full up to, and nothing hands the app back above it.
   it('is 10,000 rows', () => {
     expect(HOLD_IN_FULL_ROWS).toBe(10_000)
   })
@@ -64,9 +65,14 @@ describe('chooseHydratedMonths', () => {
 })
 
 describe('holdsAsWindow', () => {
+  it('holds every ledger as a window by default, however few rows it has', () => {
+    expect(holdsAsWindow(0)).toBe(true)
+    expect(holdsAsWindow(HOLD_IN_FULL_ROWS)).toBe(true)
+  })
+
   it("holds a ledger in full up to the policy's row count, and as a window past it, whatever its months", () => {
-    expect(holdsAsWindow(HOLD_IN_FULL_ROWS)).toBe(false)
-    expect(holdsAsWindow(HOLD_IN_FULL_ROWS + 1)).toBe(true)
+    expect(holdsAsWindow(HOLD_IN_FULL_ROWS, SIZE_POLICY)).toBe(false)
+    expect(holdsAsWindow(HOLD_IN_FULL_ROWS + 1, SIZE_POLICY)).toBe(true)
     expect(holdsAsWindow(0, { fullBelowRows: 0, dataMonths: 3 })).toBe(false)
     expect(holdsAsWindow(1, { fullBelowRows: 0, dataMonths: 3 })).toBe(true)
     expect(holdsAsWindow(0, { fullBelowRows: -1, dataMonths: 3 })).toBe(true)
@@ -76,18 +82,23 @@ describe('holdsAsWindow', () => {
 describe('hydratedMonthsFor', () => {
   const months = run(0, 40)
 
-  it('hydrates every month while the ledger is at or under the full size', () => {
-    expect(hydratedMonthsFor(months, HOLD_IN_FULL_ROWS, '2025-01')).toEqual(months)
-    expect(hydratedMonthsFor(months, 0, '2025-01')).toEqual(months)
+  it("hydrates every month while the ledger is at or under the size policy's full size", () => {
+    expect(hydratedMonthsFor(months, HOLD_IN_FULL_ROWS, '2025-01', SIZE_POLICY)).toEqual(months)
+    expect(hydratedMonthsFor(months, 0, '2025-01', SIZE_POLICY)).toEqual(months)
+  })
+
+  it('hydrates the window ending at the viewed month by default, however small the ledger', () => {
+    expect(hydratedMonthsFor(months, 0, '2026-03')).toEqual(run(14, 13))
   })
 
   it('hydrates the window ending at the viewed month once it is over', () => {
-    const chosen = hydratedMonthsFor(months, HOLD_IN_FULL_ROWS + 1, '2026-03')
+    const chosen = hydratedMonthsFor(months, HOLD_IN_FULL_ROWS + 1, '2026-03', SIZE_POLICY)
     expect(chosen).toEqual(run(14, 13))
   })
 
   it('takes the policy as an argument', () => {
     expect(hydratedMonthsFor(months, 10, '2026-03', { fullBelowRows: 5, dataMonths: 2 })).toEqual(run(25, 2))
-    expect(DEFAULT_HYDRATION_POLICY).toEqual({ fullBelowRows: HOLD_IN_FULL_ROWS, dataMonths: 13 })
+    expect(DEFAULT_HYDRATION_POLICY).toEqual({ fullBelowRows: -1, dataMonths: 13 })
+    expect(SIZE_POLICY).toEqual({ fullBelowRows: HOLD_IN_FULL_ROWS, dataMonths: 13 })
   })
 })

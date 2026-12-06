@@ -3,6 +3,7 @@ import { formatCentsCompact } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { NeedsCard } from '../shared/NeedsLine'
+import { FetchingCharges } from '../HistoryNote'
 import { type Unsaved, unsavedLine } from '../unsavedMonths'
 import styles from './overview.module.css'
 
@@ -14,17 +15,20 @@ export function MoversCard({
   movers,
   hasEarlierMonth,
   unsaved = null,
+  fetching = false,
 }: {
   movers: Mover[]
   hasEarlierMonth: boolean
   unsaved?: Unsaved
+  /** Set while the recurring charges are read: which spending is flexible is worked out without them. */
+  fetching?: boolean
 }) {
   const format = useMoneyFormat()
   if (unsaved) return <NeedsCard title="What changed">{unsavedLine(unsaved)}</NeedsCard>
   // With no month before, every category would be set against an average of nothing.
   if (!hasEarlierMonth || movers.length === 0) {
     return (
-      <NeedsCard title="What changed">
+      <NeedsCard title="What changed" after={<FetchingCharges show={fetching && hasEarlierMonth} />}>
         {hasEarlierMonth
           ? 'Nothing to compare: no flexible spending this month or in the months before.'
           : 'Shows once there is an earlier month to compare with.'}
@@ -36,6 +40,7 @@ export function MoversCard({
   return (
     <Card>
       <h3 className={styles.cardTitle}>What changed</h3>
+      <FetchingCharges show={fetching} />
       <p className={styles.cardSub}>Flexible spending against your 3-month average.</p>
       <div className={styles.movers}>
         {movers.map((m) => {

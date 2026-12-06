@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
-import { useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
+import { fetchingCharges, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
 import { HistoryNote } from '../HistoryNote'
 import { NeedsLine } from '../shared/NeedsLine'
 import { unsavedLine } from '../unsavedMonths'
@@ -68,13 +68,14 @@ export function OverviewView({
     [data.kpis.series, data.unpaidByMonth],
   )
   const [showTable, setShowTable] = useState(false)
+  const fetching = fetchingCharges(model)
   const baselineName = period === 'month' ? BASELINE_NAME[compare] : WINDOW_BASELINE_NAME[period]
 
   return (
     <div className={styles.stack}>
       <HistoryNote model={model} />
       <Headline data={data} period={period} baselineName={baselineName} />
-      <SignalsCard signals={data.signals} onShowView={onShowView} />
+      <SignalsCard signals={data.signals} onShowView={onShowView} fetching={fetching} />
       <div className={styles.grid2}>
         <Card>
           <div className={styles.cardHead}>
@@ -85,7 +86,7 @@ export function OverviewView({
           </div>
           <TrendChart model={trend} selectedMonth={month} onSelectMonth={onSelectMonth} />
         </Card>
-        <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} />
+        <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} fetching={fetching} />
       </div>
       {showTable && (
         <Card>
@@ -93,22 +94,36 @@ export function OverviewView({
           <MonthlyTotalsTable model={model} basis={basis} />
         </Card>
       )}
-      <AllocationAndMovers data={data} hasEarlierMonth={model.months.some((m) => m < month)} />
-      <FixedCostsCard items={data.fixedCosts} />
+      <AllocationAndMovers data={data} hasEarlierMonth={model.months.some((m) => m < month)} fetching={fetching} />
+      <FixedCostsCard items={data.fixedCosts} fetching={fetching} />
       <BaselineCard baseline={data.baseline} onUseInGoals={onUseBaselineInGoals} />
     </div>
   )
 }
 
-function AllocationAndMovers({ data, hasEarlierMonth }: { data: OverviewData; hasEarlierMonth: boolean }) {
+function AllocationAndMovers({
+  data,
+  hasEarlierMonth,
+  fetching,
+}: {
+  data: OverviewData
+  hasEarlierMonth: boolean
+  fetching: boolean
+}) {
   return (
     <div className={styles.grid2}>
       <AllocationBar
         allocation={data.allocation}
         throughDay={data.kpis.openDayLimit}
         unsaved={data.unsaved.allocation}
+        fetching={fetching}
       />
-      <MoversCard movers={data.movers} hasEarlierMonth={hasEarlierMonth} unsaved={data.unsaved.movers} />
+      <MoversCard
+        movers={data.movers}
+        hasEarlierMonth={hasEarlierMonth}
+        unsaved={data.unsaved.movers}
+        fetching={fetching}
+      />
     </div>
   )
 }

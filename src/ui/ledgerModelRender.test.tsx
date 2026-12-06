@@ -237,10 +237,13 @@ describe('the screens that show receipts, over a model that reads the lists on r
   })
 
   async function readAll(): Promise<ExpenseModel> {
-    const session = new LedgerSession(memorySource(dataset))
+    const session = new LedgerSession(memorySource(dataset), { policy: WINDOWED })
     await session.open()
     session.loadReceipts(counted)
     await waitFor(() => expect(receiptsPending(session.getState().held!)).toBe(0))
+    // A window's counts cover the rows it holds only, so the receipts of older rows come from one read of them all.
+    session.loadEveryReceipt()
+    await waitFor(() => expect(session.getState().held!.everyReceipt).toBe(true))
     const held = session.getState().held!
     return { ...buildLedgerModel(ledgerOfHeld(held), { attachmentCounts: held.attachmentCounts }), receiptsPending: 0 }
   }
@@ -282,7 +285,7 @@ describe('the screens that show receipts, over a model that reads the lists on r
     }
   })
 
-  it('shows the same storage meter once the lists are read, and none while they are pending', async () => {
+  it('shows the same storage meter once the lists are read, and that it is reading while they are pending', async () => {
     const meter = (model: ExpenseModel) => {
       const { container } = render(
         <SettingsTab model={model} month={month} actions={makeActions()} theme="dark" onThemeChange={vi.fn()} />,
@@ -300,7 +303,11 @@ describe('the screens that show receipts, over a model that reads the lists on r
       dataset: { ...dataset, attachments: [] },
       receiptsPending: counted.length,
     }
-    expect(meter(pending)).not.toContain('Receipt storage')
+    expect(meter(pending)).toBe('Receipt storageReading the receipts…')
+    // A window whose own rows' lists are all read still waits for the rest, or it would add up only those.
+    const partial = { ...(await readAll()), everyReceipt: { read: false, ensure: vi.fn() } }
+    expect(meter(partial)).toBe('Receipt storageReading the receipts…')
+    expect(partial.everyReceipt.ensure).toHaveBeenCalled()
   })
 
   it('shows a claim the same once its rows’ lists are read, and waits until then', async () => {
