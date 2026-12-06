@@ -74,6 +74,15 @@
 .addBtn:hover {
   border-color: var(--color-accent);
 }
+.addBtn:disabled,
+.addBtn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+.addBtn:disabled:hover,
+.addBtn[aria-disabled='true']:hover {
+  border-color: var(--color-border);
+}
 
 .deleteBtn {
   width: 100%;

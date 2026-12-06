@@ -31,6 +31,8 @@ export interface ListView {
   matching?: MatchingTarget | null | undefined
   /** Drawn in place of the list when its first rows could not be read. */
   failed?: ReactNode
+  /** Drawn above the list: why the rows shown are not all the filter would match. */
+  notice?: ReactNode
   /** Drawn under the list: what reads the next page. */
   footer?: ReactNode
 }

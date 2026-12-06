@@ -77,7 +77,8 @@ function usePagedRows(
   const held = useMemo(() => {
     if (!readOnly) return null
     const list = listOfHeldRows(model, sums, filter)
-    return model.savedMonths ? { ...list, ...offlineWindowNotes(model.savedMonths, filter) } : list
+    const notes = model.savedMonths && offlineWindowNotes(model.savedMonths, model.months, filter, list.listRows.length)
+    return notes ? { ...list, ...notes } : list
   }, [readOnly, model, sums, filter])
   if (held) return held
   // A first page that failed has no rows to show, and saying so is not the same as saying nothing matches.

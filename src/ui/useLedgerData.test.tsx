@@ -435,7 +435,9 @@ describe('useLedgerData, snapshots', () => {
     const { result } = renderHook(() => useLedgerData(offline, { owner: OWNER, policy: WINDOWED }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(result.current.fromCache).toBe(true)
-    expect(result.current.model!.historyNote).toMatch(/You're offline/)
+    expect(result.current.model!.historyNote).toBe(
+      'The fixed and flexible figures use only the months available offline.',
+    )
     expect(offline.calls).toEqual([])
     const heldMonths = new Set(
       (await readLedgerParts(source, { policy: WINDOWED })).rows.flatMap((read) =>

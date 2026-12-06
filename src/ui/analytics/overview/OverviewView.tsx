@@ -3,10 +3,12 @@ import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/i
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import { useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
 import { HistoryNote } from '../HistoryNote'
+import { NeedsLine } from '../shared/NeedsLine'
+import { unsavedLine } from '../unsavedMonths'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { MonthlyTotalsTable } from '../MonthlyTotalsTable'
 import type { AnalyticsView } from '../analyticsView'
-import { buildOverviewData } from './overviewModel'
+import { type OverviewData, buildOverviewData } from './overviewModel'
 import { buildTrendModel } from './trendChartModel'
 import { KpiTiles } from './KpiTiles'
 import { TrendChart } from './TrendChart'
@@ -67,19 +69,11 @@ export function OverviewView({
   )
   const [showTable, setShowTable] = useState(false)
   const baselineName = period === 'month' ? BASELINE_NAME[compare] : WINDOW_BASELINE_NAME[period]
-  const sameDays = data.kpis.openDayLimit
 
   return (
     <div className={styles.stack}>
       <HistoryNote model={model} />
-      {sameDays !== null && (
-        <p className={styles.sameDaysNote}>
-          {period === 'month'
-            ? `Open month, compared with the first ${sameDays} days of ${baselineName}.`
-            : `The open month counts its first ${sameDays} days, to match ${baselineName}.`}
-        </p>
-      )}
-      <KpiTiles kpis={data.kpis} baselineName={baselineName} />
+      <Headline data={data} period={period} baselineName={baselineName} />
       <SignalsCard signals={data.signals} onShowView={onShowView} />
       <div className={styles.grid2}>
         <Card>
@@ -91,7 +85,7 @@ export function OverviewView({
           </div>
           <TrendChart model={trend} selectedMonth={month} onSelectMonth={onSelectMonth} />
         </Card>
-        <PaceCard pace={data.pace} isFuture={month > openMonth} />
+        <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} />
       </div>
       {showTable && (
         <Card>
@@ -99,12 +93,53 @@ export function OverviewView({
           <MonthlyTotalsTable model={model} basis={basis} />
         </Card>
       )}
-      <div className={styles.grid2}>
-        <AllocationBar allocation={data.allocation} throughDay={data.kpis.openDayLimit} />
-        <MoversCard movers={data.movers} hasEarlierMonth={model.months.some((m) => m < month)} />
-      </div>
+      <AllocationAndMovers data={data} hasEarlierMonth={model.months.some((m) => m < month)} />
       <FixedCostsCard items={data.fixedCosts} />
       <BaselineCard baseline={data.baseline} onUseInGoals={onUseBaselineInGoals} />
     </div>
+  )
+}
+
+function AllocationAndMovers({ data, hasEarlierMonth }: { data: OverviewData; hasEarlierMonth: boolean }) {
+  return (
+    <div className={styles.grid2}>
+      <AllocationBar
+        allocation={data.allocation}
+        throughDay={data.kpis.openDayLimit}
+        unsaved={data.unsaved.allocation}
+      />
+      <MoversCard movers={data.movers} hasEarlierMonth={hasEarlierMonth} unsaved={data.unsaved.movers} />
+    </div>
+  )
+}
+
+/**
+ * The KPI tiles, and how the open month is compared. Offline, when the months the tiles compare an open month with
+ * are not saved, they keep the month's own figures without the comparison and say why; when the month itself is not
+ * saved they say only that.
+ */
+function Headline({
+  data,
+  period,
+  baselineName,
+}: {
+  data: OverviewData
+  period: AnalyticsPeriod
+  baselineName: string
+}) {
+  const sameDays = data.kpis.openDayLimit
+  const unsaved = data.unsaved.kpis
+  return (
+    <>
+      {unsaved && <NeedsLine>{unsavedLine(unsaved)}</NeedsLine>}
+      {sameDays !== null && !unsaved && (
+        <p className={styles.sameDaysNote}>
+          {period === 'month'
+            ? `Open month, compared with the first ${sameDays} days of ${baselineName}.`
+            : `The open month counts its first ${sameDays} days, to match ${baselineName}.`}
+        </p>
+      )}
+      {unsaved !== 'month' && <KpiTiles kpis={data.kpis} baselineName={baselineName} />}
+    </>
   )
 }

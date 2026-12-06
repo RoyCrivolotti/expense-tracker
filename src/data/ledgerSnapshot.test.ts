@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { seriesFromTransactions } from '../domain/engine/recurringSeries'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { makeAttachment } from '../testing/factories'
@@ -43,6 +44,29 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     expect(loaded!.held.receipts.get(Number(Object.keys(saved.attachmentCounts)[0]))![0]!.id).toBe(77)
     expect(loaded!.viewed).toBe('2026-03')
     expect(new Date(loaded!.savedAt).getTime()).toBeLessThanOrEqual(Date.now())
+  })
+
+  it('gives back the series saved with a window, and none when it was saved without them', async () => {
+    const saved = await held()
+    const series = seriesFromTransactions(adversarialLedger().transactions)
+    expect(series.length).toBeGreaterThan(0)
+    await saveLedgerSnapshot('alex@example.com', saved, '2026-03', series)
+    expect((await loadLedgerSnapshot('alex@example.com'))!.series).toEqual(series)
+    await saveLedgerSnapshot('alex@example.com', saved, '2026-03')
+    expect((await loadLedgerSnapshot('alex@example.com'))!.series).toBeNull()
+  })
+
+  it('discards a copy from before the series were kept, so nothing reads a copy that lacks them', async () => {
+    await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
+    const record = records()[0]!
+    delete (record.ledger as Record<string, unknown>).series
+    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
+    expect(records()).toEqual([])
+
+    await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
+    records()[0]!.format = 1
+    expect(LEDGER_SNAPSHOT_FORMAT).toBeGreaterThan(1)
+    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
   })
 
   it('has nothing for an owner that never saved one', async () => {

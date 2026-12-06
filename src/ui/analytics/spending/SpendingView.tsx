@@ -17,7 +17,9 @@ import { SpendingControls } from './SpendingControls'
 import { presetFor } from './presetFor'
 import { SpendingRow } from './SpendingRow'
 import { SpendingDetailBody } from './SpendingDetailBody'
-import { spendingDetail } from './spendingModel'
+import { type SpendingUnsaved, spendingDetail } from './spendingModel'
+import { NeedsLine } from '../shared/NeedsLine'
+import { UNSAVED_WORDS, monthUnsaved } from '../unsavedMonths'
 import { useSpendingSelection } from './useSpendingSelection'
 import styles from './spending.module.css'
 
@@ -52,6 +54,7 @@ function Detail({
       detail={detail}
       model={model}
       onOpenTransactions={preset && onOpenTransactions ? () => onOpenTransactions(preset) : undefined}
+      rowsUnsaved={monthUnsaved(model, month)}
     />
   )
 }
@@ -92,6 +95,7 @@ export function SpendingView({ model, month, basis, today, openMonth, onOpenTran
         hasLabels={model.dataset.labels.length > 0}
         sortBy={sel.sortBy}
         onSort={sel.setSortBy}
+        sortable={!sel.unsaved.rows && !sel.unsaved.groups}
         onExport={exportGrid}
       />
 
@@ -101,6 +105,7 @@ export function SpendingView({ model, month, basis, today, openMonth, onOpenTran
         <div className={isMobile || !selected ? undefined : styles.split}>
           <SpendingList
             month={month}
+            unsaved={sel.unsaved}
             rows={sel.rows}
             ordered={sel.ordered}
             selectedKey={selectedKey}
@@ -146,12 +151,14 @@ function MobileDetail({
 
 function SpendingList({
   month,
+  unsaved,
   rows,
   ordered,
   selectedKey,
   onSelect,
 }: {
   month: string
+  unsaved: SpendingUnsaved
   rows: SpendingGroupRow[]
   ordered: SpendingGroupRow[]
   selectedKey: string | null
@@ -159,18 +166,26 @@ function SpendingList({
 }) {
   return (
     <Card className={styles.listCard}>
-      <p className={styles.listHint}>{fullMonthLabel(month)} — tap a row for its story.</p>
-      {rows.length === 0 ? (
+      <p className={styles.listHint}>
+        {unsaved.groups ? fullMonthLabel(month) : `${fullMonthLabel(month)} — tap a row for its story.`}
+      </p>
+      {unsaved.groups ? (
+        <NeedsLine>{UNSAVED_WORDS.groups}</NeedsLine>
+      ) : rows.length === 0 ? (
         <EmptyState>No spending recorded for this month and grouping.</EmptyState>
       ) : (
-        ordered.map((row) => (
-          <SpendingRow
-            key={row.key}
-            row={row}
-            selected={row.key === selectedKey}
-            onSelect={(key) => onSelect(key === selectedKey ? null : key)}
-          />
-        ))
+        <>
+          {unsaved.rows && <NeedsLine>{UNSAVED_WORDS.items}</NeedsLine>}
+          {ordered.map((row) => (
+            <SpendingRow
+              key={row.key}
+              row={row}
+              selected={row.key === selectedKey}
+              onSelect={(key) => onSelect(key === selectedKey ? null : key)}
+              counted={!unsaved.rows}
+            />
+          ))}
+        </>
       )}
     </Card>
   )

@@ -10,13 +10,14 @@
  * that worked into one that failed.
  */
 import type { AttachmentCounts, ReferenceTables } from '../domain/data/ledgerParts'
+import type { RecurringSeries } from '../domain/engine/recurringSeries'
 import type { MonthCell } from '../domain/ledger'
 import type { Transaction, TransactionAttachment } from '../domain/types'
 import type { HeldLedger } from './ledgerHold'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
 /** Moves whenever the shape of `StoredLedger` does. */
-export const LEDGER_SNAPSHOT_FORMAT = 1
+export const LEDGER_SNAPSHOT_FORMAT = 2
 
 /** A `HeldLedger` as plain data: the maps are lists, which IndexedDB stores and structured clone copies. */
 interface StoredLedger {
@@ -30,6 +31,11 @@ interface StoredLedger {
   cells: MonthCell[] | null
   rows: Array<[string, Transaction[]]>
   receipts: Array<[number, TransactionAttachment[]]>
+  /**
+   * The recurring series of a window, read under `revision`, or null: a ledger held in full works them out from its
+   * rows, and a window has none until a screen that uses them has read them at the revision its rows were read under.
+   */
+  series: RecurringSeries[] | null
 }
 
 interface LedgerSnapshotRecord {
@@ -44,6 +50,8 @@ interface LedgerSnapshotRecord {
 
 export interface LedgerSnapshot {
   held: HeldLedger
+  /** The series read under the held ledger's revision, or null when there were none to keep. */
+  series: RecurringSeries[] | null
   viewed: string
   savedAt: string
 }
@@ -53,6 +61,7 @@ const keyFor = (owner: string): string => `${LEDGER_KEY_PREFIX}${owner}`
 const isList = (value: unknown): value is unknown[] => Array.isArray(value)
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+const isListOrNull = (value: unknown): boolean => value === null || isList(value)
 
 function hasLedgerShape(ledger: unknown): ledger is StoredLedger {
   return (
@@ -63,9 +72,10 @@ function hasLedgerShape(ledger: unknown): ledger is StoredLedger {
     isObject(ledger.rowsPerMonth) &&
     typeof ledger.rowCount === 'number' &&
     isObject(ledger.attachmentCounts) &&
-    (ledger.cells === null || isList(ledger.cells)) &&
+    isListOrNull(ledger.cells) &&
     isList(ledger.rows) &&
-    isList(ledger.receipts)
+    isList(ledger.receipts) &&
+    isListOrNull(ledger.series)
   )
 }
 
@@ -79,7 +89,10 @@ export function isUsableLedgerSnapshot(
   return typeof record.viewed === 'string' && typeof record.savedAt === 'string' && hasLedgerShape(record.ledger)
 }
 
-function storedOf(held: HeldLedger): StoredLedger {
+function storedOf(
+  held: HeldLedger,
+  series: RecurringSeries[] | null,
+): StoredLedger {
   return {
     revision: held.revision,
     reference: held.reference,
@@ -91,10 +104,11 @@ function storedOf(held: HeldLedger): StoredLedger {
     cells: held.cells,
     rows: [...held.rows].map(([month, list]) => [month, [...list]]),
     receipts: [...held.receipts].map(([id, list]) => [id, [...list]]),
+    series,
   }
 }
 
-function heldOf(stored: StoredLedger): HeldLedger {
+function heldOf({ series: _series, ...stored }: StoredLedger): HeldLedger {
   return {
     ...stored,
     rows: new Map(stored.rows),
@@ -109,14 +123,15 @@ const done = <T>(request: IDBRequest<T>): Promise<T> =>
   })
 
 /**
- * Keeps `held` as `owner`'s snapshot and removes every other record: another owner's snapshot, and the copy of the
- * whole dataset that builds before this one kept under `latest`, which nothing opens any more. Resolves false when it
- * could not.
+ * Keeps `held`, with the series read under its revision if there are any, as `owner`'s snapshot and removes every other
+ * record: another owner's snapshot, and the copy of the whole dataset that builds before this one kept under `latest`,
+ * which nothing opens any more. Resolves false when it could not.
  */
 export async function saveLedgerSnapshot(
   owner: string,
   held: HeldLedger,
   viewed: string,
+  series: RecurringSeries[] | null = null,
 ): Promise<boolean> {
   if (typeof indexedDB === 'undefined') return false
   const record: LedgerSnapshotRecord = {
@@ -126,7 +141,7 @@ export async function saveLedgerSnapshot(
     owner,
     savedAt: new Date().toISOString(),
     viewed,
-    ledger: storedOf(held),
+    ledger: storedOf(held, series),
   }
   try {
     await withStore('readwrite', async (store) => {
@@ -153,7 +168,12 @@ export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot 
         await done(store.delete(keyFor(owner)))
         return null
       }
-      return { held: heldOf(record.ledger), viewed: record.viewed, savedAt: record.savedAt }
+      return {
+        held: heldOf(record.ledger),
+        series: record.ledger.series,
+        viewed: record.viewed,
+        savedAt: record.savedAt,
+      }
     })
   } catch {
     return null

@@ -80,3 +80,45 @@ describe('ExportDataSection', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+describe('ExportDataSection offline, on a copy that has the rows of some months only', () => {
+  const months = [...new Set(dataset.transactions.map((t) => t.budgetMonth))].sort()
+  const offline = (saved: string[]): ExpenseModel => ({ ...buildExpenseModel(dataset), savedMonths: new Set(saved) })
+
+  it('offers no file of a month whose rows are not saved, and says why', () => {
+    render(<ExportDataSection model={offline([months[1]!])} month={months[0]!} />)
+    const button = screen.getByRole('button', { name: `Export ${months[0]} to CSV` })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAccessibleDescription(/isn't available offline\. Reconnect to export it\./)
+    fireEvent.click(button)
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('writes a month whose rows are saved, and says nothing', () => {
+    render(<ExportDataSection model={offline([months[1]!])} month={months[1]!} />)
+    const button = screen.getByRole('button', { name: `Export ${months[1]} to CSV` })
+    expect(button).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(button)
+    expect(download).toHaveBeenLastCalledWith(dataset, { month: months[1] })
+    expect(screen.queryByText(/isn't available offline/)).toBeNull()
+  })
+})
+
+describe('ExportDataSection offline, exporting every transaction of a window', () => {
+  it('offers no file, since every row is read from the server, and says why', () => {
+    const read = vi.fn(() => Promise.resolve(dataset.transactions))
+    render(<ExportDataSection model={{ ...windowed(read), savedMonths: new Set([month]) }} month={month} />)
+    expect(exportAll()).toHaveAttribute('aria-disabled', 'true')
+    expect(exportAll()).toHaveAccessibleDescription('Exporting every transaction needs a connection.')
+    fireEvent.click(exportAll())
+    expect(read).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('writes a ledger held in full offline from its own rows', () => {
+    render(<ExportDataSection model={buildExpenseModel(dataset)} month={month} />)
+    expect(exportAll()).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(exportAll())
+    expect(download).toHaveBeenLastCalledWith(dataset, {})
+  })
+})

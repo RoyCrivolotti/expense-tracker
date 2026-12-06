@@ -131,7 +131,7 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   starts), which reads them once. `useLedgerData` folds the rows written since they were read into them (`foldNewerRows`), so
   logging the charge the Upcoming card offers clears it at once, and the Overview and Spending keep the split as of the
   last read until then. While the model has no `history` (the first read has not landed, it failed, or the browser is
-  offline) it says so (`historyNote`, which `HistoryNote` shows): the figures that need it use the months loaded, and the
+  offline on a copy saved before any were read) it says so (`historyNote`, which `HistoryNote` shows): the figures that need it use the months loaded, and the
   Upcoming card offers nothing, because the rows of a window can show a charge as regular that the whole history does
   not. A read that fails, or finds the ledger at another revision three times, is reported and not started again for a
   minute, and a refresh lifts that. A screen that starts reading `history` calls the hook.
@@ -141,7 +141,14 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   `saveLedgerSnapshot` (`src/data/ledgerSnapshot.ts`) keeps the current owner's held ledger under a key that names them
   and removes every other record in the store, so a second person on the same browser never opens the first one's
   figures from this snapshot. A record from another build (`SNAPSHOT_VERSION` moves with every required dataset
-  field), another ledger format or another owner is discarded when it is found. Saving and loading never throw.
+  field), another ledger format or another owner is discarded when it is found. Saving and loading never throw. It is
+  saved after an open, a refresh and a change of month that read months not held (`viewAndKeep`), so a month opened
+  online is there offline afterwards. A window's copy keeps the recurring series too, when they were read under the revision its rows were read under with
+  no write since that could change one, and none otherwise (`copyOf` in `ledgerSessionCopy.ts`), so offline the
+  fixed and flexible figures are the ones shown online. They are read when a screen first wants them, after the rows,
+  so the copy is saved again once they land. Restored, they count as read under the copy's revision: a refresh that
+  finds the ledger unchanged keeps them. The usage counts are not kept, since only the editors show them and the
+  editors are hidden offline, and neither is the Upcoming card.
   Offline, or when a read fails, the session holds the snapshot: it reads nothing, refuses writes, and a refresh that
   reads ends it. The snapshot is not shown when the server has answered 401 or 403 to the open, which removes it. The
   store's database and store names (`offlineCache.ts`) are what every saved copy is found under, so they do not change.
@@ -228,7 +235,8 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   row has none and writes its dataset. The read walks [`GET /export`](./API.md#get-export) a chunk at a time
   (`exportAllTransactions`), starts again when two chunks were read under another revision, up to three times, and
   puts the rows newest first so the file is the one a ledger held in full gives. The section says how many rows it is
-  reading, and a read that fails writes nothing.
+  reading, and a read that fails writes nothing. Offline on a window's copy there is nothing to read it from, so the
+  button is switched off and says it needs a connection.
 - **A window's Recent activity is the server's, since the newest rows may be in a month the window does not hold.** A
   model that holds a window carries `recent`: "Latest" is the first page of the list route with a limit of eight, and
   "Recently added" is [`GET /transactions/recent`](./API.md#get-transactionslist), the eight highest ids. The Dashboard
@@ -238,8 +246,19 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
   when a later charge is logged, and for a window that charge may be in a month it does not hold. `model.newestCharges`
   (`newestChargesOfSeries`) is handed to `stillStopped` as `known`, and the Settings section reads the series while
   something is stopped.
-- **Offline, a window says which months it has rows for.** `model.savedMonths` is the set of months saved on the device,
-  and only a window kept offline has it. The header month shows a filled dot on a saved month and a hollow one on the
-  rest, the Transactions list says "Not saved on this device. Connect to see its rows." in place of an empty month, and
-  a line under the list says how many months it is showing, since the totals of every month are known and the rows of
-  most are not.
+- **Offline, a window says which months it has rows for.** `model.savedMonths` is the set of months saved on the
+  device, and only a window kept offline has it. The header month shows a filled dot on a saved month and a hollow one
+  on the rest, the Transactions list says "This month's transactions aren't available offline. Reconnect to see them."
+  for such a month, above the rows every month keeps (investments, instalments, flagged and settled rows) or in place
+  of an empty list, and a range of dates that reaches one says some of its months are not saved; either way the count
+  and net spend show a dash, since they would read as the whole month's (`offlineWindowNotes`). A line under the list
+  says how many months it is showing, since the totals of every month are known and the rows of most are not. A card
+  that reads rows says so in place of its figures when its month, or a month it compares with, has no saved rows
+  (`src/ui/analytics/unsavedMonths.ts`): on the Overview, where the income went, the pace (the month before too) and
+  what changed (the three before), whose hints are left out with them; on Spending, a grouping by fixed or flexible,
+  label or description (its 12-month trend too), and a category's item counts and biggest expenses, whose amounts are
+  totals and stay (all of a category's figures while its month is open, when the three months its change is against
+  are cut to the same days), with the sort by items hidden; and the export of the month in Settings. A card that only
+  adds totals is right for every month and says nothing. The KPI tiles read rows only while their month is open, of it
+  and of the months they compare it with; rows booked ahead of the open month can leave those out of the newest
+  window, and then the tiles keep the month's figures, drop the comparison and say why.
