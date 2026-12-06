@@ -26,6 +26,8 @@ to 360 ms slower. Sizes between 4,938 and 9,978 rows were not measured.
 - **A month of more rows than a request returns (`MAX_ROWS_PER_REQUEST`, 5,000) is refused at the start, by name.**
   `planRowRanges` cannot read it as rows, and part of a month would give wrong totals. It is decided from the reference
   once, at the start; a month that outgrows the bound in a session that is open is reported, and the next start refuses.
+  The server refuses any write that would take a month past the bound (API.md, "Bulk transaction routes"), so such a
+  month comes only from data written before that refusal, a restored backup or SQL by hand.
 
 ## Reading in parts
 

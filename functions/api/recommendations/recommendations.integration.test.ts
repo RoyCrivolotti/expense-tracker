@@ -10,6 +10,8 @@ import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseA
 import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import type { NewRecommendation } from '#src/domain/ports/captureRecommendations.ts'
+import { MAX_ROWS_PER_REQUEST } from '#src/domain/data/ledgerParts.ts'
+import { monthFullMessage } from '#src/domain/data/monthBound.ts'
 import { onRequestPost as postAccount } from '../expenses/accounts/index'
 import { onRequestPost as postCategory } from '../expenses/categories/index'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'
@@ -519,5 +521,46 @@ describe('POST /api/recommendations/:id/link', () => {
     expect((await call(link, { n: 2, body: { transactionId: 'x' } })).status).toBe(400)
     expect((await call(link, { n: 2, body: [] })).status).toBe(400)
     expect(state(2).state).toBe('open')
+  })
+})
+
+describe('POST /api/recommendations/:id/submit at the month bound', () => {
+  /** Brings March 2026 to `rows` rows of the owner with one statement. */
+  const fillMarch = (rows: number) => {
+    const inMarch = () =>
+      (
+        sqlite
+          .prepare("SELECT COUNT(*) AS n FROM transactions WHERE owner = ? AND budget_month = '2026-03'")
+          .get(OWNER) as { n: number }
+      ).n
+    sqlite
+      .prepare(
+        `WITH RECURSIVE r(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM r WHERE i < ?)
+         INSERT INTO transactions (owner, date, budget_month, description, account_id, category_id, type, amount_cents, cancelled)
+         SELECT ?, '2026-03-10', '2026-03', 'Filler', ?, ?, 'expense', 500, 0 FROM r`,
+      )
+      .run(rows - inMarch(), OWNER, accountId, categoryId)
+    return inMarch
+  }
+
+  it('adds the payment into the last free place, as an ordinary submit does', async () => {
+    const inMarch = fillMarch(MAX_ROWS_PER_REQUEST - 1)
+    await seed(1)
+    const response = await call(submit, { n: 1, body: expense() })
+    expect(response.status).toBe(201)
+    expect(state(1).state).toBe('submitted')
+    expect(inMarch()).toBe(MAX_ROWS_PER_REQUEST)
+  })
+
+  it('refuses it in a full month, writes nothing and leaves the payment open to add later', async () => {
+    const inMarch = fillMarch(MAX_ROWS_PER_REQUEST)
+    const before = transactions()
+    await seed(1)
+    const response = await call(submit, { n: 1, body: expense() })
+    expect(response.status).toBe(409)
+    expect((await response.json<{ error: string }>()).error).toBe(monthFullMessage('2026-03'))
+    expect(state(1)).toEqual({ state: 'open', txn_id: null })
+    expect(transactions()).toBe(before)
+    expect(inMarch()).toBe(MAX_ROWS_PER_REQUEST)
   })
 })

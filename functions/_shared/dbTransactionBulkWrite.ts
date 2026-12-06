@@ -6,6 +6,8 @@ import { BULK_CHANGED_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 import { isGuardFailure } from './batchGuard'
 import { getTransactionsByIds } from './dbTransactionQuery'
 import { HttpError } from './http'
+import { moveIntoMonthGuard, monthOverflow } from './monthRoom'
+import { firstMonthOverBound, rowsPerMonth } from '#src/domain/data/monthBound.ts'
 import { IN_ID_LIST, idList } from './sqlIdList'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
 import { insertTransaction, reportSnapshotStatement } from './dbTransactionWrite'
@@ -76,6 +78,27 @@ async function assertBulkInsertOwnership(
   }
 }
 
+/**
+ * Refuses the whole request when its rows would take a month past the bound, before the first row is written: each
+ * insert is guarded on its own, and without this the loop would save the rows ahead of the one refused. One read of
+ * `ledger_months` for the months the request names.
+ */
+async function assertMonthsTakeImport(
+  env: Env,
+  owner: string,
+  inputs: NewTransaction[],
+): Promise<void> {
+  const incoming = rowsPerMonth(inputs.map((input) => input.budgetMonth))
+  const { results } = await env.DB.prepare(
+    'SELECT budget_month, n FROM ledger_months WHERE owner = ? AND budget_month IN (SELECT value FROM json_each(?))',
+  )
+    .bind(owner, JSON.stringify([...incoming.keys()]))
+    .all<{ budget_month: string; n: number }>()
+  const rows = new Map((results ?? []).map((row) => [row.budget_month, row.n]))
+  const over = firstMonthOverBound((month) => rows.get(month) ?? 0, incoming)
+  if (over) throw monthOverflow(over)
+}
+
 export async function bulkInsertTransactions(
   env: Env,
   owner: string,
@@ -89,9 +112,24 @@ export async function bulkInsertTransactions(
   // (parseExportCsv does not read the id column back). An id belonging to someone
   // else, or to nothing, is the failure that actually happens here.
   await assertBulkInsertOwnership(env, owner, inputs)
+  await assertMonthsTakeImport(env, owner, inputs)
   const saved: Transaction[] = []
-  for (const input of inputs) {
-    saved.push(await insertTransaction(env, owner, input))
+  try {
+    for (const input of inputs) {
+      saved.push(await insertTransaction(env, owner, input))
+    }
+  } catch (error) {
+    // A refusal tells the client nothing was saved, but a month another write filled after the check above refuses a
+    // row partway, so the rows of this request already in go again first. If that fails, its error is a 500, which the
+    // client reports as possibly saved.
+    if (saved.length > 0 && error instanceof HttpError && error.status < 500) {
+      await deleteTransactions(
+        env,
+        owner,
+        saved.map((t) => t.id),
+      )
+    }
+    throw error
   }
   return saved
 }
@@ -160,7 +198,9 @@ export async function planBulkUpdate(
     `UPDATE transactions SET ${sets.join(', ')} WHERE owner = ? AND id ${IN_ID_LIST}${guard.clause}`,
   ).bind(...values, owner, list, ...guard.values)
   const guards = patch.settledBy != null ? [settledGuardStatement(env, owner, ids, patch.settledBy)] : []
-  return [write, ...bulkFollowUpStatements(env, owner, ids, patch), ...guards]
+  // Ahead of the UPDATE: it counts the rows that are not in the month yet.
+  const room = await moveIntoMonthGuard(env.DB, owner, ids, patch.budgetMonth)
+  return [...room, write, ...bulkFollowUpStatements(env, owner, ids, patch), ...guards]
 }
 
 /** Runs a planned bulk batch; a guard in it that does not hold is a 409 and nothing was written. */

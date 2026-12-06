@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { splitStatements } from '#scripts/sql-statements.mjs'
 import { applyMigration, applyMigrationSql, migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { assertRollup } from '#functions/_shared/testing/rollupKit.ts'
-import { newKit } from '#functions/_shared/testing/rollupWorld.ts'
+import { newKit, standInForMonths } from '#functions/_shared/testing/rollupWorld.ts'
 import { OWNER } from '#functions/_shared/testing/expenseWorld.ts'
 import { emptySmallestMonth, make } from '#functions/_shared/testing/rollupScenarioKit.ts'
 import { pinningScenarios } from '#functions/_shared/testing/rollupScenarios.ts'
@@ -46,7 +46,8 @@ async function kitFor(
   const sqlite = migratedDatabase(through)
   // The walks purge an owner, which deletes from those tables; 0039 does not depend on them.
   if (through !== undefined) for (const file of LATER_TABLES) applyMigration(sqlite, file)
-  return { sqlite, k: await newKit(sqlite, sqliteD1(sqlite, newStats()), seed) }
+  const dropStandIn = through !== undefined ? standInForMonths(sqlite) : () => undefined
+  return { sqlite, dropStandIn, k: await newKit(sqlite, sqliteD1(sqlite, newStats()), seed) }
 }
 
 describe('named hazards', () => {
@@ -69,18 +70,20 @@ describe('a random walk over every write path', () => {
 
 describe('the migration', () => {
   it('fills the tables over a ledger that already exists, then keeps them exact', async () => {
-    const { sqlite, k } = await kitFor(31, '0038')
+    const { sqlite, dropStandIn, k } = await kitFor(31, '0038')
     await seedRows(k, 25)
     await walk(k, 150, false)
+    dropStandIn()
     applyMigrationSql(sqlite, MIGRATION)
     await assertRollup(k, 'the backfill')
     await walk(k, 60)
   }, 120_000)
 
   it('counts a write made after the triggers exist and before the backfill runs', async () => {
-    const { sqlite, k } = await kitFor(32, '0038')
+    const { sqlite, dropStandIn, k } = await kitFor(32, '0038')
     await seedRows(k, 20)
     await walk(k, 60, false)
+    dropStandIn()
     for (const statement of SETUP) sqlite.exec(statement.sql)
     await walk(k, 60, false)
     await emptySmallestMonth(k, OWNER)
@@ -90,8 +93,9 @@ describe('the migration', () => {
   }, 120_000)
 
   it('adds a row written before the backfill to the cell the backfill finds, not over it', async () => {
-    const { sqlite, k } = await kitFor(34, '0038')
+    const { sqlite, dropStandIn, k } = await kitFor(34, '0038')
     for (const cents of [100, 200, 300]) await make(k, OWNER, { amountCents: cents })
+    dropStandIn()
     for (const statement of SETUP) sqlite.exec(statement.sql)
     await make(k, OWNER, { amountCents: 50 })
     for (const statement of BACKFILLS) sqlite.exec(statement.sql)

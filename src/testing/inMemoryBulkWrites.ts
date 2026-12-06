@@ -6,7 +6,9 @@ import type { ExpenseRepository } from '../domain/ports/expenseRepository'
 import type { StoredTransaction, Transaction } from '../domain/types'
 import { assertLinksWithinCap, idsMatching } from './inMemoryBulkEdit'
 import { RepoHttpError } from './repoHttpError'
+import { monthOverflowMessage } from '../domain/data/monthBound'
 import {
+  assertMonthsHaveRoom,
   assertOwnedAccount,
   assertOwnedCategory,
   assertOwnedFlag,
@@ -105,6 +107,10 @@ export const bulkUpdateTransactions: Op<'bulkUpdateTransactions'> = (
     for (const stored of store.transactions) {
       if (idSet.has(stored.id)) assertNotSettledElsewhere(stored, patch.settledBy)
     }
+  }
+  if (patch.budgetMonth != null) {
+    const moving = store.transactions.filter((t) => idSet.has(t.id) && t.budgetMonth !== patch.budgetMonth).length
+    assertMonthsHaveRoom(store, new Map([[patch.budgetMonth, moving]]), monthOverflowMessage)
   }
   const { flagId, settledBy, ...rest } = patch
   const updated: Transaction[] = []

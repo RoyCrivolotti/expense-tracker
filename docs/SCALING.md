@@ -263,7 +263,11 @@ rows per insert. It is a migration for a later change, since the deploy applies 
 
 `ledger_cells` and `ledger_months` (0039) are kept by triggers, so an insert writes two more rows, a delete two more (three
 when it empties its cell, four when its month empties too), an edit that moves a row to another cell two more (three when
-the old cell empties), and an edit of an amount alone one more. No route reads them yet. D1 counts the rows they write
+the old cell empties), and an edit of an amount alone one more. The only reader is the month bound on writes: each row
+added to a month reads that month's row of `ledger_months` by key, one row read, and a bulk edit that sets a month
+reads about two per id it is given, each looked up by key once to refuse early and once in its batch
+([API.md](./API.md#bulk-transaction-routes)). Measured with `sqlite3`'s scan counts on a 9,759-row ledger without table
+statistics, the count read 3 rows for 3 ids; counted from the owner's rows instead, it read all 9,759. D1 counts the rows they write
 toward the plan's limit, and bills them on Workers Paid above the included allowance; the measured costs are in
 [the decision](./decisions/ledger-rollup.md).
 

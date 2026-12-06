@@ -12,7 +12,7 @@ on it works. Both answers are sums over groups of rows, which a small table coul
 **Decision.** Migration 0039 adds two tables, `ledger_cells` and `ledger_months`, and five triggers on `transactions`
 that keep them exact. A cell is one group of the cube: owner, `pinned`, budget month, account, category, type,
 cancelled and the sign of the amount, with the sum and the count. A month is its row count, cancelled rows included.
-Nothing reads them yet.
+Nothing read them at first; the month bound on writes now reads `ledger_months` ([API.md](../API.md#bulk-transaction-routes)).
 
 - **A cell depends on the row's own columns and nothing else.** `pinned` is the predicate of `idx_txn_pinned`. A payment
   that is pinned only because another row's `settled_by` points at it is a lookup in the same table, which a trigger

@@ -1,4 +1,5 @@
 import type { Account, Category, Flag, InstallmentPlan, Label, StoredTransaction } from '../domain/types'
+import { firstMonthOverBound } from '../domain/data/monthBound'
 import { RepoHttpError } from './repoHttpError'
 import type { OwnerStore } from './inMemoryStore'
 
@@ -87,4 +88,20 @@ export function maybeApplyAutoLabel(
   if (labelId != null && !alreadyLabeled(store, transactionId, labelId)) {
     store.transactionLabels.push({ transactionId, labelId })
   }
+}
+
+/**
+ * Mirrors `monthRoom.ts` in the D1 adapter: refuses, with `message` for the month it names, rows that would take a
+ * month past the bound. `incoming` is the rows each month gains; a month that gains none passes whatever it holds.
+ */
+export function assertMonthsHaveRoom(
+  store: OwnerStore,
+  incoming: ReadonlyMap<string, number>,
+  message: (month: string) => string,
+): void {
+  const over = firstMonthOverBound(
+    (month) => store.transactions.filter((t) => t.budgetMonth === month).length,
+    incoming,
+  )
+  if (over) throw new RepoHttpError(409, message(over))
 }

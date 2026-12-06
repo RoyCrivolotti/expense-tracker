@@ -257,6 +257,14 @@ single-row `POST /transactions` and `PATCH` and `DELETE /transactions/:id` sit b
   costs only space. `DELETE /transactions/:id` does the same. It answers `{ ok: true }` for a row that is already gone or
   is not the caller's (the two look alike), because the browser repeats a delete whose answer it never saw. There is no
   filter form ([decision](./decisions/no-filter-based-delete.md)).
+- **A budget month holds at most 5,000 rows** (`MAX_ROWS_PER_REQUEST`, every row `GET /transactions/months` returns
+  for it). A write that would pass that is a 409 naming the month, with nothing written: "March 2027 already has 5,000
+  transactions, the most one month can hold" from `POST /transactions`, `PATCH /transactions/:id` and the To review
+  submit, and "This would put more than 5,000 transactions in March 2027, ..." from both bulk routes. An import request
+  is checked whole first, so a refused one saves nothing and earlier requests stay saved. A write that adds nothing to a
+  month (an edit in place, a delete, a move out) is never refused, so a month over the bound can be emptied, and the
+  installment backfill skips a full month without failing the read. The count is read from `ledger_months` in the
+  write's own statement or batch ([`monthRoom.ts`](../functions/_shared/monthRoom.ts)): one more row read per row added.
 - `ids` holds at most 500 positive whole numbers, sent as JSON numbers (a string or `true` is a 400, never coerced;
   duplicates are dropped), bound as one JSON string because D1 allows 100 bound values per statement.
 - `POST /transactions/bulk` takes at most 1,000 rows, and a note is at most 2,000 characters wherever one is written.
