@@ -8,7 +8,7 @@
   color: var(--color-text-muted);
 }
 
-.fetching {
+.charges {
   margin: 0.15rem 0 0.35rem;
   font-size: 0.8rem;
   color: var(--color-text-muted);

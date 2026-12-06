@@ -7,7 +7,10 @@ export const HISTORY_WORDS = {
 } as const
 
 /**
- * What a card whose figures depend on the recurring charges says while they are being read: what it shows is worked out
- * from the months loaded until then, and the page's note is often screens away from the card.
+ * What a card whose figures depend on the recurring charges says while they are being fetched, and once the fetch has
+ * failed: what it shows is worked out from the months loaded, and the page's note is often screens away from the card.
  */
-export const FETCHING_CHARGES = 'Fetching your recurring charges. This may change in a moment…'
+export const CHARGES_LINE = {
+  fetching: 'Fetching your recurring charges. This may change in a moment…',
+  failed: "Couldn't fetch your recurring charges. These figures may be off.",
+} as const

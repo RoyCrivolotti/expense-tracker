@@ -4,8 +4,8 @@ import { downloadCsv, monthlySummaryCsv } from '#src/data/exportCsv.ts'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthlySummaryRows } from '../monthlySummaryRows'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
-import { fetchingCharges, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
-import { FetchingCharges, HistoryNote } from '../HistoryNote'
+import { type ChargesState, chargesState, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
+import { ChargesLine, HistoryNote } from '../HistoryNote'
 import type { TransactionsEntry } from '#src/ui/tabs/transactionsEntry.ts'
 import { Card, EmptyState } from '#src/ui/components/primitives.tsx'
 import { Modal } from '#src/ui/components/Modal.tsx'
@@ -51,7 +51,7 @@ function Detail({
   const preset = presetFor(groupBy, row, month, basis)
   return (
     <>
-      <FetchingCharges show={groupBy === 'fixedFlexible' && fetchingCharges(model)} />
+      <ChargesLine state={groupBy === 'fixedFlexible' ? chargesState(model) : null} />
       <SpendingDetailBody
         detail={detail}
         model={model}
@@ -108,7 +108,7 @@ export function SpendingView({ model, month, basis, today, openMonth, onOpenTran
         <div className={isMobile || !selected ? undefined : styles.split}>
           <SpendingList
             month={month}
-            fetching={groupBy === 'fixedFlexible' && fetchingCharges(model)}
+            charges={groupBy === 'fixedFlexible' ? chargesState(model) : null}
             unsaved={sel.unsaved}
             rows={sel.rows}
             ordered={sel.ordered}
@@ -155,7 +155,7 @@ function MobileDetail({
 
 function SpendingList({
   month,
-  fetching,
+  charges,
   unsaved,
   rows,
   ordered,
@@ -163,8 +163,8 @@ function SpendingList({
   onSelect,
 }: {
   month: string
-  /** Set while the recurring charges are read and the rows split fixed from flexible without them. */
-  fetching: boolean
+  /** Set while the recurring charges are fetched or failed and the rows split fixed from flexible without them. */
+  charges: ChargesState
   unsaved: SpendingUnsaved
   rows: SpendingGroupRow[]
   ordered: SpendingGroupRow[]
@@ -176,7 +176,7 @@ function SpendingList({
       <p className={styles.listHint}>
         {unsaved.groups ? fullMonthLabel(month) : `${fullMonthLabel(month)} — tap a row for its story.`}
       </p>
-      <FetchingCharges show={fetching && !unsaved.groups} />
+      <ChargesLine state={unsaved.groups ? null : charges} />
       {unsaved.groups ? (
         <NeedsLine>{UNSAVED_WORDS.groups}</NeedsLine>
       ) : rows.length === 0 ? (
