@@ -1,4 +1,4 @@
-# Precache the shell, and serve it only when the network fails
+# Precache the shell, and serve it only when the network fails or says nothing
 
 For an engineer changing the service worker or the build that bundles it. The invariant is in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
@@ -9,7 +9,10 @@ reach its API. The app also has to start with no network at all, which needs the
 worker's precache, from the same build.
 
 **Decision.** `index.html` is precached with a revision, with the assets it names. A navigation goes to the network, and the
-precached shell answers only when the request fails. The worker is written from Workbox's pieces (`src/sw/sw.ts`), and
+precached shell answers only when the request fails or has not answered after four seconds (`NAVIGATION_ANSWER_SECONDS`).
+A connection that takes a request and never answers is not reported as offline, and a launch on one would otherwise
+wait until the browser gives up, a minute or more. Four seconds is longer than a poor phone connection takes to answer a
+page, so a network that works is still first. The worker is written from Workbox's pieces (`src/sw/sw.ts`), and
 two of Workbox's defaults that answer from the precache first are not used: the route that answers every navigation
 with the shell, and the directory index that answers `/` with the precached `index.html`. `/` is the URL the installed
 app launches at. An API URL, an Access URL and the app's own requests for its data are left to the browser, and the
@@ -22,13 +25,18 @@ worker keeps no response outside its precache.
 - The shell and its assets are installed or kept together. An update whose files cannot all be fetched leaves the worker
   that is installed in place.
 - A navigation to `/index.html` itself, which Pages redirects to `/`, is answered from the precache.
-- A server that answers with an error status, or a network that stalls, is not a failed request: the browser shows what
-  it got.
+- A server that answers with an error status is not a failed request: the browser shows what it got.
+- A launch whose session has ended, on a connection too slow to answer in four seconds, gets the shell and not the
+  sign-in page. The app then opens on the saved copy, or says the server cannot be reached and offers Sign in, which is
+  a navigation of its own with the same limit: on such a connection the sign-in page is reached once it answers faster.
+  `check-service-worker.mjs` holds the wait between two and ten seconds for this reason.
 
 **Not chosen.**
 - The shell first, as a navigation route: the worker would be one the app cannot sign in through, as above.
 - The network first, keeping the last page fetched in a runtime cache: the page kept can name assets the installed
-  worker does not hold, and Workbox only takes a timeout for a strategy that keeps it.
+  worker does not hold. The worker is written by hand so that the route that keeps nothing can have the wait
+  (`workbox-build` takes one only for a strategy that keeps the page).
+- A wait in the page alone: the page is not running until the navigation has been answered.
 - A shell with an integrity hash: a page that a proxy rewrites on the way would fail every install, and the worker would
   never update.
 - No shell in the precache, as the worker was: `createHandlerBoundToURL` throws while the worker is evaluated, which the

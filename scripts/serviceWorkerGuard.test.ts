@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -7,7 +7,7 @@ import { generateSW, type GenerateSWOptions } from 'workbox-build'
 import { afterAll, describe, expect, it } from 'vitest'
 import { precachedEntries } from './serviceWorkerGuard.mjs'
 import { PREVIOUS_OPTIONS } from './offlineStart/previousWorker.mjs'
-import { SHELL_URL, isShellNavigation } from '../src/sw/shellNavigation'
+import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation } from '../src/sw/shellNavigation'
 
 // `check-service-worker.mjs` runs the built worker in a VM, and a worker that fails while it loads leaves an unhandled
 // rejection, which vitest would report as a failure of the run. So each worker is checked by the script, as a process.
@@ -38,8 +38,15 @@ afterAll(() => {
   for (const dir of made) rmSync(dir, { recursive: true, force: true })
 })
 
-/** A small site and the worker `options` generate for it. */
-async function site(options: Partial<GenerateSWOptions>): Promise<string> {
+/**
+ * A small site and the worker `options` generate for it. `waitSeconds` is how long its navigation route waits for the
+ * network, or null for no limit: `generateSW` takes no such option for a route that keeps nothing, so it is written
+ * into the worker it generated.
+ */
+async function site(
+  options: Partial<GenerateSWOptions>,
+  waitSeconds: number | null = NAVIGATION_ANSWER_SECONDS,
+): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'sw-guard-'))
   made.push(dir)
   mkdirSync(join(dir, 'assets'))
@@ -54,6 +61,15 @@ async function site(options: Partial<GenerateSWOptions>): Promise<string> {
     globDirectory: dir,
     swDest: join(dir, 'sw.js'),
   })
+  if (waitSeconds !== null) {
+    const worker = readFileSync(join(dir, 'sw.js'), 'utf8')
+    // The generated worker is minified, so the name it gives Workbox is whatever the build chose.
+    const route = /new (\w+)\.NetworkOnly\(\{/g
+    writeFileSync(
+      join(dir, 'sw.js'),
+      worker.replace(route, `new $1.NetworkOnly({networkTimeoutSeconds:${waitSeconds},`),
+    )
+  }
   return dir
 }
 
@@ -127,6 +143,41 @@ describe('the check of the built service worker', () => {
       const options = { ...workboxOptions, ...change } as Partial<GenerateSWOptions>
       if ('directoryIndex' in change) delete options.directoryIndex
       const { failed, report } = await check(await site(options))
+      expect(failed).toBe(true)
+      expect(report).toContain(expected)
+    },
+    SLOW,
+  )
+
+  it(
+    'passes a worker made that way only because it has the wait written in',
+    async () => {
+      const worker = readFileSync(join(await site(workboxOptions), 'sw.js'), 'utf8')
+      expect(worker).toContain(`NetworkOnly({networkTimeoutSeconds:${NAVIGATION_ANSWER_SECONDS},`)
+    },
+    SLOW,
+  )
+
+  it.each([
+    [
+      'a navigation waits for a network that never answers',
+      null,
+      'a navigation to / while the network takes the request and never answers: expected "SHELL", got "no answer while the network says nothing"',
+    ],
+    [
+      'a navigation gives the network one second',
+      1,
+      'a navigation waits 1000 ms for the network before the shell answers; expected between 2000 and 10000',
+    ],
+    [
+      'a navigation gives the network half a minute',
+      30,
+      'a navigation waits 30000 ms for the network before the shell answers; expected between 2000 and 10000',
+    ],
+  ])(
+    'fails a worker where %s',
+    async (_what, wait, expected) => {
+      const { failed, report } = await check(await site(workboxOptions, wait))
       expect(failed).toBe(true)
       expect(report).toContain(expected)
     },

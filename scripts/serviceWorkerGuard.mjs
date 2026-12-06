@@ -87,7 +87,8 @@ function subresource(pathname) {
 
 /**
  * Loads the worker with a Cache Storage that holds every precached URL, as it would after an install, and a `fetch`
- * that `network` controls. Returns what the worker registered and the errors it raised while loading.
+ * that `network` controls: `up` answers, `down` fails, and `silent` takes the request and never answers. Returns what
+ * the worker registered, the waits of a second or more it asked for, and the errors it raised while loading.
  */
 function load(
   dist,
@@ -96,6 +97,7 @@ function load(
 ) {
   const listeners = {}
   const posted = []
+  const waits = []
   const store = new Map()
   for (const { url, revision } of entries) {
     const absolute = new URL(url, `${ORIGIN}/`).href
@@ -113,7 +115,15 @@ function load(
   }
   const sandbox = {
     console,
-    setTimeout,
+    // The worker's wait for the network is seconds long. It is noted and cut to a moment, so the check is quick.
+    setTimeout: (
+      fn,
+      ms = 0,
+      ...args
+    ) => {
+      if (ms >= 1000) waits.push(ms)
+      return setTimeout(fn, ms >= 1000 ? 20 : ms, ...args)
+    },
     clearTimeout,
     URL,
     Request: WorkerRequest,
@@ -123,7 +133,8 @@ function load(
     FetchEvent,
     navigator: { language: 'en-GB' },
     fetch: async () => {
-      if (!network.up) throw new TypeError('Failed to fetch')
+      if (network.state === 'down') throw new TypeError('Failed to fetch')
+      if (network.state === 'silent') await new Promise(() => {})
       return new Response(NETWORK_BODY)
     },
     caches: {
@@ -165,6 +176,7 @@ function load(
   return {
     listeners,
     posted,
+    waits,
     errors,
     loaded: () => {
       phase.loading = false
@@ -173,18 +185,34 @@ function load(
   }
 }
 
-/** What the worker does with a request: the body of its answer, or null when it leaves the request to the browser. */
+/** A worker that has not answered a network that says nothing by now (its own wait is cut to a moment) never will. */
+const GIVES_UP_MS = 1000
+/** The bounds of the worker's wait for the network on a navigation. */
+const MIN_WAIT_MS = 2000
+const MAX_WAIT_MS = 10_000
+
+/**
+ * What the worker does with a request: the body of its answer, or null when it leaves the request to the browser.
+ * With `giveUpMs`, a worker that has not answered by then is reported as waiting for the network without end.
+ */
 async function answer(
   worker,
   request,
+  giveUpMs = null,
 ) {
   const event = new FetchEvent(request)
   for (const listener of worker.listeners.fetch ?? []) listener(event)
   if (!event.responded) return null
+  let timer
+  const gaveUp = new Promise((resolve) => {
+    if (giveUpMs !== null) timer = setTimeout(() => resolve('no answer while the network says nothing'), giveUpMs)
+  })
   try {
-    return await (await event.responded).text()
+    return await Promise.race([Promise.resolve(event.responded).then((response) => response.text()), gaveUp])
   } catch (error) {
     return `an error (${String(error?.message ?? error).split('\n')[0]})`
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -203,7 +231,7 @@ export async function problemsOfWorker(dist) {
       'the shell (index.html) is not precached with a revision, so the worker cannot answer a navigation when the network fails',
     )
   }
-  const network = { up: true }
+  const network = { state: 'up' }
   const worker = load(dist, entries, network)
   await new Promise((resolve) => setTimeout(resolve, 50))
   worker.loaded()
@@ -215,48 +243,73 @@ export async function problemsOfWorker(dist) {
 
   const asset = entries.find((entry) => entry.url.endsWith('.js'))
   const expectations = [
-    ['a navigation to / while the network answers', () => navigation('/'), true, NETWORK_BODY],
+    ['a navigation to / while the network answers', () => navigation('/'), 'up', NETWORK_BODY],
     [
       'a navigation to a deep link while the network answers',
       () => navigation('/settings?tab=data'),
-      true,
+      'up',
       NETWORK_BODY,
     ],
-    ['a navigation to / while the network fails', () => navigation('/'), false, SHELL_BODY],
-    ['a navigation to a deep link while the network fails', () => navigation('/settings'), false, SHELL_BODY],
+    ['a navigation to / while the network fails', () => navigation('/'), 'down', SHELL_BODY],
+    ['a navigation to a deep link while the network fails', () => navigation('/settings'), 'down', SHELL_BODY],
+    [
+      'a navigation to / while the network takes the request and never answers',
+      () => navigation('/'),
+      'silent',
+      SHELL_BODY,
+    ],
+    [
+      'a navigation to a deep link while the network takes the request and never answers',
+      () => navigation('/settings'),
+      'silent',
+      SHELL_BODY,
+    ],
     [
       'an API URL opened in a tab while the network fails',
       () => navigation('/api/expenses/attachments/7'),
-      false,
+      'down',
       null,
     ],
-    ['an Access URL opened in a tab while the network fails', () => navigation('/cdn-cgi/access/logout'), false, null],
+    ['an Access URL opened in a tab while the network fails', () => navigation('/cdn-cgi/access/logout'), 'down', null],
     [
       'a request of the app for its data while the network answers',
       () => subresource('/api/access/status'),
-      true,
+      'up',
       null,
     ],
-    ['a request of the app for its data while the network fails', () => subresource('/api/access/status'), false, null],
+    [
+      'a request of the app for its data while the network fails',
+      () => subresource('/api/access/status'),
+      'down',
+      null,
+    ],
     ...(asset
       ? [
           [
             'a precached script while the network fails',
             () => subresource(`/${asset.url}`),
-            false,
+            'down',
             `ASSET ${asset.url}`,
           ],
         ]
       : []),
   ]
-  for (const [what, request, networkUp, expected] of expectations) {
-    network.up = networkUp
-    const got = await answer(worker, request())
+  for (const [what, request, state, expected] of expectations) {
+    network.state = state
+    const got = await answer(worker, request(), state === 'silent' ? GIVES_UP_MS : null)
     if (got !== expected)
       problems.push(
         `${what}: expected ${expected === null ? 'no answer from the worker' : `"${expected}"`}, got ${got === null ? 'no answer from the worker' : `"${got}"`}`,
       )
   }
+  // The wait is the worker's own, read from what it asked the clock for: too short and a slow connection never gets to
+  // answer (and behind Access the launch that should have reached the sign-in page gets the shell); too long and the
+  // launch hangs as if there were no limit.
+  const longest = Math.max(0, ...worker.waits)
+  if (worker.waits.length > 0 && (longest < MIN_WAIT_MS || longest > MAX_WAIT_MS))
+    problems.push(
+      `a navigation waits ${longest} ms for the network before the shell answers; expected between ${MIN_WAIT_MS} and ${MAX_WAIT_MS}`,
+    )
   // A worker that shows pushes must also tell the open windows, or a payment that arrives with the app in front waits
   // for a refresh. The windows are reached through `clients`, which only the push handler can pass on.
   if (worker.listeners.push?.length) {
