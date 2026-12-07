@@ -125,23 +125,76 @@ async function comeBack(
   await site.bringUp()
 }
 
+/**
+ * With no network, each path opens the app from the worker, and no script or style the app asks for on the way fails.
+ * Leaving a page ends the requests it has not finished, and those fail with no file missing, so a request counts as
+ * failed only when the page that made it was still the one on screen. The ones this check cut off by moving on are
+ * each asked for again from the last page, where nothing ends the request: a file the worker does not hold fails there
+ * every time.
+ */
 async function opensOffline(
   where,
   page,
   origin,
   paths,
 ) {
+  const asked = new Set()
+  const stayed = []
   const failed = []
-  page.on('requestfailed', (request) => failed.push(new URL(request.url()).pathname))
+  const asset = (request) => {
+    const { pathname } = new URL(request.url())
+    return pathname.startsWith('/assets/') ? pathname : null
+  }
+  // Which visit each request was made in: one that fails in the visit it was made in was not cut off by the next.
+  let visitNow = 0
+  const madeIn = new Map()
+  const onRequest = (request) => {
+    if (!asset(request)) return
+    asked.add(asset(request))
+    madeIn.set(request, visitNow)
+  }
+  const onFailed = (request) => {
+    if (!asset(request)) return
+    const how = `${asset(request)}: ${request.failure()?.errorText}`
+    ;(madeIn.get(request) === visitNow ? stayed : failed).push(how)
+  }
+  page.on('request', onRequest)
+  page.on('requestfailed', onFailed)
   for (const path of paths) {
+    visitNow += 1
     const result = await visit(page, origin, path)
     check(where, `offline, ${path} opens the app from the worker`, opens(result), JSON.stringify(result))
   }
+  page.off('request', onRequest)
+  page.off('requestfailed', onFailed)
+  const unanswered = await page
+    .evaluate(
+      (files) =>
+        Promise.all(
+          files.map((file) =>
+            fetch(file).then(
+              (response) => (response.ok ? '' : `${file}: answered ${response.status}`),
+              (error) => `${file}: ${error.message}`,
+            ),
+          ),
+        ),
+      [...asked],
+    )
+    .then(
+      (answers) => answers.filter(Boolean),
+      (error) => [`the last page could not ask: ${String(error).split('\n')[0]}`],
+    )
   check(
     where,
-    'offline, no script or style of the app failed to load',
-    !failed.some((path) => path.startsWith('/assets/')),
-    failed.join(', '),
+    'offline, no script or style failed on a page that was not being left',
+    stayed.length === 0,
+    stayed.join(', '),
+  )
+  check(
+    where,
+    'offline, the worker answers every script and style the app asked for',
+    asked.size > 0 && unanswered.length === 0,
+    `${asked.size} asked for; not answered: ${unanswered.join(', ') || 'none'}; cut off on the way: ${failed.join(', ') || 'none'}`,
   )
 }
 
