@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, AccountStatement, ExpenseDataset, InstallmentPlan, Transaction } from '#src/types.ts'
@@ -132,6 +132,19 @@ describe('InstallmentsCard', () => {
       <InstallmentsCard model={modelWithPlans([])} actions={noopActions()} month="2026-07" />,
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('keeps the plans sheet open on its empty list once the last plan is deleted, and goes when it is closed', async () => {
+    const actions = noopActions()
+    const { container, rerender } = render(
+      <InstallmentsCard model={modelWithPlans([basePlan])} actions={actions} month="2026-07" />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Manage plans' }))
+    rerender(<InstallmentsCard model={modelWithPlans([])} actions={actions} month="2026-07" />)
+    expect(screen.getByRole('dialog', { name: 'Installment plans' })).toHaveTextContent('No installment plans yet.')
+    expect(screen.queryByText('Manage plans')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
   })
 
   it('still shows the "Manage plans" entry when nothing is scheduled this month', () => {
