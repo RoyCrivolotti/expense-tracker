@@ -60,6 +60,8 @@ default. How the deploy applies migrations, and why a dev database ahead of `mai
 | `scripts/setup-dev-bindings.mjs` | `setup:dev-bindings` | Re-apply D1 bindings on the staging project |
 | `scripts/seed-dev.mjs` | `seed:dev` / `seed:dev-from-prod` | Prod D1 export → dev (`.tmp/` gitignored); private QA only |
 | `scripts/seed-demo-staging.mjs` | `seed:demo-staging` | Synthetic demo tenant on the dev database (public fixtures) |
+| `scripts/reset-staging-demo.ts` | `reset:staging-demo` | Replace all of the dev database's data with the made-up demo ledger (below) |
+| `scripts/gen-demo-ledger.ts` | `demo:sql` | Write that demo ledger as SQL, touching no database |
 | `scripts/migrate.mjs` | `migrate`, `migrate:dev` | Check any database against `migrations/`, or apply what it lacks (`migrate:dev`: dev, post-seed only) |
 | `scripts/measure-d1.mjs` | `measure:d1` | Measure rows billed per route on the dev D1 as a synthetic owner; see [MEASURING.md](./MEASURING.md) |
 | `scripts/deploy-dev.sh` | `deploy:dev` | Deploy to the staging project |
@@ -87,6 +89,77 @@ only. Other staging users are untouched.
 never commit passwords).
 
 To use a different demo email: `DEMO_EMAIL=you@example.com npm run seed:demo-staging`.
+
+## Resetting staging to demo data
+
+`npm run reset:staging-demo` replaces every person's data in the staging database with a made-up ledger for one owner:
+`ownerEmail` from your gitignored `config/access.json`, or `DEMO_OWNER`. The ledger is built from
+`fixtures/demo-expenses.csv` and the literals in `scripts/demo/` around today's date: 18 months, the oldest held as
+sums, one month much larger than the rest, two cards with paid and unpaid statements, instalment plans, recurring
+charges, refunds, an expense claim paid back and one still owed, labels, budgets, three Goals plans at the ledger's own
+scale with check-ins, and two payments in To review. No receipts.
+
+Without `--replace-all-data` it only reads: it prints the database's name and the id Cloudflare gives it, lists how many
+rows each table holds, and stops. It refuses an option it does not know, production by name and by id, a database other
+than the one `config/dev.json` names, a database missing any migration (it never runs one), a table it has no rule
+for, and an owner who is not on that database's allow-list with the `expenses` group.
+
+```bash
+cd <your checkout> && npm run reset:staging-demo
+cd <your checkout> && npm run reset:staging-demo -- --replace-all-data
+```
+
+Before it writes, it takes a D1 Time Travel restore point and prints it with the command that undoes the reset:
+`npx wrangler d1 time-travel restore <your-dev-d1-database> --bookmark=<bookmark>`. Then it sends the statements in
+batches through `wrangler d1 execute --command`, never `--file`, so the Node 24 `--file` failure does not apply. A
+batch that fails leaves the database half reset: restore the bookmark, or run the command again.
+
+| Tables | What happens | Why |
+| --- | --- | --- |
+| `_migrations` | Kept | The next deploy applies nothing twice |
+| `allowed_users`, `user_group_grants` | Kept | The same people can still sign in |
+| `access_requests` | Kept | Requests waiting in Settings, Manage access. It holds only the email of whoever asked, and emptying it would drop a request nobody has answered |
+| Everything else the migrations make (ledger, plans, Goals, wealth, captures, To review, push devices, revisions) | Emptied for every owner | None of the ledger data stays, whoever it belonged to |
+
+The rule for each table is in `scripts/demo/sql.ts`, and a test fails when a migration adds a table without one.
+Capture keys and push devices go too, so a capture shortcut or a phone that pointed at staging has to be set up again.
+A browser that opened staging keeps its saved copy of the old ledger until it next loads online, so open the site once
+on each device after the reset. Deleting a large ledger fires the rollup triggers on every row, a few written rows per
+transaction.
+
+### Receipt files left behind
+
+The reset deletes the `transaction_attachments` rows, which are the only list of the receipt files in R2, and never
+touches R2 itself. When there are any, it prints how many and, before its first write, saves their keys (and the
+thumbnails') to the gitignored `.tmp/staging-receipt-keys.txt`. The keys start with the owner's email.
+
+1. Find the bucket the staging project binds as `RECEIPTS`: Cloudflare dashboard, Workers & Pages,
+   `<your-staging-project>`, Settings, Bindings. If it is the production bucket, stop here: staging's rows were a copy
+   of production's, so those keys are production's own receipts, and nothing should be deleted.
+2. If it is a bucket of its own, delete the files one key at a time:
+
+```bash
+cd <your checkout> && while read -r key; do npx wrangler r2 object delete "<staging-receipts-bucket>/$key" --remote; done < .tmp/staging-receipt-keys.txt
+```
+
+3. Then remove the list: `rm <your checkout>/.tmp/staging-receipt-keys.txt`.
+
+### Without Cloudflare
+
+`npm run demo:sql -- --today <YYYY-MM-DD>` writes the same SQL to `.tmp/demo-ledger.sql` without touching a database.
+The reset also runs against a local D1 with every Cloudflare variable removed:
+`npm run reset:staging-demo -- --database demo-local --local <persist dir> --config <wrangler.toml>`. The database there
+needs every migration applied and recorded in `_migrations`, and the config only has to name it:
+
+```toml
+name = "demo-local"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "demo-local"
+database_id = "demo-local"
+```
 
 ## Reading the ledger in parts
 
