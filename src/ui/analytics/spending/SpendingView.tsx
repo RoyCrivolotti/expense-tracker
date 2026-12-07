@@ -184,6 +184,7 @@ function SpendingList({
       ) : (
         <>
           {unsaved.rows && <NeedsLine>{UNSAVED_WORDS.items}</NeedsLine>}
+          {unsaved.changes && <NeedsLine>{UNSAVED_WORDS.changes}</NeedsLine>}
           {ordered.map((row) => (
             <SpendingRow
               key={row.key}
@@ -191,6 +192,7 @@ function SpendingList({
               selected={row.key === selectedKey}
               onSelect={(key) => onSelect(key === selectedKey ? null : key)}
               counted={!unsaved.rows}
+              compared={!unsaved.changes}
             />
           ))}
         </>

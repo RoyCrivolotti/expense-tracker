@@ -69,9 +69,14 @@ export function spendingDetail(
 export interface SpendingUnsaved {
   /**
    * The rows of the grouping: by fixed or flexible, label or description, each row and its trend read rows; by
-   * category, only while the month is open, when it and the three months its change is against are cut to its days.
+   * category, only while the month is open and its own rows are not here, since it is cut to the days so far.
    */
   groups: boolean
+  /**
+   * The change against the 3-month average, by category while the month is open: the three months before are cut to
+   * the same days, which needs their rows. The amounts are right without them, so only the changes are left out.
+   */
+  changes: boolean
   /** The item counts, and the biggest expenses in a row's detail: a category's amounts are totals, its counts are not. */
   rows: boolean
 }
@@ -83,7 +88,8 @@ export function spendingUnsaved(
 ): SpendingUnsaved {
   const rows = monthUnsaved(model, month)
   if (groupBy !== 'category')
-    return { groups: unsavedFor(model, month, trendMonths(model.months, month)) !== null, rows }
+    return { groups: unsavedFor(model, month, trendMonths(model.months, month)) !== null, changes: false, rows }
   const open = sameDaysCut(month, today, openMonth, model.dataset.settings.budgetRolloverDay) !== null
-  return { groups: open && unsavedFor(model, month, averageMonths(model.months, month)) !== null, rows }
+  const unsaved = open ? unsavedFor(model, month, averageMonths(model.months, month)) : null
+  return { groups: unsaved === 'month', changes: unsaved === 'earlier', rows }
 }

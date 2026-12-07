@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Delete asks first in the edit sheet)
+
+- **Delete in a transaction's edit sheet asks "Delete transaction?" before it removes anything**, the same question a swiped row asks. It used to delete on the first tap. If the delete fails, the sheet stays open and says why.
+- **Offline, Spending by category shows this month's amounts even when a month it compares with isn't available offline.** It used to hide the whole list. Now only the ▲/▼ changes are left out, with a line saying why.
+
 ## December 2026 (When the recurring charges or receipts can't be fetched)
 
 - **Analytics says "Fetching your recurring charges" at the top, as its cards do.** When they can't be fetched it says "Couldn't fetch your recurring charges, so the figures here may be off."
@@ -111,7 +116,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 ## November 2026 (The app reads your data in parts)
 
-- **The app no longer loads everything at once.** Nothing looks different at the size of your ledger. A ledger over 10,000 transactions is held as the months you are looking at plus the totals of the rest, and the screens that would show only part of it read the rest from the server or say what is not on the phone: Recent activity, the file of every transaction, the saved months when offline and the stopped suggestions. `?ledger=off` at the end of the address on a computer goes back to loading everything.
+- **The app no longer loads everything at once.** Nothing looks different at the size of your ledger. A ledger over 10,000 transactions is held as the months you are looking at plus the totals of the rest, and the screens that would show only part of it read the rest from the server or say what is not on the phone: Recent activity, the file of every transaction, the saved months when offline and the stopped suggestions.
 
 ## November 2026 (Opening the app with no connection shows your last data)
 

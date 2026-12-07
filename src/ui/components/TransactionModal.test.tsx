@@ -323,6 +323,94 @@ describe('TransactionModal — closing with unsaved input', () => {
   })
 })
 
+describe('TransactionModal — deleting the transaction being edited', () => {
+  const shop: Transaction = makeTransaction({ id: 7, description: 'Weekly shop', accountId: 1, categoryId: 1 })
+
+  const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  const question = () => screen.queryByRole('alertdialog', { name: 'Delete transaction?' })
+
+  it('asks first, naming the transaction, and deletes nothing until the answer', () => {
+    const { actions, onClose } = renderModal({ editing: shop })
+    ask()
+    expect(question()).toBeInTheDocument()
+    expect(screen.getByText('"Weekly shop" will be removed permanently.')).toBeInTheDocument()
+    expect(actions.deleteTransaction).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('keeps the transaction and the sheet when cancelled, by the button or by Escape', () => {
+    const { actions, onClose } = renderModal({ editing: shop })
+    ask()
+    fireEvent.click(within(question()!).getByRole('button', { name: 'Cancel' }))
+    expect(question()).not.toBeInTheDocument()
+    ask()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(question()).not.toBeInTheDocument()
+    expect(screen.getByText('Edit transaction')).toBeInTheDocument()
+    expect(actions.deleteTransaction).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('deletes it once and closes the sheet when confirmed', async () => {
+    const { actions, onClose } = renderModal({ editing: shop })
+    ask()
+    fireEvent.click(within(question()!).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(actions.deleteTransaction).toHaveBeenCalledExactlyOnceWith(7)
+  })
+
+  it('says why and keeps the sheet open when the delete fails, and can be asked again', async () => {
+    const toasts: string[] = []
+    const actions = makeActions({ deleteTransaction: vi.fn().mockRejectedValue(new Error('Server said no')) })
+    const onClose = vi.fn()
+    render(
+      <ToastContext.Provider value={{ showToast: (message: string) => toasts.push(message) }}>
+        <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+          <TransactionModal model={model()} actions={actions} editing={shop} onClose={onClose} />
+        </MoneyFormatProvider>
+      </ToastContext.Provider>,
+    )
+    ask()
+    fireEvent.click(within(question()!).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(toasts).toEqual(['Server said no']))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
+  })
+})
+
+describe('TransactionModal — deleting, with motion on', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    setMotionDisabledForTests(false)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    setMotionDisabledForTests(true)
+  })
+
+  it('deletes once when the answer is tapped twice while the question leaves', async () => {
+    const shop = makeTransaction({ id: 7, description: 'Weekly shop', accountId: 1, categoryId: 1 })
+    let finish = () => {}
+    const deleteTransaction = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    const { onClose } = renderModal({ editing: shop, actions: { deleteTransaction } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const sheet = screen.getByRole('alertdialog', { name: 'Delete transaction?' })
+    const confirm = within(sheet).getByRole('button', { name: 'Delete' })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    // The edit sheet's own buttons are switched off while the delete runs: nothing else may act on the row.
+    expect(screen.getAllByRole('button', { name: 'Delete', hidden: true }).at(0)).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save changes', hidden: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Duplicate', hidden: true })).toBeDisabled()
+    await act(async () => {
+      finish()
+      await vi.advanceTimersByTimeAsync(EXIT_MS.sheet * 2)
+    })
+    expect(deleteTransaction).toHaveBeenCalledOnce()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})
+
 describe('TransactionModal — Escape while a date or month popover is open', () => {
   it('closes just the date popover, not the whole modal', () => {
     const onClose = vi.fn()

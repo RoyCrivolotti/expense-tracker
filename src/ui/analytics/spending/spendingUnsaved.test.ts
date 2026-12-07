@@ -33,14 +33,20 @@ const LEDGERS: Array<[string, ExpenseDataset, number]> = [
 /**
  * The rows as shown. Rows of equal amount (most often categories with nothing spent that month) may come in another
  * order when the months around are held as totals, which are met in another order than the rows; the list is ranked
- * by amount, so they are compared by key. When the month's rows are not saved the count is not drawn.
+ * by amount, so they are compared by key. When the month's rows are not saved the count is not drawn, and when the
+ * months before it are not the change is not.
  */
 const asShown = (
   rows: ReturnType<typeof spendingRows>,
   counted: boolean,
+  compared: boolean,
 ) =>
   rows
-    .map(({ txnCount, ...row }) => (counted ? { ...row, txnCount } : row))
+    .map(({ txnCount, avg3Cents, ...row }) => ({
+      ...row,
+      ...(counted ? { txnCount } : {}),
+      ...(compared ? { avg3Cents } : {}),
+    }))
     .sort((a, b) => b.currentCents - a.currentCents || a.key.localeCompare(b.key))
 
 describe.each(LEDGERS)('the Spending view offline on a copy of a window, %s', (_name, dataset, length) => {
@@ -71,12 +77,16 @@ describe.each(LEDGERS)('the Spending view offline on a copy of a window, %s', (_
         const at = JSON.stringify(query)
         const open = query.openMonth === month
         const before = months.filter((m) => m < month).slice(-3)
-        const groups = groupBy === 'category' ? open && [month, ...before].some(lacks) : trend.some(lacks)
-        expect(unsaved, at).toEqual({ groups, rows: lacks(month) })
+        const category = groupBy === 'category'
+        const groups = category ? open && lacks(month) : trend.some(lacks)
+        const changes = category && open && !lacks(month) && before.some(lacks)
+        expect(unsaved, at).toEqual({ groups, changes, rows: lacks(month) })
         if (unsaved.groups) continue
         const shown = spendingRows(copy, query)
         const exact = spendingRows(whole, query)
-        expect(plain(asShown(shown, !unsaved.rows)), at).toEqual(plain(asShown(exact, !unsaved.rows)))
+        expect(plain(asShown(shown, !unsaved.rows, !unsaved.changes)), at).toEqual(
+          plain(asShown(exact, !unsaved.rows, !unsaved.changes)),
+        )
         const first = exact[0]
         if (!first) continue
         const detail = (model: typeof whole) =>
@@ -98,6 +108,10 @@ describe('the Spending view online, and offline on a ledger held in full', () =>
     for (const model of [online, buildExpenseModel(dataset)])
       for (const month of months)
         for (const groupBy of GROUPS)
-          expect(spendingUnsaved(model, { month, groupBy, ...openAt(month) })).toEqual({ groups: false, rows: false })
+          expect(spendingUnsaved(model, { month, groupBy, ...openAt(month) })).toEqual({
+            groups: false,
+            changes: false,
+            rows: false,
+          })
   })
 })

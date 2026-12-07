@@ -21,9 +21,14 @@ beforeAll(() => {
 const GROUPS = "These groups aren't available offline for this month. Reconnect to see them."
 const ITEMS = "Item counts aren't available offline for this month."
 const ROWS = "These transactions aren't available offline. Reconnect to see them."
+const CHANGES = "The changes compare with months that aren't available offline. Reconnect to see them."
+const CHIP = /[▲▼]\s*\d+%/
 
-/** Rent once and coffee three times in February, a shop in March: by items Coffee leads, by amount Rent does. */
-function offline(saved: string[]): ExpenseModel {
+/**
+ * Rent once and coffee three times in February, a shop in March: by items Coffee leads, by amount Rent does. Online
+ * when no months are given.
+ */
+function offline(saved?: string[]): ExpenseModel {
   const row = (
     id: number,
     month: string,
@@ -47,7 +52,7 @@ function offline(saved: string[]): ExpenseModel {
       ],
     }),
   )
-  return { ...model, savedMonths: new Set(saved) }
+  return saved ? { ...model, savedMonths: new Set(saved) } : model
 }
 
 const show = (
@@ -86,5 +91,34 @@ describe('SpendingView offline, on a copy that has the rows of some months only'
     expect(screen.getByText('1 item')).toBeInTheDocument()
     expect(screen.queryByText(ITEMS)).toBeNull()
     expect(screen.getByRole('radio', { name: 'By items' })).toBeInTheDocument()
+  })
+
+  it('by category on the open month, shows its amounts without the changes when a month before is not saved', () => {
+    show(offline(['2026-03']), '2026-03')
+    expect(screen.getByText(CHANGES)).toBeInTheDocument()
+    expect(screen.queryByText(GROUPS)).toBeNull()
+    expect(screen.getByText(/tap a row/)).toBeInTheDocument()
+    expect(order()[0]).toContain('Coffee')
+    expect(screen.getByText('1 item')).toBeInTheDocument()
+    expect(screen.queryByText(CHIP)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Coffee/ }))
+    expect(screen.getByText('Biggest this month')).toBeInTheDocument()
+  })
+
+  it('by category on the open month, shows no list when the month itself is not saved', () => {
+    show(offline(['2026-02']), '2026-03')
+    expect(screen.getByText(GROUPS)).toBeInTheDocument()
+    expect(screen.queryByText(CHANGES)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Coffee/ })).toBeNull()
+  })
+
+  it('by category, shows the changes where every month is saved, and online', () => {
+    for (const model of [offline(['2026-02', '2026-03']), offline()]) {
+      const { unmount } = show(model, '2026-03')
+      expect(screen.getAllByText(CHIP).length).toBeGreaterThan(0)
+      expect(screen.queryByText(CHANGES)).toBeNull()
+      expect(screen.queryByText(GROUPS)).toBeNull()
+      unmount()
+    }
   })
 })

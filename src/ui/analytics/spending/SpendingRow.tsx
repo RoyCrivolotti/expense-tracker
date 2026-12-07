@@ -13,10 +13,12 @@ interface Props {
   onSelect: (key: string) => void
   /** False when the month's rows are not on this device, offline: a count of none would read as a fact. */
   counted?: boolean
+  /** False when the months its change is against are not on this device, offline: a change from part of them is wrong. */
+  compared?: boolean
 }
 
 /** One ranked row: name, bullet or sparkline, amount, and the move vs the 3-month average. */
-export function SpendingRow({ row, selected, onSelect, counted = true }: Props) {
+export function SpendingRow({ row, selected, onSelect, counted = true, compared = true }: Props) {
   const format = useMoneyFormat()
   const bullet = buildBulletModel(row)
   return (
@@ -47,9 +49,11 @@ export function SpendingRow({ row, selected, onSelect, counted = true }: Props) 
       </span>
       <span className={styles.rowAmount}>
         {formatCentsCompact(row.currentCents, format)}
-        <span className={styles.rowChip}>
-          <ChangeChip value={row.currentCents} baseline={row.avg3Cents} upGood={false} />
-        </span>
+        {compared && (
+          <span className={styles.rowChip}>
+            <ChangeChip value={row.currentCents} baseline={row.avg3Cents} upGood={false} />
+          </span>
+        )}
       </span>
     </button>
   )

@@ -10,18 +10,21 @@ interface SaveButtonsProps {
   uploading: { done: number; total: number } | null
   editing: Transaction | null
   retrying: boolean
+  /** Set while the row is being deleted: the buttons are off, but nothing is being saved. */
+  deleting?: boolean
 }
 
 /** The form's save button, and "Don't add" beside it when the payment came from a queue of captured ones. */
-export function SaveButtons({ view, queue, busy, uploading, editing, retrying }: SaveButtonsProps) {
+export function SaveButtons({ view, queue, busy, uploading, editing, retrying, deleting = false }: SaveButtonsProps) {
+  const off = busy || deleting
   return (
     <>
       {view === 'fields' && queue && (
-        <button type="button" className={styles.secondary} disabled={busy} onClick={queue.onSkip}>
+        <button type="button" className={styles.secondary} disabled={off} onClick={queue.onSkip}>
           Don&apos;t add
         </button>
       )}
-      <button type="submit" className={`${styles.save} tapActive`} disabled={busy}>
+      <button type="submit" className={`${styles.save} tapActive`} disabled={off}>
         {saveLabel({ busy, uploading, editing, retrying, queueLeft: queue?.left })}
       </button>
     </>
