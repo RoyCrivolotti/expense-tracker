@@ -713,11 +713,17 @@ async function readerKeepsPlaceIn(
     await page.mouse.move(180, 400)
     await page.mouse.wheel(0, 150)
     await page.waitForTimeout(500)
-    // A row that is no longer on the page has no place, and is not waited for.
-    const place = async () => ({
-      top: (await row.count()) > 0 ? (await row.boundingBox())?.y : undefined,
-      scrolled: await page.evaluate(() => window.scrollY),
-    })
+    // A row that is no longer on the page has no place, and is not waited for. Read in one step inside the page: the
+    // list is drawn again as the server's rows come, and a row found in one step from here can be gone by the next.
+    const place = () =>
+      page.evaluate((words) => {
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        let top
+        for (let text = texts.nextNode(); text && top === undefined; text = texts.nextNode()) {
+          if (text.textContent.trim() === words) top = text.parentElement.getBoundingClientRect().y
+        }
+        return { top, scrolled: window.scrollY }
+      }, deepDescription(down))
     const before = await place()
     check(
       where,
