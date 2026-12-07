@@ -3,7 +3,7 @@ import type { TransactionExportPart } from '../domain/data/ledgerParts'
 import { EXPORT_CHUNK_ROWS } from '../domain/data/exportTables'
 import type { ExpenseDataset } from '../domain/types'
 import { makeDataset, makeTransaction } from '../testing/factories'
-import { exportAllTransactions } from './exportAllTransactions'
+import { ExportStuckError, exportAllTransactions } from './exportAllTransactions'
 import { inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { byApiOrder } from './ledgerReconcile'
 
@@ -62,6 +62,17 @@ describe('exportAllTransactions', () => {
     const source = chunks(...moving)
     await expect(exportAllTransactions(source)).rejects.toThrow('kept changing')
     expect(source.readTransactionExport).toHaveBeenCalledTimes(6)
+  })
+
+  it('refuses a server that hands back a cursor it already followed, rather than reading for ever', async () => {
+    const source = chunks(
+      { revision: 'r', rows: [row(1)], next: '1' },
+      { revision: 'r', rows: [row(2)], next: '2' },
+      { revision: 'r', rows: [row(1)], next: '1' },
+      { revision: 'r', rows: [row(2)], next: '2' },
+    )
+    await expect(exportAllTransactions(source)).rejects.toBeInstanceOf(ExportStuckError)
+    expect(source.asked.map((a) => a?.after)).toEqual([undefined, '1', '2'])
   })
 
   it('passes a failed read on', async () => {

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { ExpenseModel } from '../useExpenseData'
 import { downloadTransactionsCsv } from '#src/data/exportCsv.ts'
+import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthUnsaved, unsavedExportLine } from '../analytics/unsavedMonths'
 import styles from '../definitions/definitions.module.css'
@@ -13,11 +14,15 @@ interface ExportDataProps {
 
 const COUNT = new Intl.NumberFormat()
 
-/** Why the last export left no file: the transactions could not all be read, or the file could not be written. */
-type Failure = 'read' | 'write'
+/**
+ * Why the last export left no file: the transactions could not all be read (most often the connection), the server kept
+ * sending the same ones back, or the file could not be written.
+ */
+type Failure = 'read' | 'stuck' | 'write'
 
 const FAILURE_LINE: Record<Failure, string> = {
   read: 'Couldn’t read every transaction, so nothing was saved. Try again once you’re connected.',
+  stuck: 'Something went wrong with the export, so nothing was saved. Try again in a moment.',
   write: 'Couldn’t save the file, so nothing was exported. Try again.',
 }
 
@@ -51,7 +56,7 @@ function useExportFile(model: ExpenseModel) {
       .read()
       .then(
         (transactions) => save({ ...model.dataset, transactions }, {}),
-        () => setFailed('read'),
+        (err: unknown) => setFailed(err instanceof ExportStuckError ? 'stuck' : 'read'),
       )
       .finally(() => setReading(null))
   }

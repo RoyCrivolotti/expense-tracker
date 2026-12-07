@@ -4,6 +4,7 @@ import type { Transaction } from '#src/domain/types.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import type { ExpenseModel } from '../useExpenseData'
+import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { ExportDataSection } from './ExportDataSection'
 
 const download = vi.hoisted(() => vi.fn())
@@ -78,6 +79,20 @@ describe('ExportDataSection', () => {
     expect(exportAll()).toBeEnabled()
     fireEvent.click(exportAll())
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says something went wrong, not the connection, when the server keeps sending the same transactions', async () => {
+    const read = deferred<Transaction[]>()
+    render(<ExportDataSection model={windowed(() => read.promise)} month={month} />)
+    fireEvent.click(exportAll())
+    await act(() => {
+      read.reject(new ExportStuckError())
+      return Promise.resolve()
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Something went wrong with the export, so nothing was saved. Try again in a moment.',
+    )
+    expect(download).not.toHaveBeenCalled()
   })
 
   it('says the file was not saved when writing it fails after every transaction was read', async () => {
