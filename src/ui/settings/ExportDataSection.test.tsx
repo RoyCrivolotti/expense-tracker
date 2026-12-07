@@ -79,6 +79,42 @@ describe('ExportDataSection', () => {
     fireEvent.click(exportAll())
     expect(screen.queryByRole('alert')).toBeNull()
   })
+
+  it('says the file was not saved when writing it fails after every transaction was read', async () => {
+    download.mockImplementationOnce(() => {
+      throw new Error('out of memory')
+    })
+    const read = deferred<Transaction[]>()
+    render(<ExportDataSection model={windowed(() => read.promise)} month={month} />)
+    fireEvent.click(exportAll())
+    await act(() => {
+      read.resolve(dataset.transactions)
+      return Promise.resolve()
+    })
+    expect(download).toHaveBeenCalledOnce()
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save the file, so nothing was exported. Try again.')
+    expect(exportAll()).toHaveTextContent('Export all transactions to CSV')
+    expect(exportAll()).toBeEnabled()
+    fireEvent.click(exportAll())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says the file was not saved when writing a held ledger or a month fails', () => {
+    download.mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    try {
+      render(<ExportDataSection model={buildExpenseModel(dataset)} month={month} />)
+      fireEvent.click(exportAll())
+      expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save the file')
+      download.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: `Export ${month} to CSV` }))
+      expect(download).toHaveBeenCalledOnce()
+      expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save the file')
+    } finally {
+      download.mockReset()
+    }
+  })
 })
 
 describe('ExportDataSection offline, on a copy that has the rows of some months only', () => {
