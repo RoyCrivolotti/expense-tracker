@@ -14,8 +14,6 @@ import type {
   InstallmentPlan,
   Label,
   Transaction,
-  WealthAccount,
-  WealthCheckin,
 } from '../types'
 import type {
   LedgerSource,
@@ -24,8 +22,6 @@ import type {
   NewGoalScenario,
   NewInstallmentPlan,
   NewTransaction,
-  NewWealthAccount,
-  NewWealthCheckin,
 } from './dataSource'
 import { defaultExpenseSettings } from '../domain/engine/defaults'
 import { parseDemoFixture } from './csvDataSource'
@@ -34,7 +30,7 @@ import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { enrichDocsCaptureDataset } from './docsCaptureDemo'
 import { applyAutoLabelToFlagged, withAutoLabel } from './docsCaptureLabels'
 import { docsCaptureGoalScenarios } from './docsCaptureGoalScenarios'
-import { docsCaptureWealthAccounts, docsCaptureWealthCheckins } from './docsCaptureWealth'
+import { docsCaptureWealthAccounts, docsCaptureWealthCheckins, docsCaptureWealthWrites } from './docsCaptureWealth'
 
 let nextId = 900_000
 let nextFlagId = 970_100
@@ -424,54 +420,8 @@ export const docsCaptureDataSource: LedgerSource = {
   deleteInstallmentPlan() {
     return Promise.resolve()
   },
-  createWealthAccount(input: NewWealthAccount) {
+  ...docsCaptureWealthWrites(() => {
     nextId += 1
-    const account: WealthAccount = { ...input, id: nextId }
-    return Promise.resolve(account)
-  },
-  updateWealthAccount(
-    id: number,
-    patch: Partial<NewWealthAccount>,
-  ) {
-    const account: WealthAccount = {
-      id,
-      name: patch.name ?? 'Account',
-      kind: patch.kind ?? 'investment',
-      sortOrder: patch.sortOrder ?? 0,
-      archived: patch.archived ?? false,
-    }
-    return Promise.resolve(account)
-  },
-  // Like the API, an account the seeded check-ins refer to is archived and any other is removed.
-  deleteWealthAccount(id: number) {
-    return Promise.resolve({
-      archived: docsCaptureWealthCheckins().some((c) => c.entries.some((e) => e.accountId === id)),
-    })
-  },
-  createWealthCheckin(input: NewWealthCheckin) {
-    nextId += 1
-    const checkin: WealthCheckin = {
-      id: nextId,
-      checkinDate: input.checkinDate,
-      ...(input.note ? { note: input.note } : {}),
-      createdAt: new Date().toISOString(),
-      entries: input.entries.map((e) => ({ ...e })),
-    }
-    return Promise.resolve(checkin)
-  },
-  updateWealthCheckin(
-    id: number,
-    patch: Partial<NewWealthCheckin>,
-  ) {
-    const checkin: WealthCheckin = {
-      id,
-      checkinDate: patch.checkinDate ?? new Date().toISOString().slice(0, 10),
-      createdAt: new Date().toISOString(),
-      entries: (patch.entries ?? []).map((e) => ({ ...e })),
-    }
-    return Promise.resolve(checkin)
-  },
-  deleteWealthCheckin() {
-    return Promise.resolve()
-  },
+    return nextId
+  }),
 }
