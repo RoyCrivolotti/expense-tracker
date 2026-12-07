@@ -591,3 +591,59 @@ describe('docsCaptureDataSource deletes and receipts', () => {
     expect(await source.readReceiptsPart()).toEqual(dataset.attachments)
   })
 })
+
+describe('docsCaptureDataSource installment plans', () => {
+  const source = docsCaptureDataSource as Required<typeof docsCaptureDataSource>
+  const plansNow = async () => (await source.readReferencePart()).reference.installmentPlans
+
+  it('forgets a deleted plan, so the plans read back after the write no longer have it, and keeps its payments', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const plan = dataset.installmentPlans[0]!
+    const payments = dataset.transactions.filter((t) => t.planId === plan.id)
+    expect(payments.length).toBeGreaterThan(0)
+    const before = (await source.readReferencePart()).revision
+
+    await source.deleteInstallmentPlan(plan.id)
+
+    expect((await plansNow()).some((p) => p.id === plan.id)).toBe(false)
+    expect((await source.readReferencePart()).revision).not.toBe(before)
+    const month = await source.readMonthsPart({ from: payments[0]!.budgetMonth, to: payments[0]!.budgetMonth })
+    const kept = month.transactions.find((t) => t.id === payments[0]!.id)
+    expect(kept).toBeDefined()
+    expect(kept).not.toHaveProperty('planId')
+    expect(kept).not.toHaveProperty('installmentIndex')
+    await expect(source.deleteInstallmentPlan(plan.id)).rejects.toThrow('not found')
+  })
+
+  it('keeps a created plan, and merges an edit onto it rather than rebuilding it from the patch', async () => {
+    await loadDocsCaptureDataset()
+    const created = await source.createInstallmentPlan({
+      description: 'Sofa',
+      totalCount: 6,
+      amountCents: 12_500,
+      accountId: 1,
+      categoryId: 1,
+      type: 'expense',
+      anchorBudgetMonth: '2026-03',
+      startInstallmentIndex: 1,
+      active: true,
+      dueDayOfMonth: 12,
+    })
+    expect(await plansNow()).toContainEqual(created)
+
+    const edited = await source.updateInstallmentPlan(created.id, { active: false })
+
+    expect(edited).toEqual({ ...created, active: false })
+    expect((await plansNow()).find((p) => p.id === created.id)).toEqual(edited)
+  })
+
+  it('reads the due day as the API does: a day sets it, null clears it, absent leaves it', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const plan = dataset.installmentPlans[0]!
+    const set = await source.updateInstallmentPlan(plan.id, { dueDayOfMonth: 20 })
+    expect(set.dueDayOfMonth).toBe(20)
+    expect((await source.updateInstallmentPlan(plan.id, { description: 'Renamed' })).dueDayOfMonth).toBe(20)
+    expect(await source.updateInstallmentPlan(plan.id, { dueDayOfMonth: null })).not.toHaveProperty('dueDayOfMonth')
+    await expect(source.updateInstallmentPlan(123_456_789, { active: false })).rejects.toThrow('not found')
+  })
+})

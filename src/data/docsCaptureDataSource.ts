@@ -16,14 +16,7 @@ import type {
   Transaction,
   TransactionAttachment,
 } from '../types'
-import type {
-  LedgerSource,
-  NewAccount,
-  NewCategory,
-  NewGoalScenario,
-  NewInstallmentPlan,
-  NewTransaction,
-} from './dataSource'
+import type { LedgerSource, NewAccount, NewCategory, NewGoalScenario, NewTransaction } from './dataSource'
 import { defaultExpenseSettings } from '../domain/engine/defaults'
 import { parseDemoFixture } from './csvDataSource'
 import { byApiOrder } from '../domain/ledger'
@@ -31,6 +24,7 @@ import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { enrichDocsCaptureDataset } from './docsCaptureDemo'
 import { applyAutoLabelToFlagged, withAutoLabel } from './docsCaptureLabels'
 import { docsCaptureGoalScenarios } from './docsCaptureGoalScenarios'
+import { docsCapturePlanWrites } from './docsCapturePlans'
 import { docsCaptureWealthAccounts, docsCaptureWealthCheckins, docsCaptureWealthWrites } from './docsCaptureWealth'
 
 let nextId = 900_000
@@ -64,6 +58,7 @@ let loaded: Transaction[] = []
 let loadedFlags: Flag[] = []
 let loadedLabels: Label[] = []
 let loadedAttachments: TransactionAttachment[] = []
+let loadedPlans: InstallmentPlan[] = []
 let loadedSettings: ExpenseSettings = defaultExpenseSettings()
 /** The scenarios as the page has them: the seeded ones, and any made or changed since the last `loadDocsCaptureDataset`. */
 let loadedScenarios: GoalScenario[] = []
@@ -79,7 +74,7 @@ let stateRevision = 0
 
 async function heldDataset(): Promise<HeldDataset> {
   baseline ??= await loadDocsCaptureDataset()
-  const state = [loaded, loadedFlags, loadedLabels, loadedAttachments, loadedSettings, loadedScenarios]
+  const state = [loaded, loadedFlags, loadedLabels, loadedAttachments, loadedPlans, loadedSettings, loadedScenarios]
   if (state.some((value, i) => value !== seenState[i])) {
     seenState = state
     stateRevision += 1
@@ -91,6 +86,7 @@ async function heldDataset(): Promise<HeldDataset> {
       flags: loadedFlags,
       labels: loadedLabels,
       attachments: loadedAttachments,
+      installmentPlans: loadedPlans,
       settings: loadedSettings,
       goalScenarios: loadedScenarios,
     },
@@ -114,6 +110,7 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
     loadedFlags = enriched.flags
     loadedLabels = enriched.labels
     loadedAttachments = enriched.attachments
+    loadedPlans = enriched.installmentPlans
     loadedSettings = enriched.settings
     loadedScenarios = enriched.goalScenarios
     baseline = enriched
@@ -420,37 +417,17 @@ export const docsCaptureDataSource: LedgerSource = {
     loadedScenarios = loadedScenarios.filter((s) => s.id !== id)
     return Promise.resolve()
   },
-  createInstallmentPlan(input: NewInstallmentPlan) {
-    nextId += 1
-    const { dueDayOfMonth, ...rest } = input
-    const plan: InstallmentPlan = {
-      ...rest,
-      ...(dueDayOfMonth != null ? { dueDayOfMonth } : {}),
-      id: nextId,
-    }
-    return Promise.resolve(plan)
-  },
-  updateInstallmentPlan(
-    id: number,
-    patch: Partial<NewInstallmentPlan>,
-  ) {
-    const plan: InstallmentPlan = {
-      id,
-      description: patch.description ?? 'Plan',
-      totalCount: patch.totalCount ?? 12,
-      amountCents: patch.amountCents ?? 0,
-      accountId: patch.accountId ?? 0,
-      categoryId: patch.categoryId ?? 0,
-      type: patch.type ?? 'expense',
-      anchorBudgetMonth: patch.anchorBudgetMonth ?? '2026-01',
-      startInstallmentIndex: patch.startInstallmentIndex ?? 1,
-      active: patch.active ?? true,
-    }
-    return Promise.resolve(plan)
-  },
-  deleteInstallmentPlan() {
-    return Promise.resolve()
-  },
+  ...docsCapturePlanWrites(
+    () => ({ plans: loadedPlans, rows: loaded }),
+    ({ plans, rows }) => {
+      if (plans) loadedPlans = plans
+      if (rows) loaded = rows
+    },
+    () => {
+      nextId += 1
+      return nextId
+    },
+  ),
   ...docsCaptureWealthWrites(() => {
     nextId += 1
     return nextId
