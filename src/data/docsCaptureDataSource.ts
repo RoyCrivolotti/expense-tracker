@@ -14,6 +14,7 @@ import type {
   InstallmentPlan,
   Label,
   Transaction,
+  TransactionAttachment,
 } from '../types'
 import type {
   LedgerSource,
@@ -62,6 +63,7 @@ function stubTxn(input: NewTransaction): Transaction {
 let loaded: Transaction[] = []
 let loadedFlags: Flag[] = []
 let loadedLabels: Label[] = []
+let loadedAttachments: TransactionAttachment[] = []
 let loadedSettings: ExpenseSettings = defaultExpenseSettings()
 /** The scenarios as the page has them: the seeded ones, and any made or changed since the last `loadDocsCaptureDataset`. */
 let loadedScenarios: GoalScenario[] = []
@@ -77,7 +79,7 @@ let stateRevision = 0
 
 async function heldDataset(): Promise<HeldDataset> {
   baseline ??= await loadDocsCaptureDataset()
-  const state = [loaded, loadedFlags, loadedLabels, loadedSettings, loadedScenarios]
+  const state = [loaded, loadedFlags, loadedLabels, loadedAttachments, loadedSettings, loadedScenarios]
   if (state.some((value, i) => value !== seenState[i])) {
     seenState = state
     stateRevision += 1
@@ -88,6 +90,7 @@ async function heldDataset(): Promise<HeldDataset> {
       transactions: loaded,
       flags: loadedFlags,
       labels: loadedLabels,
+      attachments: loadedAttachments,
       settings: loadedSettings,
       goalScenarios: loadedScenarios,
     },
@@ -110,11 +113,31 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
     loaded = [...enriched.transactions].sort(byApiOrder)
     loadedFlags = enriched.flags
     loadedLabels = enriched.labels
+    loadedAttachments = enriched.attachments
     loadedSettings = enriched.settings
     loadedScenarios = enriched.goalScenarios
     baseline = enriched
     return { ...enriched, transactions: loaded }
   })
+}
+
+/**
+ * What the API's delete does to the ledger: the rows go with their receipts, and anything a deleted reimbursement
+ * covered is owed again. Answers how many of `ids` were there to delete, as the bulk route does.
+ */
+function removeTransactions(ids: number[]): number {
+  const gone = new Set(ids.filter((id) => loaded.some((t) => t.id === id)))
+  if (gone.size === 0) return 0
+  loaded = loaded
+    .filter((t) => !gone.has(t.id))
+    .map((t) => {
+      if (t.settledBy === undefined || !gone.has(t.settledBy)) return t
+      const released = { ...t }
+      delete released.settledBy
+      return released
+    })
+  loadedAttachments = loadedAttachments.filter((a) => !gone.has(a.transactionId))
+  return gone.size
 }
 
 export const docsCaptureDataSource: LedgerSource = {
@@ -171,24 +194,32 @@ export const docsCaptureDataSource: LedgerSource = {
     loaded = loaded.map((t) => transactions.find((u) => u.id === t.id) ?? t)
     return Promise.resolve({ updated: transactions.length, transactions })
   },
-  deleteTransaction() {
+  // Removed from `loaded`, not just answered: in ledger mode the page reads the month back after a write, and a row
+  // still here came straight back into the list under "Transaction deleted".
+  deleteTransaction(id) {
+    removeTransactions([id])
     return Promise.resolve()
   },
   deleteTransactions(ids) {
-    return Promise.resolve({ deleted: ids.length, requested: ids.length })
+    const deleted = removeTransactions(ids)
+    return Promise.resolve({ deleted, requested: ids.length })
   },
+  // Registered in `loadedAttachments`, same reason as createTransaction: the receipts list is read back from here.
   uploadAttachment(transactionId) {
     nextAttachmentId += 1
-    return Promise.resolve({
+    const attachment: TransactionAttachment = {
       id: nextAttachmentId,
       transactionId,
       contentType: 'image/jpeg',
       byteSize: 180_000,
       createdAt: '2026-05-01T09:00:00Z',
       hasThumb: true,
-    })
+    }
+    loadedAttachments = [...loadedAttachments, attachment]
+    return Promise.resolve(attachment)
   },
-  deleteAttachment() {
+  deleteAttachment(id) {
+    loadedAttachments = loadedAttachments.filter((a) => a.id !== id)
     return Promise.resolve()
   },
   // Registered in loadedFlags, same reason as createTransaction: a same-session
