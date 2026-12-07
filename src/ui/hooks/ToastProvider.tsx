@@ -5,7 +5,7 @@ import { ToastContext, type ToastOptions } from './useToast'
 import { useFailureToast } from './useFailureToast'
 
 // An error has to be read and acted on, not just noticed, so it stays up longer.
-const TOAST_MS: Record<ToastTone, number> = { info: 2500, success: 2500, error: 6000 }
+const TOAST_MS: Record<ToastTone, number> = { info: 2500, success: 2500, error: 6000, warning: 6000 }
 // A button has to be found and pressed, which takes longer than reading.
 const ACTION_TOAST_MS = 6000
 
@@ -24,7 +24,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const heldAs = options?.heldAs
       if (heldAs !== undefined) {
         const underSheets = options?.underSheets === true
-        setHeld((was) => [...was.filter((t) => t.heldAs !== heldAs), { heldAs, message, tone, action, underSheets }])
+        const { icon, roomAs } = options ?? {}
+        setHeld((was) => [
+          ...was.filter((t) => t.heldAs !== heldAs),
+          { heldAs, message, tone, action, underSheets, icon, roomAs },
+        ])
         return
       }
       clear()

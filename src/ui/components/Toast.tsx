@@ -5,7 +5,8 @@ import { PresenceValue } from './Presence'
 import { useToastShortcut } from './useToastShortcut'
 import styles from './Toast.module.css'
 
-export type ToastTone = 'info' | 'success' | 'error'
+/** `warning` is a notice about the app itself, in the warm yellow of the offline banner. */
+export type ToastTone = 'info' | 'success' | 'error' | 'warning'
 
 /** A key held with Alt that does what a toast's button does, for whoever is not holding a finger over it. */
 export interface ToastShortcut {

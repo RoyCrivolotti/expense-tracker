@@ -138,13 +138,14 @@
   /* No `overflow-x: clip` here. On iOS WebKit a clipping ancestor makes the sticky day
      headers inside wobble by a few pixels while the page coasts. The wrappers above
      (.main, .shell, #root, body) still stop sideways overflow. */
-  padding: 1rem 1rem calc(var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + 5.5rem);
+  /* The 5.5rem clears the add button; a notice held over the foot (--exp-held-notice) can need more. */
+  padding: 1rem 1rem
+    calc(var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + max(5.5rem, 1.5rem + var(--exp-held-notice, 0px)));
 }
 
 /* Tabs without a month picker / FAB-heavy footer don't need the large dead zone. */
 .contentCompact {
-  /* --exp-held-notice is the room a notice held over the foot of the page asks for while it is up (signInEnded.ts);
-     the larger padding above already has it. */
+  /* --exp-held-notice is the room a notice held over the foot of the page asks for while it is up (signInEnded.ts). */
   padding-bottom: calc(
     var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + 1.5rem + var(--exp-held-notice, 0px)
   );
