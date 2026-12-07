@@ -174,6 +174,24 @@ describe('runSummaries', () => {
     expect((await repos().push.listDevices(ALICE)).map((d) => d.lastStatus)).toEqual([201, 201])
   })
 
+  it('asks how the open payments split only for a person it is about to send to, and sends even when that fails', async () => {
+    await choose('daily')
+    await choose('daily', 'Europe/Madrid', BOB)
+    await addDevice(ALICE, ENDPOINT, 'one')
+    await repos().captures.createRecommendation(rec('a'))
+    const asked: string[] = []
+    const notices = (owner: string) => {
+      asked.push(owner)
+      return Promise.reject(new Error('down'))
+    }
+    await runSummaries(env, { ...deps(), notices })
+    expect(asked).toEqual([ALICE])
+    expect(outcomes()).toEqual([
+      ['sent', 'ok'],
+      ['skipped', 'nothing-waiting'],
+    ])
+  })
+
   it('sends nothing the second time in the same evening, and the next evening sends again', async () => {
     await choose('daily')
     await addDevice(ALICE, ENDPOINT, 'one')

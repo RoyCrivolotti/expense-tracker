@@ -1,5 +1,8 @@
 import type { PushRepository, PushTarget } from '#src/domain/ports/pushRepository.ts'
+import type { PaymentNotice } from '#src/domain/capture/notice.ts'
 import type { CaptureEnv } from './env'
+import { paymentFacts } from './notices'
+import type { ReadNotices } from './notices'
 import { consolePushLogger } from './pushLog'
 import type { PushLogLine, PushLogger } from './pushLog'
 import { PushTimeoutError, sendWebPush } from './webpush'
@@ -22,6 +25,8 @@ export interface NotifyDeps {
   push: PushRepository
   /** The person's open count, for the badge. */
   countOpen: (owner: string) => Promise<number>
+  /** What the notification says the payment would be saved as. Without it, the amount and the merchant alone. */
+  notices?: ReadNotices
   fetcher: typeof fetch
   now: () => Date
   log?: PushLogger
@@ -36,10 +41,14 @@ export function vapidKeysOf(env: CaptureEnv): VapidKeys | null {
   return privateKey && publicKey && subject ? { privateKey, publicKey, subject } : null
 }
 
-/** What the service worker in `src/sw/push.ts` reads. */
+/**
+ * What the service worker in `src/sw/push.ts` reads. With a notice it carries what the payment would be saved as and
+ * whether it is ready, over the amount and merchant the push was first read with.
+ */
 export function paymentPayload(
   payment: CreatedPayment,
   open: number,
+  notice: PaymentNotice | null = null,
 ): string {
   return JSON.stringify({
     v: 1,
@@ -49,8 +58,25 @@ export function paymentPayload(
     amountCents: payment.amountCents,
     currency: payment.currency,
     merchant: payment.merchant,
+    ...(notice ? paymentFacts(notice) : {}),
     open,
   })
+}
+
+/**
+ * The new payment among the person's open ones, as the list shows it. Null when it cannot be worked out (no reader,
+ * a failed read, a payment past the page read): the notification then says what it always said.
+ */
+async function noticeOf(
+  payment: CreatedPayment,
+  notices: ReadNotices | undefined,
+): Promise<PaymentNotice | null> {
+  if (!notices) return null
+  try {
+    return (await notices(payment.owner)).notices.find((n) => n.id === payment.recommendationId) ?? null
+  } catch {
+    return null
+  }
 }
 
 export interface Attempt {
@@ -143,7 +169,8 @@ export async function notifyPayment(
     if (settings.mode !== 'each') return skipped('summary-mode')
     const targets = await deps.push.listTargets(payment.owner)
     if (targets.length === 0) return skipped('no-devices')
-    const body = paymentPayload(payment, await deps.countOpen(payment.owner))
+    const [open, notice] = await Promise.all([deps.countOpen(payment.owner), noticeOf(payment, deps.notices)])
+    const body = paymentPayload(payment, open, notice)
     await deliver(payment.owner, targets, body, payment.recommendationId.replace(/-/g, ''), keys, deps, line)
   } catch {
     line({ outcome: 'failed', reason: 'exception', status: 0 }, 0)
