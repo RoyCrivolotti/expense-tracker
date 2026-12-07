@@ -12,6 +12,17 @@ const baseProps = {
   hubGrants: emptyGroupGrants(),
 }
 
+describe('AppShell brand', () => {
+  it('draws the mark in the rail and beside the name in the header, hidden from a screen reader, and names the page by the title alone', () => {
+    render(<AppShell {...baseProps}>content</AppShell>)
+
+    const logos = screen.getAllByTestId('logo')
+    expect(logos).toHaveLength(2)
+    for (const logo of logos) expect(logo).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: 'Keel' })).toBeInTheDocument()
+  })
+})
+
 describe('AppShell fab', () => {
   it('renders the add-transaction fab only when onAdd is provided', () => {
     const { rerender } = render(

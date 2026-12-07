@@ -1,0 +1,26 @@
+.logo {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.egg {
+  fill: var(--exp-brand);
+}
+
+.gap,
+.nest {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* The gap that lifts the egg off the nest is the colour of whatever the mark sits on. */
+.gap {
+  stroke: var(--logo-ground, var(--color-bg));
+  stroke-width: 19;
+}
+
+.nest {
+  stroke: var(--color-text);
+  stroke-width: 10;
+}

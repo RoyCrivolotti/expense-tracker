@@ -3,6 +3,7 @@ import { HubMenuRoot, HubMenuTrigger } from 'folio-shell'
 import type { GroupGrants } from '#src/domain/accessGroups.ts'
 import { getExpenseHubNavItems } from '#src/hubNavItems.ts'
 import { navItems, type TabId } from './navItems'
+import { Logo } from '../components/Logo'
 import { PresenceValue } from '../components/Presence'
 import { PlusIcon } from '../icons'
 import { EXIT_MS, exitVars } from '../hooks/motion'
@@ -126,7 +127,9 @@ export function AppShell({
     <HubMenuRoot anchor="inline" navItems={getExpenseHubNavItems(hubGrants)}>
       <div className={styles.shell}>
         <aside className={styles.rail} aria-label="Sections">
-          <div className={styles.brand}>Keel</div>
+          <div className={styles.brand}>
+            <Logo size={32} />
+          </div>
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
           </nav>
@@ -136,6 +139,9 @@ export function AppShell({
         <div className={styles.main}>
           <header className={styles.header}>
             <HubMenuTrigger className={styles.hubHeader} iconOnly />
+            <span className={styles.titleMark}>
+              <Logo size={26} />
+            </span>
             <h1 className={styles.title}>{title}</h1>
             <div className={styles.headerRight}>{headerRight}</div>
           </header>
