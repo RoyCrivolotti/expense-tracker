@@ -26,6 +26,23 @@ export function isAccessDenied(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403)
 }
 
+/**
+ * The server answered with a redirect to another page, which is how Cloudflare Access asks for a sign-in: the session
+ * has ended, and its sign-in page is on another site. Only a request that asks not to follow redirects sees this
+ * (`redirect: 'manual'`). One that follows them fails as it does with no network, since a page's request may not go
+ * there. It is not a refusal of the person (`isAccessDenied`): what the device keeps for them stays.
+ */
+export class SignInWantedError extends Error {
+  constructor() {
+    super('Not authenticated')
+    this.name = 'SignInWantedError'
+  }
+}
+
+export function isSignInWanted(error: unknown): boolean {
+  return error instanceof SignInWantedError
+}
+
 /** The server answered and refused the request, so nothing it asked for was saved. Any other failure may have been. */
 export function wasRefused(error: unknown): boolean {
   return error instanceof ApiError && error.status >= 400 && error.status < 500
@@ -79,6 +96,7 @@ export async function req<T>(
     headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     ...init,
   })
+  if (res.type === 'opaqueredirect') throw new SignInWantedError()
   if (!res.ok) throw await toApiError(res)
   return answered<T>(res)
 }

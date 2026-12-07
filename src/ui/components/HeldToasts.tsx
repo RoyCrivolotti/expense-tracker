@@ -13,6 +13,16 @@ export interface HeldToast {
   message: string
   tone: ToastTone
   action?: ToastAction | undefined
+  /** Hidden while a sheet is open (`ToastOptions.underSheets`). */
+  underSheets?: boolean
+}
+
+function bubbleClass(
+  toast: HeldToast,
+  newest: boolean,
+): string {
+  const base = `${styles.toast} ${styles[toast.tone]} ${styles.withAction} ${styles.held}`
+  return `${base} ${newest ? '' : styles.slim} ${toast.underSheets ? styles.underSheets : ''}`
 }
 
 /**
@@ -26,11 +36,7 @@ function HeldBubble({ toast, newest }: { toast: HeldToast; newest: boolean }) {
   useToastShortcut(action, newest && !leaving)
   const [first = '', ...rest] = message.split('\n')
   return (
-    <div
-      className={`${styles.toast} ${styles[toast.tone]} ${styles.withAction} ${styles.held} ${newest ? '' : styles.slim}`}
-      role="status"
-      aria-live="polite"
-    >
+    <div className={bubbleClass(toast, newest)} role="status" aria-live="polite">
       <div className={styles.words}>
         <div className={styles.lines}>
           <div className={styles.first}>{first}</div>

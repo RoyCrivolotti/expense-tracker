@@ -91,7 +91,7 @@ html {
   html {
     scroll-padding-bottom: calc(
       var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + var(--exp-selection-bar, 0px) +
-        0.5rem
+        var(--exp-held-notice, 0px) + 0.5rem
     );
   }
 }

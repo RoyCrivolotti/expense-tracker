@@ -9,6 +9,7 @@ import { filterTransactions, type TxnFilter } from '../domain/engine/transaction
 import type { ExpenseDataset } from '../domain/types'
 import { memorySource, type TestSource } from '../testing/ledgerSource'
 import { randomLedger } from '../testing/randomLedger'
+import { syntheticLedger } from '../testing/syntheticLedger'
 import { buildExpenseModel } from './buildExpenseModel'
 import { ConnectivityContext } from './hooks/connectivityContext'
 import { pagedListOf } from './pagedTransactionList'
@@ -58,18 +59,30 @@ function mount(
 ) {
   const pager = new TransactionPager(source, { limit: options.limit ?? 25 })
   const model = {
-    ...buildExpenseModel(ledger),
+    ...buildExpenseModel(source.dataset),
     pagedList: pagedListOf(pager),
     ...(options.saved ? { savedMonths: new Set(options.saved) } : {}),
   }
   const views: ListView[] = []
-  const tree = (f: TxnFilter) => (
-    <ConnectivityContext.Provider value={{ online: !options.readOnly, readOnly: options.readOnly ?? false }}>
+  const tree = (
+    f: TxnFilter,
+    readOnly = options.readOnly ?? false,
+  ) => (
+    <ConnectivityContext.Provider value={{ online: !readOnly, readOnly }}>
       <Harness model={model} filter={f} onView={(view) => views.push(view)} />
     </ConnectivityContext.Provider>
   )
   const view = render(tree(filter))
-  return { pager, model, views, last: () => views.at(-1)!, rerender: (f: TxnFilter) => view.rerender(tree(f)) }
+  return {
+    pager,
+    model,
+    views,
+    last: () => views.at(-1)!,
+    rerender: (f: TxnFilter) => view.rerender(tree(f)),
+    /** The server's rows have replaced the copy, or the connection is back: the list may read its pages. */
+    goLive: (f: TxnFilter) => view.rerender(tree(f, false)),
+    goReadOnly: (f: TxnFilter) => view.rerender(tree(f, true)),
+  }
 }
 
 beforeEach(() => {
@@ -164,6 +177,100 @@ describe('the paged list the Transactions tab reads in ledger mode', () => {
     expect(ids(last())).toEqual(held.map((t) => t.id))
     expect(last().footer).toBeUndefined()
     expect(source.calls).toEqual([])
+  })
+
+  describe('when a read-only list may read its pages', () => {
+    const month = ledger.transactions[0]!.budgetMonth
+    const held = filterTransactions(ledger.transactions, { month }).map((t) => t.id)
+
+    it('goes on listing the rows held until the first page has come, and never an empty list in between', async () => {
+      const source = memorySource(ledger)
+      const { views, last, goLive } = mount(source, { month }, { readOnly: true })
+      const from = views.length
+      goLive({ month })
+      await waitFor(() => expect(last().footer).toBeDefined())
+
+      const since = views.slice(from)
+      expect(since.map((view) => ids(view).length)).toEqual(since.map(() => held.length))
+      expect(since.some((view) => view.loading)).toBe(false)
+      // The rows held first (no footer), and then the page that was read.
+      expect(since[0]!.footer).toBeUndefined()
+      expect(source.calls).toContain('page')
+      expect(ids(last())).toEqual(held)
+    })
+
+    describe('with more rows held than a page brings', () => {
+      const scrolledTo = (y: number) => Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+      afterEach(() => scrolledTo(0))
+      const limit = 2
+      const pagesOf = (source: TestSource) => source.calls.filter((call) => call === 'page').length
+
+      it('gives way to the first page for a reader at the top, where nothing above them can change', async () => {
+        expect(held.length).toBeGreaterThan(2 * limit)
+        const source = memorySource(ledger)
+        const { last, goLive } = mount(source, { month }, { readOnly: true, limit })
+        goLive({ month })
+        await waitFor(() => expect(last().footer).toBeDefined())
+        expect(ids(last())).toEqual(held.slice(0, limit))
+        expect(pagesOf(source)).toBe(1)
+      })
+
+      it('goes on listing the rows held for a reader down the list, and reads pages until they reach as far', async () => {
+        scrolledTo(900)
+        const source = memorySource(ledger)
+        const { views, last, goLive } = mount(source, { month }, { readOnly: true, limit })
+        const from = views.length
+        goLive({ month })
+        await waitFor(() => expect(last().footer).toBeDefined())
+
+        // Never a list shorter than the one the reader was down, and no page asked for by the end of the list.
+        expect(views.slice(from).every((view) => ids(view).length >= held.length)).toBe(true)
+        expect(ids(last())).toEqual(held)
+        expect(pagesOf(source)).toBe(Math.ceil(held.length / limit))
+      })
+
+      it('gives way to the pages read so far when one cannot be read, which then say so', async () => {
+        scrolledTo(900)
+        const source = memorySource(ledger)
+        const read = source.readTransactionPage.bind(source)
+        source.readTransactionPage = vi.fn().mockImplementationOnce(read).mockRejectedValue(new Error('down'))
+        const { last, goLive } = mount(source, { month }, { readOnly: true, limit })
+        goLive({ month })
+        await waitFor(() => expect(last().footer).toBeDefined())
+        expect(ids(last())).toEqual(held.slice(0, limit))
+      })
+
+      it('follows a reader no further than 500 rows down', async () => {
+        scrolledTo(900)
+        const long = syntheticLedger({ months: 1, perMonth: 620, seed: 4 })
+        const source = memorySource(long)
+        const only = long.transactions[0]!.budgetMonth
+        const { last, goLive } = mount(source, { month: only }, { readOnly: true, limit: 100 })
+        expect(ids(last()).length).toBeGreaterThan(600)
+        goLive({ month: only })
+        await waitFor(() => expect(last().footer).toBeDefined())
+        expect(ids(last())).toHaveLength(500)
+        expect(pagesOf(source)).toBe(5)
+      })
+    })
+
+    it('lists the rows held again when nothing can be read any more', async () => {
+      const source = memorySource(ledger)
+      const { last, goLive, goReadOnly } = mount(source, { month }, { readOnly: true })
+      goLive({ month })
+      await waitFor(() => expect(last().footer).toBeDefined())
+      goReadOnly({ month })
+      expect(last().footer).toBeUndefined()
+      expect(ids(last())).toEqual(held)
+    })
+
+    it('says the first page failed, in place of the rows held, when it did', async () => {
+      const source = memorySource(ledger)
+      source.readTransactionPage = () => Promise.reject(new Error('down'))
+      const { last, goLive } = mount(source, { month }, { readOnly: true })
+      goLive({ month })
+      await waitFor(() => expect(last().failed).toBeDefined())
+    })
   })
 })
 

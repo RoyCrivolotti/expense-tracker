@@ -83,7 +83,11 @@ token or the value of a setting.
 
 The app asks for the person's access before anything else, and with no network nothing can answer. A device that holds a
 saved copy of someone's data then opens the app on it, for the person the copy names, read-only, with a line that says
-when it was saved and that nothing can be changed until there is a connection. Offline nothing can confirm who is
+when it was saved and that nothing can be changed until there is a connection. A network that takes the request and
+never answers (a train, a Wi-Fi that wants a sign-in first) is treated the same once the server has had four seconds:
+the page cannot read who is signed in, so it shows no copy before the server has said or has had that time. The app
+asks again when the person refreshes, and an answer that comes late still counts. If it names the same person, the app
+reads their data where it is; if it names someone else, or refuses, the copy leaves the screen. Offline nothing can confirm who is
 holding the phone, so whoever can open the installed app on an unlocked device reads the last person's figures there.
 The device's own lock is what protects them, and turning this check on does not change that. A device with no copy says
 the person is offline and offers Try again only. A ledger copy of a large ledger holds the rows of the months last
@@ -95,12 +99,26 @@ one gets the connection screen, and the next ledger saved there removes it.
 
 The access check removes every copy on the device when it refuses the person: a 401 or 403, an answer that they are
 not allowed, or one that lets them in without the Expenses group (the owner always has it). Signing out removes them
-all as well. Loading the data is narrower. A 401 or 403 when the ledger opens removes only the signed-in person's copy,
-and leaves any other. A 503 is
-the server failing and says nothing about the person, so it leaves the copy and shows the "Couldn't check access"
-screen. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
-is offline. The copy is only a fallback for a server that does not answer: with the network back, refreshing reads the
-data again, and closing the app and opening it again runs the whole access check.
+all as well. Loading the data does the same for the signed-in person: a 401 or 403 to a read of the ledger, when it
+opens or on a refresh, removes their copy, takes the data off the screen and asks for their access again. Opening the
+app for one person removes a copy that names another. A 503 is the server failing and says nothing about the person,
+so it leaves the copy and shows the "Couldn't check access" screen. A session that has ended leaves the copy too:
+Access answers the app's request with a redirect to its sign-in page, which is no refusal of the person. The access
+check does not follow redirects (`fetchAccessStatus`), so it can tell Access asking for a sign-in from a network that
+does not answer. The copy opens read-only, and a notice that floats over the foot of the page says "Your sign-in has
+ended" with a "Sign in again" button (`signInEnded.ts`). The button asks the network for the page the person is on,
+marked as a navigation made to sign in (`signInAddress.ts`). The service worker gives that navigation no time limit,
+since the shell would open the app on the same copy with the same button, so Access answers it with its sign-in page
+however slow the connection is, and then sends the person back, where the app takes the mark off the address. The app
+never goes there by itself: a Wi-Fi that wants a sign-in of its own cannot be told apart for certain, and its page may
+not load. The notice goes when the server names the person. It gives way to the usual "Showing saved data" banner when
+a later request fails or gets no answer, and to the offline banner when the browser says the network is gone. While the
+server has not said who the person is, the app asks it once more when the browser reports the connection back (its
+`online` event, not a timer), so an app opened with no network shows the notice, or comes up to date, with no refresh.
+With no copy, the screen says the session may have expired and offers "Sign in", which is the same marked navigation.
+Every other request follows redirects, so one made after a session has ended fails as it does with no network. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
+is offline. With a server that answers, the copy is what the app shows first, read-only, for the moment its data takes to
+arrive. With the network back, refreshing asks for the person's access and reads the data again.
 
 ## Going back
 

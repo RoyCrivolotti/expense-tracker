@@ -2,17 +2,42 @@
 export const SHELL_URL = '/index.html'
 
 /**
- * Which navigations the service worker answers: the app's own pages, with the network first and the precached shell
- * when the network fails (`sw.ts`).
+ * How long a navigation waits for the network before the precached shell answers it. A connection that accepts a
+ * request and never answers (a train, a Wi-Fi that wants a sign-in first) would otherwise hold the launch until the
+ * browser gives up, which takes a minute or more. A healthy phone connection answers a page in well under a second
+ * and a poor one in two or three, so four seconds leaves the network every fair chance to be first.
+ */
+export const NAVIGATION_ANSWER_SECONDS = 4
+
+/**
+ * What the address of a navigation made in order to sign in carries (`src/ui/access/signInAddress.ts`). The two rules
+ * below spell it out again, since each must stand alone: a build tool may write a rule into a worker as its own text.
+ */
+export const SIGN_IN_PARAM = 'sign-in'
+
+interface Navigation {
+  request: { mode: string }
+  url: { pathname: string; search?: string }
+}
+
+/**
+ * Which navigations the service worker answers with a time limit: the app's own pages, with the network first and the
+ * precached shell when the network fails or has not answered in time (`sw.ts`).
  *
  * A page is a navigation, and so is an API URL opened in a tab (a receipt, an export), and the Access endpoints are
  * navigations too. Those are left to the browser: an offline receipt is an error and not the shell, and Access must
- * answer for itself.
+ * answer for itself. A navigation made to sign in is not one of these either (`isSignInNavigation`).
  */
-export const isShellNavigation = ({
-  request,
-  url,
-}: {
-  request: { mode: string }
-  url: { pathname: string }
-}): boolean => request.mode === 'navigate' && !/^\/(api|cdn-cgi)\//.test(url.pathname)
+export const isShellNavigation = ({ request, url }: Navigation): boolean =>
+  request.mode === 'navigate' &&
+  !/^\/(api|cdn-cgi)\//.test(url.pathname) &&
+  !/[?&]sign-in(=|&|$)/.test(url.search ?? '')
+
+/**
+ * A navigation to one of the app's pages that the person made in order to sign in. The network is given all the time
+ * it takes, since only it can answer with the sign-in page: the shell after a few seconds would open the app on the
+ * same saved copy, with the same button, for as long as the connection is that slow. The shell still answers when the
+ * network fails outright, so that with no network the app opens as it does from a launch.
+ */
+export const isSignInNavigation = ({ request, url }: Navigation): boolean =>
+  request.mode === 'navigate' && !/^\/(api|cdn-cgi)\//.test(url.pathname) && /[?&]sign-in(=|&|$)/.test(url.search ?? '')

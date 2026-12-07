@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { currentWindowPolicy } from '../config/ledgerWindow'
 import type { LedgerPartsSource } from '../data/dataSource'
 import { heldAsWindow } from '../data/ledgerHold'
@@ -8,19 +8,14 @@ import { onWriteReceipt } from '../data/writeReceipts'
 import { historyNoteOf, ledgerModelOf } from './ledgerDataModel'
 import { sessionWithCounts, useListFailure } from './ledgerWrites'
 import { pagedListOf } from './pagedTransactionList'
-import { keepSeries, openLedger, reloadLedger, viewAndKeep, type Phase } from './useLedgerLoad'
-import type { ExpenseData, ExpenseModel, RefreshOutcome } from './useExpenseData'
+import { keepSeries, viewAndKeep, type Phase } from './useLedgerLoad'
+import { type OpenOptions, useLedgerOpen } from './useLedgerOpen'
+import type { ExpenseData, ExpenseModel } from './useExpenseData'
 
 /** A search box sets the filter at every key; the list is read once the text has held still this long. */
 const LIST_SETTLE_MS = 250
 
-export interface LedgerDataOptions extends SessionOptions {
-  /**
-   * Whose snapshot to keep and to fall back on, or none to keep no snapshot. The snapshot is the signed-in
-   * owner's alone (see `ledgerSnapshot.ts`).
-   */
-  owner?: string | undefined
-}
+export interface LedgerDataOptions extends SessionOptions, OpenOptions {}
 
 /** The caller's options, with the window the address asked for (`src/config/ledgerWindow.ts`) unless they name a policy. */
 function withWindowSwitch(options: LedgerDataOptions | undefined): LedgerDataOptions | undefined {
@@ -32,6 +27,7 @@ interface Shown {
   phase: Phase
   model: ExpenseModel | undefined
   offline: boolean
+  catchingUp: boolean
   snapshotAt: string | undefined
   failure: string | undefined
 }
@@ -41,11 +37,13 @@ function shown({
   phase,
   model,
   offline,
+  catchingUp,
   snapshotAt,
   failure,
-}: Shown): Pick<ExpenseData, 'status' | 'model' | 'fromCache' | 'snapshotAt' | 'error'> {
+}: Shown): Pick<ExpenseData, 'status' | 'model' | 'fromCache' | 'catchingUp' | 'snapshotAt' | 'error'> {
   if (phase === 'ready' && model !== undefined) {
-    return { status: 'ready', model, fromCache: offline, ...(offline && snapshotAt ? { snapshotAt } : {}) }
+    const copy = offline ? { catchingUp, ...(snapshotAt ? { snapshotAt } : {}) } : {}
+    return { status: 'ready', model, fromCache: offline, ...copy }
   }
   if (phase === 'error') return { status: 'error', ...(failure !== undefined ? { error: failure } : {}) }
   return { status: 'loading' }
@@ -57,9 +55,9 @@ function shown({
  * of the whole ledger (`LedgerSession`). `viewMonth` tells it which month the screens show, so that the
  * rows of that month's window are read. Receipt lists are read when a screen asks for them (`ensureReceipts`).
  *
- * Offline, or when the read fails, the owner's snapshot is shown instead and the session is read-only until a
- * refresh reads. A start, a refresh or a month change that reads months replaces the snapshot, and so do series read
- * later under the rows' revision.
+ * The owner's snapshot is shown first when there is one, read-only, while the server is read behind it
+ * (`startLedger`), and stays when that read fails or the browser is offline, until a refresh reads. A start, a refresh
+ * or a month change that reads months replaces the snapshot, and so do series read later under the rows' revision.
  */
 export function useLedgerData(
   source: LedgerPartsSource,
@@ -72,16 +70,13 @@ export function useLedgerData(
   const pagedList = useMemo(() => pagedListOf(pager), [pager])
   useEffect(() => () => pager.dispose(), [pager])
   useEffect(() => onWriteReceipt(session.noteReceipt), [session])
-  const [phase, setPhase] = useState<Phase>('loading')
-  const [failure, setFailure] = useState<string | undefined>(undefined)
-  const [snapshotAt, setSnapshotAt] = useState<string | undefined>(undefined)
-  const [attempt, setAttempt] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
-  const [refreshOutcome, setRefreshOutcome] = useState<RefreshOutcome>(null)
   const { failure: listFailure, noteRead, applyPatch } = useListFailure(session, pager)
-  const alive = useRef(true)
-
-  useEffect(() => openLedger(session, owner, { alive, setPhase, setFailure, setSnapshotAt }), [session, owner, attempt])
+  const { phase, failure, snapshotAt, catchingUp, refreshing, refreshOutcome, reload } = useLedgerOpen(
+    session,
+    pager,
+    options,
+    noteRead,
+  )
 
   const { held, series, offline, receiptsFailed } = state
   const revision = held?.revision
@@ -96,19 +91,10 @@ export function useLedgerData(
     [held, series, windowed, offline, receiptsFailed, note, session, usage, pagedList, source],
   )
 
-  const reload = useCallback(
-    () =>
-      reloadLedger(
-        { session, pager, phase, owner, noteRead, alive },
-        { setPhase, setAttempt, setRefreshing, setRefreshOutcome },
-      ),
-    [session, pager, phase, owner, noteRead],
-  )
-
   const viewMonth = useCallback((month: string) => void viewAndKeep(session, owner, month), [session, owner])
 
   return {
-    ...shown({ phase, model, offline: state.offline, snapshotAt, failure }),
+    ...shown({ phase, model, offline: state.offline, catchingUp, snapshotAt, failure }),
     refreshing,
     refreshOutcome,
     reload,

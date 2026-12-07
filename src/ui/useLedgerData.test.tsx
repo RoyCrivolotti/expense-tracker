@@ -169,12 +169,13 @@ describe('useLedgerData', () => {
     expect(result.current.model).toBe(model)
   })
 
-  it('does not set state after it is unmounted', async () => {
+  it('reads nothing and sets no state once it is unmounted', async () => {
     const source = memorySource(small)
-    const { unmount } = renderHook(() => useLedgerData(source))
+    const { result, unmount } = renderHook(() => useLedgerData(source))
     unmount()
     await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(source.calls.length).toBeGreaterThan(0)
+    expect(source.calls).toEqual([])
+    expect(result.current.status).toBe('loading')
   })
 
   it('has the receipt counts but no receipt lists until a screen asks, then reads them', async () => {

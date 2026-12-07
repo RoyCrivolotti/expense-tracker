@@ -1,5 +1,6 @@
 import { classifyAccessError, isStandaloneDisplay, type AccessErrorKind } from './accessErrorKind'
 import { AccessDiagnosticsPanel } from './AccessDiagnosticsPanel'
+import { goSignIn } from './signInAddress'
 import styles from './AccessScreen.module.css'
 
 interface Props {
@@ -44,7 +45,7 @@ export function AccessConnectionError({ error, onRetry }: Props) {
       <p className={styles.body}>{body}</p>
       <div className={styles.actions}>
         {offline ? null : (
-          <button type="button" onClick={() => window.location.assign('/')}>
+          <button type="button" onClick={() => goSignIn('/')}>
             Sign in
           </button>
         )}

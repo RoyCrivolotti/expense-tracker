@@ -1,35 +1,15 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react'
+import type { RefObject } from 'react'
 import type { LedgerSession } from '../data/ledgerSession'
 import { isAccessDenied } from '../data/apiClient'
-import { forgetLedgerSnapshot, loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
+import { forgetLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
+import { reason } from '../data/reason'
 import type { TransactionPager } from '../data/transactionPager'
+import type { LedgerStart } from './ledgerStart'
 import type { RefreshOutcome } from './useExpenseData'
 
 const MIN_REFRESH_MS = 700
 
-const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
-const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine)
-
 export type Phase = 'loading' | 'ready' | 'error'
-
-/**
- * Opens the session if the browser is online. Null when it is open, otherwise why it is not, and whether the server
- * refused the person, in which case nothing kept on this device is shown in its place.
- */
-async function openOnline(
-  session: LedgerSession,
-  opened: () => void,
-): Promise<{ message: string; denied: boolean } | null> {
-  if (!isOnline()) return { message: 'You are offline and no saved data is available.', denied: false }
-  try {
-    await session.open()
-    opened()
-    return null
-  } catch (failed) {
-    return { message: reason(failed), denied: isAccessDenied(failed) }
-  }
-}
 
 /**
  * Keeps what is held as the owner's snapshot, with the series if they belong with it (`LedgerSession.copy`). It never
@@ -74,44 +54,6 @@ export async function viewAndKeep(
   if (before && after && [...after.keys()].some((held) => !before.has(held))) keep(session, owner)
 }
 
-interface OpenState {
-  alive: RefObject<boolean>
-  setPhase: (phase: Phase) => void
-  setFailure: (failure: string | undefined) => void
-  setSnapshotAt: (savedAt: string | undefined) => void
-}
-
-/**
- * Opens the session, or shows the owner's snapshot when it cannot be opened. The body of `useLedgerData`'s effect:
- * returns its cleanup.
- */
-export function openLedger(
-  session: LedgerSession,
-  owner: string | undefined,
-  { alive, setPhase, setFailure, setSnapshotAt }: OpenState,
-): () => void {
-  alive.current = true
-  const restore = async (): Promise<boolean> => {
-    const snapshot = owner ? await loadLedgerSnapshot(owner) : null
-    if (!snapshot || !alive.current) return false
-    session.restore(snapshot.held, snapshot.viewed, snapshot.series)
-    setSnapshotAt(snapshot.savedAt)
-    return true
-  }
-  const begin = async () => {
-    const error = await openOnline(session, () => keep(session, owner))
-    if (error?.denied && owner) void forgetLedgerSnapshot(owner)
-    if (error === null || (!error.denied && (await restore()))) return setPhase('ready')
-    if (!alive.current) return
-    setFailure(error.message)
-    setPhase('error')
-  }
-  void begin()
-  return () => {
-    alive.current = false
-  }
-}
-
 interface ReloadState {
   session: LedgerSession
   pager: TransactionPager
@@ -119,25 +61,34 @@ interface ReloadState {
   owner: string | undefined
   noteRead: (worked: boolean | null) => void
   alive: RefObject<boolean>
+  /** The start of this ledger, which a failed one is tried again through, and whose read a refresh waits for. */
+  start: LedgerStart | null
+  /**
+   * Set while the server has not said who is signed in: asks it, and resolves true when it names the owner. The ledger
+   * is read only then, since a read made for someone else would be kept under the owner's name.
+   */
+  confirm: (() => Promise<boolean>) | undefined
+  onRefused: (() => void) | undefined
 }
 
 interface ReloadSetters {
   setPhase: (phase: Phase) => void
-  setAttempt: Dispatch<SetStateAction<number>>
+  setFailure: (failure: string | undefined) => void
   setRefreshing: (refreshing: boolean) => void
   setRefreshOutcome: (outcome: RefreshOutcome) => void
 }
 
-/** A refresh: a first open again after a failure, otherwise a read of the ledger and then of the list's page. */
+/**
+ * A refresh: the start tried again after a failure, otherwise a read of the ledger and then of the list's page. While
+ * the start's own read behind a saved copy is still on its way the refresh waits for that one: nothing can have been
+ * written since it was made, and it answers sooner than a second read would. A read the server refuses the person (a
+ * 401 or 403) takes their copy off the device and the data off the screen.
+ */
 export function reloadLedger(
-  { session, pager, phase, owner, noteRead, alive }: ReloadState,
-  { setPhase, setAttempt, setRefreshing, setRefreshOutcome }: ReloadSetters,
+  { session, pager, phase, owner, noteRead, alive, start, confirm, onRefused }: ReloadState,
+  { setPhase, setFailure, setRefreshing, setRefreshOutcome }: ReloadSetters,
 ): void {
-  if (phase === 'error') {
-    setPhase('loading')
-    setAttempt((n) => n + 1)
-    return
-  }
+  if (phase === 'error') return void start?.again()
   const startedAt = Date.now()
   setRefreshing(true)
   setRefreshOutcome(null)
@@ -148,13 +99,22 @@ export function reloadLedger(
     setRefreshing(false)
     setRefreshOutcome(outcome)
   }
-  session.refresh().then(
-    async () => {
-      keep(session, owner)
-      const worked = await pager.refresh({ summary: true })
-      noteRead(worked)
-      return finish(worked === false ? 'fail' : 'ok')
-    },
-    () => finish('fail'),
-  )
+  const read = async (): Promise<RefreshOutcome> => {
+    if (confirm && !(await confirm())) return 'fail'
+    const out = start?.pending()
+    if (!(out && (await out))) await session.refresh()
+    keep(session, owner)
+    const worked = await pager.refresh({ summary: true })
+    noteRead(worked)
+    return worked === false ? 'fail' : 'ok'
+  }
+  read().then(finish, (failed: unknown) => {
+    if (isAccessDenied(failed) && alive.current) {
+      if (owner) void forgetLedgerSnapshot(owner)
+      setFailure(reason(failed))
+      setPhase('error')
+      onRefused?.()
+    }
+    return finish('fail')
+  })
 }

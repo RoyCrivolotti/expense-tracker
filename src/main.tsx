@@ -13,6 +13,7 @@ import { trackTypingFocus } from './ui/hooks/updateReloadHold'
 import { resolveSource } from './data/resolveSource'
 import { ExpensesApp } from './ui/ExpensesApp'
 import { AccessGate } from './ui/access/AccessGate'
+import { forgetSignInMark } from './ui/access/signInAddress'
 import { OwnerAccessAdminScreen } from './ui/access/OwnerAccessAdminScreen'
 import { allGroupsGranted } from './domain/accessGroups'
 import { stagingProductionUrl } from './config/staging'
@@ -23,6 +24,8 @@ if (!container) throw new Error('Root element #root not found')
 const root = createRoot(container)
 
 initExpenseTheme()
+// Before anything reads the address: a sign-in came back here with its mark still on it.
+forgetSignInMark()
 // Only a production build has a worker. Listening from the first line of the app, not from a component, so a worker that
 // takes over while the page is still starting is not missed.
 if (import.meta.env.PROD) {

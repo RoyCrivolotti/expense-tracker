@@ -210,14 +210,17 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   ([the start](./LEDGER-MODE.md#the-start)).
 - **The installed app opens with no network, and a launch with one still reaches Cloudflare Access.** The service worker
   precaches the shell (`index.html`) with the assets it names, answers a navigation from the network, and answers it with
-  the shell only when the network fails ([`src/sw/sw.ts`](../src/sw/sw.ts)). A shell that answered first would
+  the shell only when the network fails or has said nothing for a few seconds ([`src/sw/sw.ts`](../src/sw/sw.ts)). A
+  shell that answered first would
   skip the sign-in Access asks for, and the home-screen app on iOS has a cookie jar of its own. The worker never answers
   an API URL, an Access URL or a request of the app for its data, and keeps no response outside its precache
   ([the choice](./decisions/service-worker-shell.md)).
 - **What the browser keeps about a ledger is one person's, because a browser can be used by more than one.** The offline
-  copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when the
-  ledger opens and the server answers 401 or 403, when the access check refuses the person, and when they sign out. With
-  no network the access check cannot answer, and the app opens on the copy for the person it names, read-only, without
+  copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when a read
+  of the ledger, at the start or on a refresh, is answered 401 or 403, when the access check refuses the person, when
+  the app opens for someone else, and when they sign out. The page cannot read who is signed in, so no copy is shown
+  before the server has said, or has had a few seconds to. With no network, or no answer in that time, the access check
+  cannot answer, and the app opens on the copy for the person it names, read-only, without
   knowing who is holding the phone: offline nothing can confirm it, so the device's own lock is the only one. Copies
   that name two people open for neither ([Access](./ACCESS.md#with-no-network)). The settings that name what a ledger
   holds (the series stopped, the suggestions dismissed, the setup skipped) are kept under `OWNER_KEYS` plus the account

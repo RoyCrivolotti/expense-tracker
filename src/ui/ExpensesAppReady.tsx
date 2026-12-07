@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { ExpenseDataSource } from '../data/dataSource'
 import type { ExpenseData, ExpenseModel } from './useExpenseData'
 import { useExpenseActions } from './useExpenseActions'
@@ -8,6 +8,7 @@ import { needsOnboarding } from '../domain/onboarding/needsOnboarding'
 import type { GroupGrants } from '../domain/accessGroups'
 import { useGuardLeave } from './nav/leaveGuardContext'
 import { ExpensesOnboarding } from './components/ExpensesOnboarding'
+import { KeepPlace } from './components/KeepPlace'
 import { PresenceValue } from './components/Presence'
 import { ActiveTransactionModal } from './ActiveTransactionModal'
 import { ReviewProvider } from './capture/ReviewProvider'
@@ -17,6 +18,7 @@ import { ExpensesShell } from './ExpensesShell'
 import { ModelTips } from './tips/ModelTips'
 import { clearOnboardingSkip, isOnboardingSkipped } from './onboarding/onboardingStorage'
 import { useConnectivityState } from './hooks/useConnectivityState'
+import { SignInEndedContext } from './access/signInEnded'
 import { useConnectivity } from './hooks/useConnectivity'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { useRefreshAll } from './hooks/useRefreshAll'
@@ -59,16 +61,33 @@ export interface ReadyProps {
 /** Whether the app is online or showing the saved copy, and the pull, button and toast that refresh it. */
 function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   const online = useConnectivity()
-  const { readOnly, snapshotAt } = useConnectivityState()
+  const { readOnly, catchingUp = false, snapshotAt } = useConnectivityState()
+  const signInEnded = useContext(SignInEndedContext)
   const contentRef = useRef<HTMLElement>(null)
   const refresh = useRefreshAll(reload)
+  // The read behind a saved copy is a refresh already on its way, so a pull does not start another.
   const { pullPx, isPulling } = usePullToRefresh({
     onRefresh: refresh,
-    enabled: online && !refreshing,
+    enabled: online && !refreshing && !catchingUp,
     refreshing,
   })
-  useRefreshToast(refreshing, refreshOutcome)
-  return { online, readOnly, snapshotAt, contentRef, refresh, pullPx, isPulling }
+  // A refresh that finds the sign-in ended has its reason on screen already, in the notice that says so.
+  useRefreshToast(refreshing, signInEnded && refreshOutcome === 'fail' ? null : refreshOutcome)
+  // While the server's first answer is on its way behind a saved copy, the refresh button turns and the banner waits:
+  // on a connection that works it would fold in and out again within the second.
+  // A sign-in that has ended is said by its own notice, with the way back in; the banner would blame the server.
+  const banner = readOnly && !catchingUp && !signInEnded
+  return {
+    online,
+    readOnly,
+    banner,
+    reading: refreshing || catchingUp,
+    snapshotAt,
+    contentRef,
+    refresh,
+    pullPx,
+    isPulling,
+  }
 }
 
 /** The month shown and the tab it is shown on. */
@@ -97,9 +116,16 @@ function useOnboardingOpen(
   { source, model, accountEmail }: ReadyProps,
   readOnly: boolean,
 ) {
-  const [onboardingOpen, setOnboardingOpen] = useState(
-    () => source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(accountEmail),
-  )
+  const wanted = () =>
+    source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(accountEmail)
+  const [onboardingOpen, setOnboardingOpen] = useState(wanted)
+  // The app can open on a saved copy, which is read-only, before the server's rows replace it: the setup is offered
+  // the first time something can be changed, and not again when a connection comes and goes.
+  const [offered, setOffered] = useState(!readOnly)
+  if (!readOnly && !offered) {
+    setOffered(true)
+    if (wanted()) setOnboardingOpen(true)
+  }
   // Captured once per wizard run rather than re-derived from `model.dataset`, since the
   // wizard's own setup adds categories/accounts as it goes — re-checking `needsOnboarding`
   // after it starts would flip this mid-run. Re-entry via "Run setup" in Settings always
@@ -136,6 +162,7 @@ export function ExpensesAppReady(props: ReadyProps) {
           onAdd={() => actions?.onAdd()}
           onClose={() => onboarding.setOnboardingOpen(false)}
         />
+        <KeepPlace watch={readOnly} />
         <ExpensesShell
           {...props}
           shell={shell}

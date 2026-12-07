@@ -34,8 +34,12 @@ export interface ActiveAccessUser {
   groups: GroupGrants
 }
 
+/**
+ * Who is signed in and what they may open. Redirects are not followed, so that a session that has ended, which Access
+ * answers with a redirect to its sign-in page, can be told from a network that does not answer (`SignInWantedError`).
+ */
 export function fetchAccessStatus(): Promise<AccessStatusResponse> {
-  return req<AccessStatusResponse>('/api/access/status')
+  return req<AccessStatusResponse>('/api/access/status', { redirect: 'manual' })
 }
 
 export function fetchAccessGroups(): Promise<{ groups: AccessGroupMeta[] }> {

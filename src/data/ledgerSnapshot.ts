@@ -157,11 +157,18 @@ export async function saveLedgerSnapshot(
   }
 }
 
-/** `owner`'s snapshot, or null when there is none or it is not one this build can open (which is removed). */
+/**
+ * `owner`'s snapshot, or null when there is none or it is not one this build can open (which is removed). The app is
+ * opening for `owner`, so a record that names anyone else is removed as well, here and not only at the next save: the
+ * person it names is not the one signed in, and a start with no network would open on it for whoever holds the device.
+ */
 export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot | null> {
   if (typeof indexedDB === 'undefined') return null
   try {
     return await withStore('readwrite', async (store) => {
+      for (const key of await done(store.getAllKeys())) {
+        if (key !== keyFor(owner)) await done(store.delete(key))
+      }
       const record: unknown = await done(store.get(keyFor(owner)))
       if (record === undefined) return null
       if (!isUsableLedgerSnapshot(record, owner)) {

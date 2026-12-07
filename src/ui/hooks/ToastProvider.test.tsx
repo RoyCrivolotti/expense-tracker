@@ -119,6 +119,9 @@ describe('held toasts', () => {
         <button onClick={() => showToast('First\nwith details', 'success', undo, { heldAs: 'one' })}>hold one</button>
         <button onClick={() => showToast('Second', 'success', undo, { heldAs: 'two' })}>hold two</button>
         <button onClick={() => showToast('Passing', 'error')}>pass</button>
+        <button onClick={() => showToast('About the app', 'info', undo, { heldAs: 'app', underSheets: true })}>
+          hold app
+        </button>
         <button onClick={() => dismissToast?.('one')}>dismiss one</button>
       </>
     )
@@ -143,6 +146,13 @@ describe('held toasts', () => {
     expect(shown()).toEqual(['SecondUndo'])
     press('dismiss one')
     expect(shown()).toEqual(['SecondUndo'])
+  })
+
+  it('are marked to wait out of sight under a sheet only when their caller asks for that', () => {
+    press('hold one', 'hold app')
+    const [one, app] = screen.getAllByRole('status')
+    expect(app!.className).toMatch(/underSheets/)
+    expect(one!.className).not.toMatch(/underSheets/)
   })
 
   it('are joined by a passing toast, which still goes by itself', () => {

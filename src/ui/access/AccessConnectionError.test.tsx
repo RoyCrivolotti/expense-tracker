@@ -1,3 +1,4 @@
+import { SIGN_IN_PARAM, isSignInNavigation } from '#src/sw/shellNavigation.ts'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
@@ -39,14 +40,17 @@ describe('the screen for an access check that did not answer', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('sends Sign in to the app’s address, where Access asks for the login', () => {
+  it('sends Sign in to the app’s address, where Access asks for the login, marked so that the worker waits for it', () => {
     const assign = vi.fn()
-    vi.stubGlobal('location', { ...window.location, assign })
+    vi.stubGlobal('location', { ...window.location, href: 'http://localhost/settings?tab=data', assign })
     show(NETWORK)
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(assign).toHaveBeenCalledWith('/')
+    expect(assign).toHaveBeenCalledOnce()
+    const to = new URL(String(assign.mock.calls[0]![0]))
+    expect(`${to.pathname}${to.search}`).toBe(`/?${SIGN_IN_PARAM}=1`)
+    expect(isSignInNavigation({ request: { mode: 'navigate' }, url: to })).toBe(true)
     vi.unstubAllGlobals()
   })
 

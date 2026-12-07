@@ -22,6 +22,11 @@ export interface ToastOptions {
    * the caller says. A later toast joins it instead of taking its place, and a tap on its words leaves it up.
    */
   heldAs?: string
+  /**
+   * For a held toast that is about the app and not about what was just done: it is hidden while a sheet is open, where
+   * the others sit over the sheet's foot, since it would stay there over whatever the sheet ends with.
+   */
+  underSheets?: boolean
 }
 
 /** No-op default so components/hooks work outside a provider (tests, partial mounts). */

@@ -35,6 +35,10 @@ export interface ExpensesShellProps {
   shell: {
     online: boolean
     readOnly: boolean
+    /** Whether the banner that says the data is a saved copy is shown. */
+    banner: boolean
+    /** A refresh is on its way: the user's, or the first read behind a saved copy. */
+    reading: boolean
     snapshotAt?: string | undefined
     contentRef: RefObject<HTMLElement | null>
     refresh: () => void
@@ -59,7 +63,7 @@ export interface ExpensesShellProps {
 /** The shell round the tab shown: the rail or bottom bar, the header with its month and refresh, and the tab's pane. */
 export function ExpensesShell(props: ExpensesShellProps) {
   const { model, hydrating, ownerAccess, hubGrants, refreshing, shell, months, activeMonth, actions } = props
-  const { online, readOnly, snapshotAt, contentRef, refresh, pullPx, isPulling } = shell
+  const { online, banner, reading, snapshotAt, contentRef, refresh, pullPx, isPulling } = shell
   const { selectionMonth, setSelectionMonth, navigateMonth, nav } = months
   const { tab } = nav
   const holdMonthForSelection = (selecting: boolean) => {
@@ -78,7 +82,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
       wide={tab === 'goals' || tab === 'analytics'}
       contentRef={contentRef}
       pullIndicator={<PullToRefreshIndicator pullPx={pullPx} isPulling={isPulling} refreshing={refreshing} />}
-      banner={<ExpensesOfflineBanner readOnly={readOnly} online={online} {...(snapshotAt ? { snapshotAt } : {})} />}
+      banner={<ExpensesOfflineBanner readOnly={banner} online={online} {...(snapshotAt ? { snapshotAt } : {})} />}
       // Hidden while rows are selected: the selection bar sits in the same corner and
       // there is nothing to add a transaction for mid-batch-action anyway.
       {...(actions && tab !== 'goals' && selectionMonth === null ? { onAdd: actions.onAdd } : {})}
@@ -91,7 +95,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
           pickerLocked={monthLockedFor(tab, selectionMonth !== null)}
           onLockedPickerPress={() => props.showToast(MONTH_LOCKED_HINT)}
           online={online}
-          refreshing={refreshing}
+          refreshing={reading}
           onRefresh={refresh}
           savedMonths={model.savedMonths}
         />

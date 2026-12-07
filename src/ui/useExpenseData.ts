@@ -98,6 +98,11 @@ export interface LoadState {
   model?: ExpenseModel
   error?: string
   fromCache?: boolean
+  /**
+   * True while a saved copy is shown and the first read of the server is on its way behind it: the copy is read-only
+   * as it is offline, and nothing says the server could not be reached, since it has not had its time yet.
+   */
+  catchingUp?: boolean
   snapshotAt?: string
 }
 

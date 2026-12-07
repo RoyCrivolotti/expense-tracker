@@ -143,7 +143,11 @@
 
 /* Tabs without a month picker / FAB-heavy footer don't need the large dead zone. */
 .contentCompact {
-  padding-bottom: calc(var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + 1.5rem);
+  /* --exp-held-notice is the room a notice held over the foot of the page asks for while it is up (signInEnded.ts);
+     the larger padding above already has it. */
+  padding-bottom: calc(
+    var(--exp-bottom-bar) + env(safe-area-inset-bottom, 0px) + 1.5rem + var(--exp-held-notice, 0px)
+  );
 }
 
 /*

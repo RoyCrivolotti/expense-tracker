@@ -78,8 +78,23 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     await saveLedgerSnapshot('alex@example.com', saved, '2026-03')
     await saveLedgerSnapshot('sam@example.com', saved, '2026-04')
     expect(records().map((r) => r.key)).toEqual(['ledger:sam@example.com'])
-    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
     expect((await loadLedgerSnapshot('sam@example.com'))!.viewed).toBe('2026-04')
+  })
+
+  it('removes every record that names someone else when it opens for a person, their own or not', async () => {
+    const saved = await held()
+    await saveLedgerSnapshot('sam@example.com', saved, '2026-04')
+    fake.stores.get('snapshots')!.set('latest', { key: 'latest', version: SNAPSHOT_VERSION, owner: 'sam@example.com' })
+
+    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
+    expect(records()).toEqual([])
+    expect(await loadLedgerSnapshot('sam@example.com')).toBeNull()
+  })
+
+  it('leaves the person’s own record where it is when it opens for them', async () => {
+    await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
+    expect((await loadLedgerSnapshot('alex@example.com'))!.viewed).toBe('2026-03')
+    expect(records().map((r) => r.key)).toEqual(['ledger:alex@example.com'])
   })
 
   it('removes the copy of the whole dataset that an older build kept, which nothing opens any more', async () => {

@@ -1,9 +1,12 @@
+import { NO_ANSWER } from '#src/data/answerLimits.ts'
+
 export type AccessErrorKind = 'connection' | 'auth' | 'other'
 
 /** Classify access-check failures for recovery UI (PWA vs browser). */
 export function classifyAccessError(message: string): AccessErrorKind {
   const lower = message.toLowerCase()
   if (
+    message === NO_ANSWER ||
     lower.includes('no-response') ||
     lower.includes('failed to fetch') ||
     lower.includes('networkerror') ||

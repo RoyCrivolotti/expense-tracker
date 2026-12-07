@@ -8,14 +8,16 @@
  * answers a navigation with it. Manual and in `verify-offline-start.yml`, like the other `verify:*` scripts. Exits 1 and
  * says what was observed if anything fails.
  *
- * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`).
+ * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`), ONLY=<parts of scenario function
+ * names, comma-separated> to run those alone (`ONLY=silent,slow`).
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
-import { NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
+import { tsImport } from 'tsx/esm/api'
+import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
@@ -24,8 +26,20 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = process.env.DIST ?? join(ROOT, 'dist')
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
 const LAUNCH = { chromium, webkit }
+const ONLY = (process.env.ONLY ?? '').toLowerCase().split(',').filter(Boolean)
+
+const { ACCESS_ANSWER_MS, LEDGER_ANSWER_MS } = await tsImport('#src/data/answerLimits.ts', import.meta.url)
+const { NAVIGATION_ANSWER_SECONDS } = await tsImport('#src/sw/shellNavigation.ts', import.meta.url)
+/** What a browser and a runner add to a wait the app sets itself: a limit is met when the wait is no longer than it plus this. */
+const SLACK_MS = 6_000
 
 const failures = []
+
+/** The first line of the floating notice that a sign-in has ended (`src/ui/access/signInEnded.ts`). */
+const SIGN_IN_ENDED = 'Your sign-in has ended.'
+
+/** A page that answers, and takes longer to than the worker waits before it gives a launch the shell. */
+const PAGE_MS = (NAVIGATION_ANSWER_SECONDS + 1) * 1000
 
 /** `detail` is only read when the check fails, and says what was observed instead. */
 function check(
@@ -201,9 +215,12 @@ const savedKeys = (page) =>
       }),
   )
 
-/** The API the app reads, answered as a signed-in person with a small ledger. */
-function serveApi(site) {
-  const dataset = demoDataset()
+/** The API the app reads, answered as a signed-in person with a small ledger, or one with `more` rows in its month. */
+function serveApi(
+  site,
+  more = 0,
+) {
+  const dataset = demoDataset(new Date(), more)
   site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
   serveLedgerParts(site, dataset)
 }
@@ -282,6 +299,7 @@ async function savedCopyWithNoNetwork(
       'and it is not the connection screen',
       (await page.getByText('Can\u2019t reach the server').count()) === 0,
     )
+    check(where, 'and nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
     check(
       where,
       'and nothing can be added',
@@ -290,11 +308,462 @@ async function savedCopyWithNoNetwork(
 
     await comeBack(site, context, engine)
     await page.reload()
+    // The copy shows first and the server's rows replace it, so the data is there before it can be changed.
     check(
       where,
       'back online, the data is live again and editable',
-      (await shown(NEWEST_DESCRIPTION)) && (await page.getByRole('button', { name: 'Add transaction' }).count()) > 0,
+      (await shown(NEWEST_DESCRIPTION)) && (await until(() => canAdd(page), 10_000)),
+      await page.locator('body').innerText(),
     )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+const canAdd = async (page) => (await page.getByRole('button', { name: 'Add transaction' }).count()) > 0
+const says = async (
+  page,
+  text,
+  exact = false,
+) => (await page.getByText(text, { exact }).count()) > 0
+
+/** A page of the app that has been opened with a connection as `OWNER`, so the worker is installed and the copy kept. */
+async function visited(
+  browser,
+  site,
+) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(`${site.origin}/`)
+  await controlled(page)
+  await page.getByText(NEWEST_DESCRIPTION).first().waitFor({ timeout: 10_000 })
+  await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 5_000)
+  await until(() => canAdd(page), 10_000)
+  return { context, page }
+}
+
+/** Empties the browser's database, for a device that has the worker and no copy. */
+const forgetCopies = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('expense-tracker-offline', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('snapshots', 'readwrite')
+          tx.objectStore('snapshots').clear()
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+  )
+
+/**
+ * Starts a launch and returns at once: the navigation is not waited for, since the server may be saying nothing. The
+ * page is blanked first, as a launch starts from nothing: a browser goes on showing the page it has until the next one
+ * answers, and what that page says is not what the launch shows.
+ */
+async function launch(
+  page,
+  origin,
+) {
+  await page.goto('about:blank')
+  const startedAt = Date.now()
+  void page.goto(`${origin}/`, { timeout: 60_000 }).catch(() => undefined)
+  return { tookMs: () => Date.now() - startedAt }
+}
+
+/**
+ * A connection that takes every request and never answers, which no browser reports as offline. The worker stops
+ * waiting for the page and answers with the shell, the app stops waiting to hear who is signed in and opens on the
+ * copy, and what the server says when it does answer still brings the app up to date.
+ */
+async function silentNetworkWithCopy(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a network that takes requests and never answers, with a saved copy`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  try {
+    const release = site.hold()
+    const started = await launch(page, site.origin)
+    const limit = NAVIGATION_ANSWER_SECONDS * 1000 + ACCESS_ANSWER_MS
+    const opened = await until(() => says(page, NEWEST_DESCRIPTION), limit + SLACK_MS)
+    check(
+      where,
+      `the launch opens on the copy within the two limits (${limit} ms)`,
+      opened,
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and not before the worker has given the network its time',
+      started.tookMs() >= NAVIGATION_ANSWER_SECONDS * 1000,
+      `${started.tookMs()} ms`,
+    )
+    check(where, 'it says it is saved data', await until(() => says(page, 'Showing saved data'), 5_000))
+    check(where, 'and not that the sign-in has ended, which no answer cannot tell', !(await says(page, SIGN_IN_ENDED)))
+    check(where, 'and nothing can be added', !(await canAdd(page)))
+
+    release()
+    check(
+      where,
+      'when the server answers after all, the app is live and editable where it is',
+      await until(() => canAdd(page), 15_000),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and the notice is gone', await until(async () => !(await says(page, 'Showing saved data')), 5_000))
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** The same connection on a device with no copy: the loading screen has a way out, and a late answer still opens the app. */
+async function silentNetworkWithoutCopy(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a network that takes requests and never answers, with no copy`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  try {
+    await forgetCopies(page)
+    const release = site.hold()
+    await launch(page, site.origin)
+    const limit = NAVIGATION_ANSWER_SECONDS * 1000 + ACCESS_ANSWER_MS
+    check(
+      where,
+      `the launch ends on the connection screen within the two limits (${limit} ms)`,
+      await until(() => says(page, 'Can\u2019t reach the server'), limit + SLACK_MS),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and offers Try again', (await page.getByRole('button', { name: 'Try again' }).count()) > 0)
+    check(where, 'and shows no data', !(await says(page, NEWEST_DESCRIPTION)))
+
+    release()
+    check(
+      where,
+      'when the server answers after all, the app opens',
+      (await until(() => says(page, NEWEST_DESCRIPTION), 15_000)) && (await until(() => canAdd(page), 10_000)),
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** Presses Try again whenever it is offered, until `opened` or `ms` have passed. Says how many times it pressed. */
+async function pressingTryAgain(
+  page,
+  opened,
+  ms,
+  afterPress = async () => undefined,
+) {
+  const again = page.getByRole('button', { name: 'Try again' })
+  const end = Date.now() + ms
+  let presses = 0
+  while (Date.now() < end) {
+    if (await opened()) return { opened: true, presses }
+    if ((await again.count()) > 0) {
+      await again.first().click()
+      presses += 1
+      await afterPress()
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+  return { opened: false, presses }
+}
+
+/**
+ * Try again never makes the wait longer than leaving the screen alone. With no copy, and a server that takes longer
+ * than a limit to answer, the person who presses it each time it is offered gets in when the first request is
+ * answered: that request is waited for again, no second one is made, and the screen says it is waiting.
+ */
+async function tryAgainWaits(
+  browser,
+  engine,
+) {
+  const where = `${engine}, Try again pressed whenever it is offered, with no copy`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  const asked = (path) => site.state.requests.filter((request) => request.path === path).length
+  /** Opens the app with `path` answered only after `takesMs`, pressing Try again meanwhile. */
+  const slowStart = async (
+    path,
+    takesMs,
+    afterPress,
+  ) => {
+    await forgetCopies(page)
+    const before = asked(path)
+    const release = site.hold(path)
+    const answer = setTimeout(release, takesMs)
+    const started = Date.now()
+    await page.reload()
+    const result = await pressingTryAgain(page, () => canAdd(page), takesMs + SLACK_MS, afterPress)
+    clearTimeout(answer)
+    release()
+    return { ...result, tookMs: Date.now() - started, requests: asked(path) - before }
+  }
+  const detail = (result) => JSON.stringify(result)
+  try {
+    const STATUS_MS = ACCESS_ANSWER_MS + 2_000
+    const status = await slowStart('/api/access/status', STATUS_MS)
+    check(
+      where,
+      `an access check that takes ${STATUS_MS} ms: Try again is offered, and the app opens when that check is answered`,
+      status.opened && status.presses > 0 && status.tookMs < STATUS_MS + SLACK_MS,
+      detail(status),
+    )
+    check(where, 'and the server was asked who is signed in once', status.requests === 1, detail(status))
+
+    const LEDGER_MS = LEDGER_ANSWER_MS + 3_000
+    let saidWaiting = 0
+    const ledger = await slowStart('/api/expenses/reference', LEDGER_MS, async () => {
+      if (await says(page, 'Loading expenses')) saidWaiting += 1
+    })
+    check(
+      where,
+      `a ledger that takes ${LEDGER_MS} ms: Try again is offered, and the app opens when that read is answered`,
+      ledger.opened && ledger.presses > 0 && ledger.tookMs < LEDGER_MS + SLACK_MS,
+      detail(ledger),
+    )
+    check(where, 'and the ledger was read once', ledger.requests === 1, detail(ledger))
+    check(
+      where,
+      'and each press shows the loading screen',
+      saidWaiting === ledger.presses,
+      `${saidWaiting} of ${ledger.presses}`,
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/**
+ * The server says who is signed in and is then slow with the ledger. The copy shows at once, with nothing that can be
+ * changed and no word about the server yet; past the limit it says the server could not be reached; and the answer,
+ * when it comes, makes the app live.
+ */
+async function slowLedgerWithCopy(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a server that is slow with the ledger, with a saved copy`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  try {
+    const release = site.hold('/api/expenses/reference')
+    await page.reload()
+    check(
+      where,
+      'the copy shows long before the limit',
+      await until(() => says(page, NEWEST_DESCRIPTION), LEDGER_ANSWER_MS / 2),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with nothing to change', !(await canAdd(page)))
+    check(where, 'and no word about the server yet', !(await says(page, 'Showing saved data')))
+    check(where, 'and the refresh button busy', await page.getByRole('button', { name: 'Refresh data' }).isDisabled())
+    check(
+      where,
+      `past the limit (${LEDGER_ANSWER_MS} ms) it says the server could not be reached`,
+      await until(() => says(page, 'Showing saved data'), LEDGER_ANSWER_MS + SLACK_MS),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'still with nothing to change', !(await canAdd(page)))
+
+    release()
+    check(
+      where,
+      'when the server answers after all, the app is live and editable',
+      await until(() => canAdd(page), 15_000),
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/**
+ * A person reading down a long list on the copy when the server's rows replace it. A screen that can change things
+ * shows more above the list than one that cannot, and the list itself is read anew, so without care the row being
+ * read would leave the screen. It stays where it is, and what was typed in the search box is still there.
+ *
+ * The search box keeps the focus, and that is the hard case in WebKit, which scrolls the page to a focused field when
+ * the field changes size, as this one does when Select appears beside it. The app puts the reader back, and on a slow
+ * device it used not to: the last run keeps the page busy just after it goes live, which is what a slow device is.
+ */
+async function readerKeepsPlace(
+  browser,
+  engine,
+) {
+  // A list the server gives in one page, and one that takes three, with the reader past the first two.
+  await readerKeepsPlaceIn(browser, engine, { rows: 60, down: 30 })
+  await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203 })
+  await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203, busyMs: 600 })
+}
+
+/**
+ * Keeps the page busy for `ms`, once, straight after the app has drawn itself as live (the Select button is what a
+ * live Transactions tab gains). Nothing else can run in that time: no frame is drawn and no timer fires.
+ */
+const busyAfterGoingLive = (
+  page,
+  ms,
+) =>
+  page.evaluate((ms) => {
+    const watch = new MutationObserver((records) => {
+      const live = records.some((record) =>
+        [...record.addedNodes].some((node) => node.nodeName === 'BUTTON' && node.textContent === 'Select'),
+      )
+      if (!live) return
+      watch.disconnect()
+      const until = performance.now() + ms
+      while (performance.now() < until);
+    })
+    watch.observe(document.body, { childList: true, subtree: true })
+  }, ms)
+
+async function readerKeepsPlaceIn(
+  browser,
+  engine,
+  { rows, down, busyMs = 0 },
+) {
+  const device = busyMs ? `, on a device busy for ${busyMs} ms as they do` : ''
+  const where = `${engine}, a reader ${down} rows down a list of ${rows} when the server's rows replace the copy${device}`
+  const site = await startSite({ root: DIST })
+  serveApi(site, rows)
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    await until(() => canAdd(page), 10_000)
+
+    const release = site.hold('/api/expenses/reference')
+    await page.reload()
+    await page.getByRole('button', { name: 'Transactions' }).first().click()
+    const search = page.getByPlaceholder(/Search description/)
+    await search.fill('corner')
+    const row = page.getByText(deepDescription(down), { exact: true }).first()
+    await row.scrollIntoViewIfNeeded()
+    await page.mouse.move(180, 400)
+    await page.mouse.wheel(0, 150)
+    await page.waitForTimeout(500)
+    // A row that is no longer on the page has no place, and is not waited for.
+    const place = async () => ({
+      top: (await row.count()) > 0 ? (await row.boundingBox())?.y : undefined,
+      scrolled: await page.evaluate(() => window.scrollY),
+    })
+    const before = await place()
+    check(
+      where,
+      'the reader is down the list, on the copy',
+      before.scrolled > 500 && !(await canAdd(page)),
+      JSON.stringify(before),
+    )
+
+    if (busyMs) await busyAfterGoingLive(page, busyMs)
+    release()
+    await until(() => canAdd(page), 15_000)
+    // Longer than the moment the place is held for, and than the list takes to read its first page.
+    await page.waitForTimeout(1_500)
+    const after = await place()
+    check(
+      where,
+      'the row being read is where it was, to within a few pixels',
+      before.top !== undefined && after.top !== undefined && Math.abs(after.top - before.top) <= 4,
+      `${JSON.stringify(before)} then ${JSON.stringify(after)}`,
+    )
+    check(where, 'and what was typed in the search box is still there', (await search.inputValue()) === 'corner')
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** Another person is signed in on a device that holds the first one's copy: it is never on screen, and it is removed. */
+async function someoneElsesCopy(
+  browser,
+  engine,
+) {
+  const where = `${engine}, another person signed in over a saved copy`
+  const OTHER = 'someone-else@example.com'
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  try {
+    site.state.api.set('/api/access/status', { status: 'allowed', email: OTHER })
+    const release = site.hold('/api/expenses/reference')
+    await page.reload()
+    let seen = false
+    await until(async () => {
+      seen ||= await says(page, NEWEST_DESCRIPTION)
+      return false
+    }, 3_000)
+    check(where, 'the copy is not shown while the server is read', !seen)
+    check(
+      where,
+      'and it is removed',
+      await until(async () => !(await savedKeys(page)).includes(`ledger:${OWNER}`), 5_000),
+      (await savedKeys(page)).join(', '),
+    )
+    release()
+    check(
+      where,
+      'the app opens for the person signed in, and keeps their copy',
+      (await until(() => canAdd(page), 15_000)) &&
+        (await until(async () => (await savedKeys(page)).join() === `ledger:${OTHER}`, 5_000)),
+      (await savedKeys(page)).join(', '),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** A server that refuses the person takes the copy off the device; one that only fails leaves it. */
+async function refusedOrFailing(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a server that refuses, or fails, over a saved copy`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  const kept = async () => (await savedKeys(page)).includes(`ledger:${OWNER}`)
+  try {
+    site.state.failing.set('/api/expenses/reference', 503)
+    await page.reload()
+    check(
+      where,
+      'a 503 for the ledger leaves the app on the copy, and says so',
+      (await until(() => says(page, NEWEST_DESCRIPTION), 10_000)) &&
+        (await until(() => says(page, 'Showing saved data'), 10_000)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and the copy is kept', await kept(), (await savedKeys(page)).join(', '))
+    check(where, 'and nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
+
+    site.state.failing.set('/api/expenses/reference', 403)
+    await page.reload()
+    check(
+      where,
+      'a 403 for the ledger takes the copy off the device',
+      await until(async () => !(await kept()), 10_000),
+      (await savedKeys(page)).join(', '),
+    )
+    check(where, 'and off the screen', !(await says(page, NEWEST_DESCRIPTION)), await page.locator('body').innerText())
   } finally {
     await context.close()
     await site.close()
@@ -635,7 +1104,7 @@ async function behindAccess(
 
     login.state.returnTo = site.origin
     await page.locator('#go').click()
-    await page.waitForURL(`${site.origin}/`, { timeout: 10_000 }).catch(() => undefined)
+    await page.waitForURL(`${site.origin}/settings`, { timeout: 10_000 }).catch(() => undefined)
     await page
       .locator('#root > *')
       .first()
@@ -643,8 +1112,8 @@ async function behindAccess(
       .catch(() => undefined)
     check(
       where,
-      'signing in brings the person back to the app',
-      page.url() === `${site.origin}/` && (await page.title()) === 'Expenses',
+      'signing in brings the person back to the app, at the page they were going to',
+      page.url() === `${site.origin}/settings` && (await page.title()) === 'Expenses',
       `${page.url()} ${await page.title()}`,
     )
 
@@ -659,10 +1128,232 @@ async function behindAccess(
   }
 }
 
+/**
+ * The session ends while the device holds a copy, and the launch is answered by the shell (the page is slow, the API
+ * is not). Access answers the app's request with a redirect to its sign-in page on another origin. The app does not
+ * follow it, so it can tell this from no answer: the copy opens and is kept, since it is no refusal, and a notice that
+ * floats above the tab bar says the sign-in has ended. Its button loads the page, which Access answers with its
+ * sign-in page, and signing in there comes back to the app.
+ */
+async function sessionEndedOverCopy(
+  browser,
+  engine,
+) {
+  const where = `${engine}, behind Access, a session that ends over a saved copy`
+  const login = await startLogin()
+  const site = await startSite({ root: DIST, access: login.origin })
+  serveApi(site)
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
+  const page = await context.newPage()
+  const notice = page.getByRole('status').filter({ hasText: SIGN_IN_ENDED })
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    check(where, 'signed in, nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
+
+    await context.clearCookies()
+    const release = site.hold('/')
+    await launch(page, site.origin)
+    check(
+      where,
+      'the app opens on the copy, and says the sign-in has ended',
+      (await until(() => says(page, NEWEST_DESCRIPTION), NAVIGATION_ANSWER_SECONDS * 1000 + SLACK_MS)) &&
+        (await until(() => says(page, SIGN_IN_ENDED), 5_000)),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'once, and not beside the banner that says the server could not be reached',
+      (await notice.count()) === 1 && !(await says(page, 'Showing saved data', true)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with nothing to change', !(await canAdd(page)))
+    check(
+      where,
+      'and the copy is kept: a session that ended is not a refusal',
+      (await savedKeys(page)).includes(`ledger:${OWNER}`),
+      (await savedKeys(page)).join(', '),
+    )
+
+    // Long enough for the notice to have come in and stopped moving.
+    await page.waitForTimeout(600)
+    const [box, tabs] = [
+      await notice.boundingBox(),
+      await page.getByRole('button', { name: 'Transactions' }).boundingBox(),
+    ]
+    check(
+      where,
+      'the notice floats above the tab bar, inside the screen',
+      box !== null && tabs !== null && box.y + box.height <= tabs.y && box.x >= 0 && box.x + box.width <= 375,
+      JSON.stringify({ box, tabs }),
+    )
+    await page.getByRole('button', { name: 'Transactions' }).click()
+    check(where, 'and stays on another tab', await until(() => says(page, SIGN_IN_ENDED), 2_000))
+    // A notice that stays would sit over whatever a sheet ends with, so it waits out of sight while one is open.
+    await page.getByRole('button', { name: 'Filters' }).first().click()
+    const sheet = page.locator('[aria-modal="true"]')
+    check(
+      where,
+      'gives way to an open sheet',
+      (await until(async () => (await sheet.count()) > 0, 3_000)) &&
+        (await until(async () => !(await notice.isVisible()), 2_000)),
+      `sheets: ${await sheet.count()}`,
+    )
+    await page.keyboard.press('Escape')
+    check(
+      where,
+      'and is back when the sheet has closed',
+      await until(async () => (await sheet.count()) === 0 && (await notice.isVisible()), 3_000),
+    )
+
+    // The page now answers, but takes longer than the worker waits before it gives a launch the shell. A press that
+    // was answered by the shell would open the app on the same copy with the same button, and never sign in.
+    release()
+    const fast = site.slow('/', PAGE_MS)
+    const address = page.url()
+    const atSignIn = async () => page.url().startsWith(login.origin) && (await page.title()) === 'Sign in'
+    await page.getByRole('button', { name: /^Sign in again/ }).click()
+    check(
+      where,
+      `Sign in again reaches the sign-in page in one press, though the page takes ${PAGE_MS} ms`,
+      await until(atSignIn, PAGE_MS + SLACK_MS),
+      `${page.url()} ${await page.title()}`,
+    )
+    await page.locator('#go').click()
+    check(
+      where,
+      'and signing in brings the person back to the app, live, with the notice gone',
+      (await until(() => canAdd(page), PAGE_MS + 15_000)) && !(await says(page, SIGN_IN_ENDED)),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'at the address they were at, with nothing of the sign-in left on it',
+      page.url() === address,
+      page.url(),
+    )
+    check(
+      where,
+      'with their copy still on the device',
+      (await savedKeys(page)).includes(`ledger:${OWNER}`),
+      (await savedKeys(page)).join(', '),
+    )
+
+    // With no copy the screen that says the session may have expired has its own Sign in, on the same slow page.
+    await context.clearCookies()
+    await forgetCopies(page)
+    await launch(page, site.origin)
+    check(
+      where,
+      'with no copy, the launch ends on the screen that says the session may have expired',
+      await until(() => says(page, /session may have expired/), NAVIGATION_ANSWER_SECONDS * 1000 + SLACK_MS),
+      await page.locator('body').innerText(),
+    )
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    check(
+      where,
+      `and its Sign in reaches the sign-in page in one press, though the page takes ${PAGE_MS} ms`,
+      await until(atSignIn, PAGE_MS + SLACK_MS),
+      `${page.url()} ${await page.title()}`,
+    )
+    fast()
+  } finally {
+    await context.close().catch(() => undefined)
+    await site.close().catch(() => undefined)
+    await login.close().catch(() => undefined)
+  }
+}
+
+/**
+ * The app is opened with no network, on its copy. The network comes back, and the sign-in has ended meanwhile. The
+ * browser's own report that the connection is back is all it takes: the app asks the server once, and says the
+ * sign-in has ended, with nothing pressed. It asks once, and not again while nothing changes.
+ */
+async function signInEndedOnReturn(
+  browser,
+  engine,
+) {
+  const where = `${engine}, behind Access, back on a connection with the sign-in ended`
+  const login = await startLogin()
+  const site = await startSite({ root: DIST, access: login.origin })
+  serveApi(site)
+  const context = await browser.newContext()
+  await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
+  const page = await context.newPage()
+  const asked = () => site.state.requests.filter((request) => request.path === '/api/access/status').length
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    await until(() => canAdd(page), 10_000)
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network the app opens on the copy, and says nothing of the sign-in',
+      (await until(() => says(page, NEWEST_DESCRIPTION), 10_000)) && !(await says(page, SIGN_IN_ENDED)),
+      await page.locator('body').innerText(),
+    )
+
+    await context.clearCookies()
+    await site.bringUp()
+    const before = asked()
+    // Only Chromium can be told it is offline here, so only there is the report the browser's own. For WebKit the
+    // same event is sent to the page, which is all the app hears of it in any browser.
+    if (engine === 'chromium') await context.setOffline(false)
+    else await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    check(
+      where,
+      'when the connection is back, it says the sign-in has ended with nothing pressed',
+      await until(() => says(page, SIGN_IN_ENDED), 5_000),
+      await page.locator('body').innerText(),
+    )
+    await page.waitForTimeout(3_000)
+    check(
+      where,
+      'having asked the server who is signed in once, and not again',
+      asked() - before === 1,
+      `${asked() - before}`,
+    )
+    check(
+      where,
+      'and the copy is kept',
+      (await savedKeys(page)).includes(`ledger:${OWNER}`),
+      (await savedKeys(page)).join(', '),
+    )
+  } finally {
+    await context.close().catch(() => undefined)
+    await site.close().catch(() => undefined)
+    await login.close().catch(() => undefined)
+  }
+}
+
 if (!existsSync(join(DIST, 'sw.js'))) {
   console.error(`${join(DIST, 'sw.js')} does not exist: run \`npm run build\` first`)
   process.exit(1)
 }
+
+const SCENARIOS = [
+  firstVisitThenNoNetwork,
+  savedCopyWithNoNetwork,
+  olderCopyWithNoNetwork,
+  silentNetworkWithCopy,
+  silentNetworkWithoutCopy,
+  slowLedgerWithCopy,
+  tryAgainWaits,
+  readerKeepsPlace,
+  someoneElsesCopy,
+  refusedOrFailing,
+  updateFromDeployed,
+  updateBeforeRegistration,
+  updateThatCannotInstall,
+  behindAccess,
+  sessionEndedOverCopy,
+  signInEndedOnReturn,
+]
 
 const tmp = mkdtempSync(join(tmpdir(), 'offline-start-'))
 try {
@@ -670,13 +1361,10 @@ try {
     console.log(engine)
     const browser = await LAUNCH[engine].launch()
     try {
-      await firstVisitThenNoNetwork(browser, engine)
-      await savedCopyWithNoNetwork(browser, engine)
-      await olderCopyWithNoNetwork(browser, engine)
-      await updateFromDeployed(browser, engine, tmp)
-      await updateBeforeRegistration(browser, engine, tmp)
-      await updateThatCannotInstall(browser, engine, tmp)
-      await behindAccess(browser, engine)
+      for (const scenario of SCENARIOS) {
+        if (ONLY.length > 0 && !ONLY.some((part) => scenario.name.toLowerCase().includes(part))) continue
+        await scenario(browser, engine, tmp)
+      }
     } finally {
       await browser.close()
     }

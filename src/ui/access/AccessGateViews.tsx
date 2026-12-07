@@ -6,7 +6,15 @@ import { RequestAccessScreen } from './RequestAccessScreen'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 
-export function AllowedAccessView({ access, source }: { access: AccessStatusResponse; source: LedgerSource }) {
+interface AllowedProps {
+  access: AccessStatusResponse
+  source: LedgerSource
+  /** Set while `access` is what a saved copy says and not the server (`ExpensesAppProps.standIn`). */
+  standIn?: { confirm: () => Promise<boolean> }
+  onRefused?: () => void
+}
+
+export function AllowedAccessView({ access, source, standIn, onRefused }: AllowedProps) {
   if (lacksExpenseAccess(access)) return <NoExpenseAccessScreen email={access.email} />
   const ownerAccess =
     access.isOwner && access.pendingCount !== undefined ? { pendingCount: access.pendingCount } : undefined
@@ -15,6 +23,8 @@ export function AllowedAccessView({ access, source }: { access: AccessStatusResp
       source={source}
       accountEmail={access.email}
       hubGrants={access.groups ?? allGroupsGranted()}
+      standIn={standIn}
+      onRefused={onRefused}
       {...(ownerAccess ? { ownerAccess } : {})}
     />
   )
