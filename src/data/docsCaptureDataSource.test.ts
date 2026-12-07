@@ -519,3 +519,131 @@ describe('docsCaptureDataSource.deleteWealthAccount', () => {
     await expect(docsCaptureDataSource.deleteWealthAccount!(created.id)).resolves.toEqual({ archived: false })
   })
 })
+
+describe('docsCaptureDataSource deletes and receipts', () => {
+  const source = docsCaptureDataSource as Required<typeof docsCaptureDataSource>
+  const monthOf = async (budgetMonth: string) =>
+    (await source.readMonthsPart({ from: budgetMonth, to: budgetMonth })).transactions
+
+  it('removes a deleted row, so the month read back after the write no longer has it', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const target = dataset.transactions[0]!
+    const before = await source.readReferencePart()
+
+    await source.deleteTransaction(target.id)
+
+    expect((await monthOf(target.budgetMonth)).some((t) => t.id === target.id)).toBe(false)
+    const after = await source.readReferencePart()
+    expect(after.rowCount).toBe(before.rowCount - 1)
+    expect(after.revision).not.toBe(before.revision)
+  })
+
+  it('removes the rows of a bulk delete and counts only those that were there', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const [a, b] = dataset.transactions
+    const before = await source.readReferencePart()
+
+    const result = await source.deleteTransactions([a!.id, b!.id, 123_456_789])
+
+    expect(result).toEqual({ deleted: 2, requested: 3 })
+    expect((await source.readReferencePart()).rowCount).toBe(before.rowCount - 2)
+    expect((await monthOf(a!.budgetMonth)).some((t) => t.id === a!.id)).toBe(false)
+  })
+
+  it('makes what a deleted reimbursement covered owed again, as the API does', async () => {
+    const covered = (await loadDocsCaptureDataset()).transactions.find((t) => t.settledBy === 970_500)!
+
+    await source.deleteTransaction(970_500)
+
+    const row = (await monthOf(covered.budgetMonth)).find((t) => t.id === covered.id)
+    expect(row).toBeDefined()
+    expect(row).not.toHaveProperty('settledBy')
+  })
+
+  it('takes a deleted row’s receipts with it', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const receipt = dataset.attachments[0]!
+    expect(await source.readReceiptsPart(receipt.transactionId)).toHaveLength(1)
+
+    await source.deleteTransaction(receipt.transactionId)
+
+    expect(await source.readReceiptsPart(receipt.transactionId)).toEqual([])
+  })
+
+  it('lists an added receipt and forgets a removed one', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const row = dataset.transactions[0]!
+
+    const added = await source.uploadAttachment(row.id, new File(['x'], 'r.jpg', { type: 'image/jpeg' }))
+    expect(await source.readReceiptsPart(row.id)).toEqual([added])
+
+    await source.deleteAttachment(added.id)
+    expect(await source.readReceiptsPart(row.id)).toEqual([])
+  })
+
+  it('starts from the seeded rows and receipts again on a new load', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    await source.deleteTransaction(dataset.attachments[0]!.transactionId)
+
+    const again = await loadDocsCaptureDataset()
+
+    expect(again.transactions).toHaveLength(dataset.transactions.length)
+    expect(await source.readReceiptsPart()).toEqual(dataset.attachments)
+  })
+})
+
+describe('docsCaptureDataSource installment plans', () => {
+  const source = docsCaptureDataSource as Required<typeof docsCaptureDataSource>
+  const plansNow = async () => (await source.readReferencePart()).reference.installmentPlans
+
+  it('forgets a deleted plan, so the plans read back after the write no longer have it, and keeps its payments', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const plan = dataset.installmentPlans[0]!
+    const payments = dataset.transactions.filter((t) => t.planId === plan.id)
+    expect(payments.length).toBeGreaterThan(0)
+    const before = (await source.readReferencePart()).revision
+
+    await source.deleteInstallmentPlan(plan.id)
+
+    expect((await plansNow()).some((p) => p.id === plan.id)).toBe(false)
+    expect((await source.readReferencePart()).revision).not.toBe(before)
+    const month = await source.readMonthsPart({ from: payments[0]!.budgetMonth, to: payments[0]!.budgetMonth })
+    const kept = month.transactions.find((t) => t.id === payments[0]!.id)
+    expect(kept).toBeDefined()
+    expect(kept).not.toHaveProperty('planId')
+    expect(kept).not.toHaveProperty('installmentIndex')
+    await expect(source.deleteInstallmentPlan(plan.id)).rejects.toThrow('not found')
+  })
+
+  it('keeps a created plan, and merges an edit onto it rather than rebuilding it from the patch', async () => {
+    await loadDocsCaptureDataset()
+    const created = await source.createInstallmentPlan({
+      description: 'Sofa',
+      totalCount: 6,
+      amountCents: 12_500,
+      accountId: 1,
+      categoryId: 1,
+      type: 'expense',
+      anchorBudgetMonth: '2026-03',
+      startInstallmentIndex: 1,
+      active: true,
+      dueDayOfMonth: 12,
+    })
+    expect(await plansNow()).toContainEqual(created)
+
+    const edited = await source.updateInstallmentPlan(created.id, { active: false })
+
+    expect(edited).toEqual({ ...created, active: false })
+    expect((await plansNow()).find((p) => p.id === created.id)).toEqual(edited)
+  })
+
+  it('reads the due day as the API does: a day sets it, null clears it, absent leaves it', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const plan = dataset.installmentPlans[0]!
+    const set = await source.updateInstallmentPlan(plan.id, { dueDayOfMonth: 20 })
+    expect(set.dueDayOfMonth).toBe(20)
+    expect((await source.updateInstallmentPlan(plan.id, { description: 'Renamed' })).dueDayOfMonth).toBe(20)
+    expect(await source.updateInstallmentPlan(plan.id, { dueDayOfMonth: null })).not.toHaveProperty('dueDayOfMonth')
+    await expect(source.updateInstallmentPlan(123_456_789, { active: false })).rejects.toThrow('not found')
+  })
+})

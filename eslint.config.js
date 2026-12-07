@@ -18,7 +18,7 @@ const NOT_IN_TESTS_PROJECT = JSON.parse(
 const FILE_LINE_CAPS = {
   'functions/_shared/restoreSql.ts': 299,
   'functions/_shared/testing/rollupMutants.ts': 253,
-  'src/data/docsCaptureDataSource.ts': 402,
+  'src/data/docsCaptureDataSource.ts': 360,
   'src/data/ledgerSession.ts': 349,
   'src/data/transactionPager.ts': 275,
   'src/domain/data/dataSource.ts': 224,

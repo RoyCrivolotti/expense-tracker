@@ -18,7 +18,14 @@ interface Props {
 export function InstallmentsCard({ model, actions, month }: Props) {
   const [managing, setManaging] = useState(false)
   const plans = model.dataset.installmentPlans
-  if (plans.length === 0) return null
+  // The sheet outlives the last plan: deleting it from there leaves the sheet open on its empty list, to be closed
+  // like any other, rather than taking it and its question away mid-animation with the card.
+  const sheet = (
+    <Presence show={managing} exitMs={EXIT_MS.sheet}>
+      <InstallmentPlansModal model={model} actions={actions} onClose={() => setManaging(false)} />
+    </Presence>
+  )
+  if (plans.length === 0) return sheet
 
   const rows: CardRow[] = plans.flatMap((plan): CardRow[] => {
     const logged = paidInstallmentInMonth(plan, model.dataset.transactions, month)
@@ -52,9 +59,7 @@ export function InstallmentsCard({ model, actions, month }: Props) {
           Manage plans
         </button>
       </Card>
-      <Presence show={managing} exitMs={EXIT_MS.sheet}>
-        <InstallmentPlansModal model={model} actions={actions} onClose={() => setManaging(false)} />
-      </Presence>
+      {sheet}
     </>
   )
 }

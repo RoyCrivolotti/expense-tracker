@@ -14,19 +14,9 @@ import type {
   InstallmentPlan,
   Label,
   Transaction,
-  WealthAccount,
-  WealthCheckin,
+  TransactionAttachment,
 } from '../types'
-import type {
-  LedgerSource,
-  NewAccount,
-  NewCategory,
-  NewGoalScenario,
-  NewInstallmentPlan,
-  NewTransaction,
-  NewWealthAccount,
-  NewWealthCheckin,
-} from './dataSource'
+import type { LedgerSource, NewAccount, NewCategory, NewGoalScenario, NewTransaction } from './dataSource'
 import { defaultExpenseSettings } from '../domain/engine/defaults'
 import { parseDemoFixture } from './csvDataSource'
 import { byApiOrder } from '../domain/ledger'
@@ -34,7 +24,8 @@ import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { enrichDocsCaptureDataset } from './docsCaptureDemo'
 import { applyAutoLabelToFlagged, withAutoLabel } from './docsCaptureLabels'
 import { docsCaptureGoalScenarios } from './docsCaptureGoalScenarios'
-import { docsCaptureWealthAccounts, docsCaptureWealthCheckins } from './docsCaptureWealth'
+import { docsCapturePlanWrites } from './docsCapturePlans'
+import { docsCaptureWealthAccounts, docsCaptureWealthCheckins, docsCaptureWealthWrites } from './docsCaptureWealth'
 
 let nextId = 900_000
 let nextFlagId = 970_100
@@ -66,6 +57,8 @@ function stubTxn(input: NewTransaction): Transaction {
 let loaded: Transaction[] = []
 let loadedFlags: Flag[] = []
 let loadedLabels: Label[] = []
+let loadedAttachments: TransactionAttachment[] = []
+let loadedPlans: InstallmentPlan[] = []
 let loadedSettings: ExpenseSettings = defaultExpenseSettings()
 /** The scenarios as the page has them: the seeded ones, and any made or changed since the last `loadDocsCaptureDataset`. */
 let loadedScenarios: GoalScenario[] = []
@@ -81,7 +74,7 @@ let stateRevision = 0
 
 async function heldDataset(): Promise<HeldDataset> {
   baseline ??= await loadDocsCaptureDataset()
-  const state = [loaded, loadedFlags, loadedLabels, loadedSettings, loadedScenarios]
+  const state = [loaded, loadedFlags, loadedLabels, loadedAttachments, loadedPlans, loadedSettings, loadedScenarios]
   if (state.some((value, i) => value !== seenState[i])) {
     seenState = state
     stateRevision += 1
@@ -92,6 +85,8 @@ async function heldDataset(): Promise<HeldDataset> {
       transactions: loaded,
       flags: loadedFlags,
       labels: loadedLabels,
+      attachments: loadedAttachments,
+      installmentPlans: loadedPlans,
       settings: loadedSettings,
       goalScenarios: loadedScenarios,
     },
@@ -114,11 +109,32 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
     loaded = [...enriched.transactions].sort(byApiOrder)
     loadedFlags = enriched.flags
     loadedLabels = enriched.labels
+    loadedAttachments = enriched.attachments
+    loadedPlans = enriched.installmentPlans
     loadedSettings = enriched.settings
     loadedScenarios = enriched.goalScenarios
     baseline = enriched
     return { ...enriched, transactions: loaded }
   })
+}
+
+/**
+ * What the API's delete does to the ledger: the rows go with their receipts, and anything a deleted reimbursement
+ * covered is owed again. Answers how many of `ids` were there to delete, as the bulk route does.
+ */
+function removeTransactions(ids: number[]): number {
+  const gone = new Set(ids.filter((id) => loaded.some((t) => t.id === id)))
+  if (gone.size === 0) return 0
+  loaded = loaded
+    .filter((t) => !gone.has(t.id))
+    .map((t) => {
+      if (t.settledBy === undefined || !gone.has(t.settledBy)) return t
+      const released = { ...t }
+      delete released.settledBy
+      return released
+    })
+  loadedAttachments = loadedAttachments.filter((a) => !gone.has(a.transactionId))
+  return gone.size
 }
 
 export const docsCaptureDataSource: LedgerSource = {
@@ -175,24 +191,32 @@ export const docsCaptureDataSource: LedgerSource = {
     loaded = loaded.map((t) => transactions.find((u) => u.id === t.id) ?? t)
     return Promise.resolve({ updated: transactions.length, transactions })
   },
-  deleteTransaction() {
+  // Removed from `loaded`, not just answered: in ledger mode the page reads the month back after a write, and a row
+  // still here came straight back into the list under "Transaction deleted".
+  deleteTransaction(id) {
+    removeTransactions([id])
     return Promise.resolve()
   },
   deleteTransactions(ids) {
-    return Promise.resolve({ deleted: ids.length, requested: ids.length })
+    const deleted = removeTransactions(ids)
+    return Promise.resolve({ deleted, requested: ids.length })
   },
+  // Registered in `loadedAttachments`, same reason as createTransaction: the receipts list is read back from here.
   uploadAttachment(transactionId) {
     nextAttachmentId += 1
-    return Promise.resolve({
+    const attachment: TransactionAttachment = {
       id: nextAttachmentId,
       transactionId,
       contentType: 'image/jpeg',
       byteSize: 180_000,
       createdAt: '2026-05-01T09:00:00Z',
       hasThumb: true,
-    })
+    }
+    loadedAttachments = [...loadedAttachments, attachment]
+    return Promise.resolve(attachment)
   },
-  deleteAttachment() {
+  deleteAttachment(id) {
+    loadedAttachments = loadedAttachments.filter((a) => a.id !== id)
     return Promise.resolve()
   },
   // Registered in loadedFlags, same reason as createTransaction: a same-session
@@ -393,85 +417,19 @@ export const docsCaptureDataSource: LedgerSource = {
     loadedScenarios = loadedScenarios.filter((s) => s.id !== id)
     return Promise.resolve()
   },
-  createInstallmentPlan(input: NewInstallmentPlan) {
+  ...docsCapturePlanWrites(
+    () => ({ plans: loadedPlans, rows: loaded }),
+    ({ plans, rows }) => {
+      if (plans) loadedPlans = plans
+      if (rows) loaded = rows
+    },
+    () => {
+      nextId += 1
+      return nextId
+    },
+  ),
+  ...docsCaptureWealthWrites(() => {
     nextId += 1
-    const { dueDayOfMonth, ...rest } = input
-    const plan: InstallmentPlan = {
-      ...rest,
-      ...(dueDayOfMonth != null ? { dueDayOfMonth } : {}),
-      id: nextId,
-    }
-    return Promise.resolve(plan)
-  },
-  updateInstallmentPlan(
-    id: number,
-    patch: Partial<NewInstallmentPlan>,
-  ) {
-    const plan: InstallmentPlan = {
-      id,
-      description: patch.description ?? 'Plan',
-      totalCount: patch.totalCount ?? 12,
-      amountCents: patch.amountCents ?? 0,
-      accountId: patch.accountId ?? 0,
-      categoryId: patch.categoryId ?? 0,
-      type: patch.type ?? 'expense',
-      anchorBudgetMonth: patch.anchorBudgetMonth ?? '2026-01',
-      startInstallmentIndex: patch.startInstallmentIndex ?? 1,
-      active: patch.active ?? true,
-    }
-    return Promise.resolve(plan)
-  },
-  deleteInstallmentPlan() {
-    return Promise.resolve()
-  },
-  createWealthAccount(input: NewWealthAccount) {
-    nextId += 1
-    const account: WealthAccount = { ...input, id: nextId }
-    return Promise.resolve(account)
-  },
-  updateWealthAccount(
-    id: number,
-    patch: Partial<NewWealthAccount>,
-  ) {
-    const account: WealthAccount = {
-      id,
-      name: patch.name ?? 'Account',
-      kind: patch.kind ?? 'investment',
-      sortOrder: patch.sortOrder ?? 0,
-      archived: patch.archived ?? false,
-    }
-    return Promise.resolve(account)
-  },
-  // Like the API, an account the seeded check-ins refer to is archived and any other is removed.
-  deleteWealthAccount(id: number) {
-    return Promise.resolve({
-      archived: docsCaptureWealthCheckins().some((c) => c.entries.some((e) => e.accountId === id)),
-    })
-  },
-  createWealthCheckin(input: NewWealthCheckin) {
-    nextId += 1
-    const checkin: WealthCheckin = {
-      id: nextId,
-      checkinDate: input.checkinDate,
-      ...(input.note ? { note: input.note } : {}),
-      createdAt: new Date().toISOString(),
-      entries: input.entries.map((e) => ({ ...e })),
-    }
-    return Promise.resolve(checkin)
-  },
-  updateWealthCheckin(
-    id: number,
-    patch: Partial<NewWealthCheckin>,
-  ) {
-    const checkin: WealthCheckin = {
-      id,
-      checkinDate: patch.checkinDate ?? new Date().toISOString().slice(0, 10),
-      createdAt: new Date().toISOString(),
-      entries: (patch.entries ?? []).map((e) => ({ ...e })),
-    }
-    return Promise.resolve(checkin)
-  },
-  deleteWealthCheckin() {
-    return Promise.resolve()
-  },
+    return nextId
+  }),
 }

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { TransactionExportPart } from '../domain/data/ledgerParts'
-import { makeTransaction } from '../testing/factories'
+import { EXPORT_CHUNK_ROWS } from '../domain/data/exportTables'
+import type { ExpenseDataset } from '../domain/types'
+import { makeDataset, makeTransaction } from '../testing/factories'
 import { exportAllTransactions } from './exportAllTransactions'
+import { inMemoryLedgerParts } from './inMemoryLedgerParts'
+import { byApiOrder } from './ledgerReconcile'
 
 const row = (
   id: number,
@@ -63,5 +67,75 @@ describe('exportAllTransactions', () => {
   it('passes a failed read on', async () => {
     const source = { readTransactionExport: () => Promise.reject(new Error('offline')) }
     await expect(exportAllTransactions(source)).rejects.toThrow('offline')
+  })
+
+  it('reads past the second chunk, following each cursor as the server gave it, and keeps every row once', async () => {
+    // Cursors that are not row ids: the walk passes on what the server said, it does not work out its own.
+    const source = chunks(
+      { revision: 'r', rows: [row(1), row(2)], next: 'c-one' },
+      { revision: 'r', rows: [row(3)], next: 'c-two' },
+      { revision: 'r', rows: [row(4), row(5)], next: 'c-three' },
+      { revision: 'r', rows: [row(6)], next: null },
+    )
+    const rows = await exportAllTransactions(source)
+    expect(source.asked.map((a) => a?.after)).toEqual([undefined, 'c-one', 'c-two', 'c-three'])
+    expect(rows.map((r) => r.id)).toEqual([6, 5, 4, 3, 2, 1])
+  })
+
+  it('starts again when the ledger moved by the third chunk, not only the second', async () => {
+    const source = chunks(
+      { revision: 'a', rows: [row(1)], next: '1' },
+      { revision: 'a', rows: [row(2)], next: '2' },
+      { revision: 'b', rows: [row(3)], next: null },
+      { revision: 'b', rows: [row(1)], next: '1' },
+      { revision: 'b', rows: [row(3)], next: null },
+    )
+    expect((await exportAllTransactions(source)).map((r) => r.id)).toEqual([3, 1])
+    expect(source.readTransactionExport).toHaveBeenCalledTimes(5)
+  })
+})
+
+describe('exportAllTransactions against a source that cuts real chunks', () => {
+  const size = EXPORT_CHUNK_ROWS.transactions
+  // More than two chunks, with dates that repeat across every join and ids not in date order, so a row lost or read
+  // twice where two chunks meet, or a file in the wrong order, shows.
+  const ledger = (count: number) =>
+    makeDataset({
+      transactions: Array.from({ length: count }, (_, i) => {
+        const date = `2025-0${((i * 7) % 5) + 1}-1${i % 2}`
+        return makeTransaction({ id: i + 1, date, budgetMonth: date.slice(0, 7) })
+      }),
+    })
+
+  it('writes every row of the ledger exactly once, in the order a dataset lists them', async () => {
+    const dataset = ledger(size * 2 + 5)
+    const source = inMemoryLedgerParts(() => ({ dataset, revision: 'v1' }))
+    const read = vi.spyOn(source, 'readTransactionExport')
+    const rows = await exportAllTransactions(source)
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(rows).toHaveLength(dataset.transactions.length)
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length)
+    expect(rows).toEqual([...dataset.transactions].sort(byApiOrder))
+  })
+
+  it('writes the ledger as it is after a write made between two chunks, not a mix of before and after', async () => {
+    let held: ExpenseDataset = ledger(size * 2 + 5)
+    let revision = 'v1'
+    const source = inMemoryLedgerParts(() => ({ dataset: held, revision }))
+    const read = source.readTransactionExport.bind(source)
+    let calls = 0
+    source.readTransactionExport = async (request) => {
+      const chunk = await read(request)
+      calls += 1
+      // Another tab deletes the first row and adds one, once the first chunk has been read.
+      if (calls === 1) {
+        held = { ...held, transactions: [...held.transactions.filter((t) => t.id !== 1), row(9_999, '2025-02-10')] }
+        revision = 'v2'
+      }
+      return chunk
+    }
+    const rows = await exportAllTransactions(source)
+    expect(rows).toEqual([...held.transactions].sort(byApiOrder))
+    expect(rows.some((r) => r.id === 1)).toBe(false)
   })
 })
