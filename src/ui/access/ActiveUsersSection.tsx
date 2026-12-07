@@ -1,124 +1,8 @@
-import { useEffect, useState } from 'react'
-import {
-  fetchAccessGroups,
-  revokeAccessUser,
-  updateUserGroupGrants,
-  type AccessGroupMeta,
-  type ActiveAccessUser,
-  type AccessGroupId,
-} from '#src/data/accessApi.ts'
-import { Card, Pill } from '../components/primitives'
-import { formatDateTime, formatRelativeTime } from './formatRelativeTime'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { fetchAccessGroups, type AccessGroupMeta, type ActiveAccessUser } from '#src/data/accessApi.ts'
+import { ActiveUserItem, type Asked } from './ActiveUserItem'
+import { RemoveAccessQuestion } from './RemoveAccessQuestion'
 import styles from './AccessScreen.module.css'
-
-function lastSeenLabel(lastSeenAt: string | null): string {
-  if (!lastSeenAt) return 'No app activity yet'
-  return `Last active ${formatRelativeTime(lastSeenAt)}`
-}
-
-function UserGroupToggles({
-  user,
-  groupMeta,
-  disabled,
-  onGroupsChange,
-}: {
-  user: ActiveAccessUser
-  groupMeta: AccessGroupMeta[]
-  disabled: boolean
-  onGroupsChange: (
-    email: string,
-    groups: ActiveAccessUser['groups'],
-  ) => void
-}) {
-  const [busyId, setBusyId] = useState<AccessGroupId | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  async function onToggle(
-    groupId: AccessGroupId,
-    enabled: boolean,
-  ) {
-    if (groupId === 'expenses' && !enabled) {
-      if (
-        !window.confirm(
-          `Remove expense tracker access for ${user.email}? Their expense data will be permanently deleted.`,
-        )
-      ) {
-        return
-      }
-    }
-    setBusyId(groupId)
-    setError(null)
-    try {
-      const result = await updateUserGroupGrants(user.email, { [groupId]: enabled })
-      onGroupsChange(user.email, result.groups)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  return (
-    <div className={styles.groupToggles}>
-      {groupMeta.map((group) => (
-        <label key={group.id} className={styles.groupToggle}>
-          <input
-            type="checkbox"
-            checked={user.groups[group.id]}
-            disabled={disabled || busyId === group.id}
-            onChange={(event) => void onToggle(group.id, event.target.checked)}
-          />
-          <span>{group.label}</span>
-        </label>
-      ))}
-      {error ? <p className={styles.error}>{error}</p> : null}
-    </div>
-  )
-}
-
-function ActiveUserItem({
-  row,
-  groupMeta,
-  busy,
-  onGroupsChange,
-  onRevokeAll,
-}: {
-  row: ActiveAccessUser
-  groupMeta: AccessGroupMeta[]
-  busy: boolean
-  onGroupsChange: (
-    email: string,
-    groups: ActiveAccessUser['groups'],
-  ) => void
-  onRevokeAll: () => void
-}) {
-  return (
-    <li>
-      <Card className={styles.requestCard}>
-        <div className={styles.requestMeta}>
-          <span className={styles.email}>{row.email}</span>
-          <span className={styles.requestedAt} title={formatDateTime(row.grantedAt)}>
-            Granted {formatRelativeTime(row.grantedAt)}
-          </span>
-          <span className={styles.requestedAt} title={row.lastSeenAt ? formatDateTime(row.lastSeenAt) : undefined}>
-            {lastSeenLabel(row.lastSeenAt)}
-          </span>
-          {row.isOwner ? <Pill tone="success">Owner</Pill> : <Pill tone="neutral">Active</Pill>}
-        </div>
-        {!row.isOwner ? (
-          <>
-            <UserGroupToggles user={row} groupMeta={groupMeta} disabled={busy} onGroupsChange={onGroupsChange} />
-            <div className={styles.requestActions}>
-              <button type="button" className={styles.rejectBtn} disabled={busy} onClick={onRevokeAll}>
-                {busy ? 'Revoking…' : 'Revoke all'}
-              </button>
-            </div>
-          </>
-        ) : null}
-      </Card>
-    </li>
-  )
-}
 
 /** The access groups the server knows, or the three it ships with when it cannot be asked. */
 function useAccessGroupMeta() {
@@ -139,59 +23,106 @@ function useAccessGroupMeta() {
   return groupMeta
 }
 
+/**
+ * Where keyboard focus goes once a removed person's card has gone, taking its Revoke all with it: the next card's Revoke
+ * all, or the one before when it was the last, or the list (or its empty line) when nobody else can be removed. Only when focus was lost with the card, so a removal
+ * that answers late does not pull focus from wherever the owner has moved on to.
+ */
+/**
+ * Nowhere a keyboard can act from: the page itself, or the leaving question's button, which WebKit (unlike Chromium)
+ * keeps focused while the sheet is inert and on its way out.
+ */
+function focusLost(): boolean {
+  const active = document.activeElement
+  return active === null || active === document.body || !active.isConnected || active.closest('[inert]') !== null
+}
+
+function useFocusAfterRemoval(
+  users: ActiveAccessUser[],
+  box: RefObject<HTMLDivElement | null>,
+) {
+  // Read when a removal answers, which may be long after the render that asked; by then the list may have changed.
+  const latest = useRef(users)
+  useLayoutEffect(() => {
+    latest.current = users
+  }, [users])
+  const pending = useRef<{ removed: string; next: string | null } | null>(null)
+
+  function noteRemoval(email: string) {
+    const list = latest.current
+    const at = list.findIndex((row) => row.email === email)
+    // The owner's card has no Revoke all, so it is never where focus goes.
+    const after = list.slice(at + 1).find((row) => !row.isOwner)
+    const before = list.slice(0, Math.max(at, 0)).findLast((row) => !row.isOwner)
+    pending.current = { removed: email, next: (after ?? before)?.email ?? null }
+  }
+
+  useLayoutEffect(() => {
+    const move = pending.current
+    if (!move || users.some((row) => row.email === move.removed)) return
+    pending.current = null
+    if (!focusLost()) return
+    const selector = move.next === null ? '[data-empty]' : `[data-revoke="${CSS.escape(move.next)}"]`
+    box.current?.querySelector<HTMLElement>(selector)?.focus()
+  }, [users, box])
+
+  return noteRemoval
+}
+
 export function ActiveUsersSection({
   users,
   onChange,
 }: {
   users: ActiveAccessUser[]
-  onChange: (next: ActiveAccessUser[]) => void
+  // Takes an update, not a list: two writes can be in flight, and each must apply to the list as it is when it answers.
+  onChange: Dispatch<SetStateAction<ActiveAccessUser[]>>
 }) {
-  const [busyEmail, setBusyEmail] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const groupMeta = useAccessGroupMeta()
+  const box = useRef<HTMLDivElement>(null)
+  const noteRemoval = useFocusAfterRemoval(users, box)
+  const [asked, setAsked] = useState<Asked | null>(null)
+
+  // Asked here rather than on the card, so the question can leave over the card that Revoke all takes away. Each
+  // question runs once: it leaves inert, and an answer that still reaches it while it goes finds it cleared.
+  function onConfirm() {
+    if (!asked) return
+    setAsked(null)
+    void asked.run()
+  }
 
   function updateUserGroups(
     email: string,
     groups: ActiveAccessUser['groups'],
   ) {
-    onChange(users.map((row) => (row.email === email ? { ...row, groups } : row)))
+    onChange((current) => current.map((row) => (row.email === email ? { ...row, groups } : row)))
   }
 
-  async function onRevokeAll(email: string) {
-    if (!window.confirm(`Revoke all access for ${email}? Their expense data will be permanently deleted.`)) {
-      return
-    }
-    setBusyEmail(email)
-    setError(null)
-    try {
-      await revokeAccessUser(email)
-      onChange(users.filter((row) => row.email !== email))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusyEmail(null)
-    }
-  }
-
-  if (users.length === 0) {
-    return <p className={styles.emptyHint}>No active users yet.</p>
+  function removed(email: string) {
+    noteRemoval(email)
+    onChange((current) => current.filter((other) => other.email !== email))
   }
 
   return (
-    <>
-      <ul className={styles.requestList}>
-        {users.map((row) => (
-          <ActiveUserItem
-            key={row.email}
-            row={row}
-            groupMeta={groupMeta}
-            busy={busyEmail === row.email}
-            onGroupsChange={updateUserGroups}
-            onRevokeAll={() => void onRevokeAll(row.email)}
-          />
-        ))}
-      </ul>
-      {error ? <p className={styles.error}>{error}</p> : null}
-    </>
+    <div ref={box}>
+      {users.length === 0 ? (
+        <p className={styles.emptyHint} tabIndex={-1} data-empty>
+          No active users yet.
+        </p>
+      ) : (
+        <ul className={styles.requestList} tabIndex={-1} data-empty>
+          {users.map((row) => (
+            <ActiveUserItem
+              key={row.email}
+              row={row}
+              groupMeta={groupMeta}
+              onGroupsChange={updateUserGroups}
+              onRevoked={removed}
+              onAsk={setAsked}
+            />
+          ))}
+        </ul>
+      )}
+      <RemoveAccessQuestion removal={asked?.removal ?? null} onConfirm={onConfirm} onCancel={() => setAsked(null)} />
+    </div>
   )
 }

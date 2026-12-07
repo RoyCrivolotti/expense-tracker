@@ -56,6 +56,8 @@
   color: var(--color-text-muted);
   margin: 0 0 1rem;
   line-height: 1.45;
+  /* An email address or a long description has no place to break, and would run past the sheet on a phone. */
+  overflow-wrap: anywhere;
 }
 
 .messageList {

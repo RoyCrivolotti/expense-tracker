@@ -2,10 +2,22 @@ import type { Transaction } from '../domain/types'
 import type { LedgerPartsSource } from './dataSource'
 import { byApiOrder } from './ledgerReconcile'
 
+/** The server handed back a cursor this walk already followed: a fault on its side, not the connection's. */
+export class ExportStuckError extends Error {
+  constructor() {
+    super('The server kept handing back the same transactions.')
+    this.name = 'ExportStuckError'
+  }
+}
+
 /** A walk that finds the ledger changed is started again this many times before it gives up. */
 const ATTEMPTS = 3
 
-/** Every chunk in turn, or null when one of them was read under another revision than the first. */
+/**
+ * Every chunk in turn, or null when one of them was read under another revision than the first. A cursor moves past
+ * the rows already read, so within one walk it never comes back; a server that hands back one already followed would
+ * keep this reading for ever, and is refused instead.
+ */
 async function walk(
   source: Pick<LedgerPartsSource, 'readTransactionExport'>,
   signal: AbortSignal | undefined,
@@ -13,6 +25,7 @@ async function walk(
   const rows: Transaction[] = []
   let revision: string | undefined
   let after: string | undefined
+  const followed = new Set<string>()
   for (;;) {
     const chunk = await source.readTransactionExport({
       ...(after !== undefined ? { after } : {}),
@@ -22,6 +35,8 @@ async function walk(
     revision = chunk.revision
     for (const row of chunk.rows) rows.push(row)
     if (chunk.next === null) return rows
+    if (followed.has(chunk.next)) throw new ExportStuckError()
+    followed.add(chunk.next)
     after = chunk.next
   }
 }
