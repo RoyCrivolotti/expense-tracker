@@ -21,6 +21,7 @@ import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offli
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
+import { buildSlowWorkerSite } from './offlineStart/slowWorker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = process.env.DIST ?? join(ROOT, 'dist')
@@ -1474,6 +1475,81 @@ async function signInEndedOnReturn(
   }
 }
 
+/**
+ * A page left while scripts it asked for are still on their way, as just after the app opens on a slow connection.
+ * Leaving ends those requests, and WebKit ends them while the page still runs. The app used to take that for a build
+ * whose files are gone and reload itself, which took the place of the navigation: a link reloaded the app where it was.
+ * The page the link goes to takes a moment to answer, as any page over a network does; one that answers at once is
+ * there before the reload can start.
+ *
+ * Safari on an iPhone sends a page no `beforeunload`, and this WebKit does, so the second run takes that event away:
+ * what is left to tell the app that it is being left is what an iPhone gives it.
+ */
+async function leftWhileScriptsLoad(
+  browser,
+  engine,
+  tmp,
+) {
+  await leftWhileScriptsLoadIn(browser, engine, tmp, { beforeUnload: true })
+  await leftWhileScriptsLoadIn(browser, engine, tmp, { beforeUnload: false })
+}
+
+async function leftWhileScriptsLoadIn(
+  browser,
+  engine,
+  tmp,
+  { beforeUnload },
+) {
+  const told = beforeUnload ? '' : ', in a browser that sends no beforeunload'
+  const where = `${engine}, a page left while its scripts are still loading${told}`
+  const site = await startSite({ root: buildSlowWorkerSite(DIST, join(tmp, 'slow-worker'), 2_000) })
+  const context = await browser.newContext()
+  if (!beforeUnload) {
+    await context.addInitScript(() => {
+      const listen = window.addEventListener.bind(window)
+      window.addEventListener = (
+        type,
+        ...rest
+      ) => (type === 'beforeunload' ? undefined : listen(type, ...rest))
+    })
+  }
+  const page = await context.newPage()
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    const loading = new Set()
+    const script = (request) => new URL(request.url()).pathname.startsWith('/assets/')
+    page.on('request', (request) => script(request) && loading.add(request))
+    page.on('requestfinished', (request) => loading.delete(request))
+    page.on('requestfailed', (request) => loading.delete(request))
+    await visit(page, site.origin, '/settings')
+    site.slow('/goals', 1_500)
+    const onTheirWay = loading.size
+    await page.evaluate(() => {
+      const link = document.createElement('a')
+      link.href = '/goals'
+      document.body.append(link)
+      link.click()
+    })
+    await page.waitForURL(`${site.origin}/goals`, { timeout: 10_000 }).catch(() => undefined)
+    check(
+      where,
+      'a script was still on its way when the link was pressed',
+      onTheirWay > 0,
+      `${onTheirWay} on their way`,
+    )
+    check(
+      where,
+      'the link is followed, and the app does not reload in its place',
+      page.url() === `${site.origin}/goals`,
+      page.url(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 if (!existsSync(join(DIST, 'sw.js'))) {
   console.error(`${join(DIST, 'sw.js')} does not exist: run \`npm run build\` first`)
   process.exit(1)
@@ -1495,6 +1571,7 @@ const SCENARIOS = [
   updateBeforeRegistration,
   updateThatCannotInstall,
   behindAccess,
+  leftWhileScriptsLoad,
   sessionEndedOverCopy,
   signInEndedOnReturn,
 ]
