@@ -75,7 +75,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
     <AppShell
       activeId={tab}
       onSelect={nav.selectTab}
-      title="Expenses"
+      title="Keel"
       settingsBadge={settingsBadge}
       hubGrants={hubGrants}
       compactFooter={COMPACT_FOOTER_TABS.has(tab)}

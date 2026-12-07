@@ -66,7 +66,7 @@ export function RequestAccessScreen({
 
   return (
     <div className={styles.center}>
-      <h1 className={styles.title}>Expense tracker</h1>
+      <h1 className={styles.title}>Keel</h1>
       <p className={styles.body}>
         Signed in as <span className={styles.email}>{email}</span>.
       </p>

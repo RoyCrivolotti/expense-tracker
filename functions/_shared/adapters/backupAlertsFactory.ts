@@ -34,24 +34,22 @@ export const consoleBackupAlerts: BackupAlerts = {
 }
 
 function formatLargeSnapshot({ owner, bytes, limit }: LargeSnapshotDetails): string {
-  return [
-    'Expense tracker backup alert: large snapshot',
-    `Owner: ${owner}`,
-    `Size: ${bytes} bytes (limit ${limit} bytes)`,
-  ].join('\n')
+  return ['Keel backup alert: large snapshot', `Owner: ${owner}`, `Size: ${bytes} bytes (limit ${limit} bytes)`].join(
+    '\n',
+  )
 }
 
 function formatBucketLimit({ usedBytes, limitBytes }: BucketLimitDetails): string {
   const pct = Math.round((usedBytes / limitBytes) * 100)
   return [
-    'Expense tracker backup alert: bucket nearing size cap',
+    'Keel backup alert: bucket nearing size cap',
     `Used: ${usedBytes} bytes (${pct}% of ${limitBytes} byte cap)`,
   ].join('\n')
 }
 
 function formatIncomplete({ owner, dateKey }: IncompleteBackupDetails): string {
   return [
-    'Expense tracker backup alert: a backup did not finish',
+    'Keel backup alert: a backup did not finish',
     `Owner: ${owner}`,
     `Day: ${dateKey}`,
     'The last complete backup is the one before it. Check that the worker has the frequent cron trigger that chunked mode needs (docs/BACKUPS.md).',
@@ -60,7 +58,7 @@ function formatIncomplete({ owner, dateKey }: IncompleteBackupDetails): string {
 
 function formatFailed({ owner, dateKey, reason }: FailedBackupDetails): string {
   return [
-    'Expense tracker backup alert: a backup failed',
+    'Keel backup alert: a backup failed',
     `Owner: ${owner}`,
     `Day: ${dateKey}`,
     `Reason: ${reason}`,
@@ -70,7 +68,7 @@ function formatFailed({ owner, dateKey, reason }: FailedBackupDetails): string {
 
 function formatInconsistent({ owner, dateKey, attempt, final }: InconsistentBackupDetails): string {
   return [
-    'Expense tracker backup alert: the ledger changed during a backup',
+    'Keel backup alert: the ledger changed during a backup',
     `Owner: ${owner}`,
     `Day: ${dateKey}`,
     `Pass: ${attempt}`,

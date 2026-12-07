@@ -126,7 +126,7 @@ export function AppShell({
     <HubMenuRoot anchor="inline" navItems={getExpenseHubNavItems(hubGrants)}>
       <div className={styles.shell}>
         <aside className={styles.rail} aria-label="Sections">
-          <div className={styles.brand}>Finance</div>
+          <div className={styles.brand}>Keel</div>
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
           </nav>

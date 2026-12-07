@@ -12,7 +12,7 @@ import type { Lookup } from '../format'
  * Names the page while the report is open.
  *
  * The browser names a saved PDF after the page title, which is otherwise the
- * app's own ("Expenses") — the attachment would arrive with no hint of what it is.
+ * app's own ("Keel") — the attachment would arrive with no hint of what it is.
  */
 export function useDocumentTitle(
   title: string,

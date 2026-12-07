@@ -105,7 +105,7 @@ async function visit(
   }
 }
 
-const opens = (r) => r.ok && r.status === 200 && r.fromWorker === true && r.title === 'Expenses' && r.rendered > 0
+const opens = (r) => r.ok && r.status === 200 && r.fromWorker === true && r.title === 'Keel' && r.rendered > 0
 
 /** The device loses its network: the server refuses connections, and where the browser can say so, it is offline. */
 async function goOffline(
@@ -1116,7 +1116,7 @@ async function updateThatCannotInstall(
     check(
       where,
       'the app still opens while the network works',
-      online.ok && online.status === 200 && online.title === 'Expenses',
+      online.ok && online.status === 200 && online.title === 'Keel',
       JSON.stringify(online),
     )
 
@@ -1149,7 +1149,7 @@ async function behindAccess(
   try {
     await page.goto(`${site.origin}/`)
     await controlled(page)
-    check(where, 'with a session the app opens', (await page.title()) === 'Expenses', await page.title())
+    check(where, 'with a session the app opens', (await page.title()) === 'Keel', await page.title())
 
     await context.clearCookies()
     await page.goto(`${site.origin}/`)
@@ -1173,7 +1173,7 @@ async function behindAccess(
     check(
       where,
       'signing in brings the person back to the app, at the page they were going to',
-      page.url() === `${site.origin}/settings` && (await page.title()) === 'Expenses',
+      page.url() === `${site.origin}/settings` && (await page.title()) === 'Keel',
       `${page.url()} ${await page.title()}`,
     )
 

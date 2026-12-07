@@ -8,7 +8,7 @@ import { AppShell } from './AppShell'
 const baseProps = {
   activeId: 'dashboard' as const,
   onSelect: vi.fn(),
-  title: 'Expenses',
+  title: 'Keel',
   hubGrants: emptyGroupGrants(),
 }
 
