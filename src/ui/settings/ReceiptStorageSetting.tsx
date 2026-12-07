@@ -26,6 +26,8 @@ interface Props {
   ensureAll?: () => void
   /** False offline, where the lists still to be read cannot be: the section says nothing rather than read for ever. */
   canRead?: boolean
+  /** The last read of them failed: it says so until a refresh, or opening Settings again, reads them. */
+  failed?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ interface Props {
  * meter reading 0 B is noise on a screen nobody scrolls, and the limit is enforced server-side with a clear message
  * whether or not this is on screen.
  */
-export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, canRead = true }: Props) {
+export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, canRead = true, failed = false }: Props) {
   useEffect(() => {
     ensureAll?.()
   }, [ensureAll])
@@ -46,7 +48,9 @@ export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, can
       <>
         <SectionTitle>Receipt storage</SectionTitle>
         <Card>
-          <p className={styles.settingHint}>Reading the receipts…</p>
+          <p className={styles.settingHint}>
+            {failed ? "Couldn't read the receipts. Refresh to try again." : 'Reading the receipts…'}
+          </p>
         </Card>
       </>
     )

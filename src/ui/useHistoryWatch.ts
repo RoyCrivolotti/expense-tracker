@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ExpenseModel } from './useExpenseData'
-import { HISTORY_WORDS } from './historyWords'
+import { type CHARGES_LINE, HISTORY_WORDS } from './historyWords'
 import { isWindow } from './modelSums'
 
 /** Tells a model that reads `history` from the server that this screen uses it, for as long as the screen is mounted. */
@@ -20,9 +20,15 @@ export function historyPending(model: ExpenseModel): boolean {
   return isWindow(model) && model.history === undefined
 }
 
-/** True while a window's recurring charges are on their way: not once they could not be read, nor offline. */
-export function fetchingCharges({ historyNote }: ExpenseModel): boolean {
-  return historyNote === HISTORY_WORDS.loading
+/**
+ * Where a window's recurring charges stand, for the cards whose figures they can change: on their way, or failed. Null
+ * once they are in, for a model that holds every row, and offline, where the page's note says what the figures use.
+ */
+export type ChargesState = keyof typeof CHARGES_LINE | null
+
+export function chargesState({ historyNote }: ExpenseModel): ChargesState {
+  if (historyNote === HISTORY_WORDS.loading) return 'fetching'
+  return historyNote === HISTORY_WORDS.failed ? 'failed' : null
 }
 
 /** How long a screen holds something back for the history before it shows without it. */

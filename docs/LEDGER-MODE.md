@@ -52,7 +52,9 @@ measured, and a small ledger held as a window has not been measured.
   than a few are one request for every receipt the owner has ([`GET /attachments`](./API.md#get-attachments)), and all
   of them are held. A window's parts count only the receipts of the rows it holds, so the storage meter asks for every
   receipt through `model.everyReceipt` and says it is reading them until they are held (`HeldLedger.everyReceipt`,
-  dropped by a read of the whole ledger, which drops the lists the counts no longer cover). Offline it says nothing.
+  dropped by a read of the whole ledger, which drops the lists the counts no longer cover). Offline it says nothing. A
+  read of them that fails is kept as `SessionState.receiptsFailed` until one works, and the meter says so; a refresh,
+  or opening Settings again, reads them again.
 - **A screen reads one of two row lists, and the wrong one is wrong only when the model holds a window.**
   `ExpenseModel.dataset.transactions` is the real rows: what is shown as a transaction and what engines that read dates,
   descriptions, labels or links are given. `sumsOf(model)` adds one row per summed cell and goes to the engines that
@@ -145,10 +147,11 @@ measured, and a small ledger held as a window has not been measured.
   last read until then. While the model has no `history` (the first read has not landed, it failed, or the browser is
   offline on a copy saved before any were read) it says so (`historyNote`, which `HistoryNote` shows): the figures that
   need it use the months loaded, and the Upcoming card offers nothing, because the rows of a window can show a charge
-  as regular that the whole history does not. While the first read is on its way, each card whose figures it can change
-  says so on the card itself (`FetchingCharges`): the pace, where the income went, what changed, the detected fixed
-  costs, the pace and mover highlights, and Spending grouped by fixed and flexible, list and detail. The totals, the
-  other groupings and the baseline never change with it and say nothing. A read that fails, or finds the ledger at
+  as regular that the whole history does not. While the first read is on its way, and after it has failed, each card
+  whose figures it can change says so on the card itself (`ChargesLine`, from `chargesState`): the pace, where the
+  income went, what changed, the detected fixed costs, the pace and mover highlights, and Spending grouped by fixed and
+  flexible, list and detail. The totals, the other groupings and the baseline never change with it and say nothing, nor
+  does any card offline, where the note says what the figures use. A read that fails, or finds the ledger at
   another revision three times, is reported and not started again for a minute, and a refresh lifts that. A screen that starts reading `history` calls the hook.
   `ledgerSeries.client.integration.test.ts` holds those readings, and the card after a write, to those of every row, over
   the real routes.

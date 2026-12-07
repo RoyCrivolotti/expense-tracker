@@ -176,6 +176,7 @@ function DataView({
         attachments={model.dataset.attachments}
         pending={pending}
         canRead={model.savedMonths === undefined}
+        failed={everyReceipt?.failed === true}
         {...(ensureAll ? { ensureAll } : {})}
       />
     </>

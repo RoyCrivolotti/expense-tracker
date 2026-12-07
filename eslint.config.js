@@ -19,7 +19,7 @@ const FILE_LINE_CAPS = {
   'functions/_shared/restoreSql.ts': 299,
   'functions/_shared/testing/rollupMutants.ts': 253,
   'src/data/docsCaptureDataSource.ts': 402,
-  'src/data/ledgerSession.ts': 348,
+  'src/data/ledgerSession.ts': 349,
   'src/data/transactionPager.ts': 275,
   'src/domain/data/dataSource.ts': 224,
   'src/domain/engine/dates.ts': 201,

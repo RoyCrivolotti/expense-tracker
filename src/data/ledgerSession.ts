@@ -45,6 +45,8 @@ export interface SessionState {
   series: RecurringSeries[] | null
   /** True when reading the series failed and none is held, so what depends on them is worked out from the loaded months. */
   seriesFailed: boolean
+  /** True when the last read of every receipt (`loadEveryReceipt`) failed, until one works. */
+  receiptsFailed: boolean
 }
 
 /** A write the session was told of, as the screens expressed it: what the rows and reference were before and after. */
@@ -97,6 +99,7 @@ export class LedgerSession {
     offline: false,
     series: null,
     seriesFailed: false,
+    receiptsFailed: false,
   }
   private epochs: Epochs = NO_EPOCHS
   /** Which revision the held ledger is at, across the writes this browser makes (`RevisionTrail`). */
@@ -434,7 +437,7 @@ export class LedgerSession {
       if (every || (!again && wanted.length > RECEIPT_REQUESTS_AT_ONCE)) await this.readAllReceipts()
       else await this.readReceiptLists(wanted, again)
     } catch (error) {
-      this.set({ error: reason(error) })
+      this.set({ error: reason(error), ...(every ? { receiptsFailed: true } : {}) })
     } finally {
       for (const id of wanted) this.readingReceipts.delete(id)
     }
@@ -458,7 +461,7 @@ export class LedgerSession {
   private async readAllReceipts(): Promise<void> {
     const all = await this.source.readReceiptsPart()
     const now = this.state.held
-    if (now) this.set({ held: holdEveryReceipt(now, all) })
+    if (now) this.set({ held: holdEveryReceipt(now, all), receiptsFailed: false })
   }
 
   /** Reads again the sums of the months a write moved, until none is waiting. */

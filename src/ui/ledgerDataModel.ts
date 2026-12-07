@@ -26,6 +26,8 @@ interface LedgerModelInput {
   /** A window of the ledger, not all of it: the screens are given what the rows held cannot tell them. */
   windowed: boolean
   offline: boolean
+  /** The last read of every receipt failed (`SessionState.receiptsFailed`). */
+  receiptsFailed: boolean
   note: string | undefined
   session: LedgerSession
   usage: Parameters<typeof ledgerUsageHook>[0]
@@ -39,6 +41,7 @@ export function ledgerModelOf({
   series,
   windowed,
   offline,
+  receiptsFailed,
   note,
   session,
   usage,
@@ -68,7 +71,7 @@ export function ledgerModelOf({
     watchHistory: session.watchSeries,
     useUsage: ledgerUsageHook(usage, held.revision),
     pagedList,
-    ...(windowed ? windowReads(held, offline, session, source) : {}),
+    ...(windowed ? windowReads(held, { offline, receiptsFailed }, session, source) : {}),
     ...(windowed && series ? { newestCharges: newestChargesOfSeries(series) } : {}),
     ...(windowed && offline ? { savedMonths: new Set(held.rows.keys()) } : {}),
     ...(note ? { historyNote: note } : {}),
@@ -78,13 +81,13 @@ export function ledgerModelOf({
 /** What a window reads from the server, since its rows cannot tell it. */
 function windowReads(
   held: HeldLedger,
-  offline: boolean,
+  { offline, receiptsFailed }: { offline: boolean; receiptsFailed: boolean },
   session: LedgerSession,
   source: LedgerPartsSource,
 ): Partial<ExpenseModel> {
   return {
     exportAll: { count: held.rowCount, read: () => exportAllTransactions(source) },
-    everyReceipt: { read: held.everyReceipt === true, ensure: session.loadEveryReceipt },
+    everyReceipt: { read: held.everyReceipt === true, failed: receiptsFailed, ensure: session.loadEveryReceipt },
     // Offline the Dashboard lists the rows saved, rather than ask a server it cannot reach.
     ...(offline ? {} : { recent: recentActivityOf(source) }),
   }

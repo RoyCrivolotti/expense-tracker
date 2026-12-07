@@ -3,7 +3,8 @@ import { formatCentsCompact, shortMonthYearLabel } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { NeedsCard } from '../shared/NeedsLine'
-import { FetchingCharges } from '../HistoryNote'
+import { ChargesLine } from '../HistoryNote'
+import type { ChargesState } from '#src/ui/useHistoryWatch.ts'
 import styles from './overview.module.css'
 
 const RHYTHM = { monthly: 'monthly', quarterly: 'every 3 months', yearly: 'yearly' } as const
@@ -17,14 +18,14 @@ function detailOf(item: FixedCostItem): string {
 
 /**
  * The charges counted as fixed, so the split between fixed and flexible never has to be taken
- * on faith. Closed by default: it is a reference, not a headline. `fetching` is set while the recurring charges are
- * read, and says so outside the fold, since the count in its summary can change.
+ * on faith. Closed by default: it is a reference, not a headline. `charges` is set while the recurring charges are
+ * fetched or failed, and says so outside the fold, since the count in its summary can change.
  */
-export function FixedCostsCard({ items, fetching = false }: { items: FixedCostItem[]; fetching?: boolean }) {
+export function FixedCostsCard({ items, charges = null }: { items: FixedCostItem[]; charges?: ChargesState }) {
   const format = useMoneyFormat()
   if (items.length === 0) {
     return (
-      <NeedsCard title="Detected fixed costs" after={<FetchingCharges show={fetching} />}>
+      <NeedsCard title="Detected fixed costs" after={<ChargesLine state={charges} />}>
         Shows once a charge repeats 3 times (monthly, every 3 months or yearly), or you have an instalment plan.
       </NeedsCard>
     )
@@ -50,7 +51,7 @@ export function FixedCostsCard({ items, fetching = false }: { items: FixedCostIt
           ))}
         </div>
       </details>
-      <FetchingCharges show={fetching} />
+      <ChargesLine state={charges} />
     </Card>
   )
 }

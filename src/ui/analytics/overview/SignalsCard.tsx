@@ -4,7 +4,8 @@ import type { MoneyFormat } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import type { AnalyticsView } from '../analyticsView'
-import { FetchingCharges } from '../HistoryNote'
+import { ChargesLine } from '../HistoryNote'
+import type { ChargesState } from '#src/ui/useHistoryWatch.ts'
 import styles from './overview.module.css'
 
 interface Sentence {
@@ -48,12 +49,12 @@ function sentenceOf(
 export function SignalsCard({
   signals,
   onShowView,
-  fetching = false,
+  charges = null,
 }: {
   signals: AnalyticsSignal[]
   onShowView: (view: AnalyticsView) => void
-  /** Set while the recurring charges are read: the pace and the movers are worked out without them. */
-  fetching?: boolean
+  /** Set while the recurring charges are fetched or failed: the pace and the movers are worked out without them. */
+  charges?: ChargesState
 }) {
   const format = useMoneyFormat()
   if (signals.length === 0) return null
@@ -66,7 +67,7 @@ export function SignalsCard({
             <span className={`${styles.signalDot} ${styles[`tone_${signal.tone}`]}`} aria-hidden />
             <h4 className={styles.signalTitle}>{s.title}</h4>
             <p className={styles.signalBody}>{s.body}</p>
-            <FetchingCharges show={fetching && signal.kind !== 'cashReady'} />
+            <ChargesLine state={signal.kind === 'cashReady' ? null : charges} />
             <button type="button" className={styles.signalGo} onClick={() => onShowView(s.view)}>
               {s.go}
             </button>
