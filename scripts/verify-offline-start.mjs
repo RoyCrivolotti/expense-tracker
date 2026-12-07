@@ -1267,6 +1267,90 @@ async function sessionEndedOverCopy(
 }
 
 /**
+ * The same notice on a 320px screen with the text at 125% (a larger default font size), where its words have the least
+ * room: they wrap whole, with nothing cut off, and the foot of the page leaves room for however tall it grows.
+ */
+async function signInEndedNarrowLargeText(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the sign-in-ended notice at 320px with larger text`
+  const login = await startLogin()
+  const site = await startSite({ root: DIST, access: login.origin })
+  serveApi(site, 40)
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } })
+  // A style sheet, which the app does not touch: it writes its own properties into the root's inline style.
+  await context.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const larger = document.createElement('style')
+      larger.textContent = 'html { font-size: 125% !important; }'
+      document.head.append(larger)
+    })
+  })
+  await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
+  const page = await context.newPage()
+  const notice = page.getByRole('status').filter({ hasText: SIGN_IN_ENDED })
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    await context.clearCookies()
+    const release = site.hold('/')
+    await launch(page, site.origin)
+    check(
+      where,
+      'the notice shows',
+      await until(() => says(page, SIGN_IN_ENDED), NAVIGATION_ANSWER_SECONDS * 1000 + SLACK_MS),
+      await page.locator('body').innerText(),
+    )
+    release()
+    await page.getByRole('button', { name: 'Transactions' }).click()
+    // Long enough for the notice to have come in and stopped moving, and the list to have drawn.
+    await page.waitForTimeout(800)
+    const cut = await notice.evaluate((el) =>
+      [...el.querySelectorAll('div')]
+        .filter((part) => part.scrollWidth > part.clientWidth + 1)
+        .map((part) => part.textContent),
+    )
+    check(where, 'none of its words are cut off', cut.length === 0, cut.join(' | '))
+    const [box, button, tabs] = [
+      await notice.boundingBox(),
+      await notice.getByRole('button').boundingBox(),
+      await page.getByRole('button', { name: 'Transactions' }).boundingBox(),
+    ]
+    check(
+      where,
+      'it and its button are inside the screen, above the tab bar',
+      box !== null &&
+        button !== null &&
+        tabs !== null &&
+        box.x >= 0 &&
+        box.x + box.width <= 320 &&
+        box.y + box.height <= tabs.y &&
+        button.x >= box.x &&
+        button.x + button.width <= box.x + box.width &&
+        button.y + button.height <= box.y + box.height,
+      JSON.stringify({ box, button, tabs }),
+    )
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(400)
+    const top = (await notice.boundingBox())?.y ?? 0
+    const last = await page.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll('main *')]
+          .filter((el) => el.children.length === 0 && el.getBoundingClientRect().height > 0)
+          .map((el) => el.getBoundingClientRect().bottom),
+      ),
+    )
+    check(where, 'and the last line of the page, scrolled to the end, is above it', last <= top, `${last} > ${top}`)
+  } finally {
+    await context.close().catch(() => undefined)
+    await site.close().catch(() => undefined)
+    await login.close().catch(() => undefined)
+  }
+}
+
+/**
  * The app is opened with no network, on its copy. The network comes back, and the sign-in has ended meanwhile. The
  * browser's own report that the connection is back is all it takes: the app asks the server once, and says the
  * sign-in has ended, with nothing pressed. It asks once, and not again while nothing changes.
@@ -1347,6 +1431,7 @@ const SCENARIOS = [
   readerKeepsPlace,
   someoneElsesCopy,
   refusedOrFailing,
+  signInEndedNarrowLargeText,
   updateFromDeployed,
   updateBeforeRegistration,
   updateThatCannotInstall,

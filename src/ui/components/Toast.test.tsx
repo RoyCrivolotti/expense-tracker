@@ -68,6 +68,34 @@ describe('ToastViewport', () => {
     expect(onAction).not.toHaveBeenCalled()
   })
 
+  it("puts a held toast's icon before its words, out of a screen reader's way, and only when it has one", () => {
+    const notice = { heldAs: 'notice', message: 'First line\nSecond line', tone: 'warning' as const }
+    const { rerender } = render(
+      <ToastViewport toast={null} held={[{ ...notice, icon: <svg data-testid="icon" /> }]} onDismiss={vi.fn()} />,
+    )
+    const status = screen.getByRole('status')
+    const icon = screen.getByTestId('icon').parentElement!
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    expect(status.firstElementChild).toBe(icon)
+    expect(status.textContent).toContain('First line')
+    rerender(<ToastViewport toast={null} held={[notice]} onDismiss={vi.fn()} />)
+    expect(screen.queryByTestId('icon')).toBeNull()
+  })
+
+  it("publishes a held toast's height under the name it asks for, and lets go of it as soon as it starts to leave", () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(95)
+    const room = () => document.documentElement.style.getPropertyValue('--test-room')
+    const notice = { heldAs: 'notice', message: 'Words', tone: 'warning' as const, roomAs: '--test-room' as const }
+    const { rerender } = render(<ToastViewport toast={null} held={[notice]} onDismiss={vi.fn()} />)
+    expect(room()).toBe('calc(95px + 0.5rem)')
+    rerender(<ToastViewport toast={null} held={[]} onDismiss={vi.fn()} />)
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(room()).toBe('')
+    rerender(<ToastViewport toast={null} held={[{ ...notice, roomAs: undefined }]} onDismiss={vi.fn()} />)
+    expect(room()).toBe('')
+    height.mockRestore()
+  })
+
   it('has no button unless it was given one', () => {
     render(<ToastViewport toast={toast} onDismiss={vi.fn()} />)
 

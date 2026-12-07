@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import type { ToastAction, ToastTone } from '../components/Toast'
 
 export interface ToastApi {
@@ -27,6 +27,14 @@ export interface ToastOptions {
    * the others sit over the sheet's foot, since it would stay there over whatever the sheet ends with.
    */
   underSheets?: boolean
+  /** For a held toast: an icon before its words, as the offline banner has. */
+  icon?: ReactNode
+  /**
+   * For a held toast: the custom property on the document that holds its height, and a small gap, while it is up, so
+   * that the foot of the page and what floats above it leave it room. Measured, since its words wrap to more lines on a
+   * narrow screen or with larger text.
+   */
+  roomAs?: `--${string}`
 }
 
 /** No-op default so components/hooks work outside a provider (tests, partial mounts). */

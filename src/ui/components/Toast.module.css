@@ -192,6 +192,53 @@
   color: var(--color-accent-contrast);
 }
 
+/* A notice about the app itself, in the offline banner's colours and type: its yellow, an icon in its warning colour,
+   a bold first line and a quieter second, the icon and the button centred on the words. The button keeps the toast's
+   44px of press but is filled, in the darkened warning colour that text on the yellow uses, so it still reads as a
+   button there. Where the words would be squeezed to a few letters a line (a narrow screen, larger text), the button
+   moves under them, to the right. */
+.warning {
+  flex-wrap: wrap;
+  background: var(--exp-warning-surface);
+  border: 1px solid var(--exp-warning-border);
+  color: var(--color-text);
+}
+.warning .words {
+  min-width: 9rem;
+}
+.icon {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--exp-warning);
+}
+.warning .first {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.warning .rest {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+.warning .action {
+  min-height: 2.25rem;
+  margin: 0 0 0 auto;
+  padding: 0 0.85rem;
+  background: var(--exp-warning-text);
+  color: var(--color-bg);
+  text-decoration: none;
+  position: relative;
+}
+/* The press reaches 44px, beyond what is drawn. */
+.warning .action::before {
+  content: '';
+  position: absolute;
+  inset: -0.25rem;
+}
+
 @keyframes toastIn {
   from {
     opacity: 0;

@@ -22,6 +22,10 @@
   --exp-income-text: color-mix(in srgb, var(--exp-income) 60%, black);
   /* Text on a solid danger fill (the destructive button): white on the light theme's red is 4.8:1, and on the dark theme's lighter red it is 2.8, so the dark theme takes dark text (6.8:1). */
   --exp-danger-contrast: #ffffff;
+  /* The warm yellow of a notice about the app itself (the offline banner, the sign-in notice). Mixed from the theme's
+     own colours, so it follows light and dark without a value of its own. */
+  --exp-warning-surface: color-mix(in srgb, var(--exp-warning) 12%, var(--color-bg));
+  --exp-warning-border: color-mix(in srgb, var(--exp-warning) 35%, var(--color-border));
 
   --exp-rail: 15rem;
   --exp-rail-collapsed: 4.5rem;

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resizeObservers } from '#src/test/setup.ts'
 import { usePublishHeight } from './usePublishHeight'
 
-function Bar({ enabled = true }: { enabled?: boolean }) {
+function Bar({ enabled = true, plus }: { enabled?: boolean; plus?: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  usePublishHeight(ref, '--test-bar', enabled)
+  usePublishHeight(ref, '--test-bar', enabled, plus)
   return <div ref={ref} />
 }
 
@@ -39,5 +39,14 @@ describe('usePublishHeight', () => {
     // The bar is leaving: what sits above it should start coming down now.
     rerender(<Bar enabled={false} />)
     expect(published()).toBe('')
+  })
+
+  it('adds a gap to the height when asked to', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(95)
+    render(<Bar plus="0.5rem" />)
+    expect(published()).toBe('calc(95px + 0.5rem)')
+    height.mockReturnValue(185)
+    resizeObservers.at(-1)?.trigger()
+    expect(published()).toBe('calc(185px + 0.5rem)')
   })
 })
