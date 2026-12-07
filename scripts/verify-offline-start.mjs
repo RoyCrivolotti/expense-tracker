@@ -35,6 +35,12 @@ const SLACK_MS = 6_000
 
 const failures = []
 
+/** The first line of the floating notice that a sign-in has ended (`src/ui/access/signInEnded.ts`). */
+const SIGN_IN_ENDED = 'Your sign-in has ended.'
+
+/** A page that answers, and takes longer to than the worker waits before it gives a launch the shell. */
+const PAGE_MS = (NAVIGATION_ANSWER_SECONDS + 1) * 1000
+
 /** `detail` is only read when the check fails, and says what was observed instead. */
 function check(
   where,
@@ -293,6 +299,7 @@ async function savedCopyWithNoNetwork(
       'and it is not the connection screen',
       (await page.getByText('Can\u2019t reach the server').count()) === 0,
     )
+    check(where, 'and nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
     check(
       where,
       'and nothing can be added',
@@ -318,7 +325,8 @@ const canAdd = async (page) => (await page.getByRole('button', { name: 'Add tran
 const says = async (
   page,
   text,
-) => (await page.getByText(text).count()) > 0
+  exact = false,
+) => (await page.getByText(text, { exact }).count()) > 0
 
 /** A page of the app that has been opened with a connection as `OWNER`, so the worker is installed and the copy kept. */
 async function visited(
@@ -397,6 +405,7 @@ async function silentNetworkWithCopy(
       `${started.tookMs()} ms`,
     )
     check(where, 'it says it is saved data', await until(() => says(page, 'Showing saved data'), 5_000))
+    check(where, 'and not that the sign-in has ended, which no answer cannot tell', !(await says(page, SIGN_IN_ENDED)))
     check(where, 'and nothing can be added', !(await canAdd(page)))
 
     release()
@@ -744,6 +753,7 @@ async function refusedOrFailing(
       await page.locator('body').innerText(),
     )
     check(where, 'and the copy is kept', await kept(), (await savedKeys(page)).join(', '))
+    check(where, 'and nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
 
     site.state.failing.set('/api/expenses/reference', 403)
     await page.reload()
@@ -1094,7 +1104,7 @@ async function behindAccess(
 
     login.state.returnTo = site.origin
     await page.locator('#go').click()
-    await page.waitForURL(`${site.origin}/`, { timeout: 10_000 }).catch(() => undefined)
+    await page.waitForURL(`${site.origin}/settings`, { timeout: 10_000 }).catch(() => undefined)
     await page
       .locator('#root > *')
       .first()
@@ -1102,8 +1112,8 @@ async function behindAccess(
       .catch(() => undefined)
     check(
       where,
-      'signing in brings the person back to the app',
-      page.url() === `${site.origin}/` && (await page.title()) === 'Expenses',
+      'signing in brings the person back to the app, at the page they were going to',
+      page.url() === `${site.origin}/settings` && (await page.title()) === 'Expenses',
       `${page.url()} ${await page.title()}`,
     )
 
@@ -1120,8 +1130,10 @@ async function behindAccess(
 
 /**
  * The session ends while the device holds a copy, and the launch is answered by the shell (the page is slow, the API
- * is not). Access answers the app's request with a redirect to its sign-in page on another origin, which a page's
- * request cannot follow, so the app sees a request that failed and not a refusal: the copy opens and is kept.
+ * is not). Access answers the app's request with a redirect to its sign-in page on another origin. The app does not
+ * follow it, so it can tell this from no answer: the copy opens and is kept, since it is no refusal, and a notice that
+ * floats above the tab bar says the sign-in has ended. Its button loads the page, which Access answers with its
+ * sign-in page, and signing in there comes back to the app.
  */
 async function sessionEndedOverCopy(
   browser,
@@ -1131,31 +1143,187 @@ async function sessionEndedOverCopy(
   const login = await startLogin()
   const site = await startSite({ root: DIST, access: login.origin })
   serveApi(site)
-  const context = await browser.newContext()
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
   await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
   const page = await context.newPage()
+  const notice = page.getByRole('status').filter({ hasText: SIGN_IN_ENDED })
   try {
     await page.goto(`${site.origin}/`)
     await controlled(page)
     await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    check(where, 'signed in, nothing says the sign-in has ended', !(await says(page, SIGN_IN_ENDED)))
 
     await context.clearCookies()
     const release = site.hold('/')
     await launch(page, site.origin)
     check(
       where,
-      'the app opens on the copy, as it does for a server that does not answer',
+      'the app opens on the copy, and says the sign-in has ended',
       (await until(() => says(page, NEWEST_DESCRIPTION), NAVIGATION_ANSWER_SECONDS * 1000 + SLACK_MS)) &&
-        (await until(() => says(page, 'Showing saved data'), 5_000)),
+        (await until(() => says(page, SIGN_IN_ENDED), 5_000)),
       await page.locator('body').innerText(),
     )
+    check(
+      where,
+      'once, and not beside the banner that says the server could not be reached',
+      (await notice.count()) === 1 && !(await says(page, 'Showing saved data', true)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with nothing to change', !(await canAdd(page)))
     check(
       where,
       'and the copy is kept: a session that ended is not a refusal',
       (await savedKeys(page)).includes(`ledger:${OWNER}`),
       (await savedKeys(page)).join(', '),
     )
+
+    // Long enough for the notice to have come in and stopped moving.
+    await page.waitForTimeout(600)
+    const [box, tabs] = [
+      await notice.boundingBox(),
+      await page.getByRole('button', { name: 'Transactions' }).boundingBox(),
+    ]
+    check(
+      where,
+      'the notice floats above the tab bar, inside the screen',
+      box !== null && tabs !== null && box.y + box.height <= tabs.y && box.x >= 0 && box.x + box.width <= 375,
+      JSON.stringify({ box, tabs }),
+    )
+    await page.getByRole('button', { name: 'Transactions' }).click()
+    check(where, 'and stays on another tab', await until(() => says(page, SIGN_IN_ENDED), 2_000))
+    // A notice that stays would sit over whatever a sheet ends with, so it waits out of sight while one is open.
+    await page.getByRole('button', { name: 'Filters' }).first().click()
+    const sheet = page.locator('[aria-modal="true"]')
+    check(
+      where,
+      'gives way to an open sheet',
+      (await until(async () => (await sheet.count()) > 0, 3_000)) &&
+        (await until(async () => !(await notice.isVisible()), 2_000)),
+      `sheets: ${await sheet.count()}`,
+    )
+    await page.keyboard.press('Escape')
+    check(
+      where,
+      'and is back when the sheet has closed',
+      await until(async () => (await sheet.count()) === 0 && (await notice.isVisible()), 3_000),
+    )
+
+    // The page now answers, but takes longer than the worker waits before it gives a launch the shell. A press that
+    // was answered by the shell would open the app on the same copy with the same button, and never sign in.
     release()
+    const fast = site.slow('/', PAGE_MS)
+    const address = page.url()
+    const atSignIn = async () => page.url().startsWith(login.origin) && (await page.title()) === 'Sign in'
+    await page.getByRole('button', { name: /^Sign in again/ }).click()
+    check(
+      where,
+      `Sign in again reaches the sign-in page in one press, though the page takes ${PAGE_MS} ms`,
+      await until(atSignIn, PAGE_MS + SLACK_MS),
+      `${page.url()} ${await page.title()}`,
+    )
+    await page.locator('#go').click()
+    check(
+      where,
+      'and signing in brings the person back to the app, live, with the notice gone',
+      (await until(() => canAdd(page), PAGE_MS + 15_000)) && !(await says(page, SIGN_IN_ENDED)),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'at the address they were at, with nothing of the sign-in left on it',
+      page.url() === address,
+      page.url(),
+    )
+    check(
+      where,
+      'with their copy still on the device',
+      (await savedKeys(page)).includes(`ledger:${OWNER}`),
+      (await savedKeys(page)).join(', '),
+    )
+
+    // With no copy the screen that says the session may have expired has its own Sign in, on the same slow page.
+    await context.clearCookies()
+    await forgetCopies(page)
+    await launch(page, site.origin)
+    check(
+      where,
+      'with no copy, the launch ends on the screen that says the session may have expired',
+      await until(() => says(page, /session may have expired/), NAVIGATION_ANSWER_SECONDS * 1000 + SLACK_MS),
+      await page.locator('body').innerText(),
+    )
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    check(
+      where,
+      `and its Sign in reaches the sign-in page in one press, though the page takes ${PAGE_MS} ms`,
+      await until(atSignIn, PAGE_MS + SLACK_MS),
+      `${page.url()} ${await page.title()}`,
+    )
+    fast()
+  } finally {
+    await context.close().catch(() => undefined)
+    await site.close().catch(() => undefined)
+    await login.close().catch(() => undefined)
+  }
+}
+
+/**
+ * The app is opened with no network, on its copy. The network comes back, and the sign-in has ended meanwhile. The
+ * browser's own report that the connection is back is all it takes: the app asks the server once, and says the
+ * sign-in has ended, with nothing pressed. It asks once, and not again while nothing changes.
+ */
+async function signInEndedOnReturn(
+  browser,
+  engine,
+) {
+  const where = `${engine}, behind Access, back on a connection with the sign-in ended`
+  const login = await startLogin()
+  const site = await startSite({ root: DIST, access: login.origin })
+  serveApi(site)
+  const context = await browser.newContext()
+  await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
+  const page = await context.newPage()
+  const asked = () => site.state.requests.filter((request) => request.path === '/api/access/status').length
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 10_000)
+    await until(() => canAdd(page), 10_000)
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network the app opens on the copy, and says nothing of the sign-in',
+      (await until(() => says(page, NEWEST_DESCRIPTION), 10_000)) && !(await says(page, SIGN_IN_ENDED)),
+      await page.locator('body').innerText(),
+    )
+
+    await context.clearCookies()
+    await site.bringUp()
+    const before = asked()
+    // Only Chromium can be told it is offline here, so only there is the report the browser's own. For WebKit the
+    // same event is sent to the page, which is all the app hears of it in any browser.
+    if (engine === 'chromium') await context.setOffline(false)
+    else await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    check(
+      where,
+      'when the connection is back, it says the sign-in has ended with nothing pressed',
+      await until(() => says(page, SIGN_IN_ENDED), 5_000),
+      await page.locator('body').innerText(),
+    )
+    await page.waitForTimeout(3_000)
+    check(
+      where,
+      'having asked the server who is signed in once, and not again',
+      asked() - before === 1,
+      `${asked() - before}`,
+    )
+    check(
+      where,
+      'and the copy is kept',
+      (await savedKeys(page)).includes(`ledger:${OWNER}`),
+      (await savedKeys(page)).join(', '),
+    )
   } finally {
     await context.close().catch(() => undefined)
     await site.close().catch(() => undefined)
@@ -1184,6 +1352,7 @@ const SCENARIOS = [
   updateThatCannotInstall,
   behindAccess,
   sessionEndedOverCopy,
+  signInEndedOnReturn,
 ]
 
 const tmp = mkdtempSync(join(tmpdir(), 'offline-start-'))

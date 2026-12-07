@@ -103,8 +103,20 @@ all as well. Loading the data does the same for the signed-in person: a 401 or 4
 opens or on a refresh, removes their copy, takes the data off the screen and asks for their access again. Opening the
 app for one person removes a copy that names another. A 503 is the server failing and says nothing about the person,
 so it leaves the copy and shows the "Couldn't check access" screen. A session that has ended leaves the copy too:
-Access answers the app's request with a redirect to its sign-in page, which a page's request cannot follow, so the app
-sees a request that failed and not a refusal. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
+Access answers the app's request with a redirect to its sign-in page, which is no refusal of the person. The access
+check does not follow redirects (`fetchAccessStatus`), so it can tell Access asking for a sign-in from a network that
+does not answer. The copy opens read-only, and a notice that floats over the foot of the page says "Your sign-in has
+ended" with a "Sign in again" button (`signInEnded.ts`). The button asks the network for the page the person is on,
+marked as a navigation made to sign in (`signInAddress.ts`). The service worker gives that navigation no time limit,
+since the shell would open the app on the same copy with the same button, so Access answers it with its sign-in page
+however slow the connection is, and then sends the person back, where the app takes the mark off the address. The app
+never goes there by itself: a Wi-Fi that wants a sign-in of its own cannot be told apart for certain, and its page may
+not load. The notice goes when the server names the person. It gives way to the usual "Showing saved data" banner when
+a later request fails or gets no answer, and to the offline banner when the browser says the network is gone. While the
+server has not said who the person is, the app asks it once more when the browser reports the connection back (its
+`online` event, not a timer), so an app opened with no network shows the notice, or comes up to date, with no refresh.
+With no copy, the screen says the session may have expired and offers "Sign in", which is the same marked navigation.
+Every other request follows redirects, so one made after a session has ended fails as it does with no network. If the device's store has not answered after three seconds, the lookup gives up and the screen says the person
 is offline. With a server that answers, the copy is what the app shows first, read-only, for the moment its data takes to
 arrive. With the network back, refreshing asks for the person's access and reads the data again.
 

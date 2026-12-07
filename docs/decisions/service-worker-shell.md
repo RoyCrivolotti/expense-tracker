@@ -27,9 +27,12 @@ worker keeps no response outside its precache.
 - A navigation to `/index.html` itself, which Pages redirects to `/`, is answered from the precache.
 - A server that answers with an error status is not a failed request: the browser shows what it got.
 - A launch whose session has ended, on a connection too slow to answer in four seconds, gets the shell and not the
-  sign-in page. The app then opens on the saved copy, or says the server cannot be reached and offers Sign in, which is
-  a navigation of its own with the same limit: on such a connection the sign-in page is reached once it answers faster.
-  `check-service-worker.mjs` holds the wait between two and ten seconds for this reason.
+  sign-in page. The app then opens on the saved copy and says the sign-in has ended, or with no copy shows the screen
+  that offers Sign in. Either button makes a navigation of its own that is marked as made to sign in
+  (`isSignInNavigation`), and the worker gives that one no time limit: the shell would only open the app on the same
+  screen with the same button, for as long as the connection is that slow. It still gets the shell when the network
+  fails outright. `check-service-worker.mjs` holds the launch's wait between two and ten seconds, and fails a worker
+  that gives a navigation made to sign in any limit.
 
 **Not chosen.**
 - The shell first, as a navigation route: the worker would be one the app cannot sign in through, as above.

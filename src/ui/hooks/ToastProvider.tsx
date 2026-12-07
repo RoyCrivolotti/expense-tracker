@@ -23,7 +23,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, tone: ToastTone = 'info', action?: ToastAction, options?: ToastOptions) => {
       const heldAs = options?.heldAs
       if (heldAs !== undefined) {
-        setHeld((was) => [...was.filter((t) => t.heldAs !== heldAs), { heldAs, message, tone, action }])
+        const underSheets = options?.underSheets === true
+        setHeld((was) => [...was.filter((t) => t.heldAs !== heldAs), { heldAs, message, tone, action, underSheets }])
         return
       }
       clear()

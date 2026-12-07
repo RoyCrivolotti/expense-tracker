@@ -8,6 +8,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **With a connection that works, your saved data shows at once while the latest is fetched**, with the refresh button turning. Nothing can be changed until the latest has arrived.
 - **With nothing saved yet, the loading screen gives way to "Try again" after a few seconds.** An answer that comes late still opens the app, and pressing Try again never makes the wait longer.
 - **When the server no longer lets you in, what was available offline is removed along with what is on screen**, on a refresh as well as when the app opens.
+- **When your sign-in has ended, the app says so**, over your saved data, with a "Sign in again" button. It used to say the server could not be reached. Back on a connection it says so by itself, without a refresh.
 
 ## December 2026 (Delete asks first in the edit sheet)
 

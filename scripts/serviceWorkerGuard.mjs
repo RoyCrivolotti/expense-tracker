@@ -45,6 +45,8 @@ class PushEvent extends ExtendableEvent {
 }
 const SHELL_BODY = 'SHELL'
 const NETWORK_BODY = 'NETWORK'
+/** What `answer` says of a worker that took the request and has not answered a network that says nothing. */
+const STILL_WAITING = 'no answer while the network says nothing'
 
 /**
  * The URLs a worker precaches, from the manifest it passes to `precacheAndRoute`. A bundler writes each entry's two
@@ -205,7 +207,7 @@ async function answer(
   if (!event.responded) return null
   let timer
   const gaveUp = new Promise((resolve) => {
-    if (giveUpMs !== null) timer = setTimeout(() => resolve('no answer while the network says nothing'), giveUpMs)
+    if (giveUpMs !== null) timer = setTimeout(() => resolve(STILL_WAITING), giveUpMs)
   })
   try {
     return await Promise.race([Promise.resolve(event.responded).then((response) => response.text()), gaveUp])
@@ -263,6 +265,16 @@ export async function problemsOfWorker(dist) {
       () => navigation('/settings'),
       'silent',
       SHELL_BODY,
+    ],
+    // A navigation made to sign in (`isSignInNavigation`): only the network can answer with the sign-in page, so the
+    // worker gives it no time limit, and still answers with the shell when the network fails outright.
+    ['a navigation to sign in while the network answers', () => navigation('/settings?sign-in=1'), 'up', NETWORK_BODY],
+    ['a navigation to sign in while the network fails', () => navigation('/?sign-in=1'), 'down', SHELL_BODY],
+    [
+      'a navigation to sign in while the network takes the request and never answers',
+      () => navigation('/?sign-in=1'),
+      'silent',
+      STILL_WAITING,
     ],
     [
       'an API URL opened in a tab while the network fails',

@@ -7,7 +7,7 @@ import { generateSW, type GenerateSWOptions } from 'workbox-build'
 import { afterAll, describe, expect, it } from 'vitest'
 import { precachedEntries } from './serviceWorkerGuard.mjs'
 import { PREVIOUS_OPTIONS } from './offlineStart/previousWorker.mjs'
-import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation } from '../src/sw/shellNavigation'
+import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation, isSignInNavigation } from '../src/sw/shellNavigation'
 
 // `check-service-worker.mjs` runs the built worker in a VM, and a worker that fails while it loads leaves an unhandled
 // rejection, which vitest would report as a failure of the run. So each worker is checked by the script, as a process.
@@ -17,14 +17,20 @@ const SLOW = 60_000
 
 /**
  * `generateSW` options that make the worker `src/sw/sw.ts` is: the shell precached with its assets, no directory
- * index, no fallback route, and the one route that asks the network and falls back to the shell. The guard must pass
- * it, and each change below is one thing the real worker must never do.
+ * index, no fallback route, and the two routes that ask the network and fall back to the shell, the one for a
+ * navigation made to sign in first. The guard must pass it, and each change below is one thing the real worker must
+ * never do.
  */
 const workboxOptions: Partial<GenerateSWOptions> = {
   globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
   directoryIndex: null,
   navigateFallback: null,
   runtimeCaching: [
+    {
+      urlPattern: isSignInNavigation,
+      handler: 'NetworkOnly',
+      options: { precacheFallback: { fallbackURL: SHELL_URL } },
+    },
     {
       urlPattern: isShellNavigation,
       handler: 'NetworkOnly',
@@ -39,13 +45,15 @@ afterAll(() => {
 })
 
 /**
- * A small site and the worker `options` generate for it. `waitSeconds` is how long its navigation route waits for the
- * network, or null for no limit: `generateSW` takes no such option for a route that keeps nothing, so it is written
- * into the worker it generated.
+ * A small site and the worker `options` generate for it. `waitSeconds` is how long its navigation route (the last one
+ * it has) waits for the network, or null for no limit: `generateSW` takes no such option for a route that keeps
+ * nothing, so it is written into the worker it generated. `signInWaitSeconds` does the same to the route before it,
+ * which the real worker gives no limit.
  */
 async function site(
   options: Partial<GenerateSWOptions>,
   waitSeconds: number | null = NAVIGATION_ANSWER_SECONDS,
+  signInWaitSeconds: number | null = null,
 ): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'sw-guard-'))
   made.push(dir)
@@ -61,15 +69,19 @@ async function site(
     globDirectory: dir,
     swDest: join(dir, 'sw.js'),
   })
-  if (waitSeconds !== null) {
-    const worker = readFileSync(join(dir, 'sw.js'), 'utf8')
-    // The generated worker is minified, so the name it gives Workbox is whatever the build chose.
-    const route = /new (\w+)\.NetworkOnly\(\{/g
-    writeFileSync(
-      join(dir, 'sw.js'),
-      worker.replace(route, `new $1.NetworkOnly({networkTimeoutSeconds:${waitSeconds},`),
-    )
-  }
+  const worker = readFileSync(join(dir, 'sw.js'), 'utf8')
+  // The generated worker is minified, so the name it gives Workbox is whatever the build chose.
+  const route = /new (\w+)\.NetworkOnly\(\{/g
+  const routes = [...worker.matchAll(route)].length
+  let seen = 0
+  writeFileSync(
+    join(dir, 'sw.js'),
+    worker.replace(route, (found: string) => {
+      seen += 1
+      const wait = seen === routes ? waitSeconds : seen === routes - 1 ? signInWaitSeconds : null
+      return wait === null ? found : `${found}networkTimeoutSeconds:${wait},`
+    }),
+  )
   return dir
 }
 
@@ -106,6 +118,11 @@ describe('the check of the built service worker', () => {
       'nothing answers a navigation when the network fails',
       { runtimeCaching: [{ urlPattern: isShellNavigation, handler: 'NetworkOnly' as const }] },
       'a navigation to / while the network fails: expected "SHELL"',
+    ],
+    [
+      'a navigation made to sign in is left to the browser, which has no shell to fall back on',
+      { runtimeCaching: workboxOptions.runtimeCaching!.slice(1) },
+      'a navigation to sign in while the network fails: expected "SHELL", got no answer from the worker',
     ],
     [
       'the shell is not precached',
@@ -180,6 +197,19 @@ describe('the check of the built service worker', () => {
       const { failed, report } = await check(await site(workboxOptions, wait))
       expect(failed).toBe(true)
       expect(report).toContain(expected)
+    },
+    SLOW,
+  )
+
+  it(
+    'fails a worker that cuts a navigation made to sign in short as it does any other, which could never sign in on a slow connection',
+    async () => {
+      const dir = await site(workboxOptions, NAVIGATION_ANSWER_SECONDS, NAVIGATION_ANSWER_SECONDS)
+      const { failed, report } = await check(dir)
+      expect(failed).toBe(true)
+      expect(report).toContain(
+        'a navigation to sign in while the network takes the request and never answers: expected "no answer while the network says nothing", got "SHELL"',
+      )
     },
     SLOW,
   )

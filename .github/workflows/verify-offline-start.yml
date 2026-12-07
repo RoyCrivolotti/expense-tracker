@@ -29,6 +29,8 @@ on:
       - 'src/ui/useLedgerOpen.ts'
       - 'src/ui/useLedgerLoad.ts'
       - 'src/data/answerLimits.ts'
+      - 'src/data/apiClient.ts'
+      - 'src/data/accessApi.ts'
       - 'src/data/offlineCache.ts'
       - 'src/data/ledgerSnapshot.ts'
       - 'src/data/savedCopy.ts'

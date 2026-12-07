@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isShellNavigation } from './shellNavigation'
+import { SIGN_IN_PARAM, isShellNavigation, isSignInNavigation } from './shellNavigation'
 
 const navigate = (pathname: string) => isShellNavigation({ request: { mode: 'navigate' }, url: { pathname } })
 
@@ -27,5 +27,43 @@ describe('the navigations the service worker answers', () => {
 
   it('leave out only the paths under /api/ and /cdn-cgi/', () => {
     for (const path of ['/apiary', '/cdn-cgix', '/goals/api/x', '/api']) expect(navigate(path), path).toBe(true)
+  })
+})
+
+describe('a navigation made in order to sign in', () => {
+  const to = (
+    pathname: string,
+    search: string,
+    mode = 'navigate',
+  ) => ({ request: { mode }, url: { pathname, search } })
+  const marked = `?${SIGN_IN_PARAM}=1`
+
+  it('is one whose address carries the mark, wherever in the query it is', () => {
+    for (const search of [
+      marked,
+      `?tab=data&${SIGN_IN_PARAM}=1`,
+      `?${SIGN_IN_PARAM}=1&tab=data`,
+      `?${SIGN_IN_PARAM}`,
+    ]) {
+      expect(isSignInNavigation(to('/settings', search)), search).toBe(true)
+      expect(isShellNavigation(to('/settings', search)), search).toBe(false)
+    }
+  })
+
+  it('is not one whose address only has something like it', () => {
+    for (const search of ['', '?tab=data', `?no-${SIGN_IN_PARAM}=1`, `?${SIGN_IN_PARAM}s=1`, `?q=${SIGN_IN_PARAM}`]) {
+      expect(isSignInNavigation(to('/', search)), search).toBe(false)
+      expect(isShellNavigation(to('/', search)), search).toBe(true)
+    }
+  })
+
+  it('is never an API or Access URL, nor a request that is not a navigation', () => {
+    expect(isSignInNavigation(to('/api/expenses/export', marked))).toBe(false)
+    expect(isSignInNavigation(to('/cdn-cgi/access/logout', marked))).toBe(false)
+    expect(isSignInNavigation(to('/', marked, 'cors'))).toBe(false)
+  })
+
+  it('is told by a rule that stands alone, as a build tool may write it into a worker as text', () => {
+    for (const rule of [isShellNavigation, isSignInNavigation]) expect(String(rule)).not.toContain('SIGN_IN_PARAM')
   })
 })

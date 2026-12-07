@@ -3,9 +3,10 @@
   left: 50%;
   transform: translateX(-50%);
   /* Above the selection bar while it is up, as the toast is (see Toast.module.css). */
+  /* And above a notice held there (--exp-held-notice, signInEnded.ts), which would otherwise be under it. */
   bottom: calc(
     var(--exp-bottom-bar, 0px) + env(safe-area-inset-bottom, 0px) + var(--exp-selection-bar, 0px) +
-      0.75rem
+      var(--exp-held-notice, 0px) + 0.75rem
   );
   z-index: 61;
   /* Glides when the selection bar under it comes or goes, rather than hopping. */
@@ -43,7 +44,7 @@
 
 @media (min-width: 768px) {
   .banner {
-    bottom: calc(var(--exp-selection-bar, 0px) + 1.5rem);
+    bottom: calc(var(--exp-selection-bar, 0px) + var(--exp-held-notice, 0px) + 1.5rem);
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { ExpenseDataSource } from '../data/dataSource'
 import type { ExpenseData, ExpenseModel } from './useExpenseData'
 import { useExpenseActions } from './useExpenseActions'
@@ -18,6 +18,7 @@ import { ExpensesShell } from './ExpensesShell'
 import { ModelTips } from './tips/ModelTips'
 import { clearOnboardingSkip, isOnboardingSkipped } from './onboarding/onboardingStorage'
 import { useConnectivityState } from './hooks/useConnectivityState'
+import { SignInEndedContext } from './access/signInEnded'
 import { useConnectivity } from './hooks/useConnectivity'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { useRefreshAll } from './hooks/useRefreshAll'
@@ -61,6 +62,7 @@ export interface ReadyProps {
 function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   const online = useConnectivity()
   const { readOnly, catchingUp = false, snapshotAt } = useConnectivityState()
+  const signInEnded = useContext(SignInEndedContext)
   const contentRef = useRef<HTMLElement>(null)
   const refresh = useRefreshAll(reload)
   // The read behind a saved copy is a refresh already on its way, so a pull does not start another.
@@ -69,10 +71,12 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
     enabled: online && !refreshing && !catchingUp,
     refreshing,
   })
-  useRefreshToast(refreshing, refreshOutcome)
+  // A refresh that finds the sign-in ended has its reason on screen already, in the notice that says so.
+  useRefreshToast(refreshing, signInEnded && refreshOutcome === 'fail' ? null : refreshOutcome)
   // While the server's first answer is on its way behind a saved copy, the refresh button turns and the banner waits:
   // on a connection that works it would fold in and out again within the second.
-  const banner = readOnly && !catchingUp
+  // A sign-in that has ended is said by its own notice, with the way back in; the banner would blame the server.
+  const banner = readOnly && !catchingUp && !signInEnded
   return {
     online,
     readOnly,

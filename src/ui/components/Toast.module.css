@@ -222,6 +222,12 @@
   bottom: max(env(safe-area-inset-bottom, 0px) + 0.5rem, var(--exp-pinned-foot, 0px) + 0.25rem);
 }
 
+/* A held toast that is about the app, not about what was just done (`underSheets`), would stay over whatever the
+   sheet ends with, so it waits out of sight until the sheet has closed. */
+:global(:root:has([aria-modal='true'])) .underSheets {
+  visibility: hidden;
+}
+
 /* Where the page asks for it (useToastAside: the wide Goals plan), the toast sits in the side rail
    instead of over the page: bottom left, level with the levers bar, above the rail's menu button
    (its top is about 50px from the bottom edge) and clear of its links (the last ends about 380px

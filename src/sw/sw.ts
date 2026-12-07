@@ -5,7 +5,7 @@ import type { PrecacheEntry } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
 import { NetworkOnly } from 'workbox-strategies'
 import { badgeOf, landingUrl, openReview, showPush } from './push'
-import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation } from './shellNavigation'
+import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation, isSignInNavigation } from './shellNavigation'
 
 /**
  * The app's service worker. `scripts/check-service-worker.mjs` runs the built file on every verify, and
@@ -23,7 +23,14 @@ clientsClaim()
 precacheAndRoute(self.__WB_MANIFEST, { directoryIndex: '' })
 cleanupOutdatedCaches()
 
-// Navigations go to the network, and the precached shell answers only when the network fails or has not answered in
+// A navigation made to sign in waits for the network however long it takes, and gets the shell only when it fails.
+registerRoute(
+  isSignInNavigation,
+  new NetworkOnly({ plugins: [{ handlerDidError: () => matchPrecache(SHELL_URL) }] }),
+  'GET',
+)
+
+// Other navigations go to the network, and the precached shell answers when the network fails or has not answered in
 // time. Nothing else is answered: an API URL, an Access URL and the app's requests for its data are left to the browser.
 registerRoute(
   isShellNavigation,

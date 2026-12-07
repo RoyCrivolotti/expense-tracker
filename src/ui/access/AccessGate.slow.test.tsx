@@ -378,6 +378,24 @@ describe('a refresh while the app is open on a copy the server has not confirmed
 })
 
 describe('a read of the ledger the server refuses after it let the person in', () => {
+  it('leaves the app the server opened where it is when the access check then fails on the network', async () => {
+    await aliceVisits()
+    const source = appSource(alices)
+    render(gate(source))
+    await pass()
+    expect(canAdd()).toBe(true)
+
+    source.readReferencePart = () => Promise.reject(new ApiError('Not allowed', 403))
+    status = down
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
+    await pass(1000)
+
+    // The ledger's own screen says what happened: the gate has not closed the app on a failed request.
+    expect(screen.getByRole('heading', { name: "Couldn't load expense data" })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Can’t reach the server' })).toBeNull()
+    expect(shows('Checking access')).toBe(false)
+  })
+
   it.each([401, 403])('asks who they are again on a %i, and shows what the server says then', async (code) => {
     await aliceVisits()
     const source = appSource(alices)

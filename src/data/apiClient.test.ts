@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, req, reqMultipart, wasRefused } from './apiClient'
+import { fetchAccessStatus } from './accessApi'
+import { ApiError, isAccessDenied, isSignInWanted, req, reqMultipart, wasRefused } from './apiClient'
 import { onWriteReceipt } from './writeReceipts'
 
 function response(
@@ -43,6 +44,33 @@ describe('req', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 503 })))
 
     await expect(req('/x')).rejects.toMatchObject({ message: 'Request failed (503)', status: 503 })
+  })
+})
+
+describe('a redirect in answer to a request', () => {
+  /** What a browser hands a request that asked not to follow redirects: nothing of the answer but that it was one. */
+  const redirected = { type: 'opaqueredirect', status: 0, ok: false } as Response
+
+  it('is Access asking for a sign-in, which is neither a refusal of the person nor an error of the server', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(redirected))
+    const error = await req('/x', { redirect: 'manual' }).catch((caught: unknown) => caught)
+    expect(isSignInWanted(error)).toBe(true)
+    expect(isAccessDenied(error)).toBe(false)
+    expect(error).not.toBeInstanceOf(ApiError)
+  })
+
+  it('is what the access check asks to be shown, by not following it', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ status: 'allowed', email: 'someone@example.com' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchAccessStatus()
+    expect(fetchMock).toHaveBeenCalledWith('/api/access/status', expect.objectContaining({ redirect: 'manual' }))
+  })
+
+  it.each([
+    ['a refusal', new ApiError('Not allowed', 403)],
+    ['a network that failed', new TypeError('Load failed')],
+  ])('is not what %s is', (_, error) => {
+    expect(isSignInWanted(error)).toBe(false)
   })
 })
 

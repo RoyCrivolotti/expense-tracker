@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
-import { ApiError, isAccessDenied } from '#src/data/apiClient.ts'
+import { ApiError, isAccessDenied, isSignInWanted } from '#src/data/apiClient.ts'
 import { reason } from '#src/data/reason.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
@@ -10,7 +10,9 @@ import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
 import { AccessConnectionError } from './AccessConnectionError'
 import { classifyAccessError } from './accessErrorKind'
 import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
+import { SignInEndedContext, useSignInEndedNotice } from './signInEnded'
 import { AppLoadingSkeleton } from '../components/AppLoadingSkeleton'
+import { useConnectivity } from '../hooks/useConnectivity'
 
 function isAdminPath(): boolean {
   return window.location.pathname.startsWith('/access/admin')
@@ -24,10 +26,14 @@ function dropSavedCopies(): void {
   )
 }
 
-/** `answered` when the server replied (with a refusal or an error), so this is not a network that failed. */
+/**
+ * `answered` when the server replied (with a refusal or an error), so this is not a network that failed. `signIn` when
+ * what came back was Access asking for a sign-in: the network works and the session has ended.
+ */
 interface Failure {
   message: string
   answered: boolean
+  signIn: boolean
 }
 
 /** What the server last said of the person, and why it has not said, when it has not. */
@@ -37,19 +43,28 @@ interface Gate {
 }
 
 const UNASKED: Gate = { access: null, failure: null }
-const UNANSWERED: Failure = { message: NO_ANSWER, answered: false }
+const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false }
 
 const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
 
 /**
  * What a request that failed leaves the gate at. Asking again changes what is shown only when the server says who the
  * person is or refuses them: an app that is open, on the server's word or on a saved copy, stays open when the request
- * fails, and says so itself.
+ * fails, and says so itself. On a saved copy the newest failure replaces the one before when neither is the server's
+ * answer, since it says whether the trouble is the network's or the sign-in's.
  */
 function afterFailure(err: unknown): (was: Gate) => Gate {
-  const failure = { message: reason(err), answered: err instanceof ApiError }
-  return (was) => (isAccessDenied(err) || (!was.access && !was.failure) ? { access: null, failure } : was)
+  const failure = { message: reason(err), answered: err instanceof ApiError, signIn: isSignInWanted(err) }
+  return (was) => {
+    const first = !was.access && !was.failure
+    const newer = was.failure?.answered === false && !failure.answered
+    return isAccessDenied(err) || first || newer ? { access: null, failure } : was
+  }
 }
+
+/** No answer within the limit: what the server said last stands, and a failure that was the network's or the sign-in's gives way. */
+const afterLimit = (was: Gate): Gate =>
+  was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
 
 /**
  * What the server says of the person, asked at the start and again on `askAgain`. With no answer within
@@ -73,7 +88,7 @@ function useAccessAnswer(shownFor: RefObject<string | null>) {
     clearTimeout(limit.current)
     limit.current = setTimeout(() => {
       tell(false)
-      setGate((was) => (was.access || was.failure ? was : { access: null, failure: UNANSWERED }))
+      setGate(afterLimit)
     }, ACCESS_ANSWER_MS)
     if (out.current) return
     out.current = true
@@ -124,6 +139,31 @@ function useAccessAnswer(shownFor: RefObject<string | null>) {
 }
 
 /**
+ * While the server has not said who the person is, asks it once more when the browser reports the connection back, so
+ * that an app opened with no network learns what it would at a launch (the person, or that their sign-in has ended)
+ * without a refresh. It is the browser's event and not a timer: nothing is asked while nothing changes.
+ */
+function useAskWhenBackOnline(
+  waiting: boolean,
+  ask: () => void,
+): void {
+  useEffect(() => {
+    if (!waiting) return
+    window.addEventListener('online', ask)
+    return () => window.removeEventListener('online', ask)
+  }, [waiting, ask])
+}
+
+/**
+ * No word from the server on the person: the network failed, or Access asked for a sign-in, which is no refusal of
+ * them. Either way a saved copy may open.
+ */
+function isUnreachable(failure: Failure | null): boolean {
+  if (failure === null || failure.answered) return false
+  return failure.signIn || classifyAccessError(failure.message) === 'connection'
+}
+
+/**
  * Asks the server who is signed in and what they may open, and shows the app, the request for access or what went
  * wrong. The page has no other way to know who is signed in: the Access session is a cookie it cannot read.
  *
@@ -135,24 +175,63 @@ function useAccessAnswer(shownFor: RefObject<string | null>) {
 export function AccessGate({ source }: { source: LedgerSource }) {
   const shownFor = useRef<string | null>(null)
   const { access, failure, askAgain, confirm, startOver } = useAccessAnswer(shownFor)
-  const unreachable = failure !== null && !failure.answered && classifyAccessError(failure.message) === 'connection'
+  const unreachable = isUnreachable(failure)
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
   useEffect(() => {
     shownFor.current = access === null ? (copyOwner ?? null) : access.email
   }, [access, copyOwner])
+  useAskWhenBackOnline(access === null && unreachable, askAgain)
+  // The app is open on the copy, the network works and the session has ended: the app says so, with the way back in.
+  // With no network there is nowhere to sign in, and the copy says it is offline as it always does.
+  const online = useConnectivity()
+  const signInEnded = online && !access && Boolean(copyOwner) && Boolean(failure?.signIn)
+  useSignInEndedNotice(signInEnded)
+  const view = { access, failure, unreachable, copyOwner, signInEnded, source, askAgain, confirm, startOver }
+  return isAdminPath() ? <OwnerAccessAdminScreen /> : <GateView {...view} />
+}
 
-  if (isAdminPath()) return <OwnerAccessAdminScreen />
+interface GateViewProps extends Gate {
+  unreachable: boolean
+  copyOwner: string | null | undefined
+  signInEnded: boolean
+  source: LedgerSource
+  askAgain: () => void
+  confirm: () => Promise<boolean>
+  startOver: () => void
+}
+
+/** What the gate shows for what the server has said, or has not. */
+function GateView({
+  access,
+  failure,
+  unreachable,
+  copyOwner,
+  signInEnded,
+  source,
+  askAgain,
+  confirm,
+  startOver,
+}: GateViewProps) {
   if (access && access.status !== 'allowed') return <DeniedAccessView access={access} />
-  if (access) return <AllowedAccessView key={access.email} access={access} source={source} onRefused={askAgain} />
+  if (access) {
+    // Under the same provider as the copy below, so the app is not built again when the server confirms its owner.
+    return (
+      <SignInEndedContext value={false}>
+        <AllowedAccessView key={access.email} access={access} source={source} onRefused={askAgain} />
+      </SignInEndedContext>
+    )
+  }
   if (copyOwner) {
     return (
-      <AllowedAccessView
-        key={copyOwner}
-        access={{ status: 'allowed', email: copyOwner, groups: OFFLINE_GROUPS }}
-        source={source}
-        standIn={{ confirm }}
-        onRefused={askAgain}
-      />
+      <SignInEndedContext value={signInEnded}>
+        <AllowedAccessView
+          key={copyOwner}
+          access={{ status: 'allowed', email: copyOwner, groups: OFFLINE_GROUPS }}
+          source={source}
+          standIn={{ confirm }}
+          onRefused={askAgain}
+        />
+      </SignInEndedContext>
     )
   }
   if (failure && !(unreachable && copyOwner === undefined)) {

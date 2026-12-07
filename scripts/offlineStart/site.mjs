@@ -26,17 +26,30 @@ const TYPES = {
  * `down` makes every connection fail, and `requests` lists what the server was asked for. `api` maps an API path to the
  * JSON it answers with, or to a function of the URL that returns it (or a promise of it); any other API path is a 404.
  * `holding` maps a path, or `*` for every path, to a promise the answer waits for: a connection that takes the request
- * and says nothing until the promise settles, which `hold` makes.
+ * and says nothing until the promise settles, which `hold` makes. `slow` maps a path to how long each answer to it
+ * takes, for a connection that works and is slow.
  */
 export async function startSite({ root, access = null, port = 0 }) {
-  const state = { root, failing: new Map(), requests: [], down: false, api: new Map(), holding: new Map() }
+  const state = {
+    root,
+    failing: new Map(),
+    requests: [],
+    down: false,
+    api: new Map(),
+    holding: new Map(),
+    slow: new Map(),
+  }
   const sockets = new Set()
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://site')
     state.requests.push({ path: url.pathname, mode: req.headers['sec-fetch-mode'] ?? '' })
     await (state.holding.get(url.pathname) ?? state.holding.get('*'))
+    const takes = state.slow.get(url.pathname)
+    if (takes) await new Promise((resolve) => setTimeout(resolve, takes))
     if (access && !(req.headers.cookie ?? '').includes('CF_Authorization=ok')) {
-      res.writeHead(302, { location: `${access}/login` })
+      // As Access does: to its sign-in page, which is told where the person was going so that it can send them back.
+      const wanted = encodeURIComponent(`http://${req.headers.host}${req.url}`)
+      res.writeHead(302, { location: `${access}/login?redirect_url=${wanted}` })
       return res.end()
     }
     const failing = state.failing.get(url.pathname)
@@ -88,6 +101,14 @@ export async function startSite({ root, access = null, port = 0 }) {
         release()
       }
     },
+    /** Makes every answer to `path` take `ms`, until the function it returns is called. */
+    slow(
+      path,
+      ms,
+    ) {
+      state.slow.set(path, ms)
+      return () => state.slow.delete(path)
+    },
     /** A refused connection, as when the device has no network. */
     async takeDown() {
       state.down = true
@@ -106,18 +127,22 @@ export async function startSite({ root, access = null, port = 0 }) {
 }
 
 /**
- * Where Access sends a person without a session. Signing in sets the session cookie and sends them back to the app,
- * as Access does; cookies are not kept apart by port, so the app's server sees it.
+ * Where Access sends a person without a session. Signing in sets the session cookie and sends them back to the
+ * address they were going to (`redirect_url`), as Access does, or to the app's front page when it was given none;
+ * cookies are not kept apart by port, so the app's server sees it.
  */
 export async function startLogin() {
   const state = { returnTo: '' }
   const server = createServer((req, res) => {
-    if (req.url === '/done') {
-      res.writeHead(302, { 'set-cookie': 'CF_Authorization=ok; Path=/', location: `${state.returnTo}/` })
+    const url = new URL(req.url, 'http://login')
+    const wanted = url.searchParams.get('redirect_url')
+    if (url.pathname === '/done') {
+      res.writeHead(302, { 'set-cookie': 'CF_Authorization=ok; Path=/', location: wanted ?? `${state.returnTo}/` })
       return res.end()
     }
+    const done = wanted ? `/done?redirect_url=${encodeURIComponent(wanted)}` : '/done'
     res.writeHead(200, { 'content-type': 'text/html' })
-    res.end('<title>Sign in</title><h1>Sign in</h1><a id="go" href="/done">Sign in</a>')
+    res.end(`<title>Sign in</title><h1>Sign in</h1><a id="go" href="${done}">Sign in</a>`)
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   return {
