@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rasterise public/icons/app-icon.svg into PNGs for iOS / PWA install.
+ * Rasterise the icon drawings in public/icons into the PNGs the page and the manifest name.
  * Requires: npm install sharp (devDependency).
  */
 import { mkdir, readFile } from 'node:fs/promises'
@@ -8,18 +8,22 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const root = path.resolve(import.meta.dirname, '..')
-const svgPath = path.join(root, 'public/icons/app-icon.svg')
-const svg = await readFile(svgPath)
 
 const outputs = [
-  { file: 'public/apple-touch-icon.png', size: 180 },
-  { file: 'public/icons/icon-192.png', size: 192 },
-  { file: 'public/icons/icon-512.png', size: 512 },
+  { from: 'public/icons/app-icon.svg', file: 'public/apple-touch-icon.png', size: 180, opaque: true },
+  { from: 'public/icons/app-icon.svg', file: 'public/icons/icon-192.png', size: 192, opaque: true },
+  { from: 'public/icons/app-icon.svg', file: 'public/icons/icon-512.png', size: 512, opaque: true },
+  { from: 'public/icons/app-icon-maskable.svg', file: 'public/icons/icon-maskable-512.png', size: 512, opaque: true },
+  { from: 'public/icons/app-icon-mono.svg', file: 'public/icons/icon-mono-512.png', size: 512, opaque: false },
+  // For a browser that does not draw an SVG tab icon, or ignores the colour switch inside one.
+  { from: 'public/favicon.svg', file: 'public/favicon-32.png', size: 32, opaque: false },
 ]
 
-for (const { file, size } of outputs) {
+for (const { from, file, size, opaque } of outputs) {
   const out = path.join(root, file)
   await mkdir(path.dirname(out), { recursive: true })
-  await sharp(svg).resize(size, size).png().toFile(out)
+  const image = sharp(await readFile(path.join(root, from)), { density: 300 }).resize(size, size)
+  // iOS paints a transparent pixel black, so the icons it reads carry no alpha channel at all.
+  await (opaque ? image.flatten({ background: '#0f1115' }).removeAlpha() : image).png().toFile(out)
   console.log(`generate-icons: ${file} (${size}px)`)
 }

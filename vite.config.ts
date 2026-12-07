@@ -27,7 +27,12 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src/sw',
       filename: 'sw.ts',
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'], rollupFormat: 'iife' },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+        // The drawings the icon PNGs are made from. Nothing loads them at run time.
+        globIgnores: ['icons/app-icon*.svg'],
+        rollupFormat: 'iife',
+      },
       devOptions: { enabled: false },
     }),
   ],
