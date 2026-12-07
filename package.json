@@ -46,6 +46,7 @@
     "seed:dev": "node scripts/seed-dev.mjs",
     "seed:dev-from-prod": "node scripts/seed-dev.mjs",
     "seed:demo-staging": "node scripts/seed-demo-staging.mjs",
+    "demo:sql": "tsx scripts/gen-demo-ledger.ts",
     "seed:scenarios": "tsx scripts/seed-scenarios.ts",
     "measure:d1": "tsx scripts/measure-d1.mjs",
     "deploy:backup-cron": "node scripts/deploy-backup-cron.mjs",
