@@ -36,6 +36,8 @@ if (import.meta.env.PROD) {
     window.sessionStorage,
     import.meta.env.VITE_BUILD_ID ?? 'unknown',
     reloadPageWhenNothingOpen,
+    // Not there in every browser the app runs in, whatever its type says: the listener is added only when it is.
+    window.navigation,
   )
 }
 
