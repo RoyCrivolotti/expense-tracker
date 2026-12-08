@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { readNoticeContext } from '#functions/_shared/adapters/d1CaptureNotices.ts'
+import {
+  SERIES_LOOKAHEAD_DAYS,
+  SERIES_LOOKBACK_DAYS,
+  readNoticeContext,
+  readSeriesFor,
+} from '#functions/_shared/adapters/d1CaptureNotices.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { descriptionNorm } from '#functions/_shared/descriptionNorm.ts'
+import { MAX_SERIES_DESCRIPTIONS } from '#functions/_shared/capture/captureNoticesSql.ts'
 import type { Slot } from '#src/domain/capture/index.ts'
 import type { PaymentNotice } from '#src/domain/capture/notice.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
@@ -17,6 +24,7 @@ const T0 = '2026-11-12T11:30:05.000Z'
 let db: DatabaseSync
 let repo: CaptureRepository
 let read: ReadNotices
+let d1: D1Database
 let n = 0
 
 const run = (
@@ -29,7 +37,14 @@ beforeEach(async () => {
   n = 0
   const env = { DB: sqliteD1(db) }
   repo = createD1CaptureRepository(env)
-  read = noticeReader(repo, (owner) => readNoticeContext(env.DB, owner))
+  d1 = env.DB
+  read = noticeReader(repo, {
+    context: (owner) => readNoticeContext(env.DB, owner),
+    series: (
+      owner,
+      payments,
+    ) => readSeriesFor(env.DB, owner, payments),
+  })
   for (const owner of [ALICE, BOB]) {
     await repo.createKey({ keyId: `k-${owner}`, owner, label: 'Phone', secretHash: 'h', createdAt: T0 })
   }
@@ -255,6 +270,206 @@ describe('what the Worker says of an open payment, from the list the app reads',
     expect(await read(ALICE)).toMatchObject({ complete: true, notices: { length: NOTICE_PAGE } })
     await repo.createRecommendation(rec(NOTICE_PAGE))
     expect(await read(ALICE)).toMatchObject({ complete: false, notices: { length: NOTICE_PAGE } })
+  })
+})
+
+let txn = 0
+/** A typed row. The description's normal form is written as the app writes it. Invented data. */
+function row(
+  description: string,
+  date: string,
+  amountCents: number,
+  over: { owner?: string; accountId?: number; categoryId?: number; type?: string; cancelled?: number } = {},
+) {
+  txn += 1
+  run(
+    `INSERT INTO transactions (id, owner, date, budget_month, description, description_norm, account_id, category_id,
+      type, amount_cents, cancelled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    txn,
+    over.owner ?? ALICE,
+    date,
+    date.slice(0, 7),
+    description,
+    descriptionNorm(description),
+    over.accountId ?? 3,
+    over.categoryId ?? 9,
+    over.type ?? 'expense',
+    amountCents,
+    over.cancelled ?? 0,
+  )
+}
+
+/** A charge on the same day of each of these months. */
+const monthly = (
+  description: string,
+  day: string,
+  amountCents: number,
+  months: string[] = ['2026-08', '2026-09', '2026-10'],
+  over: Parameters<typeof row>[3] = {},
+) => months.forEach((month) => row(description, `${month}-${day}`, amountCents, over))
+
+describe('a payment that fits one of the person’s monthly bills', () => {
+  /** A payment the wording and the merchant are known for, so only a series can keep it from being ready. */
+  async function known(o: Push = {}): Promise<string> {
+    const id = await push(o)
+    accept()
+    if (!db.prepare('SELECT 1 FROM capture_merchants').get()) remember('supermkt example', 'Supermarket', 7)
+    return id
+  }
+
+  it('is ready with no series, and needs a look once three monthly charges of its price lead up to its day', async () => {
+    const id = await known()
+    expect((await noticeOf(id))?.verdict.ready).toBe(true)
+    monthly('Video Stream', '12', 5730)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'monthly' })
+  })
+
+  it('stays ready when the series is the merchant’s own name, another price, another day, or money the other way', async () => {
+    const id = await known()
+    monthly('Supermarket', '12', 5730)
+    monthly('Other Price', '12', 5731)
+    monthly('Other Day', '25', 5730)
+    monthly('Money In', '12', 5730, undefined, { type: 'income' })
+    expect((await noticeOf(id))?.verdict.ready).toBe(true)
+  })
+
+  it('asks which of two, whether it moved, and the type of an investment', async () => {
+    const id = await known()
+    monthly('Music Plan', '12', 5730)
+    monthly('Cloud Box', '13', 5730)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
+    run('DELETE FROM transactions')
+    monthly('Gym', '12', 5730, undefined, { accountId: 4 })
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'moved-account' })
+    run('DELETE FROM transactions')
+    monthly('Index Plan', '12', 5730, undefined, { type: 'investment' })
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'check-type' })
+  })
+
+  it('counts neither cancelled rows, a plan’s payments nor another person’s rows as a series', async () => {
+    const id = await known()
+    monthly('Cancelled', '12', 5730, undefined, { cancelled: 1 })
+    monthly('Bobs Bill', '12', 5730, undefined, { owner: BOB })
+    monthly('Plan', '12', 5730)
+    run("UPDATE transactions SET plan_id = 1 WHERE description = 'Plan'")
+    expect((await noticeOf(id))?.verdict.ready).toBe(true)
+  })
+
+  it('still asks when the person’s name for it is another series at a new price, which it reads too', async () => {
+    const id = await known()
+    monthly('Video Stream', '12', 5730)
+    monthly('Supermarket', '11', 4990)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'monthly' })
+  })
+
+  it('looks for the series at the price the wording taught, not the one the push was first read with', async () => {
+    const id = await known({ amountCents: 573 })
+    monthly('Video Stream', '12', 5730)
+    expect((await noticeOf(id))?.verdict.ready).toBe(true)
+    // The template now reads the amount ten times larger, as the person corrected it once.
+    run('UPDATE capture_events SET slots = ? WHERE rec_id = ?', JSON.stringify(slotsFor(5730)), id)
+    run('UPDATE capture_templates SET amount_slot = 2, amount_mark = ? WHERE template_id = ?', 'comma', 'known')
+    const notice = await noticeOf(id)
+    expect(notice?.amountCents).toBe(5730)
+    expect(notice?.verdict.ready).toBe(false)
+    expect(await readSeriesFor(d1, ALICE, await repo.listOpenRecommendations(ALICE, 10))).toHaveLength(1)
+  })
+
+  it('says nothing at all, so the notification falls back, when the series cannot be read', async () => {
+    await known()
+    const broken = noticeReader(repo, {
+      context: (owner) => readNoticeContext(d1, owner),
+      series: () => Promise.reject(new Error('down')),
+    })
+    await expect(broken(ALICE)).rejects.toThrow('down')
+  })
+
+  describe('reading only the series a payment could fit', () => {
+    const paymentOn = (
+      localDate: string,
+      amountCents = 5730,
+    ) => [
+      {
+        id: 'p',
+        accountId: null,
+        amountCents,
+        currency: 'EUR',
+        occurredAt: `${localDate}T12:00:00+01:00`,
+        localDate,
+        createdAt: T0,
+        merchantRaw: null,
+        suggestedType: 'expense' as const,
+      },
+    ]
+    const labels = async (
+      localDate: string,
+      amountCents?: number,
+    ) => (await readSeriesFor(d1, ALICE, paymentOn(localDate, amountCents))).map((s) => s.label).sort()
+
+    it('reads every row of a series whose price a payment has, however far back it goes, and no other series', async () => {
+      const months = Array.from(
+        { length: 24 },
+        (_, i) => `${2024 + Math.floor((i + 10) / 12)}-${String(((i + 10) % 12) + 1).padStart(2, '0')}`,
+      )
+      monthly('Video Stream', '12', 5730, months)
+      monthly('Gym', '12', 2500)
+      const [series] = await readSeriesFor(d1, ALICE, paymentOn('2026-11-12'))
+      expect(series).toMatchObject({ label: 'Video Stream', amountCents: 5730 })
+      expect(series!.newestDates.length + series!.olderGaps.length).toBe(24)
+      expect(await labels('2026-11-12')).toEqual(['Video Stream'])
+    })
+
+    /** Older charges at another price, so only the newest row can lead to the series. */
+    const repriced = () => {
+      monthly('Video Stream', '12', 4990, ['2026-08', '2026-09'])
+      row('Video Stream', '2026-10-12', 5730)
+    }
+    const fromNewest = (days: number) =>
+      new Date(Date.parse('2026-10-12') + days * 86_400_000).toISOString().slice(0, 10)
+
+    it('reaches a series whose newest charge is within the window before the payment, and none past it', async () => {
+      repriced()
+      expect(await labels(fromNewest(SERIES_LOOKBACK_DAYS))).toEqual(['Video Stream'])
+      expect(await labels(fromNewest(SERIES_LOOKBACK_DAYS + 1))).toEqual([])
+    })
+
+    it('reaches a series whose newest charge is dated after the payment, up to the window and no further', async () => {
+      repriced()
+      expect(await labels(fromNewest(-SERIES_LOOKAHEAD_DAYS))).toEqual(['Video Stream'])
+      expect(await labels(fromNewest(-SERIES_LOOKAHEAD_DAYS - 1))).toEqual([])
+    })
+
+    it('reads nothing for payments with no amount, and the series a payment’s own name names', async () => {
+      monthly('Video Stream', '12', 5730)
+      expect(await readSeriesFor(d1, ALICE, [{ ...paymentOn('2026-11-12')[0]!, amountCents: null }])).toEqual([])
+      const named = {
+        ...paymentOn('2026-11-12', 4990)[0]!,
+        suggestion: {
+          description: ' VIDEO stream',
+          categoryId: 7,
+          type: 'expense' as const,
+          accountId: 3,
+          amountCents: 4990,
+          sightings: 3,
+          settled: true,
+          reasons: [],
+        },
+      }
+      expect((await readSeriesFor(d1, ALICE, [named])).map((s) => s.label)).toEqual(['Video Stream'])
+    })
+
+    it('refuses to read past its limit of descriptions, so no series is left out unnoticed', async () => {
+      monthly('Video Stream', '12', 5730)
+      for (let i = 0; i < MAX_SERIES_DESCRIPTIONS - 1; i += 1) row(`Shop ${i}`, '2026-09-02', 5730)
+      expect(await labels('2026-11-12')).toEqual(['Video Stream'])
+      row('One more', '2026-09-02', 5730)
+      await expect(labels('2026-11-12')).rejects.toThrow('too many descriptions')
+    })
+
+    it('never reads another person’s rows', async () => {
+      monthly('Bobs Bill', '12', 5730, undefined, { owner: BOB })
+      expect(await labels('2026-11-12')).toEqual([])
+    })
   })
 })
 

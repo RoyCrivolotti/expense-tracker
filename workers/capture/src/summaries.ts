@@ -1,4 +1,4 @@
-import { noticeSplit } from '#src/domain/capture/notice.ts'
+import { noticeSplit } from '#src/domain/capture/noticePage.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import type { OpenSummary } from '#src/domain/ports/captureRecommendations.ts'
 import type { SummaryPerson } from '#src/domain/ports/pushRepository.ts'

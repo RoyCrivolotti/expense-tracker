@@ -147,6 +147,7 @@ function hintOf(
   push: PushToMatch,
   fits: SeriesFit[],
   candidates: readonly Candidate[],
+  cautious: boolean,
 ): SeriesHint {
   if (fits.length === 0) return NO_HINT
   if (fits.length > 1) return { kind: 'choose', series: fits }
@@ -157,10 +158,22 @@ function hintOf(
   const voted = push.votedDescription?.trim() ?? ''
   if (voted !== '' && foldTitle(voted) !== foldTitle(fit.description)) {
     // The votes name another series that still exists: a price change landing on this one's price, not a rename.
-    if (isLiveSeriesName(candidates, voted, push.accountId)) return NO_HINT
+    if (!cautious && isLiveSeriesName(candidates, voted, push.accountId)) return NO_HINT
     return { kind: 'renamed', series: fit, votedDescription: voted }
   }
   return { kind: 'series', series: fit }
+}
+
+export interface MatchOptions {
+  stopped?: StoppedSeries
+  groups?: readonly OccurrenceGroup[]
+  /**
+   * For a caller that sees less than the device does (the server, which knows neither the series the person stopped
+   * on a device nor which payments that device holds): nothing it cannot vouch for may take a hint away. A voted name
+   * that is a live series still gets the "renamed?" hint, since that series may be stopped, and a charge another
+   * payment took still counts for this one, since the device may not hold the other. It can only add hints.
+   */
+  cautious?: boolean
 }
 
 /** One month's charge of a series: the series and the usual date it stands in for. */
@@ -192,10 +205,11 @@ function byArrival(
 export function matchPushesToSeries(
   pushes: readonly PushToMatch[],
   transactions: readonly Transaction[],
-  options: { stopped?: StoppedSeries; groups?: readonly OccurrenceGroup[] } = {},
+  options: MatchOptions = {},
 ): Map<string, SeriesHint> {
   const groups = options.groups ?? groupTransactions([...transactions])
   const candidates = candidatesOf(groups, transactions, options.stopped ?? {})
+  const cautious = options.cautious === true
   const taken = new Set<string>()
   const hints = new Map<string, SeriesHint>()
   for (const push of [...pushes].sort(byArrival)) {
@@ -206,9 +220,9 @@ export function matchPushesToSeries(
     const fits: SeriesFit[] = []
     for (const candidate of candidates) {
       const fit = fitOf(push, candidate)
-      if (fit && !taken.has(chargeOf(fit))) fits.push(fit)
+      if (fit && (cautious || !taken.has(chargeOf(fit)))) fits.push(fit)
     }
-    const hint = hintOf(push, fits, candidates)
+    const hint = hintOf(push, fits, candidates, cautious)
     if (hint.kind !== 'none' && hint.kind !== 'choose') taken.add(chargeOf(hint.series))
     hints.set(push.id, hint)
   }
