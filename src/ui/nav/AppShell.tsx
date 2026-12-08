@@ -9,6 +9,7 @@ import { PlusIcon } from '../icons'
 import { EXIT_MS, exitVars } from '../hooks/motion'
 import { useAutoHideFab } from '../hooks/useAutoHideFab'
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
+import { useOpeningAnimation } from '../hooks/openingAnimation'
 import { useExit } from '../hooks/usePresence'
 import { useReviewCount } from '../capture/reviewContext'
 import styles from './AppShell.module.css'
@@ -123,12 +124,13 @@ export function AppShell({
   const fabVisible = useAutoHideFab(Boolean(onAdd))
   // Sets data-keyboard-open on <html>, which the bottom surfaces' stylesheets hide themselves by.
   useKeyboardOpen()
+  const { opening, endOpening } = useOpeningAnimation()
   return (
     <HubMenuRoot anchor="inline" navItems={getExpenseHubNavItems(hubGrants)}>
       <div className={styles.shell}>
         <aside className={styles.rail} aria-label="Sections">
           <div className={styles.brand}>
-            <Logo size={32} />
+            <Logo size={32} opening={opening} onOpeningEnd={endOpening} />
           </div>
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
@@ -140,9 +142,11 @@ export function AppShell({
           <header className={styles.header}>
             <HubMenuTrigger className={styles.hubHeader} iconOnly />
             <span className={styles.titleMark}>
-              <Logo size={26} />
+              <Logo size={26} opening={opening} onOpeningEnd={endOpening} />
             </span>
-            <h1 className={styles.title}>{title}</h1>
+            <h1 className={styles.title}>
+              <span className={opening ? styles.titleOpening : undefined}>{title}</span>
+            </h1>
             <div className={styles.headerRight}>{headerRight}</div>
           </header>
           <main

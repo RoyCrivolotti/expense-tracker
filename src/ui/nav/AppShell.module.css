@@ -243,6 +243,27 @@
     clip-path: inset(50%);
   }
 }
+/* The name waits for the egg to settle beside it. */
+.titleOpening {
+  display: inline-block;
+  animation: titleOpening var(--motion-logo-opening) var(--motion-ease-out);
+}
+@keyframes titleOpening {
+  0%,
+  70% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titleOpening {
+    animation: none;
+  }
+}
 .headerRight {
   margin-left: auto;
   min-width: 0;
@@ -345,6 +366,10 @@
   /* The rail carries the mark from here up, so the header keeps the name alone. */
   .titleMark {
     display: none;
+  }
+  /* With no mark beside it there is nothing for the name to wait for. */
+  .titleOpening {
+    animation: none;
   }
   .railList {
     list-style: none;
