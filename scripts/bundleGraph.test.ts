@@ -70,6 +70,15 @@ describe('goalsOnlyChunks', () => {
     expect(run(both)).toEqual(['GoalsTab-b.js'])
   })
 
+  it('leaves out a chunk Goals shares with another tab the entry loads on demand', () => {
+    const withSettings = {
+      ...base,
+      'index-a.js': `${base['index-a.js']};const s=lazy(()=>load(()=>import(\`./SettingsTab-g.js\`)))`,
+      'SettingsTab-g.js': 'import{a}from"./index-a.js";import{s}from"./ScrollRegion-d.js"',
+    }
+    expect(run(withSettings)).toEqual(['GoalsTab-b.js', 'SpreadChart-f.js'])
+  })
+
   it('is nothing when there is no Goals chunk', () => {
     const none: Build = { 'index-a.js': 'export const x=1', 'jsx-1.js': 'export const y=1' }
     expect(run(none)).toEqual([])
