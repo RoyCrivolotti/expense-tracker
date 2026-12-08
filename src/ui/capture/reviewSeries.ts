@@ -1,12 +1,8 @@
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { MerchantHistory, MerchantIndex } from '#src/domain/capture/review.ts'
-import {
-  matchPushesToSeries,
-  type PushToMatch,
-  type SeriesFit,
-  type SeriesHint,
-} from '#src/domain/capture/seriesMatch.ts'
-import { cleanText, foldTitle } from '#src/domain/capture/text.ts'
+import { matchPushesToSeries, type PushToMatch, type SeriesHint } from '#src/domain/capture/seriesMatch.ts'
+import { NO_HINT, seriesToFill } from '#src/domain/capture/seriesTap.ts'
+import { cleanText } from '#src/domain/capture/text.ts'
 import type { StoppedSeries } from '#src/domain/engine/recurringUpcoming.ts'
 import type { ExpenseModel } from '../useExpenseData'
 import { historyPending } from '../useHistoryWatch'
@@ -51,21 +47,7 @@ export function seriesHintsOf(
   )
 }
 
-export const NO_HINT: SeriesHint = { kind: 'none' }
-
-/**
- * The series the fields are filled from: the one a hint names, unless the person's own name for the merchant already
- * is the series' name, when the fields stay as their history has them and one tap follows the usual rule. Two series
- * fill nothing: the person picks one.
- */
-function seriesToFill(
-  hint: SeriesHint,
-  label: string | null,
-): SeriesFit | null {
-  if (hint.kind === 'none' || hint.kind === 'choose') return null
-  if (label !== null && foldTitle(label) === foldTitle(hint.series.description)) return null
-  return hint.series
-}
+export { NO_HINT }
 
 /** The name of the hinted series' account where the fields do not show it. */
 function hintAccountOf(
