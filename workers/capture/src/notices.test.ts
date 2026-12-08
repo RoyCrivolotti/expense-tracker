@@ -15,7 +15,7 @@ import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { NOTICE_PAGE, noticeReader, paymentFacts } from './notices'
 import type { ReadNotices } from './notices'
-import { noticesOf, summaryPayload } from './summaries'
+import { noticesOf, summaryBody, summaryPayload } from './summaries'
 
 const ALICE = 'alice@example.com'
 const BOB = 'bob@example.com'
@@ -605,6 +605,13 @@ describe('the open payments a summary is split by', () => {
       currency: 'EUR',
       open: 2,
     })
+  })
+
+  it('still gives the count and the total when the split itself fails', async () => {
+    const broken = { notices: [null as never], complete: true }
+    const one = { ...summary, count: 1, onlyId: 'a' }
+    expect(await summaryBody(ALICE, one, () => Promise.resolve(broken))).toBe(summaryPayload(one))
+    expect(await summaryBody(ALICE, summary, () => Promise.resolve(open))).toBe(summaryPayload(summary, open))
   })
 
   it('asks for the person whose summary it is', async () => {
