@@ -17,9 +17,18 @@ function setup(
   storage: ReturnType<typeof memory> | undefined = memory(),
 ) {
   const target = new EventTarget() as unknown as Window
+  const navigation = new EventTarget()
   const reload = vi.fn()
-  const stop = reloadOnChunkError(target, storage, buildId, reload)
-  return { target, reload, storage, stop }
+  const stop = reloadOnChunkError(target, storage, buildId, reload, navigation)
+  return { target, navigation, reload, storage, stop }
+}
+
+/** What the Navigation API says of a navigation as it starts. */
+function navigate(
+  sameDocument: boolean,
+  downloadRequest: string | null = null,
+) {
+  return Object.assign(new Event('navigate'), { destination: { sameDocument }, downloadRequest })
 }
 
 const preloadError = () => new Event('vite:preloadError', { cancelable: true })
@@ -53,6 +62,53 @@ describe('reloadOnChunkError', () => {
   it('catches the wording of a failed dynamic import that arrives as an unhandled rejection', () => {
     const { target, reload } = setup()
     target.dispatchEvent(rejection('Importing a module script failed.'))
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload for an import that failed because the page is being left, and keeps the reload for a real one', () => {
+    const { target, reload, storage } = setup()
+    target.dispatchEvent(new Event('beforeunload'))
+    target.dispatchEvent(preloadError())
+    target.dispatchEvent(rejection('Importing a module script failed.'))
+    expect(reload).not.toHaveBeenCalled()
+    expect(storage?.getItem('chunk-reload-build')).toBeNull()
+  })
+
+  it('does not reload for an import that failed after a navigation to another page started, with no beforeunload', () => {
+    const { target, navigation, reload, storage } = setup()
+    navigation.dispatchEvent(navigate(false))
+    target.dispatchEvent(preloadError())
+    target.dispatchEvent(rejection('Importing a module script failed.'))
+    expect(reload).not.toHaveBeenCalled()
+    expect(storage?.getItem('chunk-reload-build')).toBeNull()
+  })
+
+  it.each([
+    ['a move between screens of the app', navigate(true)],
+    ['a download', navigate(false, 'export.csv')],
+  ])('still reloads for a missing chunk after %s', (_what, event) => {
+    const { target, navigation, reload } = setup()
+    navigation.dispatchEvent(event)
+    target.dispatchEvent(preloadError())
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops listening for the page being left when told', () => {
+    const { target, navigation, stop } = setup()
+    const removed = vi.spyOn(target, 'removeEventListener')
+    const removedFromNavigation = vi.spyOn(navigation, 'removeEventListener')
+    stop()
+    expect(removed.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(['beforeunload', 'pageshow', 'pointerdown', 'keydown']),
+    )
+    expect(removedFromNavigation.mock.calls.map(([type]) => type)).toEqual(['navigate'])
+  })
+
+  it.each(['pageshow', 'pointerdown', 'keydown'])('counts failures again once %s shows the page stayed', (sign) => {
+    const { target, reload } = setup()
+    target.dispatchEvent(new Event('beforeunload'))
+    target.dispatchEvent(new Event(sign))
+    target.dispatchEvent(preloadError())
     expect(reload).toHaveBeenCalledTimes(1)
   })
 

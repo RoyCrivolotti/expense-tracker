@@ -35,6 +35,7 @@ on:
       - 'src/data/ledgerSnapshot.ts'
       - 'src/data/savedCopy.ts'
       - 'src/ui/hooks/PwaUpdatePrompt.tsx'
+      - 'src/ui/hooks/reloadOnChunkError.ts'
       - '.github/workflows/verify-offline-start.yml'
   push:
     branches: [main]

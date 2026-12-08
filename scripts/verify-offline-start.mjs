@@ -21,6 +21,7 @@ import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offli
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
+import { buildSlowWorkerSite } from './offlineStart/slowWorker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = process.env.DIST ?? join(ROOT, 'dist')
@@ -125,23 +126,76 @@ async function comeBack(
   await site.bringUp()
 }
 
+/**
+ * With no network, each path opens the app from the worker, and no script or style the app asks for on the way fails.
+ * Leaving a page ends the requests it has not finished, and those fail with no file missing, so a request counts as
+ * failed only when the page that made it was still the one on screen. The ones this check cut off by moving on are
+ * each asked for again from the last page, where nothing ends the request: a file the worker does not hold fails there
+ * every time.
+ */
 async function opensOffline(
   where,
   page,
   origin,
   paths,
 ) {
+  const asked = new Set()
+  const stayed = []
   const failed = []
-  page.on('requestfailed', (request) => failed.push(new URL(request.url()).pathname))
+  const asset = (request) => {
+    const { pathname } = new URL(request.url())
+    return pathname.startsWith('/assets/') ? pathname : null
+  }
+  // Which visit each request was made in: one that fails in the visit it was made in was not cut off by the next.
+  let visitNow = 0
+  const madeIn = new Map()
+  const onRequest = (request) => {
+    if (!asset(request)) return
+    asked.add(asset(request))
+    madeIn.set(request, visitNow)
+  }
+  const onFailed = (request) => {
+    if (!asset(request)) return
+    const how = `${asset(request)}: ${request.failure()?.errorText}`
+    ;(madeIn.get(request) === visitNow ? stayed : failed).push(how)
+  }
+  page.on('request', onRequest)
+  page.on('requestfailed', onFailed)
   for (const path of paths) {
+    visitNow += 1
     const result = await visit(page, origin, path)
     check(where, `offline, ${path} opens the app from the worker`, opens(result), JSON.stringify(result))
   }
+  page.off('request', onRequest)
+  page.off('requestfailed', onFailed)
+  const unanswered = await page
+    .evaluate(
+      (files) =>
+        Promise.all(
+          files.map((file) =>
+            fetch(file).then(
+              (response) => (response.ok ? '' : `${file}: answered ${response.status}`),
+              (error) => `${file}: ${error.message}`,
+            ),
+          ),
+        ),
+      [...asked],
+    )
+    .then(
+      (answers) => answers.filter(Boolean),
+      (error) => [`the last page could not ask: ${String(error).split('\n')[0]}`],
+    )
   check(
     where,
-    'offline, no script or style of the app failed to load',
-    !failed.some((path) => path.startsWith('/assets/')),
-    failed.join(', '),
+    'offline, no script or style failed on a page that was not being left',
+    stayed.length === 0,
+    stayed.join(', '),
+  )
+  check(
+    where,
+    'offline, the worker answers every script and style the app asked for',
+    asked.size > 0 && unanswered.length === 0,
+    `${asked.size} asked for; not answered: ${unanswered.join(', ') || 'none'}; cut off on the way: ${failed.join(', ') || 'none'}`,
   )
 }
 
@@ -660,11 +714,17 @@ async function readerKeepsPlaceIn(
     await page.mouse.move(180, 400)
     await page.mouse.wheel(0, 150)
     await page.waitForTimeout(500)
-    // A row that is no longer on the page has no place, and is not waited for.
-    const place = async () => ({
-      top: (await row.count()) > 0 ? (await row.boundingBox())?.y : undefined,
-      scrolled: await page.evaluate(() => window.scrollY),
-    })
+    // A row that is no longer on the page has no place, and is not waited for. Read in one step inside the page: the
+    // list is drawn again as the server's rows come, and a row found in one step from here can be gone by the next.
+    const place = () =>
+      page.evaluate((words) => {
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        let top
+        for (let text = texts.nextNode(); text && top === undefined; text = texts.nextNode()) {
+          if (text.textContent.trim() === words) top = text.parentElement.getBoundingClientRect().y
+        }
+        return { top, scrolled: window.scrollY }
+      }, deepDescription(down))
     const before = await place()
     check(
       where,
@@ -1415,6 +1475,81 @@ async function signInEndedOnReturn(
   }
 }
 
+/**
+ * A page left while scripts it asked for are still on their way, as just after the app opens on a slow connection.
+ * Leaving ends those requests, and WebKit ends them while the page still runs. The app used to take that for a build
+ * whose files are gone and reload itself, which took the place of the navigation: a link reloaded the app where it was.
+ * The page the link goes to takes a moment to answer, as any page over a network does; one that answers at once is
+ * there before the reload can start.
+ *
+ * Safari on an iPhone sends a page no `beforeunload`, and this WebKit does, so the second run takes that event away:
+ * what is left to tell the app that it is being left is what an iPhone gives it.
+ */
+async function leftWhileScriptsLoad(
+  browser,
+  engine,
+  tmp,
+) {
+  await leftWhileScriptsLoadIn(browser, engine, tmp, { beforeUnload: true })
+  await leftWhileScriptsLoadIn(browser, engine, tmp, { beforeUnload: false })
+}
+
+async function leftWhileScriptsLoadIn(
+  browser,
+  engine,
+  tmp,
+  { beforeUnload },
+) {
+  const told = beforeUnload ? '' : ', in a browser that sends no beforeunload'
+  const where = `${engine}, a page left while its scripts are still loading${told}`
+  const site = await startSite({ root: buildSlowWorkerSite(DIST, join(tmp, 'slow-worker'), 2_000) })
+  const context = await browser.newContext()
+  if (!beforeUnload) {
+    await context.addInitScript(() => {
+      const listen = window.addEventListener.bind(window)
+      window.addEventListener = (
+        type,
+        ...rest
+      ) => (type === 'beforeunload' ? undefined : listen(type, ...rest))
+    })
+  }
+  const page = await context.newPage()
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    const loading = new Set()
+    const script = (request) => new URL(request.url()).pathname.startsWith('/assets/')
+    page.on('request', (request) => script(request) && loading.add(request))
+    page.on('requestfinished', (request) => loading.delete(request))
+    page.on('requestfailed', (request) => loading.delete(request))
+    await visit(page, site.origin, '/settings')
+    site.slow('/goals', 1_500)
+    const onTheirWay = loading.size
+    await page.evaluate(() => {
+      const link = document.createElement('a')
+      link.href = '/goals'
+      document.body.append(link)
+      link.click()
+    })
+    await page.waitForURL(`${site.origin}/goals`, { timeout: 10_000 }).catch(() => undefined)
+    check(
+      where,
+      'a script was still on its way when the link was pressed',
+      onTheirWay > 0,
+      `${onTheirWay} on their way`,
+    )
+    check(
+      where,
+      'the link is followed, and the app does not reload in its place',
+      page.url() === `${site.origin}/goals`,
+      page.url(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 if (!existsSync(join(DIST, 'sw.js'))) {
   console.error(`${join(DIST, 'sw.js')} does not exist: run \`npm run build\` first`)
   process.exit(1)
@@ -1436,6 +1571,7 @@ const SCENARIOS = [
   updateBeforeRegistration,
   updateThatCannotInstall,
   behindAccess,
+  leftWhileScriptsLoad,
   sessionEndedOverCopy,
   signInEndedOnReturn,
 ]
