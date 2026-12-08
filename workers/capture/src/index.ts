@@ -1,8 +1,10 @@
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
+import { readNoticeContext } from '#functions/_shared/adapters/d1CaptureNotices.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
 import type { CaptureEnv } from './env'
 import { handleCapture } from './handle'
+import { noticeReader } from './notices'
 import { notifyPayment } from './notify'
 import type { CreatedPayment } from './notify'
 import { serverError } from './responses'
@@ -34,8 +36,9 @@ export default {
       })
       const push = createD1PushRepository(env)
       const countOpen = (owner: string) => captures.countOpenRecommendations(owner)
+      const notices = noticeReader(captures, (owner) => readNoticeContext(env.DB, owner))
       for (const payment of created) {
-        ctx.waitUntil(notifyPayment(payment, env, { push, countOpen, fetcher: fetch, now: () => new Date() }))
+        ctx.waitUntil(notifyPayment(payment, env, { push, countOpen, notices, fetcher: fetch, now: () => new Date() }))
       }
       return response
     } catch {
@@ -52,10 +55,12 @@ export default {
     env: CaptureEnv,
     ctx: ExecutionContext,
   ): void {
+    const captures = createD1CaptureRepository(env)
     ctx.waitUntil(
       runSummaries(env, {
         push: createD1PushRepository(env),
-        captures: createD1CaptureRepository(env),
+        captures,
+        notices: noticeReader(captures, (owner) => readNoticeContext(env.DB, owner)),
         fetcher: fetch,
         now: () => new Date(controller.scheduledTime),
       }),

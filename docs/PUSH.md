@@ -78,14 +78,13 @@ unsupported.
 
 [`src/sw/push.ts`](../src/sw/push.ts), pure, wired in `sw.ts`. The sender encrypts a small JSON payload:
 `{ v: 1, kind: "payment", id, url, amountCents, currency, merchant, open }` for one payment, or
-`{ v: 1, kind: "summary", url, count, totalCents, currency, open }` for a daily or weekly summary.
+`{ v: 1, kind: "summary", url, count, totalCents, currency, open }` for a daily or weekly summary, each with what the
+sender worked out about the payments when it could ("What the notification says", below).
 
 - **Every push shows a notification**, whatever it holds: a push that shows nothing costs the web app its permission
-  on iOS. A payment reads "Payment to review" with the amount written the device's way and the merchant, or "New
-  payment" when the wording has no merchant yet; a summary reads "Payments to review" with the count and, when every
-  open payment is in one currency, the total; a payload that cannot be read says "Tap to see it". The tag is the
-  recommendation id (or `review-summary`), so a device that was off gets one notification per payment, not one per
-  retry. `open` goes on the app icon's badge where the device has one.
+  on iOS. The words are in "What the notification says"; a payload that cannot be read says "Payment to review", "Tap
+  to see it". The tag is the recommendation id (or `review-summary`), so a device that was off gets one notification
+  per payment, not one per retry. `open` goes on the app icon's badge where the device has one.
 - **The icon's number is the app's count.** It shows the payments waiting for review, the same number as the
   Dashboard tab, whatever the push setting (each payment, daily, weekly, or off with permission kept). A push sets it
   from `open`, and the app sets it again whenever its own count changes (a payment added, dismissed or linked, an undo)
@@ -103,6 +102,51 @@ unsupported.
   something to review, opens that payment's form as "Review" would, once, and takes the id off the URL. A payment no
   longer waiting opens nothing, and the card is there. A summary's URL is `/`. The tap itself needs no message: navigating the window reloads the page, which reads the list.
 
+## What the notification says
+
+A notification says what a tap would save and whether the payment is ready, so the person knows from the lock screen
+whether it is a tap and "Add" or a real look. The sender works that out; the service worker only words it.
+
+| | Title | Text |
+| --- | --- | --- |
+| One payment, ready | `57,30 € · Supermarket` | `Ready to add as Groceries` (`as a refund · Health`, `as income · Salary`) |
+| One payment, in doubt | `18,90 € · Pharmacy` | `Needs a look: new merchant` |
+| Several | `5 payments to review` | `4 ready to add · 1 needs a look`, then `18,90 € · Pharmacy: new merchant` when exactly one needs a look, else the money each way, `129,40 € out · 3.200,00 € in` |
+| The sender could not say | `Payment to review`, or `5 payments to review` | The amount and the merchant, or `Total 48,20 €`, else `Open the app to go through them` |
+
+The name is the person's own for the merchant, else the merchant in the bank's text, else "New payment"; a bank's
+whole sentence is never shown. Amounts are written the device's way. A summary of one payment reads as that payment.
+"All 3 ready to add", "Both need a look" and the like stand in when the payments all fall on one side. The lock screen
+shows the amount and merchant the bank's own push already showed there, plus the person's category. It never shows an
+account's name or a balance.
+
+**One rule, on the server.** [`notice.ts`](../src/domain/capture/notice.ts) reads a payment as the list route gives it
+(the suggestion, the card bill, "Same payment?") and runs the review card's own test for one tap
+([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md), `reviewReasons`), so "ready" on the lock screen is the same question as "Add"
+on the row. The capture Worker reads one page of that list (100 payments) for both kinds of notification. A reason is
+sent as a code and named in the order the row picks its note; the totals follow the card's (`waitingTotals`).
+
+The server knows less than the device, and the form always shows the truth before anything is saved:
+
+| Doubt | Server | What the notification says |
+| --- | --- | --- |
+| Amount, currency, type, merchant, new wording, amount re-read, "Same payment?" | Knows | The same as the row |
+| Category or account no longer in use | Knows, from the person's categories and accounts | "no category", "which account?" |
+| Budget month near midnight | Knows the calendar and the rollover day, not a settled statement | "budget month?" for every edge the device finds, and for one the device drops because the open month is settled and has moved on |
+| A card's bill | Knows what the list knows; cannot see that a payment fits a monthly series | "card bill?" also where the device, seeing the series, would not ask |
+| A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add, until the first payment of that merchant is added from a notification |
+| A monthly series the payment fits, or two | Does not know | May say "Ready to add" where the row says "Monthly, due D" or "Which monthly bill?" and offers Review. The form opens filled from the series |
+| A decision held for undo on the device | Does not know | Counts the payment until the decision is sent |
+
+A notification that could not be worked out (more than a page open, a failed read, a payment decided between two
+reads) says what it said before: the amount and the merchant, or the count and the total.
+
+The payload adds, for a payment: `ready`, and `type` and `category` or `reason`; `merchant` is then the name and
+`amountCents` the amount that would be saved. For a summary: `ready`, `look`, `outCents`, `inCents`, `lookOne` (the
+payment that needs a look, when exactly one does) or `only` (the payment, when one waits). A service worker that does
+not know a field ignores it, and one that gets none of them shows the fallback row, so the Worker and the app can be
+deployed in either order.
+
 ## How the capture Worker sends one
 
 [`notify.ts`](../workers/capture/src/notify.ts) and [`webpush.ts`](../workers/capture/src/webpush.ts), on WebCrypto
@@ -112,7 +156,8 @@ open recommendation, a replay, and a person on `daily` or `weekly` send nothing,
 keys: it captures exactly as before.
 
 - **Message.** The payload above, encrypted to the device's keys with a fresh salt and sender key each time (RFC 8291,
-  `aes128gcm`), POSTed to the stored endpoint. The test reproduces the RFC's Appendix A message byte for byte, and
+  `aes128gcm`), POSTed to the stored endpoint. It says what the payment would be saved as when the Worker can read it
+  from the list ("What the notification says"). The test reproduces the RFC's Appendix A message byte for byte, and
   decrypts what the Worker sends the way a browser does. The merchant is in the payload only when the template knows
   where it sits in the wording, so the whole bank text never goes.
 - **Headers.** `TTL: 86400`, `Urgency: high`, `Topic` the recommendation id without its dashes (32 characters, so a
@@ -147,8 +192,9 @@ time it is in their stored zone, which the platform's own `Intl` rules answer.
 - **Nothing is sent, and nothing is claimed,** when the person has nothing open (`nothing-waiting`) or no device
   (`no-devices`), so iOS never sees a push with nothing to show, and a payment that arrives later the same evening
   still gets its summary.
-- **Message.** `{ v: 1, kind: "summary", url, count, totalCents, currency, open }`. The total is there only when every
-  open payment has an amount and they share one currency; otherwise the notification gives the count alone. `url` is
+- **Message.** `{ v: 1, kind: "summary", url, count, totalCents, currency, open }`, with the split when the Worker
+  could work it out ("What the notification says"). The total is there only when every open payment has an amount and
+  they share one currency. `url` is
   `/` for several payments and `/?review=<id>` for exactly one, so a tap opens its form as for a push per payment.
   Headers are the same as for one payment except `Topic: review-summary`, so a phone that was off for days gets the
   latest summary only.

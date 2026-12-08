@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'vitest'
+import type { CardBill } from './cardBill'
+import { NOTICE_REASONS, noticeSplit, paymentNotice } from './notice'
+import type { ListedPayment, NoticeContext, NoticeReason, PaymentNotice } from './notice'
+import type { Suggestion } from './suggestion'
+
+const ctx: NoticeContext = {
+  categories: new Map([
+    [7, 'Groceries'],
+    [9, 'Health'],
+  ]),
+  accounts: new Set([3]),
+  rolloverDay: 1,
+}
+
+const settled: Suggestion = {
+  description: 'Supermarket',
+  categoryId: 7,
+  type: 'expense',
+  accountId: 3,
+  amountCents: 5730,
+  sightings: 4,
+  settled: true,
+  reasons: [],
+}
+
+/** A payment at midday in the middle of a month that nothing is in doubt about. Invented data. */
+function listed(
+  over: Partial<ListedPayment> = {},
+  suggestion: Partial<Suggestion> | null = {},
+): ListedPayment {
+  return {
+    id: 'rec-1',
+    accountId: null,
+    amountCents: 5730,
+    currency: 'EUR',
+    occurredAt: '2026-11-12T12:30:00+01:00',
+    localDate: '2026-11-12',
+    createdAt: '2026-11-12T11:30:05.000Z',
+    merchantRaw: 'SUPERMKT EXAMPLE 0042',
+    suggestedType: 'expense',
+    named: true,
+    cardBill: null,
+    samePayment: null,
+    suggestion: suggestion === null ? null : { ...settled, ...suggestion },
+    ...over,
+  }
+}
+
+const verdictOf = (
+  over: Partial<ListedPayment> = {},
+  suggestion: Partial<Suggestion> | null = {},
+  context = ctx,
+) => paymentNotice(listed(over, suggestion), context).verdict
+
+const card = (over: Partial<CardBill['cards'][number]> = {}): CardBill['cards'][number] => ({
+  accountId: 5,
+  name: 'Card',
+  toPay: { yearMonth: '2026-10', totalCents: 41_275 },
+  paid: null,
+  byName: false,
+  amountNear: null,
+  ...over,
+})
+
+describe('a payment nothing is in doubt about', () => {
+  it('is ready, as its type and the name of its category', () => {
+    expect(paymentNotice(listed(), ctx)).toEqual({
+      id: 'rec-1',
+      amountCents: 5730,
+      currency: 'EUR',
+      name: 'Supermarket',
+      type: 'expense',
+      twice: false,
+      verdict: { ready: true, type: 'expense', category: 'Groceries' },
+    })
+  })
+
+  it.each([
+    ['refund', 9, 'Health'],
+    ['income', 7, 'Groceries'],
+  ] as const)('is ready as a %s too', (type, categoryId, category) => {
+    expect(verdictOf({}, { type, categoryId })).toEqual({ ready: true, type, category })
+  })
+
+  it('shows the amount the wording taught, not the first reading, and an amount in the thousands', () => {
+    expect(paymentNotice(listed({ amountCents: 12 }, { amountCents: 124_900 }), ctx).amountCents).toBe(124_900)
+  })
+
+  it('reads the account the suggestion gives, whatever the push first said', () => {
+    expect(verdictOf({ accountId: 99 }).ready).toBe(true)
+  })
+})
+
+describe('each reason for a look', () => {
+  const cases: Array<[NoticeReason, Partial<ListedPayment>, Partial<Suggestion> | null]> = [
+    ['no-amount', {}, { amountCents: null }],
+    ['zero-amount', {}, { amountCents: 0 }],
+    ['amount-relearned', {}, { reasons: ['amount-relearned'] }],
+    ['no-merchant', { merchantRaw: null }, { description: null, categoryId: null, sightings: 0, settled: false }],
+    ['no-merchant', { named: false }, { description: null, categoryId: null, sightings: 0, settled: false }],
+    ['no-category', {}, { categoryId: null }],
+    ['no-category', {}, { categoryId: 8 }],
+    ['no-account', {}, { accountId: null }],
+    ['no-account', {}, { accountId: 4 }],
+    ['foreign', { currency: 'USD' }, {}],
+    ['pick-type', {}, { type: null }],
+    ['check-type', {}, { type: 'investment' }],
+    ['month-edge', { occurredAt: '2026-11-30T23:20:00+01:00', localDate: '2026-11-30' }, {}],
+    ['same-payment', { samePayment: { other: { payment: 'rec-2' }, stays: 'this', why: 'newer' as never } }, {}],
+    ['new-shape', {}, { reasons: ['new-shape'] }],
+    ['new-merchant', {}, { sightings: 1, settled: false }],
+    ['mixed-description', {}, { sightings: 3, settled: false }],
+    [
+      'card-bill',
+      { cardBill: { looked: true, remembered: null, moneyLeft: false, cards: [card({ byName: true })] } },
+      {},
+    ],
+  ]
+
+  it.each(cases)('says %s', (reason, over, suggestion) => {
+    expect(verdictOf(over, suggestion)).toEqual({ ready: false, reason })
+  })
+
+  it('has a case here for every reason a notification can name', () => {
+    expect(new Set(cases.map(([reason]) => reason))).toEqual(new Set(NOTICE_REASONS))
+  })
+
+  it('names the most pressing of several, in the order the review row picks its note', () => {
+    const everything = listed(
+      {
+        currency: 'USD',
+        occurredAt: '2026-11-30T23:20:00+01:00',
+        localDate: '2026-11-30',
+        samePayment: { other: { payment: 'rec-2' }, stays: 'other', why: 'newer' as never },
+        cardBill: { looked: true, remembered: null, moneyLeft: false, cards: [card({ byName: true })] },
+      },
+      {
+        amountCents: 0,
+        categoryId: null,
+        accountId: null,
+        type: null,
+        sightings: 1,
+        settled: false,
+        reasons: ['new-shape', 'amount-relearned'],
+      },
+    )
+    const peel: Array<[NoticeReason, (p: ListedPayment) => ListedPayment]> = [
+      ['card-bill', (p) => ({ ...p, cardBill: null })],
+      ['same-payment', (p) => ({ ...p, samePayment: null })],
+      ['foreign', (p) => ({ ...p, currency: 'EUR' })],
+      ['zero-amount', (p) => ({ ...p, suggestion: { ...p.suggestion!, amountCents: 5730 } })],
+      ['amount-relearned', (p) => ({ ...p, suggestion: { ...p.suggestion!, reasons: ['new-shape'] } })],
+      ['pick-type', (p) => ({ ...p, suggestion: { ...p.suggestion!, type: 'expense' } })],
+      ['no-account', (p) => ({ ...p, suggestion: { ...p.suggestion!, accountId: 3 } })],
+      ['month-edge', (p) => ({ ...p, occurredAt: '2026-11-12T12:30:00+01:00', localDate: '2026-11-12' })],
+      ['no-category', (p) => ({ ...p, suggestion: { ...p.suggestion!, categoryId: 7 } })],
+      ['new-merchant', (p) => ({ ...p, suggestion: { ...p.suggestion!, sightings: 4, settled: true } })],
+      ['new-shape', (p) => ({ ...p, suggestion: { ...p.suggestion!, reasons: [] } })],
+    ]
+    let payment = everything
+    for (const [reason, settle] of peel) {
+      expect(paymentNotice(payment, ctx).verdict).toEqual({ ready: false, reason })
+      payment = settle(payment)
+    }
+    expect(paymentNotice(payment, ctx).verdict.ready).toBe(true)
+  })
+})
+
+describe('what the server can and cannot tell', () => {
+  it('calls a merchant new when only the rows typed by hand know it: the suggestion names no description', () => {
+    const notice = paymentNotice(listed({}, { description: null, categoryId: null, sightings: 0, settled: false }), ctx)
+    expect(notice.verdict).toEqual({ ready: false, reason: 'no-category' })
+    expect(notice.name).toBe('SUPERMKT EXAMPLE')
+  })
+
+  it('reads a payment no push made by its own fields, and never calls it ready', () => {
+    const notice = paymentNotice(listed({ accountId: 3 }, null), ctx)
+    expect(notice).toMatchObject({ amountCents: 5730, type: 'expense', name: 'SUPERMKT EXAMPLE' })
+    expect(notice.verdict.ready).toBe(false)
+  })
+
+  it('never shows a whole bank message as the name', () => {
+    const whole = listed({ merchantRaw: 'You paid 57,30 EUR at Supermarket', named: false }, { description: null })
+    expect(paymentNotice(whole, ctx).name).toBeNull()
+  })
+
+  it.each([
+    ['an hour before the end of a calendar month', 1, '2026-11-30T23:00:00+01:00', '2026-11-30', false],
+    ['just over an hour before it', 1, '2026-11-30T22:59:00+01:00', '2026-11-30', true],
+    ['in the first hour of a month', 1, '2026-12-01T00:59:00+01:00', '2026-12-01', false],
+    ['after the first hour of a month', 1, '2026-12-01T01:00:00+01:00', '2026-12-01', true],
+    ['near midnight in the middle of a month', 1, '2026-11-12T23:40:00+01:00', '2026-11-12', true],
+    ['the night before a rollover day of 25', 25, '2026-11-24T23:40:00+01:00', '2026-11-24', false],
+    ['the same night with a rollover day of 1', 1, '2026-11-24T23:40:00+01:00', '2026-11-24', true],
+    ['a row with no phone clock, the day before a rollover day', 25, '2026-11-24T22:40:00.000Z', '2026-11-24', false],
+    ['a row with no phone clock, mid month', 25, '2026-11-12T22:40:00.000Z', '2026-11-12', true],
+  ])('a payment %s (rollover day %i)', (_name, rolloverDay, occurredAt, localDate, ready) => {
+    // The push arrived as the payment was made, so only the payment's own time of day is in question.
+    const createdAt = new Date(occurredAt).toISOString()
+    expect(verdictOf({ occurredAt, localDate, createdAt }, {}, { ...ctx, rolloverDay })).toEqual(
+      ready ? { ready: true, type: 'expense', category: 'Groceries' } : { ready: false, reason: 'month-edge' },
+    )
+  })
+
+  it('counts the day a late push arrived as a day the bank might book it on', () => {
+    const late = { occurredAt: '2026-11-30T12:00:00+01:00', localDate: '2026-11-30' }
+    expect(verdictOf({ ...late, createdAt: '2026-11-30T23:30:00.000Z' })).toEqual({
+      ready: false,
+      reason: 'month-edge',
+    })
+    expect(verdictOf({ ...late, createdAt: '2026-11-30T11:00:05.000Z' }).ready).toBe(true)
+  })
+
+  it('finds no edge for a day the bank itself wrote', () => {
+    expect(verdictOf({ occurredAt: '2026-11-29T23:50:00+01:00', localDate: '2026-11-30' }).ready).toBe(true)
+  })
+
+  it('asks about a card bill by amount when the push says money left, since it cannot see a monthly series', () => {
+    const near = { looked: true, remembered: null, cards: [card({ amountNear: 'to-pay' })] }
+    expect(verdictOf({ cardBill: { ...near, moneyLeft: true } })).toEqual({ ready: false, reason: 'card-bill' })
+    expect(verdictOf({ cardBill: { ...near, moneyLeft: false } }).ready).toBe(true)
+  })
+
+  it('does not call a remembered card bill ready to add: the row marks a statement paid instead', () => {
+    const remembered = { looked: true, remembered: 5, moneyLeft: true, cards: [card({ amountNear: 'to-pay' })] }
+    expect(verdictOf({ cardBill: remembered })).toEqual({ ready: false, reason: 'card-bill' })
+  })
+
+  it('leaves a payment the card-bill rules do not look at alone', () => {
+    const unlooked = { looked: false, remembered: null, moneyLeft: true, cards: [card({ byName: true })] }
+    expect(verdictOf({ cardBill: unlooked }).ready).toBe(true)
+  })
+})
+
+describe('how the waiting payments split', () => {
+  const notice = (
+    id: string,
+    amountCents: number | null,
+    over: Partial<PaymentNotice> = {},
+  ): PaymentNotice => ({
+    id,
+    amountCents,
+    currency: 'EUR',
+    name: 'Shop',
+    type: 'expense',
+    twice: false,
+    verdict: { ready: true, type: 'expense', category: 'Groceries' },
+    ...over,
+  })
+  const look = (reason: NoticeReason = 'new-merchant') => ({ verdict: { ready: false, reason } as const })
+
+  it('counts each side and adds money out and money in apart', () => {
+    const split = noticeSplit([
+      notice('a', 5730),
+      notice('b', 1890, look()),
+      notice('c', 320_000, { type: 'income' }),
+      notice('d', 124_900),
+      notice('e', 1500, { type: 'refund', ...look('new-shape') }),
+    ])
+    expect(split).toMatchObject({ ready: 3, look: 2, outCents: 5730 + 1890 + 124_900, inCents: 320_000 + 1500 })
+    expect(split.onlyLook).toBeNull()
+  })
+
+  it('names the payment that needs a look only when exactly one does', () => {
+    const one = notice('b', 1890, look())
+    expect(noticeSplit([notice('a', 5730), one]).onlyLook).toBe(one)
+    expect(noticeSplit([one]).onlyLook).toBe(one)
+    expect(noticeSplit([notice('a', 5730)]).onlyLook).toBeNull()
+  })
+
+  it('leaves out of the money what cannot be added up, and counts it all the same', () => {
+    const split = noticeSplit([
+      notice('a', 5730),
+      notice('usd', 1820, { currency: 'USD', ...look('foreign') }),
+      notice('none', null, look('no-amount')),
+      notice('zero', 0, look('zero-amount')),
+      notice('typeless', 900, { type: null, ...look('pick-type') }),
+    ])
+    expect(split).toMatchObject({ ready: 1, look: 4, outCents: 5730, inCents: 0 })
+  })
+
+  it('counts two that may be one payment once, leaving out the one a yes removes', () => {
+    const pair = [
+      notice('kept', 4000, look('same-payment')),
+      notice('goes', 4000, { twice: true, ...look('same-payment') }),
+    ]
+    expect(noticeSplit(pair)).toMatchObject({ ready: 0, look: 2, outCents: 4000 })
+  })
+
+  it('is all zeros for nothing', () => {
+    expect(noticeSplit([])).toEqual({ ready: 0, look: 0, outCents: 0, inCents: 0, onlyLook: null })
+  })
+
+  it('marks as counted twice only the one a yes removes', () => {
+    const stays = (which: 'this' | 'other') =>
+      paymentNotice(listed({ samePayment: { other: { payment: 'x' }, stays: which, why: 'newer' as never } }), ctx)
+        .twice
+    expect([stays('this'), stays('other')]).toEqual([false, true])
+  })
+})

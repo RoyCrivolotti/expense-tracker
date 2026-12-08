@@ -10,6 +10,7 @@ import {
   showPush,
   tellWindows,
 } from './push'
+import { NOTICE_REASONS } from '#src/domain/capture/notice.ts'
 
 const SCOPE = 'https://app.example/'
 const payment = {
@@ -76,14 +77,21 @@ describe('the words on the lock screen', () => {
     expect(notificationOf({ kind: 'payment', id: 'r', url: '/', merchant: 'Shop' }, 'en-US').options.body).toBe('Shop')
   })
 
-  it('say how many payments a summary holds, with the total when every one is in one currency', () => {
+  it('say the count and the total of a summary whose sender did not split it, or to open the app', () => {
     expect(
       notificationOf({ kind: 'summary', url: '/', count: 3, totalCents: 4820, currency: 'EUR' }, 'en-GB'),
     ).toMatchObject({
-      title: 'Payments to review',
-      options: { body: '3 payments · €48.20', tag: 'review-summary', data: { url: '/' } },
+      title: '3 payments to review',
+      options: { body: 'Total €48.20', tag: 'review-summary', data: { url: '/' } },
     })
-    expect(notificationOf({ kind: 'summary', url: '/', count: 1 }, 'en-GB').options.body).toBe('1 payment')
+    expect(notificationOf({ kind: 'summary', url: '/?review=r', count: 1 }, 'en-GB')).toMatchObject({
+      title: '1 payment to review',
+      options: { body: 'Open the app to go through them', data: { url: '/?review=r' } },
+    })
+    expect(notificationOf({ kind: 'summary', url: '/', count: 132 }, 'en-GB')).toMatchObject({
+      title: '132 payments to review',
+      options: { body: 'Open the app to go through them' },
+    })
   })
 
   it('still say something for a push that could not be read, so the permission is never lost to a silent one', () => {
@@ -96,6 +104,187 @@ describe('the words on the lock screen', () => {
   it('write money in the locale, and the plain figure for a currency code that is not one', () => {
     expect(moneyText(1250, 'EUR', 'de-DE')).toContain('12,50')
     expect(moneyText(1250, 'NOPE', 'en-GB')).toBe('12.50 NOPE')
+  })
+})
+
+const eur = (cents: number) => moneyText(cents, 'EUR', 'es-ES')
+const LONG = 'Gym membership north side annual plan renewal and locker'
+
+describe('what a payment would be saved as', () => {
+  const one = (facts: Record<string, unknown>) =>
+    notificationOf(parsePayload(JSON.stringify({ ...payment, ...facts })), 'es-ES')
+  const words = (facts: Record<string, unknown>) => {
+    const shown = one(facts)
+    return [shown.title, shown.options.body]
+  }
+
+  it('puts the payment in the title and the verdict under it, for an expense, a refund and income', () => {
+    expect(
+      words({ amountCents: 5730, merchant: 'Supermarket', ready: true, type: 'expense', category: 'Groceries' }),
+    ).toEqual([`${eur(5730)} · Supermarket`, 'Ready to add as Groceries'])
+    expect(eur(5730)).toContain('57,30')
+    expect(words({ amountCents: 1890, merchant: 'Pharmacy', ready: true, type: 'refund', category: 'Health' })).toEqual(
+      [`${eur(1890)} · Pharmacy`, 'Ready to add as a refund · Health'],
+    )
+    expect(
+      words({ amountCents: 320_000, merchant: 'Payroll', ready: true, type: 'income', category: 'Salary' }),
+    ).toEqual([`${eur(320_000)} · Payroll`, 'Ready to add as income · Salary'])
+  })
+
+  it.each([
+    ['card-bill', 'card bill?'],
+    ['same-payment', 'duplicate?'],
+    ['foreign', 'not in euros'],
+    ['no-amount', 'amount missing'],
+    ['zero-amount', 'amount is zero'],
+    ['amount-relearned', 'check the amount'],
+    ['pick-type', 'pick a type'],
+    ['check-type', 'check the type'],
+    ['no-account', 'which account?'],
+    ['month-edge', 'budget month?'],
+    ['no-merchant', 'no merchant'],
+    ['no-category', 'no category'],
+    ['mixed-description', 'name not settled'],
+    ['new-merchant', 'new merchant'],
+    ['new-shape', 'new wording'],
+  ])('says why a payment needs a look: %s', (reason, said) => {
+    expect(words({ ready: false, reason })).toEqual([`${eur(1250)} · Shop Example`, `Needs a look: ${said}`])
+  })
+
+  it('has words for every reason the sender can give', () => {
+    for (const reason of NOTICE_REASONS) {
+      expect(one({ ready: false, reason }).options.body, reason).not.toBe('Needs a look')
+    }
+  })
+
+  it('says only that a look is needed for a reason it has no words for, or none', () => {
+    expect(words({ ready: false, reason: 'something-newer' })[1]).toBe('Needs a look')
+    expect(words({ ready: false, reason: 'constructor' })[1]).toBe('Needs a look')
+    expect(words({ ready: false })[1]).toBe('Needs a look')
+  })
+
+  it('still says ready when the sender names no category or an unknown type', () => {
+    expect(words({ ready: true })[1]).toBe('Ready to add')
+    expect(words({ ready: true, type: 'transfer', category: 'Groceries' })[1]).toBe('Ready to add as Groceries')
+  })
+
+  it('keeps the amount first and the verdict whole for a very long name and an amount in the thousands', () => {
+    const [title, body] = words({ amountCents: 1_248_035, merchant: LONG, ready: true, category: 'Health' })
+    expect(title).toBe(`${eur(1_248_035)} · ${LONG}`)
+    expect(title?.startsWith(eur(1_248_035))).toBe(true)
+    expect(body).toBe('Ready to add as Health')
+  })
+
+  it('stands "New payment" in for a name the bank’s words lack, and shows another currency as its own', () => {
+    expect(words({ merchant: null, ready: false, reason: 'no-merchant' })).toEqual([
+      `${eur(1250)} · New payment`,
+      'Needs a look: no merchant',
+    ])
+    expect(
+      words({ amountCents: 1820, currency: 'USD', merchant: 'Bookshop', ready: false, reason: 'foreign' })[0],
+    ).toBe(`${moneyText(1820, 'USD', 'es-ES')} · Bookshop`)
+  })
+
+  it('keeps the tag and the tap of a payment, whatever it says', () => {
+    expect(one({ ready: true, category: 'Groceries' }).options).toMatchObject({
+      tag: 'review-rec-1',
+      data: { url: '/?review=rec-1' },
+    })
+  })
+
+  it('reads the verdict only when it is one: anything else is a sender that gave none', () => {
+    expect(words({ ready: 'yes', category: 7, reason: 3, type: 1 })).toEqual([
+      'Payment to review',
+      `${eur(1250)} · Shop Example`,
+    ])
+  })
+})
+
+describe('what a summary says of several payments', () => {
+  const summary = (facts: Record<string, unknown>) =>
+    notificationOf(parsePayload(JSON.stringify({ v: 1, kind: 'summary', url: '/', count: 5, ...facts })), 'es-ES')
+  const body = (facts: Record<string, unknown>) => summary(facts).options.body
+
+  it('says the count, the split and the one payment that needs a look', () => {
+    const shown = summary({
+      ready: 4,
+      look: 1,
+      outCents: 12_940,
+      inCents: 320_000,
+      lookOne: { amountCents: 1890, currency: 'EUR', merchant: 'Pharmacy', ready: false, reason: 'new-merchant' },
+    })
+    expect(shown.title).toBe('5 payments to review')
+    expect(shown.options.body).toBe(`4 ready to add · 1 needs a look\n${eur(1890)} · Pharmacy: new merchant`)
+    expect(shown.options).toMatchObject({ tag: 'review-summary', data: { url: '/' } })
+  })
+
+  it('says the money each way when several need a look, a side with nothing left out', () => {
+    expect(body({ ready: 3, look: 2, outCents: 12_940, inCents: 320_000 })).toBe(
+      `3 ready to add · 2 need a look\n${eur(12_940)} out · ${eur(320_000)} in`,
+    )
+    expect(body({ ready: 3, look: 2, outCents: 12_940, inCents: 0 })).toBe(
+      `3 ready to add · 2 need a look\n${eur(12_940)} out`,
+    )
+    expect(body({ ready: 3, look: 2, outCents: 0, inCents: 320_000 })).toBe(
+      `3 ready to add · 2 need a look\n${eur(320_000)} in`,
+    )
+    expect(body({ ready: 3, look: 2, outCents: 0, inCents: 0 })).toBe('3 ready to add · 2 need a look')
+    expect(body({ ready: 3, look: 2 })).toBe('3 ready to add · 2 need a look')
+  })
+
+  it.each([
+    [2, 2, 0, 'Both ready to add'],
+    [3, 3, 0, 'All 3 ready to add'],
+    [2, 0, 2, 'Both need a look'],
+    [4, 0, 4, 'All 4 need a look'],
+    [2, 1, 1, '1 ready to add · 1 needs a look'],
+    [24, 19, 5, '19 ready to add · 5 need a look'],
+  ])('splits %i payments, %i ready and %i to look at, as "%s"', (count, ready, look, said) => {
+    const shown = summary({ count, ready, look })
+    expect(shown.title).toBe(`${count} payments to review`)
+    expect(shown.options.body).toBe(said)
+  })
+
+  it('names the one that needs a look with a very long name, no name, no amount or a reason it has no words for', () => {
+    const lookOne = { amountCents: 3500, currency: 'EUR', merchant: LONG, ready: false, reason: 'new-merchant' }
+    expect(body({ ready: 1, look: 1, lookOne })).toBe(
+      `1 ready to add · 1 needs a look\n${eur(3500)} · ${LONG}: new merchant`,
+    )
+    expect(body({ ready: 1, look: 1, lookOne: { ...lookOne, merchant: null, reason: 'no-merchant' } })).toBe(
+      `1 ready to add · 1 needs a look\n${eur(3500)} · New payment: no merchant`,
+    )
+    expect(body({ ready: 1, look: 1, lookOne: { merchant: 'Bookshop', ready: false, reason: 'no-amount' } })).toBe(
+      '1 ready to add · 1 needs a look\nBookshop: amount missing',
+    )
+    expect(body({ ready: 1, look: 1, lookOne: { ...lookOne, merchant: 'Shop', reason: 'newer' } })).toBe(
+      `1 ready to add · 1 needs a look\n${eur(3500)} · Shop`,
+    )
+  })
+
+  it('reads as that payment when only one waits, and still opens it and replaces the last summary', () => {
+    const only = {
+      amountCents: 5730,
+      currency: 'EUR',
+      merchant: 'Supermarket',
+      ready: true,
+      type: 'expense',
+      category: 'Groceries',
+    }
+    const shown = summary({ count: 1, url: '/?review=rec-9', only })
+    expect([shown.title, shown.options.body]).toEqual([`${eur(5730)} · Supermarket`, 'Ready to add as Groceries'])
+    expect(shown.options).toMatchObject({ tag: 'review-summary', data: { url: '/?review=rec-9' } })
+    expect(summary({ count: 1, only: { ...only, ready: false, reason: 'new-shape' } }).options.body).toBe(
+      'Needs a look: new wording',
+    )
+  })
+
+  it('falls back to the count and the total when the split is not whole', () => {
+    expect(summary({ ready: 4, totalCents: 4820, currency: 'EUR' })).toMatchObject({
+      title: '5 payments to review',
+      options: { body: `Total ${eur(4820)}` },
+    })
+    expect(body({ look: 1, ready: 'four' })).toBe('Open the app to go through them')
+    expect(body({ ready: 4, look: 1, lookOne: 'x', only: 7 })).toBe('4 ready to add · 1 needs a look')
   })
 })
 

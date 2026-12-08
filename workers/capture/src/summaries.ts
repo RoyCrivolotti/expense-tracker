@@ -1,23 +1,47 @@
+import { noticeSplit } from '#src/domain/capture/notice.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import type { OpenSummary } from '#src/domain/ports/captureRecommendations.ts'
 import type { SummaryPerson } from '#src/domain/ports/pushRepository.ts'
 import type { CaptureEnv } from './env'
 import { deliver, vapidKeysOf } from './notify'
 import type { Attempt, SendDeps } from './notify'
+import { paymentFacts } from './notices'
+import type { OpenNotices, ReadNotices } from './notices'
 import { consolePushLogger } from './pushLog'
 import type { PushLogLine, PushLogger } from './pushLog'
 import { summaryState } from './summaryDue'
 
 export interface SummaryDeps extends SendDeps {
   captures: Pick<CaptureRepository, 'summarizeOpen'>
+  /** How the open payments split into ready and needing a look. Without it, the count and the total alone. */
+  notices?: ReadNotices
   log?: PushLogger
 }
 
 /** One summary of what is waiting: `Topic` is fixed so a phone that was off gets the latest one only. */
 const SUMMARY_TOPIC = 'review-summary'
 
-/** What the service worker in `src/sw/push.ts` reads. One open payment opens its own form, several open the list. */
-export function summaryPayload(summary: OpenSummary): string {
+/**
+ * What the notices add to a summary: for one open payment, that payment as a push of its own would show it; for
+ * several, how many are ready and how many need a look, the money each way, and the one that needs a look when exactly
+ * one does. Nothing without them.
+ */
+function splitOf(open: OpenNotices | null): Record<string, unknown> {
+  if (!open) return {}
+  const [first] = open.notices
+  if (open.notices.length === 1 && first) return { only: paymentFacts(first) }
+  const { onlyLook, ...split } = noticeSplit(open.notices)
+  return { ...split, ...(onlyLook ? { lookOne: paymentFacts(onlyLook) } : {}) }
+}
+
+/**
+ * What the service worker in `src/sw/push.ts` reads. One open payment opens its own form, several open the list. The
+ * count and the total stay as they were for a service worker that reads nothing else.
+ */
+export function summaryPayload(
+  summary: OpenSummary,
+  open: OpenNotices | null = null,
+): string {
   return JSON.stringify({
     v: 1,
     kind: 'summary',
@@ -26,8 +50,28 @@ export function summaryPayload(summary: OpenSummary): string {
     ...(summary.totalCents !== null && summary.currency
       ? { totalCents: summary.totalCents, currency: summary.currency }
       : {}),
+    ...splitOf(open),
     open: summary.count,
   })
+}
+
+/**
+ * The open payments as the list shows them, when every one was read and they agree with the count just read. Null when
+ * they cannot be worked out, more are open than a page holds, or a payment was decided between the two reads: the
+ * summary then says the count and the total, as it always did.
+ */
+export async function noticesOf(
+  owner: string,
+  summary: OpenSummary,
+  notices: ReadNotices | undefined,
+): Promise<OpenNotices | null> {
+  if (!notices) return null
+  try {
+    const open = await notices(owner)
+    return open.complete && open.notices.length === summary.count ? open : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -90,5 +134,6 @@ async function summarize(
   if (!(await deps.push.claimSummary(person.owner, person.lastSummaryAt, now.toISOString()))) {
     return skipped('already-sent', targets.length)
   }
-  await deliver(person.owner, targets, summaryPayload(summary), SUMMARY_TOPIC, keys, deps, line)
+  const body = summaryPayload(summary, await noticesOf(person.owner, summary, deps.notices))
+  await deliver(person.owner, targets, body, SUMMARY_TOPIC, keys, deps, line)
 }

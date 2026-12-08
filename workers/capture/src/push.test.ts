@@ -245,6 +245,65 @@ describe('notifyPayment', () => {
     ])
   })
 
+  describe('with what the payment would be saved as', () => {
+    const notice = {
+      id: payment.recommendationId,
+      amountCents: 1305,
+      currency: 'EUR',
+      name: 'Shop',
+      type: 'expense' as const,
+      twice: false,
+      verdict: { ready: true, type: 'expense', category: 'Groceries' } as const,
+    }
+    const sent = async (notices: NonNullable<Parameters<typeof notifyPayment>[2]['notices']>) => {
+      const device = await addDevice(ALICE, ENDPOINT, 'one')
+      await choose('each')
+      await notifyPayment(payment, env, { ...deps(), notices })
+      return JSON.parse(await decrypt(device, calls[0]!.init.body as Uint8Array)) as Record<string, unknown>
+    }
+
+    it('says the person’s name for it, the amount to be saved, and that it is ready as its category', async () => {
+      const asked: string[] = []
+      const body = await sent((owner) => {
+        asked.push(owner)
+        return Promise.resolve({ notices: [{ ...notice, id: 'another' }, notice], complete: true })
+      })
+      expect(asked).toEqual([ALICE])
+      expect(body).toEqual({
+        v: 1,
+        kind: 'payment',
+        id: payment.recommendationId,
+        url: `/?review=${payment.recommendationId}`,
+        amountCents: 1305,
+        currency: 'EUR',
+        merchant: 'Shop',
+        ready: true,
+        type: 'expense',
+        category: 'Groceries',
+        open: 2,
+      })
+    })
+
+    it('says why it needs a look', async () => {
+      const verdict = { ready: false, reason: 'new-merchant' } as const
+      const body = await sent(() => Promise.resolve({ notices: [{ ...notice, verdict }], complete: false }))
+      expect(body).toMatchObject({ ready: false, reason: 'new-merchant', merchant: 'Shop' })
+      expect(body).not.toHaveProperty('category')
+    })
+
+    it('says what it always said when the payment is not among those read, or the read fails', async () => {
+      const plain = JSON.parse(paymentPayload(payment, 2)) as Record<string, unknown>
+      expect(await sent(() => Promise.resolve({ notices: [{ ...notice, id: 'another' }], complete: false }))).toEqual(
+        plain,
+      )
+      calls.length = 0
+      await notifyPayment(payment, env, { ...deps(), notices: () => Promise.reject(new Error('down')) })
+      expect(calls).toHaveLength(1)
+      expect(lines.at(-1)).toMatchObject({ outcome: 'sent', reason: 'ok' })
+      expect(plain).not.toHaveProperty('ready')
+    })
+  })
+
   it('writes no endpoint, key, owner or payment text to the log', async () => {
     await addDevice(ALICE, ENDPOINT, 'one')
     await choose('each')
@@ -408,6 +467,25 @@ describe('the Worker', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true })
     expect(calls).toEqual([ENDPOINT])
+  })
+
+  it('tells the device the payment needs a look when its wording has never been added', async () => {
+    const device = await addDevice(ALICE, ENDPOINT_TWO, 'two')
+    const bodies = new Map<string, Uint8Array>()
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      bodies.set(url, init.body as Uint8Array)
+      return Promise.resolve(new Response(null, { status: 201 }))
+    })
+    await capture(request())
+    const { id } = db.prepare('SELECT id FROM recommendations').get() as { id: string }
+    expect(JSON.parse(await decrypt(device, bodies.get(ENDPOINT_TWO)!))).toMatchObject({
+      kind: 'payment',
+      id,
+      url: `/?review=${id}`,
+      amountCents: 1050,
+      ready: false,
+      open: 1,
+    })
   })
 
   it('sends nothing for a replay or for a push that joins a recommendation', async () => {

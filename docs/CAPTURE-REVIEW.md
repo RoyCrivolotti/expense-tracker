@@ -62,7 +62,7 @@ in), and "Notice, 19 Nov" as its note once the day has come. No day either side 
 note saying the date came from the bank's message and when the push arrived, and a button that moves the date to the
 arrival day.
 
-A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)).
+A notification tapped on the phone opens the app at `/?review=<id>` and the card opens that payment's form as Review would ([PUSH.md](PUSH.md)). The notification says whether the payment is ready by this same test, as far as the server can make it ([PUSH.md](PUSH.md), "What the notification says").
 
 One tap, "Don't add", "Never recommend…", "Mark paid" and the answers to "Same payment?" are held for ten seconds, each
 with its own Undo, and nothing is sent until then. Two are held at once, and a third sends the oldest. Undoing the older
