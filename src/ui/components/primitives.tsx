@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Logo } from './Logo'
 import { Money } from './Money'
 import type { TxnType } from '#src/types.ts'
 import styles from './primitives.module.css'
@@ -50,20 +51,32 @@ export function Pill({
   )
 }
 
+/**
+ * A message where content will be. `firstTime` is for a place that has never held anything
+ * (no goals, no budgets, no transactions yet): it shows the empty nest. A place that is empty
+ * only for now, such as a search with no results or a failed read, keeps the plain diamond, so
+ * the nest still means "start here" the tenth time it is seen.
+ */
 export function EmptyState({
   children,
   actionLabel,
   onAction,
+  firstTime = false,
 }: {
   children: ReactNode
   actionLabel?: string | undefined
   onAction?: (() => void) | undefined
+  firstTime?: boolean
 }) {
   return (
     <div className={styles.emptyWrap}>
-      <span className={styles.emptyIcon} aria-hidden>
-        ◇
-      </span>
+      {firstTime ? (
+        <Logo size={60} empty />
+      ) : (
+        <span className={styles.emptyIcon} aria-hidden>
+          ◇
+        </span>
+      )}
       <p className={styles.emptyMessage}>{children}</p>
       {actionLabel && onAction ? (
         <button type="button" className={styles.emptyAction} onClick={onAction}>

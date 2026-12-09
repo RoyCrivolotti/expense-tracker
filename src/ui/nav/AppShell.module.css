@@ -93,11 +93,34 @@
   transition: color 0.15s ease;
 }
 
+/*
+ * The tab you are on: its icon and label in the text colour, the label bold, and a small egg in
+ * the logo's orange under it. The egg is too small to be the only sign, which is why the label
+ * also changes weight. Every tab keeps an egg's room, so the labels do not move when it appears.
+ */
 .navBtn.active {
-  color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
 }
 .navBtn:hover {
   color: var(--color-text);
+}
+.navBtn::after {
+  content: '';
+  width: 6px;
+  height: 7px;
+  border-radius: 50% / 60% 60% 40% 40%;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.navBtn.active::after {
+  background: var(--exp-brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .navBtn,
+  .navBtn::after {
+    transition: none;
+  }
 }
 
 .navIcon {
@@ -278,8 +301,8 @@
   height: 3.5rem;
   border-radius: 50%;
   border: 0;
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--exp-brand);
+  color: var(--exp-brand-ink);
   display: grid;
   place-items: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -388,8 +411,15 @@
     padding: 0.6rem 0.7rem;
     font-size: 0.9rem;
   }
+  /* Grey, not tinted: the orange egg at the row's end is the only colour in the rail. */
   .railList .navBtn.active {
-    background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  }
+  .railList .navBtn::after {
+    width: 7px;
+    height: 8px;
+    margin-left: auto;
+    flex: none;
   }
   .hubRail {
     display: flex;
@@ -412,6 +442,10 @@
   .railList .navBtn {
     justify-content: center;
     padding: 0.6rem;
+  }
+  /* Icons alone: beside an icon the egg reads as an unread dot, so the grey row marks the tab. */
+  .railList .navBtn::after {
+    display: none;
   }
   .railList .navLabel {
     display: none;

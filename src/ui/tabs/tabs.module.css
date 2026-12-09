@@ -826,7 +826,7 @@
   }
 }
 
-/* Announced, never drawn. Matches the pattern in AppLoadingSkeleton. */
+/* Announced, never drawn. Matches the pattern in AppLoadingScreen. */
 .visuallyHidden {
   position: absolute;
   width: 1px;

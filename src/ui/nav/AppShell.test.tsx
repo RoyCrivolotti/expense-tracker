@@ -24,6 +24,30 @@ describe('AppShell brand', () => {
   })
 })
 
+describe('AppShell active tab', () => {
+  it('marks the tab you are on with the text colour and a heavier label, not the link blue', () => {
+    render(<AppShell {...baseProps}>content</AppShell>)
+
+    const [active] = screen.getAllByRole('button', { name: /Dashboard/ })
+    const [other] = screen.getAllByRole('button', { name: /Transactions/ })
+    expect(getComputedStyle(active!).color).toBe('var(--color-text)')
+    expect(getComputedStyle(active!).fontWeight).toBe('600')
+    expect(getComputedStyle(other!).fontWeight).not.toBe('600')
+  })
+})
+
+describe('AppShell Add button', () => {
+  it('draws the plus sign in the dark ink that reads on the orange, not white', () => {
+    render(
+      <AppShell {...baseProps} onAdd={vi.fn()}>
+        content
+      </AppShell>,
+    )
+
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Add transaction' })).color).toBe('var(--exp-brand-ink)')
+  })
+})
+
 describe('AppShell opening', () => {
   afterEach(() => {
     setMotionDisabledForTests(true)

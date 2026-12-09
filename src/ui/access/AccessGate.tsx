@@ -11,7 +11,7 @@ import { AccessConnectionError } from './AccessConnectionError'
 import { classifyAccessError } from './accessErrorKind'
 import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
 import { SignInEndedContext, useSignInEndedNotice } from './signInEnded'
-import { AppLoadingSkeleton } from '../components/AppLoadingSkeleton'
+import { AppLoadingScreen } from '../components/AppLoadingScreen'
 import { useConnectivity } from '../hooks/useConnectivity'
 
 function isAdminPath(): boolean {
@@ -237,5 +237,5 @@ function GateView({
   if (failure && !(unreachable && copyOwner === undefined)) {
     return <AccessConnectionError error={failure.message} onRetry={startOver} />
   }
-  return <AppLoadingSkeleton label="Checking access" />
+  return <AppLoadingScreen label="Checking access" />
 }

@@ -118,7 +118,7 @@ function SetupView({
           <SectionTitle>Card statements</SectionTitle>
           <Card>
             {model.months.length === 0 ? (
-              <EmptyState actionLabel="Add transaction" onAction={actions.onAdd}>
+              <EmptyState firstTime actionLabel="Add transaction" onAction={actions.onAdd}>
                 No data yet — add transactions to get started.
               </EmptyState>
             ) : (

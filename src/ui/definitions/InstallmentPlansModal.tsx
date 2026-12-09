@@ -128,7 +128,7 @@ export function InstallmentPlansModal({ model, actions, onClose }: Props) {
           onTrapPausedChange={pauseTrap}
         />
       ) : plans.length === 0 ? (
-        <EmptyState>No installment plans yet.</EmptyState>
+        <EmptyState firstTime>No installment plans yet.</EmptyState>
       ) : (
         plans.map((plan) => (
           <PlanRow

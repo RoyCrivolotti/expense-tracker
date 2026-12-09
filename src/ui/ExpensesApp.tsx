@@ -4,7 +4,7 @@ import type { ExpenseData } from './useExpenseData'
 import { type GroupGrants } from '../domain/accessGroups'
 import { LeaveGuardProvider } from './nav/LeaveGuardProvider'
 import { prefetchOnboardingWizard } from './components/onboardingChunk'
-import { AppLoadingSkeleton } from './components/AppLoadingSkeleton'
+import { AppLoadingScreen } from './components/AppLoadingScreen'
 import { isOnboardingSkipped } from './onboarding/onboardingStorage'
 import { AccountOwnerContext, forgetUnownedSettings } from './hooks/accountOwner'
 import { ConnectivityProvider } from './hooks/ConnectivityProvider'
@@ -53,7 +53,7 @@ export function ExpensesAppView({
   hubGrants,
   data,
 }: Omit<ExpensesAppProps, 'source'> & { source: ExpenseDataSource; data: ExpenseData }) {
-  if (data.status === 'loading') return <AppLoadingSkeleton label="Loading expenses" />
+  if (data.status === 'loading') return <AppLoadingScreen label="Loading expenses" />
   if (data.status === 'error' || !data.model) {
     return (
       <div className={styles.center} role="alert">

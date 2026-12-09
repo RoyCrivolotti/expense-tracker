@@ -9,14 +9,19 @@ const NEST = 'M15 56 A35 28 0 0 0 85 56'
  *
  * With `opening`, a small egg slides round the inside of the nest, settles and grows to its
  * place. The egg swings on a point above the bowl, which is what keeps it on the nest's curve.
+ *
+ * With `empty`, the egg is only a dotted outline: the nest is waiting for something. It never
+ * moves, so it takes no opening.
  */
 export function Logo({
   size = 24,
   opening = false,
+  empty = false,
   onOpeningEnd,
 }: {
   size?: number
   opening?: boolean
+  empty?: boolean
   /** Called when the egg has reached its place. A mark that is not drawn never calls it. */
   onOpeningEnd?: () => void
 }) {
@@ -30,14 +35,19 @@ export function Logo({
       focusable="false"
       data-testid="logo"
     >
-      <g className={opening ? styles.swing : undefined}>
-        <path
-          className={opening ? `${styles.egg} ${styles.grow}` : styles.egg}
-          d={EGG}
-          onAnimationEnd={opening ? onOpeningEnd : undefined}
-        />
-      </g>
-      <path className={styles.gap} d={NEST} />
+      {empty ? (
+        <path className={styles.emptyEgg} d={EGG} />
+      ) : (
+        <g className={opening ? styles.swing : undefined}>
+          <path
+            className={opening ? `${styles.egg} ${styles.grow}` : styles.egg}
+            d={EGG}
+            onAnimationEnd={opening ? onOpeningEnd : undefined}
+          />
+        </g>
+      )}
+      {/* The outline clears the nest by itself; the gap would only paint a band in the wrong ground. */}
+      {empty ? null : <path className={styles.gap} d={NEST} />}
       <path className={styles.nest} d={NEST} />
     </svg>
   )

@@ -90,7 +90,7 @@ export function ProgressView({
       />
 
       {canWrite && actions && !hasAccounts ? (
-        <EmptyState actionLabel="Set up accounts" onAction={onOpenAssumptions}>
+        <EmptyState firstTime actionLabel="Set up accounts" onAction={onOpenAssumptions}>
           Name the accounts you track before logging a check-in.
         </EmptyState>
       ) : null}

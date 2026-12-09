@@ -53,7 +53,7 @@ export function LabelsModal({
       ) : (
         <>
           {labels.length === 0 ? (
-            <EmptyState>
+            <EmptyState firstTime>
               No labels yet. Create one to mark what a transaction permanently belongs to — a trip, a project —
               regardless of any flag on it.
             </EmptyState>

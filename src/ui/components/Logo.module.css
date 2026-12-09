@@ -8,6 +8,14 @@
   fill: var(--exp-brand);
 }
 
+.emptyEgg {
+  fill: none;
+  stroke: var(--exp-brand);
+  stroke-width: 4;
+  stroke-dasharray: 7 7;
+  stroke-linecap: round;
+}
+
 .gap,
 .nest {
   fill: none;
