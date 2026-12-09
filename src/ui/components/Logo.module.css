@@ -102,7 +102,8 @@
 
 /*
  * The brief opening, for the screen the app opens on: the same moves in less time, so one swing
- * back across the nest and a settle. Its own keyframes, so the opening above stays as it is.
+ * back across the nest and a settle. Its own keyframes, so the opening above stays as it is. Its
+ * length comes from the screen (`OPENING_MS` in openingOnce.ts), which waits on it.
  */
 .swingBrief,
 .growBrief {
