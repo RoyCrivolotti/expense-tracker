@@ -51,6 +51,8 @@ export interface TransactionSeed {
    * set by hand.
    */
   budgetMonthFixed?: true
+  /** A copy of a saved row (Duplicate): saving it where the old row was still asks when that is far from this month. */
+  copied?: true
   /** When set, the created transaction settles this installment plan. */
   planId?: number
   /** Installment number this payment represents (for the modal hint only). */

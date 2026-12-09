@@ -31,6 +31,8 @@ export interface SaveArgs {
   ) => Promise<Transaction | null>
   onClose: () => void
   onViewChange: (view: 'fields' | 'installment') => void
+  /** Asked once the form is valid, before anything is stored: true when it opened a question and the save must wait. */
+  askFirst?: (() => boolean) | undefined
 }
 
 export interface SaveFlow {
@@ -40,7 +42,8 @@ export interface SaveFlow {
   savedId: number | null
   uploading: { done: number; total: number } | null
   err: string | null
-  submit: () => Promise<void>
+  /** `confirmed` once the person has answered the question `askFirst` opened. */
+  submit: (confirmed?: boolean) => Promise<void>
 }
 
 /** The save button's whole round trip: validate, store the row, labels, then receipts. */
@@ -85,9 +88,12 @@ export function useTransactionSave(args: SaveArgs): SaveFlow {
     setBusy(false)
   }
 
-  const submit = async () => {
+  // A retry after a partial save stores a row that is already there, and was asked about on the first press.
+  const waitsForAnswer = (confirmed: boolean | undefined) => !confirmed && savedId == null && args.askFirst?.() === true
+
+  const submit = async (confirmed?: boolean) => {
     const valid = validateForm(form, draft, format, setErr, onViewChange)
-    if (!valid) return
+    if (!valid || waitsForAnswer(confirmed)) return
     setBusy(true)
     setErr(null)
     try {
