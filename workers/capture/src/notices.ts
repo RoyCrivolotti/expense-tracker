@@ -1,5 +1,6 @@
-import { paymentNotice } from '#src/domain/capture/notice.ts'
-import type { NoticeContext, PaymentNotice } from '#src/domain/capture/notice.ts'
+import { paymentNotices } from '#src/domain/capture/noticePage.ts'
+import type { ListedPayment, NoticeContext, PaymentNotice } from '#src/domain/capture/notice.ts'
+import type { RecurringSeries } from '#src/domain/engine/recurringSeries.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 
 /** The most open payments a notification is worked out from: one page of the list the app itself reads. */
@@ -14,19 +15,34 @@ export interface OpenNotices {
   complete: boolean
 }
 
+/** What the reader needs of the person besides the list. A failure of either fails the read, and the caller falls back. */
+export interface NoticeReads {
+  context: (owner: string) => Promise<NoticeContext>
+  /** The monthly series these payments could fit (`readSeriesFor`). */
+  series: (
+    owner: string,
+    payments: readonly ListedPayment[],
+  ) => Promise<RecurringSeries[]>
+}
+
 /**
  * What a notification says of a person's open payments, from the list the app reads (`listOpenRecommendations`), so
- * the suggestion, the card bill and "Same payment?" are the ones the review card will show.
+ * the suggestion, the card bill and "Same payment?" are the ones the review card will show, with the monthly series
+ * each may be. Without the series nothing is said at all: "ready" must never be claimed for a payment the card reviews.
  */
 export function noticeReader(
   captures: Pick<CaptureRepository, 'listOpenRecommendations'>,
-  context: (owner: string) => Promise<NoticeContext>,
+  reads: NoticeReads,
 ): ReadNotices {
   return async (owner) => {
-    const [page, ctx] = await Promise.all([captures.listOpenRecommendations(owner, NOTICE_PAGE + 1), context(owner)])
+    const [listed, ctx] = await Promise.all([
+      captures.listOpenRecommendations(owner, NOTICE_PAGE + 1),
+      reads.context(owner),
+    ])
+    const page = listed.slice(0, NOTICE_PAGE)
     return {
-      notices: page.slice(0, NOTICE_PAGE).map((rec) => paymentNotice(rec, ctx)),
-      complete: page.length <= NOTICE_PAGE,
+      notices: paymentNotices(page, ctx, await reads.series(owner, page)),
+      complete: listed.length <= NOTICE_PAGE,
     }
   }
 }

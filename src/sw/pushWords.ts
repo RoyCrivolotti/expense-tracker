@@ -8,7 +8,8 @@ export function moneyText(
   locale: string,
 ): string {
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100)
+    // Always grouped, as the app's own screens write money: a Spanish locale leaves four digits ungrouped by default.
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, useGrouping: 'always' }).format(cents / 100)
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency}`
   }
@@ -34,8 +35,13 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   'amount-relearned': 'check the amount',
   'pick-type': 'pick a type',
   'check-type': 'check the type',
+  'which-monthly': 'which monthly bill?',
+  'which-monthly-in': 'which monthly payment?',
   'no-account': 'which account?',
+  'moved-account': 'check the account',
   'month-edge': 'budget month?',
+  monthly: 'monthly bill?',
+  'monthly-in': 'monthly payment?',
   'no-merchant': 'no merchant',
   'no-category': 'no category',
   'mixed-description': 'name not settled',

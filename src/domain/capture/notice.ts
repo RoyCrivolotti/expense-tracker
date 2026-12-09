@@ -3,27 +3,40 @@
  * the one reason it needs a look. Worked out on the server from a list read, by the rules the review card uses
  * (`reviewReasons`), so the lock screen and the card's Add button answer the same question.
  *
- * The server knows less than the device: it does not see the monthly series a payment may fit, the rows the person
- * typed by hand, or a statement they have settled. Each of those can only turn a payment the server calls ready into
- * one the card reviews, or the other way round for a merchant typed by hand, and the form shows the truth before
- * anything is saved (docs/PUSH.md, "What the notification says").
+ * The server knows less than the device: it does not see the rows the person typed by hand, a statement they have
+ * settled, a monthly series they stopped on that device, or which payments the device holds. Whatever it cannot vouch
+ * for may add a doubt here and never remove one, so each of those can only make the server ask for a look where the
+ * card offers Add (docs/PUSH.md, "What the notification says").
  */
 import { defaultBudgetMonth } from '../engine/dates'
 import { cardBillOutcome, type CardBill } from './cardBill'
+import { paymentDirection } from './direction'
 import { bankMerchantName, reviewReasons, type ReviewReason } from './review'
 import { messageDating, otherBudgetDays, paymentClock } from './reviewDates'
 import type { SameQuestion } from './sameMoney'
+import type { SeriesHint } from './seriesMatch'
+import { NO_HINT, seriesToFill } from './seriesTap'
 import type { Suggestion } from './suggestion'
 import { cleanText } from './text'
-import { waitingTotals } from './totals'
 import type { SuggestedType } from './types'
 
 /** Why a payment needs a look, as a notification names it. An unknown type and an investment are told apart. */
-export type NoticeReason = Exclude<ReviewReason, 'own-money'> | 'pick-type' | 'check-type' | 'card-bill'
+export type NoticeReason =
+  | Exclude<ReviewReason, 'own-money'>
+  | 'pick-type'
+  | 'check-type'
+  | 'card-bill'
+  | 'monthly'
+  | 'monthly-in'
+  | 'which-monthly'
+  | 'which-monthly-in'
+  | 'moved-account'
 
 /**
- * Every reason, most pressing first, in the order the review row picks its one note (`reviewRowText.ts`): what must
- * be settled before the payment can be added, then what is only missing or new. A notification names the first.
+ * Every reason, most pressing first. A notification names the first. The order is the one the review row picks its
+ * note in (`reviewRowText.ts`): what must be settled before the payment can be added, then what is only missing or
+ * new. "Same payment?" is not one of the row's notes (the row shows it as a question of its own), and is placed second
+ * here because the person has to answer it before either payment can be added.
  */
 export const NOTICE_REASONS: readonly NoticeReason[] = [
   'card-bill',
@@ -34,8 +47,13 @@ export const NOTICE_REASONS: readonly NoticeReason[] = [
   'amount-relearned',
   'pick-type',
   'check-type',
+  'which-monthly',
+  'which-monthly-in',
   'no-account',
+  'moved-account',
   'month-edge',
+  'monthly',
+  'monthly-in',
   'no-merchant',
   'no-category',
   'mixed-description',
@@ -56,6 +74,8 @@ export interface ListedPayment {
   suggestedType: SuggestedType | null
   suggestion?: Suggestion | null
   named?: boolean
+  /** The card the push showed, when it showed one. */
+  card?: object | null
   cardBill?: CardBill | null
   samePayment?: SameQuestion | null
 }
@@ -88,7 +108,7 @@ export interface PaymentNotice {
 }
 
 /** The amount, type and account the person will see: the suggestion's where there is one. */
-function shown(p: ListedPayment) {
+export function shown(p: ListedPayment) {
   const s = p.suggestion
   return s
     ? { amountCents: s.amountCents, type: s.type, accountId: s.accountId }
@@ -124,14 +144,14 @@ const merchantOf = (p: ListedPayment): string | null =>
  * What the person's earlier adds say of the merchant. Without a description the suggestion knows nothing of it, and
  * the rows typed by hand, which the device falls back to, are not read here.
  */
-function historyOf(s: Suggestion | null | undefined) {
+export function historyOf(s: Suggestion | null | undefined) {
   return s?.description != null
     ? { description: s.description, categoryId: s.categoryId, sightings: s.sightings, settled: s.settled }
     : { description: null, categoryId: null, sightings: 0, settled: false }
 }
 
 /** The id when it is one still in use, else null. */
-const inUse = (
+export const inUse = (
   id: number | null,
   known: { has: (id: number) => boolean },
 ): number | null => (id !== null && known.has(id) ? id : null)
@@ -141,89 +161,107 @@ const flagged = (
   reason: Suggestion['reasons'][number],
 ): boolean => s?.reasons.includes(reason) === true
 
-/** What the list says of a payment, as the review card's rules read it, with the name it would be saved under. */
-function readListed(
+/**
+ * The fields a verdict reads, as the review form fills them when a monthly series names the payment (`seriesReading`
+ * on the device): the series' type, and its account when the push named none and showed no card to ask about.
+ */
+function fieldsOf(
   p: ListedPayment,
   ctx: NoticeContext,
+  hint: SeriesHint,
 ) {
-  const { amountCents, type, accountId } = shown(p)
-  const merchant = merchantOf(p)
+  const pushed = shown(p)
   const history = historyOf(p.suggestion)
+  const fill = seriesToFill(hint, history.description)
+  const pushAccount = inUse(pushed.accountId, ctx.accounts)
+  const fromSeries = fill !== null && pushAccount === null && p.card == null
   return {
-    amountCents,
-    type,
-    name: history.description ?? merchant,
+    fill,
+    history,
+    amountCents: pushed.amountCents,
+    type: fill ? fill.type : pushed.type,
+    // The series' category is the form's to show: a fill always asks for a look, so only the history's can be saved.
     categoryId: inUse(history.categoryId, ctx.categories),
-    monthEdge: nearMonthEdge(p, ctx.rolloverDay),
-    facts: {
-      amountCents,
-      currency: p.currency,
-      hasMerchant: merchant !== null,
-      accountId: inUse(accountId, ctx.accounts),
-      suggestedType: type,
-      sightings: history.sightings,
-      settled: history.settled,
-      samePayment: p.samePayment != null,
-      newShape: flagged(p.suggestion, 'new-shape'),
-      amountRelearned: flagged(p.suggestion, 'amount-relearned'),
-    },
+    accountId: fromSeries ? inUse(fill.accountId, ctx.accounts) : pushAccount,
   }
+}
+
+/** What the series says to look at, in the review row's words for it. Null when one tap is still the series' to allow. */
+function seriesReason(
+  hint: SeriesHint,
+  filled: boolean,
+  type: SuggestedType | null,
+): NoticeReason | null {
+  const moneyIn = paymentDirection(type) === 'in'
+  if (hint.kind === 'choose') return moneyIn ? 'which-monthly-in' : 'which-monthly'
+  if (hint.kind === 'moved') return 'moved-account'
+  if (!filled) return null
+  return moneyIn ? 'monthly-in' : 'monthly'
+}
+
+/** Every reason the payment needs a look, as the review card finds them once the series has filled its fields. */
+function reasonsOf(
+  p: ListedPayment,
+  ctx: NoticeContext,
+  hint: SeriesHint,
+  fields: ReturnType<typeof fieldsOf>,
+): Set<NoticeReason> {
+  const { fill, history, type } = fields
+  const merchant = merchantOf(p)
+  const monthEdge = nearMonthEdge(p, ctx.rolloverDay)
+  const found = reviewReasons({
+    amountCents: fields.amountCents,
+    currency: p.currency,
+    hasMerchant: merchant !== null,
+    categoryId: fields.categoryId,
+    accountId: fields.accountId,
+    suggestedType: type,
+    sightings: history.sightings,
+    settled: history.settled,
+    monthEdge,
+    samePayment: p.samePayment != null,
+    newShape: flagged(p.suggestion, 'new-shape'),
+    amountRelearned: flagged(p.suggestion, 'amount-relearned'),
+  }).map((reason) => asNoticeReason(reason, type))
+  const reasons = new Set<NoticeReason>(found)
+  const series = seriesReason(hint, fill !== null, type)
+  if (series) reasons.add(series)
+  // A fit that asks for nothing itself may be of a series the person stopped on a device, which the device does not
+  // count: it must not be what keeps a card bill from being asked about.
+  const bill = cardBillOutcome(p.cardBill ?? null, { fitsSeries: series !== null, edge: monthEdge })
+  if (bill.kind !== 'none') reasons.add('card-bill')
+  return reasons
 }
 
 /**
  * What a notification says of one waiting payment. Ready only when no rule of the review card that the server can
- * check finds a doubt, and nothing points at a card's bill, whatever the device may know about a monthly series.
+ * check finds a doubt: nothing points at a card's bill, and no monthly series (`hint`, from `matchPushesToSeries`)
+ * names the payment otherwise, asks which of two it is, or is paid from another account.
  */
 export function paymentNotice(
   p: ListedPayment,
   ctx: NoticeContext,
+  hint: SeriesHint = NO_HINT,
 ): PaymentNotice {
-  const { amountCents, type, name, categoryId, monthEdge, facts } = readListed(p, ctx)
-  const found = new Set<NoticeReason>(
-    reviewReasons({ ...facts, categoryId, monthEdge }).map((reason) => asNoticeReason(reason, type)),
-  )
-  if (cardBillOutcome(p.cardBill ?? null, { fitsSeries: false, edge: monthEdge }).kind !== 'none')
-    found.add('card-bill')
+  const fields = fieldsOf(p, ctx, hint)
+  const found = reasonsOf(p, ctx, hint, fields)
   const reason = NOTICE_REASONS.find((r) => found.has(r))
   return {
     id: p.id,
-    amountCents,
+    amountCents: fields.amountCents,
     currency: p.currency,
-    name,
-    type,
+    name: fields.history.description ?? merchantOf(p),
+    type: fields.type,
     twice: p.samePayment?.stays === 'other',
     verdict:
       reason === undefined
-        ? // No reason means `reviewReasons` found neither `own-money` nor `no-category`: a type one tap may add, and a
-          // category in use.
-          { ready: true, type: type as ReadyType, category: ctx.categories.get(categoryId as number) as string }
+        ? // No reason means `reviewReasons` found neither `own-money` nor `no-category`, and no series filled the
+          // fields: a type one tap may add, and the person's own category, still in use.
+          {
+            ready: true,
+            type: fields.type as ReadyType,
+            category: ctx.categories.get(fields.categoryId as number) as string,
+          }
         : { ready: false, reason },
-  }
-}
-
-/** What a summary says of everything waiting. */
-export interface NoticeSplit {
-  ready: number
-  look: number
-  /** Money out and money in, by the rule the review card's totals use (`waitingTotals`). */
-  outCents: number
-  inCents: number
-  /** The payment that needs a look, when exactly one does. */
-  onlyLook: PaymentNotice | null
-}
-
-/** How the waiting payments split into ready and needing a look, and what they add up to each way. */
-export function noticeSplit(notices: readonly PaymentNotice[]): NoticeSplit {
-  const looks = notices.filter((n) => !n.verdict.ready)
-  const twice = new Set(notices.filter((n) => n.twice).map((n) => n.id))
-  const totals = waitingTotals(
-    notices.map((n) => ({ id: n.id, amountCents: n.amountCents, currency: n.currency, suggestedType: n.type })),
-    twice,
-  )
-  return {
-    ready: notices.length - looks.length,
-    look: looks.length,
-    ...totals,
-    onlyLook: looks.length === 1 ? (looks[0] ?? null) : null,
   }
 }

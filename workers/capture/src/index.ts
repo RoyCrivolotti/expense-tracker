@@ -1,5 +1,5 @@
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
-import { readNoticeContext } from '#functions/_shared/adapters/d1CaptureNotices.ts'
+import { readNoticeContext, readSeriesFor } from '#functions/_shared/adapters/d1CaptureNotices.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
 import type { CaptureEnv } from './env'
@@ -9,6 +9,15 @@ import { notifyPayment } from './notify'
 import type { CreatedPayment } from './notify'
 import { serverError } from './responses'
 import { runSummaries } from './summaries'
+
+/** What a notification reads of the person besides their open payments. */
+const noticeReads = (env: CaptureEnv) => ({
+  context: (owner: string) => readNoticeContext(env.DB, owner),
+  series: (
+    owner: string,
+    payments: Parameters<typeof readSeriesFor>[2],
+  ) => readSeriesFor(env.DB, owner, payments),
+})
 
 /**
  * Accepts a bank push from a person's phone and turns it into a recommendation. It serves this one route and
@@ -36,7 +45,7 @@ export default {
       })
       const push = createD1PushRepository(env)
       const countOpen = (owner: string) => captures.countOpenRecommendations(owner)
-      const notices = noticeReader(captures, (owner) => readNoticeContext(env.DB, owner))
+      const notices = noticeReader(captures, noticeReads(env))
       for (const payment of created) {
         ctx.waitUntil(notifyPayment(payment, env, { push, countOpen, notices, fetcher: fetch, now: () => new Date() }))
       }
@@ -60,7 +69,7 @@ export default {
       runSummaries(env, {
         push: createD1PushRepository(env),
         captures,
-        notices: noticeReader(captures, (owner) => readNoticeContext(env.DB, owner)),
+        notices: noticeReader(captures, noticeReads(env)),
         fetcher: fetch,
         now: () => new Date(controller.scheduledTime),
       }),

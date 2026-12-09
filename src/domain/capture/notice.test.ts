@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { CardBill } from './cardBill'
-import { NOTICE_REASONS, noticeSplit, paymentNotice } from './notice'
+import type { RecurringSeries } from '../engine/recurringSeries'
+import { NOTICE_REASONS, paymentNotice } from './notice'
+import { noticeSplit, paymentNotices } from './noticePage'
 import type { ListedPayment, NoticeContext, NoticeReason, PaymentNotice } from './notice'
+import type { SeriesFit, SeriesHint } from './seriesMatch'
 import type { Suggestion } from './suggestion'
 
 const ctx: NoticeContext = {
@@ -63,6 +66,20 @@ const card = (over: Partial<CardBill['cards'][number]> = {}): CardBill['cards'][
   ...over,
 })
 
+/** A monthly series the payment fits, due the day it was made. Invented data. */
+const fit = (over: Partial<SeriesFit> = {}): SeriesFit => ({
+  seriesKey: 'video stream|3|9|expense',
+  description: 'Video Stream',
+  accountId: 3,
+  categoryId: 9,
+  type: 'expense',
+  amountCents: 5730,
+  usualDate: '2026-11-12',
+  daysFromUsual: 0,
+  ...over,
+})
+const one = (over: Partial<SeriesFit> = {}): SeriesHint => ({ kind: 'series', series: fit(over) })
+
 describe('a payment nothing is in doubt about', () => {
   it('is ready, as its type and the name of its category', () => {
     expect(paymentNotice(listed(), ctx)).toEqual({
@@ -93,6 +110,7 @@ describe('a payment nothing is in doubt about', () => {
 })
 
 describe('each reason for a look', () => {
+  const seriesReasons = new Set<NoticeReason>()
   const cases: Array<[NoticeReason, Partial<ListedPayment>, Partial<Suggestion> | null]> = [
     ['no-amount', {}, { amountCents: null }],
     ['zero-amount', {}, { amountCents: 0 }],
@@ -122,8 +140,26 @@ describe('each reason for a look', () => {
     expect(verdictOf(over, suggestion)).toEqual({ ready: false, reason })
   })
 
+  it.each([
+    ['monthly', one(), {}],
+    ['monthly-in', one({ type: 'income' }), { type: 'income' as const }],
+    ['which-monthly', { kind: 'choose', series: [fit(), fit({ description: 'Cloud Box' })] }, {}],
+    ['which-monthly-in', { kind: 'choose', series: [fit(), fit()] }, { type: 'income' as const }],
+    ['moved-account', { kind: 'moved', series: fit({ accountId: 4 }), pushAccountId: 3 }, {}],
+    ['monthly', { kind: 'renamed', series: fit(), votedDescription: 'Supermarket' }, {}],
+    ['check-type', one({ type: 'investment' }), {}],
+    // The row says "Monthly, due…" before "No category", so the lock screen does too.
+    ['monthly', one({ categoryId: 8 }), {}],
+  ] as Array<[NoticeReason, SeriesHint, Partial<Suggestion>]>)(
+    'says %s for a monthly series it fits',
+    (reason, hint, suggestion) => {
+      seriesReasons.add(reason)
+      expect(paymentNotice(listed({}, suggestion), ctx, hint).verdict).toEqual({ ready: false, reason })
+    },
+  )
+
   it('has a case here for every reason a notification can name', () => {
-    expect(new Set(cases.map(([reason]) => reason))).toEqual(new Set(NOTICE_REASONS))
+    expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons])).toEqual(new Set(NOTICE_REASONS))
   })
 
   it('names the most pressing of several, in the order the review row picks its note', () => {
@@ -172,6 +208,11 @@ describe('what the server can and cannot tell', () => {
     const notice = paymentNotice(listed({}, { description: null, categoryId: null, sightings: 0, settled: false }), ctx)
     expect(notice.verdict).toEqual({ ready: false, reason: 'no-category' })
     expect(notice.name).toBe('SUPERMKT EXAMPLE')
+  })
+
+  it('trusts nothing of a suggestion that names no description, whatever else it carries', () => {
+    const notice = paymentNotice(listed({}, { description: null }), ctx)
+    expect(notice.verdict).toEqual({ ready: false, reason: 'no-category' })
   })
 
   it('reads a payment no push made by its own fields, and never calls it ready', () => {
@@ -230,6 +271,110 @@ describe('what the server can and cannot tell', () => {
   it('leaves a payment the card-bill rules do not look at alone', () => {
     const unlooked = { looked: false, remembered: null, moneyLeft: true, cards: [card({ byName: true })] }
     expect(verdictOf({ cardBill: unlooked }).ready).toBe(true)
+  })
+})
+
+describe('a monthly series the payment fits', () => {
+  it('leaves one tap alone when the person’s own name for the merchant already is the series’ name', () => {
+    const named = one({ description: 'SUPERMARKET', categoryId: 9 })
+    expect(paymentNotice(listed(), ctx, named).verdict).toEqual({ ready: true, type: 'expense', category: 'Groceries' })
+  })
+
+  it('reads the type the series would fill, for the reason and for which way the money counts', () => {
+    const income = paymentNotice(listed(), ctx, one({ type: 'income' }))
+    expect(income).toMatchObject({
+      type: 'income',
+      name: 'Supermarket',
+      verdict: { ready: false, reason: 'monthly-in' },
+    })
+  })
+
+  it('takes the series’ account only when the push named none and showed no card to ask about', () => {
+    const noAccount = { accountId: null }
+    expect(paymentNotice(listed({}, noAccount), ctx, one()).verdict).toEqual({ ready: false, reason: 'monthly' })
+    expect(paymentNotice(listed({ card: { digits: '4321' } }, noAccount), ctx, one()).verdict).toEqual({
+      ready: false,
+      reason: 'no-account',
+    })
+    expect(paymentNotice(listed({}, noAccount), ctx, one({ accountId: 4 })).verdict).toEqual({
+      ready: false,
+      reason: 'no-account',
+    })
+  })
+
+  it('says "monthly bill?" before "new merchant" and "no merchant" once a series names the payment, as the row does', () => {
+    const unknown = { description: null, categoryId: null, sightings: 0, settled: false }
+    expect(paymentNotice(listed({}, unknown), ctx, one()).verdict).toEqual({ ready: false, reason: 'monthly' })
+    expect(paymentNotice(listed({ merchantRaw: null }, unknown), ctx, one()).verdict).toEqual({
+      ready: false,
+      reason: 'monthly',
+    })
+  })
+
+  it('does not ask about a card bill by amount for a payment a series fits', () => {
+    const near = { looked: true, remembered: null, moneyLeft: true, cards: [card({ amountNear: 'to-pay' })] }
+    expect(paymentNotice(listed({ cardBill: near }), ctx).verdict).toEqual({ ready: false, reason: 'card-bill' })
+    expect(paymentNotice(listed({ cardBill: near }), ctx, one()).verdict).toEqual({ ready: false, reason: 'monthly' })
+  })
+
+  it('still asks about the card bill when the fit asks for nothing itself: that series may be stopped on a device', () => {
+    const near = { looked: true, remembered: null, moneyLeft: true, cards: [card({ amountNear: 'to-pay' })] }
+    const own = one({ description: 'Supermarket' })
+    expect(paymentNotice(listed(), ctx, own).verdict.ready).toBe(true)
+    expect(paymentNotice(listed({ cardBill: near }), ctx, own).verdict).toEqual({ ready: false, reason: 'card-bill' })
+  })
+})
+
+describe('the series a page of payments is matched with', () => {
+  const charges = (
+    description: string,
+    amountCents: number,
+    over: Partial<RecurringSeries> = {},
+  ): RecurringSeries => ({
+    label: description,
+    accountId: 3,
+    categoryId: 9,
+    type: 'expense',
+    amountCents,
+    newestDates: ['2026-08-12', '2026-09-12', '2026-10-12'],
+    olderGaps: [],
+    budgetMonths: ['2026-08', '2026-09', '2026-10'],
+    budgetOffsets: [0, 0, 0],
+    ...over,
+  })
+
+  it('finds the series a payment fits by the match the review card runs, and leaves the others ready', () => {
+    const page = [listed(), listed({ id: 'rec-2' }, { amountCents: 1890 })]
+    const [fitted, other] = paymentNotices(page, ctx, [charges('Video Stream', 5730)])
+    expect(fitted?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    expect(other?.verdict.ready).toBe(true)
+  })
+
+  it('finds none with no series, a series of another price, or one whose day is far off', () => {
+    const far = charges('Video Stream', 5730, { newestDates: ['2026-08-25', '2026-09-25', '2026-10-25'] })
+    for (const series of [[], [charges('Video Stream', 5731)], [far]]) {
+      expect(paymentNotices([listed()], ctx, series)[0]?.verdict.ready).toBe(true)
+    }
+  })
+
+  it('asks which of two it is, and whether it moved for one paid from another account', () => {
+    const two = [charges('Music Plan', 5730), charges('Cloud Box', 5730)]
+    expect(paymentNotices([listed()], ctx, two)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
+    const elsewhere = [charges('Supermarket', 5730, { accountId: 4 })]
+    expect(paymentNotices([listed()], ctx, elsewhere)[0]?.verdict).toEqual({ ready: false, reason: 'moved-account' })
+  })
+
+  it('still asks when the person’s name for it is another live series: that one may be stopped on a device', () => {
+    const series = [charges('Video Stream', 5730), charges('Supermarket', 4990)]
+    expect(paymentNotices([listed()], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+  })
+
+  it('asks about both of two payments that fit one month’s charge: the device may hold only one of them', () => {
+    const page = [listed({ id: 'older', localDate: '2026-11-11', occurredAt: '2026-11-11T12:30:00+01:00' }), listed()]
+    expect(paymentNotices(page, ctx, [charges('Video Stream', 5730)]).map((n) => n.verdict)).toEqual([
+      { ready: false, reason: 'monthly' },
+      { ready: false, reason: 'monthly' },
+    ])
   })
 })
 

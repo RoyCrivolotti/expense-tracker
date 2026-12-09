@@ -101,6 +101,14 @@ describe('the words on the lock screen', () => {
     })
   })
 
+  it('group thousands from four digits on, as the app writes money, where the locale alone would not', () => {
+    expect(moneyText(320_000, 'EUR', 'es-ES')).toContain('3.200,00')
+    expect(moneyText(124_900, 'EUR', 'es-ES')).toContain('1.249,00')
+    expect(moneyText(1_248_035, 'EUR', 'es-ES')).toContain('12.480,35')
+    expect(moneyText(99_999, 'EUR', 'es-ES')).toContain('999,99')
+    expect(moneyText(320_000, 'EUR', 'en-GB')).toBe('€3,200.00')
+  })
+
   it('write money in the locale, and the plain figure for a currency code that is not one', () => {
     expect(moneyText(1250, 'EUR', 'de-DE')).toContain('12,50')
     expect(moneyText(1250, 'NOPE', 'en-GB')).toBe('12.50 NOPE')
@@ -141,6 +149,11 @@ describe('what a payment would be saved as', () => {
     ['pick-type', 'pick a type'],
     ['check-type', 'check the type'],
     ['no-account', 'which account?'],
+    ['which-monthly', 'which monthly bill?'],
+    ['which-monthly-in', 'which monthly payment?'],
+    ['moved-account', 'check the account'],
+    ['monthly', 'monthly bill?'],
+    ['monthly-in', 'monthly payment?'],
     ['month-edge', 'budget month?'],
     ['no-merchant', 'no merchant'],
     ['no-category', 'no category'],

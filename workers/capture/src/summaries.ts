@@ -1,4 +1,4 @@
-import { noticeSplit } from '#src/domain/capture/notice.ts'
+import { noticeSplit } from '#src/domain/capture/noticePage.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
 import type { OpenSummary } from '#src/domain/ports/captureRecommendations.ts'
 import type { SummaryPerson } from '#src/domain/ports/pushRepository.ts'
@@ -75,6 +75,22 @@ export async function noticesOf(
 }
 
 /**
+ * The summary's payload with the split when it can be worked out, else with the count and the total alone. It is built
+ * after the evening is claimed, so nothing here may throw: a split that fails must not cost the person their summary.
+ */
+export async function summaryBody(
+  owner: string,
+  summary: OpenSummary,
+  notices: ReadNotices | undefined,
+): Promise<string> {
+  try {
+    return summaryPayload(summary, await noticesOf(owner, summary, notices))
+  } catch {
+    return summaryPayload(summary)
+  }
+}
+
+/**
  * The hourly cron's work: sends the daily and weekly summaries that have come due. Never throws, and a failure for one
  * person or device never stops the others. A person with nothing waiting or no device is skipped without being marked,
  * so a payment that arrives later in the evening still gets its summary. The mark is made before the send, by a single
@@ -134,6 +150,6 @@ async function summarize(
   if (!(await deps.push.claimSummary(person.owner, person.lastSummaryAt, now.toISOString()))) {
     return skipped('already-sent', targets.length)
   }
-  const body = summaryPayload(summary, await noticesOf(person.owner, summary, deps.notices))
+  const body = await summaryBody(person.owner, summary, deps.notices)
   await deliver(person.owner, targets, body, SUMMARY_TOPIC, keys, deps, line)
 }
