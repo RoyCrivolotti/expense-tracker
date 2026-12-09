@@ -284,9 +284,14 @@ describe('a monthly series the payment fits', () => {
     const income = paymentNotice(listed(), ctx, one({ type: 'income' }))
     expect(income).toMatchObject({
       type: 'income',
-      name: 'Supermarket',
       verdict: { ready: false, reason: 'monthly-in' },
     })
+  })
+
+  it('calls the payment by the series that fills it, as the row does, and by the person’s own name otherwise', () => {
+    expect(paymentNotice(listed(), ctx, one()).name).toBe(fit().description)
+    expect(paymentNotice(listed(), ctx, one({ description: 'supermarket' })).name).toBe('Supermarket')
+    expect(paymentNotice(listed(), ctx, { kind: 'choose', series: [fit(), fit()] }).name).toBe('Supermarket')
   })
 
   it('takes the series’ account only when the push named none and showed no card to ask about', () => {

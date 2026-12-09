@@ -99,7 +99,10 @@ export interface PaymentNotice {
   /** The amount that would be saved: the one the wording taught the app to read, else the first reading. */
   amountCents: number | null
   currency: string | null
-  /** The person's own name for the merchant, else the merchant in the bank's text. Never a whole message. */
+  /**
+   * The name the review row shows: the monthly series that fills the payment, else the person's own name for the
+   * merchant, else the merchant in the bank's text. Never a whole message.
+   */
   name: string | null
   type: SuggestedType | null
   /** True for the one of two that may be one payment which a yes removes, so its money is not counted twice. */
@@ -250,7 +253,7 @@ export function paymentNotice(
     id: p.id,
     amountCents: fields.amountCents,
     currency: p.currency,
-    name: fields.history.description ?? merchantOf(p),
+    name: fields.fill?.description ?? fields.history.description ?? merchantOf(p),
     type: fields.type,
     twice: p.samePayment?.stays === 'other',
     verdict:

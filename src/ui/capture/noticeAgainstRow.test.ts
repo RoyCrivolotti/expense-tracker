@@ -147,6 +147,7 @@ describe('a payment that fits a monthly series', () => {
       expect(rowButton(view)).toBe('review')
       expect(rowNote(view, 'sheet', '2026-11-30').text).toBe(note)
       expect(view.description).toBe(shown)
+      expect(notice.name).toBe(shown)
       expect(notice.verdict).toEqual({ ready: false, reason })
     },
   )
@@ -217,6 +218,7 @@ describe('over many generated payments', () => {
     let checked = 0
     let ready = 0
     let fitted = 0
+    let asked = 0
     for (const [notice, view] of generated().flatMap(both)) {
       const { rec } = view
       const label = JSON.stringify({ ...rec.suggestion, localDate: rec.localDate, card: rec.card })
@@ -226,16 +228,23 @@ describe('over many generated payments', () => {
       if (notice.verdict.ready !== (rowButton(view) === 'add')) {
         expect.fail(`lock screen ${notice.verdict.ready ? 'ready' : 'asks'}, row ${rowButton(view)}: ${label}`)
       }
+      // Ready or not, both call the payment by one name: a series that fills it, else the person's own, else the
+      // bank's. Except where the row knows another payment of the page took the charge of the series the person's
+      // name points at: it fills from the one left, and the server, which cannot know, asks which and names neither.
+      const rivalTaken = view.filled && !notice.verdict.ready && notice.name === rec.suggestion?.description
+      if (rivalTaken) asked += 1
+      else expect(notice.name, label).toBe(view.description)
       if (!notice.verdict.ready) continue
       ready += 1
       const saved = transactionOf(view)
       expect(saved, label).toMatchObject({ amountCents: notice.amountCents, type: notice.verdict.type })
       expect(view.categoryName, label).toBe(notice.verdict.category)
-      expect(view.description, label).toBe(notice.name)
     }
     // The grid must reach all three: payments a series fits, payments one tap adds, and the rest.
     expect(checked).toBe(names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 2)
     expect(fitted).toBeGreaterThan(1000)
     expect(ready).toBeGreaterThan(100)
+    expect(asked).toBeGreaterThan(0)
+    expect(asked).toBeLessThan(fitted / 10)
   })
 })

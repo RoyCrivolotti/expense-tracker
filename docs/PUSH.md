@@ -114,7 +114,8 @@ whether it is a tap and "Add" or a real look. The sender works that out; the ser
 | Several | `5 payments to review` | `4 ready to add · 1 needs a look`, then `18,90 € · Pharmacy: new merchant` when exactly one needs a look, else the money each way, `129,40 € out · 3.200,00 € in` |
 | The sender could not say | `Payment to review`, or `5 payments to review` | The amount and the merchant, or `Total 48,20 €`, else `Open the app to go through them` |
 
-The name is the person's own for the merchant, else the merchant in the bank's text, else "New payment"; a bank's
+The name is the review row's (but for a merchant known only from rows typed by hand, below): the monthly series that
+fills the payment, else the person's own for the merchant, else the merchant in the bank's text, else "New payment"; a bank's
 whole sentence is never shown. Amounts are written the device's way, with thousands always grouped as the app's own
 screens write them (`3.200,00 €`, where a Spanish locale alone would write `3200,00 €`). A summary of one payment reads
 as that payment. "All 3 ready to add", "Both need a look" and the like stand in when the payments all fall on one side.
