@@ -188,6 +188,7 @@ describe('the list', () => {
       amountCents: 3340,
       sightings: 2,
       settled: true,
+      names: { shown: [{ description: 'Coffee', categoryId, exact: true }], total: 1 },
       reasons: [],
     })
   })
@@ -339,6 +340,25 @@ describe('another spelling of a shop’s bank name', () => {
       sightings: 3,
       settled: true,
     })
+  })
+
+  it('lists the names saved under every spelling of the shop, this text’s own first', async () => {
+    await learnTheWording()
+    await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    await decide(submit, (await push(PUSH('WWW.Example Cafe')))!, row('Cake order'))
+    await decide(submit, (await push(PUSH('PAYCO*Example Cafe')))!, row('Cafe terrace'))
+    const listed = await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)
+    expect(listed).toMatchObject({ description: 'Cafe terrace', sightings: 1, settled: false })
+    expect(listed?.names).toEqual({
+      shown: [
+        { description: 'Cafe terrace', categoryId, exact: true },
+        { description: 'Cake order', categoryId, exact: false },
+        { description: 'Coffee', categoryId, exact: false },
+      ],
+      total: 3,
+    })
+    // Another shop's names are not this one's.
+    expect((await suggestionOf((await push(PUSH('Example Cafeteria')))!))?.names).toBeUndefined()
   })
 
   it('never reads another person’s rows for it', async () => {
