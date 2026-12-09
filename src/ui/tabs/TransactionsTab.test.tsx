@@ -420,7 +420,7 @@ describe('TransactionsTab — the + on a day header', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Add transaction on/ }))
 
-    expect(actions.onAdd).toHaveBeenCalledWith({ date: '2026-11-01', budgetMonth: '2026-12' })
+    expect(actions.onAdd).toHaveBeenCalledWith({ date: '2026-11-01', budgetMonth: '2026-12', budgetMonthFixed: true })
   })
 })
 

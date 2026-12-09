@@ -11,7 +11,8 @@ import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { ActionRows, ReadOnlyRows } from './TransactionFieldActions'
 import { useReceipts } from './useReceipts'
 import { SeedAddons, SeedOpening } from './SeedAddons'
-import { dateChanger, type FormFields, type Setter } from './transactionFormState'
+import type { FormFields, Setter } from './transactionFormState'
+import { plainMonthRule, type BudgetMonthRule } from './budgetMonthRule'
 import { BudgetMonthLine, DescriptionLine, FirstPaymentLine } from '../tips/FormLines'
 import { Field } from './TransactionFields'
 import { CategoryAccountRow, DateBudgetRow, TypeChips } from './TransactionFieldRows'
@@ -48,6 +49,8 @@ interface FieldsProps {
    * needs a full-width row of its own instead — passed there, not here.
    */
   installmentChip?: ReactNode
+  /** What changing the date does to the budget month. Owned by TransactionForm; without one each field sets only itself. */
+  month?: BudgetMonthRule | undefined
 }
 
 const NO_PENDING: PendingReceipt[] = []
@@ -95,7 +98,7 @@ export function Fields(props: FieldsProps) {
   const [noteExpanded, setNoteExpanded] = useState(form.notes !== '')
   const receiptInputRef = useRef<HTMLInputElement>(null)
 
-  const onDate = dateChanger(model, editing, set)
+  const month = props.month ?? plainMonthRule(set)
 
   const investmentCategoryId = resolveInvestmentCategoryId(model.dataset.categories, model.dataset.settings)
   const { attachments, count: receiptCount } = useReceipts(model, receiptTargetId)
@@ -128,9 +131,9 @@ export function Fields(props: FieldsProps) {
       />
       <DescriptionLine model={model} editing={editing !== null} />
       <CategoryAccountRow form={form} set={set} model={model} investmentCategoryId={investmentCategoryId} />
-      <DateBudgetRow form={form} set={set} onDate={onDate} onTrapPausedChange={onTrapPausedChange} />
+      <DateBudgetRow form={form} month={month} onTrapPausedChange={onTrapPausedChange} />
       <BudgetMonthLine model={model} form={form} editing={editing !== null} />
-      <SeedAddons seed={seed} form={form} set={set} model={model} onDate={onDate} />
+      <SeedAddons seed={seed} form={form} set={set} model={model} onDate={month.onDate} />
 
       {actions ? (
         <ActionRows

@@ -64,6 +64,22 @@ months, all dates, custom). With the list on a budget month, a row added from a 
 screen, settled or not: the day is listed there because its rows belong to that month, and the owner pressed + inside
 it on purpose (`dayHeaderSeed`). The big + button has no month in view and keeps the rule above.
 
+Changing the date in the form moves the budget month with it only when nothing chose the month: the big +, a day's +
+under the mixed scopes, a duplicate and a captured payment. A form opened from inside a month (a day's + on a budget
+month, an installment's or an Upcoming charge's +) carries `budgetMonthFixed` and keeps its month, and so does an edit.
+Once the budget month is set by hand it stays, whatever the date does. When the date does move the month, a line under
+the two fields says to which, and a screen reader reads it out (`useBudgetMonthRule`). The rule lives in the form rather
+than its fields, which unmount on the installment step.
+
+Saving a row whose budget month, or whose date by the rollover rule, is more than three months from the current budget
+month (the one today falls in, whichever month the screens show) asks first in the shared confirmation sheet, naming the
+month and how far it is (`farQuestion`). It does not ask when the date and budget month are what the form opened with,
+since the owner put them there (an edit left alone, a day's + in a month they went to, a captured payment on its bank's
+date), except for a duplicate, whose old date is the mistake the question is for. A form opened in a far month by an
+edit or a day's + is someone filling in that month, so a new day there saves at once; moving the row to another
+budget month asks, and so does a date more than three months from that month (a slip of the year). A retry after a partial save does
+not ask again. Rows saved without this form (an import, the batch tab, a one-tap add on the To review card) never ask.
+
 The cash reconciliation table derives a never-stored `reconciled` flag per month (`actualCashCents !== null &&
 unpaidLiabilityCents === 0`) and shows a ✓ badge; it does not block editing.
 
@@ -151,7 +167,7 @@ day that has moved is followed after two charges and one odd row cannot pull it.
 usual date that no logged charge covers. A charge covers a date when it was logged from the start of the date's window
 on, or up to 14 days before the date (`LOGGED_EARLY_WITHIN_DAYS`), whichever budget month it was booked to. So a bill
 logged on the 3rd for the 10th, or a card's own "+" saved with an earlier date typed in, does not bring the card back,
-even though the add form works the budget month out again from the date. Half a month back or more, a row is nearer the
+whichever budget month the row went to. Half a month back or more, a row is nearer the
 previous usual date, or an adjustment, and does not hide the next reminder. Its "+" files the suggestion under the budget
 month the add form offers for that date (the rollover day, moving on a month once the open one is settled), not under
 the series' own booking habit, which can be a month that has since closed. A series the owner books against its date
@@ -177,7 +193,7 @@ offered for its next two charges before it goes, each for the window before its 
 behind a "Show N more" button (N is at least 2, since one row is never worth a toggle), by the same fold the day groups
 in the list use, so the list below is not pushed off a phone screen. **Tag and "+".** A suggestion whose "+" files
 it under another budget month than the one on screen carries a tag ("For Oct"), and "+" adds it to that month on its own
-date. Editing the date in the form that opens works out the budget month again from the new date. The "x" hides this
+date. Editing the date in the form that opens leaves that month alone. The "x" hides this
 charge of the series and offers an Undo. Dismissals are kept in the browser's local storage, per device, under the
 description, account, category, type and the budget month the series' booking habit gives (a key saved without the
 category and type still applies).

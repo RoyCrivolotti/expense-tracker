@@ -262,12 +262,12 @@ describe('Date/Budget month native-input overlay', () => {
     }
   })
 
-  it('updates date (and the derived budget month, for a new transaction) when the Date input changes', () => {
+  it('updates only the date when the Date input changes, with no form around the fields to move the month', () => {
     const set = vi.fn()
     render(<Fields form={baseForm()} set={set} model={modelWith()} editing={null} onAcceptSuggestion={vi.fn()} />)
     fireEvent.change(screen.getByDisplayValue('2026-07-05'), { target: { value: '2026-09-10' } })
     expect(set).toHaveBeenCalledWith('date', '2026-09-10')
-    expect(set).toHaveBeenCalledWith('budgetMonth', '2026-09')
+    expect(set).not.toHaveBeenCalledWith('budgetMonth', expect.anything())
   })
 
   it('updates only budgetMonth when the Budget month input changes', () => {

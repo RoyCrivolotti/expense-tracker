@@ -11,6 +11,7 @@ import { InstallmentStep } from './InstallmentStep'
 import { acceptDescriptionSuggestion } from './transactionFormActions'
 import type { FormFields, Setter } from './transactionFormState'
 import type { InstallmentDraft } from './installmentIntent'
+import type { BudgetMonthRule } from './budgetMonthRule'
 import { useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { usePinnedFoot } from '../hooks/usePinnedFoot'
 import { DeleteQuestion } from './DeleteTransactionConfirm'
@@ -124,6 +125,7 @@ interface FormBodyProps {
   onViewChange: (view: 'fields' | 'installment') => void
   seed: TransactionSeed | undefined
   onLeave?: ((following: TransactionSeed | undefined) => void) | undefined
+  month: BudgetMonthRule
 }
 
 /** The installment step, or the fields with the installment chip and any error. */
@@ -163,6 +165,7 @@ export function FormBody(p: FormBodyProps) {
         installmentChip={installment.chip}
         seed={p.seed}
         onLeave={p.onLeave}
+        month={p.month}
       />
       {installment.bar}
       <SeedEnding seed={p.seed} onLeave={p.onLeave} />

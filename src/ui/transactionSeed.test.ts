@@ -60,7 +60,7 @@ describe('transactionToSeed', () => {
     cancelled: false,
   }
 
-  it('copies editable fields without notes', () => {
+  it('copies editable fields without notes, marked as a copy', () => {
     expect(transactionToSeed({ ...txn, notes: 'memo' })).toEqual({
       description: 'Shop',
       type: 'expense',
@@ -69,6 +69,7 @@ describe('transactionToSeed', () => {
       amountCents: 1200,
       date: '2026-07-01',
       budgetMonth: '2026-07',
+      copied: true,
     })
   })
 

@@ -12,6 +12,9 @@ import { type InstallmentDraft, type InstallmentIntent } from './installmentInte
 import { initialDraft } from './transactionFormSupport'
 import { useBusyReporting, useDirtyReporting, useRevokeStagedOnUnmount, useTransactionSave } from './useTransactionSave'
 import { FormActions, FormBody } from './TransactionFormParts'
+import { useBudgetMonthRule } from './budgetMonthRule'
+import { FarMonthConfirm } from './FarMonthConfirm'
+import { useFarMonthAsk } from './useFarMonthAsk'
 import styles from './TransactionForm.module.css'
 
 interface FormProps {
@@ -62,7 +65,9 @@ export function TransactionForm(props: FormProps) {
   const { showToast } = useToast()
   const [form, setForm] = useState<FormFields>(() => initialFields(editing, model, format, seed))
   const [draft, setDraft] = useState<InstallmentDraft>(() => initialDraft(editing, model, seed))
-  const save = useTransactionSave({ ...props, form, draft, format, showToast })
+  const month = useBudgetMonthRule(model, editing, seed, form, setForm)
+  const far = useFarMonthAsk(model, form, editing, seed, props.onTrapPausedChange)
+  const save = useTransactionSave({ ...props, form, draft, format, showToast, askFirst: far.ask })
   useDirtyReporting(form, draft, save.pendingFiles, save.savedId, props.onDirtyChange, props.onPartialSaveChange)
   useRevokeStagedOnUnmount(save.pendingFiles)
   useBusyReporting(save.busy, props.onBusyChange)
@@ -85,6 +90,8 @@ export function TransactionForm(props: FormProps) {
       hidden={hidden}
       onSubmit={(e) => {
         e.preventDefault()
+        // Enter in a field while a save or its question is under way starts nothing more.
+        if (save.busy || far.question) return
         void save.submit()
       }}
     >
@@ -100,6 +107,7 @@ export function TransactionForm(props: FormProps) {
         onPendingChange={save.setPendingFiles}
         seed={seed}
         onLeave={props.queue?.onLeave}
+        month={month}
       />
       <FormActions
         {...props}
@@ -108,6 +116,7 @@ export function TransactionForm(props: FormProps) {
         uploading={save.uploading}
         retrying={save.savedId != null}
       />
+      <FarMonthConfirm far={far} onSave={() => void save.submit(true)} />
     </form>
   )
 }

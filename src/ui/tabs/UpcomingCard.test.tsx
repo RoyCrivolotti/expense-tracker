@@ -257,6 +257,7 @@ describe('UpcomingCard', () => {
         amountCents: 320_000,
         date: '2026-09-25',
         budgetMonth: '2026-11',
+        budgetMonthFixed: true,
       })
     })
   })

@@ -219,6 +219,7 @@ describe('InstallmentsCard', () => {
         expect.objectContaining({
           date: '2026-07-28',
           budgetMonth: '2026-08',
+          budgetMonthFixed: true,
           planId: 1,
           installmentIndex: 2,
         }),
