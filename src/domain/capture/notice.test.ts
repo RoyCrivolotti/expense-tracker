@@ -364,9 +364,12 @@ describe('the series a page of payments is matched with', () => {
     expect(paymentNotices([listed()], ctx, elsewhere)[0]?.verdict).toEqual({ ready: false, reason: 'moved-account' })
   })
 
-  it('still asks when the person’s name for it is another live series: that one may be stopped on a device', () => {
-    const series = [charges('Video Stream', 5730), charges('Supermarket', 4990)]
-    expect(paymentNotices([listed()], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+  it('names the series that is due when the person’s name for it is another live series, and asks which when both are due', () => {
+    const elsewhere = { newestDates: ['2026-08-25', '2026-09-25', '2026-10-25'] }
+    const far = [charges('Video Stream', 5730), charges('Supermarket', 4990, elsewhere)]
+    expect(paymentNotices([listed()], ctx, far)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    const both = [charges('Video Stream', 5730), charges('Supermarket', 4990)]
+    expect(paymentNotices([listed()], ctx, both)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
 
   it('asks about both of two payments that fit one month’s charge: the device may hold only one of them', () => {

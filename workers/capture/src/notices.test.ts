@@ -355,11 +355,12 @@ describe('a payment that fits one of the person’s monthly bills', () => {
     expect((await noticeOf(id))?.verdict.ready).toBe(true)
   })
 
-  it('still asks when the person’s name for it is another series at a new price, which it reads too', async () => {
+  it('reads the series the person’s name for it is too, and asks which when that one is due as well', async () => {
     const id = await known()
     monthly('Video Stream', '12', 5730)
-    monthly('Supermarket', '11', 4990)
     expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    monthly('Supermarket', '11', 4990)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
 
   it('looks for the series at the price the wording taught, not the one the push was first read with', async () => {

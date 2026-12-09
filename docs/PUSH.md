@@ -137,8 +137,8 @@ its own, second; the totals follow the card's (`waitingTotals`).
 bill?" ("monthly payment?" for money coming in), two series say "which monthly bill?", a series paid from another
 account says "check the account", and an investment series says "check the type". The server runs the match in
 its cautious form: it does not know which series the person stopped on a device, nor which payments that device holds,
-so a name that is itself a live series, or a charge another waiting payment took, never takes a hint away, and a fit
-that asks for nothing itself does not stop a card bill being asked about.
+so a charge another waiting payment took never takes a hint away, and a fit that asks for nothing itself does not
+stop a card bill being asked about.
 
 The Worker does not read every series for this. It reads the descriptions of the person's rows at the waiting
 payments' prices, from 130 days before the oldest waiting payment to 10 days after the newest, through the date index,
@@ -160,7 +160,7 @@ The server knows less than the device, and the form always shows the truth befor
 | Category or account no longer in use | Knows, from the person's categories and accounts | "no category", "which account?" |
 | Budget month near midnight | Knows the calendar and the rollover day, not a settled statement | "budget month?" for every edge the device finds, and for one the device drops because the open month is settled and has moved on |
 | A monthly series the payment fits, or two | Knows, from the person's rows | "monthly bill?", "which monthly bill?", "check the account", as the row |
-| A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add. Also where the person's own name for the payment is another live series (a price change), which the row lets through and the server cannot tell from a stopped one |
+| A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add, and "which monthly bill?" where the row reads a stopped series the person's name points at as a rename |
 | Two waiting payments that fit one month's charge | Does not know which of them the device holds (it lists 50, the server reads 100) | "monthly bill?" for both, where the row asks about the older only |
 | A card's bill | Knows what the list knows | "card bill?", also for a remembered sender where the row offers "Mark paid" |
 | A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add, until the first payment of that merchant is added from a notification |

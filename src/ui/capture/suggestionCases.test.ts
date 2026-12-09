@@ -168,7 +168,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
   [
     'two subscriptions under one bank name: the cheaper one is due, the name was saved once as the other',
     { bankText: 'STREAMCO BILL', cents: 349, day: 5, memory: musicBoxOnce },
-    { name: 'MusicBox', note: 'New merchant', button: 'review', notification: 'monthly' },
+    { name: 'PhotoVault', note: 'Monthly, due 5 Nov', button: 'review', notification: 'monthly' },
   ],
   [
     'the same, after the cheaper one was once saved under the other name by mistake',
@@ -182,7 +182,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
         saved('MusicBox', SUBSCRIPTIONS, 1, 349),
       ],
     },
-    { name: 'MusicBox', note: 'Subscriptions', button: 'add', notification: 'monthly' },
+    { name: 'PhotoVault', note: 'Monthly, due 5 Nov', button: 'review', notification: 'monthly' },
   ],
   [
     'a subscription at its usual price on its day, saved under its own name before',
@@ -202,7 +202,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
       day: 6,
       memory: [saved('NewsDaily', SUBSCRIPTIONS, 2), saved('NewsDaily', SUBSCRIPTIONS, 2, 499)],
     },
-    { name: 'NewsDaily', note: 'Subscriptions', button: 'add', notification: 'monthly' },
+    { name: 'NewsDaily', note: 'Which monthly bill?', button: 'review', notification: 'which-monthly' },
   ],
   [
     'a monthly charge saved under a name that is no series of its own',

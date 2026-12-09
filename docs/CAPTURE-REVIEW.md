@@ -219,6 +219,13 @@ every read ([`reviewSeries.ts`](../src/ui/capture/reviewSeries.ts)).
 | One series, paid from another account | "Check the account" | The push's own account is kept, and there is no one-tap Add: the review view asks whether the payment moved |
 | Two or more | "Which monthly bill?" ("Which monthly payment?" for money coming in) | Unchanged, and no one-tap Add even when the votes are settled. The add form asks which, each a button that opens it again filled from that series; none is picked for the person |
 
+One bank text can stand for several monthly charges, two subscriptions billed by one company, say. The person's own
+name for the merchant is then the name of another series than the one the payment fits. The fit still names it: the
+charge that is due at this price is the likelier reading than the other series changing its price to this one's, away
+from its own day. Only when that other series is due too (within the same five days, its charge not logged) can the two
+not be told apart, and the row asks "Which monthly bill?" with both. A name that is no series of its own is read as the
+fit's old name, and the review view asks whether it was renamed.
+
 A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it
 looks like, but the fields stay as their history has them and one tap follows the usual rule.

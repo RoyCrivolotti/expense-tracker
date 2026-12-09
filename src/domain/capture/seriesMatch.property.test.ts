@@ -68,9 +68,10 @@ const named = (hint: SeriesHint) => fitsOf(hint).map((s) => `${s.seriesKey}|${s.
 const SEEDS = Array.from({ length: 400 }, (_, i) => i + 1)
 
 describe('matchPushesToSeries over generated ledgers', () => {
-  it('names one series only when no other series fits the push on its own', () => {
+  it('names every series that fits the push on its own, and one alone only when the votes point at no other due', () => {
     let singles = 0
     let choices = 0
+    let votedIn = 0
     for (const seed of SEEDS) {
       const { rows, pushes } = ledger(seed)
       const groups = groupTransactions(rows)
@@ -78,25 +79,28 @@ describe('matchPushesToSeries over generated ledgers', () => {
         // Each series alone, with only this push: whether that series could take it at all.
         const alone = groups.filter((g) => matchPushesToSeries([p], rows, { groups: [g] }).get(p.id)!.kind !== 'none')
         const hint = matchPushesToSeries([p], rows, { groups }).get(p.id)!
-        if (hint.kind === 'choose') {
-          choices++
-          expect(alone.length).toBeGreaterThanOrEqual(2)
-          expect(hint.series.length).toBe(alone.length)
-        } else if (hint.kind === 'none') {
-          // One series alone may fit and still give no hint: the votes name another series that is still there.
-          const votesNameAnother = groups.some(
-            (g) => g !== alone[0] && foldTitle(g.label) === foldTitle(p.votedDescription ?? ''),
-          )
-          expect(alone.length === 0 || (alone.length === 1 && votesNameAnother)).toBe(true)
-        } else {
-          singles++
+        // A charge that is due at the push's price is never dropped, whatever the votes say.
+        expect(fitsOf(hint).filter((s) => s.amountCents === p.amountCents)).toHaveLength(alone.length)
+        // Any other series offered is the one the votes name, on the push's own account.
+        const others = fitsOf(hint).filter((s) => s.amountCents !== p.amountCents)
+        for (const other of others) {
+          expect(foldTitle(other.description)).toBe(foldTitle(p.votedDescription ?? ''))
+          expect(p.accountId === null || other.accountId === p.accountId).toBe(true)
+        }
+        if (hint.kind === 'choose') choices++
+        else if (hint.kind !== 'none') singles++
+        // The votes add their series only to one fit, as a choice: two fits are a choice already.
+        if (others.length > 0) {
+          votedIn++
+          expect(hint.kind).toBe('choose')
           expect(alone).toHaveLength(1)
         }
       }
     }
-    // The generator must reach both outcomes, or the check above says nothing.
+    // The generator must reach each outcome, or the checks above say nothing.
     expect(singles).toBeGreaterThan(20)
     expect(choices).toBeGreaterThan(5)
+    expect(votedIn).toBeGreaterThan(0)
   })
 
   it('never names a series whose charge for that usual day is already logged', () => {

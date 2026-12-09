@@ -23,8 +23,8 @@ export interface PushToMatch extends PagePayment {
   /**
    * The description capture's votes give this push's bank text at its price, or null when there are none. Votes at
    * any price may stand in. A voted name that differs from the one fitting series turns the hint into a "renamed?"
-   * question, unless the voted name is itself a live series: then the push is most likely that series at a new price,
-   * and it gets no hint rather than a question about the wrong one.
+   * question, unless the voted name is itself a live series: one bank text then stands for both, and the push is the
+   * one that is due at its price. Only when the voted series is due as well is the person asked which.
    */
   votedDescription: string | null
 }
@@ -38,7 +38,10 @@ export interface SeriesFit {
   accountId: number
   categoryId: number
   type: TxnType
-  /** The series' newest charge, which the push's amount equals to the cent. */
+  /**
+   * The series' newest charge. The push's amount equals it to the cent, except for a series offered in a choice
+   * because the person's own name for the merchant is due too, which may have changed its price.
+   */
   amountCents: number
   /** The usual date the push stands in for. */
   usualDate: string
@@ -50,8 +53,9 @@ export interface SeriesFit {
  * What a waiting push may be, as far as the monthly series say. Only ever a hint for review: nothing here adds a row.
  *
  * - `none`: no series fits, and the push behaves as it would without the match.
- * - `series`: exactly one series fits, on the push's account, and the votes do not disagree.
- * - `choose`: two or more fit. They are offered side by side and none is preferred.
+ * - `series`: exactly one series fits, on the push's account, and the votes do not name it differently.
+ * - `choose`: two or more fit, or one fits while the series the votes name is due as well. They are offered side by
+ *   side and none is preferred.
  * - `moved`: exactly one fits, but it is paid from another account: "moved it?".
  * - `renamed`: exactly one fits on the push's account, but the votes name it differently, likely its old name.
  */
@@ -103,15 +107,15 @@ function candidatesOf(
 }
 
 /**
- * The series this push fits, or null: the same direction, the amount to the cent, within `SERIES_MATCH_DAYS` of the
- * nearest usual day, and that usual day one the series is still waiting for, with no logged charge answering for it.
+ * The charge of this series the push could stand in for whatever its price, or null: the same direction, within
+ * `SERIES_MATCH_DAYS` of the nearest usual day, and that usual day one the series is still waiting for, with no logged
+ * charge answering for it.
  */
-function fitOf(
-  push: PushToMatch & { amountCents: number },
+function dueFor(
+  push: PushToMatch,
   { series, seriesKey, logged }: Candidate,
 ): SeriesFit | null {
   const { group } = series
-  if (Math.abs(group.amountCents) !== push.amountCents) return null
   if (rowDirection(group.key.type, group.amountCents) !== paymentDirection(push.suggestedType)) return null
   const offset = daysFromUsual(push.localDate, series.usual)
   if (Math.abs(offset) > SERIES_MATCH_DAYS) return null
@@ -130,24 +134,56 @@ function fitOf(
   }
 }
 
-/** Whether `name` is the current name of a live monthly series on `accountId`, or on any account when it is null. */
-function isLiveSeriesName(
+/** The series this push fits, or null: one whose charge is due (`dueFor`) and whose newest charge it equals to the cent. */
+function fitOf(
+  push: PushToMatch & { amountCents: number },
+  candidate: Candidate,
+): SeriesFit | null {
+  return Math.abs(candidate.series.group.amountCents) === push.amountCents ? dueFor(push, candidate) : null
+}
+
+/** The live monthly series currently named `name`, on `accountId` or on any account when it is null. */
+function seriesNamed(
   candidates: readonly Candidate[],
   name: string,
   accountId: number | null,
-): boolean {
+): Candidate[] {
   const folded = foldTitle(name)
-  return candidates.some(
+  return candidates.filter(
     ({ series }) =>
       (accountId === null || series.group.key.accountId === accountId) && foldTitle(series.group.label) === folded,
   )
+}
+
+/**
+ * The hint for a push that fits one series while the votes give its bank text another name.
+ *
+ * A name that is no live series is most likely the fit's old name. A name that is one means the bank text stands for
+ * both, and the charge that is due at this price is the likelier reading than the other series changing its price to
+ * this one's, away from its own day. Only when the voted series is due too (a price change landing on the fit's price
+ * the week both are charged) can the two not be told apart, and the person picks.
+ */
+function againstVotes(
+  push: PushToMatch,
+  fit: SeriesFit,
+  voted: string,
+  candidates: readonly Candidate[],
+  open: (fit: SeriesFit) => boolean,
+): SeriesHint {
+  const rivals = seriesNamed(candidates, voted, push.accountId)
+  if (rivals.length === 0) return { kind: 'renamed', series: fit, votedDescription: voted }
+  const alsoDue = rivals.flatMap((rival) => {
+    const due = dueFor(push, rival)
+    return due && open(due) ? [due] : []
+  })
+  return alsoDue.length > 0 ? { kind: 'choose', series: [fit, ...alsoDue] } : { kind: 'series', series: fit }
 }
 
 function hintOf(
   push: PushToMatch,
   fits: SeriesFit[],
   candidates: readonly Candidate[],
-  cautious: boolean,
+  open: (fit: SeriesFit) => boolean,
 ): SeriesHint {
   if (fits.length === 0) return NO_HINT
   if (fits.length > 1) return { kind: 'choose', series: fits }
@@ -157,9 +193,7 @@ function hintOf(
   }
   const voted = push.votedDescription?.trim() ?? ''
   if (voted !== '' && foldTitle(voted) !== foldTitle(fit.description)) {
-    // The votes name another series that still exists: a price change landing on this one's price, not a rename.
-    if (!cautious && isLiveSeriesName(candidates, voted, push.accountId)) return NO_HINT
-    return { kind: 'renamed', series: fit, votedDescription: voted }
+    return againstVotes(push, fit, voted, candidates, open)
   }
   return { kind: 'series', series: fit }
 }
@@ -169,9 +203,8 @@ export interface MatchOptions {
   groups?: readonly OccurrenceGroup[]
   /**
    * For a caller that sees less than the device does (the server, which knows neither the series the person stopped
-   * on a device nor which payments that device holds): nothing it cannot vouch for may take a hint away. A voted name
-   * that is a live series still gets the "renamed?" hint, since that series may be stopped, and a charge another
-   * payment took still counts for this one, since the device may not hold the other. It can only add hints.
+   * on a device nor which payments that device holds): nothing it cannot vouch for may take a hint away. A charge
+   * another payment took still counts for this one, since the device may not hold the other. It can only add hints.
    */
   cautious?: boolean
 }
@@ -211,6 +244,7 @@ export function matchPushesToSeries(
   const candidates = candidatesOf(groups, transactions, options.stopped ?? {})
   const cautious = options.cautious === true
   const taken = new Set<string>()
+  const open = (fit: SeriesFit) => cautious || !taken.has(chargeOf(fit))
   const hints = new Map<string, SeriesHint>()
   for (const push of [...pushes].sort(byArrival)) {
     if (!canMatch(push)) {
@@ -220,9 +254,9 @@ export function matchPushesToSeries(
     const fits: SeriesFit[] = []
     for (const candidate of candidates) {
       const fit = fitOf(push, candidate)
-      if (fit && (cautious || !taken.has(chargeOf(fit)))) fits.push(fit)
+      if (fit && open(fit)) fits.push(fit)
     }
-    const hint = hintOf(push, fits, candidates, cautious)
+    const hint = hintOf(push, fits, candidates, open)
     if (hint.kind !== 'none' && hint.kind !== 'choose') taken.add(chargeOf(hint.series))
     hints.set(push.id, hint)
   }

@@ -131,16 +131,36 @@ describe('a payment that fits a monthly series', () => {
     ])
   })
 
-  it('asks for a look where the person’s name for it is a series they stopped on the device', () => {
+  it.each([
+    [
+      'is not due itself: the charge that is due names it',
+      'Index Plan',
+      'monthly',
+      'Monthly, due 10 Nov',
+      'Video Stream',
+    ],
+    ['is due the same week: the person picks', 'Music Plan', 'which-monthly', 'Which monthly bill?', 'Music Plan'],
+  ] as Array<[string, string, NoticeReason, string, string]>)(
+    'asks for a look when the person’s name for it is another live series that %s',
+    (_name, description, reason, note, shown) => {
+      const [[notice, view]] = both([push({}, { description, categoryId: 2 })]) as [Pair]
+      expect(rowButton(view)).toBe('review')
+      expect(rowNote(view, 'sheet', '2026-11-30').text).toBe(note)
+      expect(view.description).toBe(shown)
+      expect(notice.verdict).toEqual({ ready: false, reason })
+    },
+  )
+
+  it('asks for a look either way where the person’s name for it is a series they stopped on the device', () => {
     const rec = push({}, { description: 'Music Plan', categoryId: 2 })
     const stopped = { [groupKeyString(musicPlan.key)]: { after: musicPlan.dates.at(-1)! } }
     const hint = seriesHintsOf([rec], model, merchants, stopped).get(rec.id)
     const view = describeRecommendation(rec, model, merchants, hint)
+    // A stopped series is no rival: the name is read as the old name of the one that fits.
     expect(view.hint?.kind).toBe('renamed')
     expect(rowButton(view)).toBe('review')
-    // With nothing stopped the row offers Add; the server cannot tell the two apart, so it asks either way.
-    expect(rowButton(rowsOf([rec])[0]!)).toBe('add')
-    expect(paymentNotices([rec], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    // The server cannot know of the stop, so it asks which of the two, and neither side offers a tap.
+    expect(paymentNotices([rec], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
 })
 
@@ -193,24 +213,18 @@ describe('over many generated payments', () => {
     })
   }
 
-  it('never says ready where the row says Review, asks where the row offers Add only for a name that is a live series, and names what a tap saves', () => {
+  it('says ready exactly where the row offers Add, and names what a tap saves', () => {
     let checked = 0
     let ready = 0
     let fitted = 0
-    let cautious = 0
     for (const [notice, view] of generated().flatMap(both)) {
       const { rec } = view
       const label = JSON.stringify({ ...rec.suggestion, localDate: rec.localDate, card: rec.card })
       checked += 1
       if (view.hint) fitted += 1
-      const add = rowButton(view) === 'add'
-      if (notice.verdict.ready && !add) expect.fail(`lock screen ready, row ${rowButton(view)}: ${label}`)
-      // The one way they may differ: the server asks about a series where the row, which knows that the person's
-      // name for the payment is a live series and not a stopped one, gives no hint.
-      if (add && !notice.verdict.ready) {
-        cautious += 1
-        expect(view.hint, label).toBeNull()
-        expect(['monthly', 'monthly-in', 'check-type'], label).toContain(notice.verdict.reason)
+      // With nothing stopped on the device and one payment of each price, the two know the same things.
+      if (notice.verdict.ready !== (rowButton(view) === 'add')) {
+        expect.fail(`lock screen ${notice.verdict.ready ? 'ready' : 'asks'}, row ${rowButton(view)}: ${label}`)
       }
       if (!notice.verdict.ready) continue
       ready += 1
@@ -223,7 +237,5 @@ describe('over many generated payments', () => {
     expect(checked).toBe(names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 2)
     expect(fitted).toBeGreaterThan(1000)
     expect(ready).toBeGreaterThan(100)
-    expect(cautious).toBeGreaterThan(0)
-    expect(cautious).toBeLessThan(ready)
   })
 })
