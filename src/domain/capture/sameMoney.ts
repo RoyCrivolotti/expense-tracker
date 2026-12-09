@@ -34,6 +34,8 @@ export interface Money {
   wordings: readonly Wording[]
   /** When a waiting payment reached the server. */
   createdAt: string
+  /** The sender's name as the merchant index keys it, for a waiting payment that has one. Null for an entry. */
+  name?: string | null
   /** The entry, with the payment that answers for it, when it is already in the app. */
   entry?: { row: PossibleMatch; answeredBy: string | null }
 }
@@ -58,12 +60,21 @@ export const entryKey = (transactionId: number) => `entry:${transactionId}`
 const inEuros = ({ currency }: Money) => currency === null || currency === 'EUR'
 const announced = ({ push }: Money) => push !== null && isAnnounced(push.occurredAt, push.localDate)
 
+/**
+ * A bill announced by a sender and the charge the same sender then reported: a bank may take a little other than it
+ * said, and without the question the two would be saved twice.
+ */
+const billAndItsCharge = (
+  a: Money,
+  b: Money,
+) => !!a.name && a.name === b.name && a.push !== null && b.push !== null && mayAnswerBoth(a.push, b.push)
+
 function amountsDiffer(
   a: Money,
   b: Money,
 ): NotSame | null {
   if (!a.amountCents || !b.amountCents) return 'no-amount'
-  if (a.amountCents !== b.amountCents) return 'other-amount'
+  if (a.amountCents !== b.amountCents && !billAndItsCharge(a, b)) return 'other-amount'
   if (!inEuros(a) || !inEuros(b)) return 'other-currency'
   if (a.direction === null || b.direction === null) return 'no-direction'
   return a.direction === b.direction ? null : 'other-direction'

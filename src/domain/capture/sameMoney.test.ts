@@ -3,9 +3,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decideTemplate } from '#workers/capture/src/templates.ts'
 import type { CaptureTemplate } from '../ports/captureTemplates'
-import { ANNOUNCED_CHARGE_DAYS } from './duplicate'
+import { ANNOUNCED_CHARGE_DAYS, ANNOUNCED_EARLY_DAYS } from './duplicate'
 import { GROUP_WINDOW_MS, sameMovement, type GroupablePush } from './grouping'
 import { paymentDirection, rowDirection } from './direction'
+import { merchantKeyOf } from './merchants'
 import { readPush } from './readPush'
 import {
   ANNOUNCED_BILLS,
@@ -154,6 +155,8 @@ function moneyOf(
     keyOf.set(e.id, key)
     return {
       ...from,
+      // An entry is known by the person's description, never by a sender's name.
+      name: null,
       key,
       amountCents: Math.abs(row.amountCents),
       currency: 'EUR',
@@ -177,6 +180,7 @@ function moneyOf(
       minus: hasMinus(first!),
       wordings: [first!, ...more].map((n) => wordings.get(n.id)!),
       createdAt: new Date(instant(first!)).toISOString(),
+      name: merchantKeyOf(first!.merchant ?? first!.id),
     }
     keyOf.set(first!.id, id)
     return first!.added ? entryOf(first!, money) : money
@@ -405,7 +409,15 @@ describe('the table itself', () => {
       2,
       'ask',
     ],
-    ['a charge on the day its notice named', ANNOUNCED_BILLS['a charge after the notice'], 0, -DAY, 2, 'ask'],
+    // A step past is a charge an hour after the notice, two days before the day it named.
+    [
+      'a charge a day before the day its notice named',
+      ANNOUNCED_BILLS['a charge after the notice'],
+      -ANNOUNCED_EARLY_DAYS * DAY,
+      60 - DAY,
+      2,
+      'ask',
+    ],
     [
       'a charge after its notice',
       ANNOUNCED_BILLS['a charge after the notice'],

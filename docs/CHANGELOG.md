@@ -9,6 +9,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **It is not counted until its day comes**, on the card, the Dashboard tab or the Home Screen icon. From that day it counts like any other, from midnight, even with the app left open overnight or with no connection.
 - **Its notification says "Announced, due 14 Dec"** ("Announced, arrives 14 Dec" for money coming in), never "Ready to add".
 - **A purchase whose notification names a later value date ("Fecha valor"), or money "available" from a later day, is no longer taken for an announcement.** The money moved when the notification came, so it is dated and counted that day.
+- **"Same payment?" now asks about an announced bill and its charge when the charge comes a day before the announced day, or for a slightly different amount from the same sender**, so the payment is not saved twice.
 
 ## December 2026 (Opening on a bad connection)
 

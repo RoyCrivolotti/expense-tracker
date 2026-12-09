@@ -54,10 +54,13 @@ export function dayGap(
 /** How many days after the day an announcement names a bank may still report the charge: a week. */
 export const ANNOUNCED_CHARGE_DAYS = 7
 
+/** How many days before the named day a bank may report the charge: one, as when it books the evening before. */
+export const ANNOUNCED_EARLY_DAYS = 1
+
 /**
  * Whether two pushes may be a bill the bank announced and the charge it then reported: the announcement arrived first and
- * the charge is dated on the day it named or up to `ANNOUNCED_CHARGE_DAYS` later. An announcement after a charge, or a payment before the named day, is another
- * payment. Two announcements of one price stay apart: they may be two bills.
+ * the charge is dated from `ANNOUNCED_EARLY_DAYS` before the day it named to `ANNOUNCED_CHARGE_DAYS` after. An
+ * announcement after a charge, or a payment further from the named day, is another payment. Two announcements of one price stay apart: they may be two bills.
  */
 export function mayAnswerBoth(
   one: PushDates,
@@ -68,7 +71,7 @@ export function mayAnswerBoth(
   const [announcement, report] = announced ? [one, other] : [other, one]
   if (Date.parse(announcement.occurredAt) >= Date.parse(report.occurredAt)) return false
   const late = dayGap(report.localDate, announcement.localDate)
-  return late >= 0 && late <= ANNOUNCED_CHARGE_DAYS
+  return late >= -ANNOUNCED_EARLY_DAYS && late <= ANNOUNCED_CHARGE_DAYS
 }
 
 /** A payment of a page, with what orders it among payments of the same day. */
