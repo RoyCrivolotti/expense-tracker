@@ -18,6 +18,8 @@ import { OwnerAccessAdminScreen } from './ui/access/OwnerAccessAdminScreen'
 import { allGroupsGranted } from './domain/accessGroups'
 import { stagingProductionUrl } from './config/staging'
 import { LazyViewportDebug } from './ui/debug/LazyViewportDebug'
+import { OpeningScreen } from './ui/components/OpeningScreen'
+import { markOpeningCoverUp } from './ui/hooks/openingCover'
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Root element #root not found')
@@ -42,12 +44,15 @@ if (import.meta.env.PROD) {
 }
 
 function renderApp(node: ReactNode) {
+  // The opening screen is drawn after the app, so the header's opening is told before either renders to wait for it.
+  markOpeningCoverUp()
   root.render(
     <StrictMode>
       <StagingFrame productionUrl={stagingProductionUrl}>
         <ToastProvider>
           <PwaUpdatePrompt />
           {node}
+          <OpeningScreen />
           <LazyViewportDebug />
         </ToastProvider>
       </StagingFrame>

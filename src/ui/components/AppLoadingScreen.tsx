@@ -1,24 +1,16 @@
-import type { CSSProperties } from 'react'
-import { Logo } from './Logo'
 import styles from './AppLoadingScreen.module.css'
-import { useLoadingScreenDelay } from './loadingScreenFade'
+import { useLoadingWait } from './loadingWait'
 
 /**
- * What the app shows while it waits for its data or for access: the mark and the name on a
- * plain screen. It is there only for as long as the wait lasts, never for a set time, and the
- * mark stands still, so the opening in the header that follows is the one place it moves.
- * The mark waits a moment and fades in, on one timeline across the loading screens of a page
- * load (see `useLoadingScreenDelay`).
+ * Where the app waits for its data or for access. It draws nothing of its own: it keeps the opening
+ * screen (`OpeningScreen`) up for as long as it is mounted, so the person sees one screen, with the
+ * mark, from the first frame until the app is there. A screen reader hears what is being waited for.
  */
 export function AppLoadingScreen({ label = 'Loading' }: { label?: string }) {
-  const delay = useLoadingScreenDelay()
+  useLoadingWait()
   return (
     <div className={styles.wrap} role="status" aria-live="polite" aria-busy="true">
       <span className={styles.srOnly}>{label}</span>
-      <div className={styles.brand} style={{ '--appear-delay': `${delay}ms` } as CSSProperties} aria-hidden>
-        <Logo size={112} />
-        <span className={styles.name}>Keel</span>
-      </div>
     </div>
   )
 }

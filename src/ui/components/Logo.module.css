@@ -8,6 +8,10 @@
   fill: var(--exp-brand);
 }
 
+.poised {
+  opacity: 0;
+}
+
 .emptyEgg {
   fill: none;
   stroke: var(--exp-brand);
@@ -96,9 +100,69 @@
   }
 }
 
+/*
+ * The brief opening, for the screen the app opens on: the same moves in less time, so one swing
+ * back across the nest and a settle. Its own keyframes, so the opening above stays as it is.
+ */
+.swingBrief,
+.growBrief {
+  transform-box: view-box;
+  animation-duration: var(--motion-logo-opening-brief);
+}
+
+.swingBrief {
+  transform-origin: 50px 33px;
+  animation-name: swingBrief;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.growBrief {
+  transform-origin: 50px 43px;
+  animation-name: growBrief;
+  animation-timing-function: var(--motion-ease-out);
+}
+
+@keyframes swingBrief {
+  0% {
+    transform: rotate(34deg);
+  }
+  42% {
+    transform: rotate(-14deg);
+  }
+  62% {
+    transform: rotate(5deg);
+  }
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes growBrief {
+  0% {
+    transform: translateY(21px) scale(0.45);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(21px) scale(0.45);
+  }
+  90% {
+    transform: translateY(-1px) scale(1.05);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swing,
-  .grow {
+  .grow,
+  .swingBrief,
+  .growBrief {
     animation: none;
   }
 }
