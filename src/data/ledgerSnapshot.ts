@@ -17,7 +17,7 @@ import type { HeldLedger } from './ledgerHold'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
 /** Moves whenever the shape of `StoredLedger` does. */
-export const LEDGER_SNAPSHOT_FORMAT = 2
+export const LEDGER_SNAPSHOT_FORMAT = 3
 
 /** A `HeldLedger` as plain data: the maps are lists, which IndexedDB stores and structured clone copies. */
 interface StoredLedger {

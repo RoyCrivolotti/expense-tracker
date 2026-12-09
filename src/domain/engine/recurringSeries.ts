@@ -38,6 +38,8 @@ export interface RecurringSeries {
   type: TxnType
   /** The newest row's amount. */
   amountCents: number
+  /** The amounts of the newest `SERIES_TAIL_AMOUNTS` rows, oldest first, so the last is `amountCents`. */
+  newestAmounts: number[]
   /** The newest `SERIES_TAIL_DATES` dates, oldest first. */
   newestDates: string[]
   /**
@@ -76,6 +78,7 @@ function toSeries(group: OccurrenceGroup): RecurringSeries {
     categoryId: group.key.categoryId,
     type: group.key.type,
     amountCents: group.amountCents,
+    newestAmounts: [...group.newestAmounts],
     newestDates: dates.slice(older),
     olderGaps: gaps.slice(0, older).sort(ascending),
     budgetMonths: [...group.budgetMonths].sort(),
@@ -119,6 +122,7 @@ export function occurrenceGroupFromSeries(series: RecurringSeries): OccurrenceGr
     label: series.label,
     categoryId: series.categoryId,
     amountCents: series.amountCents,
+    newestAmounts: [...series.newestAmounts],
     dates: [...older.reverse(), ...series.newestDates],
     budgetMonths: new Set(series.budgetMonths),
     budgetOffsets: [...series.budgetOffsets],

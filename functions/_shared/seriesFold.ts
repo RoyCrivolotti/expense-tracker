@@ -9,6 +9,7 @@
  */
 import { MIN_OCCURRENCES } from '#src/domain/engine/recurringDetect.ts'
 import { SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS, type RecurringSeries } from '#src/domain/engine/recurringSeries.ts'
+import { SERIES_TAIL_AMOUNTS } from '#src/domain/engine/recurringTypes.ts'
 import type { SeriesTuple } from './seriesSql'
 
 interface Run {
@@ -19,9 +20,11 @@ interface Run {
   /** The day number of the newest date so far. */
   lastDay: number
   months: Set<string>
-  /** The newest `SERIES_TAIL_OFFSETS` rows, which are the ones whose budget offsets a series keeps. */
+  /** The newest `TAIL_ROWS` rows: the ones whose budget offsets and amounts a series keeps. */
   tail: SeriesTuple[]
 }
+
+const TAIL_ROWS = Math.max(SERIES_TAIL_OFFSETS, SERIES_TAIL_AMOUNTS)
 
 const ascending = (
   a: number,
@@ -46,7 +49,7 @@ function add(
   run.dates.push(date)
   run.months.add(row[6])
   run.tail.push(row)
-  if (run.tail.length > SERIES_TAIL_OFFSETS) run.tail.shift()
+  if (run.tail.length > TAIL_ROWS) run.tail.shift()
   run.rows += 1
 }
 
@@ -59,10 +62,14 @@ function toSeries(run: Run): RecurringSeries {
     categoryId,
     type,
     amountCents,
+    newestAmounts: run.tail.slice(-SERIES_TAIL_AMOUNTS).map((row) => row[8]),
     newestDates: run.dates.slice(-SERIES_TAIL_DATES),
     olderGaps: older > 0 ? run.gaps.slice(0, older).sort(ascending) : [],
     budgetMonths: [...run.months].sort(),
-    budgetOffsets: run.tail.map((row) => monthNumber(row[6]) - monthNumber(row[4])).sort(ascending),
+    budgetOffsets: run.tail
+      .slice(-SERIES_TAIL_OFFSETS)
+      .map((row) => monthNumber(row[6]) - monthNumber(row[4]))
+      .sort(ascending),
   }
 }
 

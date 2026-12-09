@@ -341,6 +341,7 @@ describe('the series a page of payments is matched with', () => {
     categoryId: 9,
     type: 'expense',
     amountCents,
+    newestAmounts: [amountCents, amountCents, amountCents],
     newestDates: ['2026-08-12', '2026-09-12', '2026-10-12'],
     olderGaps: [],
     budgetMonths: ['2026-08', '2026-09', '2026-10'],

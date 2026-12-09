@@ -302,6 +302,7 @@ describe('apiLedgerParts, series', () => {
     categoryId: 2,
     type: 'expense',
     amountCents: 2500,
+    newestAmounts: [2300, 2500, 2500],
     newestDates: ['2026-01-05', '2026-02-05', '2026-03-05'],
     olderGaps: [],
     budgetMonths: ['2026-01', '2026-02', '2026-03'],
@@ -331,6 +332,8 @@ describe('apiLedgerParts, series', () => {
     ['dates that are numbers', { revision: 'abc', series: [{ ...series, newestDates: [20260105] }] }],
     ['gaps that are text', { revision: 'abc', series: [{ ...series, olderGaps: ['3'] }] }],
     ['budget offsets that are text', { revision: 'abc', series: [{ ...series, budgetOffsets: ['0'] }] }],
+    ['no list of its newest amounts', { revision: 'abc', series: [{ ...series, newestAmounts: undefined }] }],
+    ['amounts that are text', { revision: 'abc', series: [{ ...series, newestAmounts: ['2500'] }] }],
     ['budget months that are numbers', { revision: 'abc', series: [{ ...series, budgetMonths: [202601] }] }],
   ])('reports %s as unavailable', async (_name, body) => {
     serve(json(body))

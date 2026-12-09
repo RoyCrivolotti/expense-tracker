@@ -78,6 +78,6 @@ describe('the shape of the ledger parts', () => {
     expect(
       { format: PARTS_FORMAT, fingerprint },
       'The JSON shape of a ledger part changed. Raise PARTS_FORMAT in datasetEtag.ts, then put the new fingerprint here.',
-    ).toEqual({ format: 1, fingerprint: '0e31e201bb99d720' })
+    ).toEqual({ format: 2, fingerprint: '0e31e201bb99d720' })
   })
 })
