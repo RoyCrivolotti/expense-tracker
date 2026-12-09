@@ -54,6 +54,29 @@ describe('saving far from this month', () => {
     )
   })
 
+  it('still follows the date and asks after a name is picked from the names a captured payment offers', async () => {
+    const seed: TransactionSeed = {
+      names: {
+        options: [
+          { description: 'Bakery north', categoryId: 1, detail: 'Groceries' },
+          { description: 'Market stand', categoryId: null, detail: '' },
+        ],
+        more: 0,
+      },
+    }
+    const f = filled({ seed })
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill in as Bakery north, Groceries' }))
+    expect(f.form.getByDisplayValue('Bakery north')).toBeInTheDocument()
+    // The pick touched the name and category only: the month is where it was and still moves with the date.
+    expect(f.month()).toBe('2026-12')
+    f.setDate('2026-03-02')
+    expect(f.month()).toBe('2026-03')
+    expect(f.note()).toHaveTextContent(/^Budget month moved to/)
+    fireEvent.click(saveButton(f))
+    expect(question()).toHaveTextContent(QUESTION)
+    expect(f.actions.createTransaction).not.toHaveBeenCalled()
+  })
+
   it('asks on Enter in a field too', () => {
     const f = filled()
     f.setDate('2027-05-01')
