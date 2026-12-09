@@ -20,7 +20,7 @@ describe('foldNewerRows', () => {
     const logged = gym(9, '2026-06-05', { amountCents: 3_500, description: 'GYM' })
     const [folded] = foldNewerRows([group!], [...rows, logged])
     expect(folded!.dates.at(-1)).toBe('2026-06-05')
-    expect(folded).toMatchObject({ label: 'GYM', amountCents: 3_500 })
+    expect(folded).toMatchObject({ label: 'GYM', amountCents: 3_500, newestAmounts: [3_003, 3_004, 3_500] })
     expect(folded!.budgetOffsets).toHaveLength(group!.budgetOffsets.length + 1)
     expect([...folded!.budgetMonths]).toContain('2026-06')
   })
@@ -54,6 +54,7 @@ describe('foldNewerRows', () => {
         expect(folded.dates, groupKeyString(folded.key)).toEqual(expected.dates)
         expect(folded.budgetOffsets.slice(-PREDICT_HISTORY)).toEqual(expected.budgetOffsets.slice(-PREDICT_HISTORY))
         expect([...folded.budgetMonths].sort()).toEqual([...expected.budgetMonths].sort())
+        expect(folded.newestAmounts, groupKeyString(folded.key)).toEqual(expected.newestAmounts)
         expect(folded).toMatchObject({
           label: expected.label,
           amountCents: expected.amountCents,

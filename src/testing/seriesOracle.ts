@@ -7,6 +7,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS, type RecurringSeries } from '../domain/engine/recurringSeries'
+import { SERIES_TAIL_AMOUNTS } from '../domain/engine/recurringTypes'
 
 interface OracleRow {
   account_id: number
@@ -18,11 +19,13 @@ interface OracleRow {
   older_gaps: string | null
   budget_months: string
   offsets: string
+  /** `age:cents` of each of the newest rows, in no order. */
+  amounts: string
 }
 
 const KEY = 'description_norm, account_id, category_id, type'
 
-/** ?1 owner, ?2 how many newest dates a series keeps, ?3 how many newest offsets. */
+/** ?1 owner, ?2 how many newest dates a series keeps, ?3 how many newest offsets, ?4 how many newest amounts. */
 export const ORACLE_SERIES_SQL = `
 WITH counted AS (
   SELECT ${KEY}, date, id, budget_month, description, amount_cents,
@@ -43,7 +46,8 @@ SELECT account_id, category_id, type,
        group_concat(CASE WHEN age <= ?2 THEN date END) AS newest_dates,
        group_concat(CASE WHEN age >= ?2 THEN gap END) AS older_gaps,
        group_concat(DISTINCT budget_month) AS budget_months,
-       group_concat(CASE WHEN age <= ?3 THEN months_ahead END) AS offsets
+       group_concat(CASE WHEN age <= ?3 THEN months_ahead END) AS offsets,
+       group_concat(CASE WHEN age <= ?4 THEN age || ':' || amount_cents END) AS amounts
 FROM counted
 GROUP BY ${KEY}
 HAVING count(*) >= 3
@@ -57,19 +61,29 @@ function numbers(csv: string | null): number[] {
     .sort((a, b) => a - b)
 }
 
+/** `age:cents` pairs as the amounts alone, the oldest (highest age) first. */
+function oldestFirst(pairs: string): number[] {
+  return pairs
+    .split(',')
+    .map((pair) => pair.split(':').map(Number) as [number, number])
+    .sort((a, b) => b[0] - a[0])
+    .map(([, cents]) => cents)
+}
+
 export function oracleSeries(
   db: DatabaseSync,
   owner: string,
 ): RecurringSeries[] {
   const rows = db
     .prepare(ORACLE_SERIES_SQL)
-    .all(owner, SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS) as unknown as OracleRow[]
+    .all(owner, SERIES_TAIL_DATES, SERIES_TAIL_OFFSETS, SERIES_TAIL_AMOUNTS) as unknown as OracleRow[]
   return rows.map((row) => ({
     label: row.label,
     accountId: row.account_id,
     categoryId: row.category_id,
     type: row.type,
     amountCents: row.amount_cents,
+    newestAmounts: oldestFirst(row.amounts),
     newestDates: row.newest_dates.split(',').sort(),
     olderGaps: numbers(row.older_gaps),
     budgetMonths: row.budget_months.split(',').sort(),

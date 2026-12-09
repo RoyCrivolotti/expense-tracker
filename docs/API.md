@@ -152,8 +152,9 @@ Every recurring series of the owner over the whole history, newest first. Code:
 - A series is three or more rows that share a normalized description, account, category and type, leaving out cancelled
   rows, blank descriptions and instalment-plan payments. Parameters: none.
 - Response: `{ revision, series }`. A series carries the newest row's label, amount, account, category and type; its
-  newest 5 dates; the gaps in days between every older pair, ascending; every distinct budget month; and the budget
-  offsets of its newest 3 rows. That is all the recurring detectors read. Rows logged after `revision` are not in it.
+  newest 5 dates; the gaps in days between every older pair, ascending; every distinct budget month; the budget
+  offsets of its newest 3 rows; and the amounts of its newest 3 rows, oldest first. That is all the recurring detectors
+  and the review of captured payments read. Rows logged after `revision` are not in it.
 - Errors: 503 with `Retry-After: 1` while rows still wait for their `description_norm` (the first requests after
   migration 0038). Each retry gets further.
 - Tag part: `series`. No backfill, since a plan's payments are not part of a series.

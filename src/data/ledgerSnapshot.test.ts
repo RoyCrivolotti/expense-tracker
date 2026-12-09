@@ -136,6 +136,12 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     expect(records()).toEqual([])
   })
 
+  it('discards a copy saved before a series carried its newest amounts, which the review of payments reads', async () => {
+    await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
+    records()[0]!.format = 2
+    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
+  })
+
   it('discards a snapshot in another ledger format', async () => {
     await saveLedgerSnapshot('alex@example.com', await held(), '2026-03')
     records()[0]!.format = LEDGER_SNAPSHOT_FORMAT + 1

@@ -1172,6 +1172,40 @@ describe('TransactionModal, a queue of captured payments', () => {
     expect(pick).toHaveBeenCalledOnce()
   })
 
+  it('offers the names a payment could go under, and a pick fills the name and category and saves nothing', async () => {
+    const seed: TransactionSeed = {
+      ...queued(),
+      categoryId: 0,
+      names: {
+        options: [
+          { description: 'Bakery', categoryId: 1, detail: 'Groceries' },
+          { description: 'Old stand', categoryId: null, detail: '' },
+        ],
+        more: 0,
+      },
+    }
+    const view = renderModal({ seed })
+    const form = singleForm(view.container)
+    const category = () => form.getByRole('combobox', { name: 'Category' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill in as Bakery, Groceries' }))
+    expect(form.getByDisplayValue('Bakery')).toBeInTheDocument()
+    expect(category()).toHaveValue('1')
+    expect(form.getByDisplayValue('12,50')).toBeInTheDocument()
+
+    // A name with no category in use changes the name alone.
+    fireEvent.click(screen.getByRole('button', { name: 'Fill in as Old stand' }))
+    expect(form.getByDisplayValue('Old stand')).toBeInTheDocument()
+    expect(category()).toHaveValue('1')
+    expect(view.actions.createTransaction).not.toHaveBeenCalled()
+    expect(view.onClose).not.toHaveBeenCalled()
+  })
+
+  it('offers no names for a payment that has none to choose between', () => {
+    renderModal({ seed: queued() })
+    expect(screen.queryByText(/^Names this could go under/)).toBeNull()
+  })
+
   it('starts a fresh form when the same payment is opened filled from another series', () => {
     const view = renderModal({ seed: { ...queued(), description: 'Music Plan', fromSeries: 'a' } })
     const shows = (text: string) => singleForm(view.container).queryByDisplayValue(text)

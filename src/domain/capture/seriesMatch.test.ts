@@ -390,4 +390,86 @@ describe('matchPushesToSeries', () => {
       expect(kindOf(push('2026-11-10', { accountId: 2, votedDescription: 'Other Name' }), streaming())).toBe('moved')
     })
   })
+
+  describe('a name that is a monthly charge of one price, on a push at another', () => {
+    // A delivery club at 5,99 on the 12th, charged four months running; November's charge is logged too.
+    const club = (prices: number[] = [599, 599, 599, 599]) =>
+      monthlyDates(2026, 8, 12, prices.length).flatMap((date, i) =>
+        series('Food Club', [date], { amountCents: prices[i]! }),
+      )
+    const order = (overrides: Partial<PushToMatch> = {}) =>
+      push('2026-11-21', { amountCents: 2790, votedDescription: 'food club', ...overrides })
+
+    it('says what the name usually costs, and still gives no series', () => {
+      expect(hintFor(order(), club())).toEqual({ kind: 'none', usualCents: 599 })
+    })
+
+    it('says the same to a caller that cannot see what was stopped', () => {
+      expect(hintFor(order(), club(), { cautious: true })).toEqual({ kind: 'none', usualCents: 599 })
+    })
+
+    it('says nothing when the last three charges all differ: a bill that changes', () => {
+      expect(hintFor(order(), club([6120, 5875, 6410, 6020]))).toEqual({ kind: 'none' })
+    })
+
+    it('still says it for two charges after a real price change, with the price two of the three share', () => {
+      expect(hintFor(order(), club([599, 599, 599, 699]))).toEqual({ kind: 'none', usualCents: 599 })
+      expect(hintFor(order(), club([599, 599, 699, 699]))).toEqual({ kind: 'none', usualCents: 699 })
+      expect(hintFor(order(), club([599, 699, 699, 699]))).toEqual({ kind: 'none', usualCents: 699 })
+      // A third price the month after a rise: no two agree, and the rule has nothing to go on.
+      expect(hintFor(order(), club([599, 599, 699, 799]))).toEqual({ kind: 'none' })
+    })
+
+    it('still says it after one order was saved under the name, and not for that order’s own amount again', () => {
+      // An order of 18,50 was saved as the club: the next order is held all the same.
+      expect(hintFor(order(), club([599, 599, 599, 1850]))).toEqual({ kind: 'none', usualCents: 599 })
+      expect(hintFor(order(), club([599, 599, 1850, 599]))).toEqual({ kind: 'none', usualCents: 599 })
+      // A payment at a price the name was just charged is not at an unusual one.
+      expect(hintFor(order({ amountCents: 1850 }), club([599, 599, 599, 1850]))).toEqual({ kind: 'none' })
+      // Two orders saved under the name running, and the three newest charges no longer agree on anything.
+      expect(hintFor(order(), club([599, 599, 1850, 2210]))).toEqual({ kind: 'none' })
+    })
+
+    it('says nothing for a push at the usual price that only came on another day', () => {
+      expect(hintFor(order({ amountCents: 599 }), club())).toEqual({ kind: 'none' })
+    })
+
+    it('says nothing when the votes name no series, or there are no votes', () => {
+      expect(hintFor(order({ votedDescription: 'Corner Market' }), club())).toEqual({ kind: 'none' })
+      expect(hintFor(order({ votedDescription: null }), club())).toEqual({ kind: 'none' })
+    })
+
+    it('says nothing once the series is no longer charged, or was stopped', () => {
+      // Last charged in August: by late November it has missed the two charges it waited for.
+      const ended = monthlyDates(2026, 5, 12, 4).flatMap((date) => series('Food Club', [date], { amountCents: 599 }))
+      expect(hintFor(order(), ended)).toEqual({ kind: 'none' })
+      expect(hintFor(push('2026-10-17', { amountCents: 2790, votedDescription: 'Food Club' }), ended)).toEqual({
+        kind: 'none',
+        usualCents: 599,
+      })
+      const stopped = { 'food club|1|1|expense': { after: '2026-11-12' } }
+      expect(hintFor(order(), club(), { stopped })).toEqual({ kind: 'none' })
+    })
+
+    it('looks for the series on the push account only', () => {
+      expect(hintFor(order({ accountId: 2 }), club())).toEqual({ kind: 'none' })
+      expect(hintFor(order({ accountId: null }), club())).toEqual({ kind: 'none', usualCents: 599 })
+    })
+
+    it('says nothing when one series of that name is at the push’s price, or changes price', () => {
+      const dearer = series('Food Club', monthlyDates(2026, 8, 3, 4), { amountCents: 2790, categoryId: 2 })
+      expect(hintFor(order(), [...club(), ...dearer])).toEqual({ kind: 'none' })
+      const changing = [6120, 5875, 6410, 6020].flatMap((amountCents, i) =>
+        series('Food Club', [monthlyDates(2026, 8, 3, 4)[i]!], { amountCents, categoryId: 2 }),
+      )
+      expect(hintFor(order(), [...club(), ...changing])).toEqual({ kind: 'none' })
+    })
+
+    it('is never said of a push that fits a series, or that the match cannot read', () => {
+      const due = club([599, 599, 599])
+      expect(hintFor(push('2026-11-12', { amountCents: 599, votedDescription: 'Food Club' }), due).kind).toBe('series')
+      expect(hintFor(order({ currency: 'USD' }), club())).toEqual({ kind: 'none' })
+      expect(hintFor(order({ amountCents: null }), club())).toEqual({ kind: 'none' })
+    })
+  })
 })

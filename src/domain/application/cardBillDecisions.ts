@@ -84,7 +84,9 @@ async function listedType(
   rec: Recommendation,
 ): Promise<SuggestedType | null> {
   const event = await captures.eventOfRecommendation(owner, rec.id)
-  const suggestion = event ? suggestionAgain(rec, event, storedSlots(event.slots), []) : null
+  const suggestion = event
+    ? suggestionAgain(rec, event, storedSlots(event.slots), { exact: [], otherSpellings: [] })
+    : null
   return shownType({ suggestedType: rec.suggestedType, suggestion })
 }
 

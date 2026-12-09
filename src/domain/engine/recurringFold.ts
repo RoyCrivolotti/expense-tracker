@@ -9,7 +9,7 @@
  */
 import type { Transaction } from '../types'
 import { budgetOffset, countsAsOccurrence, groupKeyString, occurrenceKey } from './recurringDetect'
-import type { OccurrenceGroup } from './recurringTypes'
+import { SERIES_TAIL_AMOUNTS, type OccurrenceGroup } from './recurringTypes'
 
 const byDateThenId = (
   a: Transaction,
@@ -42,6 +42,7 @@ export function foldNewerRows(
       label: latest.description,
       categoryId: latest.categoryId,
       amountCents: latest.amountCents,
+      newestAmounts: [...group.newestAmounts, ...more.map((row) => row.amountCents)].slice(-SERIES_TAIL_AMOUNTS),
       dates: [...group.dates, ...more.map((row) => row.date)],
       budgetMonths: new Set([...group.budgetMonths, ...more.map((row) => row.budgetMonth)]),
       budgetOffsets: [...group.budgetOffsets, ...more.map(budgetOffset)],

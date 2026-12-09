@@ -23,6 +23,21 @@ export function seriesToFill(
 }
 
 /**
+ * The name the series match hears as the person's own for the payment's bank text (`PushToMatch.votedDescription`). A
+ * name lent by another spelling of the shop is not one: it was never saved for this text, so it must not argue with a
+ * monthly charge that is due, nor be asked about as the charge's old name. One rule for the card and the notification.
+ */
+export const votedName = (history: { name: string | null; otherSpelling?: boolean | undefined }): string | null =>
+  history.otherSpelling === true ? null : history.name
+
+/**
+ * What the monthly charge the person's own name for the merchant is usually costs, when this payment costs something
+ * else and fits no series: the name is then in doubt, and the payment is looked at before it is added. Null otherwise.
+ */
+export const usualPriceOf = (hint: SeriesHint): number | null =>
+  hint.kind === 'none' ? (hint.usualCents ?? null) : null
+
+/**
  * Two series are always the person's to choose between: votes never pick one by a tap. Nor is a payment added by a tap
  * from another account than its series is paid from (the person is asked whether it moved), nor one that may be a
  * card's bill (added, it would count the card's purchases twice).

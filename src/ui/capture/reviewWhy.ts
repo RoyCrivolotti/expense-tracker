@@ -1,10 +1,17 @@
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { ReviewReason } from '#src/domain/capture/review.ts'
+import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/money.ts'
 import type { ReviewView } from './reviewFields'
 import { weekdayDay } from './reviewFormat'
-import { notYetCharged } from './reviewRowText'
+import { notYetCharged, wholeMoney } from './reviewRowText'
 
-const BECAUSE: Record<ReviewReason, (view: ReviewView) => string> = {
+const BECAUSE: Record<
+  ReviewReason,
+  (
+    view: ReviewView,
+    format: MoneyFormat,
+  ) => string
+> = {
   'no-amount': () => "the bank's message had no amount",
   'zero-amount': () => 'the amount came through as zero',
   'amount-relearned': () => 'the amount was read from another place in the message than before',
@@ -16,10 +23,15 @@ const BECAUSE: Record<ReviewReason, (view: ReviewView) => string> = {
     v.type === null
       ? 'it looks like your own money moving, so the type is yours to pick'
       : 'it looks like an investment, which is yours to confirm',
+  'other-price': (
+    v,
+    format,
+  ) => `${v.description} is usually ${wholeMoney(v.usualCents ?? 0, format)}`,
   'month-edge': () => 'it is close to the edge of a budget month',
   'same-payment': () => 'it may be there already',
   'new-shape': () => 'the bank worded this message in a new way',
   'new-merchant': () => 'it is the first payment from this merchant',
+  'new-spelling': (v) => `it may be ${v.description}, which you saved under another spelling of this merchant's name`,
   'mixed-description': () => 'you have named this merchant in more than one way',
 }
 
@@ -50,10 +62,11 @@ function hintReasons(view: ReviewView): string[] {
 export function whyReasons(
   view: ReviewView,
   today: string,
+  format: MoneyFormat = EU_MONEY_FORMAT,
 ): string[] {
   return [
     ...(view.cardBill.kind === 'none' ? [] : ['it may be a card bill']),
-    ...view.reasons.filter((r) => r !== 'same-payment').map((r) => BECAUSE[r](view)),
+    ...view.reasons.filter((r) => r !== 'same-payment').map((r) => BECAUSE[r](view, format)),
     ...hintReasons(view),
     ...(view.filled ? ['it was matched to a monthly payment for the first time'] : []),
     ...(notYetCharged(view, today) ? ['the bank announced it and it has not happened yet'] : []),

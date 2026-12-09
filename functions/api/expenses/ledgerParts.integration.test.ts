@@ -28,6 +28,7 @@ import {
   type Handler,
   type World,
 } from '#functions/_shared/testing/expenseWorld.ts'
+import { PARTS_FORMAT } from '#functions/_shared/datasetEtag.ts'
 import { expense, uploadForm } from '#functions/_shared/testing/seedBodies.ts'
 import { seedLedger, type SeededIds } from '#functions/_shared/testing/seedLedger.ts'
 import { onRequestPost as postTransaction } from './transactions/index'
@@ -108,7 +109,9 @@ describe.each(ROUTES)('GET %s', (name, handler, path) => {
 
     expect(response.status).toBe(200)
     expect(body(text).revision).toBe(world.token())
-    expect(etag).toMatch(new RegExp(`^W/"${world.token()}-2026-10-${name}1(-\\d{4}-\\d{2}\\.\\.\\d{4}-\\d{2})?"$`))
+    expect(etag).toMatch(
+      new RegExp(`^W/"${world.token()}-2026-10-${name}${PARTS_FORMAT}(-\\d{4}-\\d{2}\\.\\.\\d{4}-\\d{2})?"$`),
+    )
     expect(response.headers.get('cache-control')).toBe('private, no-cache')
   })
 
@@ -145,7 +148,7 @@ describe.each(ROUTES)('GET %s', (name, handler, path) => {
     for (const stale of [
       etag!.replace('-2026-10-', '-2026-09-'),
       etag!.replace(/[0-9a-f]{16}/, 'ffffffffffffffff'),
-      etag!.replace(/1(-[\d.-]+)?"$/, '0"'),
+      etag!.replace(new RegExp(`${PARTS_FORMAT}(-[\\d.-]+)?"$`), '0"'),
       '*',
     ]) {
       expect((await get(handler, path, { 'if-none-match': stale })).response.status).toBe(200)

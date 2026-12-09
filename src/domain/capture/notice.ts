@@ -15,7 +15,7 @@ import { bankMerchantName, reviewReasons, type ReviewReason } from './review'
 import { messageDating, otherBudgetDays, paymentClock } from './reviewDates'
 import type { SameQuestion } from './sameMoney'
 import type { SeriesHint } from './seriesMatch'
-import { NO_HINT, seriesToFill } from './seriesTap'
+import { NO_HINT, seriesToFill, usualPriceOf } from './seriesTap'
 import type { Suggestion } from './suggestion'
 import { cleanText } from './text'
 import type { SuggestedType } from './types'
@@ -51,12 +51,14 @@ export const NOTICE_REASONS: readonly NoticeReason[] = [
   'which-monthly-in',
   'no-account',
   'moved-account',
+  'other-price',
   'month-edge',
   'monthly',
   'monthly-in',
   'no-merchant',
   'no-category',
   'mixed-description',
+  'new-spelling',
   'new-merchant',
   'new-shape',
 ]
@@ -143,14 +145,16 @@ const asNoticeReason = (
 const merchantOf = (p: ListedPayment): string | null =>
   p.merchantRaw === null || p.named !== true ? null : bankMerchantName(cleanText(p.merchantRaw))
 
+const NO_HISTORY = { description: null, categoryId: null, sightings: 0, settled: false, otherSpelling: false }
+
 /**
  * What the person's earlier adds say of the merchant. Without a description the suggestion knows nothing of it, and
  * the rows typed by hand, which the device falls back to, are not read here.
  */
 export function historyOf(s: Suggestion | null | undefined) {
-  return s?.description != null
-    ? { description: s.description, categoryId: s.categoryId, sightings: s.sightings, settled: s.settled }
-    : { description: null, categoryId: null, sightings: 0, settled: false }
+  if (s?.description == null) return NO_HISTORY
+  const { description, categoryId, sightings, settled } = s
+  return { description, categoryId, sightings, settled, otherSpelling: s.otherSpelling === true }
 }
 
 /** The id when it is one still in use, else null. */
@@ -221,6 +225,8 @@ function reasonsOf(
     suggestedType: type,
     sightings: history.sightings,
     settled: history.settled,
+    otherSpelling: history.otherSpelling,
+    otherPrice: usualPriceOf(hint) !== null,
     monthEdge,
     samePayment: p.samePayment != null,
     newShape: flagged(p.suggestion, 'new-shape'),

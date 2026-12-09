@@ -14,6 +14,7 @@ import {
   seriesFromTransactions,
 } from './recurringSeries'
 import { makeTxn, monthlyDates } from './recurringTestHelpers'
+import { usualAmount } from './recurringTypes'
 import { detectUpcoming, stillStopped } from './recurringUpcoming'
 import { expectedFixedCents } from './spendingPace'
 
@@ -58,6 +59,12 @@ describe('seriesFromTransactions', () => {
     expect(gym).toMatchObject({ accountId: 1, categoryId: 1, type: 'expense' })
     expect(gym.newestDates.at(-1)).toBe('2026-02-05')
     expect(gym.amountCents).toBe(rows.find((t) => t.description === 'Gym' && t.date === '2026-02-05')!.amountCents)
+  })
+
+  it('carries the amounts of the three newest rows, oldest first', () => {
+    const paid = (date: string) => rows.find((t) => t.description === 'Gym' && t.date === date)!.amountCents
+    expect(byLabel('Gym').newestAmounts).toEqual([paid('2025-12-05'), paid('2026-01-05'), paid('2026-02-05')])
+    expect(byLabel('Insurance').newestAmounts).toEqual([9_000, 9_000, 9_000])
   })
 
   it('keeps the newest dates as dates and every older gap, whatever the length of the series', () => {
@@ -127,6 +134,29 @@ describe('a series read back as the group the detectors take', () => {
       const gaps = (dates: string[]) => dates.slice(1).map((d, i) => daysBetween(dates[i]!, d))
       expect(gaps(served).sort((a, b) => a - b)).toEqual(gaps(engine).sort((a, b) => a - b))
     }
+  })
+
+  it('has the engine’s newest three amounts, which tell a fixed price from one that changes', () => {
+    for (const label of ['Gym', 'Insurance', 'Market']) {
+      expect(groupOf(label).newestAmounts).toEqual(engineGroup(label).newestAmounts)
+    }
+    expect(usualAmount(groupOf('Insurance'))).toBe(9_000)
+    expect(usualAmount(groupOf('Gym'))).toBeNull()
+  })
+
+  it('calls an amount usual when two of the three newest charges share it, wherever the odd one sits', () => {
+    for (const newestAmounts of [
+      [599, 599, 599],
+      [599, 599, 699],
+      [599, 2790, 599],
+      [2790, 599, 599],
+      [-599, -599, -699],
+    ]) {
+      expect(usualAmount({ newestAmounts }), String(newestAmounts)).toBe(599)
+    }
+    expect(usualAmount({ newestAmounts: [599, 699, 699] })).toBe(699)
+    expect(usualAmount({ newestAmounts: [6120, 5875, 6410] })).toBeNull()
+    expect(usualAmount({ newestAmounts: [599, 699] })).toBeNull()
   })
 
   it('has the engine’s newest three offsets', () => {

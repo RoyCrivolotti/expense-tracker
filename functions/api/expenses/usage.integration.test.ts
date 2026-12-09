@@ -146,6 +146,6 @@ describe('caching against the revision', () => {
     expect(
       { format: PARTS_FORMAT, fingerprint },
       'The JSON shape of GET /api/expenses/usage changed. Raise PARTS_FORMAT in datasetEtag.ts, then put the new fingerprint here.',
-    ).toEqual({ format: 1, fingerprint: 'c61f12d3a2731295' })
+    ).toEqual({ format: 2, fingerprint: 'c61f12d3a2731295' })
   })
 })

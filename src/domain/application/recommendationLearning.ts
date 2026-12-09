@@ -4,7 +4,7 @@ import type { SavedRow, ShownRecommendation } from '../capture/learn'
 import { merchantKeyOf, merchantVotes, type SavedForMerchant } from '../capture/merchants'
 import { bankMerchantName } from '../capture/review'
 import type { Slot } from '../capture/slots'
-import { suggestFor, type MerchantRow, type Suggestion } from '../capture/suggestion'
+import { suggestFor, type MerchantMemory, type Suggestion } from '../capture/suggestion'
 import { cleanText } from '../capture/text'
 import type { CaptureRepository } from '../ports/captureRepository'
 import type { Recommendation } from '../ports/captureRecommendations'
@@ -34,10 +34,10 @@ export function suggestionAgain(
   rec: Recommendation,
   event: RecommendationEvent,
   slots: readonly Slot[],
-  merchants: readonly MerchantRow[],
+  merchants: MerchantMemory,
 ): Suggestion {
   const input = { amountCents: rec.amountCents, accountId: rec.accountId, suggestedType: rec.suggestedType }
-  return suggestFor({ ...input, slots, joined: event.joined }, event.facts, merchants)
+  return suggestFor({ ...input, slots, joined: event.joined }, event.facts, merchants.exact, merchants.otherSpellings)
 }
 
 /**
@@ -50,7 +50,7 @@ function shownOf(
   rec: Recommendation,
   event: RecommendationEvent,
   slots: Slot[],
-  merchants: MerchantRow[],
+  merchants: MerchantMemory,
 ): ShownRecommendation {
   const s = suggestionAgain(rec, event, slots, merchants)
   const bankText = rec.merchantRaw === null ? '' : bankMerchantName(cleanText(rec.merchantRaw))
@@ -95,7 +95,7 @@ export async function learnAfterDecision(
     const key = decision.kind === 'submitted' ? merchantKeyOf(rec.merchantRaw) : null
     const [event, merchants] = await Promise.all([
       captures.eventOfRecommendation(owner, rec.id),
-      key === null ? Promise.resolve([]) : captures.merchantRows(owner, key),
+      key === null ? Promise.resolve({ exact: [], otherSpellings: [] }) : captures.merchantRows(owner, key),
     ])
     if (!event) return
     const { facts, templateId } = event

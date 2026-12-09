@@ -45,7 +45,9 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a "Same payment?"
+no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a name saved only
+under another spelling of the shop ("New spelling"), a name that is a
+monthly charge of one fixed price when the payment is at another ("Usually 5,99 €", below), a "Same payment?"
 not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
 amount the wording taught the app to read differently ("Amount re-read").
 
@@ -195,13 +197,36 @@ push was first read. A recommendation no push made has `suggestion: null`, and t
   and a tie goes to the more recently used. With no votes there is none, and the card falls back to the phone's own
   history and then the bank's text. `sightings` is the votes counted and `settled` says the winner has at least two and
   strictly more than any other, the same rule the phone's history uses.
+- **Another spelling of the shop**: one shop reaches the bank as "BAKERY NORTE", "PAYCO*BAKERY NORTE" and
+  "WWW.BAKERY NORTE", and each text keeps its own votes, since two card readers of one shop may have been given
+  different names on purpose. A text with no votes of its own takes the description and category voted under the other
+  texts of the same shop (`shopKeyOf` in [`merchants.ts`](../src/domain/capture/merchants.ts): a payment company's mark
+  of two letters or more before `*`, a leading `www.` and a word repeated straight after itself are dropped, and nothing looser), when those
+  texts agree on one name or one name is settled among them; names that disagree with none ahead lend nothing. That fills the
+  form and is marked `otherSpelling`, never `settled`: the row says "New spelling" and there is no one-tap Add until the
+  text has two votes of its own; the review view says "it may be X, which you saved under another spelling", since two
+  companies that write the same word after their star share a key and the name can be another company's. Rows typed by
+  hand under the exact text come before it, and a lent name is not the person's own for the series match: it neither
+  argues with a monthly charge that is due nor is asked about as its old name. Nothing is stored under the shared key,
+  so the rule can change without touching a row.
+- **Names**: `names` lists every description the shop's payments were saved under, under this text or another
+  spelling of it ([`savedNames.ts`](../src/domain/capture/savedNames.ts)): the suggested one first, then this text's
+  own, then the other spellings', each most recently used first, with the category last saved with each. At most six
+  are sent, with the `total`. It is absent when nothing was saved, and it never changes whether one tap may add the
+  payment. With two or more, a row that opens the form says "N names used before", and the form offers up to four as
+  buttons under the description ([`NameChoice.tsx`](../src/ui/capture/NameChoice.tsx)), the monthly series the payment
+  fits first ("Monthly, due D"), then "and N more", which only moves to the description field. A pick fills the
+  description and its category, when that category is still in use, and nothing else; saving stays the person's press.
 - **Amount**: the number the template learned to read, when the push has a number with a currency marker at that place,
   else the first reading. When the two differ the reasons say `amount-relearned`.
 - **Type**: the template's, else the first guess. **Account**: the card's link, else the template's.
 - **Reasons**: `new-shape` when the person has never accepted a push of this wording (or it has no template), so one tap
   never adds a wording before the person has added one by hand.
 
-Two reads serve a whole page, together: the pushes with their templates, and the merchants of the page by key. Both run
+Two reads serve a whole page, together: the pushes with their templates, and the person's merchant rows, all of them
+(at most the 2,000 a person may hold, through the index that orders them by last use), since which rows are another
+spelling of a page's shops is worked out from their keys. A save reads them the same way, to compare what was saved
+with what was shown. Both run
 before "Same payment?" is worked out, which then compares the amount and direction the person will see.
 
 ## A payment that looks like a monthly charge
@@ -226,6 +251,17 @@ from its own day. Only when that other series is due too (within the same five d
 not be told apart, and the row asks "Which monthly bill?" with both. A name that is no series of its own is read as the
 fit's old name, and the review view asks whether it was renamed. Why the due charge comes first, and what was left out:
 [decisions/capture-suggestion-order.md](decisions/capture-suggestion-order.md).
+
+A payment that fits no series can still be named after one: an order from a shop whose name was only ever saved for
+its monthly membership, or the first charge of a second subscription under a shared bank name. When the person's name
+for the merchant is a monthly series still being charged, at least two of the series' three newest charges were one
+amount, and the payment equals none of the three, the row says "Usually 5,99 €" with that amount and there is no
+one-tap Add; the review view says "because X is usually 5,99 €". The name still fills the form. A bill that changes
+every month never raises it (its three newest charges all differ), nor does a series the person stopped, one that has
+missed the charges it waited for, or a payment at a price the series was just charged. After a real price change is
+saved the series' newest charge is the new price, so the next month's charge fits again, and other payments under the
+name stay held through the change. What is left: once two payments that were not the series' charge are saved under
+its name running, or a third price follows a rise, no two of the three agree and the rule is silent until they do.
 
 A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it

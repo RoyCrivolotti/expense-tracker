@@ -1,9 +1,11 @@
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import { dayGap } from '#src/domain/capture/duplicate.ts'
 import type { ReviewReason } from '#src/domain/capture/review.ts'
+import { EU_MONEY_FORMAT, formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { shortDayLabel } from '../format'
 import type { ReviewView } from './reviewFields'
 import { cardOf } from './reviewCardBill'
+import { namesUsedNote } from './reviewNames'
 import { monthWord, weekdayDay } from './reviewFormat'
 
 /** Where a row is drawn: the Dashboard card, or the "See all" sheet, whose day headings already give the day. */
@@ -76,10 +78,17 @@ function edgeQuestion(view: Pick<ReviewView, 'budgetMonth' | 'edgeMonth'>): stri
   return `${months.map(monthWord).join(' or ')} budget?`
 }
 
+/** An amount as one word, so a line never breaks between the figure and its currency. */
+export const wholeMoney = (
+  cents: number,
+  format: MoneyFormat,
+): string => formatCents(cents, format).replace(/ /g, '\u00a0')
+
 type Rule = (
   view: ReviewView,
   place: RowPlace,
   today: string,
+  format: MoneyFormat,
 ) => RowNote | null
 
 const has = (
@@ -120,6 +129,12 @@ const NOTES: readonly Rule[] = [
       : null,
   (v) => (has(v, 'no-account') ? need('Which account?') : null),
   (v) => (v.hint?.kind === 'moved' ? need('Check the account') : null),
+  (
+    v,
+    _place,
+    _today,
+    format,
+  ) => (v.usualCents !== null ? need(`Usually ${wholeMoney(v.usualCents, format)}`) : null),
   (v) => (has(v, 'month-edge') ? need(edgeQuestion(v)) : null),
   (
     v,
@@ -132,12 +147,18 @@ const NOTES: readonly Rule[] = [
     return arrived ? plain(`Notice, ${shortDayLabel(arrived)}`) : null
   },
   (v) => (v.hint && v.hint.kind !== 'choose' ? plain(`Monthly, due ${shortDayLabel(v.hint.series.usualDate)}`) : null),
+  // Only for a row that opens the form, where the names are: a row one tap adds says what the tap saves.
+  (v) => {
+    const used = v.oneTap ? null : namesUsedNote(v.rec.suggestion)
+    return used ? plain(used) : null
+  },
   (v) => (!v.unnamed && has(v, 'no-category') ? need('No category') : null),
   (
     v,
     place,
   ) => (v.unnamed ? plain(place === 'card' && v.time ? `No merchant, ${v.time}` : 'No merchant named') : null),
   (v) => (has(v, 'mixed-description') ? plain('Name not settled') : null),
+  (v) => (has(v, 'new-spelling') ? plain('New spelling') : null),
   (v) => (has(v, 'new-merchant') ? plain('New merchant') : null),
   (v) => (has(v, 'new-shape') ? plain('New wording') : null),
 ]
@@ -148,10 +169,11 @@ export function rowNote(
   place: RowPlace,
   today: string,
   failed = false,
+  format: MoneyFormat = EU_MONEY_FORMAT,
 ): RowNote {
   if (failed) return { text: 'Not sent. Try again', tone: 'bad' }
   for (const rule of NOTES) {
-    const note = rule(view, place, today)
+    const note = rule(view, place, today, format)
     if (note) return note
   }
   return plain(`${view.type === 'refund' ? 'Refund · ' : ''}${view.categoryName ?? ''}`)
