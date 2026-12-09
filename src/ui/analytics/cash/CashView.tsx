@@ -137,7 +137,7 @@ export function CashView({
   )
 
   if (rows.length === 0 || !selected) {
-    return <EmptyState>No months to reconcile yet.</EmptyState>
+    return <EmptyState firstTime>No months to reconcile yet.</EmptyState>
   }
   const countingStart = firstCountedMonth(rows)
   const status = monthCloseStatus(selected, undefined, openMonth, countingStart)

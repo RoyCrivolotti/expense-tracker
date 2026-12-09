@@ -349,3 +349,17 @@ describe('TransactionList with nothing to list', () => {
     expect(screen.getByText('No transactions match these filters.')).toBeInTheDocument()
   })
 })
+
+describe('TransactionList empty', () => {
+  it('shows the empty nest when the account has no transactions at all', () => {
+    render(<TransactionList rows={[]} lookup={lookup} accountEmpty />)
+    expect(screen.getByText('No transactions yet.')).toBeInTheDocument()
+    expect(screen.getByTestId('logo')).toBeInTheDocument()
+  })
+
+  it('keeps the plain diamond when only the filters leave nothing', () => {
+    render(<TransactionList rows={[]} lookup={lookup} />)
+    expect(screen.getByText('No transactions match these filters.')).toBeInTheDocument()
+    expect(screen.queryByTestId('logo')).toBeNull()
+  })
+})

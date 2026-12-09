@@ -36,7 +36,7 @@ export function PastReportsModal({ model, onClose, onOpenReport, onOpenPayment }
   return (
     <Modal title="Past expense reports" subtitle="Reports you have already been reimbursed for." onClose={onClose}>
       {reports.length === 0 ? (
-        <EmptyState>Nothing yet. A report lands here once you record the reimbursement for it.</EmptyState>
+        <EmptyState firstTime>Nothing yet. A report lands here once you record the reimbursement for it.</EmptyState>
       ) : (
         <ul className={styles.list}>
           {reports.map((report) => (

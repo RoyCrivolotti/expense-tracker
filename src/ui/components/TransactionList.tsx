@@ -94,7 +94,9 @@ function EmptyList({
 }) {
   if (emptyState) return <>{emptyState}</>
   if (accountEmpty && !loading)
-    return <EmptyState>{canAdd ? 'No transactions yet. Tap + to add one.' : 'No transactions yet.'}</EmptyState>
+    return (
+      <EmptyState firstTime>{canAdd ? 'No transactions yet. Tap + to add one.' : 'No transactions yet.'}</EmptyState>
+    )
   return (
     <EmptyState actionLabel={onClearFilters && !loading ? 'Clear filters' : undefined} onAction={onClearFilters}>
       {loading ? 'Loading…' : 'No transactions match these filters.'}
