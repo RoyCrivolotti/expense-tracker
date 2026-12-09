@@ -12,6 +12,8 @@ export interface PaymentFacts {
   type?: string | undefined
   category?: string | undefined
   reason?: string | undefined
+  /** For a payment the bank announced (`reason` "announced"): the day it named, `YYYY-MM-DD`. */
+  due?: string | undefined
 }
 
 export interface PaymentPayload extends PaymentFacts {
@@ -46,6 +48,7 @@ export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 const optionalInt = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
 const optionalText = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 
 function factsOf(v: Record<string, unknown>): PaymentFacts {
   return {
@@ -56,6 +59,7 @@ function factsOf(v: Record<string, unknown>): PaymentFacts {
     type: optionalText(v.type),
     category: optionalText(v.category),
     reason: optionalText(v.reason),
+    due: isDay(v.due) ? v.due : undefined,
   }
 }
 

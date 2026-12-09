@@ -1,6 +1,7 @@
 import { cardBillOutcome, shownType } from '#src/domain/capture/cardBill.ts'
 import { paymentDirection, rowDirection } from '#src/domain/capture/direction.ts'
 import { ANNOUNCED_CHARGE_DAYS } from '#src/domain/capture/duplicate.ts'
+import { merchantKeyOf } from '#src/domain/capture/merchants.ts'
 import type { Wording } from '#src/domain/capture/grouping.ts'
 import { shiftDay } from '#src/domain/capture/reviewDates.ts'
 import { entryKey, sameQuestions, type Money } from '#src/domain/capture/sameMoney.ts'
@@ -53,6 +54,7 @@ function waitingMoney(
     minus: pushes[0]?.amount_minus === 1,
     wordings: pushes.map(wordingOf),
     createdAt: r.createdAt,
+    name: merchantKeyOf(r.merchantRaw),
   }
 }
 

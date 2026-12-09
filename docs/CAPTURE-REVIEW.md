@@ -9,7 +9,9 @@ what is stored are in [CAPTURE.md](CAPTURE.md).
 The Dashboard opens with a "To review" card. Folded, it is one line: "N to review" and what is waiting, money in on a
 green chip and money out on a red one, in whole euros. It opens to the newest three payments (five on a wide screen), and
 stays the way it was left on that device. It is absent when nothing is waiting, and the Dashboard tab carries the count
-(the Settings badge still means pending access requests). "See all" opens the rest in a sheet, by day. The card and the
+(the Settings badge still means pending access requests). A payment the bank announced for a day still to come is listed
+but not counted, on the card, the tab or the app icon, until that day comes on the phone's clock; a card that lists only
+those shows no number, "To review", as the tab shows none. The server counts by that rule too (`dueCount` beside `openCount` on the list). The app works the number out again at midnight and when it comes back to the screen, from the rows it holds and the day the server counted on, and reads the list again, so the number moves with the day even offline. "See all" opens the rest in a sheet, by day. The card and the
 sheet are one lazy chunk with its own line in the bundle budget; the list, the count and the undo window live in the main
 bundle, so the badge needs no download. The list is read when the app opens (and kept current, below), for every approved
 person; for someone who never made a key it comes back empty and the card's chunk is never fetched.
@@ -21,8 +23,13 @@ row anywhere else opens the review view, which is the add form. What a row says 
 - **The name** is the person's own for the merchant, else the merchant as the bank wrote it, else "Unnamed". The list says whether a text
   is a merchant (`named`), by `merchantKeyOf` ([CAPTURE.md](CAPTURE.md), "What it learns"): text that shows an amount with its
   currency is a whole message, and a bank's sentence is never shown as a name, whatever its wording.
-- **The note** is the first that applies of a fixed list, in the order `NOTES` gives: what must be settled before the
-  payment can be added (an amount, a type, an account), then what it is (a bill still to come, a monthly payment), then
+- **Announced payments** still to come sit below the rest, after a divider and a small "Announced" heading (a group
+  named by it for a screen reader), soonest day first; the review view's pager walks them last too. Their rows show the
+  note after "Announced", which the heading already says. On its day one joins the rest. There is no divider or heading
+  without one, and a card of only these shows the group alone. The sheet heads their days "Announced · Sun 18 Oct".
+- **The note** is the first that applies of a fixed list, in the order `NOTES` gives: a card's bill, then "Announced" for
+  a payment the bank announced, then what must be settled before the payment can be added (an amount, a type,
+  an account), then what it is (a monthly payment), then
   what is only missing or new, and its category last. What the person must decide is in amber.
 - **The totals** leave out what cannot be added up (not in euros, no amount, a direction not known) and count two that may be
   one payment once, leaving out the one a yes removes. They are hidden while more payments wait than are loaded, when a sum would be short.
@@ -43,7 +50,7 @@ month, edge days and whether a category or account is still in use are always wo
 | **Never recommend…** (at the end of the review view) | Mutes the wording of the payment's notification and removes the payment, below |
 | **Yes, same** and **No, different** | The answers to "Same payment?", in the list and in the review view: below |
 
-A payment is reviewed rather than added by one tap when: no merchant text, no amount or an amount of zero, a category not
+A payment is reviewed rather than added by one tap when: the bank announced it for a later day than its push came, no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
 no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a name saved only
 under another spelling of the shop ("New spelling"), a name that is a
@@ -60,7 +67,10 @@ the device's zone does not matter; a row without it counts as next to an edge on
 
 A payment dated by its bank's words (its `localDate` is another day than `occurredAt`'s) shows that day on the row:
 "Charges 24 Nov" under the amount for a charge the bank announced and has not made yet ("Arrives 4 Dec" for money coming
-in), and "Notice, 19 Nov" as its note once the day has come. No day either side of it is in question, so it raises no budget month edge. The add form opens on that day with a
+in). An announced one, dated after its push came, has the note "Announced" before its day and after it (the day is
+beside it, under the amount; written in the note too it was cut on a phone), and always Review: added by a tap it would count money that may not have moved, and when its
+charge is reported the two are asked about as "Same payment?" (that charge's notice, and the entry if the announcement
+was already added, [CAPTURE-SAME-PAYMENT.md](CAPTURE-SAME-PAYMENT.md)). No day either side of it is in question, so it raises no budget month edge. The add form opens on that day with a
 note saying the date came from the bank's message and when the push arrived, and a button that moves the date to the
 arrival day.
 

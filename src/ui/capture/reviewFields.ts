@@ -6,6 +6,7 @@ import { mayTap, usualPriceOf } from '#src/domain/capture/seriesTap.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
 import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
 import {
+  isAnnounced,
   messageDating,
   otherBudgetDays,
   paymentClock,
@@ -157,6 +158,7 @@ export function describeRecommendation(
     samePayment: rec.samePayment != null,
     newShape,
     amountRelearned,
+    announced: isAnnounced(rec.occurredAt, rec.localDate),
   })
   // A bank text seen for the first time is no news once a series has named the payment: the hint says what it is.
   const reasons = fill ? found.filter((r) => !NAMED_BY_SERIES.has(r)) : found

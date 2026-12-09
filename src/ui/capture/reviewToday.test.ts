@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { localToday } from './reviewToday'
+import { countOn, localToday } from './reviewToday'
+import { untilMidnight } from './useLocalToday'
 
 /**
  * A clock whose own calendar and UTC's disagree, as they do near midnight anywhere but on UTC itself. Built by hand
@@ -34,5 +35,32 @@ describe('today, for "Today" and "Yesterday" on a row', () => {
 
   it('reads the device\u2019s own clock when given none', () => {
     expect(localToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe('countOn', () => {
+  // Announced on the evening of Fri 13 Nov, Madrid time, for Sat 14 Nov.
+  const ahead = { id: 'b', occurredAt: '2026-11-13T20:15:07+01:00', localDate: '2026-11-14' }
+  const plain = { id: 'a', occurredAt: '2026-11-13T09:41:07+01:00', localDate: '2026-11-13' }
+  const read = { count: 1, day: '2026-11-13' }
+
+  it('adds a loaded payment whose day has come since the read, and takes one off when the clock goes back', () => {
+    expect(countOn(read, [plain, ahead], new Set(), '2026-11-13')).toBe(1)
+    expect(countOn(read, [plain, ahead], new Set(), '2026-11-14')).toBe(2)
+    expect(countOn({ count: 2, day: '2026-11-14' }, [plain, ahead], new Set(), '2026-11-13')).toBe(1)
+  })
+
+  it('takes a payment waiting out its undo off only when it counts today, or is no longer loaded', () => {
+    expect(countOn(read, [plain, ahead], new Set(['b']), '2026-11-13')).toBe(1)
+    expect(countOn(read, [plain, ahead], new Set(['b']), '2026-11-14')).toBe(1)
+    expect(countOn(read, [plain, ahead], new Set(['a', 'b']), '2026-11-14')).toBe(0)
+    expect(countOn(read, [ahead], new Set(['a']), '2026-11-13')).toBe(0)
+  })
+})
+
+describe('untilMidnight', () => {
+  it('waits until just past the next midnight on this device', () => {
+    expect(untilMidnight(new Date(2026, 10, 13, 23, 58))).toBe(2 * 60_000 + 1_000)
+    expect(untilMidnight(new Date(2026, 10, 14, 0, 0))).toBe(24 * 3_600_000 + 1_000)
   })
 })

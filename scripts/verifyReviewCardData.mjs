@@ -385,6 +385,34 @@ const UNDO = () => {
   ]
 }
 
+/** A bill the bank announced on the evening of the 14th for `d` October, still to come on the 15th. */
+const announcedAhead = (
+  d = 18,
+  name = 'Power Co',
+) =>
+  pay(4715, d, 20, 15, {
+    occurredAt: at(14, 20, 15),
+    createdAt: '2026-10-14T18:15:09.000Z',
+    merchantRaw: `${name.toUpperCase()} EXAMPLE`,
+    message: `Heads up: 47,15 EUR for ${name.toUpperCase()} EXAMPLE will be charged on ${d}/10`,
+    s: said(name, 4),
+  })
+
+/**
+ * Two announcements still to come, listed newest day first as the server lists them, and one whose day has come,
+ * beside a ready payment. Only the two still to come are left out of the count and kept apart at the card's foot.
+ */
+const ANNOUNCED = () => {
+  const notice = utilityNotice()
+  const known = { ...said('Example Utility', 4), amountCents: notice.amountCents, type: 'expense' }
+  return [
+    announcedAhead(18),
+    announcedAhead(16, 'Water Co'),
+    coffee(),
+    { ...notice, merchantRaw: 'EXAMPLE UTILITY', named: true, suggestion: known },
+  ]
+}
+
 /** Each a fresh list, so two pages never share ids. */
 export const SETS = {
   one: () => [unnamed()],
@@ -407,7 +435,15 @@ export const SETS = {
   spelling: () => [coffee(), viaCompany()],
   names: () => [coffee(), takeaway()],
   manyNames: () => [coffee(), market6()],
+  announced: ANNOUNCED,
+  announcedOnly: () => [announcedAhead()],
 }
+
+/** Whether the app counts a payment on `today`: all but one announced for a later day still to come (`countsToday`). */
+export const countsOn = (
+  payment,
+  today,
+) => !(payment.occurredAt.slice(0, 10) < payment.localDate && payment.localDate > today)
 
 /** The entry a refused save names, for the review view after "Add". */
 export const REFUSAL = {

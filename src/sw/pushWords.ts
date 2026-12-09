@@ -1,4 +1,5 @@
 /** The words a notification shows for a payload (docs/PUSH.md, "What the notification says"). */
+import { announcedText } from '#src/domain/capture/announced.ts'
 import type { PaymentFacts, PushPayload, SummaryPayload } from './pushPayload'
 
 /** An amount in the device's own way of writing money, or the plain figure when the currency code is not one. */
@@ -28,6 +29,7 @@ const ICON = '/icons/icon-192.png'
  */
 const REASON_WORDS: Readonly<Record<string, string>> = {
   'card-bill': 'card bill?',
+  announced: 'announced',
   'same-payment': 'duplicate?',
   foreign: 'not in euros',
   'no-amount': 'amount missing',
@@ -62,13 +64,29 @@ function whatOf(
   return amount ? `${amount} · ${name}` : name
 }
 
-/** "new merchant", or nothing for a reason this worker has no words for. */
-const reasonOf = (facts: PaymentFacts): string | undefined =>
-  facts.reason !== undefined && Object.hasOwn(REASON_WORDS, facts.reason) ? REASON_WORDS[facts.reason] : undefined
+/** "Announced, due 14 Dec", the review row's own note, for a payment the bank announced for that day. */
+function announcedOf(facts: PaymentFacts): string | null {
+  if (facts.reason !== 'announced' || facts.due === undefined) return null
+  return announcedText(facts.type === 'income' || facts.type === 'refund' ? facts.type : null, facts.due)
+}
 
-/** What the sender found: one tap would add the payment as this, or it needs a look and why. */
+/** "new merchant", or nothing for a reason this worker has no words for. */
+function reasonOf(facts: PaymentFacts): string | undefined {
+  const announced = announcedOf(facts)
+  if (announced) return `a${announced.slice(1)}`
+  return facts.reason !== undefined && Object.hasOwn(REASON_WORDS, facts.reason)
+    ? REASON_WORDS[facts.reason]
+    : undefined
+}
+
+/**
+ * What the sender found: one tap would add the payment as this, or it needs a look and why. An announced payment is
+ * named as the row names it, since money that has not moved yet has nothing to add.
+ */
 function verdictOf(facts: PaymentFacts & { ready: boolean }): string {
   if (!facts.ready) {
+    const announced = announcedOf(facts)
+    if (announced) return announced
     const reason = reasonOf(facts)
     return reason ? `Needs a look: ${reason}` : 'Needs a look'
   }

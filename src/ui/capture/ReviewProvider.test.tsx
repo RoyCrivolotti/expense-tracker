@@ -45,6 +45,7 @@ function Rows({ core }: { core: NonNullable<ReturnType<typeof useReviewCore>> })
   return (
     <div>
       <p data-testid="count">{r.count}</p>
+      <p data-testid="listed">{r.listed}</p>
       <p data-testid="write">{String(r.canWrite)}</p>
       <p data-testid="out">{r.totals?.outCents}</p>
       {r.views.map((v) => (
@@ -79,11 +80,12 @@ const known = (
 async function show(
   recs: api.RecommendationInfo[],
   readOnly = false,
+  counts: Partial<api.RecommendationPage> = {},
 ) {
   const actions: ExpenseActions | undefined = readOnly
     ? undefined
     : makeActions({ submitRecommendation: vi.fn().mockResolvedValue(makeTransaction({ id: 50 })) })
-  vi.mocked(api.fetchRecommendations).mockResolvedValue(page(...recs))
+  vi.mocked(api.fetchRecommendations).mockResolvedValue({ ...page(...recs), ...counts })
   render(
     <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
       <ToastContext.Provider value={{ showToast, dismissToast }}>
@@ -537,5 +539,117 @@ describe('Never recommend a wording', () => {
     expect(screen.getByTestId(A)).toHaveTextContent('Request failed (500)')
     // Read again, in case it was refused for an out-of-date count.
     expect(api.fetchRecommendations).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a payment the bank announced for a day still to come', () => {
+  const nav = navigator
+  let setAppBadge: ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    // The evening of Tue 10 Nov on this device. The announcement came then, for Sat 14 Nov.
+    vi.setSystemTime(new Date(2026, 10, 10, 21, 0))
+    setAppBadge = vi.fn().mockResolvedValue(undefined)
+    Object.assign(nav, { setAppBadge, clearAppBadge: vi.fn().mockResolvedValue(undefined) })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(nav, 'setAppBadge')
+    Reflect.deleteProperty(nav, 'clearAppBadge')
+  })
+  const announced = (id: string) =>
+    known(id, { localDate: '2026-11-14', occurredAt: pushAt(2026, 11, 10, 20, 15), createdAt: arrivedAt(2026, 11, 10) })
+
+  it('is listed and never added by a tap, but left out of the number and the icon', async () => {
+    await show([known(A), announced(B)], false, { openCount: 2, dueCount: 1 })
+    expect(screen.getByTestId(B)).toBeInTheDocument()
+    expect(screen.getByTestId('ready-2')).toHaveTextContent('review')
+    expect([screen.getByTestId('count').textContent, screen.getByTestId('listed').textContent]).toEqual(['1', '2'])
+    expect(setAppBadge).toHaveBeenLastCalledWith(1)
+  })
+
+  it('takes nothing off the number when it is decided, and one when a counted payment is', async () => {
+    await show([known(A), announced(B), known(C)], false, { openCount: 3, dueCount: 2 })
+
+    press('skip 2')
+    expect([screen.getByTestId('count').textContent, screen.getByTestId('listed').textContent]).toEqual(['2', '2'])
+    press('skip 1')
+    expect([screen.getByTestId('count').textContent, screen.getByTestId('listed').textContent]).toEqual(['1', '1'])
+    expect(setAppBadge).toHaveBeenLastCalledWith(1)
+
+    // Once the undo window passes the rows are dropped, and the number stays where it was.
+    vi.mocked(api.fetchRecommendations).mockResolvedValue({ ...page(known(C)), openCount: 1, dueCount: 1 })
+    await tick(UNDO_MS)
+    expect([screen.getByTestId('count').textContent, screen.getByTestId('listed').textContent]).toEqual(['1', '1'])
+  })
+
+  it('counts every one when the server says only how many are open', async () => {
+    await show([known(A), announced(B)])
+    expect(screen.getByTestId('count')).toHaveTextContent('2')
+  })
+
+  it('counts from its day on, on this device’s clock', async () => {
+    vi.setSystemTime(new Date(2026, 10, 14, 0, 1))
+    await show([known(A), announced(B), known(C)], false, { openCount: 3, dueCount: 3 })
+    press('skip 2')
+    expect(screen.getByTestId('count')).toHaveTextContent('2')
+  })
+
+  describe('across midnight, with no new read', () => {
+    // Read at 23:58 on Fri 13 Nov: an ordinary payment, and one the bank announced that evening for Sat 14 Nov.
+    const tomorrow = (id: string) =>
+      known(id, {
+        localDate: '2026-11-14',
+        occurredAt: pushAt(2026, 11, 13, 20, 15),
+        createdAt: arrivedAt(2026, 11, 13, 20, 15),
+      })
+    const numbers = () => [screen.getByTestId('count').textContent, screen.getByTestId('listed').textContent]
+    beforeEach(() => vi.setSystemTime(new Date(2026, 10, 13, 23, 58)))
+    // Every later read fails, as on a phone with no connection, so only the device can move the number.
+    const offline = () => vi.mocked(api.fetchRecommendations).mockRejectedValue(new Error('Offline'))
+
+    it('counts the payment from midnight with the app left open', async () => {
+      await show([known(A), tomorrow(B)], false, { openCount: 2, dueCount: 1 })
+      expect(numbers()).toEqual(['1', '2'])
+      expect(setAppBadge).toHaveBeenLastCalledWith(1)
+      offline()
+
+      await tick(60_000)
+      expect(numbers()).toEqual(['1', '2'])
+      await tick(4 * 60_000)
+      expect(numbers()).toEqual(['2', '2'])
+      expect(setAppBadge).toHaveBeenLastCalledWith(2)
+    })
+
+    it('takes only that payment off the number when it is dismissed after midnight', async () => {
+      await show([known(A), tomorrow(B)], false, { openCount: 2, dueCount: 1 })
+      offline()
+      await tick(5 * 60_000)
+
+      press('skip 2')
+      expect(numbers()).toEqual(['1', '1'])
+      expect(setAppBadge).toHaveBeenLastCalledWith(1)
+      // Once the undo window passes the row is dropped, and the payment still waiting keeps its place in the number.
+      await tick(UNDO_MS)
+      expect(numbers()).toEqual(['1', '1'])
+      expect(setAppBadge).toHaveBeenLastCalledWith(1)
+    })
+
+    it('counts it when the app comes back in the morning, though no timer ran overnight', async () => {
+      await show([known(A), tomorrow(B)], false, { openCount: 2, dueCount: 1 })
+      offline()
+      // A suspended app runs no timers: the clock moves on and nothing fires.
+      vi.setSystemTime(new Date(2026, 10, 14, 7, 30))
+      expect(numbers()).toEqual(['1', '2'])
+
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      expect(numbers()).toEqual(['2', '2'])
+      expect(setAppBadge).toHaveBeenLastCalledWith(2)
+    })
+
+    it('reads the list again once the day has changed, for payments not loaded yet', async () => {
+      await show([known(A), tomorrow(B)], false, { openCount: 2, dueCount: 1 })
+      expect(api.fetchRecommendations).toHaveBeenCalledTimes(1)
+      await tick(5 * 60_000)
+      expect(api.fetchRecommendations).toHaveBeenCalledTimes(2)
+    })
   })
 })

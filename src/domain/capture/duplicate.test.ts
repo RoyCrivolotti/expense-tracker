@@ -86,10 +86,16 @@ describe('a bill announced and then charged', () => {
     expect(mayAnswerBoth(announcement(), { ...stored, occurredAt: '2026-11-09T22:00:00.000Z' })).toBe(true)
   })
 
-  it('pairs a report dated on the named day up to seven days later, and no earlier or later', () => {
+  it('pairs a report dated from a day before the named day to seven days after, and no earlier or later', () => {
     const at = (day: string) => mayAnswerBoth(report(day, '2026-11-18T23:00:00+01:00'), announcement())
     expect(ANNOUNCED_CHARGE_DAYS).toBe(7)
-    expect(['2026-11-09', '2026-11-10', '2026-11-17', '2026-11-18'].map(at)).toEqual([false, true, true, false])
+    expect(['2026-11-08', '2026-11-09', '2026-11-10', '2026-11-17', '2026-11-18'].map(at)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ])
   })
 
   it('refuses arrivals at the same instant, and compares instants whatever offset each is written with', () => {

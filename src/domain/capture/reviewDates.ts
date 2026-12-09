@@ -1,4 +1,7 @@
 /** When a pushed payment happened on the phone's clock, and which days a bank might book it on. */
+import { WITH_OFFSET } from './announcedDay'
+
+export { isAnnounced, phoneDay, waitsAt, waitsForItsDay } from './announcedDay'
 
 /** What the recommendation's two instants say about when the payment happened, in the phone's own clock. */
 export interface PaymentClock {
@@ -11,8 +14,6 @@ export interface PaymentClock {
   /** `HH:MM` on the phone's clock when it did, or null. */
   arrivedTime: string | null
 }
-
-const WITH_OFFSET = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):\d{2}(?:\.\d+)?([+-])(\d{2}):(\d{2})$/
 
 /**
  * Reads the phone's own time of day from `occurredAt`, which the Worker writes with the phone's offset, never `Z`. A
@@ -54,19 +55,6 @@ export function messageDating(
 ): MessageDating | null {
   const m = WITH_OFFSET.exec(occurredAt)
   return m && m[1] !== localDate ? { arrivedDate: m[1]!, arrivedTime: `${m[2]}:${m[3]}` } : null
-}
-
-/**
- * Whether the push named a later day than the one it arrived on, as a bank does when it announces a bill the evening
- * before: the money has not moved yet. A payment pushed as it happens is dated by its arrival, or earlier when the push
- * came late. A row in UTC has no phone day to compare with and counts as not announced.
- */
-export function isAnnounced(
-  occurredAt: string,
-  localDate: string,
-): boolean {
-  const m = WITH_OFFSET.exec(occurredAt)
-  return m !== null && m[1]! < localDate
 }
 
 /** How far either side of a payment's own time a bank may book it, in minutes. Pushes ran up to half an hour late. */

@@ -57,6 +57,9 @@ export function paymentFacts(notice: PaymentNotice): Record<string, unknown> {
     merchant: notice.name,
     ...(verdict.ready
       ? { ready: true, type: verdict.type, category: verdict.category }
-      : { ready: false, reason: verdict.reason }),
+      : verdict.reason === 'announced'
+        ? // The type only says whether the money leaves or arrives on that day.
+          { ready: false, reason: verdict.reason, due: verdict.due, ...(notice.type ? { type: notice.type } : {}) }
+        : { ready: false, reason: verdict.reason }),
   }
 }

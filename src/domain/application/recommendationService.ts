@@ -33,7 +33,10 @@ export interface RecommendationPage {
   recommendations: Recommendation[]
   /** Where the next page starts, or null on the last page. */
   next: RecommendationCursor | null
+  /** Every open one, the list's length. */
   openCount: number
+  /** The open ones that count, the number the app shows: see `OpenCount`. */
+  dueCount: number
 }
 
 export function parsePageLimit(raw: string | null): number {
@@ -72,15 +75,16 @@ export async function listRecommendations(
   owner: string,
   limit: number,
   after?: RecommendationCursor,
+  now: Date = new Date(),
 ): Promise<RecommendationPage> {
-  const [rows, openCount] = await Promise.all([
+  const [rows, counted] = await Promise.all([
     captures.listOpenRecommendations(owner, limit + 1, after),
-    captures.countOpenRecommendations(owner),
+    captures.countOpenRecommendations(owner, now),
   ])
   const recommendations = askedWithin(rows.slice(0, limit))
   const last = recommendations[recommendations.length - 1]
   const next = rows.length > limit && last ? { localDate: last.localDate, id: last.id } : null
-  return { recommendations, next, openCount }
+  return { recommendations, next, openCount: counted.open, dueCount: counted.due }
 }
 
 export async function openOne(

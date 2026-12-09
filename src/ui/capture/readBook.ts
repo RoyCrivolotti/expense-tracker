@@ -20,14 +20,25 @@ export class ReadBook {
     return this.clock
   }
 
-  /** The rows, cursor and count of a read that began at `since`, without any row decided after that. */
+  /**
+   * The rows, cursor and counts of a read that began at `since`, without any row decided after that. A row left out
+   * comes off the number shown only when it `counts`.
+   */
   landed(
-    read: { rows: RecommendationInfo[]; next: string | null; openCount: number },
+    read: { rows: RecommendationInfo[]; next: string | null; openCount: number; dueCount: number },
     since: number,
+    counts: (row: RecommendationInfo) => boolean,
   ) {
-    const rows = read.rows.filter((r) => (this.decidedAt.get(r.id) ?? 0) <= since)
+    const decided = (r: RecommendationInfo) => (this.decidedAt.get(r.id) ?? 0) > since
+    const rows = read.rows.filter((r) => !decided(r))
+    const dropped = read.rows.filter(decided)
     this.shown = rows.length
-    return { rows, next: read.next, openCount: Math.max(0, read.openCount - (read.rows.length - rows.length)) }
+    return {
+      rows,
+      next: read.next,
+      openCount: Math.max(0, read.openCount - dropped.length),
+      dueCount: Math.max(0, read.dueCount - dropped.filter(counts).length),
+    }
   }
 
   /** A later page was added. */

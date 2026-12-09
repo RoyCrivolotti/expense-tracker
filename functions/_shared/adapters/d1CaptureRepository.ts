@@ -34,6 +34,7 @@ import type { KeyRow } from '../capture/captureKeysSql'
 import {
   COUNT_OPEN_SQL,
   SUMMARIZE_OPEN_SQL,
+  toOpenCount,
   toOpenSummary,
   CREATE_RECOMMENDATION_SQL,
   GET_RECOMMENDATION_SQL,
@@ -42,7 +43,7 @@ import {
   createParams,
   toRecommendation,
 } from '../capture/captureRecommendationsSql'
-import type { OpenSummaryRow, RecommendationRow } from '../capture/captureRecommendationsSql'
+import type { OpenCountRow, OpenSummaryRow, RecommendationRow } from '../capture/captureRecommendationsSql'
 
 function keys(db: D1Database): CaptureKeyStore {
   return {
@@ -90,10 +91,14 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
       ).map(toRecommendation)
       return asListed(db, owner, page)
     },
-    countOpenRecommendations: async (owner) =>
-      (await db.prepare(COUNT_OPEN_SQL).bind(owner).first<{ n: number }>())?.n ?? 0,
-    summarizeOpen: async (owner) =>
-      toOpenSummary(await db.prepare(SUMMARIZE_OPEN_SQL).bind(owner).first<OpenSummaryRow>()),
+    countOpenRecommendations: async (
+      owner,
+      now,
+    ) => toOpenCount(await db.prepare(COUNT_OPEN_SQL).bind(owner).first<OpenCountRow>(), now),
+    summarizeOpen: async (
+      owner,
+      now,
+    ) => toOpenSummary(await db.prepare(SUMMARIZE_OPEN_SQL).bind(owner).first<OpenSummaryRow>(), now),
     decideRecommendation: (
       owner,
       id,

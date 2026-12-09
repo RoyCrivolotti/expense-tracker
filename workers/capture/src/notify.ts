@@ -23,7 +23,7 @@ export type SendDeps = Pick<NotifyDeps, 'push' | 'fetcher' | 'now'>
 
 export interface NotifyDeps {
   push: PushRepository
-  /** The person's open count, for the badge. */
+  /** The person's open count, for the badge: those announced for a day still to come left out (`OpenCount.due`). */
   countOpen: (owner: string) => Promise<number>
   /** What the notification says the payment would be saved as. Without it, the amount and the merchant alone. */
   notices?: ReadNotices

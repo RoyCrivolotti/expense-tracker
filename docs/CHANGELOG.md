@@ -2,6 +2,15 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Payments announced for a later day)
+
+- **A payment your bank announces for a later day says "Announced" on the To review card**, with the day under its amount ("Charges 14 Dec" until then), and Review instead of the one-tap Add. Review still lets you add it early on purpose.
+- **Announced payments still to come sit at the foot of the card under an "Announced" heading**, soonest first, below the payments waiting now.
+- **It is not counted until its day comes**, on the card, the Dashboard tab or the Home Screen icon. From that day it counts like any other, from midnight, even with the app left open overnight or with no connection.
+- **Its notification says "Announced, due 14 Dec"** ("Announced, arrives 14 Dec" for money coming in), never "Ready to add".
+- **A purchase whose notification names a later value date ("Fecha valor"), or money "available" from a later day, is no longer taken for an announcement.** The money moved when the notification came, so it is dated and counted that day.
+- **"Same payment?" now asks about an announced bill and its charge when the charge comes a day before the announced day, or for a slightly different amount from the same sender**, so the payment is not saved twice.
+
 ## December 2026 (Opening on a bad connection)
 
 - **On a connection that takes requests and never answers (a train, a Wi-Fi that wants its own sign-in), the app opens on your saved data after a few seconds**, read-only. It used to sit on the loading screen for a minute or more. When the server answers, the screen updates where you are.

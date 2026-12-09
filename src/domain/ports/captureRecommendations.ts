@@ -9,8 +9,19 @@ export type RecommendationState = 'open' | 'submitted' | 'dismissed'
  * The open recommendations in one line: how many, and their total when it means something. The total is present only
  * when every open one has an amount and they all share one currency; `onlyId` only when exactly one is open.
  */
+/**
+ * How many recommendations are open, and how many of those count towards the number the app shows (`due`): every one
+ * except a payment the bank announced for a day still to come (`waitsForItsDay`).
+ */
+export interface OpenCount {
+  open: number
+  due: number
+}
+
 export interface OpenSummary {
   count: number
+  /** As `OpenCount.due`: what the app icon shows. */
+  due: number
   totalCents: number | null
   currency: string | null
   onlyId: string | null
@@ -107,10 +118,16 @@ export interface CaptureRecommendationStore {
     limit: number,
     after?: RecommendationCursor,
   ): Promise<Recommendation[]>
-  /** How many are open, for the badge. */
-  countOpenRecommendations(owner: string): Promise<number>
-  /** What a summary notification says about the open ones, from one read. */
-  summarizeOpen(owner: string): Promise<OpenSummary>
+  /** How many are open, and how many of them count at `now`, for the list and the badge. */
+  countOpenRecommendations(
+    owner: string,
+    now: Date,
+  ): Promise<OpenCount>
+  /** What a summary notification says about the open ones at `now`, from one read. */
+  summarizeOpen(
+    owner: string,
+    now: Date,
+  ): Promise<OpenSummary>
   /**
    * Moves an open recommendation to submitted or dismissed, and blanks the text of the push it came from in the same
    * batch. False when it is not open, so a double tap acts once. `mute` mutes that template in the same batch, only if this

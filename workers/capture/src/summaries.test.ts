@@ -125,7 +125,7 @@ function without(
 
 describe('the summary payload', () => {
   it('names the count and the total when there is one, and opens the list', () => {
-    expect(JSON.parse(summaryPayload({ count: 3, totalCents: 4820, currency: 'EUR', onlyId: null }))).toEqual({
+    expect(JSON.parse(summaryPayload({ count: 3, due: 3, totalCents: 4820, currency: 'EUR', onlyId: null }))).toEqual({
       v: 1,
       kind: 'summary',
       url: '/',
@@ -136,8 +136,15 @@ describe('the summary payload', () => {
     })
   })
 
+  it('puts on the badge only the payments that count, while naming every one', () => {
+    // Two of the three are announced for a day still to come.
+    expect(
+      JSON.parse(summaryPayload({ count: 3, due: 1, totalCents: 4820, currency: 'EUR', onlyId: null })),
+    ).toMatchObject({ count: 3, open: 1 })
+  })
+
   it('leaves the total out when there is none, and opens the one payment when only one is waiting', () => {
-    expect(JSON.parse(summaryPayload({ count: 2, totalCents: null, currency: null, onlyId: null }))).toEqual({
+    expect(JSON.parse(summaryPayload({ count: 2, due: 2, totalCents: null, currency: null, onlyId: null }))).toEqual({
       v: 1,
       kind: 'summary',
       url: '/',
@@ -145,8 +152,11 @@ describe('the summary payload', () => {
       open: 2,
     })
     expect(
-      (JSON.parse(summaryPayload({ count: 1, totalCents: 1250, currency: 'EUR', onlyId: 'rec-1' })) as { url: string })
-        .url,
+      (
+        JSON.parse(summaryPayload({ count: 1, due: 1, totalCents: 1250, currency: 'EUR', onlyId: 'rec-1' })) as {
+          url: string
+        }
+      ).url,
     ).toBe('/?review=rec-1')
   })
 })
@@ -379,8 +389,10 @@ describe('runSummaries', () => {
     await addDevice(BOB, ENDPOINT, 'one')
     await repos().captures.createRecommendation(rec('b', { owner: BOB }))
     const captures = {
-      summarizeOpen: (owner: string) =>
-        owner === ALICE ? Promise.reject(new Error('boom')) : repos().captures.summarizeOpen(owner),
+      summarizeOpen: (
+        owner: string,
+        now: Date,
+      ) => (owner === ALICE ? Promise.reject(new Error('boom')) : repos().captures.summarizeOpen(owner, now)),
     }
     await runSummaries(env, { ...deps(), captures })
     expect(outcomes()).toEqual([

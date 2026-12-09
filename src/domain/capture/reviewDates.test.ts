@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { defaultBudgetMonth } from '../engine/dates'
 import { recommendedBudgetMonth } from '../engine/status'
-import { bookingDates, isAnnounced, messageDating, otherBudgetDays, paymentClock, shiftDay } from './reviewDates'
+import {
+  bookingDates,
+  isAnnounced,
+  messageDating,
+  otherBudgetDays,
+  paymentClock,
+  phoneDay,
+  shiftDay,
+  waitsAt,
+  waitsForItsDay,
+} from './reviewDates'
 
 const monthWith = (rolloverDay: number) => (day: string) => defaultBudgetMonth(day, rolloverDay)
 const edge = (
@@ -206,5 +216,41 @@ describe('paymentClock', () => {
       arrivedDate: null,
       arrivedTime: null,
     })
+  })
+})
+
+describe('waitsForItsDay', () => {
+  const announced = '2026-12-09T21:10:00+01:00'
+
+  it('waits while the day the bank named is still ahead, and counts from that day on', () => {
+    expect(waitsForItsDay(announced, '2026-12-14', '2026-12-09')).toBe(true)
+    expect(waitsForItsDay(announced, '2026-12-14', '2026-12-13')).toBe(true)
+    expect(waitsForItsDay(announced, '2026-12-14', '2026-12-14')).toBe(false)
+    expect(waitsForItsDay(announced, '2026-12-14', '2026-12-30')).toBe(false)
+  })
+
+  it('never waits for a payment pushed as it happened, a late one, or a row in UTC', () => {
+    expect(waitsForItsDay('2026-12-09T09:00:00+01:00', '2026-12-09', '2026-12-08')).toBe(false)
+    expect(waitsForItsDay('2026-12-09T09:00:00+01:00', '2026-12-07', '2026-12-01')).toBe(false)
+    expect(waitsForItsDay('2026-12-09T23:30:00Z', '2026-12-14', '2026-12-09')).toBe(false)
+  })
+})
+
+describe('phoneDay and waitsAt', () => {
+  it('reads the phone day at a time with the offset the push was written in, around midnight either way', () => {
+    // 23:30 UTC on the 13th is already the 14th in Madrid in winter, and still the 13th in New York.
+    const now = new Date('2026-12-13T23:30:00Z')
+    expect(phoneDay('2026-12-09T21:10:00+01:00', now)).toBe('2026-12-14')
+    expect(phoneDay('2026-12-09T21:10:00-05:00', now)).toBe('2026-12-13')
+    expect(phoneDay('2026-12-09T21:10:00.250+05:30', new Date('2026-12-13T18:29:00Z'))).toBe('2026-12-13')
+    expect(phoneDay('2026-12-09T21:10:00.250+05:30', new Date('2026-12-13T18:30:00Z'))).toBe('2026-12-14')
+    expect(phoneDay('2026-12-09T21:10:00Z', now)).toBeNull()
+  })
+
+  it('stops waiting at the phone’s own midnight', () => {
+    const madrid = '2026-12-09T21:10:00+01:00'
+    expect(waitsAt(madrid, '2026-12-14', new Date('2026-12-13T22:59:59Z'))).toBe(true)
+    expect(waitsAt(madrid, '2026-12-14', new Date('2026-12-13T23:00:00Z'))).toBe(false)
+    expect(waitsAt('2026-12-09T21:10:00Z', '2026-12-14', new Date('2026-12-10T00:00:00Z'))).toBe(false)
   })
 })

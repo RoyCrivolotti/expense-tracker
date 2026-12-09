@@ -162,7 +162,10 @@ describe('each reason for a look', () => {
   )
 
   it('has a case here for every reason a notification can name', () => {
-    expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons])).toEqual(new Set(NOTICE_REASONS))
+    // "announced" has a case of its own below, since its verdict carries the day.
+    expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons, 'announced'])).toEqual(
+      new Set(NOTICE_REASONS),
+    )
   })
 
   it('names an unusual price before the budget month, as the review row does', () => {
@@ -266,7 +269,33 @@ describe('what the server can and cannot tell', () => {
   })
 
   it('finds no edge for a day the bank itself wrote', () => {
-    expect(verdictOf({ occurredAt: '2026-11-29T23:50:00+01:00', localDate: '2026-11-30' }).ready).toBe(true)
+    // Reported ten minutes past midnight for the day before: an edge by the clock, but the bank named the day.
+    expect(verdictOf({ occurredAt: '2026-12-01T00:10:00+01:00', localDate: '2026-11-30' }).ready).toBe(true)
+  })
+
+  it('never calls ready a payment the bank announced for a later day, and gives that day', () => {
+    // Ten minutes before midnight for the next day, an hour ahead for the day after, and a week ahead.
+    for (const [occurredAt, localDate] of [
+      ['2026-11-29T23:50:00+01:00', '2026-11-30'],
+      ['2026-11-29T23:50:00-05:00', '2026-12-01'],
+      ['2026-11-23T09:00:00+01:00', '2026-11-30'],
+    ] as const) {
+      expect(verdictOf({ occurredAt, localDate })).toEqual({ ready: false, reason: 'announced', due: localDate })
+    }
+    // It comes before a question of "Same payment?" and every other reason, as the row's note does.
+    const same = { other: { payment: 'rec-2' }, stays: 'other', why: 'newer' as never } as const
+    expect(
+      verdictOf(
+        { occurredAt: '2026-11-29T23:50:00+01:00', localDate: '2026-11-30', currency: 'USD', samePayment: same },
+        { categoryId: null, sightings: 1, settled: false },
+      ),
+    ).toEqual({ ready: false, reason: 'announced', due: '2026-11-30' })
+    // A card bill is still asked about first: the row offers to mark its statement paid.
+    const bill = { looked: true, remembered: null, moneyLeft: true, cards: [card({ amountNear: 'to-pay' })] }
+    expect(verdictOf({ occurredAt: '2026-11-29T23:50:00+01:00', localDate: '2026-11-30', cardBill: bill })).toEqual({
+      ready: false,
+      reason: 'card-bill',
+    })
   })
 
   it('asks about a card bill by amount when the push says money left, since it cannot see a monthly series', () => {
@@ -414,7 +443,9 @@ describe('how the waiting payments split', () => {
     verdict: { ready: true, type: 'expense', category: 'Groceries' },
     ...over,
   })
-  const look = (reason: NoticeReason = 'new-merchant') => ({ verdict: { ready: false, reason } as const })
+  const look = (reason: Exclude<NoticeReason, 'announced'> = 'new-merchant') => ({
+    verdict: { ready: false, reason } as const,
+  })
 
   it('counts each side and adds money out and money in apart', () => {
     const split = noticeSplit([

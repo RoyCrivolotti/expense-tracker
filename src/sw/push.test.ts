@@ -172,6 +172,35 @@ describe('what a payment would be saved as', () => {
     }
   })
 
+  it('names a payment the bank announced with its day, as the review row does, and never as ready', () => {
+    expect(words({ ready: false, reason: 'announced', due: '2026-12-14' })).toEqual([
+      `${eur(1250)} · Shop Example`,
+      'Announced, due 14 Dec',
+    ])
+    expect(words({ ready: false, reason: 'announced', due: '2027-01-02', type: 'income' })[1]).toBe(
+      'Announced, arrives 2 Jan',
+    )
+    expect(words({ ready: false, reason: 'announced', due: '2026-12-14', type: 'investment' })[1]).toBe(
+      'Announced, due 14 Dec',
+    )
+    // Without a day it can read, it says only that the payment was announced.
+    for (const due of [undefined, '14/12/2026', 20261214, ''])
+      expect(words({ ready: false, reason: 'announced', due })[1], String(due)).toBe('Needs a look: announced')
+  })
+
+  it('names an announced payment with its day under a summary too', () => {
+    const lookOne = { amountCents: 4715, currency: 'EUR', merchant: 'Power Co', ready: false, reason: 'announced' }
+    const summary = (one: Record<string, unknown>) =>
+      notificationOf(
+        parsePayload(JSON.stringify({ v: 1, kind: 'summary', url: '/', count: 3, ready: 2, look: 1, lookOne: one })),
+        'es-ES',
+      ).options.body
+    expect(summary({ ...lookOne, due: '2026-12-14' })).toBe(
+      `2 ready to add · 1 needs a look\n${eur(4715)} · Power Co: announced, due 14 Dec`,
+    )
+    expect(summary(lookOne)).toBe(`2 ready to add · 1 needs a look\n${eur(4715)} · Power Co: announced`)
+  })
+
   it('says only that a look is needed for a reason it has no words for, or none', () => {
     expect(words({ ready: false, reason: 'something-newer' })[1]).toBe('Needs a look')
     expect(words({ ready: false, reason: 'constructor' })[1]).toBe('Needs a look')

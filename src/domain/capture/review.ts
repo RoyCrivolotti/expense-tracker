@@ -179,6 +179,7 @@ export function merchantHistory(
 }
 
 export type ReviewReason =
+  | 'announced'
   | 'no-amount'
   | 'zero-amount'
   | 'no-merchant'
@@ -218,10 +219,14 @@ export interface ReviewFacts {
   newShape?: boolean
   /** The amount was re-read with what the wording taught, when the server says so. */
   amountRelearned?: boolean
+  /** The bank announced it for a later day than its push came (`isAnnounced`): the money may not have moved. */
+  announced?: boolean
 }
 
 /** Each reason a payment needs a look, in the order they are shown, with the test that finds it. */
 const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]> = [
+  // Added by one tap, an announcement would be counted before it happened, and again when its charge came.
+  ['announced', (f) => f.announced === true],
   ['no-amount', (f) => f.amountCents === null],
   ['zero-amount', (f) => f.amountCents !== null && f.amountCents <= 0],
   ['amount-relearned', (f) => f.amountRelearned === true],
@@ -248,6 +253,7 @@ export function reviewReasons(f: ReviewFacts): ReviewReason[] {
 }
 
 export const REVIEW_TEXT: Record<ReviewReason, string> = {
+  announced: 'Announced',
   'no-amount': 'Amount missing',
   'zero-amount': 'Amount is zero',
   'no-merchant': 'No merchant',

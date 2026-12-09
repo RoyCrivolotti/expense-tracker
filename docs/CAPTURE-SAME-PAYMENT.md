@@ -10,11 +10,12 @@ arrive within two minutes of each other ([CAPTURE.md](CAPTURE.md)).
 About a waiting payment and one other item, waiting or already in the app, when all of these hold
 ([`whyNotSame`](../src/domain/capture/sameMoney.ts) names the one that does not):
 
-- the same amount to the cent, the same direction, in euros;
+- the same amount to the cent, the same direction, in euros. A bill the bank announced and a charge it then reported,
+  both waiting and from the same sender, may differ in amount, since a bank sometimes takes a little other than it said;
 - no notice of one is worded like a notice of the other, since a bank sends each wording once per payment. An entry typed by
   hand has no wording;
-- at most 5 days apart. A bill the bank announced has the week after the day it named instead, and a typed entry counts
-  from 5 days before its notice came;
+- at most 5 days apart. A bill the bank announced has from the day before the day it named to the week after instead,
+  and a typed entry counts from 5 days before its notice came;
 - the person has not said the two are different;
 - neither was asked about twice already.
 

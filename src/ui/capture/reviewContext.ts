@@ -57,8 +57,15 @@ export interface ReviewCore {
   loads: number
   /** A read of the list is on its way, so the rows may be about to change. */
   reading?: boolean
-  /** How many are open, counting those not loaded yet. */
+  /**
+   * How many are open and count, those not loaded yet included: the number on the card, the Dashboard tab and the app
+   * icon. A payment announced for a day still to come is listed but not counted (`countsToday`).
+   */
   count: number
+  /** This device's calendar day, which moves on at midnight: what counts and what waits for its day are judged on it. */
+  today: string
+  /** How many are open, counted or not, those not loaded yet included: how long the whole list is. */
+  listed: number
   hasMore: boolean
   more: () => void
   error: string | null

@@ -15,7 +15,8 @@
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { NOW, REFUSAL, SETS } from './verifyReviewCardData.mjs'
+import { NOW, REFUSAL, SETS, countsOn } from './verifyReviewCardData.mjs'
+import { checkAnnounced } from './verifyReviewAnnounced.mjs'
 import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './verifyReviewCardBill.mjs'
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
@@ -130,7 +131,8 @@ async function openCard(
   context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
   await context.route('**/api/recommendations?*', (route) => {
     const recommendations = all.filter((r) => !gone.has(r.id))
-    return route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length } })
+    const dueCount = recommendations.filter((r) => countsOn(r, NOW.slice(0, 10))).length
+    return route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length, dueCount } })
   })
   let refused = !refuse
   await context.route('**/api/recommendations/*/submit', (route) => {
@@ -149,7 +151,7 @@ async function openCard(
   )
   await page.goto(`${BASE}/`)
   await page
-    .getByRole('heading', { name: /to review/ })
+    .getByRole('heading', { name: /to review/i })
     .first()
     .waitFor({ timeout: 30000 })
   await openingGone(page)
@@ -160,7 +162,7 @@ async function openCard(
 const dialog = (page) => page.getByRole('dialog', { name: 'Review payment' })
 
 /** The card itself: a wide screen has other lists beside it. */
-const card = (page) => page.locator('section', { has: page.getByRole('heading', { name: /to review/ }) }).first()
+const card = (page) => page.locator('section', { has: page.getByRole('heading', { name: /to review/i }) }).first()
 
 async function closeDialog(page) {
   await page.getByRole('button', { name: 'Close' }).click()
@@ -725,6 +727,8 @@ async function main() {
           for (const viewport of [NARROW, PHONE, WIDE]) await checkNameDoubt(bills, browser, viewport, set)
           await checkNameDoubt(bills, browser, PHONE, set, 'light')
         }
+        for (const viewport of [NARROW, PHONE, WIDE])
+          for (const theme of ['light', 'dark']) await checkAnnounced({ ...helpers, card }, browser, viewport, theme)
       } finally {
         await browser.close()
       }

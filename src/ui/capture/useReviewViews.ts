@@ -10,6 +10,7 @@ import { describeRecommendation, type ReviewView } from './reviewFields'
 import { seriesHintsOf } from './reviewSeries'
 import { pairsOf, seated, seatsOf } from './samePair'
 import { WaitingList } from './waitingList'
+import { aheadLast } from './announcedGroup'
 
 /** A payment as the totals read it: the amount and type the person sees, not the push's first reading. */
 const counted = (view: ReviewView) => ({
@@ -27,6 +28,7 @@ export function useReviewViews(
   items: readonly RecommendationInfo[],
   model: ExpenseModel,
   different: ReadonlyMap<string, readonly [string, string]>,
+  today: string,
 ) {
   const merchants = useMemo(() => buildMerchantIndex(model.dataset.transactions), [model.dataset.transactions])
   useHistoryWatch(model)
@@ -38,8 +40,13 @@ export function useReviewViews(
     const pairs = pairsOf(listed)
     const under = seatsOf(listed, pairs, different.values())
     const goes = new Set([...pairs].flatMap(([id, pair]) => (pair.kept ? [] : [id])))
-    return { views: seated(listed, under), pairs, under, totals: waitingTotals(listed.map(counted), goes) }
-  }, [items, model, merchants, hints, different])
+    return {
+      views: aheadLast(seated(listed, under), under, today),
+      pairs,
+      under,
+      totals: waitingTotals(listed.map(counted), goes),
+    }
+  }, [items, model, merchants, hints, different, today])
   // An open form reads the latest views when it moves on, not the ones it started with. Set before paint, so its
   // counter never shows a payment just put aside.
   const [list] = useState(() => new WaitingList())

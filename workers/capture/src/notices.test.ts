@@ -535,8 +535,32 @@ describe('what the payload carries of a payment', () => {
   })
 })
 
+describe('what the payload carries of a payment the bank announced', () => {
+  it('is the day it named, and whether the money leaves or arrives then', () => {
+    const announced = (type: PaymentNotice['type']) =>
+      paymentFacts(look('d', 4715, { type, verdict: { ready: false, reason: 'announced', due: '2026-12-14' } }))
+    expect(announced('expense')).toEqual({
+      amountCents: 4715,
+      currency: 'EUR',
+      merchant: 'Pharmacy',
+      ready: false,
+      reason: 'announced',
+      due: '2026-12-14',
+      type: 'expense',
+    })
+    expect(announced('income')).toMatchObject({ due: '2026-12-14', type: 'income' })
+    expect(announced(null)).not.toHaveProperty('type')
+  })
+})
+
 describe('the summary payload with the split', () => {
-  const summary = (count: number) => ({ count, totalCents: 9999, currency: 'EUR', onlyId: count === 1 ? 'a' : null })
+  const summary = (count: number) => ({
+    count,
+    due: count,
+    totalCents: 9999,
+    currency: 'EUR',
+    onlyId: count === 1 ? 'a' : null,
+  })
   const payload = (notices: PaymentNotice[]) =>
     JSON.parse(summaryPayload(summary(notices.length), { notices, complete: true })) as Record<string, unknown>
 
@@ -602,7 +626,7 @@ describe('the summary payload with the split', () => {
 })
 
 describe('the open payments a summary is split by', () => {
-  const summary = { count: 2, totalCents: 7620, currency: 'EUR', onlyId: null }
+  const summary = { count: 2, due: 2, totalCents: 7620, currency: 'EUR', onlyId: null }
   const open = { notices: [ready('a', 5730), look('b', 1890)], complete: true }
 
   it('are the ones read, when they are all there and agree with the count', async () => {
@@ -648,7 +672,7 @@ describe('the open payments a summary is split by', () => {
     accept()
     remember('supermkt example', 'Supermarket', 7)
     await repo.decideRecommendation(ALICE, gone, { state: 'submitted', txnId: 1, at: T0 })
-    const counted = await repo.summarizeOpen(ALICE)
+    const counted = await repo.summarizeOpen(ALICE, new Date())
     const body = JSON.parse(summaryPayload(counted, await noticesOf(ALICE, counted, read))) as Record<string, unknown>
     expect(body).toMatchObject({ count: 2, ready: 1, look: 1, outCents: 5390, inCents: 0 })
     expect(body.lookOne).toEqual({

@@ -93,7 +93,13 @@ function duplicateOf(error: unknown): PossibleMatch | null {
 export interface RecommendationPage {
   recommendations: RecommendationInfo[]
   next: string | null
+  /** Every open one: how long the list is. */
   openCount: number
+  /**
+   * The open ones that count towards the number the app shows: all but a payment announced for a day still to come.
+   * Absent from a server that predates it, which counted every one.
+   */
+  dueCount?: number
 }
 
 /** The most the screen reads at once. The route allows 100. */

@@ -3,15 +3,24 @@ import type { ReviewReason } from '#src/domain/capture/review.ts'
 import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/money.ts'
 import type { ReviewView } from './reviewFields'
 import { weekdayDay } from './reviewFormat'
-import { notYetCharged, wholeMoney } from './reviewRowText'
+import { wholeMoney } from './reviewRowText'
 
 const BECAUSE: Record<
   ReviewReason,
   (
     view: ReviewView,
     format: MoneyFormat,
+    today: string,
   ) => string
 > = {
+  announced: (
+    v,
+    _format,
+    today,
+  ) =>
+    `the bank announced it for ${weekdayDay(v.date)}, ${
+      v.date > today ? 'so the money has not moved yet' : 'and its charge may still come in a notice of its own'
+    }`,
   'no-amount': () => "the bank's message had no amount",
   'zero-amount': () => 'the amount came through as zero',
   'amount-relearned': () => 'the amount was read from another place in the message than before',
@@ -66,10 +75,9 @@ export function whyReasons(
 ): string[] {
   return [
     ...(view.cardBill.kind === 'none' ? [] : ['it may be a card bill']),
-    ...view.reasons.filter((r) => r !== 'same-payment').map((r) => BECAUSE[r](view, format)),
+    ...view.reasons.filter((r) => r !== 'same-payment').map((r) => BECAUSE[r](view, format, today)),
     ...hintReasons(view),
     ...(view.filled ? ['it was matched to a monthly payment for the first time'] : []),
-    ...(notYetCharged(view, today) ? ['the bank announced it and it has not happened yet'] : []),
   ]
 }
 

@@ -114,3 +114,14 @@ export function rowsShown(
 ): number {
   return total === limit + 1 ? total : limit
 }
+
+/**
+ * How many wait, by the card's number: "2 to review". A payment announced for a day still to come is not counted, so a
+ * card that lists only those has no number, as the tab has none: "To review", over its announced group.
+ */
+export function headerCount(
+  count: number,
+  listed: number,
+): string {
+  return count === 0 && listed > 0 ? 'To review' : `${count} to review`
+}

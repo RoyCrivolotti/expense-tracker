@@ -136,6 +136,24 @@ section.card {
   padding-bottom: 0.35rem;
 }
 
+/* Payments announced for a day still to come, below the ones waiting now: a divider and a quiet label, as the sheet's
+   day headings are. */
+.announced {
+  border-top: 1px solid var(--color-border);
+}
+
+.groupLabel {
+  margin: 0;
+  padding: 0.7rem 0 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--color-text-muted);
+}
+
+.noFoot .announced > .rows {
+  padding-bottom: 0.35rem;
+}
+
 .readOnly,
 .footNote {
   margin: 0;

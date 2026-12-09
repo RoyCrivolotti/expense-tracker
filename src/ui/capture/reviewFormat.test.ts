@@ -5,6 +5,7 @@ import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { describeRecommendation } from './reviewFields'
 import {
   detailLine,
+  headerCount,
   foreignAmount,
   monthWord,
   signedAmount,
@@ -129,5 +130,16 @@ describe('the totals on the card’s one line', () => {
     ])
     const dollars = { locale: 'en-US', symbol: '$', symbolPosition: 'prefix', decimalSeparator: '.' } as const
     expect(totalChips({ inCents: 185000, outCents: 0 }, dollars)[0]!.text).toBe('+$1,850')
+  })
+})
+
+describe('the count on the card', () => {
+  it('is how many count, and no number when only announced payments wait', () => {
+    expect(headerCount(3, 3)).toBe('3 to review')
+    expect(headerCount(2, 3)).toBe('2 to review')
+    expect(headerCount(1, 1)).toBe('1 to review')
+    expect(headerCount(0, 1)).toBe('To review')
+    expect(headerCount(0, 4)).toBe('To review')
+    expect(headerCount(0, 0)).toBe('0 to review')
   })
 })

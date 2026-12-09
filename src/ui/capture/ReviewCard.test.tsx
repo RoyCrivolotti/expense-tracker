@@ -11,6 +11,7 @@ import ReviewCard from './ReviewCard'
 import styles from './ReviewList.module.css'
 import { ReviewCardSlot } from './ReviewCardSlot'
 import { ReviewContext, type ReviewCore } from './reviewContext'
+import { localToday } from './reviewToday'
 
 const model = makeReviewModel()
 const id = (n: number) => `0b0c0d0e-1111-4222-8333-44445555666${n}`
@@ -26,6 +27,8 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     items,
     loads: 1,
     count: items.length,
+    listed: items.length,
+    today: localToday(),
     hasMore: false,
     more: vi.fn(),
     error: null,
@@ -65,6 +68,71 @@ const names = (el: HTMLElement) =>
   within(el)
     .getAllByRole('button')
     .map((b) => b.getAttribute('aria-label') ?? b.textContent)
+
+/** A payment the bank announced on the evening of `on` for the day `day`, both in November; today is Tue 10 Nov. */
+const announced = (
+  n: number,
+  day: number,
+  on = 9,
+) => rec(n, { localDate: `2026-11-${day}`, occurredAt: pushAt(2026, 11, on, 20, 15) })
+const lines = (el: HTMLElement) =>
+  within(el)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent)
+
+describe('payments announced for a later day', () => {
+  it('sit below the rest in a group of their own, soonest first, each with its day and Review', () => {
+    show(makeCore({ items: [announced(1, 14), rec(2), announced(3, 12)], count: 1, listed: 3 }))
+
+    const lists = screen.getAllByRole('list')
+    expect(lists).toHaveLength(2)
+    expect(lines(lists[0]!)).toEqual(['−12,50 € money outTodayCafe ExampleEating outAdd'])
+    const group = screen.getByRole('group', { name: 'Announced' })
+    expect(within(group).getByRole('heading', { level: 3 })).toHaveTextContent('Announced')
+    // The heading says they are announced, so each row shows its day and the note after "Announced".
+    expect(lines(group)).toEqual([
+      '−12,50 € money outCharges 12 NovCafe ExampleEating outReview',
+      '−12,50 € money outCharges 14 NovCafe ExampleEating outReview',
+    ])
+    expect(within(group).queryByText('Add')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('1 to review')
+  })
+
+  it('shows the group alone, with no number, when nothing else waits', () => {
+    show(makeCore({ items: [announced(1, 14)], count: 0, listed: 1 }))
+
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(within(screen.getByRole('group', { name: 'Announced' })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^To review/)
+  })
+
+  it('has no group when none is still to come, and an announcement whose day has come says so in its row', () => {
+    show(makeCore({ items: [rec(1), announced(2, 10, 8)], count: 2, listed: 2 }))
+
+    expect(screen.queryByRole('group', { name: 'Announced' })).not.toBeInTheDocument()
+    expect(lines(screen.getByRole('list'))[1]).toBe('−12,50 € money outTodayCafe ExampleAnnouncedReview')
+  })
+
+  it('moves a payment out of the group when its day comes, with no new read', () => {
+    const core = makeCore({ items: [rec(1), announced(2, 11)], count: 1, listed: 2 })
+    const { rerender } = show(core)
+    expect(within(screen.getByRole('group', { name: 'Announced' })).getAllByRole('listitem')).toHaveLength(1)
+
+    // Midnight on this device: the provider hands the card the new day and the number it now counts.
+    rerender(wrap({ ...core, today: '2026-11-11', count: 2 }))
+    expect(screen.queryByRole('group', { name: 'Announced' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('2 to review')
+  })
+
+  it('names the days of the announced ones in the sheet, after the rest', () => {
+    show(makeCore({ items: [announced(1, 14), rec(2), rec(3), rec(4), rec(5), rec(6)], count: 5, listed: 6 }))
+    fireEvent.click(screen.getByRole('button', { name: 'See all 6' }))
+
+    const days = within(screen.getByRole('dialog')).getAllByRole('heading', { level: 3 })
+    expect(days.map((d) => d.textContent)).toEqual(['Today · Tue 10 Nov', 'Announced · Sat 14 Nov'])
+  })
+})
 
 describe('a row', () => {
   it('is the amount with its day, the name with one note, and one button', () => {
@@ -379,9 +447,10 @@ describe('the card', () => {
   })
 
   it('offers See all when more are not loaded yet, and Show more in the sheet', () => {
-    const core = makeCore({ hasMore: true, count: 9 })
+    const core = makeCore({ hasMore: true, count: 7, listed: 9 })
     show(core)
 
+    // How long the list is, the announced payments that do not count yet included.
     fireEvent.click(screen.getByRole('button', { name: 'See all 9' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Show more' }))
 

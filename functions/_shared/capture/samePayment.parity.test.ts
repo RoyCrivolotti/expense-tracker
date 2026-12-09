@@ -69,7 +69,12 @@ async function storeNotice(
     ? ({ kind: 'existing', templateId } as const)
     : ({ kind: 'new', template: { templateId, title: item.kind, skeleton: item.kind } } as const)
   known.add(templateId)
-  const shared = { amountCents: centsOf(item), currency: item.currency ?? 'EUR', merchantRaw: item.id, ...dates }
+  const shared = {
+    amountCents: centsOf(item),
+    currency: item.currency ?? 'EUR',
+    merchantRaw: item.merchant ?? item.id,
+    ...dates,
+  }
   const recorded = await captures.recordCapture(
     {
       ...shared,

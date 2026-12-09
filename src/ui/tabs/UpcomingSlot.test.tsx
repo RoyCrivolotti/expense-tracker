@@ -10,6 +10,7 @@ import type { ExpenseModel } from '../useExpenseData'
 import { resetStoppedSuggestionsForTests } from './stoppedSuggestions'
 import { MARKS_WAIT_MS } from './useRecurringMarks'
 import { UpcomingSlot } from './UpcomingSlot'
+import { localToday } from '../capture/reviewToday'
 
 const model = makeSeriesModel()
 
@@ -24,6 +25,8 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     items,
     loads: 1,
     count: items.length,
+    listed: items.length,
+    today: localToday(),
     hasMore: false,
     more: vi.fn(),
     error: null,

@@ -12,56 +12,16 @@ import { defaultBudgetMonth } from '../engine/dates'
 import { cardBillOutcome, type CardBill } from './cardBill'
 import { paymentDirection } from './direction'
 import { bankMerchantName, reviewReasons, type ReviewReason } from './review'
-import { messageDating, otherBudgetDays, paymentClock } from './reviewDates'
+import { isAnnounced, messageDating, otherBudgetDays, paymentClock } from './reviewDates'
 import type { SameQuestion } from './sameMoney'
 import type { SeriesHint } from './seriesMatch'
 import { NO_HINT, seriesToFill, usualPriceOf } from './seriesTap'
+import { NOTICE_REASONS, type NoticeReason } from './noticeReasons'
 import type { Suggestion } from './suggestion'
 import { cleanText } from './text'
 import type { SuggestedType } from './types'
 
-/** Why a payment needs a look, as a notification names it. An unknown type and an investment are told apart. */
-export type NoticeReason =
-  | Exclude<ReviewReason, 'own-money'>
-  | 'pick-type'
-  | 'check-type'
-  | 'card-bill'
-  | 'monthly'
-  | 'monthly-in'
-  | 'which-monthly'
-  | 'which-monthly-in'
-  | 'moved-account'
-
-/**
- * Every reason, most pressing first. A notification names the first. The order is the one the review row picks its
- * note in (`reviewRowText.ts`): what must be settled before the payment can be added, then what is only missing or
- * new. "Same payment?" is not one of the row's notes (the row shows it as a question of its own), and is placed second
- * here because the person has to answer it before either payment can be added.
- */
-export const NOTICE_REASONS: readonly NoticeReason[] = [
-  'card-bill',
-  'same-payment',
-  'foreign',
-  'no-amount',
-  'zero-amount',
-  'amount-relearned',
-  'pick-type',
-  'check-type',
-  'which-monthly',
-  'which-monthly-in',
-  'no-account',
-  'moved-account',
-  'other-price',
-  'month-edge',
-  'monthly',
-  'monthly-in',
-  'no-merchant',
-  'no-category',
-  'mixed-description',
-  'new-spelling',
-  'new-merchant',
-  'new-shape',
-]
+export { NOTICE_REASONS, type NoticeReason } from './noticeReasons'
 
 /** A waiting payment as a list read gives it. A `Recommendation` of the list is one. */
 export interface ListedPayment {
@@ -93,7 +53,9 @@ export interface NoticeContext {
 
 type ReadyType = 'expense' | 'income' | 'refund'
 
-export type Verdict = { ready: true; type: ReadyType; category: string } | { ready: false; reason: NoticeReason }
+/** A look names its reason; an announcement also the day the bank named (`due`), which the notification shows. */
+export type Verdict =
+  { ready: true; type: ReadyType; category: string } | { ready: false; reason: NoticeReason; due?: string }
 
 /** One waiting payment as a notification shows it. */
 export interface PaymentNotice {
@@ -231,6 +193,7 @@ function reasonsOf(
     samePayment: p.samePayment != null,
     newShape: flagged(p.suggestion, 'new-shape'),
     amountRelearned: flagged(p.suggestion, 'amount-relearned'),
+    announced: isAnnounced(p.occurredAt, p.localDate),
   }).map((reason) => asNoticeReason(reason, type))
   const reasons = new Set<NoticeReason>(found)
   const series = seriesReason(hint, fill !== null, type)
@@ -271,6 +234,6 @@ export function paymentNotice(
             type: fields.type as ReadyType,
             category: ctx.categories.get(fields.categoryId as number) as string,
           }
-        : { ready: false, reason },
+        : { ready: false, reason, ...(reason === 'announced' ? { due: p.localDate } : {}) },
   }
 }

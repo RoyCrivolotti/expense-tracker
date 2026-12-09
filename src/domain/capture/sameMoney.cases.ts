@@ -71,6 +71,8 @@ export interface Item {
   text?: NoticeText
   /** Arrived together with the notice before it, before the app had learned that one's wording. */
   together?: boolean
+  /** The sender the notice names, when two notices share one. Otherwise each names its own. */
+  merchant?: string
 }
 
 type Change = Omit<Partial<Item>, 'id' | 'kind' | 'at'>
@@ -98,6 +100,8 @@ const otherApp = item('otherApp')
 export const hold = item('hold')
 /** A bill announced for two days later. */
 const bill = item('bill', { named: 2 })
+/** One sender, for two notices that both name it. Invented. */
+const SENDER = 'EXAMPLE POWER'
 /** An entry typed by hand. */
 export const typed = item('typed')
 const added = (notice: Item): Item => ({ ...notice, added: true })
@@ -141,7 +145,9 @@ const EXISTING = {
   JOIN_WINDOW: grouping('reaches exactly the window, and not a millisecond past it'),
   JOIN_SIGNS: grouping('keeps apart a push with a minus on its amount and one without, in either order'),
   CAN_MATCH: duplicate('needs a type, an amount above zero and euros (or no currency)'),
-  SAVED_WEEK: duplicate('pairs a report dated on the named day up to seven days later, and no earlier or later'),
+  SAVED_WEEK: duplicate(
+    'pairs a report dated from a day before the named day to seven days after, and no earlier or later',
+  ),
   SAVED_ORDER: duplicate('never pairs an announcement that arrived after the report'),
   SAVED_BILL_OFFERED: billFlow('offers the added announcement’s expense to its charge: $name'),
   BILL_JOINED: billFlow('keeps a charge within two minutes of the announcement as one payment, which is then not tied'),
@@ -388,7 +394,8 @@ export const TWO_NOTICES: Record<Wordings, Record<Gap, Rows>> = {
 /** A bill the bank announces for two days later, and the charge it then reports. */
 export const ANNOUNCED_BILLS: Record<BillOrder, Rows> = {
   'a charge after the notice': [
-    row('a charge a day before the named day, both waiting', [bill('A'), balance('B', '1 day')], 'nothing'),
+    row('a charge two days before the named day, both waiting', [bill('A'), balance('B', '1 h')], 'nothing'),
+    row('a charge a day before the named day, both waiting', [bill('A'), balance('B', '1 day')], 'ask A+B'),
     row('a charge on the named day, both waiting', [bill('A'), balance('B', '2 days')], 'ask A+B'),
     row('a charge 1 day after it, both waiting', [bill('A'), balance('B', '3 days')], 'ask A+B'),
     row('a charge 7 days after it, both waiting', [bill('A'), balance('B', '9 days')], 'ask A+B'),
@@ -397,7 +404,7 @@ export const ANNOUNCED_BILLS: Record<BillOrder, Rows> = {
     row(
       'a charge a day before the named day, the notice already added',
       [added(bill('A')), balance('B', '1 day')],
-      'nothing',
+      'ask A+B',
     ),
     row('a charge on the named day, the notice already added', [added(bill('A')), balance('B', '2 days')], 'ask A+B', {
       testedIn: EXISTING.SAVED_BILL_OFFERED,
@@ -411,13 +418,37 @@ export const ANNOUNCED_BILLS: Record<BillOrder, Rows> = {
     row(
       'a charge a day before the named day, the charge already added',
       [bill('A'), added(balance('B', '1 day'))],
-      'nothing',
+      'ask A+B',
     ),
     row('a charge on the named day, the charge already added', [bill('A'), added(balance('B', '2 days'))], 'ask A+B'),
     row('a charge 1 day after it, the charge already added', [bill('A'), added(balance('B', '3 days'))], 'ask A+B'),
     row('a charge 7 days after it, the charge already added', [bill('A'), added(balance('B', '9 days'))], 'ask A+B'),
     row('a charge 8 days after it, the charge already added', [bill('A'), added(balance('B', '10 days'))], 'nothing'),
     row('a charge 21 days after it, the charge already added', [bill('A'), added(balance('B', '23 days'))], 'nothing'),
+    row(
+      'a charge for another amount from the same sender, both waiting',
+      [bill('A', '0 min', { merchant: SENDER }), balance('B', '2 days', { cents: 1390, merchant: SENDER })],
+      'ask A+B',
+    ),
+    row(
+      'a charge for another amount from the same sender, past the week',
+      [bill('A', '0 min', { merchant: SENDER }), balance('B', '10 days', { cents: 1390, merchant: SENDER })],
+      'nothing',
+    ),
+    row(
+      'a charge for another amount from another sender, both waiting',
+      [bill('A'), balance('B', '2 days', { cents: 1390 })],
+      'nothing',
+    ),
+    row(
+      'a charge for another amount from the same sender, the notice already added',
+      [added(bill('A', '0 min', { merchant: SENDER })), balance('B', '2 days', { cents: 1390, merchant: SENDER })],
+      'nothing',
+      {
+        leftOut:
+          'An entry in the app is looked up by its amount, and its description is the person’s, not the sender’s name.',
+      },
+    ),
   ],
   'a charge before the notice': [
     row('the notice 1 h after the charge, both waiting', [balance('B'), bill('A', '1 h')], 'nothing'),

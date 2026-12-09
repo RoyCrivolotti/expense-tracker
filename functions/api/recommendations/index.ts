@@ -18,11 +18,13 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (con
       context.data.owner,
       parsePageLimit(url.searchParams.get('limit')),
       parseCursor(url.searchParams.get('after')),
+      new Date(),
     )
     return json({
       recommendations: page.recommendations,
       next: page.next ? formatCursor(page.next) : null,
       openCount: page.openCount,
+      dueCount: page.dueCount,
     })
   } catch (error) {
     mapAppError(error)

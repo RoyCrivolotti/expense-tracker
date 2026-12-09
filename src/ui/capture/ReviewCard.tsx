@@ -9,7 +9,7 @@ import { SHOWN_PHONE, SHOWN_WIDE, rowsShown } from './reviewFormat'
 import { pendingReviewId, withoutReview } from './reviewLanding'
 import { ReviewHeader } from './ReviewHeader'
 import { ReviewRows, type OnReview } from './ReviewRow'
-import { localToday } from './reviewToday'
+import { splitAhead } from './announcedGroup'
 import { ReviewSheet } from './ReviewSheet'
 import { useCardFold } from './useCardFold'
 import { useReviewApi, type ReviewApi } from './useReviewApi'
@@ -24,7 +24,7 @@ function CardBody({
   onSheet: (open: boolean) => void
   onReview: OnReview
 }) {
-  const { views, count } = review
+  const { views, count, listed } = review
   const [open, setOpen] = useCardFold()
   const body = useId()
   // The shell's own breakpoint: below 768px it is a phone layout.
@@ -32,9 +32,13 @@ function CardBody({
   // Never one of the two items of a question without the other.
   const shown = review.under.has(views[limit]?.rec.id ?? '') ? limit + 1 : limit
   const more = views.length > shown || review.hasMore
+  const today = review.today
+  // Payments announced for a day still to come sit apart at the foot, under a heading of their own.
+  const { now, ahead } = splitAhead(views.slice(0, shown), review.under, today)
+  const group = useId()
   return (
     <Card className={`${styles.card} ${open ? styles.open : ''}`}>
-      <ReviewHeader count={count} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
+      <ReviewHeader count={count} listed={listed} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
       <div id={body} className={styles.body} inert={!open}>
         <FoldHolder className={`${styles.inner} ${more ? '' : styles.noFoot}`}>
           {review.canWrite ? null : (
@@ -48,17 +52,21 @@ function CardBody({
               </button>
             </p>
           ) : null}
-          <ReviewRows
-            views={views.slice(0, shown)}
-            place="card"
-            today={localToday()}
-            review={review}
-            onReview={onReview}
-          />
+          {now.length > 0 ? (
+            <ReviewRows views={now} place="card" today={today} review={review} onReview={onReview} />
+          ) : null}
+          <Fold show={ahead.length > 0}>
+            <div role="group" aria-labelledby={group} className={styles.announced}>
+              <h3 id={group} className={styles.groupLabel}>
+                Announced
+              </h3>
+              <ReviewRows views={ahead} place="announced" today={today} review={review} onReview={onReview} />
+            </div>
+          </Fold>
           <Fold show={more}>
             <div className={styles.foot}>
               <button type="button" className={styles.link} onClick={() => onSheet(true)}>
-                See all {count}
+                See all {listed}
               </button>
             </div>
           </Fold>

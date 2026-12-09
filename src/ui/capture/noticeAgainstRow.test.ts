@@ -8,6 +8,7 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { paymentNotices } from '#src/domain/capture/noticePage.ts'
 import type { NoticeContext, NoticeReason, PaymentNotice } from '#src/domain/capture/notice.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
+import { shiftDay } from '#src/domain/capture/reviewDates.ts'
 import type { Suggestion } from '#src/domain/capture/suggestion.ts'
 import { groupKeyString, groupTransactions } from '#src/domain/engine/recurringDetect.ts'
 import { seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
@@ -15,7 +16,7 @@ import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { makeRecommendation, makeSeriesModel } from '#src/testing/reviewKit.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation, transactionOf } from './reviewFields'
-import { rowButton, rowNote } from './reviewRowText'
+import { rowButton, rowNote, rowWhen } from './reviewRowText'
 import { seriesHintsOf } from './reviewSeries'
 
 const model = makeSeriesModel()
@@ -283,6 +284,38 @@ describe('the names a shop was saved under before', () => {
   )
 })
 
+describe('a payment the bank announced for a later day', () => {
+  // Pushed the evening before: as it happened the same payment would be ready, and the row would offer Add.
+  const ready = { description: 'Video Stream', categoryId: 2 }
+
+  it('is ready when pushed as it happened, so only the announcement is what stops it', () => {
+    const [[notice, view]] = both([push({}, ready)]) as [Pair]
+    expect([rowButton(view), notice.verdict.ready]).toEqual(['add', true])
+  })
+
+  it.each([
+    ['the evening before', '2026-11-10T20:15:00+01:00', 'expense', 'Charges 11 Nov'],
+    ['a minute before midnight', '2026-11-10T23:59:00+01:00', 'expense', 'Charges 11 Nov'],
+    ['a week ahead', '2026-11-04T08:00:00+01:00', 'expense', 'Charges 11 Nov'],
+    ['money coming in', '2026-11-10T20:15:00+01:00', 'income', 'Arrives 11 Nov'],
+  ] as const)('is never ready, and both name the day the bank gave: %s', (_name, occurredAt, type, before) => {
+    const [[notice, view]] = both([push({ occurredAt }, { ...ready, type })]) as [Pair]
+    expect(rowButton(view)).toBe('review')
+    expect(transactionOf(view)).toBeNull()
+    expect(notice.verdict).toEqual({ ready: false, reason: 'announced', due: '2026-11-11' })
+    expect(view.date).toBe('2026-11-11')
+    // The note is the same before its day, on it and after it: the day only changes what is counted, and the line
+    // under the amount.
+    for (const today of ['2026-11-10', '2026-11-11', '2026-11-20'])
+      expect(rowNote(view, 'card', today).text).toBe('Announced')
+    expect(['2026-11-10', '2026-11-11', '2026-11-20'].map((today) => rowWhen(view, 'card', today))).toEqual([
+      before,
+      'Today',
+      'Wed 11 Nov',
+    ])
+  })
+})
+
 describe('over many generated payments', () => {
   const names = [
     'Films',
@@ -330,77 +363,117 @@ describe('over many generated payments', () => {
   const CARD = { source: 'mybank', digits: '4321' }
 
   /**
+   * One family of the grid: whether the payment is due, whether the bank announced it the evening before, and its type.
+   * Each is judged in a test of its own, so no one test carries the whole grid.
+   */
+  type Family = readonly [due: boolean, announced: boolean, type: (typeof types)[number]]
+  const families = product<unknown>([[true, false], [false, true], types]) as unknown as Family[]
+  const nameOf = ([due, announced, type]: Family) =>
+    `${due ? 'due' : 'not due'}, ${announced ? 'announced' : 'as it happened'}, ${type ?? 'no type'}`
+
+  /**
    * Pages of one payment at each amount, so both sides are asked once a page and not once a payment. The amounts are
    * the charges of different series, so no two payments of a page compete for one charge.
    */
-  function generated(): RecommendationInfo[][] {
+  function generated([due, announced, type]: Family): RecommendationInfo[][] {
     // A card the push showed only matters while no account is known for it.
     const paidWith = [...accounts.map((accountId) => ({ accountId, card: null })), { accountId: null, card: CARD }]
-    const grid = product<unknown>([names, types, paidWith, habits, [true, false]])
-    return grid.map(([description, type, paid, habit, due]) => {
+    const grid = product<unknown>([names, paidWith, habits])
+    return grid.map(([description, paid, habit]) => {
       const { accountId, card } = paid as (typeof paidWith)[number]
       return amounts.map((amountCents) => {
         const s = { description, amountCents, type, accountId, ...(habit as object) } as Partial<Suggestion>
         const localDate = due ? (DUE[amountCents] ?? '2026-11-11') : FAR
-        return push({ id: `rec-${amountCents}`, localDate, card }, s)
+        // Announced: the push came the evening before the day the bank named.
+        const occurredAt = announced ? `${shiftDay(localDate, -1)}T20:15:00+01:00` : `${localDate}T09:41:07+01:00`
+        return push({ id: `rec-${amountCents}`, localDate, occurredAt, card }, s)
       })
     })
   }
 
-  let compared: Pair[] | null = null
-  /** Every generated payment as the lock screen and the row read it, worked out once for the checks below. */
-  const pairs = (): Pair[] => (compared ??= generated().flatMap(both))
+  const COUNTS = ['checked', 'ready', 'fitted', 'asked', 'announced', 'otherPrice', 'otherSpelling'] as const
+  type Tally = Record<(typeof COUNTS)[number], number>
+  const judged = new Map<string, Tally>()
 
-  it('says ready exactly where the row offers Add, and names what a tap saves', () => {
-    let checked = 0
-    let ready = 0
-    let fitted = 0
-    let asked = 0
-    for (const [notice, view] of pairs()) {
+  /** What stops one tap whatever else is known: an announcement, and a doubt about the name. Each is counted. */
+  function cautions(
+    notice: Pair[0],
+    view: Pair[1],
+    add: boolean,
+    label: string,
+    t: Tally,
+  ): void {
+    const { rec } = view
+    if (rec.occurredAt.slice(0, 10) < rec.localDate) {
+      // An announcement is never added by a tap, whatever else the row knows, and both sides name it with its day.
+      t.announced += 1
+      expect(add, label).toBe(false)
+      expect(notice.verdict, label).toEqual({ ready: false, reason: 'announced', due: rec.localDate })
+      expect(rowNote(view, 'card', '2026-11-01').text, label).toBe('Announced')
+    }
+    // A doubt about the name is raised on both sides: an unusual price, another spelling.
+    if (!notice.verdict.ready && notice.verdict.reason === 'other-price') {
+      t.otherPrice += 1
+      expect(view.reasons, label).toContain('other-price')
+    }
+    if (rec.suggestion?.otherSpelling) {
+      t.otherSpelling += 1
+      expect(notice.verdict.ready, label).toBe(false)
+      expect(add, label).toBe(false)
+    }
+  }
+
+  /** Every payment of one family as the lock screen and the row read it, checked once and counted. */
+  function judge(family: Family): Tally {
+    const known = judged.get(nameOf(family))
+    if (known) return known
+    const t = Object.fromEntries(COUNTS.map((k) => [k, 0])) as Tally
+    for (const [notice, view] of generated(family).flatMap(both)) {
       const { rec } = view
       const label = JSON.stringify({ ...rec.suggestion, localDate: rec.localDate, card: rec.card })
-      checked += 1
-      if (view.hint) fitted += 1
+      t.checked += 1
+      if (view.hint) t.fitted += 1
+      const add = rowButton(view) === 'add'
+      cautions(notice, view, add, label, t)
       // With nothing stopped on the device and one payment of each price, the two know the same things.
-      if (notice.verdict.ready !== (rowButton(view) === 'add')) {
+      if (notice.verdict.ready !== add) {
         expect.fail(`lock screen ${notice.verdict.ready ? 'ready' : 'asks'}, row ${rowButton(view)}: ${label}`)
       }
       // Ready or not, both call the payment by one name: a series that fills it, else the person's own, else the
       // bank's. Except where the row knows another payment of the page took the charge of the series the person's
       // name points at: it fills from the one left, and the server, which cannot know, asks which and names neither.
       const rivalTaken = view.filled && !notice.verdict.ready && notice.name === rec.suggestion?.description
-      if (rivalTaken) asked += 1
+      if (rivalTaken) t.asked += 1
       else expect(notice.name, label).toBe(view.description)
       if (!notice.verdict.ready) continue
-      ready += 1
+      t.ready += 1
       const saved = transactionOf(view)
       expect(saved, label).toMatchObject({ amountCents: notice.amountCents, type: notice.verdict.type })
       expect(view.categoryName, label).toBe(notice.verdict.category)
     }
-    // The grid must reach all three: payments a series fits, payments one tap adds, and the rest.
-    expect(checked).toBe(names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 2)
-    expect(fitted).toBeGreaterThan(1000)
-    expect(ready).toBeGreaterThan(100)
-    expect(asked).toBeGreaterThan(0)
-    expect(asked).toBeLessThan(fitted / 10)
-  })
+    judged.set(nameOf(family), t)
+    return t
+  }
 
-  it('raises a doubt about the name on both sides: an unusual price, another spelling', () => {
-    let otherPrice = 0
-    let otherSpelling = 0
-    for (const [notice, view] of pairs()) {
-      const label = JSON.stringify({ ...view.rec.suggestion, localDate: view.rec.localDate })
-      if (!notice.verdict.ready && notice.verdict.reason === 'other-price') {
-        otherPrice += 1
-        expect(view.reasons, label).toContain('other-price')
-      }
-      if (view.rec.suggestion?.otherSpelling) {
-        otherSpelling += 1
-        expect(notice.verdict.ready, label).toBe(false)
-        expect(rowButton(view), label).not.toBe('add')
-      }
-    }
-    expect(otherPrice).toBeGreaterThan(0)
-    expect(otherSpelling).toBeGreaterThan(1000)
+  it.each(families.map((f) => [nameOf(f), f] as const))(
+    'says ready exactly where the row offers Add, names what a tap saves, and doubts a name on both sides: %s',
+    (_name, family) => {
+      expect(judge(family).checked).toBe(names.length * amounts.length * (accounts.length + 1) * habits.length)
+    },
+  )
+
+  it('reaches every part of the grid: payments a series fits, one tap adds, a doubt about the name, and the rest', () => {
+    const all = families.map(judge)
+    const sum = (k: (typeof COUNTS)[number]) => all.reduce((n, t) => n + t[k], 0)
+    expect(sum('checked')).toBe(
+      names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 4,
+    )
+    expect(sum('announced')).toBe(sum('checked') / 2)
+    expect(sum('fitted')).toBeGreaterThan(1000)
+    expect(sum('ready')).toBeGreaterThan(100)
+    expect(sum('asked')).toBeGreaterThan(0)
+    expect(sum('asked')).toBeLessThan(sum('fitted') / 10)
+    expect(sum('otherPrice')).toBeGreaterThan(0)
+    expect(sum('otherSpelling')).toBeGreaterThan(1000)
   })
 })

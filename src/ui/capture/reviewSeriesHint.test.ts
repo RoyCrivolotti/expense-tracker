@@ -13,9 +13,17 @@ import { whyReasons } from './reviewWhy'
 const model = makeSeriesModel()
 const merchants = buildMerchantIndex(model.dataset.transactions, '2026-11-14')
 
-/** A push no history knows, so whatever names it comes from the series. */
-const push = (over: Partial<RecommendationInfo> = {}) =>
-  makeRecommendation({ merchantRaw: 'PAYPROC*XY 77', amountCents: 1299, localDate: '2026-11-11', ...over })
+/** A push no history knows, so whatever names it comes from the series, pushed on its own day as it happened. */
+const push = (over: Partial<RecommendationInfo> = {}) => {
+  const localDate = over.localDate ?? '2026-11-11'
+  return makeRecommendation({
+    merchantRaw: 'PAYPROC*XY 77',
+    amountCents: 1299,
+    localDate,
+    occurredAt: `${localDate}T09:41:07+01:00`,
+    ...over,
+  })
+}
 
 const settled = (description: string) => ({
   description,
