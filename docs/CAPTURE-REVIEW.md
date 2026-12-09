@@ -224,7 +224,8 @@ name for the merchant is then the name of another series than the one the paymen
 charge that is due at this price is the likelier reading than the other series changing its price to this one's, away
 from its own day. Only when that other series is due too (within the same five days, its charge not logged) can the two
 not be told apart, and the row asks "Which monthly bill?" with both. A name that is no series of its own is read as the
-fit's old name, and the review view asks whether it was renamed.
+fit's old name, and the review view asks whether it was renamed. Why the due charge comes first, and what was left out:
+[decisions/capture-suggestion-order.md](decisions/capture-suggestion-order.md).
 
 A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it
