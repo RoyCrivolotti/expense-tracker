@@ -1,5 +1,12 @@
-/** How long the egg takes to settle into the nest. Must equal `--motion-logo-opening-brief` in theme.css. */
-export const OPENING_MS = 600
+/**
+ * How long the egg takes to settle into the nest, and so the least time the opening screen is up:
+ * on a start that is ready at once this is the wait it adds. The one place it is set: the screen
+ * hands it to the stylesheet as `--motion-logo-opening-brief`.
+ */
+export const OPENING_MS = 1200
+
+/** Under reduced motion nothing moves, so the still mark holds only long enough not to flash. */
+export const STILL_HOLD_MS = 600
 
 let opened = false
 

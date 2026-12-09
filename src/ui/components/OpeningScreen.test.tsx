@@ -1,7 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { emptyGroupGrants } from '#src/domain/accessGroups.ts'
@@ -10,7 +8,7 @@ import { markOpeningCoverUp } from '../hooks/openingCover'
 import { AppShell } from '../nav/AppShell'
 import { AppLoadingScreen } from './AppLoadingScreen'
 import { OpeningScreen } from './OpeningScreen'
-import { OPENING_MS, resetOpeningForTests } from './openingOnce'
+import { OPENING_MS, resetOpeningForTests, STILL_HOLD_MS } from './openingOnce'
 
 const egg = () => screen.getByTestId('logo').querySelector('g > path')!.getAttribute('class') ?? ''
 const swing = () => screen.getByTestId('logo').querySelector('g')!.getAttribute('class') ?? ''
@@ -135,14 +133,14 @@ describe('OpeningScreen', () => {
     expect(screen.getByTestId('logo').closest('div[aria-hidden]')!.className).toMatch(/later/)
   })
 
-  it('holds the mark still under reduced motion, for the same time', () => {
+  it('holds the mark still under reduced motion, only long enough not to flash', () => {
     setMotionDisabledForTests(true)
     render(<OpeningScreen />)
     expect(egg()).not.toMatch(/poised|grow/)
     nextFrame()
     nextFrame()
     expect(swing()).toBe('')
-    act(() => void vi.advanceTimersByTime(OPENING_MS - 1))
+    act(() => void vi.advanceTimersByTime(STILL_HOLD_MS - 1))
     expect(shown()).toBe(true)
     act(() => void vi.advanceTimersByTime(1))
     expect(shown()).toBe(false)
@@ -200,8 +198,9 @@ describe('OpeningScreen', () => {
     expect(swinging()).toBe(true)
   })
 
-  it('holds for exactly as long as the stylesheet animates the egg', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/ui/theme.css'), 'utf8')
-    expect(Number(/--motion-logo-opening-brief:\s*(\d+)ms/.exec(css)?.[1])).toBe(OPENING_MS)
+  it('tells the stylesheet how long the egg takes, the same time the screen holds', () => {
+    render(<OpeningScreen />)
+    const view = screen.getByTestId('logo').closest('div[aria-hidden]') as HTMLElement
+    expect(view.style.getPropertyValue('--motion-logo-opening-brief')).toBe(`${OPENING_MS}ms`)
   })
 })

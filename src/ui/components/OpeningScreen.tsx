@@ -5,7 +5,7 @@ import { useExit } from '../hooks/usePresence'
 import { Logo } from './Logo'
 import { Presence } from './Presence'
 import { useAppWaiting } from './loadingWait'
-import { markOpeningPlayed, OPENING_MS, openingStillToPlay } from './openingOnce'
+import { markOpeningPlayed, OPENING_MS, openingStillToPlay, STILL_HOLD_MS } from './openingOnce'
 import styles from './OpeningScreen.module.css'
 
 /**
@@ -57,7 +57,7 @@ function OpeningView({ opening, onSettled }: { opening: boolean; onSettled: () =
   }, [first])
   useEffect(() => {
     if (!painted) return
-    const timer = setTimeout(onSettled, OPENING_MS)
+    const timer = setTimeout(onSettled, motionEnabled() ? OPENING_MS : STILL_HOLD_MS)
     return () => clearTimeout(timer)
   }, [painted, onSettled])
 
@@ -66,7 +66,13 @@ function OpeningView({ opening, onSettled }: { opening: boolean; onSettled: () =
   return (
     <div
       className={className}
-      style={{ ...exitVars(leaving, exitMs), '--opening-centre': `${centre}px` } as CSSProperties}
+      style={
+        {
+          ...exitVars(leaving, exitMs),
+          '--opening-centre': `${centre}px`,
+          '--motion-logo-opening-brief': `${OPENING_MS}ms`,
+        } as CSSProperties
+      }
       aria-hidden
       inert={leaving}
     >
