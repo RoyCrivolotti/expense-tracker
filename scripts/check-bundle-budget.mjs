@@ -2,14 +2,15 @@
 /**
  * Fail verify if the production JS bundle grows past budget. Guards the win from
  * dropping Recharts (the lazy Goals chunk went 108 KB -> ~8 KB gzip): re-adding a heavy
- * chart/vendor lib would blow these limits. Three are kept: the bundle without the capture chunks, the code only the
- * Goals tab loads (its own chunk, the chunks split out of it and its lazy card), and the code only the capture screens
- * load on demand, the last two found from the imports in the built files by `bundleGraph.mjs`.
+ * chart/vendor lib would blow these limits. Four are kept: the code every launch runs before the first screen, the
+ * bundle without the capture chunks, the code only the Goals tab loads (its own chunk, the chunks split out of it and its
+ * lazy card), and the code only the capture screens load on demand, all but the second found from the imports in the
+ * built files by `bundleGraph.mjs`.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
-import { captureOnlyChunks, goalsOnlyChunks } from './bundleGraph.mjs'
+import { captureOnlyChunks, goalsOnlyChunks, startChunks } from './bundleGraph.mjs'
 
 const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 
@@ -19,11 +20,17 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // what the growth bought. The point is to catch a vendor library or a whole feature arriving by accident (dropping
 // Recharts took the lazy Goals chunk from 108 KB to about 8 KB), not to count bytes.
 //
-// TOTAL: all the JS but the capture chunks. GOALS: the Goals tab's own chunk and the chunks split out of it, which
-// overlap TOTAL.
-// The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit; TOTAL
-// keeps room for that, since a limit with none fails a build for nothing the change did.
-const TOTAL_MAX_GZIP = 355_800
+// START: the entry and what it imports statically, which every launch downloads and runs before it can draw the
+// Dashboard. This is the limit to watch: code added here slows every start, so a change that pushes it over first asks
+// whether the code could wait in a chunk of its own (`src/ui/components/chunked.ts`) until a screen needs it.
+// TOTAL: all the JS but the capture chunks, which overlaps START; the service worker downloads it once per deploy. Its
+// room is about 3 KB, wider than the others, because most changes now land in a chunk loaded on demand and it is there
+// to catch a library arriving, not each screen's growth. GOALS: the Goals tab's own chunk and the chunks split out of
+// it, which overlap TOTAL.
+// The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
+// START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
+const START_MAX_GZIP = 155_500
+const TOTAL_MAX_GZIP = 372_700
 const GOALS_MAX_GZIP = 100_500
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
@@ -57,6 +64,19 @@ if (goalsOnly.size === 0) {
   console.error('check-bundle-budget: found no Goals-only chunk in dist/assets, so the Goals limit would count nothing')
   process.exit(1)
 }
+const start = new Set(
+  startChunks({
+    files: jsFiles,
+    read: (name) => readFileSync(join(assetsDir, name), 'utf8'),
+    indexHtml: readFileSync(join(assetsDir, '..', 'index.html'), 'utf8'),
+  }),
+)
+if (start.size === 0) {
+  console.error(
+    'check-bundle-budget: found no entry chunk in dist/index.html, so the start-up limit would count nothing',
+  )
+  process.exit(1)
+}
 const captureOnly = new Set(
   captureOnlyChunks({
     files: jsFiles,
@@ -71,11 +91,13 @@ if (captureOnly.size === 0) {
   process.exit(1)
 }
 
+let startup = 0
 let total = 0
 let goals = 0
 let capture = 0
 for (const name of jsFiles) {
   const size = gzipBytes(join(assetsDir, name))
+  if (start.has(name)) startup += size
   if (captureOnly.has(name)) capture += size
   else total += size
   if (goalsOnly.has(name)) goals += size
@@ -83,6 +105,9 @@ for (const name of jsFiles) {
 
 const kb = (n) => `${(n / 1000).toFixed(1)} KB`
 const failures = []
+if (startup > START_MAX_GZIP) {
+  failures.push(`start-up JS ${kb(startup)} gzip exceeds budget ${kb(START_MAX_GZIP)}`)
+}
 if (total > TOTAL_MAX_GZIP) {
   failures.push(`JS without the capture-only chunks ${kb(total)} gzip exceeds budget ${kb(TOTAL_MAX_GZIP)}`)
 }
@@ -103,6 +128,7 @@ const bytes = (
   max,
 ) => `${n.toLocaleString('en-US')} of ${max.toLocaleString('en-US')}`
 console.log(
-  `bundle budget OK (${bytes(total, TOTAL_MAX_GZIP)} bytes gzip without the capture chunks, ` +
+  `bundle budget OK (start-up ${bytes(startup, START_MAX_GZIP)} bytes gzip, ` +
+    `${bytes(total, TOTAL_MAX_GZIP)} without the capture chunks, ` +
     `capture-only ${bytes(capture, CAPTURE_MAX_GZIP)}, Goals-only ${bytes(goals, GOALS_MAX_GZIP)})`,
 )

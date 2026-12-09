@@ -6,8 +6,8 @@
  * A static `import ... from "./x.js"` or `import "./x.js"` loads a file with the one that imports it, and an
  * `import(\`./x.js\`)` loads it later; both are followed from the Goals chunk. The files the page needs at once
  * (the entry named in index.html, and what it imports statically) are not Goals', and a walk does not go through
- * them, since the entry holds the other tabs' lazy imports. A chunk the Analytics tab reaches too is shared, so
- * it is not Goals-only either.
+ * them, since the entry holds the other tabs' lazy imports. A chunk the rest of the app can load too (another tab
+ * loaded on demand, such as Analytics or Settings) is shared, so it is not Goals-only either.
  */
 const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([A-Za-z0-9_.-]+\.js)["']/g
 const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([A-Za-z0-9_.-]+\.js)["'`]\s*\)/g
@@ -56,15 +56,25 @@ function graphOf({ files, read, indexHtml }) {
 }
 
 /**
+ * The chunks (file names) a page needs before it can draw anything: the entry named in index.html and what it imports
+ * statically. Every launch downloads and runs these; anything loaded on demand is not among them.
+ * @param {{ files: string[], read: (file: string) => string, indexHtml: string }} build
+ * @returns {string[]}
+ */
+export function startChunks(build) {
+  return [...graphOf(build).eager].sort()
+}
+
+/**
  * The chunks (file names) that only the Goals tab loads, the Goals chunk itself among them.
  * @param {{ files: string[], read: (file: string) => string, indexHtml: string }} build
  * @returns {string[]}
  */
 export function goalsOnlyChunks(build) {
   const { allEdges, eager, named } = graphOf(build)
-  const goals = reach(named('GoalsTab'), allEdges, eager)
-  const analytics = reach(named('AnalyticsTab'), allEdges, eager)
-  return [...goals].filter((file) => !eager.has(file) && !analytics.has(file)).sort()
+  const roots = named('GoalsTab')
+  const elsewhere = reach([...eager], allEdges, new Set(roots))
+  return [...reach(roots, allEdges, eager)].filter((file) => !elsewhere.has(file)).sort()
 }
 
 /**

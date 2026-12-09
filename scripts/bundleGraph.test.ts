@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureOnlyChunks, goalsOnlyChunks } from './bundleGraph.mjs'
+import { captureOnlyChunks, goalsOnlyChunks, startChunks } from './bundleGraph.mjs'
 
 type Build = Record<string, string>
 
@@ -70,6 +70,15 @@ describe('goalsOnlyChunks', () => {
     expect(run(both)).toEqual(['GoalsTab-b.js'])
   })
 
+  it('leaves out a chunk Goals shares with another tab the entry loads on demand', () => {
+    const withSettings = {
+      ...base,
+      'index-a.js': `${base['index-a.js']};const s=lazy(()=>load(()=>import(\`./SettingsTab-g.js\`)))`,
+      'SettingsTab-g.js': 'import{a}from"./index-a.js";import{s}from"./ScrollRegion-d.js"',
+    }
+    expect(run(withSettings)).toEqual(['GoalsTab-b.js', 'SpreadChart-f.js'])
+  })
+
   it('is nothing when there is no Goals chunk', () => {
     const none: Build = { 'index-a.js': 'export const x=1', 'jsx-1.js': 'export const y=1' }
     expect(run(none)).toEqual([])
@@ -96,5 +105,21 @@ describe('captureOnlyChunks', () => {
 
   it('is nothing when the build has no capture chunk', () => {
     expect(captureOnlyChunks(asBuild(base))).toEqual([])
+  })
+})
+
+describe('startChunks', () => {
+  it('finds the entry and what it imports statically, and nothing it loads on demand', () => {
+    const shared = { ...base, 'index-a.js': `${base['index-a.js']};import{q}from"./shared-q.js"`, 'shared-q.js': '' }
+    expect(startChunks(asBuild(shared))).toEqual(['index-a.js', 'jsx-1.js', 'shared-q.js'])
+  })
+
+  it('follows a static import of a static import', () => {
+    const deeper = {
+      ...base,
+      'jsx-1.js': 'import{r}from"./react-r.js";export const x=1',
+      'react-r.js': 'export const r=1',
+    }
+    expect(startChunks(asBuild(deeper))).toEqual(['index-a.js', 'jsx-1.js', 'react-r.js'])
   })
 })

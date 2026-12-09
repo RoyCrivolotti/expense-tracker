@@ -11,6 +11,8 @@ import { ExpensesOnboarding } from './components/ExpensesOnboarding'
 import { KeepPlace } from './components/KeepPlace'
 import { PresenceValue } from './components/Presence'
 import { ActiveTransactionModal } from './ActiveTransactionModal'
+import { prefetchTransactionModal } from './components/transactionModalChunk'
+import { prefetchTabs } from './tabChunks'
 import { ReviewProvider } from './capture/ReviewProvider'
 import { EXIT_MS } from './hooks/motion'
 import { useTabNavigation } from './useTabNavigation'
@@ -146,6 +148,11 @@ export function ExpensesAppReady(props: ReadyProps) {
   const [modal, setModal] = useState<ExpenseModalState>(null)
   const onboarding = useOnboardingOpen(props, readOnly)
   const actions = useExpenseActions(source, applyPatch, setModal, readOnly, reload)
+  // Once the first screen is up, and not before: on a first visit these would compete with the data for the network.
+  useEffect(() => {
+    prefetchTabs()
+    prefetchTransactionModal()
+  }, [])
 
   const activeMonth = shownMonth(months.month, months.selectionMonth, model.months)
   useViewMonth(viewMonth, activeMonth)
