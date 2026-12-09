@@ -47,6 +47,7 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   'no-category': 'no category',
   'mixed-description': 'name not settled',
   'new-merchant': 'new merchant',
+  'new-spelling': 'new spelling',
   'new-shape': 'new wording',
 }
 

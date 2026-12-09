@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ANY_AMOUNT, MAX_MERCHANT_DESCRIPTION, merchantKeyOf, merchantVotes } from './merchants'
+import { mulberry32 } from '../engine/rng'
+import { ANY_AMOUNT, MAX_MERCHANT_DESCRIPTION, merchantKeyOf, merchantVotes, shopKeyOf } from './merchants'
 
 const saved = { amountCents: 1250, type: 'expense', accountId: 3, description: '  Coffee  ', categoryId: 7 }
 
@@ -22,6 +23,59 @@ describe('merchantKeyOf', () => {
     expect(merchantKeyOf('0042 1234')).toBeNull()
     expect(merchantKeyOf('word '.repeat(16))).toHaveLength(79)
     expect(merchantKeyOf('word '.repeat(17))).toBeNull()
+  })
+})
+
+describe('shopKeyOf', () => {
+  const shop = (bankText: string) => shopKeyOf(merchantKeyOf(bankText)!)
+
+  it('joins the ways one shop reaches the bank: a payment company’s mark, a web address, a word said twice', () => {
+    for (const text of ['BAKERY NORTE', 'PAYCO*BAKERY NORTE', 'PAYCO *BAKERY NORTE 0042', 'WWW.BAKERY NORTE']) {
+      expect(shop(text), text).toBe('bakery norte')
+    }
+    expect(shop('BAKERY BAKERY NORTE')).toBe('bakery norte')
+    expect(shop('SP * WWW.BAKERY NORTE NORTE')).toBe('bakery norte')
+  })
+
+  it('keeps shops that only start alike apart, and ones that differ by a letter', () => {
+    const keys = ['BAKERY NORTE', 'BAKERY SUR', 'BAKERY', 'BAKERY NORTES', 'NORTE BAKERY'].map(shop)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('leaves a plain name as it is, and a word repeated further on', () => {
+    expect(shopKeyOf('corner market')).toBe('corner market')
+    expect(shopKeyOf('rio bar rio')).toBe('rio bar rio')
+    expect(shopKeyOf('wwwhouse')).toBe('wwwhouse')
+  })
+
+  it('takes a mark before a star to be two letters or more, so a star inside a name stays', () => {
+    expect(shopKeyOf('e*shop')).toBe('e*shop')
+    expect(shopKeyOf('a *shop')).toBe('a *shop')
+    expect(shopKeyOf('sp*shop')).toBe('shop')
+    expect(shopKeyOf('payco*e*shop')).toBe('e*shop')
+  })
+
+  it('joins two companies that write the same generic word after their star: the known cost of the rule', () => {
+    expect(shop('RIDECO *TRIP')).toBe(shop('CABCO *TRIP'))
+  })
+
+  it('is the key itself when nothing would be left', () => {
+    expect(shopKeyOf('payco*')).toBe('payco*')
+    expect(shopKeyOf('www.')).toBe('www.')
+  })
+
+  it('is settled in one pass and never empty, over generated keys', () => {
+    const rand = mulberry32(7)
+    const parts = ['payco', 'sp', '*', ' ', ' ', 'www.', 'bakery', 'norte', 'bakery', '*', 'x']
+    for (let i = 0; i < 2000; i++) {
+      const key = Array.from({ length: 1 + Math.floor(rand() * 7) }, () => parts[Math.floor(rand() * parts.length)])
+        .join('')
+        .trim()
+      if (key === '') continue
+      const once = shopKeyOf(key)
+      expect(once.length, key).toBeGreaterThan(0)
+      expect(shopKeyOf(once), key).toBe(once)
+    }
   })
 })
 

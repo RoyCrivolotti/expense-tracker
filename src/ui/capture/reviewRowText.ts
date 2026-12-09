@@ -5,6 +5,7 @@ import { EU_MONEY_FORMAT, formatCents, type MoneyFormat } from '#src/engine/mone
 import { shortDayLabel } from '../format'
 import type { ReviewView } from './reviewFields'
 import { cardOf } from './reviewCardBill'
+import { namesUsedNote } from './reviewNames'
 import { monthWord, weekdayDay } from './reviewFormat'
 
 /** Where a row is drawn: the Dashboard card, or the "See all" sheet, whose day headings already give the day. */
@@ -146,12 +147,18 @@ const NOTES: readonly Rule[] = [
     return arrived ? plain(`Notice, ${shortDayLabel(arrived)}`) : null
   },
   (v) => (v.hint && v.hint.kind !== 'choose' ? plain(`Monthly, due ${shortDayLabel(v.hint.series.usualDate)}`) : null),
+  // Only for a row that opens the form, where the names are: a row one tap adds says what the tap saves.
+  (v) => {
+    const used = v.oneTap ? null : namesUsedNote(v.rec.suggestion)
+    return used ? plain(used) : null
+  },
   (v) => (!v.unnamed && has(v, 'no-category') ? need('No category') : null),
   (
     v,
     place,
   ) => (v.unnamed ? plain(place === 'card' && v.time ? `No merchant, ${v.time}` : 'No merchant named') : null),
   (v) => (has(v, 'mixed-description') ? plain('Name not settled') : null),
+  (v) => (has(v, 'new-spelling') ? plain('New spelling') : null),
   (v) => (has(v, 'new-merchant') ? plain('New merchant') : null),
   (v) => (has(v, 'new-shape') ? plain('New wording') : null),
 ]

@@ -1,7 +1,7 @@
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { MerchantHistory, MerchantIndex } from '#src/domain/capture/review.ts'
 import { matchPushesToSeries, type PushToMatch, type SeriesHint } from '#src/domain/capture/seriesMatch.ts'
-import { NO_HINT, seriesToFill } from '#src/domain/capture/seriesTap.ts'
+import { NO_HINT, seriesToFill, votedName } from '#src/domain/capture/seriesTap.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
 import type { StoppedSeries } from '#src/domain/engine/recurringUpcoming.ts'
 import type { ExpenseModel } from '../useExpenseData'
@@ -16,6 +16,7 @@ export function pushOf(
 ): PushToMatch {
   const bankText = rec.merchantRaw === null ? null : cleanText(rec.merchantRaw)
   const { amountCents, type, accountId } = taught(rec)
+  const history = historyOf(rec, merchants, bankText)
   return {
     id: rec.id,
     createdAt: rec.createdAt,
@@ -24,7 +25,7 @@ export function pushOf(
     currency: rec.currency,
     suggestedType: type,
     accountId: knownReferences(null, accountId, model).accountId,
-    votedDescription: historyOf(rec, merchants, bankText).label,
+    votedDescription: votedName({ name: history.label, otherSpelling: history.otherSpelling }),
   }
 }
 

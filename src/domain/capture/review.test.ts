@@ -316,6 +316,11 @@ describe('reviewReasons', () => {
   it('does not call a merchant new when there is no merchant to be new', () => {
     expect(reviewReasons({ ...clean, hasMerchant: false, sightings: 0 })).toEqual(['no-merchant'])
     expect(reviewReasons({ ...clean, sightings: 1, settled: false })).toEqual(['new-merchant'])
+    // A name saved under another spelling says that and nothing else, however many votes it brings.
+    for (const sightings of [1, 5]) {
+      expect(reviewReasons({ ...clean, sightings, settled: false, otherSpelling: true })).toEqual(['new-spelling'])
+    }
+    expect(reviewReasons({ ...clean, hasMerchant: false, sightings: 0, otherSpelling: true })).toEqual(['no-merchant'])
   })
 
   it('treats an unknown currency as euros, like the rest of the capture code', () => {

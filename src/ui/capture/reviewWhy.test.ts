@@ -135,6 +135,23 @@ describe('why a payment needs a look', () => {
     expect(introOf(read, EU_MONEY_FORMAT, TODAY).reasons).toEqual(whyReasons(read, TODAY))
   })
 
+  it('says a name comes from another spelling of the merchant, with the name', () => {
+    const suggestion = {
+      description: 'Bakery',
+      categoryId: 2,
+      type: 'expense' as const,
+      accountId: 1,
+      amountCents: 1250,
+      sightings: 3,
+      settled: false,
+      reasons: [],
+      otherSpelling: true,
+    }
+    expect(whyReasons(view({ merchantRaw: 'PAYCO*BAKERY NORTE', suggestion }), TODAY)).toEqual([
+      "it may be Bakery, which you saved under another spelling of this merchant's name",
+    ])
+  })
+
   it('leaves "Same payment?" to the question under it', () => {
     const match = view({ samePayment: ENTRY })
     expect(match.reasons).toContain('same-payment')

@@ -1,6 +1,7 @@
 /**
- * A payment named after a monthly charge of another price, in a browser: the row says the usual price on its one
- * line and offers Review, never Add, and the review view says why.
+ * A payment whose name is in doubt, in a browser: one named after a monthly charge of another price, and one named
+ * from another spelling of its shop. The row says the doubt on its one line and offers Review, never Add, and the
+ * review view says why.
  */
 
 /** The note of the row whose button is named `name`: its text, whether it is cut, and the row's height. */
@@ -26,18 +27,37 @@ function measureRow(
   }, name)
 }
 
-export async function checkUsualPrice(
+/** A name in doubt, as the card and the review view say it. */
+const DOUBTS = {
+  usual: {
+    what: 'not the usual price',
+    row: 'Review Metro pass',
+    note: 'Usually 40,00\u00a0€',
+    why: 'because Metro pass is usually 40,00\u00a0€',
+  },
+  spelling: {
+    what: 'a new spelling',
+    row: 'Review Bakery',
+    note: 'New spelling',
+    why: "because it may be Bakery, which you saved under another spelling of this merchant's name",
+  },
+}
+
+/** `set` is the list of invented payments and the doubt it shows: `usual` or `spelling`. */
+export async function checkNameDoubt(
   { check, openCard, dialog, px, ROW_HEIGHT },
   browser,
   viewport,
+  set,
   theme = 'dark',
 ) {
-  const where = `${viewport.name} ${theme}, not the usual price`
-  const { page, context } = await openCard(browser, viewport, 'usual', { theme })
-  const row = await measureRow(page, 'Review Metro pass')
-  check(where, 'the payment is on the card under the name saved for the monthly charge', row !== null)
+  const doubt = DOUBTS[set]
+  const where = `${viewport.name} ${theme}, ${doubt.what}`
+  const { page, context } = await openCard(browser, viewport, set, { theme })
+  const row = await measureRow(page, doubt.row)
+  check(where, 'the payment is on the card under the name it was saved as before', row !== null)
   if (row === null) return context.close()
-  check(where, 'the row says what that name usually costs', row.text === 'Usually 40,00\u00a0€', row.text)
+  check(where, 'the row says what is in doubt about that name', row.text === doubt.note, row.text)
   check(where, 'the page does not scroll sideways', row.sideways <= 0, `by ${px(row.sideways)}`)
   check(where, `the row is one line of ${ROW_HEIGHT}px`, Math.abs(row.height - ROW_HEIGHT) <= 1.5, px(row.height))
   // At the narrowest phone the note may not fit: that is reported for a person to look at, not failed.
@@ -52,11 +72,11 @@ export async function checkUsualPrice(
     ready?.buttons.some((b) => /^Add /.test(b)) === true,
     ready?.buttons.join(' | '),
   )
-  await page.getByRole('button', { name: /^Review Metro pass/ }).click()
+  await page.getByRole('button', { name: new RegExp(`^${doubt.row}`) }).click()
   await dialog(page)
     .getByText(/^From your bank/)
     .waitFor()
-  const why = dialog(page).getByText('because Metro pass is usually 40,00\u00a0€', { exact: false })
+  const why = dialog(page).getByText(doubt.why, { exact: false })
   check(where, 'the review view says why', (await why.count()) === 1, await dialog(page).innerText())
   await context.close()
 }

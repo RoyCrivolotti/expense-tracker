@@ -164,6 +164,47 @@ const metroTicket = () =>
     s: said('Metro pass', 3),
   })
 
+/** A bakery paid through a payment company: this bank text was never saved, the shop was, as "Bakery". */
+const viaCompany = () =>
+  pay(420, 14, 9, 12, {
+    merchantRaw: 'PAYCO*PANADERIA EJEMPLO',
+    message: CARD('4,20', 'PAYCO*PANADERIA EJEMPLO'),
+    s: said('Bakery', 1, { sightings: 3, settled: false, otherSpelling: true }),
+  })
+
+const named = (
+  description,
+  categoryId,
+  exact = true,
+) => ({ description, categoryId, exact })
+
+/** A takeaway saved once as lunch and once as dinner: neither is ahead, so the form offers both. */
+const takeaway = () =>
+  pay(1850, 14, 21, 10, {
+    merchantRaw: 'COMIDA EJEMPLO',
+    message: CARD('18,50', 'COMIDA EJEMPLO'),
+    s: said('Takeaway lunch', 2, {
+      sightings: 2,
+      settled: false,
+      names: { shown: [named('Takeaway lunch', 2), named('Takeaway dinner', 2)], total: 2 },
+    }),
+  })
+
+/** A market stall saved under six names over time: the form shows four and counts the rest. */
+const market6 = () =>
+  pay(2310, 14, 11, 30, {
+    merchantRaw: 'MERCADO EJEMPLO',
+    message: CARD('23,10', 'MERCADO EJEMPLO'),
+    s: said('Market fruit', 1, {
+      sightings: 6,
+      settled: false,
+      names: {
+        shown: ['fruit', 'fish', 'bread', 'cheese', 'flowers', 'olives'].map((what) => named(`Market ${what}`, 1)),
+        total: 6,
+      },
+    }),
+  })
+
 const SEVEN = () => [coffee(), unnamed(), gym(), ...together(utility(), utilityNotice()), market(), salary()]
 
 const more = () => [
@@ -363,6 +404,9 @@ export const SETS = {
   cardBillPair: CARD_BILL_PAIR,
   undo: UNDO,
   usual: () => [coffee(), metroTicket()],
+  spelling: () => [coffee(), viaCompany()],
+  names: () => [coffee(), takeaway()],
+  manyNames: () => [coffee(), market6()],
 }
 
 /** The entry a refused save names, for the review view after "Add". */

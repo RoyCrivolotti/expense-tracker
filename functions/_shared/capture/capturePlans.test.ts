@@ -365,10 +365,10 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     /^SCAN j VIRTUAL TABLE[\s\S]*SEARCH e USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)[\s\S]*SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)[\s\S]*SEARCH t USING INDEX sqlite_autoindex_capture_templates_1 \(owner=\? AND template_id=\?\)/,
   ],
   [
-    'the merchants of a page',
+    'the merchants of a person, most recently used first, with no sort',
     MERCHANT_ROWS_SQL,
-    [OWNER, '["merchant 1","merchant 2"]'],
-    /^SEARCH capture_merchants USING INDEX sqlite_autoindex_capture_merchants_1 \(owner=\? AND key=\?\)/,
+    [OWNER, 2000],
+    /^SEARCH capture_merchants USING INDEX idx_capture_merchants_seen \(owner=\?\)$/,
   ],
   [
     'record what the person did',

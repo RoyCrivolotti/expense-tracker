@@ -129,6 +129,7 @@ describe('each reason for a look', () => {
     ['new-shape', {}, { reasons: ['new-shape'] }],
     ['new-merchant', {}, { sightings: 1, settled: false }],
     ['mixed-description', {}, { sightings: 3, settled: false }],
+    ['new-spelling', {}, { sightings: 3, settled: false, otherSpelling: true }],
     [
       'card-bill',
       { cardBill: { looked: true, remembered: null, moneyLeft: false, cards: [card({ byName: true })] } },

@@ -31,6 +31,7 @@ const BECAUSE: Record<
   'same-payment': () => 'it may be there already',
   'new-shape': () => 'the bank worded this message in a new way',
   'new-merchant': () => 'it is the first payment from this merchant',
+  'new-spelling': (v) => `it may be ${v.description}, which you saved under another spelling of this merchant's name`,
   'mixed-description': () => 'you have named this merchant in more than one way',
 }
 

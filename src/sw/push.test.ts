@@ -160,6 +160,7 @@ describe('what a payment would be saved as', () => {
     ['no-category', 'no category'],
     ['mixed-description', 'name not settled'],
     ['new-merchant', 'new merchant'],
+    ['new-spelling', 'new spelling'],
     ['new-shape', 'new wording'],
   ])('says why a payment needs a look: %s', (reason, said) => {
     expect(words({ ready: false, reason })).toEqual([`${eur(1250)} · Shop Example`, `Needs a look: ${said}`])

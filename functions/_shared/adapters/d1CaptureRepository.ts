@@ -137,7 +137,7 @@ function learning(db: D1Database): CaptureLearningStore {
     merchantRows: async (
       owner,
       key,
-    ) => (await merchantRows(db, owner, [key])).get(key) ?? [],
+    ) => (await merchantRows(db, owner, [key])).get(key) ?? { exact: [], otherSpellings: [] },
     eventOfRecommendation: async (
       owner,
       recId,
