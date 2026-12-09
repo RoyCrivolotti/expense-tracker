@@ -159,11 +159,61 @@
   }
 }
 
+/*
+ * A replay, when the mark is pressed: the opening above, unchanged, after a lead-in that takes the
+ * mark from rest to the opening's first pose. The egg swings up the nest to the opening's first
+ * lean while it shrinks and fades to where the opening finds it, so the press, the hand-over and the end each join the
+ * frame before. Two animations on one element: the opening waits out the lead-in with no fill, so
+ * until then the lead-in alone moves it, and each ends exactly where the next one starts.
+ */
+.replaySwing,
+.replayGrow {
+  --logo-lead-in: 250ms;
+  transform-box: view-box;
+  animation-duration: var(--logo-lead-in), var(--motion-logo-opening);
+  animation-delay: 0ms, var(--logo-lead-in);
+}
+
+.replaySwing {
+  transform-origin: 50px 33px;
+  animation-name: tip, swing;
+  /* Out of rest and into the lean slowly, which is how the swing leaves it. */
+  animation-timing-function: ease-in-out, cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.replayGrow {
+  transform-origin: 50px 43px;
+  animation-name: tuck, grow;
+  animation-timing-function: ease-in-out, var(--motion-ease-out);
+}
+
+@keyframes tip {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(46deg);
+  }
+}
+
+@keyframes tuck {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(21px) scale(0.45);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swing,
   .grow,
   .swingBrief,
-  .growBrief {
+  .growBrief,
+  .replaySwing,
+  .replayGrow {
     animation: none;
   }
 }
