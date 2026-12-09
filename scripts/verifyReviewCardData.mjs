@@ -156,6 +156,14 @@ const parking = () =>
 const dollars = () =>
   pay(1820, 7, 16, 44, { currency: 'USD', merchantRaw: 'ONLINE SHOP EXAMPLE', s: said('Online shop', 5) })
 
+/** A day ticket under the name saved for the monthly pass: the demo's "Metro pass" is 40,00 every month. */
+const metroTicket = () =>
+  pay(240, 14, 8, 5, {
+    merchantRaw: 'METRO EJEMPLO',
+    message: CARD('2,40', 'METRO EJEMPLO'),
+    s: said('Metro pass', 3),
+  })
+
 const SEVEN = () => [coffee(), unnamed(), gym(), ...together(utility(), utilityNotice()), market(), salary()]
 
 const more = () => [
@@ -354,6 +362,7 @@ export const SETS = {
   cardBills: CARD_BILLS,
   cardBillPair: CARD_BILL_PAIR,
   undo: UNDO,
+  usual: () => [coffee(), metroTicket()],
 }
 
 /** The entry a refused save names, for the review view after "Add". */
