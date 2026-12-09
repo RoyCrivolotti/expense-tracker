@@ -4,10 +4,9 @@ import type { ExpenseActions } from './actions'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
 import type { TabId } from './nav/navItems'
 import { DashboardTab } from './tabs/DashboardTab'
-import { SettingsTab } from './tabs/SettingsTab'
 import type { useTabNavigation } from './useTabNavigation'
 import { fullMonthLabel } from '../engine'
-import { transactionsTab } from './tabChunks'
+import { settingsTab, transactionsTab } from './tabChunks'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { ChunkLoading, ScreenUnavailable } from './components/ChunkFallbacks'
 import styles from './ExpensesApp.module.css'
@@ -99,17 +98,19 @@ export function TabView(props: TabViewProps) {
       return <LazyTabView {...props} />
     case 'settings':
       return (
-        <SettingsTab
-          model={model}
-          month={month}
-          actions={actions}
-          theme={theme}
-          onThemeChange={onThemeChange}
-          ownerAccess={ownerAccess}
-          accountEmail={accountEmail}
-          onRunSetup={props.onRunSetup}
-          entry={nav.settingsEntry}
-        />
+        <ChunkedTab key={tab} loading="Loading settings…">
+          <settingsTab.Component
+            model={model}
+            month={month}
+            actions={actions}
+            theme={theme}
+            onThemeChange={onThemeChange}
+            ownerAccess={ownerAccess}
+            accountEmail={accountEmail}
+            onRunSetup={props.onRunSetup}
+            entry={nav.settingsEntry}
+          />
+        </ChunkedTab>
       )
     default:
       return (

@@ -43,10 +43,13 @@ describe('ExpensesApp parts kept out of the start-up bundle', () => {
     release()
     await screen.findAllByRole('button', { name: 'Transactions' })
     // The chunks come from the service worker's cache a moment after the first screen is up.
-    await Promise.all([import('./tabs/TransactionsTab')])
+    await Promise.all([import('./tabs/TransactionsTab'), import('./tabs/SettingsTab')])
     await act(() => Promise.resolve())
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Transactions' })[0]!)
     expect(screen.getByPlaceholderText('Search description, notes or amount…')).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
+    expect(screen.getByRole('tablist', { name: 'Settings section' })).toBeInTheDocument()
   })
 })
