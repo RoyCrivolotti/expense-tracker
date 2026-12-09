@@ -4,14 +4,25 @@ import type { ExpenseActions } from './actions'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
 import type { TabId } from './nav/navItems'
 import { DashboardTab } from './tabs/DashboardTab'
-import { TransactionsTab } from './tabs/TransactionsTab'
 import { SettingsTab } from './tabs/SettingsTab'
 import type { useTabNavigation } from './useTabNavigation'
 import { fullMonthLabel } from '../engine'
+import { transactionsTab } from './tabChunks'
+import { ChunkBoundary } from './components/ChunkBoundary'
+import { ChunkLoading, ScreenUnavailable } from './components/ChunkFallbacks'
 import styles from './ExpensesApp.module.css'
 
 const GoalsTab = lazy(() => import('./tabs/goals/GoalsTab'))
 const AnalyticsTab = lazy(() => import('./tabs/AnalyticsTab'))
+
+/** A tab from a chunk, with what stands in while its file is on its way and when it could not be fetched. */
+function ChunkedTab({ loading, children }: { loading: string; children: ReactNode }) {
+  return (
+    <ChunkBoundary fallback={<ScreenUnavailable />}>
+      <Suspense fallback={<ChunkLoading label={loading} />}>{children}</Suspense>
+    </ChunkBoundary>
+  )
+}
 
 /** The pane of the tab shown. While the rows of the month are being read it says so and is not for pressing. */
 export function TabPane({ hydrating, month, children }: { hydrating: boolean; month: string; children: ReactNode }) {
@@ -72,14 +83,16 @@ export function TabView(props: TabViewProps) {
   switch (tab) {
     case 'transactions':
       return (
-        <TransactionsTab
-          model={model}
-          month={month}
-          actions={actions}
-          onSelectModeChange={props.onTxnSelectModeChange}
-          monthNavigation={props.monthNavigation}
-          entry={nav.txnEntry}
-        />
+        <ChunkedTab key={tab} loading="Loading transactions…">
+          <transactionsTab.Component
+            model={model}
+            month={month}
+            actions={actions}
+            onSelectModeChange={props.onTxnSelectModeChange}
+            monthNavigation={props.monthNavigation}
+            entry={nav.txnEntry}
+          />
+        </ChunkedTab>
       )
     case 'analytics':
     case 'goals':
