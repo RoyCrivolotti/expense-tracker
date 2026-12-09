@@ -1,8 +1,10 @@
+import { fullMonthLabel } from '#src/engine/dates.ts'
 import { showBudgetMonthLine, showDescriptionLine, showFirstPaymentLine } from '#src/domain/onboarding/formTips.ts'
 import type { FormFields } from '../components/transactionFormState'
 import type { ExpenseModel } from '../useExpenseData'
 import { useHeldWhen } from '../hooks/usePresence'
 import { FormTip } from './FormTip'
+import formStyles from '../components/TransactionForm.module.css'
 import { transactionCount, useFormLinesActive } from './useFormTips'
 
 interface ModelProps {
@@ -53,5 +55,25 @@ export function TypeHintLine({ hint }: { hint: string | null }) {
     <FormTip show={hint !== null} tone="hint">
       {held}
     </FormTip>
+  )
+}
+
+/**
+ * Under the date and budget month, once a change of date has moved the budget month by itself, so the move is never
+ * silent. It stays until the budget month is set by hand. The words are said once more in a status line, which a screen
+ * reader reads out when they change; the visible line is a note, which it would not.
+ */
+export function BudgetMonthMovedLine({ moved }: { moved: string | null }) {
+  const held = useHeldWhen(moved, moved === null)
+  const words = (month: string) => `Budget month moved to ${fullMonthLabel(month)} to match the date.`
+  return (
+    <>
+      <FormTip show={moved !== null} tone="hint">
+        {held === null ? null : words(held)}
+      </FormTip>
+      <p className={formStyles.visuallyHidden} role="status">
+        {moved === null ? '' : words(moved)}
+      </p>
+    </>
   )
 }

@@ -26,6 +26,7 @@ export function transactionToSeed(txn: Transaction): TransactionSeed {
     amountCents: txn.amountCents,
     date: txn.date,
     budgetMonth: txn.budgetMonth,
+    copied: true,
   }
 }
 
