@@ -56,6 +56,16 @@ function graphOf({ files, read, indexHtml }) {
 }
 
 /**
+ * The chunks (file names) a page needs before it can draw anything: the entry named in index.html and what it imports
+ * statically. Every launch downloads and runs these; anything loaded on demand is not among them.
+ * @param {{ files: string[], read: (file: string) => string, indexHtml: string }} build
+ * @returns {string[]}
+ */
+export function startChunks(build) {
+  return [...graphOf(build).eager].sort()
+}
+
+/**
  * The chunks (file names) that only the Goals tab loads, the Goals chunk itself among them.
  * @param {{ files: string[], read: (file: string) => string, indexHtml: string }} build
  * @returns {string[]}
