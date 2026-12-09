@@ -10,7 +10,7 @@ import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
 import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { ActionRows, ReadOnlyRows } from './TransactionFieldActions'
 import { useReceipts } from './useReceipts'
-import { SeedAddons, SeedOpening } from './SeedAddons'
+import { SeedAddons, SeedNameChoice, SeedOpening } from './SeedAddons'
 import { dateChanger, type FormFields, type Setter } from './transactionFormState'
 import { BudgetMonthLine, DescriptionLine, FirstPaymentLine } from '../tips/FormLines'
 import { Field } from './TransactionFields'
@@ -127,6 +127,7 @@ export function Fields(props: FieldsProps) {
         onAcceptSuggestion={props.onAcceptSuggestion}
       />
       <DescriptionLine model={model} editing={editing !== null} />
+      <SeedNameChoice seed={seed} set={set} />
       <CategoryAccountRow form={form} set={set} model={model} investmentCategoryId={investmentCategoryId} />
       <DateBudgetRow form={form} set={set} onDate={onDate} onTrapPausedChange={onTrapPausedChange} />
       <BudgetMonthLine model={model} form={form} editing={editing !== null} />

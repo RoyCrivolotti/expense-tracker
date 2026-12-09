@@ -73,6 +73,27 @@ describe('describeRecommendation with the server’s suggestion', () => {
     })
   })
 
+  it('hands the form the names the shop was saved under, and stays ready for one tap when its own name is settled', () => {
+    const names = {
+      shown: [
+        { description: 'Morning coffee', categoryId: 2, exact: true },
+        { description: 'Team breakfast', categoryId: 3, exact: false },
+      ],
+      total: 2,
+    }
+    const v = view({ suggestion: suggestion({ names }) })
+    expect(v).toMatchObject({ oneTap: true, reasons: [] })
+    expect(seedOf(v).names).toEqual({
+      options: [
+        { description: 'Morning coffee', categoryId: 2, detail: 'Groceries' },
+        // Its category is no longer in use, so the name is offered alone.
+        { description: 'Team breakfast', categoryId: null, detail: '' },
+      ],
+      more: 0,
+    })
+    expect(seedOf(view({ suggestion: suggestion() }))).not.toHaveProperty('names')
+  })
+
   it('takes the amount, type and account the wording taught, and says so when the amount was re-read', () => {
     const v = view({
       accountId: null,

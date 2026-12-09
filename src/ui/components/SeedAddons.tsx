@@ -9,6 +9,7 @@ import type { FormFields, Setter } from './transactionFormState'
 const CardQuestion = lazy(() => import('../capture/CardQuestion'))
 const SameBlock = lazy(() => import('../capture/SameBlock'))
 const SeriesChoice = lazy(() => import('../capture/SeriesChoice'))
+const NameChoice = lazy(() => import('../capture/NameChoice'))
 const SeedIntro = lazy(() => import('../capture/SeedIntro'))
 const SeedNotes = lazy(() => import('../capture/SeedIntro').then((m) => ({ default: m.SeedNotes })))
 const CardBillBlock = lazy(() => import('../capture/CardBillBlock'))
@@ -45,6 +46,27 @@ export function SeedAddons({ seed, form, set, model, onDate }: SeedAddonsProps) 
         </ChunkBoundary>
       )}
     </>
+  )
+}
+
+/**
+ * Under the description of a captured payment: the names it could go under, when there are several. Picking one fills
+ * the description, and the category when the name has one, and leaves every other field as it is.
+ */
+export function SeedNameChoice({ seed, set }: { seed: TransactionSeed | undefined; set: Setter }) {
+  if (!seed?.names) return null
+  return (
+    <ChunkBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <NameChoice
+          names={seed.names}
+          onPick={(option) => {
+            set('description', option.description)
+            if (option.categoryId !== null) set('categoryId', option.categoryId)
+          }}
+        />
+      </Suspense>
+    </ChunkBoundary>
   )
 }
 
