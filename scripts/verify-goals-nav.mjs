@@ -14,6 +14,7 @@
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
@@ -137,6 +138,7 @@ async function openGoals(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.goto(`${BASE}/`)
   await page.waitForSelector('text=Recent activity', { timeout: 15000 })
+  await openingGone(page)
   if (root) await page.addStyleTag({ content: `html { font-size: ${root}; }` })
   await page.getByRole('button', { name: 'Goals', exact: true }).click()
   await page.getByRole('tablist', { name: 'Goals view' }).waitFor({ timeout: 15000 })
