@@ -3,7 +3,7 @@ import { HubMenuRoot, HubMenuTrigger } from 'folio-shell'
 import type { GroupGrants } from '#src/domain/accessGroups.ts'
 import { getExpenseHubNavItems } from '#src/hubNavItems.ts'
 import { navItems, type TabId } from './navItems'
-import { Logo } from '../components/Logo'
+import { LogoButton } from '../components/LogoButton'
 import { PresenceValue } from '../components/Presence'
 import { PlusIcon } from '../icons'
 import { EXIT_MS, exitVars } from '../hooks/motion'
@@ -130,7 +130,7 @@ export function AppShell({
       <div className={styles.shell}>
         <aside className={styles.rail} aria-label="Sections">
           <div className={styles.brand}>
-            <Logo size={32} opening={opening} onOpeningEnd={endOpening} />
+            <LogoButton size={32} opening={opening} onOpeningEnd={endOpening} />
           </div>
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
@@ -142,7 +142,7 @@ export function AppShell({
           <header className={styles.header}>
             <HubMenuTrigger className={styles.hubHeader} iconOnly />
             <span className={styles.titleMark}>
-              <Logo size={26} opening={opening} onOpeningEnd={endOpening} />
+              <LogoButton size={26} opening={opening} onOpeningEnd={endOpening} />
             </span>
             <h1 className={styles.title}>
               <span className={opening ? styles.titleOpening : undefined}>{title}</span>
