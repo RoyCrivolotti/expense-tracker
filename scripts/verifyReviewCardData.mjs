@@ -164,6 +164,14 @@ const metroTicket = () =>
     s: said('Metro pass', 3),
   })
 
+/** A bakery paid through a payment company: this bank text was never saved, the shop was, as "Bakery". */
+const viaCompany = () =>
+  pay(420, 14, 9, 12, {
+    merchantRaw: 'PAYCO*PANADERIA EJEMPLO',
+    message: CARD('4,20', 'PAYCO*PANADERIA EJEMPLO'),
+    s: said('Bakery', 1, { sightings: 3, settled: false, otherSpelling: true }),
+  })
+
 const SEVEN = () => [coffee(), unnamed(), gym(), ...together(utility(), utilityNotice()), market(), salary()]
 
 const more = () => [
@@ -363,6 +371,7 @@ export const SETS = {
   cardBillPair: CARD_BILL_PAIR,
   undo: UNDO,
   usual: () => [coffee(), metroTicket()],
+  spelling: () => [coffee(), viaCompany()],
 }
 
 /** The entry a refused save names, for the review view after "Add". */

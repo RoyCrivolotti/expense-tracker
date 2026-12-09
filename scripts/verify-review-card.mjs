@@ -22,7 +22,7 @@ import { checkFocusClear } from './verifyReviewFocus.mjs'
 import { checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
-import { checkUsualPrice } from './verifyReviewUsual.mjs'
+import { checkNameDoubt } from './verifyReviewDoubt.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 import { openingGone } from './openingGone.mjs'
 
@@ -717,8 +717,10 @@ async function main() {
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)
         for (const viewport of [PHONE, WIDE]) await checkCardBillPair(bills, browser, viewport)
-        for (const viewport of [NARROW, PHONE, WIDE]) await checkUsualPrice(bills, browser, viewport)
-        await checkUsualPrice(bills, browser, PHONE, 'light')
+        for (const set of ['usual', 'spelling']) {
+          for (const viewport of [NARROW, PHONE, WIDE]) await checkNameDoubt(bills, browser, viewport, set)
+          await checkNameDoubt(bills, browser, PHONE, set, 'light')
+        }
       } finally {
         await browser.close()
       }
