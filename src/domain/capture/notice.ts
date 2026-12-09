@@ -15,7 +15,7 @@ import { bankMerchantName, reviewReasons, type ReviewReason } from './review'
 import { messageDating, otherBudgetDays, paymentClock } from './reviewDates'
 import type { SameQuestion } from './sameMoney'
 import type { SeriesHint } from './seriesMatch'
-import { NO_HINT, seriesToFill } from './seriesTap'
+import { NO_HINT, seriesToFill, usualPriceOf } from './seriesTap'
 import type { Suggestion } from './suggestion'
 import { cleanText } from './text'
 import type { SuggestedType } from './types'
@@ -51,6 +51,7 @@ export const NOTICE_REASONS: readonly NoticeReason[] = [
   'which-monthly-in',
   'no-account',
   'moved-account',
+  'other-price',
   'month-edge',
   'monthly',
   'monthly-in',
@@ -221,6 +222,7 @@ function reasonsOf(
     suggestedType: type,
     sightings: history.sightings,
     settled: history.settled,
+    otherPrice: usualPriceOf(hint) !== null,
     monthEdge,
     samePayment: p.samePayment != null,
     newShape: flagged(p.suggestion, 'new-shape'),

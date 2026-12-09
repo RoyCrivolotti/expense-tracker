@@ -400,6 +400,7 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ['Pick a type', { ...reason('own-money'), type: null }],
   ['Which monthly bill?', { hint: TWO_SERIES }, { not: ['Monthly, due 10 Nov'] }],
   ['Which account?', reason('no-account')],
+  ['Usually 5,99\u00a0€', { ...reason('other-price'), usualCents: 599 }],
   ['Oct or Nov budget?', { ...reason('month-edge'), budgetMonth: '2026-11', edgeMonth: '2026-10' }],
   [
     'Not charged yet',
@@ -430,6 +431,15 @@ describe('when several notes apply', () => {
   it('shows each of them when it is the only one', () => {
     for (const [text, patch, how] of PRIORITY)
       expect(rowNote({ ...BASE, ...patch }, 'card', TODAY, how?.failed).text).toBe(text)
+  })
+
+  it('writes the usual price the app’s way', () => {
+    const odd = { ...BASE, reasons: ['other-price' as const], usualCents: 123_456 }
+    expect(rowNote(odd, 'card', TODAY).text).toBe('Usually 1.234,56\u00a0€')
+    expect(rowNote(odd, 'card', TODAY, false, { ...EU_MONEY_FORMAT, symbol: '$' })).toEqual({
+      text: 'Usually 1.234,56\u00a0$',
+      tone: 'need',
+    })
   })
 
   it('falls back to what the payment is when none applies', () => {

@@ -152,6 +152,7 @@ describe('what a payment would be saved as', () => {
     ['which-monthly', 'which monthly bill?'],
     ['which-monthly-in', 'which monthly payment?'],
     ['moved-account', 'check the account'],
+    ['other-price', 'not the usual price'],
     ['monthly', 'monthly bill?'],
     ['monthly-in', 'monthly payment?'],
     ['month-edge', 'budget month?'],

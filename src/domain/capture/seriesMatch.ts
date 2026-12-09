@@ -1,6 +1,7 @@
+import { daysBetween } from '../engine/dates'
 import { groupTransactions } from '../engine/recurringDetect'
-import type { OccurrenceGroup } from '../engine/recurringTypes'
-import type { StoppedSeries } from '../engine/recurringUpcoming'
+import { type OccurrenceGroup, usualAmount } from '../engine/recurringTypes'
+import { type StoppedSeries, awaitedDates } from '../engine/recurringUpcoming'
 import type { Transaction } from '../types'
 import { canMatch } from './duplicate'
 import { type Candidate, type PushToMatch, type SeriesFit, candidatesOf, dueFor, fitOf } from './seriesFit'
@@ -13,7 +14,9 @@ export type { PushToMatch, SeriesFit }
 /**
  * What a waiting push may be, as far as the monthly series say. Only ever a hint for review: nothing here adds a row.
  *
- * - `none`: no series fits, and the push behaves as it would without the match.
+ * - `none`: no series fits, and the push behaves as it would without the match. `usualCents` is set when the votes
+ *   name a monthly series of one fixed price and the push is at another (`usualPriceOf`): the name is then likely
+ *   wrong for this payment, and one tap must not add it.
  * - `series`: exactly one series fits, on the push's account, and the votes do not name it differently.
  * - `choose`: two or more fit, or one fits while the series the votes name is due as well. They are offered side by
  *   side and none is preferred.
@@ -21,7 +24,7 @@ export type { PushToMatch, SeriesFit }
  * - `renamed`: exactly one fits on the push's account, but the votes name it differently, likely its old name.
  */
 export type SeriesHint =
-  | { kind: 'none' }
+  | { kind: 'none'; usualCents?: number }
   | { kind: 'series'; series: SeriesFit }
   | { kind: 'choose'; series: SeriesFit[] }
   | { kind: 'moved'; series: SeriesFit; pushAccountId: number }
@@ -66,13 +69,50 @@ function againstVotes(
   return alsoDue.length > 0 ? { kind: 'choose', series: [fit, ...alsoDue] } : { kind: 'series', series: fit }
 }
 
+/** Whether the series still waits for a charge around `date`: past its awaited days it has stopped being charged. */
+function stillCharged(
+  { series }: Candidate,
+  date: string,
+): boolean {
+  return awaitedDates(series).some((awaited) => daysBetween(awaited, date) <= SERIES_MATCH_DAYS)
+}
+
+/**
+ * What the series the votes name usually costs, when this push fits no series and costs something else: every series
+ * of that name still being charged has a usual amount (`usualAmount`), and this push equals none of their newest
+ * charges. A shop's orders saved under the name of its monthly membership, or the first charge of a second
+ * subscription under a shared bank name, look like this. A bill that changes every month does not, nor does a push at
+ * a price the series has just been charged, on whatever day. Null when nothing says the name is at an unusual price.
+ */
+function usualPriceOf(
+  push: PushToMatch,
+  candidates: readonly Candidate[],
+): number | null {
+  const voted = push.votedDescription?.trim() ?? ''
+  if (voted === '') return null
+  const named = seriesNamed(candidates, voted, push.accountId).filter((c) => stillCharged(c, push.localDate))
+  const usual = named.map(({ series }) => usualAmount(series.group))
+  const charged = named.flatMap(({ series }) => series.group.newestAmounts.map(Math.abs))
+  if (named.length === 0 || usual.includes(null) || charged.includes(push.amountCents ?? -1)) return null
+  return usual[0] ?? null
+}
+
+/** No fit: nothing to say, unless the votes name a fixed-price series this push is not the price of. */
+function unfitted(
+  push: PushToMatch,
+  candidates: readonly Candidate[],
+): SeriesHint {
+  const usualCents = usualPriceOf(push, candidates)
+  return usualCents === null ? NO_HINT : { kind: 'none', usualCents }
+}
+
 function hintOf(
   push: PushToMatch,
   fits: SeriesFit[],
   candidates: readonly Candidate[],
   open: (fit: SeriesFit) => boolean,
 ): SeriesHint {
-  if (fits.length === 0) return NO_HINT
+  if (fits.length === 0) return unfitted(push, candidates)
   if (fits.length > 1) return { kind: 'choose', series: fits }
   const fit = fits[0]!
   if (push.accountId !== null && fit.accountId !== push.accountId) {

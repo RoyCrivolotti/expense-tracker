@@ -2,7 +2,7 @@ import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { CardBillOutcome } from '#src/domain/capture/cardBill.ts'
 import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
-import { mayTap } from '#src/domain/capture/seriesTap.ts'
+import { mayTap, usualPriceOf } from '#src/domain/capture/seriesTap.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
 import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
 import {
@@ -68,6 +68,11 @@ export interface ReviewView {
    * than the push's, or a push that named no account. Null otherwise.
    */
   hintAccount: string | null
+  /**
+   * What the monthly charge the description names usually costs, when this payment costs something else (the
+   * `other-price` reason). Null otherwise.
+   */
+  usualCents: number | null
   /**
    * Whether it may be a deferred card's monthly bill, and what the review does about it. Anything but `none` means the
    * payment is never added by a tap: added, it would count the card's purchases twice.
@@ -140,6 +145,7 @@ export function describeRecommendation(
     suggestedType: type,
     sightings: history.sightings,
     settled: history.settled,
+    otherPrice: usualPriceOf(hint) !== null,
     monthEdge: dated.edgeDays.length > 0,
     samePayment: rec.samePayment != null,
     newShape,
@@ -163,6 +169,7 @@ export function describeRecommendation(
     reasons,
     oneTap: reasons.length === 0 && !fill && mayTap(hint, cardBill),
     ...hinted,
+    usualCents: usualPriceOf(hint),
     cardBill,
   }
 }

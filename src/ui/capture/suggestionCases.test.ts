@@ -192,7 +192,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
   [
     'a subscription whose price went up, on its own day, fitting no other',
     { bankText: 'STREAMCO BILL', cents: 1299, day: 18, memory: musicBoxSettled },
-    { name: 'MusicBox', note: 'Subscriptions', button: 'add', notification: 'ready' },
+    { name: 'MusicBox', note: 'Usually 10,99\u00a0€', button: 'review', notification: 'other-price' },
   ],
   [
     "a price that is another subscription's, while the remembered one is due as well",
@@ -237,12 +237,12 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
       day: 21,
       memory: [saved('FoodDash Club', SUBSCRIPTIONS, 2), saved('FoodDash Club', SUBSCRIPTIONS, 2, 599)],
     },
-    { name: 'FoodDash Club', note: 'Subscriptions', button: 'add', notification: 'ready' },
+    { name: 'FoodDash Club', note: 'Usually 5,99\u00a0€', button: 'review', notification: 'other-price' },
   ],
   [
     'an order under the bank name the membership was typed by hand as',
     { bankText: 'FOODDASH CLUB', cents: 2790, day: 21 },
-    { name: 'FoodDash Club', note: 'Subscriptions', button: 'add', notification: 'no-category' },
+    { name: 'FoodDash Club', note: 'Usually 5,99\u00a0€', button: 'review', notification: 'no-category' },
   ],
   [
     'a shop saved under two names, neither ahead',

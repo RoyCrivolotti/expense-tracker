@@ -39,6 +39,7 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   'which-monthly-in': 'which monthly payment?',
   'no-account': 'which account?',
   'moved-account': 'check the account',
+  'other-price': 'not the usual price',
   'month-edge': 'budget month?',
   monthly: 'monthly bill?',
   'monthly-in': 'monthly payment?',

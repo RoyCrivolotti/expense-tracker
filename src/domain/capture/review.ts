@@ -184,6 +184,7 @@ export type ReviewReason =
   | 'no-account'
   | 'foreign'
   | 'own-money'
+  | 'other-price'
   | 'month-edge'
   | 'same-payment'
   | 'new-merchant'
@@ -202,6 +203,8 @@ export interface ReviewFacts {
   sightings: number
   /** The person's usual description for the merchant is settled: see `MerchantHistory.settled`. */
   settled: boolean
+  /** The name is a monthly charge of one fixed price, and this payment is at another (`usualPriceOf` in `seriesTap.ts`). */
+  otherPrice?: boolean
   /** The budget month could differ: see `otherBudgetDays`. */
   monthEdge: boolean
   /** It may be one payment with another item, which the person is asked about. */
@@ -223,6 +226,7 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   ['foreign', (f) => f.currency !== null && f.currency !== 'EUR'],
   // An investment is a move of the user's own money, picked by them: one tap never makes one.
   ['own-money', (f) => f.suggestedType === null || f.suggestedType === 'investment'],
+  ['other-price', (f) => f.otherPrice === true],
   ['month-edge', (f) => f.monthEdge],
   ['same-payment', (f) => f.samePayment],
   ['new-shape', (f) => f.newShape === true],
@@ -244,6 +248,7 @@ export const REVIEW_TEXT: Record<ReviewReason, string> = {
   'no-account': 'Account not set',
   foreign: 'Not in euros',
   'own-money': 'Your own money moved',
+  'other-price': 'Not the usual price',
   'month-edge': 'Budget month could differ',
   'same-payment': 'May be there already',
   'new-merchant': 'New merchant',

@@ -154,7 +154,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   const amount = signedAmount(view, format)
   const spoken = `${title.long}, ${amount || 'no amount'}`
   const note = useId()
-  const said = rowNote(view, place, today, failure !== undefined)
+  const said = rowNote(view, place, today, failure !== undefined, format)
   const tap = useRef<HTMLButtonElement>(null)
   // The Review pill is not a stop of its own, so a press on it is the row's press: the focus goes to the row's
   // button, which is where it comes back to when the form closes.

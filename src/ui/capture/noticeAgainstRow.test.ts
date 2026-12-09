@@ -11,7 +11,9 @@ import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import type { Suggestion } from '#src/domain/capture/suggestion.ts'
 import { groupKeyString, groupTransactions } from '#src/domain/engine/recurringDetect.ts'
 import { seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { makeRecommendation, makeSeriesModel } from '#src/testing/reviewKit.ts'
+import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation, transactionOf } from './reviewFields'
 import { rowButton, rowNote } from './reviewRowText'
 import { seriesHintsOf } from './reviewSeries'
@@ -165,6 +167,54 @@ describe('a payment that fits a monthly series', () => {
   })
 })
 
+describe('a payment named as a monthly charge of one fixed price, at another price', () => {
+  it('is reviewed on the row, which says the usual price, and is not called ready', () => {
+    const order = push({ localDate: '2026-11-21' }, { description: 'Video Stream', categoryId: 2, amountCents: 4520 })
+    const [[notice, view]] = both([order]) as [Pair]
+    expect(rowButton(view)).toBe('review')
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('Usually 12,99\u00a0€')
+    expect(view.description).toBe('Video Stream')
+    expect(notice).toMatchObject({ name: 'Video Stream', verdict: { ready: false, reason: 'other-price' } })
+  })
+
+  it('is ready on both again from the month after a new price was saved', () => {
+    // November's charge came at 14,99 and was saved under the series' name, so 14,99 is the series' price now.
+    const rise = makeTransaction({
+      id: 900,
+      date: '2026-11-10',
+      budgetMonth: '2026-11',
+      description: 'Video Stream',
+      accountId: 1,
+      categoryId: 2,
+      amountCents: 1499,
+    })
+    const after = buildExpenseModel(
+      makeDataset({ ...model.dataset, transactions: [...model.dataset.transactions, rise] }),
+    )
+    const index = buildMerchantIndex(after.dataset.transactions, '2026-12-14')
+    const december = push(
+      { localDate: '2026-12-10' },
+      { description: 'Video Stream', categoryId: 2, amountCents: 1499 },
+    )
+    const view = describeRecommendation(
+      december,
+      after,
+      index,
+      seriesHintsOf([december], after, index, {}).get(december.id),
+    )
+    expect(rowButton(view)).toBe('add')
+    const [notice] = paymentNotices([december], ctx, seriesFromTransactions(after.dataset.transactions))
+    expect(notice?.verdict).toEqual({ ready: true, type: 'expense', category: 'Groceries' })
+    // An order under that name the same month is still held: two of the three newest charges are the old price.
+    const other = push({ localDate: '2026-12-20' }, { description: 'Video Stream', categoryId: 2, amountCents: 4520 })
+    const [held] = paymentNotices([other], ctx, seriesFromTransactions(after.dataset.transactions))
+    const row = describeRecommendation(other, after, index, seriesHintsOf([other], after, index, {}).get(other.id))
+    expect(rowButton(row)).toBe('review')
+    expect(rowNote(row, 'sheet', '2026-12-30').text).toBe('Usually 12,99\u00a0€')
+    expect(held?.verdict).toEqual({ ready: false, reason: 'other-price' })
+  })
+})
+
 describe('over many generated payments', () => {
   const names = [
     'Films',
@@ -219,6 +269,7 @@ describe('over many generated payments', () => {
     let ready = 0
     let fitted = 0
     let asked = 0
+    let otherPrice = 0
     for (const [notice, view] of generated().flatMap(both)) {
       const { rec } = view
       const label = JSON.stringify({ ...rec.suggestion, localDate: rec.localDate, card: rec.card })
@@ -234,6 +285,10 @@ describe('over many generated payments', () => {
       const rivalTaken = view.filled && !notice.verdict.ready && notice.name === rec.suggestion?.description
       if (rivalTaken) asked += 1
       else expect(notice.name, label).toBe(view.description)
+      if (!notice.verdict.ready && notice.verdict.reason === 'other-price') {
+        otherPrice += 1
+        expect(view.reasons, label).toContain('other-price')
+      }
       if (!notice.verdict.ready) continue
       ready += 1
       const saved = transactionOf(view)
@@ -244,6 +299,7 @@ describe('over many generated payments', () => {
     expect(checked).toBe(names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 2)
     expect(fitted).toBeGreaterThan(1000)
     expect(ready).toBeGreaterThan(100)
+    expect(otherPrice).toBeGreaterThan(0)
     expect(asked).toBeGreaterThan(0)
     expect(asked).toBeLessThan(fitted / 10)
   })

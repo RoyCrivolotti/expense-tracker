@@ -23,6 +23,13 @@ export function seriesToFill(
 }
 
 /**
+ * What the monthly charge the person's own name for the merchant is usually costs, when this payment costs something
+ * else and fits no series: the name is then in doubt, and the payment is looked at before it is added. Null otherwise.
+ */
+export const usualPriceOf = (hint: SeriesHint): number | null =>
+  hint.kind === 'none' ? (hint.usualCents ?? null) : null
+
+/**
  * Two series are always the person's to choose between: votes never pick one by a tap. Nor is a payment added by a tap
  * from another account than its series is paid from (the person is asked whether it moved), nor one that may be a
  * card's bill (added, it would count the card's purchases twice).

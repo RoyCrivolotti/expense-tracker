@@ -161,6 +161,7 @@ The server knows less than the device, and the form always shows the truth befor
 | Category or account no longer in use | Knows, from the person's categories and accounts | "no category", "which account?" |
 | Budget month near midnight | Knows the calendar and the rollover day, not a settled statement | "budget month?" for every edge the device finds, and for one the device drops because the open month is settled and has moved on |
 | A monthly series the payment fits, or two | Knows, from the person's rows | "monthly bill?", "which monthly bill?", "check the account", as the row |
+| A name that is a monthly charge of one fixed price, at another price | Knows, from the series read for the person's own name of each payment | "not the usual price", as the row, which also says the price |
 | A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add, and "which monthly bill?" where the row reads a stopped series the person's name points at as a rename |
 | Two waiting payments that fit one month's charge | Does not know which of them the device holds (it lists 50, the server reads 100) | "monthly bill?" for both, where the row asks about the older only |
 | A card's bill | Knows what the list knows | "card bill?", also for a remembered sender where the row offers "Mark paid" |

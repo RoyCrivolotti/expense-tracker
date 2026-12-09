@@ -45,7 +45,8 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a "Same payment?"
+no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a name that is a
+monthly charge of one fixed price when the payment is at another ("Usually 5,99 €", below), a "Same payment?"
 not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
 amount the wording taught the app to read differently ("Amount re-read").
 
@@ -226,6 +227,17 @@ from its own day. Only when that other series is due too (within the same five d
 not be told apart, and the row asks "Which monthly bill?" with both. A name that is no series of its own is read as the
 fit's old name, and the review view asks whether it was renamed. Why the due charge comes first, and what was left out:
 [decisions/capture-suggestion-order.md](decisions/capture-suggestion-order.md).
+
+A payment that fits no series can still be named after one: an order from a shop whose name was only ever saved for
+its monthly membership, or the first charge of a second subscription under a shared bank name. When the person's name
+for the merchant is a monthly series still being charged, at least two of the series' three newest charges were one
+amount, and the payment equals none of the three, the row says "Usually 5,99 €" with that amount and there is no
+one-tap Add; the review view says "because X is usually 5,99 €". The name still fills the form. A bill that changes
+every month never raises it (its three newest charges all differ), nor does a series the person stopped, one that has
+missed the charges it waited for, or a payment at a price the series was just charged. After a real price change is
+saved the series' newest charge is the new price, so the next month's charge fits again, and other payments under the
+name stay held through the change. What is left: once two payments that were not the series' charge are saved under
+its name running, or a third price follows a rise, no two of the three agree and the rule is silent until they do.
 
 A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it

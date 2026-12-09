@@ -1,6 +1,7 @@
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import { dayGap } from '#src/domain/capture/duplicate.ts'
 import type { ReviewReason } from '#src/domain/capture/review.ts'
+import { EU_MONEY_FORMAT, formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { shortDayLabel } from '../format'
 import type { ReviewView } from './reviewFields'
 import { cardOf } from './reviewCardBill'
@@ -76,10 +77,17 @@ function edgeQuestion(view: Pick<ReviewView, 'budgetMonth' | 'edgeMonth'>): stri
   return `${months.map(monthWord).join(' or ')} budget?`
 }
 
+/** An amount as one word, so a line never breaks between the figure and its currency. */
+export const wholeMoney = (
+  cents: number,
+  format: MoneyFormat,
+): string => formatCents(cents, format).replace(/ /g, '\u00a0')
+
 type Rule = (
   view: ReviewView,
   place: RowPlace,
   today: string,
+  format: MoneyFormat,
 ) => RowNote | null
 
 const has = (
@@ -120,6 +128,12 @@ const NOTES: readonly Rule[] = [
       : null,
   (v) => (has(v, 'no-account') ? need('Which account?') : null),
   (v) => (v.hint?.kind === 'moved' ? need('Check the account') : null),
+  (
+    v,
+    _place,
+    _today,
+    format,
+  ) => (v.usualCents !== null ? need(`Usually ${wholeMoney(v.usualCents, format)}`) : null),
   (v) => (has(v, 'month-edge') ? need(edgeQuestion(v)) : null),
   (
     v,
@@ -148,10 +162,11 @@ export function rowNote(
   place: RowPlace,
   today: string,
   failed = false,
+  format: MoneyFormat = EU_MONEY_FORMAT,
 ): RowNote {
   if (failed) return { text: 'Not sent. Try again', tone: 'bad' }
   for (const rule of NOTES) {
-    const note = rule(view, place, today)
+    const note = rule(view, place, today, format)
     if (note) return note
   }
   return plain(`${view.type === 'refund' ? 'Refund · ' : ''}${view.categoryName ?? ''}`)

@@ -150,6 +150,8 @@ describe('each reason for a look', () => {
     ['check-type', one({ type: 'investment' }), {}],
     // The row says "Monthly, due…" before "No category", so the lock screen does too.
     ['monthly', one({ categoryId: 8 }), {}],
+    // No series fits, and the person's name for it is a monthly charge of another, fixed price.
+    ['other-price', { kind: 'none', usualCents: 599 }, {}],
   ] as Array<[NoticeReason, SeriesHint, Partial<Suggestion>]>)(
     'says %s for a monthly series it fits',
     (reason, hint, suggestion) => {
@@ -160,6 +162,15 @@ describe('each reason for a look', () => {
 
   it('has a case here for every reason a notification can name', () => {
     expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons])).toEqual(new Set(NOTICE_REASONS))
+  })
+
+  it('names an unusual price before the budget month, as the review row does', () => {
+    const atEdge = listed({ occurredAt: '2026-11-30T23:20:00+01:00', localDate: '2026-11-30' })
+    expect(paymentNotice(atEdge, ctx).verdict).toEqual({ ready: false, reason: 'month-edge' })
+    expect(paymentNotice(atEdge, ctx, { kind: 'none', usualCents: 599 }).verdict).toEqual({
+      ready: false,
+      reason: 'other-price',
+    })
   })
 
   it('names the most pressing of several, in the order the review row picks its note', () => {

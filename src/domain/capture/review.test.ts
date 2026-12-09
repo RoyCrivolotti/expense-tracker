@@ -301,6 +301,7 @@ describe('reviewReasons', () => {
     ['no category', { categoryId: null }, 'no-category'],
     ['no account', { accountId: null }, 'no-account'],
     ['another currency', { currency: 'USD' }, 'foreign'],
+    ['a price that is not the usual one of the monthly charge it is named as', { otherPrice: true }, 'other-price'],
     ['own money moved', { suggestedType: null }, 'own-money'],
     ['near month end', { monthEdge: true }, 'month-edge'],
     ['a payment that may be there already', { samePayment: true }, 'same-payment'],
