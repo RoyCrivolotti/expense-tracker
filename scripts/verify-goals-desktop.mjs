@@ -286,7 +286,7 @@ async function openPlan(
   await openingGone(page)
   if (process.env.FONT) await page.addStyleTag({ content: `*{font-family:${process.env.FONT} !important}` })
   if (zoom) await page.addStyleTag({ content: `html { font-size: ${zoom}; }` })
-  await page.locator('[class*="rail"] button').nth(3).click()
+  await page.locator('[class*="railList"] button').nth(3).click()
   await page.waitForSelector('text=Invested portfolio projection', { timeout: 20000 })
   await settled(page)
   await page.waitForTimeout(400)
@@ -2285,7 +2285,7 @@ async function checkLeaveGuard(
 ) {
   const where = `${engine} leave guard`
   const { page, context } = await openPlan(browser, { width: 1440, height: 900 })
-  const rail = (i) => page.locator('[class*="rail"] button').nth(i)
+  const rail = (i) => page.locator('[class*="railList"] button').nth(i)
   const dialog = page.getByRole('alertdialog', { name: 'Leave without saving?' })
   const monthly = page.getByLabel('Monthly investing', { exact: true })
   const saved = await monthly.inputValue()
@@ -2387,11 +2387,11 @@ async function checkPointDecimal(
   const where = `${engine} point-decimal format`
   const { page, context } = await openPlan(browser, { width: 1440, height: 900 })
   // Through the app's own Settings, as a person would: the demo instance is writable.
-  await page.locator('[class*="rail"] button').nth(4).click()
+  await page.locator('[class*="railList"] button').nth(4).click()
   // Not exact: the select sits inside its label, so the label's text carries the options too.
   await page.getByLabel('Currency').selectOption('USD')
   await page.getByLabel('Number format').selectOption('en-US')
-  await page.locator('[class*="rail"] button').nth(3).click()
+  await page.locator('[class*="railList"] button').nth(3).click()
   await page.waitForSelector('text=Invested portfolio projection', { timeout: 20000 })
   await settled(page)
 
@@ -2462,7 +2462,7 @@ async function checkFirstDraft(
 ) {
   const where = `${engine} first draft`
   const { page, context } = await openPlan(browser, { width: 1440, height: 900 })
-  const rail = (i) => page.locator('[class*="rail"] button').nth(i)
+  const rail = (i) => page.locator('[class*="railList"] button').nth(i)
   const dialog = page.getByRole('alertdialog', { name: 'Leave without saving?' })
   const tabs = page.getByRole('tablist', { name: 'Scenarios' }).getByRole('tab')
   const saved = tabs.filter({ hasNotText: 'Unsaved draft' })
@@ -3549,7 +3549,7 @@ async function checkTouchLeftovers(
     await p.goto(`${BASE}/`)
     await p.waitForSelector('text=Recent activity', { timeout: 20000 })
     await openingGone(p)
-    await p.locator('[class*="rail"] button').nth(3).click()
+    await p.locator('[class*="railList"] button').nth(3).click()
     await p.waitForSelector('text=Invested portfolio projection', { timeout: 20000 })
     await p.getByRole('button', { name: 'All inputs' }).click()
     await p.getByRole('region', { name: 'All inputs' }).waitFor()

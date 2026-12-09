@@ -1,0 +1,32 @@
+/*
+ * The button is exactly the size of the mark, so the header and the sidebar lay out as they did
+ * without it. The area a finger can hit is 44px, drawn past the edges by ::before; it reaches less
+ * far to the left, where the menu button sits close on the narrowest phones.
+ */
+.button {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

@@ -14,13 +14,15 @@ const baseProps = {
 }
 
 describe('AppShell brand', () => {
-  it('draws the mark in the rail and beside the name in the header, hidden from a screen reader, and names the page by the title alone', () => {
+  it('draws the mark in the rail and beside the name in the header, each as a button whose drawing is hidden from a screen reader, and names the page by the title alone', () => {
     render(<AppShell {...baseProps}>content</AppShell>)
 
     const logos = screen.getAllByTestId('logo')
     expect(logos).toHaveLength(2)
     for (const logo of logos) expect(logo).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('heading', { level: 1, name: 'Keel' })).toBeInTheDocument()
+    // Each mark is a button that replays it; the heading keeps the name.
+    for (const logo of logos) expect(logo.closest('button')).toHaveAccessibleName('Replay the logo animation')
   })
 })
 
