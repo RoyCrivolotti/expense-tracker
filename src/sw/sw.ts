@@ -20,7 +20,12 @@ clientsClaim()
 // The shell and the assets it names, from this build (the plugin fills in `__WB_MANIFEST`). An empty directory index
 // (Workbox types it as a string, and any falsy value turns it off) keeps `/`, the URL the installed app launches at,
 // from being answered by the precached shell before the network is asked (docs/decisions/service-worker-shell.md).
-precacheAndRoute(self.__WB_MANIFEST, { directoryIndex: '' })
+// `retry` is the app's second ask for a chunk at a fresh address (`src/ui/components/chunked.ts`): the saved copy
+// answers it like the first, so it works offline. The other two are Workbox's own defaults, which the option replaces.
+precacheAndRoute(self.__WB_MANIFEST, {
+  directoryIndex: '',
+  ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^retry$/],
+})
 cleanupOutdatedCaches()
 
 // A navigation made to sign in waits for the network however long it takes, and gets the shell only when it fails.
