@@ -503,3 +503,15 @@ describe('a payment that may be a card bill', () => {
     expect(rowButton(v)).toBe(button)
   })
 })
+
+describe('a row in the card’s announced group', () => {
+  const ahead = view({ ...announced, merchantRaw: MOVEMENT, amountCents: 6215 })
+
+  it('leaves "Announced" to the group’s heading and shows the note after it, drawn as the card draws it', () => {
+    expect(rowNote(ahead, 'card', TODAY).text).toBe('Announced')
+    expect(rowNote(ahead, 'announced', TODAY).text).toBe('No merchant named')
+    expect(rowWhen(ahead, 'announced', TODAY)).toBe(rowWhen(ahead, 'card', TODAY))
+    expect(rowNote(view({ merchantRaw: MOVEMENT }), 'announced', TODAY).text).toBe('No merchant, 09:41')
+    expect(rowNote(ahead, 'announced', TODAY, true).text).toBe('Not sent. Try again')
+  })
+})

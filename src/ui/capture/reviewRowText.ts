@@ -8,8 +8,11 @@ import { cardOf } from './reviewCardBill'
 import { namesUsedNote } from './reviewNames'
 import { monthWord, weekdayDay } from './reviewFormat'
 
-/** Where a row is drawn: the Dashboard card, or the "See all" sheet, whose day headings already give the day. */
-export type RowPlace = 'card' | 'sheet'
+/**
+ * Where a row is drawn: the Dashboard card, the card's group of payments announced for a later day (drawn as the card,
+ * under a heading that says they are announced), or the "See all" sheet, whose day headings already give the day.
+ */
+export type RowPlace = 'card' | 'announced' | 'sheet'
 
 /** How a row's note is drawn: plain, something for the person to decide (amber), or a failure (red). */
 export type NoteTone = 'plain' | 'need' | 'bad'
@@ -68,7 +71,7 @@ export function rowWhen(
 ): string {
   if (notYetCharged(view, today))
     return `${paymentDirection(view.type) === 'in' ? 'Arrives' : 'Charges'} ${shortDayLabel(view.date)}`
-  if (place === 'card') return relativeDay(view.date, today)
+  if (place !== 'sheet') return relativeDay(view.date, today)
   return view.time ?? (announcedOn(view) ? 'Announced' : shortDayLabel(view.date))
 }
 
@@ -113,14 +116,19 @@ function cardBillNote(view: ReviewView): RowNote | null {
 }
 
 /**
+ * Before the day comes and after: the money may not have moved, or its charge may yet come in a notice of its own. The
+ * day it was announced for is beside it, under the amount; written here too, it is cut on a phone. A row in the card's
+ * announced group, whose heading says it already, shows the note after it.
+ */
+const ANNOUNCED_NOTE: Rule = (v) => (has(v, 'announced') ? plain('Announced') : null)
+
+/**
  * Every note a row can carry, most pressing first. A row shows the first that applies and nothing else: something the
  * person must decide comes before something they are only told, and what the payment is comes last.
  */
 const NOTES: readonly Rule[] = [
   cardBillNote,
-  // Before the day comes and after: the money may not have moved, or its charge may yet come in a notice of its own. The
-  // day it was announced for is beside it, under the amount; written here too, it is cut on a phone.
-  (v) => (has(v, 'announced') ? plain('Announced') : null),
+  ANNOUNCED_NOTE,
   (v) => (has(v, 'foreign') ? need('Not in euros') : null),
   (v) => (has(v, 'no-amount') ? need('Amount missing') : null),
   (v) => (has(v, 'zero-amount') ? need('Amount is zero') : null),
@@ -149,7 +157,7 @@ const NOTES: readonly Rule[] = [
   (
     v,
     place,
-  ) => (v.unnamed ? plain(place === 'card' && v.time ? `No merchant, ${v.time}` : 'No merchant named') : null),
+  ) => (v.unnamed ? plain(place !== 'sheet' && v.time ? `No merchant, ${v.time}` : 'No merchant named') : null),
   (v) => (has(v, 'mixed-description') ? plain('Name not settled') : null),
   (v) => (has(v, 'new-spelling') ? plain('New spelling') : null),
   (v) => (has(v, 'new-merchant') ? plain('New merchant') : null),
@@ -166,6 +174,7 @@ export function rowNote(
 ): RowNote {
   if (failed) return { text: 'Not sent. Try again', tone: 'bad' }
   for (const rule of NOTES) {
+    if (place === 'announced' && rule === ANNOUNCED_NOTE) continue
     const note = rule(view, place, today, format)
     if (note) return note
   }

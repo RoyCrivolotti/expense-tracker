@@ -13,7 +13,6 @@ import { adder, dismissed, muter, name, pairedDecide } from './reviewDecides'
 import type { ReviewView } from './reviewFields'
 import { introOf } from './reviewIntro'
 import { queuedSeed } from './reviewQueue'
-import { localToday } from './reviewToday'
 import { withCarried } from './sameCarried'
 import { askedAbout, stillAsked, type Asked, type Pairs } from './samePair'
 import { useReviewViews } from './useReviewViews'
@@ -33,6 +32,8 @@ export interface ReviewApi {
   totals: WaitingTotals | null
   /** How many count: see `ReviewCore.count`. */
   count: number
+  /** This device's day: see `ReviewCore.today`. */
+  today: string
   /** How many are listed, counted or not. */
   listed: number
   hasMore: boolean
@@ -103,7 +104,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     )
     return stillAsked(shown, answers.different)
   }, [core.items, linked, answers.carried, answers.different, notBills.notBills])
-  const { views, pairs, under, totals, list, describe } = useReviewViews(items, model, answers.different)
+  const { views, pairs, under, totals, list, describe } = useReviewViews(items, model, answers.different, core.today)
   const decide = pairedDecide(core.decide, pairs)
   const bills = { ...notBills, mark: billMarker(decide, core.statementMarked) }
   const answer = sameAnswerer({ decide, answers, listed: core.items, describe })
@@ -119,7 +120,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     series: SeriesFit,
   ) => review(describe(view.rec, { kind: 'series', series }))
   function review(view: ReviewView) {
-    const intro = (v: ReviewView) => introOf(v, format, localToday())
+    const intro = (v: ReviewView) => introOf(v, format, core.today)
     const cardBill = (v: ReviewView) =>
       cardBillSeed(v, { ...bills, views: list.open(), pair: pairs.get(v.rec.id), format })
     const same = sameSteps(list, core, answers, format)
@@ -132,6 +133,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     pairs,
     totals: core.hasMore ? null : totals,
     count: core.count,
+    today: core.today,
     listed: core.listed,
     hasMore: core.hasMore,
     more: core.more,

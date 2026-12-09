@@ -6,7 +6,7 @@ import type { ReviewView } from './reviewFields'
 import { weekdayDay } from './reviewFormat'
 import { ReviewRows, type OnReview } from './ReviewRow'
 import { relativeDay } from './reviewRowText'
-import { localToday } from './reviewToday'
+import { waitsForDay } from './announcedGroup'
 import styles from './ReviewList.module.css'
 
 interface Day {
@@ -102,7 +102,7 @@ export function ReviewSheet({
   onClose: () => void
   onReview: OnReview
 }) {
-  const today = localToday()
+  const today = review.today
   const { wrapper, remember } = useStackedFocus(stacked)
   const open: OnReview = (
     view,
@@ -121,7 +121,10 @@ export function ReviewSheet({
               key: day.key,
               node: (
                 <>
-                  <h3 className={styles.day}>{dayHeading(day.date, today)}</h3>
+                  <h3 className={styles.day}>
+                    {day.views.every((v) => waitsForDay(v, today)) ? 'Announced · ' : ''}
+                    {dayHeading(day.date, today)}
+                  </h3>
                   <ReviewRows views={day.views} place="sheet" today={today} review={review} onReview={open} />
                 </>
               ),

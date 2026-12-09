@@ -23,6 +23,10 @@ row anywhere else opens the review view, which is the add form. What a row says 
 - **The name** is the person's own for the merchant, else the merchant as the bank wrote it, else "Unnamed". The list says whether a text
   is a merchant (`named`), by `merchantKeyOf` ([CAPTURE.md](CAPTURE.md), "What it learns"): text that shows an amount with its
   currency is a whole message, and a bank's sentence is never shown as a name, whatever its wording.
+- **Announced payments** still to come sit below the rest, after a divider and a small "Announced" heading (a group
+  named by it for a screen reader), soonest day first; the review view's pager walks them last too. Their rows show the
+  note after "Announced", which the heading already says. On its day one joins the rest. There is no divider or heading
+  without one, and a card of only these shows the group alone. The sheet heads their days "Announced · Sun 18 Oct".
 - **The note** is the first that applies of a fixed list, in the order `NOTES` gives: a card's bill, then "Announced" for
   a payment the bank announced, then what must be settled before the payment can be added (an amount, a type,
   an account), then what it is (a monthly payment), then

@@ -117,7 +117,7 @@ export function rowsShown(
 
 /**
  * How many wait, by the card's number: "2 to review". A payment announced for a day still to come is not counted, so a
- * card that lists only those has no number, as the tab has none: "To review".
+ * card that lists only those has no number, as the tab has none: "To review", over its announced group.
  */
 export function headerCount(
   count: number,
