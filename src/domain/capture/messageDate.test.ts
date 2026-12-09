@@ -140,6 +140,22 @@ describe('messageDate: what is not the payment’s date', () => {
     expect(dateIn(text)).toBeNull()
   })
 
+  // The money moved when the push came: a later day in these is not the payment's, so it must not wait for it.
+  it.each([
+    ['fecha valor', 'Compra de 47,15 EUR en EXAMPLE SHOP. Fecha valor 25/11/2026'],
+    ['appear on your statement', 'You paid 47,15 EUR at EXAMPLE CAFE. It will appear on your statement on 25 Nov'],
+    ['disponible', 'Has recibido 47,15 EUR. Disponible el 24/11'],
+    ['primer cargo', 'Compra 47,15 EUR en EXAMPLE SHOP, pago aplazado: primer cargo 28/11'],
+    ['first instalment', 'Your 47,15 EUR purchase is split: first instalment on 28 Nov'],
+  ])('keeps the arrival for a later date after words that say the money has moved: %s', (_word, text) => {
+    expect(dateIn(text)).toBeNull()
+  })
+
+  it('still reads an earlier date after those words, and a later one a bank announces', () => {
+    expect(dateIn('Compra de 47,15 EUR en EXAMPLE SHOP. Fecha valor 21/11/2026')).toBe('2026-11-21')
+    expect(dateIn('El 25/11/2026 se cargará un recibo de 47,15 EUR de EXAMPLE POWER')).toBe('2026-11-25')
+  })
+
   it.each([
     ['a time', 'Compra de 47,15 EUR a las 21:32'],
     ['an amount with a dot', 'Compra de 24.11 EUR'],

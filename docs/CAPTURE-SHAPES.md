@@ -79,7 +79,10 @@ only when it is the one date the words name, from 7 days before the push's arriv
 Worker takes is a week old, and a bank announces a direct debit a day or a few ahead), and only when it reads one way:
 `03/12/2026` counts when only one order of day and month lands in that window. A date up to three words after a limit
 word (`until`, `before`, `valid`, `expires`, `hasta`, `antes`, `válido`, `caduca`, `vence`, `vencimiento`, `límite`)
-keeps the arrival day, so `hasta el día 30/11` and a due date do too. A range (`entre el 24 y el 28 de noviembre`, `del
+keeps the arrival day, so `hasta el día 30/11` and a due date do too. A later date up to three words after a word saying
+the money has moved already (`valor`, `disponible`, `available`, `appear`, `statement`, `extracto`, `primer`, `first`,
+`aplazado`, `fraccionado`) keeps the arrival day as well, so a purchase's value date never reads as a payment announced
+for later; an earlier one is still read. A range (`entre el 24 y el 28 de noviembre`, `del
 24 al 28`, `from 24 to 28 November`) names two days and keeps the arrival. A day and month with no year that counts
 something (`Cuota 2/12`, `Plazo 1/3`, `24/7`) is not a date. Times, amounts and runs of digits are not dates. The event keeps the arrival, so grouping, replay and the 30-day expiry do not move.
 

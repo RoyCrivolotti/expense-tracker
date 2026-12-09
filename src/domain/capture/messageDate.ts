@@ -1,4 +1,12 @@
 import { isMarkerToken } from './currency'
+import {
+  FRACTION_WORDS,
+  LIMIT_WORDS,
+  MONTHS,
+  NOT_THE_DAY_WORDS,
+  RANGE_JOINERS,
+  ROUND_THE_CLOCK,
+} from './messageDateWords'
 import { foldTitle, trimEdges } from './text'
 
 /**
@@ -19,66 +27,6 @@ import { foldTitle, trimEdges } from './text'
  * period, a card's expiry, a due date months away) and the arrival day is kept.
  */
 export const MESSAGE_DATE_WINDOW = { daysBack: 7, daysForward: 10 } as const
-
-const MONTHS: ReadonlyMap<string, number> = new Map(
-  [
-    ['jan', 'january', 'ene', 'enero'],
-    ['feb', 'february', 'febrero'],
-    ['mar', 'march', 'marzo'],
-    ['apr', 'april', 'abr', 'abril'],
-    ['may', 'mayo'],
-    ['jun', 'june', 'junio'],
-    ['jul', 'july', 'julio'],
-    ['aug', 'august', 'ago', 'agosto'],
-    ['sep', 'sept', 'september', 'septiembre', 'setiembre'],
-    ['oct', 'october', 'octubre'],
-    ['nov', 'november', 'noviembre'],
-    ['dec', 'december', 'dic', 'diciembre'],
-  ].flatMap((names, month) => names.map((name) => [name, month + 1] as const)),
-)
-
-/**
- * Words that put a date before them as a limit rather than the payment's day: an offer valid until, a card that
- * expires. A push with such a date keeps its arrival day, whatever other date it names.
- */
-const LIMIT_WORDS: ReadonlySet<string> = new Set([
-  'until',
-  'till',
-  'before',
-  'expires',
-  'expiry',
-  'valid',
-  'hasta',
-  'antes',
-  'valido',
-  'valida',
-  'caduca',
-  'caducidad',
-  // A due date is the last day to pay, not the day the money moved: a card statement's "fecha límite de pago".
-  'vence',
-  'vencimiento',
-  'limite',
-])
-
-/** Words that join the two days of a range: `entre el 24 y el 28`, `del 24 al 28`, `from 24 to 28`. */
-const RANGE_JOINERS: ReadonlySet<string> = new Set(['y', 'al', 'a', 'and', 'to', '-', '–'])
-
-/**
- * Words before a `d/m` that make it a count rather than a day: `Cuota 2/12` is the second of twelve instalments.
- * `24/7` is an opening hours sign whatever comes before it.
- */
-const FRACTION_WORDS: ReadonlySet<string> = new Set([
-  'cuota',
-  'cuotas',
-  'plazo',
-  'plazos',
-  'mensualidad',
-  'instalment',
-  'installment',
-  'instalments',
-  'installments',
-])
-const ROUND_THE_CLOCK = '24/7'
 
 /** Year first: `2026-11-24`, `2026/11/24`, `2026.11.24`. */
 const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/
@@ -240,24 +188,28 @@ function findDates(
 }
 
 /** Three words back, so `hasta el día 30/11` and `fecha límite de 30/11` both reach their limit word. */
-const afterLimit = (
+const after = (
+  words: ReadonlySet<string>,
   tokens: readonly string[],
   start: number,
-) => [start - 1, start - 2, start - 3].some((at) => LIMIT_WORDS.has(word(tokens, at)))
+) => [start - 1, start - 2, start - 3].some((at) => words.has(word(tokens, at)))
 
 /**
  * The payment's date from the words of a push, or null to keep `arrival`, the phone's day the push came. A date is
  * used only when it is the one date the text names and it can be read one way: every date found must give exactly
  * one reading inside `MESSAGE_DATE_WINDOW` around `arrival`, and all of them the same day. A day and month that read
  * either way round (`03/04/2026`) count only when one order lands in the window. A date after a limit word (`valid
- * until`) leaves the arrival day. Times (`21:32`), amounts and runs of digits are not dates.
+ * until`) leaves the arrival day, and so does a later date after words that say the money has moved already (`fecha
+ * valor`). Times (`21:32`), amounts and runs of digits are not dates.
  */
 export function messageDate(
   tokens: readonly string[],
   arrival: string,
 ): string | null {
   const found = findDates(tokens, arrival)
-  if (found.length === 0 || found.some((f) => afterLimit(tokens, f.start))) return null
+  if (found.length === 0 || found.some((f) => after(LIMIT_WORDS, tokens, f.start))) return null
+  const later = (f: Found) => f.readings.some((d) => d > arrival)
+  if (found.some((f) => later(f) && after(NOT_THE_DAY_WORDS, tokens, f.start))) return null
   const days = new Set<string>()
   for (const { readings } of found) {
     const inside = readings.filter((d) => {

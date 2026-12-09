@@ -8,6 +8,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **Announced payments still to come sit at the foot of the card under an "Announced" heading**, soonest first, below the payments waiting now.
 - **It is not counted until its day comes**, on the card, the Dashboard tab or the Home Screen icon. From that day it counts like any other, from midnight, even with the app left open overnight or with no connection.
 - **Its notification says "Announced, due 14 Dec"** ("Announced, arrives 14 Dec" for money coming in), never "Ready to add".
+- **A purchase whose notification names a later value date ("Fecha valor"), or money "available" from a later day, is no longer taken for an announcement.** The money moved when the notification came, so it is dated and counted that day.
 
 ## December 2026 (Opening on a bad connection)
 
