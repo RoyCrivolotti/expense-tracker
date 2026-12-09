@@ -586,7 +586,7 @@ describe('ExpenseReportView — the notes on each item', () => {
 
 describe('ExpenseReportView — the saved PDF’s name', () => {
   it('names the page after the claim while it is open, then gives the app’s title back', () => {
-    document.title = 'Expenses'
+    document.title = 'Keel'
     const { unmount } = render(
       <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
         <ExpenseReportView
@@ -602,7 +602,7 @@ describe('ExpenseReportView — the saved PDF’s name', () => {
 
     unmount()
 
-    expect(document.title).toBe('Expenses')
+    expect(document.title).toBe('Keel')
   })
 
   it('follows a rename', async () => {

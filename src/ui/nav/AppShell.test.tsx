@@ -3,14 +3,83 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyGroupGrants } from '#src/domain/accessGroups.ts'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { ReviewContext, type ReviewCore } from '../capture/reviewContext'
+import { OPENING_ANIMATION, resetOpeningAnimationForTests } from '../hooks/openingAnimation'
 import { AppShell } from './AppShell'
 
 const baseProps = {
   activeId: 'dashboard' as const,
   onSelect: vi.fn(),
-  title: 'Expenses',
+  title: 'Keel',
   hubGrants: emptyGroupGrants(),
 }
+
+describe('AppShell brand', () => {
+  it('draws the mark in the rail and beside the name in the header, hidden from a screen reader, and names the page by the title alone', () => {
+    render(<AppShell {...baseProps}>content</AppShell>)
+
+    const logos = screen.getAllByTestId('logo')
+    expect(logos).toHaveLength(2)
+    for (const logo of logos) expect(logo).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: 'Keel' })).toBeInTheDocument()
+  })
+})
+
+describe('AppShell opening', () => {
+  afterEach(() => {
+    setMotionDisabledForTests(true)
+  })
+
+  const swinging = (logo: HTMLElement) => logo.querySelector('g')?.getAttribute('class') ?? ''
+  const growing = (logo: HTMLElement) => logo.querySelector('g > path')?.getAttribute('class') ?? ''
+
+  // With the trial switched off there is no opening to describe; the last test covers that case.
+  describe.runIf(OPENING_ANIMATION)('with the trial on', () => {
+    beforeEach(() => {
+      setMotionDisabledForTests(false)
+      resetOpeningAnimationForTests()
+    })
+
+    it('moves the mark and holds the name back for the first shell only', () => {
+      const first = render(<AppShell {...baseProps}>content</AppShell>)
+      for (const logo of first.getAllByTestId('logo')) {
+        expect(swinging(logo)).toMatch(/swing/)
+        expect(growing(logo)).toMatch(/grow/)
+      }
+      expect(first.getByText('Keel').className).toMatch(/titleOpening/)
+      first.unmount()
+
+      const second = render(<AppShell {...baseProps}>content</AppShell>)
+      for (const logo of second.getAllByTestId('logo')) {
+        expect(swinging(logo)).toBe('')
+        expect(growing(logo)).not.toMatch(/grow/)
+      }
+      expect(second.getByText('Keel').className).toBe('')
+    })
+
+    it('takes the opening off both marks and the name when one mark finishes, so nothing is left to play again', () => {
+      render(<AppShell {...baseProps}>content</AppShell>)
+      const [rail, header] = screen.getAllByTestId('logo')
+
+      // Only the mark that is drawn ever finishes: the other is hidden at this width.
+      const egg = header!.querySelector('g > path')!
+      // React listens under one of these two names, depending on what the environment's styles support.
+      for (const type of ['animationend', 'webkitAnimationEnd']) fireEvent(egg, new Event(type, { bubbles: true }))
+
+      for (const logo of [rail!, header!]) {
+        expect(swinging(logo)).toBe('')
+        expect(growing(logo)).not.toMatch(/grow/)
+      }
+      expect(screen.getByText('Keel').className).toBe('')
+    })
+  })
+
+  it('leaves the mark still when motion is off', () => {
+    resetOpeningAnimationForTests()
+    render(<AppShell {...baseProps}>content</AppShell>)
+
+    for (const logo of screen.getAllByTestId('logo')) expect(swinging(logo)).toBe('')
+  })
+})
 
 describe('AppShell fab', () => {
   it('renders the add-transaction fab only when onAdd is provided', () => {

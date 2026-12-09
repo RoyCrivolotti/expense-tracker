@@ -1,6 +1,6 @@
-# Expense tracker
+# Keel
 
-Personal budget and transaction tracker with cash reconciliation, card settlement modeling, and multi-scenario wealth projections. It runs on Cloudflare Pages, D1 and R2, behind Cloudflare Access and a D1 allowlist: authentication does not mean access, the owner approves users in-app.
+Keel is a personal budget and transaction tracker with cash reconciliation, card settlement modeling, and multi-scenario wealth projections. It runs on Cloudflare Pages, D1 and R2, behind Cloudflare Access and a D1 allowlist: authentication does not mean access, the owner approves users in-app.
 
 - **Cloudflare Access** (Google sign-in) — who can authenticate
 - **D1 allowlist + in-app admin** — who can use the app (`/access/admin`)

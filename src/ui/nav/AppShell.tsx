@@ -3,11 +3,13 @@ import { HubMenuRoot, HubMenuTrigger } from 'folio-shell'
 import type { GroupGrants } from '#src/domain/accessGroups.ts'
 import { getExpenseHubNavItems } from '#src/hubNavItems.ts'
 import { navItems, type TabId } from './navItems'
+import { Logo } from '../components/Logo'
 import { PresenceValue } from '../components/Presence'
 import { PlusIcon } from '../icons'
 import { EXIT_MS, exitVars } from '../hooks/motion'
 import { useAutoHideFab } from '../hooks/useAutoHideFab'
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
+import { useOpeningAnimation } from '../hooks/openingAnimation'
 import { useExit } from '../hooks/usePresence'
 import { useReviewCount } from '../capture/reviewContext'
 import styles from './AppShell.module.css'
@@ -122,11 +124,14 @@ export function AppShell({
   const fabVisible = useAutoHideFab(Boolean(onAdd))
   // Sets data-keyboard-open on <html>, which the bottom surfaces' stylesheets hide themselves by.
   useKeyboardOpen()
+  const { opening, endOpening } = useOpeningAnimation()
   return (
     <HubMenuRoot anchor="inline" navItems={getExpenseHubNavItems(hubGrants)}>
       <div className={styles.shell}>
         <aside className={styles.rail} aria-label="Sections">
-          <div className={styles.brand}>Finance</div>
+          <div className={styles.brand}>
+            <Logo size={32} opening={opening} onOpeningEnd={endOpening} />
+          </div>
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
           </nav>
@@ -136,7 +141,12 @@ export function AppShell({
         <div className={styles.main}>
           <header className={styles.header}>
             <HubMenuTrigger className={styles.hubHeader} iconOnly />
-            <h1 className={styles.title}>{title}</h1>
+            <span className={styles.titleMark}>
+              <Logo size={26} opening={opening} onOpeningEnd={endOpening} />
+            </span>
+            <h1 className={styles.title}>
+              <span className={opening ? styles.titleOpening : undefined}>{title}</span>
+            </h1>
             <div className={styles.headerRight}>{headerRight}</div>
           </header>
           <main

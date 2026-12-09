@@ -6,6 +6,8 @@
  */
 :root {
   --exp-income: #16a34a;
+  /* The egg in the logo. No other surface uses it: amber already means a warning here. */
+  --exp-brand: #e07b1a;
   --exp-expense: #dc2626;
   --exp-refund: #2563eb;
   --exp-investment: #7c3aed;
@@ -61,6 +63,8 @@
   --motion-enter-sheet: 220ms;
   --motion-enter-fade: 150ms;
   --motion-enter-pop: 120ms;
+  /* The mark's opening, once when the app opens: the egg and the name beside it take the same time. */
+  --motion-logo-opening: 1500ms;
   /* Something folding to nothing, or unfolding: a group of rows, a deleted row, the
      pull-to-refresh strip. Nothing is held in the DOM for this one, so it is only here. */
   --motion-fold: 180ms;
@@ -128,6 +132,7 @@ html[data-keyboard-open] {
        only the manual html[data-exp-theme='dark'] override below sets this. */
     color-scheme: dark;
     --exp-income: #4ade80;
+    --exp-brand: #fb9a3c;
     --exp-expense: #f87171;
     --exp-refund: #60a5fa;
     --exp-investment: #c4b5fd;
@@ -155,6 +160,7 @@ html[data-exp-theme='light'] {
   --color-accent: #2e5e8c;
   --color-accent-contrast: #ffffff;
   --exp-income: #16a34a;
+  --exp-brand: #e07b1a;
   --exp-expense: #dc2626;
   --exp-refund: #2563eb;
   --exp-investment: #7c3aed;
@@ -181,6 +187,7 @@ html[data-exp-theme='dark'] {
   --color-accent: #6fb1ff;
   --color-accent-contrast: #0f1115;
   --exp-income: #4ade80;
+  --exp-brand: #fb9a3c;
   --exp-expense: #f87171;
   --exp-refund: #60a5fa;
   --exp-investment: #c4b5fd;

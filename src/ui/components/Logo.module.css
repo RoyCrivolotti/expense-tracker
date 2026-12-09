@@ -1,0 +1,96 @@
+.logo {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.egg {
+  fill: var(--exp-brand);
+}
+
+.gap,
+.nest {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* The gap that lifts the egg off the nest is the colour of whatever the mark sits on. */
+.gap {
+  stroke: var(--logo-ground, var(--color-bg));
+  stroke-width: 19;
+}
+
+.nest {
+  stroke: var(--color-text);
+  stroke-width: 10;
+}
+
+/*
+ * The opening. Both parts run for the same time: the swing takes the first three quarters
+ * and the egg grows in the last. The origins are in the drawing's own units (its 100 x 100
+ * box), which is why they read the view box and not the element's.
+ */
+.swing,
+.grow {
+  transform-box: view-box;
+  /* No fill: each ends where the mark rests, and a filled animation would stay in the page's list of running ones for good. */
+  animation-duration: var(--motion-logo-opening);
+}
+
+.swing {
+  transform-origin: 50px 33px;
+  animation-name: swing;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.grow {
+  transform-origin: 50px 43px;
+  animation-name: grow;
+  animation-timing-function: var(--motion-ease-out);
+}
+
+@keyframes swing {
+  0% {
+    transform: rotate(46deg);
+  }
+  34% {
+    transform: rotate(-46deg);
+  }
+  54% {
+    transform: rotate(16deg);
+  }
+  66% {
+    transform: rotate(-6deg);
+  }
+  74%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes grow {
+  0% {
+    transform: translateY(21px) scale(0.45);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  74% {
+    transform: translateY(21px) scale(0.45);
+  }
+  92% {
+    transform: translateY(-1px) scale(1.05);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swing,
+  .grow {
+    animation: none;
+  }
+}

@@ -220,6 +220,50 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Outside the title, which is the box that gives way on a narrow screen, so the mark is never cut. */
+.titleMark {
+  flex: none;
+  margin-right: -0.3rem;
+}
+/*
+ * On the narrowest phones there is no room for the name beside the month picker, and a sliver of
+ * its first letter is worse than none. The mark stands for it and the heading stays for a screen reader.
+ */
+@media (max-width: 359px) {
+  .header {
+    gap: 0.4rem;
+  }
+  .titleMark {
+    margin-right: 0;
+  }
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+/* The name waits for the egg to settle beside it. */
+.titleOpening {
+  display: inline-block;
+  animation: titleOpening var(--motion-logo-opening) var(--motion-ease-out);
+}
+@keyframes titleOpening {
+  0%,
+  70% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titleOpening {
+    animation: none;
+  }
+}
 .headerRight {
   margin-left: auto;
   min-width: 0;
@@ -314,14 +358,18 @@
     flex: 1;
   }
   .brand {
-    display: block;
-    font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-    text-align: center;
+    display: flex;
+    justify-content: center;
     margin-bottom: 1rem;
+    --logo-ground: var(--color-bg-subtle, var(--color-bg));
+  }
+  /* The rail carries the mark from here up, so the header keeps the name alone. */
+  .titleMark {
+    display: none;
+  }
+  /* With no mark beside it there is nothing for the name to wait for. */
+  .titleOpening {
+    animation: none;
   }
   .railList {
     list-style: none;
@@ -365,8 +413,7 @@
     justify-content: center;
     padding: 0.6rem;
   }
-  .railList .navLabel,
-  .brand {
+  .railList .navLabel {
     display: none;
   }
   .hubRail span:last-child {
