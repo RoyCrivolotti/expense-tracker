@@ -1,3 +1,4 @@
+import { Modal } from './Modal'
 import appStyles from '../ExpensesApp.module.css'
 import styles from './ChunkFallbacks.module.css'
 
@@ -6,11 +7,11 @@ const reload = () => window.location.reload()
 /**
  * Stands in while a screen's file is on its way, which after the first visit it never is: the file comes from the
  * service worker's cache before anyone can press. On a slow first visit the words appear after a moment, so a press is
- * not taken for one that did nothing.
+ * not taken for one that did nothing. `overlay` floats them over the page, for the form, which has no pane of its own.
  */
-export function ChunkLoading({ label }: { label: string }) {
+export function ChunkLoading({ label, overlay = false }: { label: string; overlay?: boolean }) {
   return (
-    <p role="status" className={styles.loading}>
+    <p role="status" className={overlay ? `${styles.loading} ${styles.overlay}` : styles.loading}>
       {label}
     </p>
   )
@@ -38,5 +39,17 @@ export function ScreenUnavailable() {
       <p>Check your connection, then reload or reopen the app.</p>
       <ReloadButton />
     </div>
+  )
+}
+
+/** The form's file could not be fetched. As for a tab, a reload or reopening the app fetches it again. */
+export function FormUnavailable({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title="Couldn't load the form" onClose={onClose}>
+      <div className={`${styles.unavailable} ${styles.inSheet}`} role="alert">
+        <p>Check your connection, then reload or reopen the app.</p>
+        <ReloadButton />
+      </div>
+    </Modal>
   )
 }

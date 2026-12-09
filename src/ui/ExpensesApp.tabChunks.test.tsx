@@ -34,7 +34,7 @@ function heldSource(): { source: AppSource; release: () => void } {
 
 beforeEach(() => localStorage.clear())
 
-// One render for all of them: a part, once drawn, stays loaded for the rest of the file, which would let a later test
+// One render for all three: a part, once drawn, stays loaded for the rest of the file, which would let a later test
 // pass without the prefetch it is about.
 describe('ExpensesApp parts kept out of the start-up bundle', () => {
   it('draws each on the press that opens it, with no empty frame, because its chunk was asked for once the app was up', async () => {
@@ -43,7 +43,11 @@ describe('ExpensesApp parts kept out of the start-up bundle', () => {
     release()
     await screen.findAllByRole('button', { name: 'Transactions' })
     // The chunks come from the service worker's cache a moment after the first screen is up.
-    await Promise.all([import('./tabs/TransactionsTab'), import('./tabs/SettingsTab')])
+    await Promise.all([
+      import('./tabs/TransactionsTab'),
+      import('./tabs/SettingsTab'),
+      import('./components/TransactionModal'),
+    ])
     await act(() => Promise.resolve())
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Transactions' })[0]!)
@@ -51,5 +55,8 @@ describe('ExpensesApp parts kept out of the start-up bundle', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
     expect(screen.getByRole('tablist', { name: 'Settings section' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByLabelText('Add transaction')[0]!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })

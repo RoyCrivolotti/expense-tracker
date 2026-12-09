@@ -22,6 +22,10 @@ vi.mock('./tabs/TransactionsTab', async (importOriginal) => {
   fails('TransactionsTab')
   return importOriginal()
 })
+vi.mock('./components/TransactionModal', async (importOriginal) => {
+  fails('TransactionModal')
+  return importOriginal()
+})
 vi.mock('./tabs/SettingsTab', async (importOriginal) => {
   await files.gate
   return importOriginal()
@@ -51,6 +55,7 @@ beforeEach(() => localStorage.clear())
 describe('ExpensesApp when a part kept out of the start-up bundle cannot be fetched', () => {
   it('says so with a Reload button, and says when one is still loading', async () => {
     files.failing.add('TransactionsTab')
+    files.failing.add('TransactionModal')
     render(<ExpensesApp source={appSource(dataset, {})} hubGrants={allGroupsGranted()} />)
     await screen.findAllByRole('button', { name: 'Transactions' })
 
@@ -61,6 +66,17 @@ describe('ExpensesApp when a part kept out of the start-up bundle cannot be fetc
     Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } })
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(reload).toHaveBeenCalledTimes(1)
+
+    press('Add transaction')
+    expect(await screen.findByRole('dialog', { name: "Couldn't load the form" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    // A browser remembers a failed import for the life of the page, so the next press says so again rather than
+    // leaving Add dead; only the Reload in the sheet fetches the file.
+    files.failing.clear()
+    press('Add transaction')
+    expect(await screen.findByRole('dialog', { name: "Couldn't load the form" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     // A file still on its way when the tab is opened.
     press('Settings')
