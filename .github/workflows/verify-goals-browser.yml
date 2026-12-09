@@ -20,6 +20,7 @@ on:
       - 'src/domain/**'
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
+      - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
       - 'package-lock.json'
@@ -32,6 +33,7 @@ on:
       - 'src/domain/**'
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
+      - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
   workflow_dispatch:

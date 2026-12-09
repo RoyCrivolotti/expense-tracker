@@ -16,6 +16,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NOW, SETS } from './verifyReviewCardData.mjs'
+import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
@@ -125,6 +126,7 @@ async function openDashboard(
     .getByRole('heading', { name: /to review/ })
     .first()
     .waitFor({ timeout: 30000 })
+  await openingGone(page)
   await page.waitForTimeout(400)
   return { page, context }
 }

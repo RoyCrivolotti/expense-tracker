@@ -23,6 +23,7 @@ import { checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
+import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
@@ -149,6 +150,7 @@ async function openCard(
     .getByRole('heading', { name: /to review/ })
     .first()
     .waitFor({ timeout: 30000 })
+  await openingGone(page)
   await page.waitForTimeout(400)
   return { page, context }
 }
