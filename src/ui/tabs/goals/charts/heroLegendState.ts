@@ -6,6 +6,7 @@ import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { pointSeriesValueAt } from './checkinChartUtils'
 import type { ScenarioLegendBreakdown, ScenarioLegendItem } from './ScenarioSeriesLegend'
 import { yearLabel } from '../yearLabel'
+import { drawnColor } from '../scenarioInk'
 
 /** One line of the hero chart: a saved scenario, or the draft being edited. */
 export interface ScenarioLine {
@@ -167,7 +168,7 @@ export function useChartLegendState(
     // loaded, unchanged scenario is drawn as the draft and has no row of its own.
     const rows = scenarios.flatMap((s) => {
       if (hiddenIds.has(s.id))
-        return [{ label: s.name, color: s.color, scenarioId: s.id, hidden: true, valueCents: null }]
+        return [{ label: s.name, color: drawnColor(s), scenarioId: s.id, hidden: true, valueCents: null }]
       const item = drawnById.get(s.id)
       return item ? [item] : []
     })

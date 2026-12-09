@@ -63,6 +63,32 @@ export function scenarioInk(color: string): string {
   return light === color && dark === color ? color : `light-dark(${light}, ${dark})`
 }
 
+/**
+ * The logo's orange, as `--exp-brand` sets it in theme.css for each theme. The current plan is drawn
+ * in it on every Goals chart, so the line the owner measures against is the one that stands out
+ * among the scenarios compared with it. A constant rather than the CSS token, because the pill on
+ * the line picks its text colour from the hex (`inkOn`).
+ */
+export const PLAN_BRAND = { light: '#e07b1a', dark: '#fb9a3c' } as const
+
+/** The plan's ink: the brand orange taken to 3:1 on the chart card, as any scenario's colour is. */
+export const PLAN_INK = `light-dark(${toward(PLAN_BRAND.light, [0, 0, 0], LIGHT_GROUND)}, ${toward(PLAN_BRAND.dark, [255, 255, 255], DARK_GROUND)})`
+
+/** The colour a scenario is drawn in: the current plan in the brand orange, any other in the colour it was given. */
+export function drawnColor(scenario: { color: string; isActive?: boolean }): string {
+  return scenario.isActive ? PLAN_INK : scenario.color
+}
+
+/** The scenario being edited as the charts draw it: in the plan's orange when it is the current plan. */
+export function drawnDraft<T extends { color: string }>(
+  draft: T,
+  scenarios: readonly { id: number; isActive: boolean }[],
+  activeId: number | null,
+): T {
+  const plan = activeId !== null && scenarios.some((s) => s.id === activeId && s.isActive)
+  return plan ? { ...draft, color: PLAN_INK } : draft
+}
+
 const LIGHT_DARK = /^light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)$/i
 const ON_LIGHT = '#000000'
 const ON_DARK = '#ffffff'

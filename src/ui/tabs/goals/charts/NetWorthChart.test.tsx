@@ -495,7 +495,7 @@ describe('NetWorthChart', () => {
     expect(rows).toEqual(['Show Path A on chart', 'Hide Path B on chart', 'Hide Path C on chart'])
   })
 
-  it("draws the plan from today as a dotted line in the plan's colour, with a legend row", () => {
+  it("draws the plan from today as a dotted line in the plan's orange, with a legend row", () => {
     const plan = makeScenario({ id: 1, name: 'Path A', color: '#123456', planStartDate: '2024-01-01', isActive: true })
     const fromToday = planFromToday(plan, { investedCents: 160_000_00, date: '2026-01-01' }, 0.02)
     const { container } = render(
@@ -510,7 +510,9 @@ describe('NetWorthChart', () => {
     )
     const dotted = [...container.querySelectorAll('path')].filter((p) => p.getAttribute('stroke-dasharray') === '2 4')
     expect(dotted).toHaveLength(1)
-    expect(dotted[0]!.getAttribute('style')).toContain('rgb(18, 52, 86)')
+    // The plan's line is the brand orange whatever colour the plan was given (dark theme's side: #fb9a3c).
+    expect(dotted[0]!.getAttribute('style')).toContain('rgb(251, 154, 60)')
+    expect(dotted[0]!.getAttribute('style')).not.toContain('rgb(18, 52, 86)')
     // A line, not readings: no markers along it.
     expect(container.querySelector('svg[role="img"]')!.querySelectorAll('circle')).toHaveLength(0)
     expect(screen.getByText('Path A, from today')).toBeInTheDocument()

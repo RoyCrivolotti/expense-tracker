@@ -5,6 +5,7 @@ import { fiAround } from '../fiAround'
 import type { MoneyFormat, PlanFromToday, YearPoint } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { tableName } from '../scenarioNames'
+import { drawnColor } from '../scenarioInk'
 import { comparisonOrigin, figureAt, fiOnCalendar, houseOnCalendar, place, restYear } from './comparisonCalendar'
 
 export interface ComparisonRow {
@@ -144,7 +145,7 @@ export function comparisonRows(
 ): ComparisonRow[] {
   const names = scenarios.map((s) => s.name)
   const all: Entry[] = scenarios.flatMap((s) => [
-    { key: `saved-${s.id}`, name: tableName(s.name, names), color: s.color, scenario: s },
+    { key: `saved-${s.id}`, name: tableName(s.name, names), color: drawnColor(s), scenario: s },
     // The plan restarted from the latest check-in sits under the plan, in its colour; its
     // years count from the check-in, which the table's hint says.
     ...(fromToday && s.id === fromToday.scenario.id
@@ -152,7 +153,7 @@ export function comparisonRows(
           {
             key: 'from-today',
             name: `${tableName(s.name, names)}, from today`,
-            color: s.color,
+            color: drawnColor(s),
             scenario: fromToday.scenario,
           },
         ]

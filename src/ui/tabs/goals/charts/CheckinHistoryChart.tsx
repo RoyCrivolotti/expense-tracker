@@ -10,6 +10,7 @@ import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { planMoneyLabel } from '../planMoneyLabel'
+import { drawnColor } from '../scenarioInk'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { buildCheckinTooltip, realCheckinPoints } from './checkinChartUtils'
 import { WINDOW_OPTIONS, defaultWindow, stepMonthsFor, windowSeries, type WindowKey } from './checkinWindow'
@@ -50,7 +51,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
     return { series, scatter, todayIndex, tickStep }
   }, [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate])
 
-  const planColor = plan?.color
+  const planColor = plan ? drawnColor(plan) : undefined
   const tooltip = useCallback(
     (i: number) =>
       buildCheckinTooltip(
@@ -71,7 +72,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
   const chartSeries: ChartSeries[] = [
     {
       id: 'plan',
-      color: plan.color,
+      color: drawnColor(plan),
       values: model.series.values,
       ...(model.series.preStep ? { preStep: model.series.preStep } : {}),
       dashed: false,
@@ -117,7 +118,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
       />
       <ChartLegend
         items={[
-          { label: 'Plan', color: plan.color },
+          { label: 'Plan', color: drawnColor(plan) },
           { label: 'Actual', color: ACTUAL_COLOR },
         ]}
       />

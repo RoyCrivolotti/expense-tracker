@@ -16,6 +16,7 @@ import { ScenarioManager } from './ScenarioManager'
 import { SecondaryCharts } from './SecondaryCharts'
 import { useGoalsNarrow } from './useGoalsNarrow'
 import { otherPlanOf } from './otherPlan'
+import { usePlanDraft } from './usePlanDraft'
 import type { ScenarioEditor } from './useScenarioEditor'
 import type { StarredLevers } from './useStarredLevers'
 import styles from './goals.module.css'
@@ -32,6 +33,7 @@ interface PlanSidebarProps {
 /** The phone's scenarios, the controls and, on its Scenarios half, the pinned chart over them. */
 function PlanSidebar({ half, scenarios, editor, actions, latest, otherPlan }: PlanSidebarProps) {
   const { draft, dirty, saving, onSaveChanges, onDiscard } = editor
+  const planDraft = usePlanDraft(editor.deferredDraft, scenarios, editor.activeId)
   return (
     <div className={styles.areaSidebar}>
       <div className={styles.areaScenarios}>
@@ -62,7 +64,7 @@ function PlanSidebar({ half, scenarios, editor, actions, latest, otherPlan }: Pl
       {half === 'adjust' ? (
         // Phone only: only the phone's row offers Scenarios.
         <AdjustStack
-          draft={editor.deferredDraft}
+          draft={planDraft}
           unsaved={
             actions != null && dirty ? { name: draft.name, saving, onSave: onSaveChanges, onDiscard } : undefined
           }

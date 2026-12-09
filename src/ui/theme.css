@@ -6,7 +6,8 @@
  */
 :root {
   --exp-income: #16a34a;
-  /* The egg in the logo, the egg under the tab you are on and the Add button. Amber already means a
+  /* The egg in the logo, the egg under the tab you are on, the Add button and the current plan's line on
+     the Goals charts (PLAN_BRAND in scenarioInk.ts mirrors both themes' values). Amber already means a
      warning here, so the orange stays a shape and never colours words or figures. */
   --exp-brand: #e07b1a;
   /* What sits on the orange. White on it is 3.0:1 in light and 2.2:1 in dark; this ink is 5.8 and 8.8. */

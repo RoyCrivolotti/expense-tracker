@@ -3,7 +3,7 @@ import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCentsCompact } from '#src/engine/index.ts'
 import { withEnded } from '#src/ui/charts/withEnded.ts'
 import type { ScenarioLegendItem } from '../charts/ScenarioSeriesLegend'
-import { scenarioInk } from '../scenarioInk'
+import { drawnColor, scenarioInk } from '../scenarioInk'
 import { CHIP_ATTRIBUTE } from './chipFocus'
 import styles from './planDesktop.module.css'
 
@@ -140,7 +140,7 @@ export function Chip({ scenario, label, line, active, edited, tabIndex, onOpen, 
       >
         <span
           className={styles.tabDot}
-          style={{ background: scenario ? scenarioInk(scenario.color) : 'var(--color-text-muted)' }}
+          style={{ background: scenario ? scenarioInk(drawnColor(scenario)) : 'var(--color-text-muted)' }}
           aria-hidden
         />
         <ChipName label={label} note={line?.note} />

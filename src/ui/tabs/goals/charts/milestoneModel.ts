@@ -5,6 +5,7 @@ import { crossingYears, scenarioToParams, wholeYearsToAmount, yearsBetween } fro
 
 export { yearsBetween }
 import { tableName } from '../scenarioNames'
+import { drawnColor } from '../scenarioInk'
 
 export type RowKind = 'plan' | 'saved' | 'fromToday' | 'draft'
 
@@ -60,7 +61,7 @@ function sourcesOf(
         id: String(s.id),
         kind: s.isActive ? 'plan' : 'saved',
         name: tableName(s.name, names),
-        color: s.color,
+        color: drawnColor(s),
         startDate: s.planStartDate,
         params: scenarioToParams(s, inflationRate),
       },
@@ -71,7 +72,7 @@ function sourcesOf(
               id: 'from-today',
               kind: 'fromToday' as const,
               name: `${tableName(s.name, names)}, from today`,
-              color: s.color,
+              color: drawnColor(s),
               startDate: fromToday.since,
               params: scenarioToParams(fromToday.scenario, inflationRate),
             },

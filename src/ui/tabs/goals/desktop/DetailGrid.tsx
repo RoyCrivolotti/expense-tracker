@@ -10,6 +10,7 @@ import { SavingsRateChart } from '../charts/SavingsRateChart'
 import { LazySpreadChart } from '../charts/LazySpreadChart'
 import { ScenarioComparison } from '../charts/ScenarioComparison'
 import { NearScreen } from './NearScreen'
+import { usePlanDraft } from '../usePlanDraft'
 import type { InvestedSnapshot } from '../checkinDate'
 import { STACK_CHART_HEIGHT } from '../secondaryChartHeight'
 import styles from './planDesktop.module.css'
@@ -55,6 +56,7 @@ export function DetailGrid({
 }: DetailGridProps) {
   // The live edits are a line of their own only while they differ from what is saved.
   const includeDraft = activeId === null || dirty
+  const drawn = usePlanDraft(draft, scenarios, activeId)
   return (
     <section className={styles.detail} aria-labelledby="goals-detail-heading">
       <h3 id="goals-detail-heading" className={styles.detailHeading}>
@@ -63,7 +65,7 @@ export function DetailGrid({
       <div className={styles.detailWide}>
         <MilestoneMatrix
           scenarios={scenarios}
-          draft={draft}
+          draft={drawn}
           milestones={milestones}
           reached={reached}
           includeDraft={includeDraft}
@@ -72,7 +74,7 @@ export function DetailGrid({
       </div>
       <div className={styles.detailGrid}>
         <div className={styles.detailColumn}>
-          <ScenarioComparison scenarios={scenarios} draft={draft} includeDraft={includeDraft} fromToday={fromToday} />
+          <ScenarioComparison scenarios={scenarios} draft={drawn} includeDraft={includeDraft} fromToday={fromToday} />
           <NearScreen>{(near) => <FireChart draft={draft} height={STACK_CHART_HEIGHT} paused={!near} />}</NearScreen>
           <SavingsRateChart draft={draft} monthly={monthly} height={STACK_CHART_HEIGHT} />
         </div>

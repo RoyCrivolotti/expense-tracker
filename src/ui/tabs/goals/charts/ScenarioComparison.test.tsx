@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ScenarioComparison } from './ScenarioComparison'
 import { comparisonRows } from './comparisonRows'
+import { PLAN_INK } from '../scenarioInk'
 import { makeScenario } from '#src/testing/factories.ts'
 import { EU_MONEY_FORMAT, DEFAULT_INFLATION_RATE, planFromToday } from '#src/engine/index.ts'
 
@@ -98,7 +99,7 @@ describe('comparisonRows', () => {
     expect(screen.getByText('then 2.000,00 €')).toBeInTheDocument()
   })
 
-  it('lists the plan from today under the plan, in its colour, counting years from the check-in', () => {
+  it("lists the plan from today under the plan, in the plan's colour, counting years from the check-in", () => {
     const plan = makeScenario({
       id: 2,
       name: 'Path B: Plan',
@@ -111,7 +112,10 @@ describe('comparisonRows', () => {
     const fromToday = planFromToday(plan, { investedCents: 160_000_00, date: '2026-01-01' }, 0.02)
     const rows = comparisonRows([plan, other], draft, EU_MONEY_FORMAT, DEFAULT_INFLATION_RATE, false, 10, fromToday)
     expect(rows.map((r) => r.name)).toEqual(['Path B', 'Path B, from today', 'Path C'])
-    expect(rows[1]!.color).toBe('#abcdef')
+    // The plan and its restart are both in the plan's orange; another scenario keeps its own colour.
+    expect(rows[0]!.color).toBe(PLAN_INK)
+    expect(rows[1]!.color).toBe(PLAN_INK)
+    expect(rows[2]!.color).toBe(other.color)
     expect(rows[1]!.key).toBe('from-today')
     // Ten years from the check-in, restarted from a higher balance: more than the plan at its year 10.
     expect(rows[1]!.invested).not.toBe(rows[0]!.invested)

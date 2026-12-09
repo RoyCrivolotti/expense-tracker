@@ -11,6 +11,7 @@ import { preloadSpreadChart } from './charts/spreadChartLoader'
 import { SavingsRateChart } from './charts/SavingsRateChart'
 import type { MonthlyFlow, PlanFromToday } from '#src/engine/index.ts'
 import { TabbedChart, type SecondaryView } from './SecondaryTabs'
+import { usePlanDraft } from './usePlanDraft'
 
 const PRELOAD_DELAY_MS = 1_500
 
@@ -108,6 +109,7 @@ export function SecondaryCharts({
 }: SecondaryChartsProps) {
   const [view, setView] = useState<SecondaryView>('compare')
   const includeDraft = activeId === null || dirty
+  const planDraft = usePlanDraft(draft, scenarios, activeId)
   // After the page has settled, so it does not compete with what the reader is looking at.
   useEffect(() => {
     const timer = setTimeout(preloadSpreadChart, PRELOAD_DELAY_MS)
@@ -119,7 +121,7 @@ export function SecondaryCharts({
       <SecondaryViewChart
         view={view}
         scenarios={scenarios}
-        draft={draft}
+        draft={planDraft}
         monthly={monthly}
         milestones={milestones}
         reached={reached}

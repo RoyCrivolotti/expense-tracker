@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SCENARIO_COLORS } from '#src/engine/index.ts'
-import { contrastRatio, inkOn, scenarioInk } from './scenarioInk'
+import { PLAN_BRAND, PLAN_INK, contrastRatio, drawnColor, drawnDraft, inkOn, scenarioInk } from './scenarioInk'
 
 const LIGHT = '#eeeeec'
 const DARK = '#181b20'
@@ -78,5 +80,44 @@ describe('inkOn', () => {
         expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5)
       })
     }
+  })
+})
+
+describe('the plan in the brand orange', () => {
+  it("is the logo's orange as theme.css sets it for each theme", () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/theme.css'), 'utf8')
+    const brands = [...css.matchAll(/--exp-brand:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1]!.toLowerCase())
+    expect(new Set(brands)).toEqual(new Set([PLAN_BRAND.light, PLAN_BRAND.dark]))
+  })
+
+  it('draws at 3:1 or better on the chart card in both themes, with readable text on its pill', () => {
+    const [light, dark] = sides(PLAN_INK)
+    expect(contrastRatio(light, LIGHT)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(dark, DARK)).toBeGreaterThanOrEqual(3)
+    // The dark theme's orange already clears 3:1 and is kept exactly; the light one is deepened.
+    expect(dark).toBe(PLAN_BRAND.dark)
+    expect(light).not.toBe(PLAN_BRAND.light)
+    expect(inkOn(PLAN_INK)).toBe('light-dark(#000000, #000000)')
+    // Already an ink, so drawing it again leaves it as it is.
+    expect(scenarioInk(PLAN_INK)).toBe(PLAN_INK)
+  })
+
+  it('colours the current plan and leaves every other scenario its own colour', () => {
+    expect(drawnColor({ color: '#6366f1', isActive: true })).toBe(PLAN_INK)
+    expect(drawnColor({ color: '#6366f1', isActive: false })).toBe('#6366f1')
+    expect(drawnColor({ color: '#6366f1' })).toBe('#6366f1')
+  })
+
+  it('colours the draft only while it is the current plan open for editing', () => {
+    const draft = { name: 'Draft', color: '#10b981' }
+    const scenarios = [
+      { id: 1, isActive: true },
+      { id: 2, isActive: false },
+    ]
+    expect(drawnDraft(draft, scenarios, 1)).toEqual({ name: 'Draft', color: PLAN_INK })
+    expect(drawnDraft(draft, scenarios, 2)).toBe(draft)
+    // A new scenario not yet saved is never the plan.
+    expect(drawnDraft(draft, scenarios, null)).toBe(draft)
+    expect(drawnDraft(draft, [], 1)).toBe(draft)
   })
 })

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { buildSeries, heroAxis, scenarioLines } from './heroSeries'
 import { axisLabels } from './heroAxisText'
+import { usePlanDraft } from '../usePlanDraft'
 import { purchaseMarkerIndices } from './heroMarks'
 import { axisSpans } from './heroRestYear'
 import { computeChartDisplayData } from './nominalTransform'
@@ -43,7 +44,8 @@ export function useDrawnSeries(
   const { scenarios, draft, activeId, dirty, assumedInflation, hiddenIds, isHero, narrow, fromToday } = env
   const { nominalMode, viewInflation, previewing, projectionRate, extraSeries } = env
   const { axis, calendarOrigin, draftOffset, planOffset, lines, full, extentYears, windowYears } = placed
-  const band = useBandSeries(isHero, draft, projectionRate, draftOffset)
+  const planDraft = usePlanDraft(draft, scenarios, activeId)
+  const band = useBandSeries(isHero, planDraft, projectionRate, draftOffset)
   const fromTodaySeries = useFromTodaySeries(isHero, fromToday, projectionRate, windowYears, extentYears, planOffset)
   const windowed = useWindowedSeries(full, band, extraSeries, windowYears)
   const { years, series, extra } = windowed

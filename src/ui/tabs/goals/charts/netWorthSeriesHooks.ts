@@ -9,7 +9,7 @@ import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { fromTodayPoints } from './fromTodayLine'
 import { HERO_WINDOWS, clipToWindow, heroWindowsFor, insideWindow, type HeroWindowKey } from './heroWindow'
-import { inkOn, scenarioInk } from '../scenarioInk'
+import { drawnColor, inkOn, scenarioInk } from '../scenarioInk'
 import { bandSeries, buildSeries, scenarioLines, type HeroAxis } from './heroSeries'
 
 /**
@@ -73,7 +73,7 @@ export function useFromTodaySeries(
     if (points.length < 2) return null
     return {
       id: 'from-today',
-      color: scenarioInk(fromToday.scenario.color),
+      color: scenarioInk(drawnColor(fromToday.source.plan)),
       values: [],
       kind: 'scatter',
       points,

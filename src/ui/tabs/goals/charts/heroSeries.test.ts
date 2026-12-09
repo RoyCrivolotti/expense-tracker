@@ -19,6 +19,7 @@ import { place, restYear as tableRestYear } from './comparisonCalendar'
 import { yearLabel } from '../yearLabel'
 import { bandSeries, buildSeries, heroAxis, lineReadings, scenarioLines } from './heroSeries'
 import { axisLabels } from './heroAxisText'
+import { PLAN_INK, scenarioInk } from '../scenarioInk'
 import { purchaseMarkerIndices, startMarksOf } from './heroMarks'
 
 const RATE = 0.02
@@ -304,5 +305,48 @@ describe('the bottom axis', () => {
     // 2059 is three years past 2056 of a ten-year step, so close enough to run into it.
     expect(axisLabels(years, '2026-03-01', true).filter(Boolean)).toEqual(['2026', '2036', '2046', '2056'])
     expect(axisLabels(years.slice(0, 33), '2026-03-01', false).filter(Boolean).at(-1)).toBe('2056')
+  })
+})
+
+describe('the current plan in the brand orange', () => {
+  const current = { ...plan, isActive: true, color: '#6366f1' }
+  const other = { ...plan, id: 2, name: 'Other', isActive: false, color: '#10b981' }
+  const lines = (
+    activeId: number | null,
+    dirty: boolean,
+    draft: GoalScenario,
+  ) => {
+    const axis = heroAxis([current, other], draft)
+    return scenarioLines([current, other], draft, activeId, dirty, RATE, axis, EU_MONEY_FORMAT)
+  }
+
+  it('draws the plan open for editing in orange, and the other scenario in its own colour', () => {
+    const drawn = lines(current.id, false, current)
+    expect(drawn.map((l) => [l.id, l.color])).toEqual([
+      ['saved-2', scenarioInk(other.color)],
+      ['draft', PLAN_INK],
+    ])
+  })
+
+  it('draws the saved plan and its edits both in orange while it has edits', () => {
+    const drawn = lines(current.id, true, { ...current, monthlyContributionCents: 1 })
+    expect(drawn.map((l) => [l.id, l.color])).toEqual([
+      ['saved-1', PLAN_INK],
+      ['saved-2', scenarioInk(other.color)],
+      ['draft', PLAN_INK],
+    ])
+  })
+
+  it('keeps another scenario open for editing in its own colour, with the plan in orange beside it', () => {
+    const drawn = lines(other.id, false, other)
+    expect(drawn.map((l) => [l.id, l.color])).toEqual([
+      ['saved-1', PLAN_INK],
+      ['draft', scenarioInk(other.color)],
+    ])
+  })
+
+  it("shades the return band in the plan's orange only when the plan is the one being edited", () => {
+    expect(bandSeries({ ...current, color: PLAN_INK }, 0, RATE).color).toBe(PLAN_INK)
+    expect(bandSeries(other, 0, RATE).color).toBe(scenarioInk(other.color))
   })
 })
