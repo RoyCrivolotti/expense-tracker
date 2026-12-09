@@ -19,9 +19,10 @@ export function knownReferences(
 }
 
 /**
- * What the person's history says about the merchant. The server's suggestion when it names a description, since it
- * remembers what the person added this merchant with whatever they typed; else the rows the app holds, which match only
- * when a typed description equals the bank's text.
+ * What the person's history says about the merchant. The server's suggestion when it names a description saved for
+ * this bank text, since it remembers what the person added this merchant with whatever they typed; else the rows the
+ * app holds, which match only when a typed description equals the bank's text; else what the server remembers under
+ * another spelling of the shop, the weakest of the three, which fills the form and never earns one tap.
  */
 export function historyOf(
   rec: RecommendationInfo,
@@ -29,9 +30,14 @@ export function historyOf(
   bankText: string | null,
 ): MerchantHistory {
   const s = rec.suggestion
-  if (s?.description != null)
-    return { sightings: s.sightings, label: s.description, categoryId: s.categoryId, settled: s.settled }
-  return merchantHistory(merchants, bankText)
+  const remembered: MerchantHistory | null =
+    s?.description != null
+      ? { sightings: s.sightings, label: s.description, categoryId: s.categoryId, settled: s.settled }
+      : null
+  if (remembered && s?.otherSpelling !== true) return remembered
+  const typed = merchantHistory(merchants, bankText)
+  if (typed.label !== null || remembered === null) return typed
+  return { ...remembered, otherSpelling: true }
 }
 
 /** The amount, type and account the push's wording taught, and its flags; without a suggestion, the push's first reading. */

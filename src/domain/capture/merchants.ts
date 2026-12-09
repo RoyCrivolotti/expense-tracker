@@ -30,6 +30,32 @@ export function merchantKeyOf(merchantRaw: string | null): string | null {
   return key.length >= 1 && key.length <= MAX_MERCHANT_KEY ? key : null
 }
 
+/**
+ * The key the spellings of one shop share: a merchant key less what a bank or a payment company puts around the shop's
+ * own name. One shop reaches the bank through different card readers and payment companies, and each writes it its own
+ * way: with the company's mark and a star in front ("PAYCO*BAKERY NORTE"), as a web address ("WWW.BAKERY NORTE"), or
+ * with a word said twice ("BAKERY BAKERY NORTE"). Those three are dropped and nothing else: names that only start
+ * alike ("BAKERY NORTE", "BAKERY SUR") are different shops more often than not, and stay apart. A mark is two
+ * letters or more, so a star inside a name ("E*SHOP") is left alone.
+ *
+ * It can be wrong: two companies that write a generic word after their star ("RIDECO *TRIP", "CABCO *TRIP") share a
+ * key, as do a shop and a person's first name sent through a payments app. That is why what it finds is only ever
+ * lent to a text with nothing of its own, shown as a maybe, and never added by one tap.
+ *
+ * Nothing is stored under this key. Memory keeps what was learned per exact text (`merchantKeyOf`), since two readers
+ * of one shop may have been saved under different names on purpose; this only says which other texts are the same
+ * shop, for a text that has nothing of its own yet. The key itself when nothing would be left.
+ */
+export function shopKeyOf(key: string): string {
+  const words = key
+    .replace(/^.*[^\s*]{2,}\s*\*\s*/, '')
+    .replace(/^(www\.)+/, '')
+    .split(' ')
+    .filter((word) => word !== '')
+    .filter((word, i, all) => word !== all[i - 1])
+  return words.join(' ') || key
+}
+
 /** What the person saved for a merchant, one vote for that description at that price and one at any price. */
 export interface MerchantVote {
   key: string

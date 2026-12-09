@@ -32,6 +32,11 @@ LEFT JOIN capture_templates t ON t.owner = ?1 AND t.template_id = e.template_id
 WHERE e.owner = ?1 AND e.rec_id = j.value
 AND e.id <> ${FIRST_PUSH}`
 
-/** Every row the person holds for the given merchant keys, at any price and at each one. */
+/**
+ * Every merchant row the person holds, at any price and at each one, most recently used first: ?2 is how many they may
+ * hold (`MAX_CAPTURE_MERCHANTS`), so the read is bounded by the cap the table is kept to. All of them and not only a
+ * page's own keys, because which other texts are the same shop (`shopKeyOf`) is worked out from the keys and cannot be
+ * asked of an index: a payment company's mark in front of a shop's name is any text at all.
+ */
 export const MERCHANT_ROWS_SQL = `SELECT key, amount_cents, description, category_id, votes, last_seen FROM capture_merchants
-WHERE owner = ?1 AND key IN (SELECT value FROM json_each(?2))`
+WHERE owner = ?1 ORDER BY last_seen DESC LIMIT ?2`

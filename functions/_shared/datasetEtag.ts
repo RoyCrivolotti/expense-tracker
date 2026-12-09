@@ -4,7 +4,7 @@
  * data is unchanged; a browser holding a body in the old shape would otherwise get a 304 for it after a deploy and
  * keep using it until the owner's next write. `ledgerPartsEtag.test.ts` fails when a shape moves.
  */
-export const PARTS_FORMAT = 1
+export const PARTS_FORMAT = 2
 
 export type PartName = 'reference' | 'months' | 'cube' | 'series' | 'usage' | 'attachments'
 

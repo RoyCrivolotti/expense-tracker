@@ -188,6 +188,7 @@ describe('the list', () => {
       amountCents: 3340,
       sightings: 2,
       settled: true,
+      names: { shown: [{ description: 'Coffee', categoryId, exact: true }], total: 1 },
       reasons: [],
     })
   })
@@ -283,6 +284,88 @@ describe('the outcome of an add', () => {
 
     // The merchant had no votes when the card showed it, so the bank's words and no category were shown.
     expect(outcome(first)).toBe('edited:description,category')
+  })
+})
+
+describe('another spelling of a shop’s bank name', () => {
+  const outcome = (id: string) =>
+    (sqlite.prepare('SELECT outcome FROM capture_events WHERE rec_id = ?').get(id) as { outcome: string | null })
+      .outcome
+  const keys = () => [...new Set((merchants() as Array<{ key: string }>).map((m) => m.key))]
+  // The card is linked, so an add that changes nothing is recorded as that.
+  beforeEach(() =>
+    createD1CaptureRepository(world.env).saveCard(OWNER, {
+      source: 'iberia',
+      digitsKind: 'card',
+      digits: '4321',
+      accountId,
+    }),
+  )
+
+  it('fills a text never saved from what the shop was saved as, marked as that, and keeps each text’s own rows', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    const viaCompany = (await push(PUSH('PAYCO*Example Cafe')))!
+    expect(await suggestionOf(viaCompany)).toMatchObject({
+      description: 'Coffee',
+      categoryId,
+      sightings: 2,
+      settled: false,
+      otherSpelling: true,
+    })
+    // Another shop that only starts alike is not this one.
+    expect(await suggestionOf((await push(PUSH('Example Cafeteria')))!)).toMatchObject({ description: null })
+
+    await decide(submit, viaCompany, row('Coffee'))
+    // The card showed "Coffee" with its category, so adding it unchanged is as-is, and the vote is the text's own.
+    expect(outcome(viaCompany)).toBe('added-as-is')
+    expect(keys()).toEqual(['example cafe', 'payco*example cafe'])
+
+    const again = await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)
+    expect(again).toMatchObject({ description: 'Coffee', sightings: 1, settled: false })
+    expect(again).not.toHaveProperty('otherSpelling')
+  })
+
+  it('prefers the name this exact text was saved under, and lets it settle alone', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 3; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('PAYCO*Example Cafe')))!, row('Cafe terrace'))
+    expect(await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)).toMatchObject({
+      description: 'Cafe terrace',
+      sightings: 2,
+      settled: true,
+    })
+    expect(await suggestionOf((await push(PUSH('Example Cafe')))!)).toMatchObject({
+      description: 'Coffee',
+      sightings: 3,
+      settled: true,
+    })
+  })
+
+  it('lists the names saved under every spelling of the shop, this text’s own first', async () => {
+    await learnTheWording()
+    await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    await decide(submit, (await push(PUSH('WWW.Example Cafe')))!, row('Cake order'))
+    await decide(submit, (await push(PUSH('PAYCO*Example Cafe')))!, row('Cafe terrace'))
+    const listed = await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)
+    expect(listed).toMatchObject({ description: 'Cafe terrace', sightings: 1, settled: false })
+    expect(listed?.names).toEqual({
+      shown: [
+        { description: 'Cafe terrace', categoryId, exact: true },
+        { description: 'Cake order', categoryId, exact: false },
+        { description: 'Coffee', categoryId, exact: false },
+      ],
+      total: 3,
+    })
+    // Another shop's names are not this one's.
+    expect((await suggestionOf((await push(PUSH('Example Cafeteria')))!))?.names).toBeUndefined()
+  })
+
+  it('never reads another person’s rows for it', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    sqlite.prepare("UPDATE capture_merchants SET owner = 'someone-else@example.com'").run()
+    expect(await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)).toMatchObject({ description: null })
   })
 })
 

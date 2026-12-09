@@ -22,6 +22,8 @@ import { checkFocusClear } from './verifyReviewFocus.mjs'
 import { checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
+import { checkNameDoubt } from './verifyReviewDoubt.mjs'
+import { checkManyNames, checkNames } from './verifyReviewNames.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 import { openingGone } from './openingGone.mjs'
 
@@ -716,6 +718,13 @@ async function main() {
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)
         for (const viewport of [PHONE, WIDE]) await checkCardBillPair(bills, browser, viewport)
+        for (const viewport of [NARROW, PHONE, WIDE]) await checkNames(helpers, browser, viewport)
+        await checkNames(helpers, browser, PHONE, 'light')
+        for (const viewport of [NARROW, WIDE]) await checkManyNames(helpers, browser, viewport)
+        for (const set of ['usual', 'spelling']) {
+          for (const viewport of [NARROW, PHONE, WIDE]) await checkNameDoubt(bills, browser, viewport, set)
+          await checkNameDoubt(bills, browser, PHONE, set, 'light')
+        }
       } finally {
         await browser.close()
       }

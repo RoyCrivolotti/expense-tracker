@@ -391,6 +391,10 @@ const BASE = view()
 const reason = (r: ReviewReason): Partial<ReviewView> => ({ reasons: [r] })
 const TWO_SERIES = seriesView({ amountCents: 999, localDate: '2026-11-14' }).hint
 const ONE_SERIES = seriesView({ amountCents: 1299, localDate: '2026-11-11' }).hint
+const THREE_NAMES = {
+  ...BASE.rec.suggestion!,
+  names: { shown: [{ description: 'Cafe Example', categoryId: 1, exact: true }], total: 3 },
+}
 const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: string[] }?]> = [
   ['Not sent. Try again', {}, { failed: true }],
   ['Not in euros', reason('foreign')],
@@ -400,6 +404,7 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ['Pick a type', { ...reason('own-money'), type: null }],
   ['Which monthly bill?', { hint: TWO_SERIES }, { not: ['Monthly, due 10 Nov'] }],
   ['Which account?', reason('no-account')],
+  ['Usually 5,99\u00a0€', { ...reason('other-price'), usualCents: 599 }],
   ['Oct or Nov budget?', { ...reason('month-edge'), budgetMonth: '2026-11', edgeMonth: '2026-10' }],
   [
     'Not charged yet',
@@ -408,9 +413,11 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ],
   ['Notice, 9 Nov', { fromMessage: { arrivedDate: '2026-11-09', arrivedTime: '10:02' } }],
   ['Monthly, due 10 Nov', { hint: ONE_SERIES }],
+  ['3 names used before', { rec: { ...BASE.rec, suggestion: THREE_NAMES }, oneTap: false }],
   ['No category', reason('no-category'), { not: ['No merchant, 09:41'] }],
   ['No merchant, 09:41', { unnamed: true }],
   ['Name not settled', reason('mixed-description')],
+  ['New spelling', reason('new-spelling')],
   ['New merchant', reason('new-merchant')],
   ['New wording', reason('new-shape')],
 ]
@@ -430,6 +437,21 @@ describe('when several notes apply', () => {
   it('shows each of them when it is the only one', () => {
     for (const [text, patch, how] of PRIORITY)
       expect(rowNote({ ...BASE, ...patch }, 'card', TODAY, how?.failed).text).toBe(text)
+  })
+
+  it('writes the usual price the app’s way', () => {
+    const odd = { ...BASE, reasons: ['other-price' as const], usualCents: 123_456 }
+    expect(rowNote(odd, 'card', TODAY).text).toBe('Usually 1.234,56\u00a0€')
+    expect(rowNote(odd, 'card', TODAY, false, { ...EU_MONEY_FORMAT, symbol: '$' })).toEqual({
+      text: 'Usually 1.234,56\u00a0$',
+      tone: 'need',
+    })
+  })
+
+  it('keeps the category on a row one tap adds, however many names were used before', () => {
+    const ready = { ...BASE, rec: { ...BASE.rec, suggestion: THREE_NAMES }, oneTap: true }
+    expect(rowNote(ready, 'card', TODAY)).toEqual({ text: 'Eating out', tone: 'plain' })
+    expect(rowNote({ ...ready, oneTap: false }, 'card', TODAY)).toEqual({ text: '3 names used before', tone: 'plain' })
   })
 
   it('falls back to what the payment is when none applies', () => {

@@ -52,6 +52,48 @@ describe('describeRecommendation with the server’s suggestion', () => {
     expect(view({ suggestion: suggestion({ sightings: 4, settled: false }) }).reasons).toEqual(['mixed-description'])
   })
 
+  describe('a description saved only under another spelling of the shop', () => {
+    const elsewhere = suggestion({ description: 'Bakery', sightings: 5, settled: false, otherSpelling: true })
+
+    it('fills the form for a bank text nobody typed, and asks for a look: "New spelling", never one tap', () => {
+      const v = view({ merchantRaw: 'PAYCO*BAKERY NORTE', suggestion: elsewhere })
+      expect(v).toMatchObject({ description: 'Bakery', fromHistory: true, categoryId: 2, oneTap: false })
+      expect(v.reasons).toEqual(['new-spelling'])
+    })
+
+    it('holds no tap even if a server called it settled', () => {
+      const v = view({ merchantRaw: 'PAYCO*BAKERY NORTE', suggestion: { ...elsewhere, settled: true } })
+      expect(v).toMatchObject({ oneTap: false, reasons: ['new-spelling'] })
+    })
+
+    it('gives way to what the person typed by hand for this exact text, which keeps its one tap', () => {
+      // "Cafe Example" is typed twice in the rows the app holds: that is this text's own history.
+      const v = view({ suggestion: elsewhere })
+      expect(v).toMatchObject({ description: 'Cafe Example', categoryId: 1, oneTap: true, reasons: [] })
+    })
+  })
+
+  it('hands the form the names the shop was saved under, and stays ready for one tap when its own name is settled', () => {
+    const names = {
+      shown: [
+        { description: 'Morning coffee', categoryId: 2, exact: true },
+        { description: 'Team breakfast', categoryId: 3, exact: false },
+      ],
+      total: 2,
+    }
+    const v = view({ suggestion: suggestion({ names }) })
+    expect(v).toMatchObject({ oneTap: true, reasons: [] })
+    expect(seedOf(v).names).toEqual({
+      options: [
+        { description: 'Morning coffee', categoryId: 2, detail: 'Groceries' },
+        // Its category is no longer in use, so the name is offered alone.
+        { description: 'Team breakfast', categoryId: null, detail: '' },
+      ],
+      more: 0,
+    })
+    expect(seedOf(view({ suggestion: suggestion() }))).not.toHaveProperty('names')
+  })
+
   it('takes the amount, type and account the wording taught, and says so when the amount was re-read', () => {
     const v = view({
       accountId: null,

@@ -333,6 +333,23 @@ describe('a payment that fits one of the person’s monthly bills', () => {
     expect((await noticeOf(id))?.verdict.ready).toBe(true)
   })
 
+  it('asks about a name that is a monthly charge of another, fixed price, from the series read for the name alone', async () => {
+    const id = await known()
+    // No row at the payment's price: the series is found by the person's name for the merchant.
+    monthly('Supermarket', '20', 4990)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'other-price' })
+    run('DELETE FROM transactions')
+    // A bill under that name that changes every month says nothing of what is usual.
+    for (const [month, cents] of [
+      ['2026-08', 4990],
+      ['2026-09', 5210],
+      ['2026-10', 4725],
+    ] as const) {
+      row('Supermarket', `${month}-20`, cents)
+    }
+    expect((await noticeOf(id))?.verdict.ready).toBe(true)
+  })
+
   it('asks which of two, whether it moved, and the type of an investment', async () => {
     const id = await known()
     monthly('Music Plan', '12', 5730)
@@ -355,11 +372,12 @@ describe('a payment that fits one of the person’s monthly bills', () => {
     expect((await noticeOf(id))?.verdict.ready).toBe(true)
   })
 
-  it('still asks when the person’s name for it is another series at a new price, which it reads too', async () => {
+  it('reads the series the person’s name for it is too, and asks which when that one is due as well', async () => {
     const id = await known()
     monthly('Video Stream', '12', 5730)
-    monthly('Supermarket', '11', 4990)
     expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    monthly('Supermarket', '11', 4990)
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
 
   it('looks for the series at the price the wording taught, not the one the push was first read with', async () => {

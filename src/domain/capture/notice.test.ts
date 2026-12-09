@@ -129,6 +129,7 @@ describe('each reason for a look', () => {
     ['new-shape', {}, { reasons: ['new-shape'] }],
     ['new-merchant', {}, { sightings: 1, settled: false }],
     ['mixed-description', {}, { sightings: 3, settled: false }],
+    ['new-spelling', {}, { sightings: 3, settled: false, otherSpelling: true }],
     [
       'card-bill',
       { cardBill: { looked: true, remembered: null, moneyLeft: false, cards: [card({ byName: true })] } },
@@ -150,6 +151,8 @@ describe('each reason for a look', () => {
     ['check-type', one({ type: 'investment' }), {}],
     // The row says "Monthly, due…" before "No category", so the lock screen does too.
     ['monthly', one({ categoryId: 8 }), {}],
+    // No series fits, and the person's name for it is a monthly charge of another, fixed price.
+    ['other-price', { kind: 'none', usualCents: 599 }, {}],
   ] as Array<[NoticeReason, SeriesHint, Partial<Suggestion>]>)(
     'says %s for a monthly series it fits',
     (reason, hint, suggestion) => {
@@ -160,6 +163,15 @@ describe('each reason for a look', () => {
 
   it('has a case here for every reason a notification can name', () => {
     expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons])).toEqual(new Set(NOTICE_REASONS))
+  })
+
+  it('names an unusual price before the budget month, as the review row does', () => {
+    const atEdge = listed({ occurredAt: '2026-11-30T23:20:00+01:00', localDate: '2026-11-30' })
+    expect(paymentNotice(atEdge, ctx).verdict).toEqual({ ready: false, reason: 'month-edge' })
+    expect(paymentNotice(atEdge, ctx, { kind: 'none', usualCents: 599 }).verdict).toEqual({
+      ready: false,
+      reason: 'other-price',
+    })
   })
 
   it('names the most pressing of several, in the order the review row picks its note', () => {
@@ -284,9 +296,14 @@ describe('a monthly series the payment fits', () => {
     const income = paymentNotice(listed(), ctx, one({ type: 'income' }))
     expect(income).toMatchObject({
       type: 'income',
-      name: 'Supermarket',
       verdict: { ready: false, reason: 'monthly-in' },
     })
+  })
+
+  it('calls the payment by the series that fills it, as the row does, and by the person’s own name otherwise', () => {
+    expect(paymentNotice(listed(), ctx, one()).name).toBe(fit().description)
+    expect(paymentNotice(listed(), ctx, one({ description: 'supermarket' })).name).toBe('Supermarket')
+    expect(paymentNotice(listed(), ctx, { kind: 'choose', series: [fit(), fit()] }).name).toBe('Supermarket')
   })
 
   it('takes the series’ account only when the push named none and showed no card to ask about', () => {
@@ -336,6 +353,7 @@ describe('the series a page of payments is matched with', () => {
     categoryId: 9,
     type: 'expense',
     amountCents,
+    newestAmounts: [amountCents, amountCents, amountCents],
     newestDates: ['2026-08-12', '2026-09-12', '2026-10-12'],
     olderGaps: [],
     budgetMonths: ['2026-08', '2026-09', '2026-10'],
@@ -364,9 +382,12 @@ describe('the series a page of payments is matched with', () => {
     expect(paymentNotices([listed()], ctx, elsewhere)[0]?.verdict).toEqual({ ready: false, reason: 'moved-account' })
   })
 
-  it('still asks when the person’s name for it is another live series: that one may be stopped on a device', () => {
-    const series = [charges('Video Stream', 5730), charges('Supermarket', 4990)]
-    expect(paymentNotices([listed()], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+  it('names the series that is due when the person’s name for it is another live series, and asks which when both are due', () => {
+    const elsewhere = { newestDates: ['2026-08-25', '2026-09-25', '2026-10-25'] }
+    const far = [charges('Video Stream', 5730), charges('Supermarket', 4990, elsewhere)]
+    expect(paymentNotices([listed()], ctx, far)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    const both = [charges('Video Stream', 5730), charges('Supermarket', 4990)]
+    expect(paymentNotices([listed()], ctx, both)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
 
   it('asks about both of two payments that fit one month’s charge: the device may hold only one of them', () => {

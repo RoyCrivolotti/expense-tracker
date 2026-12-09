@@ -137,6 +137,7 @@ describe('the suggestion on the list', () => {
       amountCents: 1250,
       sightings: 2,
       settled: true,
+      names: { shown: [{ description: 'Coffee', categoryId: 7, exact: true }], total: 1 },
       reasons: [],
     })
   })

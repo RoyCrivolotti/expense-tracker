@@ -11,7 +11,9 @@ import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import type { Suggestion } from '#src/domain/capture/suggestion.ts'
 import { groupKeyString, groupTransactions } from '#src/domain/engine/recurringDetect.ts'
 import { seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
+import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { makeRecommendation, makeSeriesModel } from '#src/testing/reviewKit.ts'
+import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation, transactionOf } from './reviewFields'
 import { rowButton, rowNote } from './reviewRowText'
 import { seriesHintsOf } from './reviewSeries'
@@ -131,17 +133,154 @@ describe('a payment that fits a monthly series', () => {
     ])
   })
 
-  it('asks for a look where the person’s name for it is a series they stopped on the device', () => {
+  it.each([
+    [
+      'is not due itself: the charge that is due names it',
+      'Index Plan',
+      'monthly',
+      'Monthly, due 10 Nov',
+      'Video Stream',
+    ],
+    ['is due the same week: the person picks', 'Music Plan', 'which-monthly', 'Which monthly bill?', 'Music Plan'],
+  ] as Array<[string, string, NoticeReason, string, string]>)(
+    'asks for a look when the person’s name for it is another live series that %s',
+    (_name, description, reason, note, shown) => {
+      const [[notice, view]] = both([push({}, { description, categoryId: 2 })]) as [Pair]
+      expect(rowButton(view)).toBe('review')
+      expect(rowNote(view, 'sheet', '2026-11-30').text).toBe(note)
+      expect(view.description).toBe(shown)
+      expect(notice.name).toBe(shown)
+      expect(notice.verdict).toEqual({ ready: false, reason })
+    },
+  )
+
+  it('asks for a look either way where the person’s name for it is a series they stopped on the device', () => {
     const rec = push({}, { description: 'Music Plan', categoryId: 2 })
     const stopped = { [groupKeyString(musicPlan.key)]: { after: musicPlan.dates.at(-1)! } }
     const hint = seriesHintsOf([rec], model, merchants, stopped).get(rec.id)
     const view = describeRecommendation(rec, model, merchants, hint)
+    // A stopped series is no rival: the name is read as the old name of the one that fits.
     expect(view.hint?.kind).toBe('renamed')
     expect(rowButton(view)).toBe('review')
-    // With nothing stopped the row offers Add; the server cannot tell the two apart, so it asks either way.
-    expect(rowButton(rowsOf([rec])[0]!)).toBe('add')
-    expect(paymentNotices([rec], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'monthly' })
+    // The server cannot know of the stop, so it asks which of the two, and neither side offers a tap.
+    expect(paymentNotices([rec], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
   })
+})
+
+describe('a payment named as a monthly charge of one fixed price, at another price', () => {
+  it('is reviewed on the row, which says the usual price, and is not called ready', () => {
+    const order = push({ localDate: '2026-11-21' }, { description: 'Video Stream', categoryId: 2, amountCents: 4520 })
+    const [[notice, view]] = both([order]) as [Pair]
+    expect(rowButton(view)).toBe('review')
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('Usually 12,99\u00a0€')
+    expect(view.description).toBe('Video Stream')
+    expect(notice).toMatchObject({ name: 'Video Stream', verdict: { ready: false, reason: 'other-price' } })
+  })
+
+  it('is ready on both again from the month after a new price was saved', () => {
+    // November's charge came at 14,99 and was saved under the series' name, so 14,99 is the series' price now.
+    const rise = makeTransaction({
+      id: 900,
+      date: '2026-11-10',
+      budgetMonth: '2026-11',
+      description: 'Video Stream',
+      accountId: 1,
+      categoryId: 2,
+      amountCents: 1499,
+    })
+    const after = buildExpenseModel(
+      makeDataset({ ...model.dataset, transactions: [...model.dataset.transactions, rise] }),
+    )
+    const index = buildMerchantIndex(after.dataset.transactions, '2026-12-14')
+    const december = push(
+      { localDate: '2026-12-10' },
+      { description: 'Video Stream', categoryId: 2, amountCents: 1499 },
+    )
+    const view = describeRecommendation(
+      december,
+      after,
+      index,
+      seriesHintsOf([december], after, index, {}).get(december.id),
+    )
+    expect(rowButton(view)).toBe('add')
+    const [notice] = paymentNotices([december], ctx, seriesFromTransactions(after.dataset.transactions))
+    expect(notice?.verdict).toEqual({ ready: true, type: 'expense', category: 'Groceries' })
+    // An order under that name the same month is still held: two of the three newest charges are the old price.
+    const other = push({ localDate: '2026-12-20' }, { description: 'Video Stream', categoryId: 2, amountCents: 4520 })
+    const [held] = paymentNotices([other], ctx, seriesFromTransactions(after.dataset.transactions))
+    const row = describeRecommendation(other, after, index, seriesHintsOf([other], after, index, {}).get(other.id))
+    expect(rowButton(row)).toBe('review')
+    expect(rowNote(row, 'sheet', '2026-12-30').text).toBe('Usually 12,99\u00a0€')
+    expect(held?.verdict).toEqual({ ready: false, reason: 'other-price' })
+  })
+})
+
+describe('a payment named from another spelling of its shop', () => {
+  const elsewhere = { description: 'Bakery', categoryId: 2, sightings: 5, settled: false, otherSpelling: true }
+
+  it('is filled and reviewed on the row, and not called ready', () => {
+    const [[notice, view]] = both([push({ localDate: '2026-11-21' }, { ...elsewhere, amountCents: 420 })]) as [Pair]
+    expect(rowButton(view)).toBe('review')
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('New spelling')
+    expect(view.description).toBe('Bakery')
+    expect(notice).toMatchObject({ name: 'Bakery', verdict: { ready: false, reason: 'new-spelling' } })
+  })
+
+  it('never argues with the monthly charge that is due: a lent name that is another due series asks nothing', () => {
+    // Music Plan is due the same week as Video Stream; saved under this exact text it would ask "Which monthly bill?".
+    const lent = { ...elsewhere, description: 'Music Plan' }
+    const [[notice, view]] = both([push({}, lent)]) as [Pair]
+    expect(view.hint?.kind).toBe('series')
+    expect(view.description).toBe('Video Stream')
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('Monthly, due 10 Nov')
+    expect(notice).toMatchObject({ name: 'Video Stream', verdict: { ready: false, reason: 'monthly' } })
+    const [[, own]] = both([push({}, { ...lent, otherSpelling: false })]) as [Pair]
+    expect(own.hint?.kind).toBe('choose')
+  })
+
+  it('is not asked about as the old name of the series it fits', () => {
+    const [[, view]] = both([push({}, { ...elsewhere, description: 'Films' })]) as [Pair]
+    expect(view.hint?.kind).toBe('series')
+    const [[, own]] = both([push({}, { ...elsewhere, description: 'Films', otherSpelling: false })]) as [Pair]
+    expect(own.hint?.kind).toBe('renamed')
+  })
+
+  it('is still named by a monthly series it fits, which says what it is', () => {
+    const [[notice, view]] = both([push({}, { ...elsewhere, description: 'Films' })]) as [Pair]
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('Monthly, due 10 Nov')
+    expect(view.reasons).not.toContain('new-spelling')
+    expect(notice).toMatchObject({ name: 'Video Stream', verdict: { ready: false, reason: 'monthly' } })
+  })
+})
+
+describe('the names a shop was saved under before', () => {
+  const names = {
+    shown: [
+      { description: 'Films', categoryId: 1, exact: true },
+      { description: 'Cinema', categoryId: 2, exact: false },
+    ],
+    total: 2,
+  }
+
+  it.each([
+    ['a settled name, ready for one tap', { amountCents: 1250 }, 'add'],
+    ['a name saved once', { amountCents: 1250, sightings: 1, settled: false }, 'review'],
+    ['a payment a monthly series fills', {}, 'review'],
+  ] as Array<[string, Partial<Suggestion>, string]>)(
+    'change neither the row’s button nor the notification’s answer: %s',
+    (_name, s, button) => {
+      const localDate = s.amountCents === 1250 ? '2026-11-21' : '2026-11-11'
+      const [[plain, plainView]] = both([push({ localDate }, s)]) as [Pair]
+      const [[listed, listedView]] = both([push({ localDate }, { ...s, names })]) as [Pair]
+      expect(rowButton(listedView)).toBe(button)
+      expect(rowButton(plainView)).toBe(button)
+      expect(listed.verdict).toEqual(plain.verdict)
+      expect(listedView.reasons).toEqual(plainView.reasons)
+      // Only the form gains something: the names to pick from.
+      expect(plainView.names).toBeNull()
+      expect(listedView.names?.options.length).toBeGreaterThanOrEqual(2)
+    },
+  )
 })
 
 describe('over many generated payments', () => {
@@ -166,6 +305,21 @@ describe('over many generated payments', () => {
     { categoryId: 1, sightings: 3, settled: true },
     { categoryId: 3, sightings: 3, settled: true },
     { categoryId: 1, sightings: 1, settled: false },
+    // A name saved under another spelling of the shop: never one tap, whatever its votes.
+    { categoryId: 1, sightings: 3, settled: false, otherSpelling: true },
+    // A settled name with a rival listed beside it: the list of names changes nothing about one tap.
+    {
+      categoryId: 1,
+      sightings: 3,
+      settled: true,
+      names: {
+        shown: [
+          { description: 'Shown name', categoryId: 1, exact: true },
+          { description: 'Rival', categoryId: 2, exact: false },
+        ],
+        total: 2,
+      },
+    },
   ]
   const FAR = '2026-12-20'
 
@@ -193,37 +347,60 @@ describe('over many generated payments', () => {
     })
   }
 
-  it('never says ready where the row says Review, asks where the row offers Add only for a name that is a live series, and names what a tap saves', () => {
+  let compared: Pair[] | null = null
+  /** Every generated payment as the lock screen and the row read it, worked out once for the checks below. */
+  const pairs = (): Pair[] => (compared ??= generated().flatMap(both))
+
+  it('says ready exactly where the row offers Add, and names what a tap saves', () => {
     let checked = 0
     let ready = 0
     let fitted = 0
-    let cautious = 0
-    for (const [notice, view] of generated().flatMap(both)) {
+    let asked = 0
+    for (const [notice, view] of pairs()) {
       const { rec } = view
       const label = JSON.stringify({ ...rec.suggestion, localDate: rec.localDate, card: rec.card })
       checked += 1
       if (view.hint) fitted += 1
-      const add = rowButton(view) === 'add'
-      if (notice.verdict.ready && !add) expect.fail(`lock screen ready, row ${rowButton(view)}: ${label}`)
-      // The one way they may differ: the server asks about a series where the row, which knows that the person's
-      // name for the payment is a live series and not a stopped one, gives no hint.
-      if (add && !notice.verdict.ready) {
-        cautious += 1
-        expect(view.hint, label).toBeNull()
-        expect(['monthly', 'monthly-in', 'check-type'], label).toContain(notice.verdict.reason)
+      // With nothing stopped on the device and one payment of each price, the two know the same things.
+      if (notice.verdict.ready !== (rowButton(view) === 'add')) {
+        expect.fail(`lock screen ${notice.verdict.ready ? 'ready' : 'asks'}, row ${rowButton(view)}: ${label}`)
       }
+      // Ready or not, both call the payment by one name: a series that fills it, else the person's own, else the
+      // bank's. Except where the row knows another payment of the page took the charge of the series the person's
+      // name points at: it fills from the one left, and the server, which cannot know, asks which and names neither.
+      const rivalTaken = view.filled && !notice.verdict.ready && notice.name === rec.suggestion?.description
+      if (rivalTaken) asked += 1
+      else expect(notice.name, label).toBe(view.description)
       if (!notice.verdict.ready) continue
       ready += 1
       const saved = transactionOf(view)
       expect(saved, label).toMatchObject({ amountCents: notice.amountCents, type: notice.verdict.type })
       expect(view.categoryName, label).toBe(notice.verdict.category)
-      expect(view.description, label).toBe(notice.name)
     }
     // The grid must reach all three: payments a series fits, payments one tap adds, and the rest.
     expect(checked).toBe(names.length * amounts.length * types.length * (accounts.length + 1) * habits.length * 2)
     expect(fitted).toBeGreaterThan(1000)
     expect(ready).toBeGreaterThan(100)
-    expect(cautious).toBeGreaterThan(0)
-    expect(cautious).toBeLessThan(ready)
+    expect(asked).toBeGreaterThan(0)
+    expect(asked).toBeLessThan(fitted / 10)
+  })
+
+  it('raises a doubt about the name on both sides: an unusual price, another spelling', () => {
+    let otherPrice = 0
+    let otherSpelling = 0
+    for (const [notice, view] of pairs()) {
+      const label = JSON.stringify({ ...view.rec.suggestion, localDate: view.rec.localDate })
+      if (!notice.verdict.ready && notice.verdict.reason === 'other-price') {
+        otherPrice += 1
+        expect(view.reasons, label).toContain('other-price')
+      }
+      if (view.rec.suggestion?.otherSpelling) {
+        otherSpelling += 1
+        expect(notice.verdict.ready, label).toBe(false)
+        expect(rowButton(view), label).not.toBe('add')
+      }
+    }
+    expect(otherPrice).toBeGreaterThan(0)
+    expect(otherSpelling).toBeGreaterThan(1000)
   })
 })

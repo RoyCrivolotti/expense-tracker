@@ -1,7 +1,7 @@
 import type { Transaction } from '../types'
 import { monthsBetweenBudget } from './dates'
 import { normalizeDesc } from './normalizeDescription'
-import type { GroupKey, OccurrenceGroup } from './recurringTypes'
+import { SERIES_TAIL_AMOUNTS, type GroupKey, type OccurrenceGroup } from './recurringTypes'
 
 /** Rows a series needs. The server's read of the series folds with the same number. */
 export const MIN_OCCURRENCES = 3
@@ -82,6 +82,7 @@ export function groupTransactions(transactions: Transaction[]): OccurrenceGroup[
       label: newest.description,
       categoryId: newest.categoryId,
       amountCents: newest.amountCents,
+      newestAmounts: oldestFirst.slice(-SERIES_TAIL_AMOUNTS).map((txn) => txn.amountCents),
       dates: oldestFirst.map((txn) => txn.date),
       budgetMonths: new Set(oldestFirst.map((txn) => txn.budgetMonth)),
       budgetOffsets: oldestFirst.map(budgetOffset),

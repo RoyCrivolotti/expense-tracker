@@ -3,6 +3,7 @@ import { signedDirection } from './sign'
 import type { TemplateFacts } from './learn'
 import { ANY_AMOUNT } from './merchants'
 import { MIN_SIGHTINGS } from './review'
+import { savedNames, type SavedNames } from './savedNames'
 import type { Slot } from './slots'
 import { foldTitle } from './text'
 import type { SuggestedType } from './types'
@@ -28,6 +29,16 @@ export interface Suggestion {
   sightings: number
   /** The description leads every other strictly and has at least `MIN_SIGHTINGS` votes. */
   settled: boolean
+  /**
+   * True when the description was never saved for this bank text, only for another spelling of the same shop
+   * (`shopKeyOf`). It fills the form and is never enough for one tap: it is not `settled`, whatever its votes.
+   */
+  otherSpelling?: boolean
+  /**
+   * Every name the shop's payments were saved under before, under this bank text or another spelling of it, for the
+   * person to pick from. Absent when nothing was saved. It never makes a payment ready for one tap, or less ready.
+   */
+  names?: SavedNames
   reasons: SuggestionReason[]
 }
 
@@ -56,6 +67,12 @@ export interface MerchantRow {
   categoryId: number | null
   votes: number
   lastSeen: string
+}
+
+/** What a person's memory holds for one bank text: what was saved under it, and under other spellings of the same shop. */
+export interface MerchantMemory {
+  exact: MerchantRow[]
+  otherSpellings: MerchantRow[]
 }
 
 const SUGGESTED_TYPES: ReadonlySet<string> = new Set<SuggestedType>(['expense', 'income', 'investment', 'refund'])
@@ -125,19 +142,28 @@ function vote(
  * is the card's link, else the template's.
  *
  * `template` is null when the push has no template; that counts as one the person never accepted, so one tap never
- * adds a push of a wording before the person has accepted one. `merchantRows` are the rows of this push's merchant only.
+ * adds a push of a wording before the person has accepted one. `merchantRows` are the rows of this push's merchant only:
+ * what was saved for its exact bank text. `otherSpellings` are the rows saved for other texts of the same shop
+ * (`shopKeyOf`), a wider and weaker source that speaks only when the exact text has nothing (`fromOtherSpellings`).
  */
 export function suggestFor(
   rec: SuggestionInput,
   template: TemplateFacts | null,
   merchantRows: readonly MerchantRow[],
+  otherSpellings: readonly MerchantRow[] = [],
 ): Suggestion {
   const learned = learnedAmount(template, rec.slots)
   const amountCents = learned ?? rec.amountCents
   const sign = signOf(rec.slots, template)
   const reasons = reasonsOf(template, learned, rec.amountCents)
+  const described =
+    merchantRows.length > 0
+      ? merchantDescription(merchantRows, amountCents)
+      : fromOtherSpellings(otherSpellings, amountCents)
+  const names = savedNames(merchantRows, otherSpellings, described.description)
   return {
-    ...merchantDescription(merchantRows, amountCents),
+    ...described,
+    ...(names ? { names } : {}),
     type:
       sign === null && learnedType(template) === null
         ? filledType(rec.suggestedType, joinedDirection(rec.joined ?? [], reasons.includes('new-shape')))
@@ -168,6 +194,26 @@ function merchantDescription(
     foldTitle(atPrice.description ?? '') !== foldTitle(anyPrice.description ?? '')
   if (atPrice?.settled || differs) return atPrice
   return anyPrice ?? atPrice ?? NO_DESCRIPTION
+}
+
+/**
+ * The description and category for a bank text nothing was saved under, from what was saved under other spellings of
+ * the same shop, by the same vote. It fills the form so the person need not type the name again, and it is marked: a
+ * name earns one tap only under the exact text it was saved for, so a reader of the shop that was given another name
+ * on purpose is never added under this one without a look.
+ *
+ * Only when the other spellings do not disagree: they were all saved under one name, or one name is settled among
+ * them. A shop saved as lunch once and as dinner once has no name to lend, and a guess between the two would put a
+ * wrong name where the bank's own text stood.
+ */
+function fromOtherSpellings(
+  rows: readonly MerchantRow[],
+  amountCents: number | null,
+) {
+  const found = merchantDescription(rows, amountCents)
+  const oneName = new Set(rows.map((row) => foldTitle(row.description))).size === 1
+  if (found.description === null || !(oneName || found.settled)) return NO_DESCRIPTION
+  return { ...found, settled: false, otherSpelling: true }
 }
 
 /** The sign on the push's amount: on the number the template learned to read when it reads one, else on its first. */

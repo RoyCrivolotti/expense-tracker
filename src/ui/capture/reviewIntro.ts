@@ -21,7 +21,7 @@ export function introOf(
     arrived: arrivedLabel(view),
     amount: signedAmount(view, format) || 'No amount',
     message: message ? cleanText(message) : null,
-    reasons: whyReasons(view, today),
+    reasons: whyReasons(view, today, format),
     notes: introNotes(view),
     asked: view.reasons.includes('same-payment'),
   }

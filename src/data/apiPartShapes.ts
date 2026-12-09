@@ -84,6 +84,7 @@ export function isSeriesPart(body: unknown): body is SeriesPart {
         typeof s.label === 'string' &&
         isStrings(s.newestDates) &&
         (s.newestDates as string[]).length > 0 &&
+        isNumbers(s.newestAmounts) &&
         isNumbers(s.olderGaps) &&
         isStrings(s.budgetMonths) &&
         isNumbers(s.budgetOffsets),

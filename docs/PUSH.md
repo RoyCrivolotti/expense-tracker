@@ -114,7 +114,8 @@ whether it is a tap and "Add" or a real look. The sender works that out; the ser
 | Several | `5 payments to review` | `4 ready to add · 1 needs a look`, then `18,90 € · Pharmacy: new merchant` when exactly one needs a look, else the money each way, `129,40 € out · 3.200,00 € in` |
 | The sender could not say | `Payment to review`, or `5 payments to review` | The amount and the merchant, or `Total 48,20 €`, else `Open the app to go through them` |
 
-The name is the person's own for the merchant, else the merchant in the bank's text, else "New payment"; a bank's
+The name is the review row's (but for a merchant known only from rows typed by hand, below): the monthly series that
+fills the payment, else the person's own for the merchant, else the merchant in the bank's text, else "New payment"; a bank's
 whole sentence is never shown. Amounts are written the device's way, with thousands always grouped as the app's own
 screens write them (`3.200,00 €`, where a Spanish locale alone would write `3200,00 €`). A summary of one payment reads
 as that payment. "All 3 ready to add", "Both need a look" and the like stand in when the payments all fall on one side.
@@ -137,8 +138,8 @@ its own, second; the totals follow the card's (`waitingTotals`).
 bill?" ("monthly payment?" for money coming in), two series say "which monthly bill?", a series paid from another
 account says "check the account", and an investment series says "check the type". The server runs the match in
 its cautious form: it does not know which series the person stopped on a device, nor which payments that device holds,
-so a name that is itself a live series, or a charge another waiting payment took, never takes a hint away, and a fit
-that asks for nothing itself does not stop a card bill being asked about.
+so a charge another waiting payment took never takes a hint away, and a fit that asks for nothing itself does not
+stop a card bill being asked about.
 
 The Worker does not read every series for this. It reads the descriptions of the person's rows at the waiting
 payments' prices, from 130 days before the oldest waiting payment to 10 days after the newest, through the date index,
@@ -160,10 +161,12 @@ The server knows less than the device, and the form always shows the truth befor
 | Category or account no longer in use | Knows, from the person's categories and accounts | "no category", "which account?" |
 | Budget month near midnight | Knows the calendar and the rollover day, not a settled statement | "budget month?" for every edge the device finds, and for one the device drops because the open month is settled and has moved on |
 | A monthly series the payment fits, or two | Knows, from the person's rows | "monthly bill?", "which monthly bill?", "check the account", as the row |
-| A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add. Also where the person's own name for the payment is another live series (a price change), which the row lets through and the server cannot tell from a stopped one |
+| A name that is a monthly charge of one fixed price, at another price | Knows, from the series read for the person's own name of each payment | "not the usual price", as the row, which also says the price |
+| A shop saved under two or more names | Knows | The reason under the count: "name not settled", "no category" or "new merchant", where the row says "N names used before" |
+| A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add, and "which monthly bill?" where the row reads a stopped series the person's name points at as a rename |
 | Two waiting payments that fit one month's charge | Does not know which of them the device holds (it lists 50, the server reads 100) | "monthly bill?" for both, where the row asks about the older only |
 | A card's bill | Knows what the list knows | "card bill?", also for a remembered sender where the row offers "Mark paid" |
-| A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add, until the first payment of that merchant is added from a notification |
+| A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add ("new spelling" when the shop was saved under another spelling of its bank name), until the first payment of that merchant is added from a notification |
 | A decision held for undo on the device | Does not know | Counts the payment until the decision is sent |
 
 Every difference above is one way: the lock screen asks for a look where the row offers a tap. Where the server
