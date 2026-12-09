@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Payments announced for a later day)
+
+- **A payment your bank announces for a later day says "Announced" on the To review card**, with the day under its amount ("Charges 14 Dec" until then), and Review instead of the one-tap Add. Review still lets you add it early on purpose.
+- **Its notification says "Announced, due 14 Dec"** ("Announced, arrives 14 Dec" for money coming in), never "Ready to add".
+
 ## December 2026 (Opening on a bad connection)
 
 - **On a connection that takes requests and never answers (a train, a Wi-Fi that wants its own sign-in), the app opens on your saved data after a few seconds**, read-only. It used to sit on the loading screen for a minute or more. When the server answers, the screen updates where you are.

@@ -118,6 +118,9 @@ function cardBillNote(view: ReviewView): RowNote | null {
  */
 const NOTES: readonly Rule[] = [
   cardBillNote,
+  // Before the day comes and after: the money may not have moved, or its charge may yet come in a notice of its own. The
+  // day it was announced for is beside it, under the amount; written here too, it is cut on a phone.
+  (v) => (has(v, 'announced') ? plain('Announced') : null),
   (v) => (has(v, 'foreign') ? need('Not in euros') : null),
   (v) => (has(v, 'no-amount') ? need('Amount missing') : null),
   (v) => (has(v, 'zero-amount') ? need('Amount is zero') : null),
@@ -136,16 +139,6 @@ const NOTES: readonly Rule[] = [
     format,
   ) => (v.usualCents !== null ? need(`Usually ${wholeMoney(v.usualCents, format)}`) : null),
   (v) => (has(v, 'month-edge') ? need(edgeQuestion(v)) : null),
-  (
-    v,
-    _place,
-    today,
-  ) =>
-    notYetCharged(v, today) ? plain(paymentDirection(v.type) === 'in' ? 'Not arrived yet' : 'Not charged yet') : null,
-  (v) => {
-    const arrived = announcedOn(v)
-    return arrived ? plain(`Notice, ${shortDayLabel(arrived)}`) : null
-  },
   (v) => (v.hint && v.hint.kind !== 'choose' ? plain(`Monthly, due ${shortDayLabel(v.hint.series.usualDate)}`) : null),
   // Only for a row that opens the form, where the names are: a row one tap adds says what the tap saves.
   (v) => {

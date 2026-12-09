@@ -83,10 +83,16 @@ describe('why a payment needs a look', () => {
     expect(whyReasons(suggested([], false), TODAY)).toEqual(['you have named this merchant in more than one way'])
   })
 
-  it('says a bill the bank announced has not happened yet, until its day comes', () => {
+  it('says a bill the bank announced has not happened yet until its day comes, then that its charge may follow', () => {
     const later = view({ localDate: '2026-11-15', occurredAt: pushAt(2026, 11, 10, 10, 2) })
-    expect(whyReasons(later, TODAY)).toEqual(['the bank announced it and it has not happened yet'])
-    expect(whyReasons(later, '2026-11-15')).toEqual([])
+    expect(whyReasons(later, TODAY)).toEqual(['the bank announced it for Sun 15 Nov, so the money has not moved yet'])
+    expect(whyReasons(later, '2026-11-14')).toEqual([
+      'the bank announced it for Sun 15 Nov, so the money has not moved yet',
+    ])
+    for (const today of ['2026-11-15', '2026-11-30'])
+      expect(whyReasons(later, today)).toEqual([
+        'the bank announced it for Sun 15 Nov, and its charge may still come in a notice of its own',
+      ])
   })
 
   it('says what the monthly payments say: matched for the first time, or one of two', () => {

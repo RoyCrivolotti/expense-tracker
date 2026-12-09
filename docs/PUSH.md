@@ -111,6 +111,7 @@ whether it is a tap and "Add" or a real look. The sender works that out; the ser
 | --- | --- | --- |
 | One payment, ready | `57,30 € · Supermarket` | `Ready to add as Groceries` (`as a refund · Health`, `as income · Salary`) |
 | One payment, in doubt | `18,90 € · Pharmacy` | `Needs a look: new merchant` |
+| One payment the bank announced | `47,15 € · Power Co` | `Announced, due 14 Dec` (`Announced, arrives 14 Dec` for money coming in), never ready: the payload carries `reason: "announced"` and `due` |
 | Several | `5 payments to review` | `4 ready to add · 1 needs a look`, then `18,90 € · Pharmacy: new merchant` when exactly one needs a look, else the money each way, `129,40 € out · 3.200,00 € in` |
 | The sender could not say | `Payment to review`, or `5 payments to review` | The amount and the merchant, or `Total 48,20 €`, else `Open the app to go through them` |
 

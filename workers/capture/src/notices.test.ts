@@ -535,6 +535,24 @@ describe('what the payload carries of a payment', () => {
   })
 })
 
+describe('what the payload carries of a payment the bank announced', () => {
+  it('is the day it named, and whether the money leaves or arrives then', () => {
+    const announced = (type: PaymentNotice['type']) =>
+      paymentFacts(look('d', 4715, { type, verdict: { ready: false, reason: 'announced', due: '2026-12-14' } }))
+    expect(announced('expense')).toEqual({
+      amountCents: 4715,
+      currency: 'EUR',
+      merchant: 'Pharmacy',
+      ready: false,
+      reason: 'announced',
+      due: '2026-12-14',
+      type: 'expense',
+    })
+    expect(announced('income')).toMatchObject({ due: '2026-12-14', type: 'income' })
+    expect(announced(null)).not.toHaveProperty('type')
+  })
+})
+
 describe('the summary payload with the split', () => {
   const summary = (count: number) => ({ count, totalCents: 9999, currency: 'EUR', onlyId: count === 1 ? 'a' : null })
   const payload = (notices: PaymentNotice[]) =>
