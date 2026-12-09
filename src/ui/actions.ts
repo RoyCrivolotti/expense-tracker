@@ -45,6 +45,12 @@ export interface TransactionSeed {
   amountCents?: number
   date?: string
   budgetMonth?: string
+  /**
+   * The budget month was chosen by where the form was opened (a day in a budget month's list, an installment, a
+   * recurring charge), so changing the date leaves it where it is. Without it the month follows the date until it is
+   * set by hand.
+   */
+  budgetMonthFixed?: true
   /** When set, the created transaction settles this installment plan. */
   planId?: number
   /** Installment number this payment represents (for the modal hint only). */

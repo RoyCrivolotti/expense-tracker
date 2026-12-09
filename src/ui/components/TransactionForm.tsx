@@ -12,6 +12,7 @@ import { type InstallmentDraft, type InstallmentIntent } from './installmentInte
 import { initialDraft } from './transactionFormSupport'
 import { useBusyReporting, useDirtyReporting, useRevokeStagedOnUnmount, useTransactionSave } from './useTransactionSave'
 import { FormActions, FormBody } from './TransactionFormParts'
+import { useBudgetMonthRule } from './budgetMonthRule'
 import styles from './TransactionForm.module.css'
 
 interface FormProps {
@@ -62,6 +63,7 @@ export function TransactionForm(props: FormProps) {
   const { showToast } = useToast()
   const [form, setForm] = useState<FormFields>(() => initialFields(editing, model, format, seed))
   const [draft, setDraft] = useState<InstallmentDraft>(() => initialDraft(editing, model, seed))
+  const month = useBudgetMonthRule(model, editing, seed, form, setForm)
   const save = useTransactionSave({ ...props, form, draft, format, showToast })
   useDirtyReporting(form, draft, save.pendingFiles, save.savedId, props.onDirtyChange, props.onPartialSaveChange)
   useRevokeStagedOnUnmount(save.pendingFiles)
@@ -100,6 +102,7 @@ export function TransactionForm(props: FormProps) {
         onPendingChange={save.setPendingFiles}
         seed={seed}
         onLeave={props.queue?.onLeave}
+        month={month}
       />
       <FormActions
         {...props}

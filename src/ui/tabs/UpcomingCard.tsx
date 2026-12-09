@@ -34,6 +34,7 @@ function toSeed(s: MarkedSuggestion): TransactionSeed {
     amountCents: s.amountCents,
     date: s.predictedDate,
     budgetMonth: s.filedUnder,
+    budgetMonthFixed: true,
   }
 }
 

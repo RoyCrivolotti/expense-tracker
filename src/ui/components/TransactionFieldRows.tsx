@@ -4,7 +4,8 @@ import { MonthInput } from './MonthInput'
 import { optionLabel, selectableOptions } from './pickerOptions'
 import type { FormFields, Setter } from './transactionFormState'
 import { FORM_TYPES, typeChoice, typeHint } from './transactionTypes'
-import { TypeHintLine } from '../tips/FormLines'
+import { BudgetMonthMovedLine, TypeHintLine } from '../tips/FormLines'
+import type { BudgetMonthRule } from './budgetMonthRule'
 import { Field, TypeSelector } from './TransactionFields'
 import styles from './TransactionForm.module.css'
 
@@ -94,30 +95,37 @@ export function CategoryAccountRow({
   )
 }
 
+/** The date and budget month side by side, and under them the note that a change of date moved the month. */
 export function DateBudgetRow({
   form,
-  set,
-  onDate,
+  month,
   onTrapPausedChange,
 }: {
   form: FormFields
-  set: Setter
-  onDate: (value: string) => void
+  month: BudgetMonthRule
   onTrapPausedChange?: ((paused: boolean) => void) | undefined
 }) {
   return (
-    <div className={styles.row}>
-      <Field label="Date" as="div">
-        <DateInput value={form.date} ariaLabel="Date" onChange={onDate} onTrapPausedChange={onTrapPausedChange} />
-      </Field>
-      <Field label="Budget month" as="div">
-        <MonthInput
-          value={form.budgetMonth}
-          ariaLabel="Budget month"
-          onChange={(value) => set('budgetMonth', value)}
-          onTrapPausedChange={onTrapPausedChange}
-        />
-      </Field>
-    </div>
+    <>
+      <div className={styles.row}>
+        <Field label="Date" as="div">
+          <DateInput
+            value={form.date}
+            ariaLabel="Date"
+            onChange={month.onDate}
+            onTrapPausedChange={onTrapPausedChange}
+          />
+        </Field>
+        <Field label="Budget month" as="div">
+          <MonthInput
+            value={form.budgetMonth}
+            ariaLabel="Budget month"
+            onChange={month.onBudgetMonth}
+            onTrapPausedChange={onTrapPausedChange}
+          />
+        </Field>
+      </div>
+      <BudgetMonthMovedLine moved={month.moved} />
+    </>
   )
 }

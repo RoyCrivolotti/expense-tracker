@@ -20,6 +20,7 @@ function toSeed(s: InstallmentSuggestion): TransactionSeed {
     amountCents: s.amountCents,
     date: s.predictedDate,
     budgetMonth: s.budgetMonth,
+    budgetMonthFixed: true,
     planId: s.planId,
     installmentIndex: s.installmentIndex,
   }

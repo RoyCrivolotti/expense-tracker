@@ -20,10 +20,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('dayHeaderSeed', () => {
-  it('files the row under the month on screen when the list shows that budget month', () => {
+  it('files the row under the month on screen when the list shows that budget month, and keeps it there', () => {
     expect(dayHeaderSeed(model(), '2026-12', 'budgetMonth', '2026-11-01')).toEqual({
       date: '2026-11-01',
       budgetMonth: '2026-12',
+      budgetMonthFixed: true,
     })
   })
 
