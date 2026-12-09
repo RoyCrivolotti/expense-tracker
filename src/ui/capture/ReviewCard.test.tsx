@@ -11,6 +11,7 @@ import ReviewCard from './ReviewCard'
 import styles from './ReviewList.module.css'
 import { ReviewCardSlot } from './ReviewCardSlot'
 import { ReviewContext, type ReviewCore } from './reviewContext'
+import { localToday } from './reviewToday'
 
 const model = makeReviewModel()
 const id = (n: number) => `0b0c0d0e-1111-4222-8333-44445555666${n}`
@@ -26,6 +27,8 @@ function makeCore(over: Partial<ReviewCore> = {}): ReviewCore {
     items,
     loads: 1,
     count: items.length,
+    listed: items.length,
+    today: localToday(),
     hasMore: false,
     more: vi.fn(),
     error: null,
@@ -74,6 +77,17 @@ describe('a row', () => {
     expect(row).toHaveTextContent('−12,50 € money outTodayCafe ExampleEating outAdd')
     expect(names(row)).toEqual([ROW, 'Add Cafe Example, −12,50 €'])
     expect(within(row).getByText('Add')).toHaveClass(styles.add!)
+  })
+
+  it('says a payment the bank announced and offers Review, whatever day it is', () => {
+    // Pushed the evening before the day the bank named; the note does not depend on today's date.
+    const announced = rec(1, { localDate: '2026-11-14', occurredAt: '2026-11-13T20:15:07+01:00' })
+    show(makeCore({ items: [announced], count: 0, listed: 1 }))
+
+    const row = screen.getByRole('listitem')
+    expect(row).toHaveTextContent(/Cafe ExampleAnnouncedReview$/)
+    expect(within(row).queryByText('Add')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^To review/)
   })
 
   it("has no Don't add, Link or Change, on the card or in the sheet", () => {
@@ -379,9 +393,10 @@ describe('the card', () => {
   })
 
   it('offers See all when more are not loaded yet, and Show more in the sheet', () => {
-    const core = makeCore({ hasMore: true, count: 9 })
+    const core = makeCore({ hasMore: true, count: 7, listed: 9 })
     show(core)
 
+    // How long the list is, the announced payments that do not count yet included.
     fireEvent.click(screen.getByRole('button', { name: 'See all 9' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Show more' }))
 

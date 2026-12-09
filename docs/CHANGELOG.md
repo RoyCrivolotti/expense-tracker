@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Payments announced for a later day)
 
 - **A payment your bank announces for a later day says "Announced" on the To review card**, with the day under its amount ("Charges 14 Dec" until then), and Review instead of the one-tap Add. Review still lets you add it early on purpose.
+- **It is not counted until its day comes**, on the card, the Dashboard tab or the Home Screen icon. From that day it counts like any other, from midnight, even with the app left open overnight or with no connection.
 - **Its notification says "Announced, due 14 Dec"** ("Announced, arrives 14 Dec" for money coming in), never "Ready to add".
 
 ## December 2026 (Opening on a bad connection)

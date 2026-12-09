@@ -4,10 +4,12 @@ import type { ExpenseModel } from '../useExpenseData'
 import { ReviewContext, type ReviewCore } from './reviewContext'
 import { useAppBadge } from './useAppBadge'
 import { useRecommendationList } from './useRecommendationList'
-import { useHoldReloads, useReloadOnReturn } from './useReloadOnReturn'
+import { useHoldReloads, useReloadOnNewDay, useReloadOnReturn } from './useReloadOnReturn'
 import { useReloadOnWorkerMessage } from './useReloadOnWorkerMessage'
 import { useRefusedAdds } from './useRefusedAdds'
 import { useReviewDecisions } from './useReviewDecisions'
+import { countOn } from './reviewToday'
+import { useLocalToday } from './useLocalToday'
 
 /**
  * Reads the payments waiting for a look and holds what the person decides about them
@@ -26,12 +28,15 @@ export function ReviewProvider({
   children: ReactNode
 }) {
   const list = useRecommendationList()
+  const today = useLocalToday()
   useReloadOnReturn()
+  useReloadOnNewDay(today)
   useHoldReloads(formOpen)
   useReloadOnWorkerMessage()
   const { items, refused } = useRefusedAdds(list.items, list.loads)
   const decisions = useReviewDecisions(list.remove, refused)
-  const count = Math.max(0, list.openCount - decisions.hidden.size)
+  // Worked out again when the day changes, so a payment announced for today counts from midnight without a new read.
+  const count = countOn({ count: list.dueCount, day: list.dueDay }, list.items ?? [], decisions.hidden, today)
   useAppBadge(list.items === null ? null : count, list.loads)
   const core: ReviewCore = {
     model,
@@ -39,6 +44,8 @@ export function ReviewProvider({
     loads: list.loads,
     reading: list.reading,
     count,
+    today,
+    listed: Math.max(0, list.openCount - decisions.hidden.size),
     hasMore: list.hasMore,
     more: () => void list.more(),
     error: list.error,

@@ -44,7 +44,7 @@ export default {
         onCreated: (payment) => created.push(payment),
       })
       const push = createD1PushRepository(env)
-      const countOpen = (owner: string) => captures.countOpenRecommendations(owner)
+      const countOpen = async (owner: string) => (await captures.countOpenRecommendations(owner, new Date())).due
       const notices = noticeReader(captures, noticeReads(env))
       for (const payment of created) {
         ctx.waitUntil(notifyPayment(payment, env, { push, countOpen, notices, fetcher: fetch, now: () => new Date() }))

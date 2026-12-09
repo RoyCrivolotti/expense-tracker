@@ -31,7 +31,10 @@ export interface ReviewApi {
   asked: (view: ReviewView) => Asked | null
   /** Money in and out across the payments. Null while more wait than are loaded, when a sum would be short. */
   totals: WaitingTotals | null
+  /** How many count: see `ReviewCore.count`. */
   count: number
+  /** How many are listed, counted or not. */
+  listed: number
   hasMore: boolean
   more: () => void
   error: string | null
@@ -129,6 +132,7 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
     pairs,
     totals: core.hasMore ? null : totals,
     count: core.count,
+    listed: core.listed,
     hasMore: core.hasMore,
     more: core.more,
     error: core.error,

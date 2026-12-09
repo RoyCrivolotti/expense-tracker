@@ -9,7 +9,9 @@ what is stored are in [CAPTURE.md](CAPTURE.md).
 The Dashboard opens with a "To review" card. Folded, it is one line: "N to review" and what is waiting, money in on a
 green chip and money out on a red one, in whole euros. It opens to the newest three payments (five on a wide screen), and
 stays the way it was left on that device. It is absent when nothing is waiting, and the Dashboard tab carries the count
-(the Settings badge still means pending access requests). "See all" opens the rest in a sheet, by day. The card and the
+(the Settings badge still means pending access requests). A payment the bank announced for a day still to come is listed
+but not counted, on the card, the tab or the app icon, until that day comes on the phone's clock; a card that lists only
+those shows no number, "To review", as the tab shows none. The server counts by that rule too (`dueCount` beside `openCount` on the list). The app works the number out again at midnight and when it comes back to the screen, from the rows it holds and the day the server counted on, and reads the list again, so the number moves with the day even offline. "See all" opens the rest in a sheet, by day. The card and the
 sheet are one lazy chunk with its own line in the bundle budget; the list, the count and the undo window live in the main
 bundle, so the badge needs no download. The list is read when the app opens (and kept current, below), for every approved
 person; for someone who never made a key it comes back empty and the card's chunk is never fetched.

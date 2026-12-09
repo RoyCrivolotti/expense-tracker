@@ -1,6 +1,6 @@
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import type { WaitingTotals } from '#src/domain/capture/totals.ts'
-import { totalChips } from './reviewFormat'
+import { headerCount, totalChips } from './reviewFormat'
 import styles from './ReviewList.module.css'
 
 /**
@@ -9,12 +9,14 @@ import styles from './ReviewList.module.css'
  */
 export function ReviewHeader({
   count,
+  listed,
   totals,
   open,
   controls,
   onOpen,
 }: {
   count: number
+  listed: number
   totals: WaitingTotals | null
   open: boolean
   controls: string
@@ -31,7 +33,7 @@ export function ReviewHeader({
         onClick={() => onOpen(!open)}
       >
         <span className={styles.dot} aria-hidden="true" />
-        <span className={styles.count}>{count} to review</span>
+        <span className={styles.count}>{headerCount(count, listed)}</span>
         <span className={styles.totals}>
           {(totals ? totalChips(totals, format) : []).map((chip) => (
             <span key={chip.way} className={`${styles.total} ${styles[chip.way]}`}>

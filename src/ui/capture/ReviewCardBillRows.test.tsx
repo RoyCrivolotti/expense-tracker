@@ -9,6 +9,7 @@ import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import ReviewCard from './ReviewCard'
 import styles from './ReviewList.module.css'
 import type { ReviewCore } from './reviewContext'
+import { localToday } from './reviewToday'
 
 const model = makeReviewModel()
 const id = (n: number) => `0b0c0d0e-1111-4222-8333-44445555666${n}`
@@ -23,6 +24,8 @@ function makeCore(
     items,
     loads: 1,
     count: items.length,
+    listed: items.length,
+    today: localToday(),
     hasMore: false,
     more: vi.fn(),
     error: null,

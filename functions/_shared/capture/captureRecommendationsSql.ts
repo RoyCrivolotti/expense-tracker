@@ -1,5 +1,7 @@
+import { waitsAt } from '#src/domain/capture/reviewDates.ts'
 import type {
   NewRecommendation,
+  OpenCount,
   OpenSummary,
   Recommendation,
   RecommendationState,
@@ -24,11 +26,19 @@ export const LIST_OPEN_AFTER_SQL = `SELECT ${COLUMNS} FROM recommendations
 WHERE owner = ?1 AND state = 'open' AND (local_date < ?3 OR (local_date = ?3 AND id < ?4))
 ORDER BY local_date DESC, id DESC LIMIT ?2`
 
-export const COUNT_OPEN_SQL = `SELECT COUNT(*) AS n FROM recommendations WHERE owner = ?1 AND state = 'open'`
+/**
+ * The open ones a bank may have announced for a later day, as `[[occurred_at, local_date], ...]`: those dated after the
+ * day their push came. `waitsAt` decides which still wait for their day, since a row in UTC is never an announcement
+ * and only the phone's offset says what day it is for the person.
+ */
+const LATER_DATED = `json_group_array(json_array(occurred_at, local_date))
+  FILTER (WHERE local_date > substr(occurred_at, 1, 10)) AS later`
+
+export const COUNT_OPEN_SQL = `SELECT COUNT(*) AS n, ${LATER_DATED} FROM recommendations WHERE owner = ?1 AND state = 'open'`
 
 /** The count, and what is needed to say a total only when it is honest: one currency, every amount known. */
 export const SUMMARIZE_OPEN_SQL = `SELECT COUNT(*) AS n, SUM(amount_cents) AS total, COUNT(DISTINCT currency) AS currencies,
-  SUM(amount_cents IS NULL OR currency IS NULL) AS unknown, MIN(currency) AS currency, MIN(id) AS only_id
+  SUM(amount_cents IS NULL OR currency IS NULL) AS unknown, MIN(currency) AS currency, MIN(id) AS only_id, ${LATER_DATED}
 FROM recommendations WHERE owner = ?1 AND state = 'open'`
 
 /** Only an open row moves, so a second tap or a retry finds nothing to change. */
@@ -94,7 +104,23 @@ export function toRecommendation(row: RecommendationRow): Recommendation {
   }
 }
 
-export interface OpenSummaryRow {
+export interface OpenCountRow {
+  n: number
+  /** `LATER_DATED`. */
+  later: string | null
+}
+
+/** How many are open, and how many of them count: all but the announced ones whose day is still to come at `now`. */
+export function toOpenCount(
+  row: OpenCountRow | null,
+  now: Date,
+): OpenCount {
+  const open = row?.n ?? 0
+  const later = JSON.parse(row?.later ?? '[]') as Array<[string, string]>
+  return { open, due: open - later.filter(([occurredAt, localDate]) => waitsAt(occurredAt, localDate, now)).length }
+}
+
+export interface OpenSummaryRow extends OpenCountRow {
   n: number
   total: number | null
   currencies: number
@@ -103,11 +129,15 @@ export interface OpenSummaryRow {
   only_id: string | null
 }
 
-export function toOpenSummary(row: OpenSummaryRow | null): OpenSummary {
+export function toOpenSummary(
+  row: OpenSummaryRow | null,
+  now: Date,
+): OpenSummary {
   const count = row?.n ?? 0
   const whole = row !== null && count > 0 && row.currencies === 1 && !row.unknown
   return {
     count,
+    due: toOpenCount(row, now).due,
     totalCents: whole ? row.total : null,
     currency: whole ? row.currency : null,
     onlyId: count === 1 ? (row?.only_id ?? null) : null,

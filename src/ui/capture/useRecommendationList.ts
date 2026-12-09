@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ReadBook } from './readBook'
+import { countsToday, localToday } from './reviewToday'
 import {
   fetchRecommendations,
   onRecommendationsChanged,
@@ -19,10 +20,19 @@ async function readLoaded(want: number) {
     page = await fetchRecommendations(page.next)
     rows = [...rows, ...page.recommendations]
   }
-  return { rows, next: page.next, openCount: page.openCount }
+  return { rows, next: page.next, openCount: page.openCount, dueCount: page.dueCount ?? page.openCount }
 }
 
-type Landed = ReturnType<ReadBook['landed']>
+/** A ref that holds the latest `value`, for a callback that must not change when it does. */
+function useLatest<T>(value: T) {
+  const ref = useRef(value)
+  useEffect(() => {
+    ref.current = value
+  }, [value])
+  return ref
+}
+
+type Landed = ReturnType<ReadBook['landed']> & { day: string }
 
 /**
  * Reads the list once for each `version`, and says whether the latest read is still on its way. Only a read the person
@@ -39,9 +49,11 @@ function useReads(
   useEffect(() => {
     let current = true
     const since = book.begin()
+    // The server counts as of the day the read is sent.
+    const day = localToday()
     readLoaded(book.held)
       .then(
-        (read) => current && land(book.landed(read, since)),
+        (read) => current && land({ ...book.landed(read, since, (r) => countsToday(r, day)), day }),
         (e: unknown) => current && version.asked && fail(messageOf(e)),
       )
       .finally(() => current && setAnswered(version.n))
@@ -60,6 +72,10 @@ export function useRecommendationList() {
   const [items, setItems] = useState<RecommendationInfo[] | null>(null)
   const [next, setNext] = useState<string | null>(null)
   const [openCount, setOpenCount] = useState(0)
+  // The server's number, and the day it was counted on: a payment whose day comes later is not in it.
+  const [due, setDue] = useState(() => ({ count: 0, day: localToday() }))
+  // The rows as last set, so `remove` can tell whether the one it drops was counted.
+  const held = useLatest(items)
   const [error, setError] = useState<string | null>(null)
   // `asked` is true for the first read and for Retry, so only a read the person is waiting on shows its failure; a
   // refresh or a return to the app keeps the rows on screen, which offline are still the best the app has.
@@ -72,6 +88,7 @@ export function useRecommendationList() {
     setItems(read.rows)
     setNext(read.next)
     setOpenCount(read.openCount)
+    setDue({ count: read.dueCount, day: read.day })
     setError(null)
     setLoads((n) => n + 1)
   }, [])
@@ -81,12 +98,14 @@ export function useRecommendationList() {
 
   const more = useCallback(async () => {
     if (!next) return
+    const day = localToday()
     try {
       const page = await fetchRecommendations(next)
       book.grew(page)
       setItems((held) => [...(held ?? []), ...page.recommendations])
       setNext(page.next)
       setOpenCount(page.openCount)
+      setDue({ count: page.dueCount ?? page.openCount, day })
       setError(null)
     } catch (e) {
       setError(messageOf(e))
@@ -96,16 +115,22 @@ export function useRecommendationList() {
   const remove = useCallback(
     (id: string) => {
       book.decided(id)
-      setItems((held) => (held ? held.filter((r) => r.id !== id) : held))
+      const row = held.current?.find((r) => r.id === id)
+      setItems((rows) => (rows ? rows.filter((r) => r.id !== id) : rows))
       setOpenCount((n) => Math.max(0, n - 1))
+      // Off the number only when the server counted it.
+      setDue((d) => (!row || countsToday(row, d.day) ? { ...d, count: Math.max(0, d.count - 1) } : d))
     },
-    [book],
+    [book, held],
   )
 
   return {
     items,
     hasMore: next !== null,
     openCount,
+    /** Of `openCount`, the ones the app's number showed on `dueDay` (`countsToday`). */
+    dueCount: due.count,
+    dueDay: due.day,
     loads,
     /** A read is on its way, such as the one a save in the add form asks for. */
     reading,

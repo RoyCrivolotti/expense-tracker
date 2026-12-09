@@ -9,6 +9,7 @@ import { createD1CaptureRepository } from '../adapters/d1CaptureRepository'
 const ALICE = 'alice@example.com'
 const BOB = 'bob@example.com'
 const T0 = '2026-03-02T09:00:00.000Z'
+const NOW = new Date(T0)
 
 let repo: CaptureRepository
 
@@ -287,30 +288,81 @@ describe('recommendations', () => {
     await repo.createRecommendation(rec({ id: 'b' }))
     await repo.createRecommendation(rec({ id: 'c' }))
     await repo.decideRecommendation(ALICE, 'c', { state: 'dismissed', at: T0 })
-    expect(await repo.countOpenRecommendations(ALICE)).toBe(2)
-    expect(await repo.countOpenRecommendations(BOB)).toBe(0)
+    expect(await repo.countOpenRecommendations(ALICE, NOW)).toEqual({ open: 2, due: 2 })
+    expect(await repo.countOpenRecommendations(BOB, NOW)).toEqual({ open: 0, due: 0 })
+  })
+
+  it('leaves out of the count an announced payment until its day comes on the phone’s clock', async () => {
+    // Announced on the evening of 2 March in Madrid for the 5th, for the 3rd, and in New York for the 4th.
+    await repo.createRecommendation(rec({ id: 'a', occurredAt: '2026-03-02T20:15:00+01:00', localDate: '2026-03-05' }))
+    await repo.createRecommendation(rec({ id: 'b', occurredAt: '2026-03-02T20:15:00+01:00', localDate: '2026-03-03' }))
+    await repo.createRecommendation(rec({ id: 'c', occurredAt: '2026-03-02T20:15:00-05:00', localDate: '2026-03-04' }))
+    // A payment as it happened, one reported late, and one stored in UTC dated after it: none of them announced.
+    await repo.createRecommendation(rec({ id: 'd', occurredAt: '2026-03-02T09:00:00+01:00', localDate: '2026-03-02' }))
+    await repo.createRecommendation(rec({ id: 'e', occurredAt: '2026-03-02T09:00:00+01:00', localDate: '2026-02-27' }))
+    await repo.createRecommendation(rec({ id: 'f', occurredAt: '2026-03-02T23:30:00.000Z', localDate: '2026-03-03' }))
+    const at = async (iso: string) => {
+      const counted = await repo.countOpenRecommendations(ALICE, new Date(iso))
+      expect((await repo.summarizeOpen(ALICE, new Date(iso))).due).toBe(counted.due)
+      return counted
+    }
+    expect(await at('2026-03-02T21:00:00Z')).toEqual({ open: 6, due: 3 })
+    // Midnight in Madrid is 23:00 UTC: the 3rd has come there, and not yet in New York.
+    expect(await at('2026-03-02T22:59:59Z')).toEqual({ open: 6, due: 3 })
+    expect(await at('2026-03-02T23:00:00Z')).toEqual({ open: 6, due: 4 })
+    expect(await at('2026-03-04T04:59:59Z')).toEqual({ open: 6, due: 4 })
+    expect(await at('2026-03-04T05:00:00Z')).toEqual({ open: 6, due: 5 })
+    expect(await at('2026-03-04T23:00:00Z')).toEqual({ open: 6, due: 6 })
+    // A decided announcement is not open, whatever its day.
+    await repo.decideRecommendation(ALICE, 'a', { state: 'dismissed', at: T0 })
+    expect(await at('2026-03-02T21:00:00Z')).toEqual({ open: 5, due: 3 })
+    expect(await repo.countOpenRecommendations(BOB, NOW)).toEqual({ open: 0, due: 0 })
   })
 
   it('summarizes the open ones: a total only when every amount is known and in one currency', async () => {
-    expect(await repo.summarizeOpen(ALICE)).toEqual({ count: 0, totalCents: null, currency: null, onlyId: null })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toEqual({
+      count: 0,
+      due: 0,
+      totalCents: null,
+      currency: null,
+      onlyId: null,
+    })
     await repo.createRecommendation(rec({ id: 'a', amountCents: 1250 }))
-    expect(await repo.summarizeOpen(ALICE)).toEqual({ count: 1, totalCents: 1250, currency: 'EUR', onlyId: 'a' })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toEqual({
+      count: 1,
+      due: 1,
+      totalCents: 1250,
+      currency: 'EUR',
+      onlyId: 'a',
+    })
     await repo.createRecommendation(rec({ id: 'b', amountCents: 3000 }))
     await repo.createRecommendation(rec({ id: 'x', amountCents: 999 }))
     await repo.decideRecommendation(ALICE, 'x', { state: 'dismissed', at: T0 })
-    expect(await repo.summarizeOpen(ALICE)).toEqual({ count: 2, totalCents: 4250, currency: 'EUR', onlyId: null })
-    expect(await repo.summarizeOpen(BOB)).toMatchObject({ count: 0 })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toEqual({
+      count: 2,
+      due: 2,
+      totalCents: 4250,
+      currency: 'EUR',
+      onlyId: null,
+    })
+    expect(await repo.summarizeOpen(BOB, NOW)).toMatchObject({ count: 0 })
     await repo.createRecommendation(rec({ id: 'c', amountCents: 500, currency: 'USD' }))
-    expect(await repo.summarizeOpen(ALICE)).toEqual({ count: 3, totalCents: null, currency: null, onlyId: null })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toEqual({
+      count: 3,
+      due: 3,
+      totalCents: null,
+      currency: null,
+      onlyId: null,
+    })
   })
 
   it('gives no total when an open payment has no amount or no currency', async () => {
     await repo.createRecommendation(rec({ id: 'a', amountCents: 1250 }))
     await repo.createRecommendation(rec({ id: 'b', amountCents: null }))
-    expect(await repo.summarizeOpen(ALICE)).toMatchObject({ count: 2, totalCents: null, currency: null })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toMatchObject({ count: 2, totalCents: null, currency: null })
     await repo.decideRecommendation(ALICE, 'b', { state: 'dismissed', at: T0 })
     await repo.createRecommendation(rec({ id: 'c', currency: null }))
-    expect(await repo.summarizeOpen(ALICE)).toMatchObject({ count: 2, totalCents: null, currency: null })
+    expect(await repo.summarizeOpen(ALICE, NOW)).toMatchObject({ count: 2, totalCents: null, currency: null })
   })
 
   it('submits once, keeping the transaction, and leaves the open list', async () => {

@@ -51,7 +51,8 @@ export function summaryPayload(
       ? { totalCents: summary.totalCents, currency: summary.currency }
       : {}),
     ...splitOf(open),
-    open: summary.count,
+    // The badge, which leaves out a payment announced for a day still to come; the summary itself names every one.
+    open: summary.due,
   })
 }
 
@@ -143,7 +144,7 @@ async function summarize(
   const state = summaryState(person, now)
   if (state === 'invalid-zone') return skipped('invalid-zone')
   if (state !== 'due') return
-  const summary = await deps.captures.summarizeOpen(person.owner)
+  const summary = await deps.captures.summarizeOpen(person.owner, now)
   if (summary.count === 0) return skipped('nothing-waiting')
   const targets = await deps.push.listTargets(person.owner)
   if (targets.length === 0) return skipped('no-devices')

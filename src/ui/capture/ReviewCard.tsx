@@ -24,7 +24,7 @@ function CardBody({
   onSheet: (open: boolean) => void
   onReview: OnReview
 }) {
-  const { views, count } = review
+  const { views, count, listed } = review
   const [open, setOpen] = useCardFold()
   const body = useId()
   // The shell's own breakpoint: below 768px it is a phone layout.
@@ -34,7 +34,7 @@ function CardBody({
   const more = views.length > shown || review.hasMore
   return (
     <Card className={`${styles.card} ${open ? styles.open : ''}`}>
-      <ReviewHeader count={count} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
+      <ReviewHeader count={count} listed={listed} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
       <div id={body} className={styles.body} inert={!open}>
         <FoldHolder className={`${styles.inner} ${more ? '' : styles.noFoot}`}>
           {review.canWrite ? null : (
@@ -58,7 +58,7 @@ function CardBody({
           <Fold show={more}>
             <div className={styles.foot}>
               <button type="button" className={styles.link} onClick={() => onSheet(true)}>
-                See all {count}
+                See all {listed}
               </button>
             </div>
           </Fold>
