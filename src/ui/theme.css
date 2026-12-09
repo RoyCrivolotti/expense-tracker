@@ -6,7 +6,8 @@
  */
 :root {
   --exp-income: #16a34a;
-  /* The egg in the logo. No other surface uses it: amber already means a warning here. */
+  /* The egg in the logo, and the egg under the tab you are on. Amber already means a warning here,
+     so the orange stays a small shape and never colours words or figures. */
   --exp-brand: #e07b1a;
   --exp-expense: #dc2626;
   --exp-refund: #2563eb;
