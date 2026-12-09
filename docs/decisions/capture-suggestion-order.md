@@ -26,6 +26,14 @@ Then the bank's own text, with no category.
 often than any other, with nothing else in doubt. A payment named by a series is never added by one tap: the first time
 a bank text is matched to a series, the person sees it. Once they save it, the name is their own and step 2 applies.
 
+A name that is a monthly charge of one fixed price does not earn one tap for a payment at another price. An order from
+FoodDash at 27,90 is not the 5,99 FoodDash Club membership, though that name is the only one ever saved for the bank
+text: the row says "Usually 5,99 €" and opens the form. "Fixed" is two of the series' three newest charges at one
+amount, and the payment at none of the three. A bill that changes every month is never held up, a real price change is
+looked at once, and one order saved under the membership's name by mistake does not switch the rule off for the next.
+Asking for all three to agree would have: the saved order joins the series, and three equal charges never come back
+while orders keep arriving.
+
 **Consequences.**
 - The review row and the notification read one match (`matchPushesToSeries`), so they give one answer and one name.
 - A price change of a subscription that lands exactly on another subscription's price, on that one's day, away from
@@ -40,8 +48,10 @@ only what was known before it; 74 were saved, which gives the name they chose. C
 | --- | --- | --- | --- | --- | --- |
 | The remembered name first | 16 | 5 | 53 | 2 | 1 |
 | The due monthly charge first | 17 | 4 | 53 | 2 | 1 |
+| And no one tap for a fixed-price name at another price | 17 | 4 | 53 | 1 | 0 |
 
-No payment went from right to wrong. Of the 53 with no name, 18 had no shop in the bank's message and 35 were the first
+No payment went from right to wrong. The price rule was raised on 1 of the 86, the wrong one tap, and never on a
+payment whose suggested name was right. Of the 53 with no name, 18 had no shop in the bank's message and 35 were the first
 payment under their bank text: no ordering of what is known can name those. The same test on the typed ledger (1,310
 rows of eleven months, each treated as a payment with no shop text) named 91 rows, all correctly, and left 1,219 alone.
 
