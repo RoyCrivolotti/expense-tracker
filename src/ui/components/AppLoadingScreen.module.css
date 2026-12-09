@@ -1,0 +1,53 @@
+/* The screen sits outside the app shell, so it pays for the notch and the home indicator itself. */
+.wrap {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * Held back for a moment and then faded in, so a warm start that loads in a blink shows
+ * nothing at all rather than a flash of the mark. The delay comes from the component.
+ */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  animation: appear var(--motion-enter-fade) var(--motion-ease-out) var(--appear-delay, 120ms) backwards;
+}
+
+.name {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Without motion the mark still waits out the moment, then is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .brand {
+    animation: appear 1ms linear var(--appear-delay, 120ms) backwards;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
