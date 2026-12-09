@@ -62,6 +62,13 @@ changed 4 of 45 bank texts and both joins it made were the same shop, which is t
 
 Nothing is stored under the joined key, so the rule can be widened or narrowed without rewriting memory.
 
+**Where the order cannot decide, the person picks.** A shop saved as "FoodDash lunch" and "FoodDash dinner" has no
+right answer in anything the payment carries. So every name the shop was saved under, under this text or another
+spelling, is listed with the suggestion, and the add form offers them as buttons in this same order: the due monthly
+charge, the name saved for this exact text, then the others, most recent first. A pick fills the name and its
+category; it saves nothing and changes nothing about one tap. That is what makes a guess by time of day unnecessary:
+where it might have guessed, one tap picks, and a tap cannot guess wrong.
+
 **Consequences.**
 - The review row and the notification read one match (`matchPushesToSeries`), so they give one answer and one name.
 - A price change of a subscription that lands exactly on another subscription's price, on that one's day, away from
@@ -81,6 +88,8 @@ only what was known before it; 74 were saved, which gives the name they chose. C
 
 No payment went from right to wrong. Joining the spellings changed no row and no notification of the 86: of the two
 shops with a second spelling, one payment was already named by a monthly charge and the other shop's names disagreed.
+The list of names changed no name, button or notification either; the form would have offered
+buttons on 5 of the 86, and for 3 of the 4 of those that were saved the name the person chose was among them.
 The price rule was raised on 1 of the 86, the wrong one tap, and never on a
 payment whose suggested name was right. Of the 53 with no name, 18 had no shop in the bank's message and 35 were the first
 payment under their bank text: no ordering of what is known can name those. The same test on the typed ledger (1,310

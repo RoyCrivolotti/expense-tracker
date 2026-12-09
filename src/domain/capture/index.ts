@@ -27,6 +27,8 @@ export {
 export type { MerchantVote, SavedForMerchant } from './merchants'
 export { SERIES_MATCH_DAYS, matchPushesToSeries } from './seriesMatch'
 export type { PushToMatch, SeriesFit, SeriesHint } from './seriesMatch'
+export { MAX_SAVED_NAMES, savedNames } from './savedNames'
+export type { SavedName, SavedNames } from './savedNames'
 export { suggestFor } from './suggestion'
 export type {
   JoinedPush,

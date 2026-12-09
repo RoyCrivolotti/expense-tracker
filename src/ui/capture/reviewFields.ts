@@ -13,9 +13,10 @@ import {
   type PaymentClock,
 } from '#src/domain/capture/reviewDates.ts'
 import type { TxnType } from '#src/types.ts'
-import type { SeedCard, TransactionSeed } from '../actions'
+import type { SeedCard, SeedNames, TransactionSeed } from '../actions'
 import { suggestBudgetMonth } from '../components/transactionFormState'
 import { cardBillOutcomeOf } from './reviewCardBill'
+import { namesToOffer } from './reviewNames'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'
 import type { ExpenseModel } from '../useExpenseData'
 import { historyOf, taught } from './reviewReading'
@@ -73,6 +74,8 @@ export interface ReviewView {
    * `other-price` reason). Null otherwise.
    */
   usualCents: number | null
+  /** The names the payment could go under, for the form to offer, when there are two or more (`namesToOffer`). */
+  names: SeedNames | null
   /**
    * Whether it may be a deferred card's monthly bill, and what the review does about it. Anything but `none` means the
    * payment is never added by a tap: added, it would count the card's purchases twice.
@@ -174,6 +177,7 @@ export function describeRecommendation(
     oneTap: reasons.length === 0 && !fill && mayTap(hint, cardBill),
     ...hinted,
     usualCents: usualPriceOf(hint),
+    names: namesToOffer(rec.suggestion, hinted.hint, model),
     cardBill,
   }
 }
@@ -209,6 +213,7 @@ export function seedOf(
     categoryId: view.categoryId ?? 0,
     ...noticeOf(view),
     ...seriesOf(view),
+    ...(view.names ? { names: view.names } : {}),
     ...(view.askCard && remember
       ? {
           card: {

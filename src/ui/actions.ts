@@ -31,10 +31,12 @@ import type {
 import type { SeedQueue } from './seedQueue'
 import type { SeedCardBill } from './seedCardBill'
 import type { SeedSame } from './seedSame'
+import type { SeedNames } from './seedNames'
 
 export type { InstallmentIntent } from './components/installmentIntent'
 export type { SeedSame, SeedSameAsk } from './seedSame'
 export type { SeedBillCard, SeedCardBill } from './seedCardBill'
+export type { SeedNameOption, SeedNames } from './seedNames'
 
 /** Pre-filled fields for the add modal (partial overlay on defaults). */
 export interface TransactionSeed {
@@ -61,6 +63,8 @@ export interface TransactionSeed {
   intro?: SeedIntro
   /** The monthly series a captured payment may be, when more than one fits: the form asks which, and picking one opens it. */
   seriesChoice?: SeedSeriesOption[]
+  /** The names a captured payment could go under, when there are several: the form offers them as buttons. */
+  names?: SeedNames
   /** The monthly series the fields were filled from, so picking another one opens a fresh form rather than keeping these. */
   fromSeries?: string
   /** For a captured payment that is money out and a person with a deferred card: the block that marks a card's bill. */

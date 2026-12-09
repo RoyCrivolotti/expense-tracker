@@ -209,6 +209,14 @@ push was first read. A recommendation no push made has `suggestion: null`, and t
   hand under the exact text come before it, and a lent name is not the person's own for the series match: it neither
   argues with a monthly charge that is due nor is asked about as its old name. Nothing is stored under the shared key,
   so the rule can change without touching a row.
+- **Names**: `names` lists every description the shop's payments were saved under, under this text or another
+  spelling of it ([`savedNames.ts`](../src/domain/capture/savedNames.ts)): the suggested one first, then this text's
+  own, then the other spellings', each most recently used first, with the category last saved with each. At most six
+  are sent, with the `total`. It is absent when nothing was saved, and it never changes whether one tap may add the
+  payment. With two or more, a row that opens the form says "N names used before", and the form offers up to four as
+  buttons under the description ([`NameChoice.tsx`](../src/ui/capture/NameChoice.tsx)), the monthly series the payment
+  fits first ("Monthly, due D"), then "and N more", which only moves to the description field. A pick fills the
+  description and its category, when that category is still in use, and nothing else; saving stays the person's press.
 - **Amount**: the number the template learned to read, when the push has a number with a currency marker at that place,
   else the first reading. When the two differ the reasons say `amount-relearned`.
 - **Type**: the template's, else the first guess. **Account**: the card's link, else the template's.

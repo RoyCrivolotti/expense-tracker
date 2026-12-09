@@ -3,6 +3,7 @@ import { signedDirection } from './sign'
 import type { TemplateFacts } from './learn'
 import { ANY_AMOUNT } from './merchants'
 import { MIN_SIGHTINGS } from './review'
+import { savedNames, type SavedNames } from './savedNames'
 import type { Slot } from './slots'
 import { foldTitle } from './text'
 import type { SuggestedType } from './types'
@@ -33,6 +34,11 @@ export interface Suggestion {
    * (`shopKeyOf`). It fills the form and is never enough for one tap: it is not `settled`, whatever its votes.
    */
   otherSpelling?: boolean
+  /**
+   * Every name the shop's payments were saved under before, under this bank text or another spelling of it, for the
+   * person to pick from. Absent when nothing was saved. It never makes a payment ready for one tap, or less ready.
+   */
+  names?: SavedNames
   reasons: SuggestionReason[]
 }
 
@@ -150,10 +156,14 @@ export function suggestFor(
   const amountCents = learned ?? rec.amountCents
   const sign = signOf(rec.slots, template)
   const reasons = reasonsOf(template, learned, rec.amountCents)
-  return {
-    ...(merchantRows.length > 0
+  const described =
+    merchantRows.length > 0
       ? merchantDescription(merchantRows, amountCents)
-      : fromOtherSpellings(otherSpellings, amountCents)),
+      : fromOtherSpellings(otherSpellings, amountCents)
+  const names = savedNames(merchantRows, otherSpellings, described.description)
+  return {
+    ...described,
+    ...(names ? { names } : {}),
     type:
       sign === null && learnedType(template) === null
         ? filledType(rec.suggestedType, joinedDirection(rec.joined ?? [], reasons.includes('new-shape')))

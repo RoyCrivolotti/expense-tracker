@@ -253,6 +253,36 @@ describe('a payment named from another spelling of its shop', () => {
   })
 })
 
+describe('the names a shop was saved under before', () => {
+  const names = {
+    shown: [
+      { description: 'Films', categoryId: 1, exact: true },
+      { description: 'Cinema', categoryId: 2, exact: false },
+    ],
+    total: 2,
+  }
+
+  it.each([
+    ['a settled name, ready for one tap', { amountCents: 1250 }, 'add'],
+    ['a name saved once', { amountCents: 1250, sightings: 1, settled: false }, 'review'],
+    ['a payment a monthly series fills', {}, 'review'],
+  ] as Array<[string, Partial<Suggestion>, string]>)(
+    'change neither the row’s button nor the notification’s answer: %s',
+    (_name, s, button) => {
+      const localDate = s.amountCents === 1250 ? '2026-11-21' : '2026-11-11'
+      const [[plain, plainView]] = both([push({ localDate }, s)]) as [Pair]
+      const [[listed, listedView]] = both([push({ localDate }, { ...s, names })]) as [Pair]
+      expect(rowButton(listedView)).toBe(button)
+      expect(rowButton(plainView)).toBe(button)
+      expect(listed.verdict).toEqual(plain.verdict)
+      expect(listedView.reasons).toEqual(plainView.reasons)
+      // Only the form gains something: the names to pick from.
+      expect(plainView.names).toBeNull()
+      expect(listedView.names?.options.length).toBeGreaterThanOrEqual(2)
+    },
+  )
+})
+
 describe('over many generated payments', () => {
   const names = [
     'Films',
@@ -277,6 +307,19 @@ describe('over many generated payments', () => {
     { categoryId: 1, sightings: 1, settled: false },
     // A name saved under another spelling of the shop: never one tap, whatever its votes.
     { categoryId: 1, sightings: 3, settled: false, otherSpelling: true },
+    // A settled name with a rival listed beside it: the list of names changes nothing about one tap.
+    {
+      categoryId: 1,
+      sightings: 3,
+      settled: true,
+      names: {
+        shown: [
+          { description: 'Shown name', categoryId: 1, exact: true },
+          { description: 'Rival', categoryId: 2, exact: false },
+        ],
+        total: 2,
+      },
+    },
   ]
   const FAR = '2026-12-20'
 

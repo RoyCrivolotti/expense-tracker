@@ -197,6 +197,24 @@ describe('suggestFor, a bank text saved before only under another spelling of th
     expect(got.otherSpelling).toBeUndefined()
   })
 
+  it('lists every name saved for the shop, the suggested one first, and none when nothing was saved', () => {
+    const own = [row('Bakery north stand', 1, { categoryId: 2, lastSeen: '2026-11-05T10:00:00.000Z' })]
+    expect(suggestFor(rec(), facts(), own, elsewhere).names).toEqual({
+      shown: [
+        { description: 'Bakery north stand', categoryId: 2, exact: true },
+        { description: 'Bakery', categoryId: 4, exact: false },
+      ],
+      total: 2,
+    })
+    // Names that disagree lend no description, and are all listed for the person to pick.
+    const split = [row('Shop lunch', 1), row('Shop dinner', 1, { lastSeen: '2026-11-02T10:00:00.000Z' })]
+    expect(suggestFor(rec(), facts(), [], split)).toMatchObject({
+      description: null,
+      names: { shown: [{ description: 'Shop dinner' }, { description: 'Shop lunch' }], total: 2 },
+    })
+    expect(suggestFor(rec(), facts(), [], [])).not.toHaveProperty('names')
+  })
+
   it('suggests nothing when neither has anything', () => {
     const got = suggestFor(rec(), facts(), [], [])
     expect(got).toMatchObject({ description: null, sightings: 0, settled: false })

@@ -141,13 +141,17 @@ function shown(p: Payment) {
     note: rowNote(view, 'sheet', '2026-11-30').text,
     button: rowButton(view),
     notification: verdict.ready ? 'ready' : verdict.reason,
+    offered: (view.names?.options ?? []).map((o) => (o.detail ? `${o.description} · ${o.detail}` : o.description)),
   }
 }
+
+/** The four things every case pins. What the form offers is pinned apart, for the cases that offer anything. */
+type Shown = Omit<ReturnType<typeof shown>, 'offered'>
 
 const musicBoxOnce = [saved('MusicBox', SUBSCRIPTIONS, 1), saved('MusicBox', SUBSCRIPTIONS, 1, 1099)]
 const musicBoxSettled = [saved('MusicBox', SUBSCRIPTIONS, 2), saved('MusicBox', SUBSCRIPTIONS, 2, 1099)]
 
-const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
+const CASES: Array<[string, Payment, Shown]> = [
   [
     'a shop saved the same way three times',
     { bankText: 'CORNER MARKET 0042', cents: 2340, day: 14, memory: [saved('Corner Market', GROCERIES, 3)] },
@@ -255,7 +259,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
       day: 21,
       memory: [saved('FoodDash lunch', EATING_OUT, 1), saved('FoodDash dinner', EATING_OUT, 1)],
     },
-    { name: 'FoodDash dinner', note: 'Name not settled', button: 'review', notification: 'mixed-description' },
+    { name: 'FoodDash dinner', note: '2 names used before', button: 'review', notification: 'mixed-description' },
   ],
   [
     'a shop saved before under another spelling of its bank name',
@@ -280,7 +284,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
       day: 21,
       otherSpellings: [saved('FoodDash lunch', EATING_OUT, 1), saved('FoodDash dinner', EATING_OUT, 1)],
     },
-    { name: 'PAYCO*FOODDASH', note: 'No category', button: 'review', notification: 'no-category' },
+    { name: 'PAYCO*FOODDASH', note: '2 names used before', button: 'review', notification: 'no-category' },
   ],
   [
     'the same, once this spelling was saved under a name of its own',
@@ -291,7 +295,7 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
       memory: [saved('Bakery north stand', GROCERIES, 1)],
       otherSpellings: [saved('Bakery', EATING_OUT, 3)],
     },
-    { name: 'Bakery north stand', note: 'New merchant', button: 'review', notification: 'new-merchant' },
+    { name: 'Bakery north stand', note: '2 names used before', button: 'review', notification: 'new-merchant' },
   ],
   [
     'the same, with that name of its own saved twice',
@@ -322,8 +326,43 @@ const CASES: Array<[string, Payment, ReturnType<typeof shown>]> = [
   ],
 ]
 
+/** The names the add form offers as buttons, for every case that offers any. Picking one saves nothing. */
+const OFFERED: Record<string, string[]> = {
+  'two subscriptions under one bank name: the cheaper one is due, the name was saved once as the other': [
+    'PhotoVault · Monthly, due 5\u00a0Nov',
+    'MusicBox · Subscriptions',
+  ],
+  'the same, after the cheaper one was once saved under the other name by mistake': [
+    'PhotoVault · Monthly, due 5\u00a0Nov',
+    'MusicBox · Subscriptions',
+  ],
+  'a new spelling of a bank name whose other spelling was saved as a subscription that is due too, on the day another is due':
+    ['PhotoVault · Monthly, due 5\u00a0Nov', 'NewsDaily · Subscriptions'],
+  'a monthly charge saved under a name that is no series of its own': [
+    'Video Max · Monthly, due 10\u00a0Nov',
+    'Video Basic · Subscriptions',
+  ],
+  'a shop saved under two names, neither ahead': ['FoodDash dinner · Eating out', 'FoodDash lunch · Eating out'],
+  'a shop saved under two names under another spelling, neither ahead': [
+    'FoodDash dinner · Eating out',
+    'FoodDash lunch · Eating out',
+  ],
+  'the same, once this spelling was saved under a name of its own': [
+    'Bakery north stand · Groceries',
+    'Bakery · Eating out',
+  ],
+  'the same, with that name of its own saved twice': ['Bakery north stand · Groceries', 'Bakery · Eating out'],
+}
+
 describe('what capture suggests, case by case', () => {
-  it.each(CASES)('%s', (_name, payment, expected) => {
-    expect(shown(payment)).toEqual(expected)
+  it.each(CASES)('%s', (name, payment, expected) => {
+    const { offered, ...row } = shown(payment)
+    expect(row).toEqual(expected)
+    expect(offered).toEqual(OFFERED[name] ?? [])
+  })
+
+  it('pins what the form offers only for cases in the table', () => {
+    const names = new Set(CASES.map(([name]) => name))
+    expect(Object.keys(OFFERED).filter((name) => !names.has(name))).toEqual([])
   })
 })

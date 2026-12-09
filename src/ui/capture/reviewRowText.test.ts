@@ -391,6 +391,10 @@ const BASE = view()
 const reason = (r: ReviewReason): Partial<ReviewView> => ({ reasons: [r] })
 const TWO_SERIES = seriesView({ amountCents: 999, localDate: '2026-11-14' }).hint
 const ONE_SERIES = seriesView({ amountCents: 1299, localDate: '2026-11-11' }).hint
+const THREE_NAMES = {
+  ...BASE.rec.suggestion!,
+  names: { shown: [{ description: 'Cafe Example', categoryId: 1, exact: true }], total: 3 },
+}
 const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: string[] }?]> = [
   ['Not sent. Try again', {}, { failed: true }],
   ['Not in euros', reason('foreign')],
@@ -409,6 +413,7 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ],
   ['Notice, 9 Nov', { fromMessage: { arrivedDate: '2026-11-09', arrivedTime: '10:02' } }],
   ['Monthly, due 10 Nov', { hint: ONE_SERIES }],
+  ['3 names used before', { rec: { ...BASE.rec, suggestion: THREE_NAMES }, oneTap: false }],
   ['No category', reason('no-category'), { not: ['No merchant, 09:41'] }],
   ['No merchant, 09:41', { unnamed: true }],
   ['Name not settled', reason('mixed-description')],
@@ -441,6 +446,12 @@ describe('when several notes apply', () => {
       text: 'Usually 1.234,56\u00a0$',
       tone: 'need',
     })
+  })
+
+  it('keeps the category on a row one tap adds, however many names were used before', () => {
+    const ready = { ...BASE, rec: { ...BASE.rec, suggestion: THREE_NAMES }, oneTap: true }
+    expect(rowNote(ready, 'card', TODAY)).toEqual({ text: 'Eating out', tone: 'plain' })
+    expect(rowNote({ ...ready, oneTap: false }, 'card', TODAY)).toEqual({ text: '3 names used before', tone: 'plain' })
   })
 
   it('falls back to what the payment is when none applies', () => {
