@@ -36,6 +36,18 @@ describe('AppShell active tab', () => {
   })
 })
 
+describe('AppShell Add button', () => {
+  it('draws the plus sign in the dark ink that reads on the orange, not white', () => {
+    render(
+      <AppShell {...baseProps} onAdd={vi.fn()}>
+        content
+      </AppShell>,
+    )
+
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Add transaction' })).color).toBe('var(--exp-brand-ink)')
+  })
+})
+
 describe('AppShell opening', () => {
   afterEach(() => {
     setMotionDisabledForTests(true)

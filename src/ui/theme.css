@@ -6,9 +6,11 @@
  */
 :root {
   --exp-income: #16a34a;
-  /* The egg in the logo, and the egg under the tab you are on. Amber already means a warning here,
-     so the orange stays a small shape and never colours words or figures. */
+  /* The egg in the logo, the egg under the tab you are on and the Add button. Amber already means a
+     warning here, so the orange stays a shape and never colours words or figures. */
   --exp-brand: #e07b1a;
+  /* What sits on the orange. White on it is 3.0:1 in light and 2.2:1 in dark; this ink is 5.8 and 8.8. */
+  --exp-brand-ink: #1a1a1a;
   --exp-expense: #dc2626;
   --exp-refund: #2563eb;
   --exp-investment: #7c3aed;
@@ -134,6 +136,7 @@ html[data-keyboard-open] {
     color-scheme: dark;
     --exp-income: #4ade80;
     --exp-brand: #fb9a3c;
+    --exp-brand-ink: #0f1115;
     --exp-expense: #f87171;
     --exp-refund: #60a5fa;
     --exp-investment: #c4b5fd;
@@ -162,6 +165,7 @@ html[data-exp-theme='light'] {
   --color-accent-contrast: #ffffff;
   --exp-income: #16a34a;
   --exp-brand: #e07b1a;
+  --exp-brand-ink: #1a1a1a;
   --exp-expense: #dc2626;
   --exp-refund: #2563eb;
   --exp-investment: #7c3aed;
@@ -189,6 +193,7 @@ html[data-exp-theme='dark'] {
   --color-accent-contrast: #0f1115;
   --exp-income: #4ade80;
   --exp-brand: #fb9a3c;
+  --exp-brand-ink: #0f1115;
   --exp-expense: #f87171;
   --exp-refund: #60a5fa;
   --exp-investment: #c4b5fd;
