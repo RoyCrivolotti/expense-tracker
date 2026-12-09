@@ -118,6 +118,9 @@ const cardBillOf = (
   edgeDays: readonly string[],
 ) => cardBillOutcomeOf(rec.cardBill, { fitsSeries: hint.kind !== 'none', edge: edgeDays.length > 0 })
 
+/** What a series' name answers: a bank text never seen, seen only under another spelling, or no merchant at all. */
+const NAMED_BY_SERIES: ReadonlySet<ReviewReason> = new Set(['new-merchant', 'new-spelling', 'no-merchant'])
+
 /**
  * Works out what a recommendation would become and whether one tap may add it. A `hint` naming a series fills the
  * description, category and type from it, and the account too when the push named none and has no card to ask about.
@@ -145,6 +148,7 @@ export function describeRecommendation(
     suggestedType: type,
     sightings: history.sightings,
     settled: history.settled,
+    otherSpelling: history.otherSpelling === true,
     otherPrice: usualPriceOf(hint) !== null,
     monthEdge: dated.edgeDays.length > 0,
     samePayment: rec.samePayment != null,
@@ -152,7 +156,7 @@ export function describeRecommendation(
     amountRelearned,
   })
   // A bank text seen for the first time is no news once a series has named the payment: the hint says what it is.
-  const reasons = fill ? found.filter((r) => r !== 'new-merchant' && r !== 'no-merchant') : found
+  const reasons = fill ? found.filter((r) => !NAMED_BY_SERIES.has(r)) : found
   const description = fill?.description ?? history.label ?? merchant ?? ''
   const cardBill = cardBillOf(rec, hint, dated.edgeDays)
   return {

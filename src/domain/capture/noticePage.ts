@@ -6,6 +6,7 @@ import { occurrenceGroupFromSeries, type RecurringSeries } from '../engine/recur
 import { historyOf, inUse, paymentNotice, shown } from './notice'
 import type { ListedPayment, NoticeContext, PaymentNotice } from './notice'
 import { matchPushesToSeries, type PushToMatch } from './seriesMatch'
+import { votedName } from './seriesTap'
 import { waitingTotals } from './totals'
 
 /** The amount, direction and names the monthly series are matched on, as the review card hands them over. */
@@ -14,6 +15,7 @@ function pushOf(
   ctx: NoticeContext,
 ): PushToMatch {
   const { amountCents, type, accountId } = shown(p)
+  const history = historyOf(p.suggestion)
   return {
     id: p.id,
     createdAt: p.createdAt,
@@ -22,7 +24,7 @@ function pushOf(
     currency: p.currency,
     suggestedType: type,
     accountId: inUse(accountId, ctx.accounts),
-    votedDescription: historyOf(p.suggestion).description,
+    votedDescription: votedName({ name: history.description, otherSpelling: history.otherSpelling }),
   }
 }
 

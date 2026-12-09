@@ -140,6 +140,70 @@ describe('suggestFor, the description and category', () => {
   })
 })
 
+describe('suggestFor, a bank text saved before only under another spelling of the shop', () => {
+  const elsewhere = [row('Bakery', 5, { categoryId: 4 }), row('Bakery', 5, { amountCents: 1250, categoryId: 4 })]
+
+  it('fills from the other spellings when this one has nothing, and never calls it settled', () => {
+    expect(suggestFor(rec(), facts(), [], elsewhere)).toMatchObject({
+      description: 'Bakery',
+      categoryId: 4,
+      sightings: 5,
+      settled: false,
+      otherSpelling: true,
+    })
+  })
+
+  it('reads them by the same vote when one name is settled among several: the price first, then the most votes', () => {
+    const mixed = [
+      row('Bakery', 5),
+      row('Bakery cake', 2, { amountCents: 1250 }),
+      row('Bakery cake', 2),
+      row('Old name', 1, { lastSeen: '2025-01-01T10:00:00.000Z' }),
+    ]
+    expect(suggestFor(rec(), facts(), [], mixed).description).toBe('Bakery cake')
+    expect(suggestFor(rec({ amountCents: 900, slots: [] }), facts(), [], mixed).description).toBe('Bakery')
+  })
+
+  it('lends one name saved once, and no name when the other spellings disagree with none ahead', () => {
+    expect(suggestFor(rec(), facts(), [], [row('Bakery', 1)])).toMatchObject({
+      description: 'Bakery',
+      sightings: 1,
+      otherSpelling: true,
+    })
+    for (const split of [
+      [row('Shop lunch', 1), row('Shop dinner', 1)],
+      [row('Shop lunch', 2), row('Shop dinner', 2)],
+      [row('Shop lunch', 1), row('Shop dinner', 1), row('Shop groceries', 1)],
+    ]) {
+      const got = suggestFor(rec(), facts(), [], split)
+      expect(got).toMatchObject({ description: null, categoryId: null, sightings: 0, settled: false })
+      expect(got.otherSpelling).toBeUndefined()
+    }
+    // One ahead by two votes is settled, and is lent.
+    expect(suggestFor(rec(), facts(), [], [row('Shop lunch', 2), row('Shop dinner', 1)]).description).toBe('Shop lunch')
+  })
+
+  it('keeps what this exact text was saved as, however little, whatever the other spellings say', () => {
+    const own = [row('Bakery north stand', 1, { categoryId: 2 })]
+    const got = suggestFor(rec(), facts(), own, elsewhere)
+    expect(got).toMatchObject({ description: 'Bakery north stand', categoryId: 2, sightings: 1, settled: false })
+    expect(got.otherSpelling).toBeUndefined()
+  })
+
+  it('lets this text settle by its own votes alone', () => {
+    const own = [row('Bakery north stand', 2)]
+    const got = suggestFor(rec(), facts(), own, elsewhere)
+    expect(got).toMatchObject({ description: 'Bakery north stand', settled: true })
+    expect(got.otherSpelling).toBeUndefined()
+  })
+
+  it('suggests nothing when neither has anything', () => {
+    const got = suggestFor(rec(), facts(), [], [])
+    expect(got).toMatchObject({ description: null, sightings: 0, settled: false })
+    expect(got.otherSpelling).toBeUndefined()
+  })
+})
+
 describe('suggestFor, the type and account', () => {
   it('takes the type the template learned, else the first guess', () => {
     expect(suggestFor(rec(), facts({ type: 'refund' }), []).type).toBe('refund')

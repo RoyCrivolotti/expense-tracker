@@ -412,6 +412,7 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ['No category', reason('no-category'), { not: ['No merchant, 09:41'] }],
   ['No merchant, 09:41', { unnamed: true }],
   ['Name not settled', reason('mixed-description')],
+  ['New spelling', reason('new-spelling')],
   ['New merchant', reason('new-merchant')],
   ['New wording', reason('new-shape')],
 ]

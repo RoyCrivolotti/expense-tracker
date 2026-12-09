@@ -165,7 +165,7 @@ The server knows less than the device, and the form always shows the truth befor
 | A monthly series the person stopped on a device | Does not know: the stop is kept on the device | "monthly bill?" where the row offers Add, and "which monthly bill?" where the row reads a stopped series the person's name points at as a rename |
 | Two waiting payments that fit one month's charge | Does not know which of them the device holds (it lists 50, the server reads 100) | "monthly bill?" for both, where the row asks about the older only |
 | A card's bill | Knows what the list knows | "card bill?", also for a remembered sender where the row offers "Mark paid" |
-| A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add, until the first payment of that merchant is added from a notification |
+| A merchant known only from rows typed by hand | Does not know | "new merchant" or "no category" where the row offers Add ("new spelling" when the shop was saved under another spelling of its bank name), until the first payment of that merchant is added from a notification |
 | A decision held for undo on the device | Does not know | Counts the payment until the decision is sent |
 
 Every difference above is one way: the lock screen asks for a look where the row offers a tap. Where the server

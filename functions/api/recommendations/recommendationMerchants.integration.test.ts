@@ -286,6 +286,69 @@ describe('the outcome of an add', () => {
   })
 })
 
+describe('another spelling of a shop’s bank name', () => {
+  const outcome = (id: string) =>
+    (sqlite.prepare('SELECT outcome FROM capture_events WHERE rec_id = ?').get(id) as { outcome: string | null })
+      .outcome
+  const keys = () => [...new Set((merchants() as Array<{ key: string }>).map((m) => m.key))]
+  // The card is linked, so an add that changes nothing is recorded as that.
+  beforeEach(() =>
+    createD1CaptureRepository(world.env).saveCard(OWNER, {
+      source: 'iberia',
+      digitsKind: 'card',
+      digits: '4321',
+      accountId,
+    }),
+  )
+
+  it('fills a text never saved from what the shop was saved as, marked as that, and keeps each text’s own rows', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    const viaCompany = (await push(PUSH('PAYCO*Example Cafe')))!
+    expect(await suggestionOf(viaCompany)).toMatchObject({
+      description: 'Coffee',
+      categoryId,
+      sightings: 2,
+      settled: false,
+      otherSpelling: true,
+    })
+    // Another shop that only starts alike is not this one.
+    expect(await suggestionOf((await push(PUSH('Example Cafeteria')))!)).toMatchObject({ description: null })
+
+    await decide(submit, viaCompany, row('Coffee'))
+    // The card showed "Coffee" with its category, so adding it unchanged is as-is, and the vote is the text's own.
+    expect(outcome(viaCompany)).toBe('added-as-is')
+    expect(keys()).toEqual(['example cafe', 'payco*example cafe'])
+
+    const again = await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)
+    expect(again).toMatchObject({ description: 'Coffee', sightings: 1, settled: false })
+    expect(again).not.toHaveProperty('otherSpelling')
+  })
+
+  it('prefers the name this exact text was saved under, and lets it settle alone', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 3; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('PAYCO*Example Cafe')))!, row('Cafe terrace'))
+    expect(await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)).toMatchObject({
+      description: 'Cafe terrace',
+      sightings: 2,
+      settled: true,
+    })
+    expect(await suggestionOf((await push(PUSH('Example Cafe')))!)).toMatchObject({
+      description: 'Coffee',
+      sightings: 3,
+      settled: true,
+    })
+  })
+
+  it('never reads another person’s rows for it', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
+    sqlite.prepare("UPDATE capture_merchants SET owner = 'someone-else@example.com'").run()
+    expect(await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)).toMatchObject({ description: null })
+  })
+})
+
 describe('a dismissal', () => {
   it('teaches the merchant nothing', async () => {
     await learnTheWording()

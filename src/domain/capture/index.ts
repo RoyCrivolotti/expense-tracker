@@ -22,12 +22,20 @@ export {
   MAX_MERCHANT_KEY,
   merchantKeyOf,
   merchantVotes,
+  shopKeyOf,
 } from './merchants'
 export type { MerchantVote, SavedForMerchant } from './merchants'
 export { SERIES_MATCH_DAYS, matchPushesToSeries } from './seriesMatch'
 export type { PushToMatch, SeriesFit, SeriesHint } from './seriesMatch'
 export { suggestFor } from './suggestion'
-export type { JoinedPush, MerchantRow, Suggestion, SuggestionInput, SuggestionReason } from './suggestion'
+export type {
+  JoinedPush,
+  MerchantMemory,
+  MerchantRow,
+  Suggestion,
+  SuggestionInput,
+  SuggestionReason,
+} from './suggestion'
 export { MALFORMED_SOURCE, MAX_APP_NAME_LENGTH, MAX_SOURCES_PER_OWNER, isSourceWord, sourceWordOf } from './source'
 export { readPush, spanText } from './readPush'
 export type { PushReading } from './readPush'

@@ -1,6 +1,6 @@
 import type { TemplateFacts } from '../capture/learn'
 import type { MerchantVote } from '../capture/merchants'
-import type { JoinedPush, MerchantRow } from '../capture/suggestion'
+import type { JoinedPush, MerchantMemory } from '../capture/suggestion'
 
 /** What a decision on a recommendation learns from the push that made it. Its text is blanked by then, so none is here. */
 export interface RecommendationEvent {
@@ -48,9 +48,12 @@ export interface CaptureLearningStore {
     recId: string,
     learning: DecisionLearning,
   ): Promise<void>
-  /** The owner's rows for one merchant key, at any price and at each one. */
+  /**
+   * The owner's rows for one merchant key, at any price and at each one, and their rows for the other keys of the same
+   * shop (`shopKeyOf`).
+   */
   merchantRows(
     owner: string,
     key: string,
-  ): Promise<MerchantRow[]>
+  ): Promise<MerchantMemory>
 }

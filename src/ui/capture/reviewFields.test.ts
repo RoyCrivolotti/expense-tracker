@@ -52,6 +52,27 @@ describe('describeRecommendation with the server’s suggestion', () => {
     expect(view({ suggestion: suggestion({ sightings: 4, settled: false }) }).reasons).toEqual(['mixed-description'])
   })
 
+  describe('a description saved only under another spelling of the shop', () => {
+    const elsewhere = suggestion({ description: 'Bakery', sightings: 5, settled: false, otherSpelling: true })
+
+    it('fills the form for a bank text nobody typed, and asks for a look: "New spelling", never one tap', () => {
+      const v = view({ merchantRaw: 'PAYCO*BAKERY NORTE', suggestion: elsewhere })
+      expect(v).toMatchObject({ description: 'Bakery', fromHistory: true, categoryId: 2, oneTap: false })
+      expect(v.reasons).toEqual(['new-spelling'])
+    })
+
+    it('holds no tap even if a server called it settled', () => {
+      const v = view({ merchantRaw: 'PAYCO*BAKERY NORTE', suggestion: { ...elsewhere, settled: true } })
+      expect(v).toMatchObject({ oneTap: false, reasons: ['new-spelling'] })
+    })
+
+    it('gives way to what the person typed by hand for this exact text, which keeps its one tap', () => {
+      // "Cafe Example" is typed twice in the rows the app holds: that is this text's own history.
+      const v = view({ suggestion: elsewhere })
+      expect(v).toMatchObject({ description: 'Cafe Example', categoryId: 1, oneTap: true, reasons: [] })
+    })
+  })
+
   it('takes the amount, type and account the wording taught, and says so when the amount was re-read', () => {
     const v = view({
       accountId: null,

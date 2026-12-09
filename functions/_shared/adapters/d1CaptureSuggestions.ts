@@ -1,5 +1,5 @@
-import { merchantKeyOf, storedSlots, suggestFor } from '#src/domain/capture/index.ts'
-import type { JoinedPush, MerchantRow } from '#src/domain/capture/index.ts'
+import { MAX_CAPTURE_MERCHANTS, merchantKeyOf, shopKeyOf, storedSlots, suggestFor } from '#src/domain/capture/index.ts'
+import type { JoinedPush, MerchantMemory, MerchantRow } from '#src/domain/capture/index.ts'
 import type { PaymentWording, Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from '../capture/captureSuggestionsSql'
 import { toFacts, type FactsRow } from '../capture/captureLearningSql'
@@ -26,15 +26,21 @@ interface StoredMerchantRow {
   last_seen: string
 }
 
-/** The person's rows for these merchant keys, grouped by key. One read, none when there are no keys. */
+const NOTHING_REMEMBERED: MerchantMemory = { exact: [], otherSpellings: [] }
+
+/**
+ * What the person remembers for each of these merchant keys: the rows saved under the key itself, and the rows saved
+ * under other keys of the same shop (`shopKeyOf`). One read of the person's rows, none when there are no keys.
+ */
 export async function merchantRows(
   db: D1Database,
   owner: string,
   keys: readonly string[],
-): Promise<Map<string, MerchantRow[]>> {
-  const byKey = new Map<string, MerchantRow[]>()
+): Promise<Map<string, MerchantMemory>> {
+  const byKey = new Map<string, MerchantMemory>()
   if (keys.length === 0) return byKey
-  for (const r of await rows<StoredMerchantRow>(db, MERCHANT_ROWS_SQL, owner, JSON.stringify([...new Set(keys)]))) {
+  const byShop = new Map<string, Array<{ key: string; row: MerchantRow }>>()
+  for (const r of await rows<StoredMerchantRow>(db, MERCHANT_ROWS_SQL, owner, MAX_CAPTURE_MERCHANTS)) {
     const row = {
       amountCents: r.amount_cents,
       description: r.description,
@@ -42,7 +48,15 @@ export async function merchantRows(
       votes: r.votes,
       lastSeen: r.last_seen,
     }
-    byKey.set(r.key, [...(byKey.get(r.key) ?? []), row])
+    const shop = shopKeyOf(r.key)
+    byShop.set(shop, [...(byShop.get(shop) ?? []), { key: r.key, row }])
+  }
+  for (const key of new Set(keys)) {
+    const shop = byShop.get(shopKeyOf(key)) ?? []
+    byKey.set(key, {
+      exact: shop.filter((r) => r.key === key).map((r) => r.row),
+      otherSpellings: shop.filter((r) => r.key !== key).map((r) => r.row),
+    })
   }
   return byKey
 }
@@ -95,9 +109,10 @@ export async function withSuggestions(
       slots: storedSlots(event.slots),
       joined: joined.get(r.id) ?? [],
     }
+    const remembered = (key === null ? undefined : merchants.get(key)) ?? NOTHING_REMEMBERED
     return {
       ...r,
-      suggestion: suggestFor(input, template, key ? (merchants.get(key) ?? []) : []),
+      suggestion: suggestFor(input, template, remembered.exact, remembered.otherSpellings),
       message: event.body,
       wording: wordingOf(event),
       named,

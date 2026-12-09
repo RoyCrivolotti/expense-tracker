@@ -152,6 +152,7 @@ const NOTES: readonly Rule[] = [
     place,
   ) => (v.unnamed ? plain(place === 'card' && v.time ? `No merchant, ${v.time}` : 'No merchant named') : null),
   (v) => (has(v, 'mixed-description') ? plain('Name not settled') : null),
+  (v) => (has(v, 'new-spelling') ? plain('New spelling') : null),
   (v) => (has(v, 'new-merchant') ? plain('New merchant') : null),
   (v) => (has(v, 'new-shape') ? plain('New wording') : null),
 ]
