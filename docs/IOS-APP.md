@@ -1,0 +1,194 @@
+# The iPhone app
+
+For a contributor building or changing the iPhone app in `ios/`. It is a small native app with one full-screen web view
+that shows Keel from its address. Keel itself, its pages and its data, stays the web app: a web deploy reaches the
+iPhone app the next time it opens, with no new App Store release.
+
+It is written in Swift with UIKit and WebKit and uses no third-party code. It has been built and run only in the iOS
+simulator, unsigned. Nothing in the repository says which developer account publishes it.
+
+## Building and running it in the simulator
+
+You need a Mac with Xcode 27 and an iOS 27 simulator; the app needs iOS 27 or later, the only version it has been run
+on. No Apple developer account: a simulator build is signed by Xcode on the Mac, with no team.
+
+1. Serve Keel on this Mac, signed in and with demo data:
+
+   ```bash
+   npm ci && npm run build && npm run serve:demo-build
+   ```
+
+   It answers at `http://localhost:8790`, which is the app's default address. It is the production build, so the
+   service worker, the saved copy and the offline start are all there; `npm run dev` has none of them.
+
+2. Open `ios/Keel.xcodeproj` in Xcode, pick an iPhone simulator and press Run. From a terminal instead:
+
+   ```bash
+   xcodebuild -project ios/Keel.xcodeproj -scheme Keel -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath ios/build build
+   ```
+
+   then install `ios/build/Build/Products/Debug-iphonesimulator/Keel.app` with `xcrun simctl install booted <path>` and
+   start it with `xcrun simctl launch booted app.nulldev.keel`.
+
+3. The unit tests, for where each address goes and when the app shows its own "can't be reached" screen:
+
+   ```bash
+   xcodebuild -project ios/Keel.xcodeproj -scheme Keel -destination 'platform=iOS Simulator,name=iPhone 17' -collect-test-diagnostics never test
+   ```
+
+   Without `-collect-test-diagnostics never`, a run with a failing test prints its results and then waits up to ten
+   minutes while Xcode collects the simulator's diagnostics (`simctl diagnose`), which looks like a hang.
+
+To try losing the network, `curl localhost:8791/down` makes every connection to the local Keel fail and
+`curl localhost:8791/up` brings it back. The simulator uses the Mac's network, so this stands in for airplane mode.
+
+`ios/build/`, Xcode's per-user files and `ios/Local.xcconfig` are ignored by git.
+
+## Settings
+
+`ios/Keel.xcconfig` holds everything that changes between builds: the name on the Home Screen, the bundle identifier,
+the version, and the address the app shows. The address is in three parts (`KEEL_SCHEME`, `KEEL_HOST`, `KEEL_PORT`)
+because the app's list of its own domains needs the host alone. To show another Keel, such as a staging address, put
+the parts that differ in `ios/Local.xcconfig`:
+
+```
+KEEL_SCHEME = https
+KEEL_HOST = keel.example.com
+KEEL_PORT =
+```
+
+or pass them to `xcodebuild` (`KEEL_HOST=keel.example.com`). A build stops with a plain message if the parts cannot
+make an address. A build for a phone needs a signing team, which goes in the same local file and never in a tracked
+one:
+
+```
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = <your team id>
+```
+
+## What the app does itself
+
+- **Starts the scene.** iOS 27 stops an app built with its SDK at launch unless it declares a scene (`SceneDelegate`,
+  named in `ios/Info.plist`).
+- **Turns on the service worker.** WebKit runs a service worker in an app's web view only when the web view is limited to
+  the app's own domains: `limitsNavigationsToAppBoundDomains` on the web view and the host in `WKAppBoundDomains` in
+  `Info.plist`. Without it there is no saved copy and no offline start, and a launch with no network is a blank page.
+  Apple does not document service workers in an app's web view, so this is the part most likely to behave differently
+  on a phone, or in a later iOS.
+- **Sends addresses where they belong.** One function, `Routing.route` in `ios/Keel/Routing.swift`, decides for every
+  address the web view is asked to open:
+
+  | The request | Where it goes |
+  | --- | --- |
+  | Keel's own address, in place | Stays in the app |
+  | A new window of Keel's own address | Loads in place if the answer, after any redirect, is a page; a file, such as a PDF receipt, is downloaded and shared |
+  | Another site, in place or in a new window, `download` link or not | Safari, as `Leaving` below decides |
+  | The sign-in service's page (Cloudflare Access, recognised by its domain) | The sign-in seam (Safari for now), as `Leaving` decides |
+  | Another site in a frame inside Keel's page | Refused: it never runs inside the app |
+  | A `download` link to Keel's own address, or a `blob:` or `data:` address the page built | Downloaded and shared |
+  | A response marked `Content-Disposition: attachment`, or one the web view cannot show | Downloaded and shared |
+  | `mailto:`, `tel:`, `maps:`, `shortcuts:` or any other app's address, clicked, loaded, submitted or redirected to | Refused: never opened |
+
+  Keel's web app links to no other app, and WebKit reports a script's `a.click()` exactly as it reports a person's
+  tap, so the app cannot tell them apart from the request. It refuses them all.
+
+  The system's own ways to act on a link or on text are closed, since they act without passing through the routing:
+  a long press shows no menu or preview (they offer Email, Message, Call and Open Link), selected text offers Copy and
+  Copy Link with Highlight but not Look Up, Translate, Search Web or Share, nothing is dragged out of the page, and no
+  text is turned into phone, address or date links. A page can still put up the system's share sheet or print sheet
+  from a tap (`navigator.share`, `window.print`), which Keel uses for receipts and reports; those leave nothing until
+  the person picks an action.
+
+  **Leaving the app** (`Leaving` in `ios/Keel/Leaving.swift`) has three answers, and the proof of a person's touch is the
+  app's own record of the last time a finger left the screen, not anything the page reports:
+
+  - Within a second of a touch, Safari or the sign-in page opens at once.
+  - With no touch that recent, the app asks "Leave Keel?" first, naming the site; if another sheet or question is
+    already on screen, the request is dropped. A script that waits for any touch and then navigates still counts as a
+    touch: the app cannot see what the touch was meant for.
+  - After the person answers Stay, every request to leave is dropped for 30 seconds, and after that each one is asked
+    about, touch or not, until the app is next opened. A page that asks in a loop cannot wear the person down or catch
+    their next touch.
+  - Before Keel has drawn (a network's sign-in page or a sign-in redirect at launch), nothing leaves by itself. The app
+    shows "Another page wants to open first" with Try again and a button that opens that page in Safari, so coming
+    back to the app tries Keel again and never throws the person out a second time.
+
+  A file the page hands out, by a tap or by its own script, raises the share sheet: nothing leaves the phone until the
+  person picks an action there.
+
+  A web view on its own does nothing for a new window, leaves a person stranded on another site with no way back,
+  and replaces Keel with the CSV when it shows an export. Every file is handed to the share sheet (Save to Files, Mail,
+  Print and so on) with Keel left on screen underneath and a small spinner while it arrives; a second file waits for
+  the first sheet to close. A file the page did not name (a receipt not uploaded yet) is called "Keel" with its type's
+  extension, since a web view only sees the photo's data, not its name, and a name longer than 200 bytes (an expense
+  report's title has no limit) loses the end of its stem and keeps its extension, if that is a real one of up to 16
+  bytes; a longer one is cut with the rest. Files left by a sheet the app was closed under are deleted at the next
+  launch.
+- **Answers only Keel.** The app's own check that Keel has drawn runs in a script world of its own
+  (`WKContentWorld`), so the page's scripts and its frames cannot see its handler at all. A handler the page itself must
+  reach (sign-in, notifications, the purchase) has to live in the page's world, where every frame can see it and post
+  to it, since WebKit cannot add a handler to one frame only; it answers only what `Routing.acceptsMessage` accepts,
+  Keel's own address in the main frame.
+- **Draws Keel's opening before the page can.** The launch screen, a native copy of it under the web view, and the web
+  app's own opening screen show the mark at the same place on the same background, in light and dark, so there is no
+  jump or flash between them. The web view stays invisible until the page has drawn, because the page paints its plain
+  background a frame before its opening. The sizes are in `BrandMarkView` and `LaunchScreen.storyboard` and copy
+  `OpeningScreen.module.css`; change them together.
+- **Says when Keel cannot be reached.** On a first launch with no network there is no saved copy yet, and the web view
+  would show a blank page. "Drawn" means Keel's own page put something on screen, reported by the app's check: a page
+  that loads but whose scripts never arrive has not drawn. Until Keel has drawn, any failed load (no network, a
+  certificate the phone does not trust, as a hotel or airport network gives before its sign-in page, a connection
+  dropped half way), any answer with an error status (400 or above) or that is a file, and any start that has not
+  drawn within 20 seconds ends on a plain screen with a Try again button, worded for what happened. The app also tries again when it comes back to the front. Once Keel has
+  opened once, its service worker answers from the saved copy within those 20 seconds when the network fails; it
+  passes a server's error status through, so that case still shows the screen. After Keel has drawn, a page that
+  answers with an error never replaces it: Keel stays as it was and the app says the page didn't open. If the page's
+  process stops (the system freeing memory), the app loads the address it was on again; Keel keeps its tab in memory,
+  not in its address, so it comes back on its start page.
+- **Explains the camera.** `NSCameraUsageDescription` says why Keel asks for the camera (a photo of a receipt). The photo
+  picker and file picker need no permission and no native code.
+
+The icon and the images of the mark in `ios/Keel/Assets.xcassets` are drawn by `npm run generate-icons` from
+`public/icons/` and `ios/art/`, with the web app's other icons. The colours in the asset catalogue copy the web app's
+background, text and brand colours in `src/ui/theme.css`.
+
+## What the web app does
+
+Everything a person sees after the opening: the screens, safe areas (Keel draws under the status bar and home
+indicator itself), the keyboard, the photo picker, the offline banner and read-only mode, the saved copy. The app adds
+no native controls on top of the page.
+
+## Not built yet
+
+Each has a named place to connect in `ios/Keel/Seams.swift`:
+
+- **Sign-in.** Google does not allow signing in inside an app's web view. The plan is the system sign-in sheet
+  (`ASWebAuthenticationSession`), which hands a one-time code back for the web view to exchange for its session. Until
+  then a sign-in page opens in Safari, whose session the app does not share.
+- **Notifications and the number on the icon.** The web view has no web push and no `navigator.setAppBadge`; both need
+  Apple's push service and native code.
+- **The purchase.** StoreKit, reached from the page through a message handler.
+
+## Checked in the simulator only
+
+The simulator shares WebKit with a phone but not its signing, network or hardware. What was run there, on iOS 27: first
+launch, relaunch with no network on the saved copy, the "can't be reached" screen after no network, an untrusted
+certificate, a page dropped half way, a server that never answers, a 500 and a 404, a redirect to another site at
+launch and three returns to the app, Try again, light and dark, a phone with a Dynamic Island and one with a home
+button, links to other sites tapped and pushed by a script, other apps' addresses clicked by a script, other sites in
+frames, each download and two at once, a new window redirected to a file, an over-long file name, files left by a
+closed share sheet, a page whose scripts fail to load, an error page after Keel drew, a page asking to leave in a
+loop, a timed refresh and a script-submitted form to another site, long presses on mail, phone and web links, the
+text-selection menu, a drag, the receipt photo picker and the keyboard in the add form.
+
+What only a signed build on a phone can settle:
+
+- The offline start on an `https` address, with the phone in airplane mode.
+- That iOS keeps the saved copy when the phone is short of space, and across an App Store update.
+- The keyboard with the predictive bar, while scrolling.
+- Take Photo from Add receipt, and the upload on save.
+- That a phone's long press and haptic press give no menu or preview, as the simulator's long press does.
+- That a phone's touches reach the app's touch record as the simulator's clicks do, including with VoiceOver, which
+  activates a link without a touch on it (expect "Leave Keel?" then).
+- The status bar's colour when Keel's own Appearance setting differs from the phone's.
