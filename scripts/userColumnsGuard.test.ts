@@ -6,7 +6,7 @@
 //    `owner` a carried-over ledger is keyed by cannot be re-pointed.
 //  - Nothing outside the four functions of the row (`src/domain/users.ts`) tests `legacy_owner` or `welcomed_at`. Every
 //    rule asks `ownerOf`, `userKeyOf`, `isCarriedOver` or `hasStartedLedger`, so "carried over" and "started" have one
-//    meaning each. The adapter that maps the row is the only other reader.
+//    meaning each. The adapter that maps the row and the read-only operator check are the only other readers.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -24,6 +24,7 @@ const MAY_NAME = new Map([
   [MIGRATION, 'creates the columns and seeds them'],
   ['src/domain/users.ts', 'the four functions of the row'],
   ['functions/_shared/adapters/d1UserRepository.ts', 'reads the row and maps it to `User`'],
+  ['scripts/auth-check-legacy.mjs', 'the read-only count an operator runs before switching sign-in on'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/
