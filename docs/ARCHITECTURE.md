@@ -77,6 +77,12 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   (`functions/_shared/access/accessIdentity.ts`) takes the email header only if `Cf-Access-Jwt-Assertion` verifies with
   WebCrypto and names the same address. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is
   a 503; only a request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
+- **A purchase is what Apple answers this server, never what anyone sends it.** The client in
+  `functions/_shared/apple/` reads Apple's signed payloads without checking their signature, which is safe only because
+  they arrive in the answer to its own signed request to Apple's host; `readJwsPayloadWithoutVerifying` must not be
+  used on a payload from anywhere else. The in-memory Apple builds only for a request to a local development host
+  (`appleStoreApi`), and a caller with no request gets the real client, so no setting can make a deployment believe a
+  purchase nobody paid for. With its settings unset the store is off, which is never an error.
 
 ### Dataset revision
 
