@@ -1,0 +1,26 @@
+// The settings that change between builds of the Keel iPhone app. Both targets read this file.
+//
+// To build for another address without editing this file, put the lines that differ in Local.xcconfig beside it
+// (ignored by git), or pass them to xcodebuild: xcodebuild ... KEEL_SCHEME=https KEEL_HOST=keel.example.com KEEL_PORT=
+
+KEEL_DISPLAY_NAME = Keel
+KEEL_BUNDLE_ID = app.nulldev.keel
+
+// The address the app shows, in three parts because the list of the app's own domains in Info.plist needs the host
+// alone and these files cannot take an address apart. The default is a Keel served on this Mac by
+// `npm run serve:demo-build` (docs/IOS-APP.md). KEEL_PORT is empty for an address on the usual port.
+KEEL_SCHEME = http
+KEEL_HOST = localhost
+KEEL_PORT = :8790
+// `//` starts a comment in these files, so the slashes are kept apart by an empty $().
+KEEL_ADDRESS = $(KEEL_SCHEME):/$()/$(KEEL_HOST)$(KEEL_PORT)/
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Signed on this Mac with no team, which is all the simulator needs. A build for a phone sets, in Local.xcconfig,
+// CODE_SIGN_STYLE = Automatic, CODE_SIGN_IDENTITY = Apple Development and DEVELOPMENT_TEAM = <its team id>.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+
+#include? "Local.xcconfig"
