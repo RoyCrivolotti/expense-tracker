@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="112" height="112">
+  <!-- The egg of the mark, in one colour the app tints, with the gap that lifts it off the nest cut out. -->
+  <mask id="gap">
+    <rect width="100" height="100" fill="#fff" />
+    <path d="M15 56 A35 28 0 0 0 85 56" fill="none" stroke="#000" stroke-width="19" stroke-linecap="round" />
+  </mask>
+  <path d="M50 16 C63 16 71 34 71 46 C71 59 62 67 50 67 C38 67 29 59 29 46 C29 34 37 16 50 16 Z" fill="#000" mask="url(#gap)" />
+</svg>
