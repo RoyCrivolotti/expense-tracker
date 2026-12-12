@@ -1,0 +1,6 @@
+# Per-machine overrides of Keel.xcconfig: an address, a signing team.
+Local.xcconfig
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
