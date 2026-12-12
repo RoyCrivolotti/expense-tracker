@@ -77,6 +77,12 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   (`functions/_shared/access/accessIdentity.ts`) takes the email header only if `Cf-Access-Jwt-Assertion` verifies with
   WebCrypto and names the same address. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is
   a 503; only a request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
+- **A person's `owner` is a function of their `users` row, never a column.** The tables for the app's own sign-in
+  (migration 0049) are keyed by person, not by `owner`. `ownerOf` gives the address a carried-over ledger was created
+  under, or `u<id>` for anyone who signs up later, and `userKeyOf` reads it back; with `isCarriedOver` and
+  `hasStartedLedger` they are the only code that looks at `legacy_owner` or `welcomed_at` (`src/domain/users.ts`).
+  `legacy_owner` is written by migration 0049 alone, so a carried-over ledger cannot be re-pointed.
+  `scripts/userColumnsGuard.test.ts` fails on any other reader or writer.
 
 ### Dataset revision
 

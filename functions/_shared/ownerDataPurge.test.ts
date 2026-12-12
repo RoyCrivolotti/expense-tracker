@@ -169,6 +169,8 @@ describe('what a purge leaves behind', () => {
     user_group_grants: 'the revoke removes the grants before the purge runs',
     ledger_cells: 'kept by triggers on transactions, so deleting the transactions empties it',
     ledger_months: 'kept by triggers on transactions, so deleting the transactions empties it',
+    users: 'a person, not their ledger: removing the row is the job of the one function that removes people',
+    user_identities: 'a person’s sign-ins, removed with the person, never with their ledger',
   }
 
   it('deletes from every table that has an owner or email column, or says why it need not', async () => {

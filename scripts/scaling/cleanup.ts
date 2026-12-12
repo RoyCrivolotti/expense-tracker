@@ -50,11 +50,18 @@ export const OWNER_TABLES: readonly OwnerTable[] = [
   { table: 'allowed_users', column: 'email' },
 ]
 
-/** Tables with no owner column, and why none is left behind by deleting the owner's rows. */
+/** Tables with no owner column, or whose email column is not an owner, and why a run leaves nothing in them. */
 export const NOT_OWNER_SCOPED: Readonly<Record<string, string>> = {
   _migrations: 'the schema record, not data',
   transaction_labels: 'deleted with the transactions it links, in the same pass',
   wealth_checkin_entries: 'deleted by ON DELETE CASCADE from wealth_checkins',
+  // The app's own sign-in. A run writes none of these, and people and their sign-ins are removed by one function only.
+  users: 'a person, keyed by number; a run writes none, and its email column is contact only',
+  user_identities: 'a person’s sign-ins; a run writes none, and its email column is contact only',
+  sessions: 'a run signs nobody in',
+  sign_in_flows: 'a run starts no sign-in',
+  sign_in_attempts: 'a run starts no sign-in',
+  link_choices: 'a run connects no sign-ins',
 }
 
 /** Rows removed per statement. D1 caps how much one statement may change, and a small step bounds a mistake. */

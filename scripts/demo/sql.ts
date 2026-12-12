@@ -44,15 +44,22 @@ export const EMPTIED_TABLES = [
 ] as const
 
 /**
- * Left as they are: who may sign in (`allowed_users`, `user_group_grants`, `access_requests`) and which migrations
- * the database has had (`_migrations`), so the site keeps letting the same people in and the next deploy applies
- * nothing twice. `sqlite_sequence` is SQLite's own counter table.
+ * Left as they are: who may sign in (`allowed_users`, `user_group_grants`, `access_requests`, and the app's own
+ * sign-in: `users`, `user_identities`, `sessions`, `sign_in_flows`, `sign_in_attempts`, `link_choices`) and which
+ * migrations the database has had (`_migrations`), so the site keeps letting the same people in and the next deploy
+ * applies nothing twice. `sqlite_sequence` is SQLite's own counter table.
  */
 export const KEPT_TABLES = [
   '_migrations',
   'allowed_users',
   'user_group_grants',
   'access_requests',
+  'users',
+  'user_identities',
+  'sessions',
+  'sign_in_flows',
+  'sign_in_attempts',
+  'link_choices',
   'sqlite_sequence',
 ] as const
 
