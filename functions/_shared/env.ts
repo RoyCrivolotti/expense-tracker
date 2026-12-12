@@ -57,6 +57,24 @@ export interface Env {
   RECEIPT_MAX_FILE_BYTES?: string
   RECEIPT_MAX_PER_TRANSACTION?: string
   RECEIPT_MAX_OWNER_BYTES?: string
+  /**
+   * Apple's App Store Server API (`functions/_shared/apple/`). With `APPLE_BUNDLE_ID` or `APPLE_PRODUCT_IDS` unset the
+   * store is off; with the three key settings unset as well it stays off, which is never an error. The In-App Purchase
+   * key's id and its issuer id, from App Store Connect.
+   */
+  APPLE_IAP_KEY_ID?: string
+  APPLE_IAP_ISSUER_ID?: string
+  /** The In-App Purchase key's `.p8` contents. A Pages secret, never a variable in a file. */
+  APPLE_IAP_PRIVATE_KEY?: string
+  APPLE_BUNDLE_ID?: string
+  /** The app's numeric Apple id, which production answers carry. */
+  APPLE_APP_APPLE_ID?: string
+  /** The subscription product ids, comma-separated. */
+  APPLE_PRODUCT_IDS?: string
+  /** `1` lets sandbox purchases be stored and brought up to date: during an App Review or a TestFlight round only. */
+  APPLE_ACCEPT_SANDBOX?: string
+  /** `fake` puts an in-memory Apple behind the store, and only for a request to a local development host. */
+  APPLE_API?: string
 }
 
 /**
