@@ -2,20 +2,12 @@
  * Web push on WebCrypto alone: the message encryption of RFC 8291 (`aes128gcm`, RFC 8188 framing) and the sender
  * identification of RFC 8292 (VAPID, an ES256 JWT). No dependency: the libraries need Node's `crypto` and `https`.
  */
+import { base64urlDecode, base64urlEncode, signEs256Jwt } from '#functions/_shared/es256.ts'
+
+export { base64urlDecode, base64urlEncode }
+
 const subtle = crypto.subtle
 const text = new TextEncoder()
-
-export function base64urlDecode(value: string): Uint8Array {
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/')
-  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0))
-}
-
-export function base64urlEncode(bytes: Uint8Array): string {
-  let binary = ''
-  for (const b of bytes) binary += String.fromCharCode(b)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
 
 function concat(...parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
@@ -107,11 +99,12 @@ async function sign(
     d: keys.privateKey,
   }
   const key = await subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
-  const encode = (value: object) => base64urlEncode(text.encode(JSON.stringify(value)))
-  const input = `${encode({ typ: 'JWT', alg: 'ES256' })}.${encode({ aud: audience, exp: Math.floor(nowMs / 1000) + TOKEN_LIFETIME_S, sub: keys.subject })}`
-  // WebCrypto answers the 64-byte r||s form that JOSE wants, not DER.
-  const signature = new Uint8Array(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text.encode(input)))
-  return `vapid t=${input}.${base64urlEncode(signature)}, k=${keys.publicKey}`
+  const token = await signEs256Jwt(
+    key,
+    { typ: 'JWT', alg: 'ES256' },
+    { aud: audience, exp: Math.floor(nowMs / 1000) + TOKEN_LIFETIME_S, sub: keys.subject },
+  )
+  return `vapid t=${token}, k=${keys.publicKey}`
 }
 
 /** The `Authorization` value for a push service's origin, reused within the isolate for an hour. */
