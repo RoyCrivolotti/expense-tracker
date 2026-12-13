@@ -34,7 +34,7 @@ const TOTAL_MAX_GZIP = 373_700
 const GOALS_MAX_GZIP = 100_500
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
-const CAPTURE_MAX_GZIP = 39_300
+const CAPTURE_MAX_GZIP = 39_400
 
 function gzipBytes(path) {
   return gzipSync(readFileSync(path)).length

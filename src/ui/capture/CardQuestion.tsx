@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Account } from '#src/types.ts'
 import type { SeedCard } from '../actions'
-import { otherCardsOf, useCardLinks } from './cardLinks'
+import { maskedDigits, otherCardsOf, rememberNote, useCardLinks } from './cardLinks'
 import styles from './Review.module.css'
 
 /** Hands the form a way to show this question's message and move the cursor here, outside render. */
@@ -41,8 +41,8 @@ function answer(
 
 /**
  * Asks which account a card is the first time its payments show up, and offers to remember the answer. Nothing is
- * chosen for the person. An account that has a card already says so, and choosing it adds this card without touching
- * the old one, since a bank reissues a card and the old one can still appear on subscriptions and refunds.
+ * chosen for the person. An account that has digits already says so, and choosing it adds these without touching the
+ * others: a card and its account's number are both in use, and a reissued card's old digits can still turn up.
  */
 export default function CardQuestion({
   card,
@@ -58,7 +58,8 @@ export default function CardQuestion({
   const [remember, setRemember] = useState(true)
   const { missing, setMissing, select } = useAsk(card)
 
-  const others = picked === null ? [] : otherCardsOf(links, picked, card)
+  const pickedAccount = accounts.find((a) => a.id === picked)
+  const others = pickedAccount ? otherCardsOf(links, pickedAccount.id, card) : []
   return (
     <fieldset className={styles.question}>
       <legend className={styles.questionTitle}>Which account is the number ending {card.digits}?</legend>
@@ -83,7 +84,7 @@ export default function CardQuestion({
             return (
               <option key={a.id} value={a.id}>
                 {a.name}
-                {also.length > 0 ? ` (also card ${also.join(', ')})` : ''}
+                {also.length > 0 ? ` (also ${also.map(maskedDigits).join(', ')})` : ''}
               </option>
             )
           })}
@@ -104,11 +105,8 @@ export default function CardQuestion({
         />
         Remember this number
       </label>
-      {remember && others.length > 0 ? (
-        <p className={styles.hint}>
-          This adds the card ending {card.digits} and keeps the one ending {others.join(', ')}. Remove the old one in
-          Settings when it is no longer used.
-        </p>
+      {remember && pickedAccount && others.length > 0 ? (
+        <p className={styles.hint}>{rememberNote(card.digits, others, pickedAccount.name)}</p>
       ) : null}
     </fieldset>
   )

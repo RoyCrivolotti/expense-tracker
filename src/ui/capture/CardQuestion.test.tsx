@@ -79,17 +79,88 @@ describe('the question about a card', () => {
     expect(card.answer.remember).toBe(false)
   })
 
-  it('says which accounts already have a card, and that choosing one adds this card and keeps the old', async () => {
-    links([{ source: 'iberia', digitsKind: 'card', digits: '1234', accountId: 1 }])
+  const pick = (id: number | '') =>
+    fireEvent.change(screen.getByLabelText('Account for the number ending 4821'), { target: { value: String(id) } })
+  const optionTexts = () =>
+    [...screen.getByLabelText<HTMLSelectElement>('Account for the number ending 4821').options].map((o) => o.text)
+  const linked = (
+    digits: string,
+    accountId: number,
+    digitsKind: api.CardLink['digitsKind'] = 'card',
+  ): api.CardLink => ({ source: 'iberia', digitsKind, digits, accountId })
+  const shown = async (cards: api.CardLink[]) => {
+    links(cards)
     render(<CardQuestion card={seedCard()} accounts={accounts} onPick={vi.fn()} />)
+    await act(async () => {})
+  }
 
-    expect(await screen.findByRole('option', { name: 'Main Debit (also card 1234)' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Travel Credit' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Account for the number ending 4821'), { target: { value: '1' } })
+  it('says nothing about an account with no other numbers', async () => {
+    await shown([])
+    pick(1)
 
-    expect(screen.getByText(/adds the card ending 4821 and keeps the one ending 1234/)).toBeInTheDocument()
+    expect(optionTexts()).toEqual(['Pick an account', 'Main Debit', 'Travel Credit'])
+    expect(screen.queryByText(/This makes/)).not.toBeInTheDocument()
+  })
+
+  it.each(['card', 'account'] as const)(
+    'names one other number linked as %s without saying which it is',
+    async (kind) => {
+      await shown([linked('1234', 1, kind)])
+      pick(1)
+
+      expect(optionTexts()).toContain('Main Debit (also ****1234)')
+      expect(
+        screen.getByText(
+          'This makes both ****4821 and ****1234 point to Main Debit. You can remove either in Settings at any time.',
+        ),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it.each([
+    [['1234', '5555'], '****1234 and ****5555'],
+    [['1234', '5555', '9999'], '****1234, ****5555 and ****9999'],
+  ])('lists every other number, a card and an account together: %s', async (digits, listed) => {
+    await shown(digits.map((d, i) => linked(d, 1, i === 0 ? 'account' : 'card')))
+    pick(1)
+
+    expect(optionTexts()).toContain(`Main Debit (also ${digits.map((d) => `****${d}`).join(', ')})`)
+    expect(
+      screen.getByText(
+        `This makes ****4821 point to Main Debit too, along with ${listed}. You can remove any of them in Settings at any time.`,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('leaves the number asked about out of the account it is already linked to, and can move it', async () => {
+    await shown([linked('4821', 2), linked('1234', 1)])
+
+    expect(optionTexts()).toEqual(['Pick an account', 'Main Debit (also ****1234)', 'Travel Credit'])
+    pick(2)
+    expect(screen.queryByText(/This makes/)).not.toBeInTheDocument()
+    pick(1)
+    expect(screen.getByText(/This makes both \*{4}4821 and \*{4}1234 point to Main Debit/)).toBeInTheDocument()
+  })
+
+  it('follows the account picked after ticking, and goes when nothing is picked', async () => {
+    await shown([linked('1234', 1), linked('5555', 2)])
+    pick(1)
+    pick(2)
+
+    expect(screen.getByText(/both \*{4}4821 and \*{4}5555 point to Travel Credit/)).toBeInTheDocument()
+    expect(screen.queryByText(/point to Main Debit/)).not.toBeInTheDocument()
+    pick('')
+    expect(screen.queryByText(/This makes/)).not.toBeInTheDocument()
+  })
+
+  it('has no note while the number is not to be remembered', async () => {
+    await shown([linked('1234', 1)])
+    pick(1)
+
     fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this number' }))
-    expect(screen.queryByText(/keeps the one ending/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/This makes/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this number' }))
+    expect(screen.getByText(/This makes both/)).toBeInTheDocument()
   })
 
   it('works without the hint when the links cannot be read', async () => {

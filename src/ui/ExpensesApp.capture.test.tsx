@@ -294,7 +294,7 @@ describe('payments to review on the Dashboard', () => {
     const form = (await screen.findByRole('dialog')).querySelector('form')!
 
     fireEvent.change(await screen.findByLabelText('Account for the number ending 4821'), { target: { value: '2' } })
-    expect(await screen.findByRole('option', { name: 'Travel Credit (also card 1234)' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'Travel Credit (also ****1234)' })).toBeInTheDocument()
     chooseCategory(form)
     fireEvent.click(within(form).getByRole('button', { name: 'Add transaction' }))
 

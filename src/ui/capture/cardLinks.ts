@@ -3,7 +3,24 @@ import { fetchCardLinks, linkCard, type CardLink } from '#src/data/captureCardsA
 import { announceRecommendationsChanged } from '#src/data/recommendationsApi.ts'
 import type { SeedCard } from '../actions'
 
-/** The digits of the other cards an account already has, for the picker. */
+/** Digits as they are shown beside each other. Neither card nor account: the app cannot tell which a push showed. */
+export const maskedDigits = (digits: string): string => `****${digits}`
+
+/** What remembering does for an account that has digits already: the new ones join them, and none is replaced. */
+export function rememberNote(
+  digits: string,
+  others: readonly string[],
+  account: string,
+): string {
+  const all = others.map(maskedDigits)
+  if (all.length === 1) {
+    return `This makes both ${maskedDigits(digits)} and ${all[0]} point to ${account}. You can remove either in Settings at any time.`
+  }
+  const listed = `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`
+  return `This makes ${maskedDigits(digits)} point to ${account} too, along with ${listed}. You can remove any of them in Settings at any time.`
+}
+
+/** The other digits already linked to an account, for the picker. */
 export function otherCardsOf(
   links: readonly CardLink[],
   accountId: number,
