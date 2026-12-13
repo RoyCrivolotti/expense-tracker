@@ -38,3 +38,31 @@ export async function listSubscriptions(
     revokedAt: r.revoked_at,
   }))
 }
+
+/** A subscription Apple may still take money for: `renewsAt` is its stored expiry, `status` Apple's 1, 3 or 4. */
+export interface StillRenewing {
+  productId: string
+  renewsAt: string | null
+  status: number
+}
+
+/**
+ * The person's subscriptions that may still be charged: Production, auto-renew on, and active, in billing retry or
+ * in grace, since Apple may take money in each. Sandbox rows carry no real money. It reads what is stored and never
+ * asks Apple, so a cancellation not yet heard of can only make it list one too many, which is the safe side for
+ * a caller deciding whether to remove someone.
+ */
+export async function stillRenewing(
+  db: D1Database,
+  userId: number,
+): Promise<StillRenewing[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT product_id, expires_at, status FROM apple_subscriptions
+       WHERE user_id = ? AND environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)
+       ORDER BY original_transaction_id`,
+    )
+    .bind(userId)
+    .all<{ product_id: string; expires_at: string | null; status: number }>()
+  return results.map((r) => ({ productId: r.product_id, renewsAt: r.expires_at, status: r.status }))
+}
