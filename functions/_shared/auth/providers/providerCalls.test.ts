@@ -168,7 +168,12 @@ describe("exchanging Google's code", () => {
   it("posts the code with the client's secret and the PKCE verifier, and verifies the ID token it gets", async () => {
     answer = async () => json({ access_token: 'ignored', id_token: await googleToken() })
 
-    expect(await exchangeGoogle()).toEqual({ sub: '100000000000000000001', email: EMAIL, hostedDomain: null })
+    expect(await exchangeGoogle()).toEqual({
+      sub: '100000000000000000001',
+      email: EMAIL,
+      emailVerified: true,
+      hostedDomain: null,
+    })
     expect(sent).toEqual([
       {
         url: GOOGLE_TOKEN_URL,

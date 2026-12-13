@@ -24,6 +24,11 @@ export const providerKeys = createKeySetCache({ logAs: 'sign-in: a provider key 
 export interface GoogleIdentity {
   sub: string
   email: string
+  /**
+   * Google's own `email_verified`, passed on as it was read. The check below refuses a token without it, and the claim of
+   * a carried-over ledger asks it again, so neither rests on the other.
+   */
+  emailVerified: boolean
   /** The Workspace domain (`hd`), or null for a consumer account. */
   hostedDomain: string | null
 }
@@ -123,6 +128,7 @@ export async function verifyGoogleIdToken(
   return {
     sub: claims.sub as string,
     email: claims.email,
+    emailVerified: isTrue(claims.email_verified),
     hostedDomain: typeof claims.hd === 'string' ? claims.hd : null,
   }
 }

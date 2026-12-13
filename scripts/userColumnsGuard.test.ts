@@ -45,7 +45,7 @@ const MAY_NAME_FIRST = new Map([
   ['functions/_shared/auth/sessionStatus.ts', "reads it for the status answer's `signIns[].first`; writes nothing"],
   [
     'functions/_shared/auth/findUser.ts',
-    'inserts a new person together with their first sign-in, the one place it is 1',
+    'inserts a sign-in as the first of a new person or of the carried-over ledger it claims, the one place it is 1',
   ],
   ['functions/_shared/backupSystem.ts', 'names the column the daily export keeps; writes no row'],
 ])

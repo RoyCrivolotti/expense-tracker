@@ -616,6 +616,33 @@ describe('the provider’s answer', () => {
     expect(flows()).toEqual([])
   })
 
+  it('a carried-over Workspace address claims its ledger once; another account with it is then "different-account"', async () => {
+    const carried = users().find((row) => row.legacy_owner === CARRIED) as Record<string, unknown>
+    const before = users()
+    const claimed = await signInWithGoogle({ sub: 'workspace-owner', email: CARRIED, hd: 'example.com' })
+    expect(landing(claimed.response)).toMatch(/^\/#signed-in=/)
+    expect(flows()[0]).toMatchObject({ resolved_user_id: carried.id })
+    expect(identities()).toEqual([
+      expect.objectContaining({ provider: 'google', subject: 'workspace-owner', user_id: carried.id, is_first: 1 }),
+    ])
+    expect(
+      logged.some((line) => line.includes('"outcome":"claimed"') && line.includes(`"user":${String(carried.id)}`)),
+    ).toBe(true)
+
+    const other = await signInWithGoogle({ sub: 'someone-else', email: CARRIED, hd: 'example.com' })
+    expect(landing(other.response)).toBe('/#sign-in-error=different-account')
+    expect(identities()).toHaveLength(1)
+    expect(users()).toEqual(before)
+    expect(logged.some((line) => line.includes('"outcome":"different-account"'))).toBe(true)
+  })
+
+  it('a carried-over address Google has not verified claims nothing and creates nobody', async () => {
+    const before = { users: users(), identities: identities() }
+    const { response } = await signInWithGoogle({ email: CARRIED, hd: 'example.com', email_verified: false })
+    expect(landing(response)).toBe('/#sign-in-error=failed')
+    expect({ users: users(), identities: identities() }).toEqual(before)
+  })
+
   it('an Apple address that is a carried-over ledger’s signs in as a new person, and the ledger is left alone', async () => {
     const carried = users().find((row) => row.legacy_owner === CARRIED)
     const trip = await start('apple')

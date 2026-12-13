@@ -40,6 +40,8 @@ const signIn = (subject: string): VouchedSignIn => ({
   provider: 'google',
   subject,
   email: `${subject}@example.com`,
+  emailVerified: true,
+  hostedDomain: null,
   emailIsRelay: false,
   appleTeamId: null,
   refreshToken: null,
