@@ -25,6 +25,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [APP-FILES.md](./APP-FILES.md) | Operator | The private bucket for deployment files that are not user data |
 | [BACKUPS.md](./BACKUPS.md) | Operator | The resumable backup, and restoring from either form |
 | [ACCESS.md](./ACCESS.md) | Operator | Checking the signed Cloudflare Access token on every request |
+| [SIGN-IN.md](./SIGN-IN.md) | Operator | Keel's own sign-in with Google and Apple: the provider settings and what a missing one does |
 | [OPS.md](./OPS.md) | Operator | Staging setup, the scripts, the demo account |
 | [MEASURING.md](./MEASURING.md) | Operator | Measuring rows billed per route on a deployed D1, safely |
 | [SCALING.md](./SCALING.md) | Engineer deciding | How data reaches the browser, the platform limits, the design for large ledgers |

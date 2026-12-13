@@ -75,6 +75,21 @@ export interface Env {
   APPLE_ACCEPT_SANDBOX?: string
   /** `fake` puts an in-memory Apple behind the store, and only for a request to a local development host. */
   APPLE_API?: string
+  /**
+   * Sign-in with Google and with Apple (`functions/_shared/auth/providers/`, `docs/SIGN-IN.md`). A provider with any of
+   * its settings unset is not configured: it is not offered and its calls answer 503. The Google OAuth client's id.
+   */
+  GOOGLE_CLIENT_ID?: string
+  /** The Google OAuth client's secret. A Pages secret. */
+  GOOGLE_CLIENT_SECRET?: string
+  /** The Services ID, Apple's `client_id` for sign-in on the web. */
+  APPLE_SERVICES_ID?: string
+  /** The developer team id, the issuer of Apple's client secret. */
+  APPLE_TEAM_ID?: string
+  /** The Sign in with Apple key's id. */
+  APPLE_KEY_ID?: string
+  /** The Sign in with Apple key's `.p8` contents. A Pages secret, never a variable in a file. */
+  APPLE_PRIVATE_KEY?: string
 }
 
 /**
