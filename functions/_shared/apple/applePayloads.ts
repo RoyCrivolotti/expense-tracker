@@ -73,6 +73,15 @@ function optionalTime(value: unknown): number | null {
   return value === undefined || value === null ? null : time(value)
 }
 
+/**
+ * Apple's offer kinds are small whole numbers, and one it adds later is kept as it is. Anything else is read as no
+ * offer rather than refusing the whole answer: the offer only names the state (a free month or paid), never decides
+ * access, and a person who paid is not to wait on a label.
+ */
+function optionalOfferType(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
 /** The environment an answer names, which must be the host's. */
 function sameEnvironment(
   value: unknown,
@@ -108,6 +117,7 @@ function transaction(
     inAppOwnershipType: text(p.inAppOwnershipType),
     appAccountToken: optionalText(p.appAccountToken),
     revocationDate: optionalTime(p.revocationDate),
+    offerType: optionalOfferType(p.offerType),
     signedDate: time(p.signedDate),
   }
 }

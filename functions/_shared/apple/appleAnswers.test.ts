@@ -282,3 +282,32 @@ describe('an answer must match the host that gave it and this app', () => {
     expect((await failure(api.getTransactionInfo('2000000000000002'))).kind).toBe('malformed')
   })
 })
+
+describe('the offer a transaction was bought with', () => {
+  it('is read as Apple gives it, an introductory offer as 1, in both calls that answer a transaction', async () => {
+    const { api } = await client((url) =>
+      url.includes('/subscriptions/') ? statusesAnswer({}, { offerType: 1 }) : transactionAnswer({ offerType: 1 }),
+    )
+    expect((await api.getTransactionInfo('2000000000000002')).offerType).toBe(1)
+    const statuses = await api.getAllSubscriptionStatuses('2000000000000002')
+    expect(statuses.groups[0]?.lastTransactions[0]?.transaction.offerType).toBe(1)
+  })
+
+  it('is null for a transaction bought at the full price, and kept as it is for another kind of offer', async () => {
+    const { api: full } = await client(() => transactionAnswer())
+    expect((await full.getTransactionInfo('2000000000000002')).offerType).toBeNull()
+    const { api: code } = await client(() => transactionAnswer({ offerType: 3 }))
+    expect((await code.getTransactionInfo('2000000000000002')).offerType).toBe(3)
+  })
+
+  it('is read as no offer when it is not a whole number, and the rest of the answer is kept', async () => {
+    for (const offerType of ['1', 0, 1.5, -1, true, {}]) {
+      const { api } = await client(() =>
+        transactionAnswer({ offerType } as unknown as Parameters<typeof testTransactionPayload>[0]),
+      )
+      const transaction = await api.getTransactionInfo('2000000000000002')
+      expect(transaction.offerType, JSON.stringify(offerType)).toBeNull()
+      expect(transaction.originalTransactionId).toBe('2000000000000001')
+    }
+  })
+})

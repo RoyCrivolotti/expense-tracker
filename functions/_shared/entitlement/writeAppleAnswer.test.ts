@@ -58,6 +58,7 @@ function answer(f: AnswerFields): AppleAnswer {
       inAppOwnershipType: 'PURCHASED',
       appAccountToken: null,
       revocationDate: f.revoked ? ms(f.revoked) : null,
+      offerType: null,
       signedDate,
     },
     renewal: {

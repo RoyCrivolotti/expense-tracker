@@ -59,6 +59,7 @@ export function fakePurchase(
     inAppOwnershipType: 'PURCHASED',
     appAccountToken: null,
     revocationDate: null,
+    offerType: null,
     signedDate: now,
     ...fields,
   }

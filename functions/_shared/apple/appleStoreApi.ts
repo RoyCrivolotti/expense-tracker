@@ -22,6 +22,11 @@ export interface AppleTransaction {
   appAccountToken: string | null
   /** Set when Apple refunded or revoked it. */
   revocationDate: number | null
+  /**
+   * Apple's `offerType` when the transaction was bought with an offer: 1 an introductory offer (the free month), 2 a
+   * promotional offer, 3 an offer code, 4 a win-back offer. Null when it was bought at the full price.
+   */
+  offerType: number | null
   signedDate: number
 }
 
