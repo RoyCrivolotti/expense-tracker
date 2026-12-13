@@ -13,6 +13,16 @@ invocation, or has to restore. The schedule, bucket and retention policy are in
   "r": row}` in the shape of the [export](./API.md), a `state.json` while it runs, and a `manifest.json` written last.
   A folder without a manifest is not a backup. The retention policy keeps or drops a folder as a whole.
 
+## The export of who owns what
+
+A ledger backup holds no person and no sign-in, so beside them each day's run writes `_system/{YYYY-MM-DD}/`:
+`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions` and `store_tokens`, the highest number
+ever given to a person, and then a `manifest.json`. It holds email addresses and the providers' ids for people, the same
+class of data as the ledgers in the same private bucket. Left out are Apple's refresh token (signing in again gets a new
+one), sessions (after a restore everyone signs in again), trips to a provider and the sign-in counters. It is kept,
+pruned and measured like an owner's backup, and in the resumable form the day's first run writes it, for 3 of that run's
+calls. A ledger stored under the key `_system` is refused and alerted, never written over the export.
+
 ## Turning on the resumable form
 
 It runs only when `BACKUP_MODE` is `chunked` (case and surrounding spaces are ignored); unset, or any other value, keeps
@@ -64,8 +74,9 @@ scope.
 
 ## When a backup fails
 
-An owner whose backup throws does not stop the others. Everyone else is backed up, old backups are pruned and the bucket
-is measured, then the failed owners are alerted by name and the invocation fails, so the cron run shows as failed. In
+An owner whose backup throws does not stop the others, and neither does the export, which is alerted as the owner
+`_system`. Everyone else is backed up, old backups are pruned and the bucket is measured, then the failed owners are
+alerted by name and the invocation fails, so the cron run shows as failed. In
 chunked mode that clean-up waits until no owner is still waiting for a later run, and a failure that persists is alerted
 on every run of the window (up to 24 a day, and one email each), because each run tries the owner again. The bucket
 alert is raised on the size before pruning, since after it the bucket is under its cap by definition. Pruning

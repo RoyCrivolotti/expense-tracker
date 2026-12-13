@@ -3,12 +3,14 @@ import type { BackupStore } from '#src/domain/ports/backupStore.ts'
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { createBackupAlerts } from './adapters/createBackupAlerts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
+import { readSystemTables } from './adapters/d1SystemTables'
 import { createR2BackupStore } from './adapters/r2BackupStore'
-import { ownerBackupKey } from './backupKeys'
+import { SYSTEM_OWNER, ownerBackupKey } from './backupKeys'
 import type { BackupPolicy } from './backupPolicy'
 import { reportFailedBackups, type OwnerFailure } from './backupFailures'
 import { maybeAlertBucketUsage, pruneBackups } from './backupHousekeeping'
 import { resolveBackupPolicy } from './backupPolicy'
+import { assertOwnerKey, exportSystemTables, type SystemTables } from './backupSystem'
 import { runChunkedBackups } from './chunkedBackup'
 import { resolveChunkedBackup, type ChunkedBackupSettings } from './chunkedBackupSettings'
 import { readOwnerRevision } from './dbRevision'
@@ -31,6 +33,8 @@ export interface BackupDeps {
   chunked?: ChunkedBackupSettings
   /** The owner's dataset revision, which a chunked backup compares across its run. */
   readRevision?: (owner: string) => Promise<string>
+  /** The tables that say who owns what, exported beside the ledgers. */
+  readSystemTables?: () => Promise<SystemTables>
 }
 
 async function backupOwner(
@@ -39,6 +43,7 @@ async function backupOwner(
   dateKey: string,
 ): Promise<{ snapshotBytes: number }> {
   if (!deps.store) return { snapshotBytes: 0 }
+  assertOwnerKey(owner)
   const dataset = await deps.repo.loadDataset(owner)
   const body = JSON.stringify(dataset)
   if (body.length > deps.policy.maxSnapshotBytes) {
@@ -62,6 +67,11 @@ export async function runAllBackups(deps: BackupDeps): Promise<BackupRunResult> 
     } catch (error) {
       failures.push({ owner, error })
     }
+  }
+  try {
+    await exportSystemTables(deps, dateKey, new Date())
+  } catch (error) {
+    failures.push({ owner: SYSTEM_OWNER, error, system: true })
   }
   try {
     // The bucket is measured before pruning: afterwards it is under its cap by construction, and never alerts.
@@ -98,5 +108,6 @@ export function createBackupDeps(env: Env): BackupDeps {
     policy: resolveBackupPolicy(env),
     chunked: resolveChunkedBackup(env),
     readRevision: async (owner) => (await readOwnerRevision(env.DB, owner)).token,
+    readSystemTables: () => readSystemTables(env.DB),
   }
 }

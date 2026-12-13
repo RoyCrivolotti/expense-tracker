@@ -199,7 +199,11 @@ describe('the cron worker', () => {
 
     await run({ DB: database(), BACKUPS: binding })
 
-    expect([...memory.objects.keys()]).toEqual([`a@b.com/${today}.json`])
+    expect([...memory.objects.keys()]).toEqual([
+      `a@b.com/${today}.json`,
+      `_system/${today}/tables.json`,
+      `_system/${today}/manifest.json`,
+    ])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('backup: wrote 1 owner(s)'))
   })
 

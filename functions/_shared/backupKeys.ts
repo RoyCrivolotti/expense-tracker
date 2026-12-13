@@ -1,5 +1,11 @@
 const DATE_KEY = /^(\d{4}-\d{2}-\d{2})\.json$/
 
+/**
+ * What the export of the sign-in tables is filed under, in the place an owner's key takes. No owner can be it: a key is
+ * `u<number>` or the address of a carried-over ledger (`ownerOf`), and the backup refuses a ledger stored under it.
+ */
+export const SYSTEM_OWNER = '_system'
+
 /** Parse YYYY-MM-DD from an R2 object key (owner/YYYY-MM-DD.json). */
 export function dateKeyFromObjectKey(key: string): string | null {
   const name = key.split('/').pop() ?? ''
@@ -39,6 +45,9 @@ export const partKey = (
   dateKey: string,
   sequence: number,
 ): string => `${backupFolder(owner, dateKey)}part-${String(sequence).padStart(6, '0')}.ndjson`
+
+/** The rows of the sign-in export of one day; its manifest sits beside it, as a ledger's does. */
+export const systemTablesKey = (dateKey: string): string => `${backupFolder(SYSTEM_OWNER, dateKey)}tables.json`
 
 const FOLDER_OBJECT = /^(.+)\/(\d{4}-\d{2}-\d{2})\/[^/]+$/
 

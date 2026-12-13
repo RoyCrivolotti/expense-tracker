@@ -10,6 +10,8 @@ import { manifestKey, stateKey } from './backupKeys'
 import { BACKUP_FORMAT, type BackupManifest, type PartLine } from './backupFormat'
 import { reportFailedBackups, type OwnerFailure } from './backupFailures'
 import { maybeAlertBucketUsage, pruneBackups } from './backupHousekeeping'
+import { assertOwnerKey } from './backupSystem'
+import { exportOnce } from './chunkedBackupExport'
 import {
   freshState,
   revisionOf,
@@ -160,6 +162,7 @@ export async function backupOwnerChunked(
   existing: ReadonlySet<string>,
   now: () => Date,
 ): Promise<OwnerOutcome> {
+  assertOwnerKey(owner)
   if (existing.has(manifestKey(owner, dateKey))) return 'already complete'
   if (budget.operations < MIN_TO_START) return 'continues'
   const { state, resumed } = await startOrResume(deps, owner, dateKey, budget, existing, now())
@@ -212,6 +215,8 @@ export async function runChunkedBackups(
   let failed = 0
   let waiting = false
   const failures: OwnerFailure[] = []
+  const exportFailure = await exportOnce(deps, dateKey, budget, keys, now())
+  if (exportFailure) failures.push(exportFailure)
   for (const owner of owners) {
     let outcome: OwnerOutcome
     try {

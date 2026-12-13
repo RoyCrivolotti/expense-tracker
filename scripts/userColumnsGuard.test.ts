@@ -28,6 +28,7 @@ const MAY_NAME = new Map([
   ['src/domain/users.ts', 'the four functions of the row'],
   ['functions/_shared/adapters/d1UserRepository.ts', 'reads the row and maps it to `User`'],
   ['scripts/auth-check-legacy.mjs', 'the read-only count an operator runs before switching sign-in on'],
+  ['functions/_shared/backupSystem.ts', 'names the columns the daily export keeps; decides nothing by them'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
@@ -40,6 +41,7 @@ const MAY_NAME_FIRST = new Map([
     'functions/_shared/auth/findUser.ts',
     'inserts a new person together with their first sign-in, the one place it is 1',
   ],
+  ['functions/_shared/backupSystem.ts', 'names the column the daily export keeps; writes no row'],
 ])
 
 const FIRST = /\b(is_first|isFirst)\b/i
