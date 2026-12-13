@@ -4,7 +4,8 @@
 // allows one first sign-in per person, and a person with a sign-in cannot be removed or replaced). A REPLACE gets past
 // the triggers, which is why REPLACE is refused below. These tests read file text, so they catch the plain cases:
 //
-//  - `legacy_owner` is set by migration 0049 alone. No route, script or later migration writes it by name.
+//  - `legacy_owner` is set by migration 0049 alone. No route, script or later migration writes it by name. (The restore
+//    of the daily export writes the rows it holds back into an empty database, column list and all.)
 //  - Nothing outside the four functions of the row (`src/domain/users.ts`) tests `legacy_owner` or `welcomed_at`. Every
 //    rule asks `ownerOf`, `userKeyOf`, `isCarriedOver` or `hasStartedLedger`, so "carried over" and "started" have one
 //    meaning each. The adapter that maps the row and the read-only operator check are the only other readers.
@@ -29,6 +30,10 @@ const MAY_NAME = new Map([
   ['functions/_shared/adapters/d1UserRepository.ts', 'reads the row and maps it to `User`'],
   ['scripts/auth-check-legacy.mjs', 'the read-only count an operator runs before switching sign-in on'],
   ['functions/_shared/backupSystem.ts', 'names the columns the daily export keeps; decides nothing by them'],
+  [
+    'functions/_shared/systemRestoreSql.ts',
+    'writes the export back into an empty database, a carried-over row with its address',
+  ],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i

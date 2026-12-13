@@ -104,6 +104,15 @@ because D1 enforces foreign keys. Receipt files are not in a backup (only R2 hol
 back with a key that names nothing, under `restored/`. Timestamps the app never shows (when a label or scenario was
 created) start again, and instalments that fell due after the backup are created the next time the ledger is read.
 
+**Who owns what.** A database rebuilt from the backups also needs the [export](#the-export-of-who-owns-what) of the same
+day, or nobody's sign-in opens their ledger. Download `_system/<date>/manifest.json` and `_system/<date>/tables.json` to
+the same paths under `backup/`, run
+`npm run restore:backup -- --dir backup --owner _system --date <YYYY-MM-DD> --out who.sql`, and apply `who.sql` to the
+new database beside each owner's file, in either order. Load only the ledgers of people who should be back: a removed
+person's folder is still in the bucket, so leave out a `u<number>` that is not in the export and an address that no
+longer has access. It is for a new database only: its first statement stops it in a
+database that already has a sign-in. A person who was removed keeps their number out of use.
+
 To undo recent writes to the live database, use D1 Time Travel
 ([DEPLOYMENT.md](./DEPLOYMENT.md#if-a-migration-goes-wrong)). A backup is for a database that is gone, or older than
 Time Travel reaches.

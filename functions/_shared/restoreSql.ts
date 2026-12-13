@@ -10,11 +10,14 @@
  */
 import { EXPORT_TABLES, type ExportTable } from '#src/domain/data/exportTables.ts'
 import type { ExpenseDataset } from '#src/domain/types.ts'
+import { assertOwnerKey } from './backupSystem'
 import { descriptionNorm } from './descriptionNorm'
+import { insert, type Value } from './sqlText'
+
+export { literal } from './sqlText'
 
 export type BackupTables = Record<ExportTable, object[]>
 
-type Value = string | number | null
 type Row = Record<string, unknown>
 
 export function emptyTables(): BackupTables {
@@ -28,25 +31,6 @@ export function tablesOfDataset(dataset: ExpenseDataset): BackupTables {
     tables[table] = table === 'settings' ? [dataset.settings] : [...(dataset[table] as object[])]
   }
   return tables
-}
-
-/** SQL text for a value. Strings are quoted with their quotes doubled; nothing is ever spliced in unquoted. */
-export function literal(value: Value): string {
-  if (value === null) return 'NULL'
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new Error(`Cannot restore the number ${String(value)}`)
-    return String(value)
-  }
-  if (value.includes('\u0000')) throw new Error('Cannot restore text that holds a NUL character')
-  return `'${value.replaceAll("'", "''")}'`
-}
-
-function insert(
-  table: string,
-  row: Record<string, Value>,
-): string {
-  const columns = Object.keys(row)
-  return `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => literal(row[c] as Value)).join(', ')})`
 }
 
 const bit = (flag: unknown): number => (flag ? 1 : 0)
@@ -315,6 +299,7 @@ export function restoreStatements(
   owner: string,
   tables: BackupTables,
 ): string[] {
+  assertOwnerKey(owner)
   return EXPORT_TABLES.flatMap((table) => tables[table].flatMap((row) => MAPPERS[table](owner, row as Row)))
 }
 

@@ -11,12 +11,15 @@
  *   # 3. Apply it to an EMPTY database that has every migration (a new D1 database, or a local one), never to the
  *   #    live one:  npx wrangler d1 execute <new-database> --remote --file=restore.sql
  *
- * Add `--as <email>` to restore the rows under another owner. See docs/BACKUPS.md, "Restoring".
+ * Add `--as <owner>` to restore the rows under another owner. `--owner _system` turns the export of the sign-in tables
+ * (`_system/<date>/tables.json` and `manifest.json`) into SQL. See docs/BACKUPS.md, "Restoring".
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readBackup } from '../functions/_shared/backupRestore'
+import { SYSTEM_OWNER } from '../functions/_shared/backupKeys'
+import { readBackup, readSystemBackup } from '../functions/_shared/backupRestore'
 import { restoreScript } from '../functions/_shared/restoreSql'
+import { systemRestoreScript } from '../functions/_shared/systemRestoreSql'
 
 function option(name: string): string | undefined {
   const at = process.argv.indexOf(`--${name}`)
@@ -46,9 +49,20 @@ const reader = {
   },
 }
 
-const backup = await readBackup(reader, owner, date)
-const script = restoreScript(target, backup.tables, new Date().toISOString())
+async function build(): Promise<{ script: string; said: string }> {
+  const generatedAt = new Date().toISOString()
+  if (owner === SYSTEM_OWNER) {
+    if (option('as')) throw new Error('--as does not apply to the export of the sign-in tables')
+    const script = systemRestoreScript(await readSystemBackup(reader, date), generatedAt)
+    return { script, said: `the export of the sign-in tables of ${date}` }
+  }
+  const backup = await readBackup(reader, owner, date)
+  const script = restoreScript(target, backup.tables, generatedAt)
+  return { script, said: `${target} from the ${backup.kind} backup of ${owner} on ${date}` }
+}
+
+const { script, said } = await build()
 const rows = script.split('\n').filter((line) => line.startsWith('INSERT')).length
 if (out) writeFileSync(out, script)
 else process.stdout.write(script)
-console.error(`${rows} statements for ${target} from the ${backup.kind} backup of ${owner} on ${date}`)
+console.error(`${rows} inserts for ${said}`)

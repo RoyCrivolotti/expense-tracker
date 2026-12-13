@@ -98,9 +98,9 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   (migration 0049) are keyed by person, not by `owner`. `ownerOf` gives the address a carried-over ledger was created
   under, or `u<id>` for anyone who signs up later, and `userKeyOf` reads it back; with `isCarriedOver` and
   `hasStartedLedger` they are the only code that looks at `legacy_owner` or `welcomed_at` (`src/domain/users.ts`).
-  `legacy_owner` is set by migration 0049's seed alone. A trigger refuses any update of it, and the sign-ins' foreign
-  key (`ON DELETE RESTRICT`) refuses removing or replacing a person who still has a sign-in, so the ledger of anyone
-  who has signed in cannot be re-pointed. The database does not refuse a REPLACE on a carried-over row nobody has
+  `legacy_owner` is set by migration 0049's seed alone (a restore of the sign-in export puts the same rows back). A
+  trigger refuses any update of it, and the sign-ins' foreign key (`ON DELETE RESTRICT`) refuses removing or replacing
+  a person who still has a sign-in, so the ledger of anyone who has signed in cannot be re-pointed. The database does not refuse a REPLACE on a carried-over row nobody has
   claimed yet, or on a sign-in: the rule against REPLACE below covers those. `scripts/userColumnsGuard.test.ts`
   catches the plain cases of naming the three guarded columns outside their files; it reads text.
 - **A person has at most one first sign-in, `user_identities.is_first`, enforced by a unique index.** It is stored,
