@@ -157,7 +157,7 @@ Scenarios opens at its first section. The draft's chart and the section chips st
 
 On the **Setup** tab, the **Card statements** section: one tap-to-edit row per account per month, each showing its charge amount — same row and editor used on Dashboard and Transactions.
 
-The **Capture** tab holds the setup steps, the capture key, notifications, linked cards, muted pushes and capture diagnostics:
+The **Capture** tab holds the setup steps, the capture key, notifications, linked numbers, muted pushes and capture diagnostics:
 
 | Desktop | Mobile |
 | --- | --- |

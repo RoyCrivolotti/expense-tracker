@@ -29,15 +29,15 @@ const read = (
   waiting: api.WaitingCard[] = [],
 ) => vi.mocked(api.fetchCardLinks).mockResolvedValue({ cards, waiting })
 
-describe('the linked cards list', () => {
-  it('says when no card is linked', async () => {
+describe('the linked numbers list', () => {
+  it('says when no number is linked', async () => {
     read([])
     render(<CaptureCardsSetting model={model} />)
 
-    expect(await screen.findByText('No cards linked yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No numbers linked yet.')).toBeInTheDocument()
   })
 
-  it('shows each card with its bank app, digits and account, several to one account', async () => {
+  it('shows each number with its bank app and account, several to one account, as neither a card nor an account', async () => {
     read([
       link(),
       link({ digits: '1234' }),
@@ -45,9 +45,9 @@ describe('the linked cards list', () => {
     ])
     render(<CaptureCardsSetting model={model} />)
 
-    expect(await screen.findByText('iberia card ending 4821')).toBeInTheDocument()
-    expect(screen.getByText('iberia card ending 1234')).toBeInTheDocument()
-    expect(screen.getByText('santander account ending 7777')).toBeInTheDocument()
+    expect(await screen.findByText('iberia ****4821')).toBeInTheDocument()
+    expect(screen.getByText('iberia ****1234')).toBeInTheDocument()
+    expect(screen.getByText('santander ****7777')).toBeInTheDocument()
     expect(screen.getAllByText('Main Debit')).toHaveLength(2)
     expect(screen.getByText('Travel Credit')).toBeInTheDocument()
   })
@@ -59,11 +59,11 @@ describe('the linked cards list', () => {
     expect(await screen.findByText('An account that was deleted')).toBeInTheDocument()
   })
 
-  it('counts the cards waiting for an account, in the singular and the plural', async () => {
+  it('counts the numbers waiting for an account, in the singular and the plural', async () => {
     read([], [{ source: 'iberia', digits: '5533', count: 1 }])
     const { unmount } = render(<CaptureCardsSetting model={model} />)
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '1 card is waiting for an account: iberia card ending 5533 (1 payment).',
+      '1 number is waiting for an account: iberia ****5533 (1 payment).',
     )
     unmount()
 
@@ -76,7 +76,7 @@ describe('the linked cards list', () => {
     )
     render(<CaptureCardsSetting model={model} />)
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '2 cards are waiting for an account: iberia card ending 5533 (3 payments), santander card ending 6644 (1 payment).',
+      '2 numbers are waiting for an account: iberia ****5533 (3 payments), santander ****6644 (1 payment).',
     )
   })
 
@@ -87,11 +87,11 @@ describe('the linked cards list', () => {
     vi.mocked(api.unlinkCard).mockResolvedValue(undefined)
     render(<CaptureCardsSetting model={model} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove iberia card ending 4821' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove iberia ****4821' }))
     expect(api.unlinkCard).not.toHaveBeenCalled()
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
 
-    expect(await screen.findByText('No cards linked yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No numbers linked yet.')).toBeInTheDocument()
     expect(api.unlinkCard).toHaveBeenCalledWith(link())
     expect(recs.announceRecommendationsChanged).toHaveBeenCalledOnce()
     expect(screen.getByRole('status')).toHaveTextContent('waiting')
@@ -101,9 +101,11 @@ describe('the linked cards list', () => {
     read([link()])
     render(<CaptureCardsSetting model={model} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove iberia card ending 4821' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove iberia ****4821' }))
     const sheet = screen.getByRole('alertdialog')
     expect(within(sheet).getByText(/payments that are waiting will need an account again/)).toBeInTheDocument()
+    expect(within(sheet).getByText('Remove iberia ****4821?')).toBeInTheDocument()
+    expect(within(sheet).getByText(/The number is linked again/)).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -119,7 +121,7 @@ describe('the linked cards list', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Card link not found')
-    expect(screen.getByText('iberia card ending 4821')).toBeInTheDocument()
+    expect(screen.getByText('iberia ****4821')).toBeInTheDocument()
   })
 
   it('shows why the list could not be read, plainly when the failure is not an Error', async () => {

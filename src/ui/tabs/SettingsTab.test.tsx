@@ -76,7 +76,7 @@ describe('SettingsTab sections', () => {
       'Set up capture',
       'Capture key',
       'Notifications',
-      'Linked cards',
+      'Linked numbers',
       'Muted pushes',
       'Capture diagnostics',
     ]) {
