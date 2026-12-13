@@ -84,6 +84,11 @@ for (const [file, exports] of Object.entries(modules)) {
 }
 routes.sort((a, b) => a.key.localeCompare(b.key))
 
+/** The app's own sign-in, which exists on a session host only: here, at the old address, every one of them is a 404. */
+const SIGN_IN_ONLY = (route: Route) => new URL(route.url).pathname.startsWith('/api/auth/')
+const signInRoutes = routes.filter(SIGN_IN_ONLY)
+routes.splice(0, routes.length, ...routes.filter((route) => !SIGN_IN_ONLY(route)))
+
 let world: World
 
 beforeAll(() => {
@@ -126,6 +131,19 @@ describe('the route list', () => {
 
     expect(served).toEqual([])
     expect(Object.keys(elsewhere).length).toBeGreaterThan(10)
+  })
+})
+
+describe('the sign-in routes', () => {
+  it('are a 404 at the old address, with an identity or without, and read nothing', async () => {
+    expect(signInRoutes.length).toBeGreaterThanOrEqual(4)
+    world.clearLog()
+    for (const route of signInRoutes) {
+      for (const email of [OWNER, STRANGER, false] as const) {
+        expect((await call(route, email)).status, `${route.key} ${email}`).toBe(404)
+      }
+    }
+    expect(world.log).toEqual([])
   })
 })
 

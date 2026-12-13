@@ -87,6 +87,10 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   (`functions/_shared/entitlement/writeGuard.ts`) has no switch, answers 402 `subscription_required`, and answers 503
   when the entitlement cannot be read. The Access branch of the middleware never calls it, so the old address cannot be
   refused by it. Writes allowed without entitlement are one list, `allowedWrites.ts`.
+- **On a session host, only the routes in `functions/_shared/auth/publicRoutes.ts` run without a session**: what it
+  takes to sign in, by exact method and path, and nothing that acts on an account. A provider's answer is taken only
+  from its token endpoint, never from what the browser posts, and every callback ends in a 303 to a constant address on
+  the request's own host. Apple's callback is the one route exempt from the same-origin JSON rule.
 - **A session is stored as the SHA-256 of its token, and read from the primary.** D1 reads go to the primary unless
   read replication is switched on. If it ever is, session reads must use a D1 session that starts at the primary, or a
   request right after sign-in could miss its own row.

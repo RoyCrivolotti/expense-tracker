@@ -36,6 +36,10 @@ const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
 const MAY_NAME_FIRST = new Map([
   [MIGRATION, 'creates the column and the index that allows one per person'],
   ['functions/_shared/auth/sessionStatus.ts', "reads it for the status answer's `signIns[].first`; writes nothing"],
+  [
+    'functions/_shared/auth/findUser.ts',
+    'inserts a new person together with their first sign-in, the one place it is 1',
+  ],
 ])
 
 const FIRST = /\b(is_first|isFirst)\b/i

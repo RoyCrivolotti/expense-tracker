@@ -11,6 +11,7 @@ import { createSession } from '../_shared/auth/sessions'
 import type * as EntitlementModule from '../_shared/entitlement/entitlement'
 import { getEntitlement } from '../_shared/entitlement/entitlement'
 import { isAllowedWrite } from '../_shared/entitlement/allowedWrites'
+import { isPublicRoute } from '../_shared/auth/publicRoutes'
 import { OWNER, createExpenseWorld, type World } from '../_shared/testing/expenseWorld'
 import { invokeExpenseApiRoute } from '../_shared/testing/invokeExpenseApiRoute'
 import { invokeAsSession, withSessionHost } from '../_shared/testing/invokeAsSession'
@@ -79,7 +80,9 @@ const routes: Route[] = Object.entries(modules)
 
 /** The access-request and admin routes are the old address's: a session host answers them 404 before anything. */
 const OLD_ADDRESS_ONLY = (r: Route) => r.path.startsWith('/api/access/') && r.path !== '/api/access/status'
-const writes = routes.filter((r) => !READS.has(r.method) && !OLD_ADDRESS_ONLY(r))
+/** Signing in is what a session host does for someone who is not signed in yet: no entitlement can apply to it. */
+const PUBLIC = (r: Route) => isPublicRoute(r.method, r.path)
+const writes = routes.filter((r) => !READS.has(r.method) && !OLD_ADDRESS_ONLY(r) && !PUBLIC(r))
 const reads = routes.filter((r) => READS.has(r.method) && !OLD_ADDRESS_ONLY(r))
 
 let sqlite: DatabaseSync
@@ -135,6 +138,22 @@ describe('the route list', () => {
         'PUT /api/push-settings',
       ]),
     )
+  })
+})
+
+describe('on a session host, the sign-in routes', () => {
+  it('never ask for the entitlement, signed in or not', async () => {
+    const token = await signIn(addUser(null))
+    const signingIn = routes.filter(PUBLIC)
+
+    expect(signingIn.map((r) => r.key).sort()).toEqual([
+      'GET /api/auth/google/callback',
+      'GET /api/auth/ways',
+      'POST /api/auth/apple/callback',
+      'POST /api/auth/start',
+    ])
+    for (const route of signingIn) expect((await call(route, token)).status, route.key).not.toBe(402)
+    expect(getEntitlement).not.toHaveBeenCalled()
   })
 })
 
@@ -201,7 +220,7 @@ describe('on a session host, a person who is not entitled', () => {
     }
     for (const [method, path] of [
       ['PUT', '/api/account'],
-      ['POST', '/api/auth/start'],
+      ['POST', '/api/auth/starts'],
       ['DELETE', '/api/account/sign-ins'],
       ['POST', '/api/storefront'],
     ] as const) {

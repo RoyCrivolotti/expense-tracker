@@ -14,17 +14,24 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
+/** What a file imports at run time: an `import type` is erased from the build and is left out. */
 const importsOf = (file: string) =>
-  [...readFileSync(join(ROOT, file), 'utf8').matchAll(/from\s+'([^']+)'/g)].map((match) => match[1] as string)
+  [...readFileSync(join(ROOT, file), 'utf8').matchAll(/^import(?!\s+type\b)[^;]*?from\s+'([^']+)'/gm)].map(
+    (match) => match[1] as string,
+  )
 
 describe('the sign-in providers', () => {
-  it('are used by no route, middleware or Worker yet, so nothing changes until sign-in is switched on', () => {
+  it('are used only by the sign-in routes, which exist on a session host alone', () => {
     const users = ['functions', 'workers', 'src']
       .flatMap(sourceFiles)
-      .filter((file) => !file.startsWith(HERE))
-      .filter((file) => importsOf(file).some((from) => from.includes('auth/providers')))
+      .filter((file) => !file.startsWith(HERE) && !file.endsWith('.test.ts'))
+      .filter((file) => importsOf(file).some((from) => from.includes('providers/')))
 
-    expect(users).toEqual([])
+    expect(users.sort()).toEqual([
+      'functions/_shared/auth/providerAnswer.ts',
+      'functions/api/auth/start.ts',
+      'functions/api/auth/ways.ts',
+    ])
   })
 
   it('verify an ID token only from the token endpoint: no file but the calls reads the verifier', () => {

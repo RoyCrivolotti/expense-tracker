@@ -84,7 +84,7 @@ export async function readJson<T>(
   return body
 }
 
-async function readCappedText(
+export async function readCappedText(
   request: Request,
   maxBytes: number,
 ): Promise<string> {

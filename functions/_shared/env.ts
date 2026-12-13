@@ -97,6 +97,11 @@ export interface Env {
   APPLE_KEY_ID?: string
   /** The Sign in with Apple key's `.p8` contents. A Pages secret, never a variable in a file. */
   APPLE_PRIVATE_KEY?: string
+  /**
+   * Keys the hash under which an address is counted when someone starts a sign-in, so the counter never holds an
+   * address. A Pages secret. Unset, no sign-in can start (`functions/_shared/auth/rateCounter.ts`).
+   */
+  SIGN_IN_RATE_KEY?: string
 }
 
 /**

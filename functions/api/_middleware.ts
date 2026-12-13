@@ -1,4 +1,5 @@
 import { checkFor, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
+import { isPublicRoute } from '../_shared/auth/publicRoutes'
 import { refuseUnentitledWrite } from '../_shared/entitlement/writeGuard'
 import { requireAllowedEmail, requireExpensesGroupGrant, requireOwnerEmail } from '../_shared/access/accessAuthorizer'
 import { touchLastSeenIfNeeded } from '../_shared/access/accessService'
@@ -114,7 +115,10 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     // Every rule below compares this form, which matches what the router serves (routePath.ts).
     const path = routePath(pathname)
     // The hostname chooses the check before any credential is read (resolveIdentity.ts).
-    if (!existsFor(checkFor(context.request, context.env), path)) return error(404, 'Not found')
+    const via = checkFor(context.request, context.env)
+    if (!existsFor(via, path)) return error(404, 'Not found')
+    // Signing in is the one thing a session host does for someone who is not signed in (publicRoutes.ts).
+    if (via === 'session' && isPublicRoute(context.request.method, path)) return await context.next()
     const identity = await resolveIdentity(context.request, context.env)
     context.data.identity = identity
     context.data.repo = createD1ExpenseRepository(context.env)
