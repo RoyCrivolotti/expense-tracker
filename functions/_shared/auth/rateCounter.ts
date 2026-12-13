@@ -1,0 +1,162 @@
+/**
+ * How often anyone may start a sign-in, counted in D1 per minute (`sign_in_attempts`). Starting a sign-in is the one
+ * public route that writes for anyone who asks, so it is the one counted; a callback or hand-over the server does not
+ * know reads once and writes nothing, and needs no counter of its own.
+ *
+ * Starts travel in two lanes: `start:seen` for a browser that has finished a sign-in before, `start:new` for any other.
+ * Each lane takes 300 a minute in all and 10 a minute from one key, and a flood that fills one lane leaves the other
+ * alone. There is no ceiling past which every start fails: the totals bound what a flood can cost, and a flood can only
+ * make the people in its own lane wait a minute.
+ *
+ * In the `new` lane the key is the address the request came from: an IPv4 address, or the /64 an IPv6 address is in,
+ * since one home or one server is given a whole /64 and counting single IPv6 addresses would be no limit at all. Only a
+ * keyed hash of it is stored, never the address. A request with no address is counted under one shared key, never
+ * under none.
+ */
+import { HttpError } from '../http'
+
+export type Lane = 'start:new' | 'start:seen'
+
+/** Starts a lane takes in one minute, from everyone together. */
+export const LANE_TOTAL_PER_MINUTE = 300
+/** Starts a lane takes in one minute from one key. */
+export const PER_KEY_PER_MINUTE = 10
+/** Counts are kept this many minutes, then deleted by a later start. */
+export const KEEP_MINUTES = 60
+
+/** The `who` of a lane's total; every other `who` is 32 hex characters. */
+const TOTAL = '*'
+
+const MINUTE_MS = 60_000
+
+/** The minute a moment falls in, counted from the epoch. */
+export function minuteOf(now: Date): number {
+  return Math.floor(now.getTime() / MINUTE_MS)
+}
+
+const IPV4 = /^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}$/
+const HEXTET = /^[0-9a-f]{1,4}$/
+
+/** The eight groups of an IPv6 address, or null when it is not one. A trailing dotted IPv4 counts as two groups. */
+function ipv6Groups(address: string): string[] | null {
+  let text = address.toLowerCase()
+  const zone = text.indexOf('%')
+  if (zone >= 0) text = text.slice(0, zone)
+  const lastColon = text.lastIndexOf(':')
+  const tail = text.slice(lastColon + 1)
+  if (tail.includes('.')) {
+    if (!IPV4.test(tail)) return null
+    const [a, b, c, d] = tail.split('.').map(Number) as [number, number, number, number]
+    text = `${text.slice(0, lastColon + 1)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
+  }
+  const halves = text.split('::')
+  if (halves.length > 2) return null
+  const part = (half: string | undefined) => (half === undefined || half === '' ? [] : half.split(':'))
+  const head = part(halves[0])
+  const rest = part(halves[1])
+  const missing = 8 - head.length - rest.length
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return null
+  const groups = [...head, ...Array<string>(halves.length === 1 ? 0 : missing).fill('0'), ...rest]
+  if (!groups.every((group) => HEXTET.test(group))) return null
+  return groups.map((group) => parseInt(group, 16).toString(16))
+}
+
+/**
+ * The block an address is counted under: the address itself for IPv4 (an IPv4 address written as IPv6 included), the
+ * first four groups for IPv6, or null when the text is not an address.
+ */
+export function addressBlock(address: string): string | null {
+  const text = address.trim()
+  if (IPV4.test(text)) return `v4:${text}`
+  const groups = ipv6Groups(text)
+  if (groups === null) return null
+  const mapped = groups.slice(0, 5).every((group) => group === '0') && groups[5] === 'ffff'
+  if (mapped) {
+    const [high, low] = [parseInt(groups[6] as string, 16), parseInt(groups[7] as string, 16)]
+    return `v4:${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`
+  }
+  return `v6:${groups.slice(0, 4).join(':')}`
+}
+
+/** Every request without a readable address shares this one key. */
+const NO_ADDRESS = 'no-address'
+
+async function keyedHash(
+  secret: string,
+  text: string,
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))
+  return [...mac.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** The `who` a request is counted under in the `new` lane: a keyed hash of its address block, never the address. */
+export function addressKey(
+  request: Request,
+  secret: string,
+): Promise<string> {
+  const address = request.headers.get('cf-connecting-ip')
+  const block = address === null ? null : addressBlock(address)
+  return keyedHash(secret, block ?? NO_ADDRESS)
+}
+
+/** The lane's total this minute, read inside the statement that counts a key, so the two cannot disagree. */
+const LANE_TOTAL = `(SELECT t.n FROM sign_in_attempts t WHERE t.bucket = ?1 AND t.who = '*' AND t.minute = ?3)`
+
+/**
+ * Lets one start into `lane` as `who` and runs `admitted` for it, or refuses it with 429 and `Retry-After` when the
+ * key has had 10 this minute or the lane 300. The check and the count are one statement, in one batch with the start's
+ * own write, and D1 runs a batch alone and in order: two starts sent at the same moment cannot both see the last free
+ * place, so the limits hold exactly however many are in flight at once.
+ *
+ * In the batch: the key's count goes up only while the lane is under its limit (otherwise the `SELECT` gives no row,
+ * so the upsert does nothing) and the key under its own; the lane's total goes up only if the key's did (`changes()`);
+ * and `admitted`, which must be written `INSERT … SELECT … WHERE changes() = 1 RETURNING …`, runs only if the total did.
+ * A refused start therefore writes nothing at all. The first start of a minute then deletes counts older than an hour, and tells the caller so that it
+ * can do the same for what it keeps.
+ */
+export async function admitAndRun(
+  db: D1Database,
+  lane: Lane,
+  who: string,
+  now: Date,
+  admitted: D1PreparedStatement,
+): Promise<{ firstThisMinute: boolean }> {
+  const minute = minuteOf(now)
+  const [, total, run] = await db.batch<{ n?: number }>([
+    db
+      .prepare(
+        `INSERT INTO sign_in_attempts (bucket, who, minute, n)
+         SELECT ?1, ?2, ?3, 1 WHERE COALESCE(${LANE_TOTAL}, 0) < ?5
+         ON CONFLICT (bucket, who, minute) DO UPDATE SET n = n + 1 WHERE n < ?4`,
+      )
+      .bind(lane, who, minute, PER_KEY_PER_MINUTE, LANE_TOTAL_PER_MINUTE),
+    db
+      .prepare(
+        `INSERT INTO sign_in_attempts (bucket, who, minute, n)
+         SELECT ?1, '${TOTAL}', ?2, 1 WHERE changes() = 1
+         ON CONFLICT (bucket, who, minute) DO UPDATE SET n = n + 1
+         RETURNING n`,
+      )
+      .bind(lane, minute),
+    admitted,
+  ])
+  if ((run?.results.length ?? 0) === 0) {
+    const retryAfter = Math.max(1, Math.ceil(((minute + 1) * MINUTE_MS - now.getTime()) / 1000))
+    throw new HttpError(429, 'Too many attempts. Wait a minute and try again.', { 'Retry-After': String(retryAfter) })
+  }
+  const firstThisMinute = total?.results[0]?.n === 1
+  if (firstThisMinute) {
+    await db
+      .prepare('DELETE FROM sign_in_attempts WHERE minute < ?')
+      .bind(minute - KEEP_MINUTES)
+      .run()
+  }
+  return { firstThisMinute }
+}
