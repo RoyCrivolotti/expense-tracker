@@ -606,17 +606,29 @@ describe('the provider’s answer', () => {
     expect(sent).toEqual([])
   })
 
-  it('an address that is a carried-over ledger’s is refused with "needs-help", and nobody is created', async () => {
+  it('a Google address that is a carried-over ledger’s is refused with "needs-help", and nobody is created', async () => {
     const before = { users: users(), identities: identities() }
     for (const email of [CARRIED, ' Owner@EXAMPLE.com']) {
       const { response } = await signInWithGoogle({ sub: `sub-${email.length}`, email })
       expect(landing(response), email).toBe('/#sign-in-error=needs-help')
     }
-    const trip = await start('apple')
-    const fromApple = await backFromApple({ code: consent(trip, { email: CARRIED }), state: trip.state })
-    expect(landing(fromApple)).toBe('/#sign-in-error=needs-help')
     expect({ users: users(), identities: identities() }).toEqual(before)
     expect(flows()).toEqual([])
+  })
+
+  it('an Apple address that is a carried-over ledger’s signs in as a new person, and the ledger is left alone', async () => {
+    const carried = users().find((row) => row.legacy_owner === CARRIED)
+    const trip = await start('apple')
+    const fromApple = await backFromApple({
+      code: consent(trip, { email: CARRIED, is_private_email: 'false' }),
+      state: trip.state,
+    })
+    expect(landing(fromApple)).toMatch(/^\/#signed-in=/)
+    const created = users().at(-1) as Record<string, unknown>
+    expect(created).toMatchObject({ legacy_owner: null, email: CARRIED, welcomed_at: null })
+    expect(flows()[0]).toMatchObject({ resolved_user_id: created.id })
+    expect(identities()).toEqual([expect.objectContaining({ provider: 'apple', user_id: created.id, is_first: 1 })])
+    expect(users().find((row) => row.legacy_owner === CARRIED)).toEqual(carried)
   })
 })
 

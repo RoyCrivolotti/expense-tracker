@@ -86,13 +86,16 @@ The callback claims it in one statement, so a state that is unknown, used, late 
 nothing, writes nothing and calls no provider. It then exchanges the code at the provider's token endpoint (Google's
 with the PKCE verifier kept on the row), checks the ID token that comes back against the trip's nonce, and finds the
 person by the provider's own id for them, or creates them with this sign-in as their first. The `id_token` and `user`
-fields Apple also posts are not read. An address that is the key of a carried-over ledger is refused and nothing is
-created. Signing in with a provider never joins two people because their addresses match.
+fields Apple also posts are not read. A Google address that is the key of a carried-over ledger is refused and nothing
+is created. Apple never opens a ledger by its address: an Apple sign-in whose address is a carried-over ledger's is a
+new person like any other, and the page shows them the new-ledger screen, which tells someone who already uses Keel to
+sign out and use the sign-in they used before. Signing in with a provider never joins two people because their
+addresses match.
 
 Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two
 minutes and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`,
 `unavailable` (the provider could not be reached or is not configured) or `needs-help` (a carried-over ledger's
-address). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
+address, from Google). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
 person's number, never a code, state, token or address. One thing the app does not control: Google sends the person
 back by redirect, so its code and state are in the callback's address, and Cloudflare's own request logs may record
 them. That is accepted because each works once, the trip is spent by the time the log is written, and the code is no

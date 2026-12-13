@@ -3,11 +3,12 @@
  *
  * 1. A sign-in already on file, by the provider's own id for the person: that person. Its address and last use are
  *    brought up to date, and nothing else is read: once a sign-in is known, its address never decides anything.
- * 2. An address that is the key of a carried-over ledger: refused (`needs-help`) and nothing is created, because a
- *    second, empty ledger under that address would only confuse. Claiming that ledger by its Google account is a rule
- *    of its own, not made here.
+ * 2. A Google address that is the key of a carried-over ledger: refused (`needs-help`) and nothing is created, because
+ *    a second, empty ledger under that address would only confuse. Claiming that ledger by its Google account is a
+ *    rule of its own, not made here.
  * 3. Anyone else is a new person: their `users` row and this sign-in, marked as their first, in one batch, so neither
- *    exists without the other.
+ *    exists without the other. That includes an Apple sign-in whose address is a carried-over ledger's: Apple never
+ *    opens a ledger by its address, so it starts a ledger of its own, and the page tells the person it is new.
  *
  * No two people are ever joined because their addresses match.
  */
@@ -34,7 +35,7 @@ export interface VouchedSignIn {
 export type FoundUser =
   | { kind: 'found'; userId: number }
   | { kind: 'created'; userId: number }
-  /** The address is a carried-over ledger's: the person is told to ask for help, and nothing was written. */
+  /** The Google address is a carried-over ledger's: the person is told to ask for help, and nothing was written. */
   | { kind: 'refused'; why: 'needs-help' }
 
 const HANDLE_BYTES = 16
@@ -136,7 +137,7 @@ export async function findOrCreateUser(
     await touch(db, signIn, known, at)
     return { kind: 'found', userId: known }
   }
-  if (signIn.email !== null) {
+  if (signIn.provider === 'google' && signIn.email !== null) {
     const holder = await createD1UserRepository({ DB: db }).findByOwner(asOwnerKey(signIn.email))
     if (holder !== null && isCarriedOver(holder)) return { kind: 'refused', why: 'needs-help' }
   }

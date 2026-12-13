@@ -181,13 +181,9 @@ describe('a sign-in already on file', () => {
 })
 
 describe('an address that is a carried-over ledger’s key', () => {
-  it('is refused, from either provider and however it is written, and nothing is written', async () => {
+  it('is refused from Google, however it is written, and nothing is written', async () => {
     const before = everything()
-    for (const signIn of [
-      google({ email: CARRIED }),
-      google({ email: ' Owner@Example.COM ' }),
-      apple({ email: CARRIED, emailIsRelay: false }),
-    ]) {
+    for (const signIn of [google({ email: CARRIED }), google({ email: ' Owner@Example.COM ' })]) {
       statements.length = 0
       expect(await findOrCreateUser(db, signIn, NOW), signIn.email ?? '').toEqual({
         kind: 'refused',
@@ -199,6 +195,26 @@ describe('an address that is a carried-over ledger’s key', () => {
       ).toBe(true)
     }
     expect(everything()).toEqual(before)
+  })
+
+  it('from Apple is a new person with a ledger of their own, and the carried-over one is left as it was', async () => {
+    const carried = users()[seeded - 1]
+    for (const email of [CARRIED, ' Owner@Example.COM ']) {
+      const found = await findOrCreateUser(
+        db,
+        apple({ subject: `apple-${email.length}`, email, emailIsRelay: false }),
+        NOW,
+      )
+      expect(found.kind, email).toBe('created')
+      expect(users().at(-1), email).toMatchObject({
+        id: (found as { userId: number }).userId,
+        legacy_owner: null,
+        welcomed_at: null,
+      })
+    }
+    expect(users()).toHaveLength(seeded + 2)
+    expect(users()[seeded - 1]).toEqual(carried)
+    expect(identities().every((row) => (row as { user_id: number }).user_id > seeded)).toBe(true)
   })
 
   it('is not matched by an address that only contains it, or by a person who is not carried over', async () => {
