@@ -133,8 +133,8 @@ can clear a phone that stays offline.
 ## Who may write
 
 On a session host every read works, and a write (any method but `GET`, `HEAD`, `OPTIONS`) needs the person to be
-entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.ts`). For now a person with the free
-mark (`users.free_reason`) is entitled and everyone else is not.
+entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.ts`): by the free mark
+(`users.free_reason`) or by an Apple subscription, as [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md) describes.
 
 - A write by someone not entitled is **402** `{ "code": "subscription_required" }`, never 403, which the page reads as
   "refused, drop your saved copies".
