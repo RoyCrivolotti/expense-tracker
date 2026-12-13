@@ -1,0 +1,64 @@
+/**
+ * The one place that says who is asking. The hostname the request was routed by chooses the check before any
+ * credential is looked at: on a host in `SESSION_HOSTS` the app's own session cookie, and the Access headers are never
+ * read; anywhere else Cloudflare Access as before, and the cookie is never read. A request cannot pick its own check by
+ * what it sends.
+ */
+import { ownerOf } from '#src/domain/users.ts'
+import type { Env } from '../env'
+import { HttpError } from '../http'
+import { resolveVerifiedEmail } from '../access/accessIdentity'
+import { isSessionHost } from './sessionHosts'
+import { readSessionToken } from './sessionCookie'
+import { readSession } from './sessions'
+
+export interface Identity {
+  /** The key every data table and receipt prefix uses: an address for a carried-over ledger, `u<id>` for anyone else. */
+  owner: string
+  /** The person's row in `users`. Null on the Access path, which reads no row. */
+  userId: number | null
+  /** An address to show and to write to, never a key. Null if the provider gave none. */
+  email: string | null
+  via: 'access' | 'session'
+}
+
+/** Which check applies to `request`, from its hostname alone. */
+export function checkFor(
+  request: Request,
+  env: Pick<Env, 'SESSION_HOSTS'>,
+): Identity['via'] {
+  return isSessionHost(env, new URL(request.url).hostname) ? 'session' : 'access'
+}
+
+export async function resolveIdentity(
+  request: Request,
+  env: Env,
+): Promise<Identity> {
+  return checkFor(request, env) === 'session' ? identityFromSession(request, env) : identityFromAccess(request, env)
+}
+
+async function identityFromAccess(
+  request: Request,
+  env: Env,
+): Promise<Identity> {
+  const email = await resolveVerifiedEmail(request, env)
+  return { owner: email, userId: null, email, via: 'access' }
+}
+
+/** A session that ran out, or was never known: the page keeps its saved copy read-only and offers to sign in again. */
+const RAN_OUT = { 'WWW-Authenticate': 'Keel-Session' }
+/** A session ended on purpose, or whose person is gone: the page drops everything it kept. */
+const ENDED = { 'WWW-Authenticate': 'Keel-Session-Ended' }
+
+async function identityFromSession(
+  request: Request,
+  env: Env,
+): Promise<Identity> {
+  // No cookie, or one that is not a token's shape, is refused before the database is asked anything.
+  const token = readSessionToken(request)
+  if (token === null) throw new HttpError(401, 'Not signed in', RAN_OUT)
+  const session = await readSession(env.DB, token)
+  if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
+  if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED)
+  return { owner: ownerOf(session.user), userId: session.user.id, email: session.user.email, via: 'session' }
+}

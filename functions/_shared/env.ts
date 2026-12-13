@@ -1,5 +1,6 @@
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
+import type { Identity } from './auth/resolveIdentity'
 
 export interface Env {
   DB: D1Database
@@ -100,11 +101,14 @@ export interface Env {
 
 /**
  * Per-request data the auth middleware attaches to `context.data`. `owner` is
- * the authenticated, lowercased email; every read and write is scoped to it so
- * each user only ever sees their own tracker (row-level multi-tenancy).
+ * the key the person's data is stored under: the authenticated, lowercased email
+ * at the old address, `identity.owner` on a session host. Every read and write is
+ * scoped to it so each user only ever sees their own tracker (row-level multi-tenancy).
  */
 export interface ExpensesData extends Record<string, unknown> {
   owner: string
+  /** Who is asking and by which check; set by the middleware before any route runs. */
+  identity?: Identity
   repo: ExpenseRepository
   authenticatedEmail: string
   accessRepo: AccessRepository
