@@ -33,7 +33,10 @@ const MAY_NAME = new Map([
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
 
 /** Files that may name `is_first`, each with why. */
-const MAY_NAME_FIRST = new Map([[MIGRATION, 'creates the column and the index that allows one per person']])
+const MAY_NAME_FIRST = new Map([
+  [MIGRATION, 'creates the column and the index that allows one per person'],
+  ['functions/_shared/auth/sessionStatus.ts', "reads it for the status answer's `signIns[].first`; writes nothing"],
+])
 
 const FIRST = /\b(is_first|isFirst)\b/i
 

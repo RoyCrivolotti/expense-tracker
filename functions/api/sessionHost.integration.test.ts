@@ -296,6 +296,8 @@ describe('the session', () => {
     expect((await asSession(token)).status).toBe(200)
     expect((await asSession(token)).status).toBe(200)
     expect(sessionStatements().filter((sql) => sql.startsWith('UPDATE'))).toHaveLength(1)
+    const status = await invokeAsSession(getStatus, env, { path: '/api/access/status', token })
+    expect(await status.json()).toMatchObject({ account: `u${person}` })
   })
 
   it('a session host refuses Access headers as a way past a missing cookie', async () => {

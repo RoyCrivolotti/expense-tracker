@@ -1,0 +1,199 @@
+// @vitest-environment node
+/**
+ * The status answer on a session host, through the real middleware over the real migrations, with the clock pinned
+ * so the 7-day line is tested to the millisecond. Provider subjects and handles are invented at run time.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Env } from '#functions/_shared/env.ts'
+import type * as EntitlementModule from '#functions/_shared/entitlement/entitlement.ts'
+import { createSession, endSession } from '#functions/_shared/auth/sessions.ts'
+import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
+import { createExpenseWorld } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeAsSession, withSessionHost } from '#functions/_shared/testing/invokeAsSession.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { onRequestGet as getStatus } from './status'
+
+vi.mock('#functions/_shared/entitlement/entitlement.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof EntitlementModule>()
+  return { ...actual, getEntitlement: vi.fn(actual.getEntitlement) }
+})
+
+const NOW = new Date('2027-03-10T12:00:00.000Z')
+const DAY = 24 * 60 * 60 * 1000
+const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
+
+let sqlite: DatabaseSync
+let env: Env
+let seq = 0
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  sqlite = migratedDatabase()
+  env = withSessionHost(createExpenseWorld(sqlite, sqliteD1(sqlite, newStats())).env)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+function addUser(
+  sql: string,
+  ...values: (string | null)[]
+): number {
+  return (sqlite.prepare(`${sql} RETURNING id`).get(...values) as { id: number }).id
+}
+
+/** A sign-in with a subject and handle made here; returns both, so a test can look for them in the answer. */
+function addSignIn(
+  userId: number,
+  provider: string,
+  addedAt: string,
+  first = false,
+): { subject: string; handle: string; email: string } {
+  seq += 1
+  const subject = ['subject', provider, String(seq), String(Math.random()).slice(2)].join('-')
+  const handle = ['handle', String(seq)].join('-')
+  const email = `${provider}${seq}@example.com`
+  sqlite
+    .prepare(
+      `INSERT INTO user_identities (provider, subject, user_id, handle, email, is_first, added_at, last_used_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(provider, subject, userId, handle, email, first ? 1 : 0, addedAt, addedAt)
+  return { subject, handle, email }
+}
+
+async function statusOf(userId: number): Promise<{ status: number; text: string; body: Record<string, unknown> }> {
+  const { token } = await createSession(env.DB, { userId, provider: 'google', surface: 'web' })
+  const response = await invokeAsSession(getStatus, env, { path: '/api/access/status', token })
+  const text = await response.text()
+  return { status: response.status, text, body: JSON.parse(text) as Record<string, unknown> }
+}
+
+describe('GET /api/access/status on a session host', () => {
+  it('answers every field for someone who has not started a ledger', async () => {
+    const id = addUser(
+      "INSERT INTO users (email, not_entitled_since, created_at) VALUES ('new@example.com', ?, ?)",
+      ago(DAY),
+      ago(DAY),
+    )
+    const first = addSignIn(id, 'apple', ago(DAY), true)
+
+    const { status, body } = await statusOf(id)
+    expect(status).toBe(200)
+    expect(body).toEqual({
+      status: 'allowed',
+      via: 'session',
+      account: `u${id}`,
+      email: 'new@example.com',
+      groups: { expenses: true, finance: false, legacy: false, oncall: false },
+      entitlement: {
+        state: 'lapsed',
+        entitled: false,
+        until: null,
+        renews: false,
+        productId: null,
+        removeAfter: new Date(NOW.getTime() + 89 * DAY).toISOString(),
+      },
+      isNew: true,
+      sessions: 1,
+      signIns: [
+        {
+          id: first.handle,
+          provider: 'apple',
+          email: first.email,
+          addedAt: ago(DAY),
+          first: true,
+          recent: false,
+        },
+      ],
+    })
+  })
+
+  it('isNew is false for a carried-over row even with welcomed_at empty, and its account is the address', async () => {
+    const id = addUser(
+      "INSERT INTO users (legacy_owner, email, free_reason, welcomed_at, created_at) VALUES ('carried@example.com', 'carried@example.com', 'founding', NULL, ?)",
+      ago(DAY),
+    )
+
+    const { body } = await statusOf(id)
+    expect(body).toMatchObject({
+      account: 'carried@example.com',
+      isNew: false,
+      entitlement: { state: 'free', entitled: true },
+    })
+  })
+
+  it('isNew is false once the person has started a ledger', async () => {
+    const id = addUser('INSERT INTO users (welcomed_at, created_at) VALUES (?, ?)', ago(DAY), ago(DAY))
+    expect((await statusOf(id)).body).toMatchObject({ isNew: false, email: null })
+  })
+
+  it('names each sign-in by its handle and never by the provider’s subject', async () => {
+    const id = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const signIns = [addSignIn(id, 'google', ago(30 * DAY), true), addSignIn(id, 'apple', ago(DAY))]
+
+    const { text, body } = await statusOf(id)
+    for (const { subject, handle } of signIns) {
+      expect(text).not.toContain(subject)
+      expect(text).toContain(handle)
+    }
+    expect(text).not.toMatch(/subject|"sub"/)
+    expect((body.signIns as { id: string }[]).map((s) => s.id)).toEqual(signIns.map((s) => s.handle))
+  })
+
+  it('marks exactly one sign-in first, the stored one, whatever the dates say', async () => {
+    const id = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    addSignIn(id, 'apple', '2027-03-01T00:00:00.000Z')
+    addSignIn(id, 'google', '2027-03-01 00:00:00')
+    const stored = addSignIn(id, 'review', ago(1), true)
+
+    const signIns = (await statusOf(id)).body.signIns as { id: string; first: boolean }[]
+    expect(signIns.filter((s) => s.first).map((s) => s.id)).toEqual([stored.handle])
+    expect(signIns[0]?.id).toBe(stored.handle)
+  })
+
+  it('recent is never true for the first, and true for any other for exactly 7 days', async () => {
+    const id = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const first = addSignIn(id, 'google', ago(1), true)
+    const justIn = addSignIn(id, 'apple', ago(7 * DAY - 1))
+    const weekOld = addSignIn(id, 'review', ago(7 * DAY))
+    const sqliteFormat = addSignIn(id, 'emailed-code', '2027-03-04 12:00:00')
+    const unreadable = addSignIn(id, 'other', 'not a date')
+
+    const signIns = (await statusOf(id)).body.signIns as { id: string; recent: boolean }[]
+    const recent = Object.fromEntries(signIns.map((s) => [s.id, s.recent]))
+    expect(recent).toEqual({
+      [first.handle]: false,
+      [justIn.handle]: true,
+      [weekOld.handle]: false,
+      [sqliteFormat.handle]: true,
+      [unreadable.handle]: true,
+    })
+  })
+
+  it('counts the person’s live sessions and no one else’s', async () => {
+    const id = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const other = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' })
+    const ended = await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' })
+    await endSession(env.DB, ended.tokenHash, 'signed-out').run()
+    await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' }, new Date(NOW.getTime() - 61 * DAY))
+    await createSession(env.DB, { userId: other, provider: 'apple', surface: 'ios' })
+
+    expect((await statusOf(id)).body.sessions).toBe(2)
+  })
+
+  it('leaves the entitlement out when it cannot be read, which the page reads as read-only', async () => {
+    const id = addUser("INSERT INTO users (free_reason, created_at) VALUES ('gift', ?)", ago(DAY))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(getEntitlement).mockRejectedValueOnce(new Error('D1_ERROR: no such table: users'))
+
+    const { status, body } = await statusOf(id)
+    expect(status).toBe(200)
+    expect(body).not.toHaveProperty('entitlement')
+    expect(body).toMatchObject({ via: 'session', isNew: true })
+  })
+})
