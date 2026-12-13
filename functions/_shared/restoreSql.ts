@@ -6,15 +6,20 @@
  * Rows are inserted with the ids they had, in the order of `EXPORT_TABLES`, so every reference points at a row
  * that is already there. The dataset holds everything the app reads, which is not every column: timestamps the
  * app never shows (when a label or a scenario was created) start again, and a receipt's bytes are in R2 and not in
- * a backup, so each restored attachment row gets a key that names nothing (see {@link placeholderKey}).
+ * a backup, so each restored attachment row gets a key that names nothing (`restoreAttachments.ts`).
  */
 import { EXPORT_TABLES, type ExportTable } from '#src/domain/data/exportTables.ts'
 import type { ExpenseDataset } from '#src/domain/types.ts'
+import { assertOwnerKey } from './backupSystem'
 import { descriptionNorm } from './descriptionNorm'
+import { attachmentStatements } from './restoreAttachments'
+import { KEPT, renumbering, type References } from './restoreReferences'
+import { insert, type Value } from './sqlText'
+
+export { literal } from './sqlText'
 
 export type BackupTables = Record<ExportTable, object[]>
 
-type Value = string | number | null
 type Row = Record<string, unknown>
 
 export function emptyTables(): BackupTables {
@@ -30,54 +35,24 @@ export function tablesOfDataset(dataset: ExpenseDataset): BackupTables {
   return tables
 }
 
-/** SQL text for a value. Strings are quoted with their quotes doubled; nothing is ever spliced in unquoted. */
-export function literal(value: Value): string {
-  if (value === null) return 'NULL'
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new Error(`Cannot restore the number ${String(value)}`)
-    return String(value)
-  }
-  if (value.includes('\u0000')) throw new Error('Cannot restore text that holds a NUL character')
-  return `'${value.replaceAll("'", "''")}'`
-}
-
-function insert(
-  table: string,
-  row: Record<string, Value>,
-): string {
-  const columns = Object.keys(row)
-  return `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => literal(row[c] as Value)).join(', ')})`
-}
-
 const bit = (flag: unknown): number => (flag ? 1 : 0)
 const orNull = (value: unknown): Value => (value === undefined || value === null ? null : (value as Value))
 const json = (value: unknown): string => JSON.stringify(value ?? [])
 
-/**
- * An attachment row needs a key to a stored receipt, and a backup does not have one (the bytes are not in it, and
- * the dataset does not carry the key). The key names nothing in the bucket: the row says a receipt existed, and the
- * viewer finds no file behind it.
- */
-export function placeholderKey(
-  owner: string,
-  id: unknown,
-  thumb = false,
-): string {
-  return `restored/${owner}/${String(id)}${thumb ? '_thumb' : ''}`
-}
-
 type Mapper = (
   owner: string,
   r: Row,
+  refs: References,
 ) => string[]
 
 const MAPPERS: Record<ExportTable, Mapper> = {
   categories: (
     owner,
     r,
+    refs,
   ) => [
     insert('categories', {
-      id: r.id as number,
+      ...(refs.kept ? { id: r.id as number } : {}),
       owner,
       name: r.name as string,
       monthly_budget_cents: r.monthlyBudgetCents as number,
@@ -90,9 +65,10 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   accounts: (
     owner,
     r,
+    refs,
   ) => [
     insert('accounts', {
-      id: r.id as number,
+      ...(refs.kept ? { id: r.id as number } : {}),
       owner,
       name: r.name as string,
       kind: r.kind as string,
@@ -133,10 +109,11 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   accountStatements: (
     owner,
     r,
+    refs,
   ) => [
     insert('account_statements', {
       owner,
-      account_id: r.accountId as number,
+      account_id: refs.account(r.accountId, 0),
       year_month: r.yearMonth as string,
       paid: bit(r.paid),
       paid_on: orNull(r.paidOn),
@@ -155,13 +132,14 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   settings: (
     owner,
     r,
+    refs,
   ) => [
     insert('settings', {
       owner,
       opening_cash_cents: r.openingCashCents as number,
       opening_investment_cents: r.openingInvestmentCents as number,
-      default_account_id: orNull(r.defaultAccountId),
-      investment_category_id: orNull(r.investmentCategoryId),
+      default_account_id: refs.account(r.defaultAccountId, null),
+      investment_category_id: refs.category(r.investmentCategoryId, null),
       currency_code: orNull(r.currencyCode),
       number_locale: orNull(r.numberLocale),
       budget_rollover_day: orNull(r.budgetRolloverDay),
@@ -210,6 +188,7 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   installmentPlans: (
     owner,
     r,
+    refs,
   ) => [
     insert('installment_plans', {
       id: r.id as number,
@@ -217,8 +196,8 @@ const MAPPERS: Record<ExportTable, Mapper> = {
       description: r.description as string,
       total_count: r.totalCount as number,
       amount_cents: r.amountCents as number,
-      account_id: r.accountId as number,
-      category_id: r.categoryId as number,
+      account_id: refs.account(r.accountId, 0),
+      category_id: refs.category(r.categoryId, 0),
       type: r.type as string,
       anchor_budget_month: r.anchorBudgetMonth as string,
       start_installment_index: r.startInstallmentIndex as number,
@@ -261,6 +240,7 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   transactions: (
     owner,
     r,
+    refs,
   ) => [
     insert('transactions', {
       id: r.id as number,
@@ -269,8 +249,8 @@ const MAPPERS: Record<ExportTable, Mapper> = {
       budget_month: r.budgetMonth as string,
       description: r.description as string,
       description_norm: descriptionNorm(r.description as string),
-      account_id: r.accountId as number,
-      category_id: r.categoryId as number,
+      account_id: refs.account(r.accountId, 0),
+      category_id: refs.category(r.categoryId, 0),
       type: r.type as string,
       amount_cents: r.amountCents as number,
       cancelled: bit(r.cancelled),
@@ -290,21 +270,12 @@ const MAPPERS: Record<ExportTable, Mapper> = {
   attachments: (
     owner,
     r,
-  ) => [
-    insert('transaction_attachments', {
-      id: r.id as number,
-      owner,
-      transaction_id: r.transactionId as number,
-      object_key: placeholderKey(owner, r.id),
-      thumb_key: r.hasThumb ? placeholderKey(owner, r.id, true) : null,
-      content_type: r.contentType as string,
-      byte_size: r.byteSize as number,
-      width: orNull(r.width),
-      height: orNull(r.height),
-      original_name: orNull(r.originalName),
-      created_at: orNull(r.createdAt),
-    }),
-  ],
+  ) => attachmentStatements(owner, r),
+}
+
+export interface RestoreOptions {
+  /** Let the database number the categories and accounts again (see `restoreReferences.ts`). */
+  renumber?: boolean
 }
 
 /**
@@ -314,8 +285,14 @@ const MAPPERS: Record<ExportTable, Mapper> = {
 export function restoreStatements(
   owner: string,
   tables: BackupTables,
+  { renumber = false }: RestoreOptions = {},
 ): string[] {
-  return EXPORT_TABLES.flatMap((table) => tables[table].flatMap((row) => MAPPERS[table](owner, row as Row)))
+  assertOwnerKey(owner)
+  const { ordered, refs, guard } = renumber ? renumbering(owner, tables) : { ordered: tables, refs: KEPT, guard: [] }
+  const rows = EXPORT_TABLES.flatMap((table) =>
+    ordered[table].flatMap((row) => MAPPERS[table](owner, row as Row, refs)),
+  )
+  return [...guard, ...rows]
 }
 
 /** The statements as one script, a statement to a line group, for a person to read and apply. */
@@ -323,8 +300,9 @@ export function restoreScript(
   owner: string,
   tables: BackupTables,
   generatedAt: string,
+  options: RestoreOptions = {},
 ): string {
-  const statements = restoreStatements(owner, tables)
+  const statements = restoreStatements(owner, tables, options)
   return [
     `-- Restore of one owner: ${statements.length} statements, generated ${generatedAt}.`,
     "-- Apply to a database that has the schema (every migration) and none of this owner's data.",

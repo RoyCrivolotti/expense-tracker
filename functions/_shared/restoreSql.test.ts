@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
 import { migratedDatabase } from '#src/testing/sqliteD1.ts'
-import { emptyTables, literal, placeholderKey, restoreScript, restoreStatements, tablesOfDataset } from './restoreSql'
+import { placeholderKey } from './restoreAttachments'
+import { emptyTables, literal, restoreScript, restoreStatements, tablesOfDataset } from './restoreSql'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { defaultExpenseSettings } from '#src/domain/engine/defaults.ts'
 

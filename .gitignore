@@ -29,3 +29,8 @@ docs/PUBLIC_READINESS.md
 .claude/settings.local.json
 .claude/deploy-context.md
 .vitest-reports/
+
+# What a restore writes (docs/BACKUPS.md): ledgers, and people's addresses and sign-in ids.
+/backup/
+/restore.sql
+/who.sql

@@ -13,6 +13,16 @@ invocation, or has to restore. The schedule, bucket and retention policy are in
   "r": row}` in the shape of the [export](./API.md), a `state.json` while it runs, and a `manifest.json` written last.
   A folder without a manifest is not a backup. The retention policy keeps or drops a folder as a whole.
 
+## The export of who owns what
+
+A ledger backup holds no person and no sign-in, so beside them each day's run writes `_system/{YYYY-MM-DD}/`:
+`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions` and `store_tokens`, the highest number
+ever given to a person, and then a `manifest.json`. It holds email addresses and the providers' ids for people, the same
+class of data as the ledgers in the same private bucket. Left out are Apple's refresh token (signing in again gets a new
+one), sessions (after a restore everyone signs in again), trips to a provider and the sign-in counters. It is kept,
+pruned and measured like an owner's backup, and in the resumable form the day's first run writes it, for 3 of that run's
+calls. A ledger stored under the key `_system` is refused and alerted, never written over the export.
+
 ## Turning on the resumable form
 
 It runs only when `BACKUP_MODE` is `chunked` (case and surrounding spaces are ignored); unset, or any other value, keeps
@@ -64,8 +74,9 @@ scope.
 
 ## When a backup fails
 
-An owner whose backup throws does not stop the others. Everyone else is backed up, old backups are pruned and the bucket
-is measured, then the failed owners are alerted by name and the invocation fails, so the cron run shows as failed. In
+An owner whose backup throws does not stop the others, and neither does the export, which is alerted as the owner
+`_system`. Everyone else is backed up, old backups are pruned and the bucket is measured, then the failed owners are
+alerted by name and the invocation fails, so the cron run shows as failed. In
 chunked mode that clean-up waits until no owner is still waiting for a later run, and a failure that persists is alerted
 on every run of the window (up to 24 a day, and one email each), because each run tries the owner again. The bucket
 alert is raised on the size before pruning, since after it the bucket is under its cap by definition. Pruning
@@ -82,16 +93,100 @@ can be read before anything applies them.
    `npx wrangler r2 object get <bucket>/<owner>/<date>/manifest.json --file backup/<owner>/<date>/manifest.json`. For a
    single-file snapshot, `<owner>/<date>.json` to `backup/<owner>/<date>.json`.
 2. `npm run restore:backup -- --dir backup --owner <owner> --date <YYYY-MM-DD> --out restore.sql`. A resumable backup
-   is checked against the manifest's part sizes and row counts, and a missing or short part stops it. `--as <email>`
-   restores the rows under another owner.
+   is checked against the manifest's part sizes and row counts, and a missing or short part stops it. `--as u<number>`
+   is only for [bringing one removed person back](#bringing-one-removed-person-back): it files the rows under that
+   person's number and numbers the categories and accounts again. Its first two statements stop the file unless the
+   database it is applied to has that person, not a carried-over one, and nothing in their ledger.
 3. Apply the file to a new, empty D1 database that has every migration:
-   `npx wrangler d1 execute <new-database> --remote --file=restore.sql`. Never apply it to the live database: the rows
-   keep their ids and would collide with what is there. Check the result before switching the app's D1 binding to it.
+   `npx wrangler d1 execute <new-database> --remote --file=restore.sql`. Apply it to the live database only to
+   [bring one removed person back](#bringing-one-removed-person-back): anywhere else the rows keep their ids and would
+   collide with what is there. Check the result before switching the app's D1 binding to it.
 
 The statements insert in dependency order, and applying them stops at the first row that refers to something absent,
 because D1 enforces foreign keys. Receipt files are not in a backup (only R2 holds them): each attachment row comes
 back with a key that names nothing, under `restored/`. Timestamps the app never shows (when a label or scenario was
 created) start again, and instalments that fell due after the backup are created the next time the ledger is read.
+
+**Who owns what.** A database rebuilt from the backups also needs the [export](#the-export-of-who-owns-what) of the same
+day, or nobody's sign-in opens their ledger. Download `_system/<date>/manifest.json` and `_system/<date>/tables.json` to
+the same paths under `backup/`, run
+`npm run restore:backup -- --dir backup --owner _system --date <YYYY-MM-DD> --out who.sql`, and apply `who.sql` to the
+new database beside each owner's file, in either order. Load only the ledgers of people who should be back: a removed
+person's folder is still in the bucket, so leave out a `u<number>` that is not in the export and an address that no
+longer has access. It is for a new database only: its first statement stops it in a
+database that already has a sign-in. A person who was removed keeps their number out of use.
+
+### Bringing one removed person back
+
+For a person whose account was removed, by a stolen phone or by their own regret. The removed `users` row does not come
+back and its number is never used again: the person signs in, which makes a new person with a new number, and the old
+ledger is loaded under it. Do this only under the operator's rules in [SIGN-IN.md](./SIGN-IN.md#what-the-operator-may-do-and-what-he-never-does),
+which allow it only onto the sign-in that was the removed account's first. Backups from before the removal are kept for
+the retention period, so it has to be asked for within it.
+
+1. Ask the person to sign in to Keel now, with that sign-in, and to go no further: the new ledger must stay empty. Then
+   run both checks. They only read. Download `_system/<date>/tables.json` of the day before the removal and find the
+   removed account's first sign-in, here by the address they wrote from:
+
+   ```bash
+   jq -c --arg email 'person@example.com' \
+     '(.users[] | select(.email == $email) | .id) as $old
+      | .user_identities[] | select(.user_id == $old and .is_first == 1) | {old: $old, provider, subject}' \
+     backup/_system/<date>/tables.json
+   ```
+
+   It prints nothing when the address differs, in capitals or because Apple hid it behind a relay address. List
+   `.users[] | {id, email}` and the identities instead and pick the likely account: the next check is what decides.
+
+   Then ask the live database who holds that `provider` and `subject` today, with
+   `npx wrangler d1 execute <database> --remote --command "<query>"`:
+
+   ```sql
+   SELECT u.id AS new_number, i.is_first, i.last_used_at,
+     EXISTS (SELECT 1 FROM categories WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM accounts WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM labels WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM flags WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM account_statements WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM cash_actuals WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM settings WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM goal_scenarios WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM installment_plans WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM wealth_accounts WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM wealth_checkins WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM transactions WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM transaction_attachments WHERE owner = 'u' || u.id) AS holds_rows
+   FROM user_identities i JOIN users u ON u.id = i.user_id
+   WHERE i.provider = '<provider>' AND i.subject = '<subject>';
+   ```
+
+   Go on only if there is one row, `is_first` is 1, `last_used_at` (UTC) is within the last few minutes and
+   `holds_rows` is 0. Otherwise do nothing.
+2. Download the old owner's backup of the day before the removal (the folder `u<old>/`, or for a carried-over ledger
+   the address in the export's `legacy_owner`), as under [Restoring](#restoring). Note a restore point
+   (`npx wrangler d1 time-travel info <database>`), then build the SQL under the new number and apply it to the live
+   database, which is unavailable to the app and to capture while the file runs:
+
+   ```bash
+   npm run restore:backup -- --dir backup --owner u<old> --date <date> --as u<new_number> --out restore.sql
+   npx wrangler d1 execute <database> --remote --file=restore.sql
+   ```
+
+   `--as` numbers the categories and accounts again, since theirs may be somebody else's by now.
+
+   **If the file stops with an error**, it is meant to have written nothing: a local database keeps none of it, and
+   wrangler says of a remote `--file` that a failed one returns the database to its original state, which has not been
+   tried here. Check by running the query of step 1 again. With `holds_rows` 0, fix the cause and apply the file again.
+   `categories.owner` in the error means no person has that new number, and `categories.name` that their ledger is not
+   empty. Do not reach for the restore point: it takes the whole database back, undoing everyone's writes since. It is
+   the last resort, for rows that stayed and cannot be removed any other way.
+3. The person carries on in Keel, confirming the new ledger where the app asks, and sees their ledger. Not everything
+   comes back: receipt files were deleted with the account, and capture keys, learned merchants, card mappings and
+   notification settings are in no backup, so capture has to be set up again. A free mark is in the export
+   (`free_reason`) and is not restored here.
+
+A carried-over ledger that the operator removed from himself is brought back the same way: he signs in, which gives him a
+new number, and `--owner` is the ledger's address.
 
 To undo recent writes to the live database, use D1 Time Travel
 ([DEPLOYMENT.md](./DEPLOYMENT.md#if-a-migration-goes-wrong)). A backup is for a database that is gone, or older than

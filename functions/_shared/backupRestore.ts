@@ -7,8 +7,9 @@
  */
 import { EXPORT_TABLES, isExportTable, type ExportTable } from '#src/domain/data/exportTables.ts'
 import type { ExpenseDataset } from '#src/domain/types.ts'
-import { ownerBackupKey, manifestKey } from './backupKeys'
+import { SYSTEM_OWNER, ownerBackupKey, manifestKey, systemTablesKey } from './backupKeys'
 import { BackupFormatError, emptyCounts, parseBackupManifest, type BackupManifest } from './backupFormat'
+import { SYSTEM_FORMAT, SYSTEM_TABLES, type SystemManifest, type SystemTables } from './backupSystem'
 import { emptyTables, tablesOfDataset, type BackupTables } from './restoreSql'
 
 /** Anything that can hand back an object's text: the bucket, or a folder of downloaded files. */
@@ -119,4 +120,44 @@ export async function readBackup(
   }
   if (!isDataset(dataset)) throw new BackupFormatError(`The snapshot for ${dateKey} is not a dataset`)
   return { kind: 'snapshot', tables: tablesOfDataset(dataset) }
+}
+
+function parseSystemManifest(text: string): SystemManifest {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    value = null
+  }
+  const manifest = value as Partial<SystemManifest> | null
+  if (manifest?.systemFormat !== SYSTEM_FORMAT || !manifest.rows) {
+    throw new BackupFormatError('That is not an export of the sign-in tables this code can read')
+  }
+  return manifest as SystemManifest
+}
+
+/** The export of the sign-in tables for `dateKey`, checked against its manifest. */
+export async function readSystemBackup(
+  reader: BackupReader,
+  dateKey: string,
+): Promise<SystemTables> {
+  const manifestText = await reader.get(manifestKey(SYSTEM_OWNER, dateKey))
+  if (manifestText === null) {
+    throw new BackupFormatError(`There is no finished export of the sign-in tables for ${dateKey}`)
+  }
+  const manifest = parseSystemManifest(manifestText)
+  const text = await reader.get(systemTablesKey(dateKey))
+  if (text === null) throw new BackupFormatError(`${systemTablesKey(dateKey)} is missing`)
+  if (text.length !== manifest.bytes) {
+    throw new BackupFormatError(`The tables file is ${text.length} characters, not the ${manifest.bytes} recorded`)
+  }
+  const tables = JSON.parse(text) as SystemTables
+  for (const table of SYSTEM_TABLES) {
+    if (tables[table].length !== manifest.rows[table]) {
+      throw new BackupFormatError(
+        `${table}: the manifest records ${manifest.rows[table]} rows and the file holds ${tables[table].length}`,
+      )
+    }
+  }
+  return tables
 }

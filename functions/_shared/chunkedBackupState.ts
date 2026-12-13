@@ -8,6 +8,7 @@ import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import { partKey, stateKey } from './backupKeys'
 import { BACKUP_FORMAT, emptyCounts, parseBackupState, type BackupState } from './backupFormat'
 import type { BackupPolicy } from './backupPolicy'
+import type { SystemTables } from './backupSystem'
 import type { ChunkedBackupSettings } from './chunkedBackupSettings'
 
 export interface ChunkedDeps {
@@ -18,6 +19,8 @@ export interface ChunkedDeps {
   chunked: ChunkedBackupSettings
   /** The owner's dataset revision. Optional: without it a backup cannot say whether the ledger moved. */
   readRevision?: (owner: string) => Promise<string>
+  /** The tables that say who owns what, exported beside the ledgers. */
+  readSystemTables?: () => Promise<SystemTables>
 }
 
 /** What is left of an invocation's allowance. Shared by every owner it backs up. */
