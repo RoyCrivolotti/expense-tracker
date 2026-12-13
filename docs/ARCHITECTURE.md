@@ -75,8 +75,10 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   has not been soaked with the service worker.
 - **The person is the one the signed token names.** `resolveVerifiedEmail`
   (`functions/_shared/access/accessIdentity.ts`) takes the email header only if `Cf-Access-Jwt-Assertion` verifies with
-  WebCrypto and names the same address. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is
-  a 503; only a request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
+  WebCrypto and names the same address. The RS256 check and the cache of published keys live in
+  `functions/_shared/jwt/`, which takes the key set and the accepted issuers and audiences as inputs; `accessJwt.ts`
+  adds only the email. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is a 503; only a
+  request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
 
 ### Dataset revision
 
