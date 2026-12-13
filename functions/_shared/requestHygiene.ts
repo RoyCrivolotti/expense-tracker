@@ -1,9 +1,18 @@
 import { HttpError } from './http'
+import { routePath } from './routePath'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /** The one route whose body is a file: a multipart form writes its own boundary, so it has no JSON type to check. */
 const MULTIPART_ROUTE = '/api/expenses/attachments'
+
+/**
+ * Apple's answer to a sign-in. Apple requires a form post whenever it is asked for the address, so this one route is
+ * reached by a form posted from Apple's own site: cross-site and form-encoded, the two things the rule below refuses.
+ * Exempt is that one method on that one path; its neighbours, and any other method on it, are not. What makes the
+ * route safe to reach from another site is the single-use state it checks, not where the request came from.
+ */
+const CROSS_SITE_FORM_ROUTE = { method: 'POST', path: '/api/auth/apple/callback' }
 
 /** `application/json` with or without parameters, in any case. */
 function isJson(contentType: string | null): boolean {
@@ -37,6 +46,7 @@ export function assertWriteIsSameOriginJson(
   pathname: string,
 ): void {
   if (SAFE_METHODS.has(request.method)) return
+  if (request.method === CROSS_SITE_FORM_ROUTE.method && routePath(pathname) === CROSS_SITE_FORM_ROUTE.path) return
   const site = request.headers.get('sec-fetch-site')
   if (site !== null && !OWN_SITE_VALUES.has(site)) {
     throw new HttpError(403, 'Requests from another origin are refused')

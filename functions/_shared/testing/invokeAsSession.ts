@@ -20,6 +20,8 @@ export interface SessionCall {
   token?: string | null
   host?: string
   body?: unknown
+  /** A body sent as it is, such as a form; its type goes in `headers`. */
+  rawBody?: BodyInit
   params?: Record<string, string>
   headers?: Record<string, string>
 }
@@ -47,6 +49,7 @@ export function invokeAsSession(
     host: 'as-given',
     extraHeaders: headers,
     ...(call.body !== undefined ? { body: call.body } : {}),
+    ...(call.rawBody !== undefined ? { rawBody: call.rawBody } : {}),
     ...(call.params ? { params: call.params } : {}),
   })
 }
