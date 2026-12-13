@@ -63,6 +63,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
             WKUserScript(source: Printing.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
         )
         configuration.userContentController.add(WeakMessageHandler(self), contentWorld: .page, name: Printing.message)
+        Channel.register(in: configuration.userContentController, keel: address)
 
         // No addresses, phone numbers or dates turned into links the system acts on.
         configuration.dataDetectorTypes = []

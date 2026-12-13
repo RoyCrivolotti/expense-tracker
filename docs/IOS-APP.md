@@ -135,6 +135,26 @@ DEVELOPMENT_TEAM = <your team id>
   reach, like printing's, has to live in the page's world, where every frame can see it and post to it, since WebKit
   cannot add a handler to one frame only; it answers only what `Routing.acceptsMessage` accepts, Keel's own address in
   the main frame.
+- **Talks to the page through one channel.** A message handler named `keel`, in the page's world, with a reply
+  (`Channel` in `ios/Keel/Channel.swift`). The page posts `{ op, … }` and gets a promise of `{ ok: true, … }` or
+  `{ ok: false, error }`; it never rejects. Nothing reaches an op, and the app does not even read the message, unless
+  `Routing.acceptsMessage` accepts it: another origin gets `refused`, and so does a frame that posts through its own
+  `window.webkit`. An op the app does not know gets `unknown-op`. The one op so far:
+
+  | op | The app does | Answers |
+  | --- | --- | --- |
+  | `hello` | nothing | `{ ok: true, version: 1 }` |
+
+  The page knows it is inside the app by one test: `window.webkit.messageHandlers.keel` exists and `hello` answers. What
+  WebKit does here, seen in the iOS 27 simulator: a handler's error string rejects the page's promise with an `Error`
+  carrying that string, which is why the channel answers refusals as values; WebKit reports the frame whose
+  `window.webkit` was used, not the frame whose script called it, so a frame of Keel's own origin is refused through its
+  own handler but answered through `parent.webkit`, as the main frame. Keel's origin is therefore the real boundary:
+  anything served there could run script in the page anyway, and an op that such script must not drive needs its own
+  guard (a recent touch, or a system sheet the person confirms). A frame of another origin, or a sandboxed one without
+  `allow-same-origin`, cannot reach its parent's handler; another port or scheme of the same host loads and reaches the
+  handler, so the origin test stops it; and a web view limited to the app's own domains will not load another host at
+  all.
 - **Draws Keel's opening before the page can.** The launch screen, a native copy of it under the web view, and the web
   app's own opening screen show the mark at the same place on the same background, in light and dark, so there is no
   jump or flash between them. The web view stays invisible until the page has drawn, because the page paints its plain
@@ -169,8 +189,8 @@ no native controls on top of the page.
 ## Not built yet
 
 Signing in, notifications and the number on the icon, and the purchase. Today a sign-in page elsewhere is another site
-like any other. Any of them that takes messages from the page keeps the one rule in `ios/Keel/Seams.swift`: it answers
-only Keel's own address in the main frame (`Routing.acceptsMessage`).
+like any other. Any of them that takes messages from the page adds an op to the `keel` channel rather than a handler
+of its own, so the one rule (`Routing.acceptsMessage`) stands in front of it.
 
 ## Known limits
 
@@ -197,7 +217,8 @@ frames, each download and two at once, a new window redirected to a file, an ove
 closed share sheet, a page whose scripts fail to load, an error page after Keel drew, a page asking to leave in a
 loop, a timed refresh and a script-submitted form to another site, long presses on mail, phone and web links, the
 text-selection menu, a drag, printing the expense report, a blank page by script, a page emptied by script and a
-return to the app, print from a frame and in a loop, the receipt photo picker and the keyboard in the add form.
+return to the app, print from a frame and in a loop, the `keel` channel from Keel's page, from a frame inside it (through its own handler and its parent's) and from
+another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form.
 
 What only a signed build on a phone can settle:
 
