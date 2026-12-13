@@ -192,11 +192,17 @@ describe('on a session host, a person who is not entitled', () => {
   })
 
   it('may make every write on the allowed list', async () => {
-    const token = await signIn(addUser(null))
+    const userId = addUser(null)
     const allowed = writes.filter((r) => isAllowedWrite(r.method, r.path))
 
-    expect(allowed.map((r) => r.key).sort()).toEqual(['DELETE /api/capture-keys/1', 'DELETE /api/push-subscriptions/1'])
-    for (const route of allowed) expect((await call(route, token)).status, route.key).not.toBe(402)
+    expect(allowed.map((r) => r.key).sort()).toEqual([
+      'DELETE /api/capture-keys/1',
+      'DELETE /api/push-subscriptions/1',
+      'POST /api/auth/sign-out',
+      'POST /api/auth/sign-out-everywhere',
+    ])
+    // Its own session for each: signing out ends the one it was made with.
+    for (const route of allowed) expect((await call(route, await signIn(userId))).status, route.key).not.toBe(402)
   })
 
   it('reaches the routes of the allowed list that have no file yet, and nothing beside them', async () => {
@@ -269,9 +275,10 @@ describe('on a session host, a person who is not entitled', () => {
 
 describe('on a session host, a free person', () => {
   it('is refused no write for want of a subscription', async () => {
-    const token = await signIn(addUser('gift'))
+    const userId = addUser('gift')
     const answers: Record<string, number> = {}
-    for (const route of writes) answers[route.key] = (await call(route, token)).status
+    // Its own session for each route: signing out ends the one it was made with.
+    for (const route of writes) answers[route.key] = (await call(route, await signIn(userId))).status
 
     expect(Object.entries(answers).filter(([, status]) => [401, 402, 403, 503].includes(status))).toEqual([])
   })

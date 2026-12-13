@@ -1,5 +1,6 @@
 import { checkFor, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
 import { isPublicRoute } from '../_shared/auth/publicRoutes'
+import { clearedSessionCookie } from '../_shared/auth/sessionCookie'
 import { refuseUnentitledWrite } from '../_shared/entitlement/writeGuard'
 import { requireAllowedEmail, requireExpensesGroupGrant, requireOwnerEmail } from '../_shared/access/accessAuthorizer'
 import { touchLastSeenIfNeeded } from '../_shared/access/accessService'
@@ -7,7 +8,7 @@ import { createAccessDeps } from '../_shared/access/createAccessDeps'
 import type { Env, ExpensesData } from '../_shared/env'
 import { createD1AccessRepository } from '../_shared/adapters/d1AccessRepository'
 import { createD1ExpenseRepository } from '../_shared/adapters/d1ExpenseRepository'
-import { error } from '../_shared/http'
+import { HttpError, error } from '../_shared/http'
 import { routePath } from '../_shared/routePath'
 import { withDefaultResponseHeaders } from '../_shared/defaultResponseHeaders'
 import { assertWriteIsSameOriginJson } from '../_shared/requestHygiene'
@@ -48,10 +49,28 @@ function existsFor(
 
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
+/** Leaving. Refused for want of a live session, it still clears the cookie, so a browser does not keep a dead one. */
+const SIGN_OUT_PATHS = new Set(['/api/auth/sign-out', '/api/auth/sign-out-everywhere'])
+
+async function identityOf(
+  request: Request,
+  env: Env,
+  path: string,
+): Promise<Identity> {
+  try {
+    return await resolveIdentity(request, env)
+  } catch (e) {
+    if (!(e instanceof HttpError) || e.status !== 401 || request.method !== 'POST' || !SIGN_OUT_PATHS.has(path)) throw e
+    const cleared = clearedSessionCookie(new URL(request.url).hostname)
+    throw new HttpError(401, e.message, { ...e.headers, 'Set-Cookie': cleared })
+  }
+}
+
 /**
  * Writes that change nothing the dataset's readers see, so they leave its revision alone: replacing the token would
  * make every cached copy of the person's ledger miss for no reason. Capture keys, card links, un-ignoring a capture
- * template, forgetting a card-bill answer, and a device's push subscription or the person's choice of notifications are such writes.
+ * template, forgetting a card-bill answer, a device's push subscription or the person's choice of notifications, and
+ * signing out are such writes.
  * Submitting a recommendation is not one of them, since it adds an expense, and nor is marking one a card's bill,
  * which marks a statement paid.
  */
@@ -64,6 +83,7 @@ function leavesDatasetAlone(path: string): boolean {
   )
     return true
   if (path === '/api/capture-cards' || path === '/api/capture-card-bills') return true
+  if (path === '/api/auth/sign-out' || path === '/api/auth/sign-out-everywhere') return true
   if (/^\/api\/capture-templates\/[^/]+\/unignore$/.test(path)) return true
   return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill|same|different)$/.test(path)
 }
@@ -119,7 +139,7 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     if (!existsFor(via, path)) return error(404, 'Not found')
     // Signing in is the one thing a session host does for someone who is not signed in (publicRoutes.ts).
     if (via === 'session' && isPublicRoute(context.request.method, path)) return await context.next()
-    const identity = await resolveIdentity(context.request, context.env)
+    const identity = await identityOf(context.request, context.env, path)
     context.data.identity = identity
     context.data.repo = createD1ExpenseRepository(context.env)
     if (identity.via === 'session') return await onSessionHost(context, identity, path)

@@ -134,6 +134,14 @@ start; its last use is written at most once a day.
 | A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`: the page drops what it kept |
 | A live session | the route runs as that person |
 
+| Route | What it does |
+| --- | --- |
+| `POST /api/auth/sign-out` | Ends this session, and deletes this device's push subscription when the body names it (`{ pushDevice }`, optional). Clears the cookie; the device mark stays |
+| `POST /api/auth/sign-out-everywhere` | Ends every session of the person, this one included, and deletes every push subscription of theirs. Removes no sign-in |
+
+Both are signed-in routes: a request without a live session is refused before they run, with the cookie cleared all
+the same. They are POSTs, never links, and leave the ledger's revision alone.
+
 Ending a session on purpose (`functions/_shared/auth/sessions.ts`) marks the row with `ended_at` and one word of why
 (`signed-out`, `everywhere`, `removed`, `connected`) and keeps it until its year is up, so every device still holding
 the cookie is told the next time it reaches the server. A removal of a person runs in this order, in one batch:

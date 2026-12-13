@@ -26,6 +26,8 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestPost as postStart } from './start'
 import { onRequestGet as googleCallback } from './google/callback'
 import * as redeemRoute from './redeem'
+import * as signOutRoute from './sign-out'
+import * as everywhereRoute from './sign-out-everywhere'
 import { onRequestGet as getStatus } from '../access/status'
 
 /** A fixed moment, 20 seconds into a minute, so nothing depends on today's date. */
@@ -39,6 +41,7 @@ const SESSION_COOKIE =
 const MARK_COOKIE = new RegExp(
   `^__Host-keel_seen=([A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{22}); Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${DEVICE_MARK_MAX_AGE_SECONDS}$`,
 )
+const CLEARED = '__Host-keel_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
 
 let sqlite: DatabaseSync
 let world: World
@@ -169,6 +172,29 @@ function status(
   return invokeAsSession(getStatus, e, { path: '/api/access/status', headers: cookieHeader(browser) })
 }
 
+function signOut(
+  browser: Browser,
+  options: { body?: unknown; headers?: Record<string, string>; e?: Env } = {},
+): Promise<Response> {
+  return invokeAsSession(signOutRoute.onRequestPost, options.e ?? env, {
+    method: 'POST',
+    path: '/api/auth/sign-out',
+    ...(options.body === undefined ? {} : { body: options.body }),
+    headers: { ...sameOrigin, ...cookieHeader(browser), ...options.headers },
+  })
+}
+
+function signOutEverywhere(
+  browser: Browser,
+  options: { headers?: Record<string, string>; e?: Env } = {},
+): Promise<Response> {
+  return invokeAsSession(everywhereRoute.onRequestPost, options.e ?? env, {
+    method: 'POST',
+    path: '/api/auth/sign-out-everywhere',
+    headers: { ...sameOrigin, ...cookieHeader(browser), ...options.headers },
+  })
+}
+
 // ---- the server's tables ----
 
 const rows = (
@@ -177,6 +203,8 @@ const rows = (
 ) => sqlite.prepare(sql).all(...params) as Array<Record<string, unknown>>
 const flows = () => rows('SELECT * FROM sign_in_flows')
 const sessions = () => rows('SELECT * FROM sessions ORDER BY created_at, token_hash')
+const sessionRow = async (token: string) =>
+  rows('SELECT * FROM sessions WHERE token_hash = ?', await hashSessionToken(token))[0]
 const userIdOf = (who: { sub: string }) =>
   Number(rows('SELECT user_id FROM user_identities WHERE subject = ?', who.sub)[0]?.user_id)
 const everything = () => ({
@@ -187,6 +215,19 @@ const everything = () => ({
   attempts: rows('SELECT * FROM sign_in_attempts ORDER BY bucket, who'),
   push: rows('SELECT * FROM push_subscriptions ORDER BY id'),
 })
+
+function addPushDevice(
+  owner: string,
+  id = crypto.randomUUID(),
+): string {
+  sqlite
+    .prepare(
+      'INSERT INTO push_subscriptions (id, owner, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(id, owner, `https://push.example/${id}`, 'key', 'auth', 'A phone', NOW.toISOString())
+  return id
+}
+const pushIds = () => rows('SELECT id FROM push_subscriptions ORDER BY id').map((row) => row.id)
 
 /** Fills a lane's total for this minute, as a flood would. */
 function fillLane(lane: 'start:new' | 'start:seen'): void {
@@ -368,7 +409,9 @@ describe('redeeming the hand-over', () => {
     await redeem({ handover: madeUp[1], verifier: madeUp[2] })
     const again = await handOver(PERSON, browser)
     const bodies = [await (await redeem(again, { browser })).text()]
-    bodies.push(await (await redeem(await handOver(OTHER))).text())
+    bodies.push(await (await signOut(browser)).text())
+    const other = await signedIn(OTHER)
+    bodies.push(await (await signOutEverywhere(other)).text())
     expect(logged.length).toBeGreaterThan(0)
     const seen = [...logged, ...bodies].join('\n')
     for (const secret of [...secrets, ...google.made]) expect(seen).not.toContain(secret)
@@ -399,7 +442,12 @@ describe('the session cookie', () => {
   })
 
   it('and the device mark are the only cookies the server sets', () => {
-    expect(naming(/['"]set-cookie['"]/i)).toEqual([join('functions', 'api', 'auth', 'redeem.ts')])
+    expect(naming(/['"]set-cookie['"]/i)).toEqual([
+      join('functions', 'api', '_middleware.ts'),
+      join('functions', 'api', 'auth', 'redeem.ts'),
+      join('functions', 'api', 'auth', 'sign-out-everywhere.ts'),
+      join('functions', 'api', 'auth', 'sign-out.ts'),
+    ])
     expect(naming(/keel_seen/)).toEqual([join('functions', '_shared', 'auth', 'deviceMark.ts')])
   })
 })
@@ -479,15 +527,211 @@ describe('the device mark', () => {
   })
 })
 
+// ---- signing out ----
+
+describe('signing out', () => {
+  it('ends this session only: its cookie then answers Keel-Session-Ended, and the row is kept, marked', async () => {
+    const here = await signedIn()
+    const there = await signedIn()
+    vi.setSystemTime(new Date(NOW.getTime() + 60_000))
+    const response = await signOut(here)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    expect(setCookies(response)).toEqual([CLEARED])
+
+    const ended = await status(here)
+    expect(ended.status).toBe(401)
+    expect(ended.headers.get('WWW-Authenticate')).toBe('Keel-Session-Ended')
+    expect(await sessionRow(here.token)).toMatchObject({
+      user_id: userIdOf(PERSON),
+      ended_at: new Date(NOW.getTime() + 60_000).toISOString(),
+      ended_why: 'signed-out',
+    })
+    expect((await status(there)).status).toBe(200)
+  })
+
+  it('a second time, with the same cookie, is told the session has ended and changes nothing', async () => {
+    const here = await signedIn()
+    await signOut(here)
+    const before = everything()
+    const again = await signOut(here)
+    expect(again.status).toBe(401)
+    expect(again.headers.get('WWW-Authenticate')).toBe('Keel-Session-Ended')
+    expect(setCookies(again)).toEqual([CLEARED])
+    expect(everything()).toEqual(before)
+  })
+
+  it('with a session that has run out, or none, still clears the cookie, and changes nothing', async () => {
+    const here = await signedIn()
+    vi.setSystemTime(new Date(NOW.getTime() + 61 * 24 * 60 * 60_000))
+    for (const [answer, why] of [
+      [await signOut(here), 'Keel-Session'],
+      [await signOutEverywhere(here), 'Keel-Session'],
+      [await signOut({}), 'Keel-Session'],
+    ] as const) {
+      expect(answer.status).toBe(401)
+      expect(answer.headers.get('WWW-Authenticate')).toBe(why)
+      expect(setCookies(answer)).toEqual([CLEARED])
+    }
+    expect(sessions()).toEqual([])
+  })
+
+  it('any other route refused for want of a session clears nothing', async () => {
+    const here = await signedIn()
+    await signOut(here)
+    expect(setCookies(await status(here))).toEqual([])
+    const asGet = await invokeAsSession(signOutRoute.onRequestPost, env, {
+      path: '/api/auth/sign-out',
+      headers: cookieHeader(here),
+    })
+    expect(asGet.status).toBe(401)
+    expect(setCookies(asGet)).toEqual([])
+  })
+
+  it('deletes this device’s push subscription and no other', async () => {
+    const here = await signedIn()
+    const owner = `u${userIdOf(PERSON)}`
+    const thisDevice = addPushDevice(owner)
+    const otherDevice = addPushDevice(owner)
+    const someoneElses = addPushDevice('u999')
+    expect((await signOut(here, { body: { pushDevice: thisDevice } })).status).toBe(200)
+    expect(pushIds()).toEqual([otherDevice, someoneElses].sort())
+  })
+
+  it('cannot delete someone else’s push subscription by naming it', async () => {
+    const here = await signedIn()
+    const someoneElses = addPushDevice('u999')
+    expect((await signOut(here, { body: { pushDevice: someoneElses } })).status).toBe(200)
+    expect(pushIds()).toEqual([someoneElses])
+  })
+
+  it('refuses a body it cannot read, and then ends nothing', async () => {
+    const here = await signedIn()
+    for (const body of [{ pushDevice: 'not-a-device' }, { pushDevice: 7 }, { device: crypto.randomUUID() }, []]) {
+      expect((await signOut(here, { body })).status, JSON.stringify(body)).toBe(400)
+    }
+    expect((await status(here)).status).toBe(200)
+  })
+
+  it('needs a live session, and from another origin is refused', async () => {
+    const here = await signedIn()
+    world.clearLog()
+    expect((await signOut({})).status).toBe(401)
+    expect((await signOut(here, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
+    expect((await signOut(here, { headers: { 'sec-fetch-site': 'same-site' } })).status).toBe(403)
+    expect(world.log).toEqual([])
+    expect((await status(here)).status).toBe(200)
+  })
+
+  it('is a POST and nothing else, so a link cannot sign anyone out', () => {
+    expect(Object.keys(signOutRoute)).toEqual(['onRequestPost'])
+    expect(Object.keys(everywhereRoute)).toEqual(['onRequestPost'])
+    expect(Object.keys(redeemRoute)).toEqual(['onRequestPost'])
+  })
+
+  it('keeps the device mark, so the browser stays in the lane of those who signed in before', async () => {
+    const here = await signedIn()
+    await signOut(here)
+    fillLane('start:new')
+    expect((await start({ mark: here.mark })).status).toBe(200)
+  })
+
+  it('leaves the ledger’s revision alone', async () => {
+    const here = await signedIn()
+    const owner = `u${userIdOf(PERSON)}`
+    const before = world.token(owner)
+    await signOut(here)
+    expect(world.token(owner)).toBe(before)
+  })
+})
+
+describe('signing out everywhere', () => {
+  it('ends every session of the person, on every device, and nobody else’s', async () => {
+    const devices = [await signedIn(), await signedIn(), await signedIn()]
+    const other = await signedIn(OTHER)
+    const othersRow = await sessionRow(other.token)
+    vi.setSystemTime(new Date(NOW.getTime() + 60_000))
+    const response = await signOutEverywhere(devices[0] as Browser)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    expect(setCookies(response)).toEqual([CLEARED])
+    for (const device of devices) {
+      const answer = await status(device)
+      expect(answer.status).toBe(401)
+      expect(answer.headers.get('WWW-Authenticate')).toBe('Keel-Session-Ended')
+      expect(await sessionRow(device.token)).toMatchObject({ ended_why: 'everywhere', user_id: userIdOf(PERSON) })
+    }
+    expect((await status(other)).status).toBe(200)
+    expect(await sessionRow(other.token)).toEqual(othersRow)
+  })
+
+  it('leaves the ledger’s revision alone', async () => {
+    const here = await signedIn()
+    const owner = `u${userIdOf(PERSON)}`
+    const before = world.token(owner)
+    await signOutEverywhere(here)
+    expect(world.token(owner)).toBe(before)
+  })
+
+  it('removes no sign-in, and leaves the person as they were', async () => {
+    const here = await signedIn()
+    sqlite
+      .prepare(
+        `INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at)
+         VALUES ('apple', 'second-sign-in', ?, 'h-second', 0, ?, ?)`,
+      )
+      .run(userIdOf(PERSON), NOW.toISOString(), NOW.toISOString())
+    const before = everything()
+    expect(before.identities).toHaveLength(2)
+    await signOutEverywhere(here)
+    const after = everything()
+    expect(after.identities).toEqual(before.identities)
+    expect(after.users).toEqual(before.users)
+  })
+
+  it('keeps the word a session was ended with before', async () => {
+    const first = await signedIn()
+    const second = await signedIn()
+    await signOut(first)
+    await signOutEverywhere(second)
+    expect(await sessionRow(first.token)).toMatchObject({ ended_why: 'signed-out' })
+    expect(await sessionRow(second.token)).toMatchObject({ ended_why: 'everywhere' })
+  })
+
+  it('deletes every push subscription of the person, this device’s included, and nobody else’s', async () => {
+    const here = await signedIn()
+    const owner = `u${userIdOf(PERSON)}`
+    addPushDevice(owner)
+    addPushDevice(owner)
+    const someoneElses = addPushDevice('u999')
+    expect((await signOutEverywhere(here)).status).toBe(200)
+    expect(pushIds()).toEqual([someoneElses])
+  })
+
+  it('needs a live session, and from another origin is refused', async () => {
+    const here = await signedIn()
+    world.clearLog()
+    expect((await signOutEverywhere({})).status).toBe(401)
+    expect((await signOutEverywhere(here, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
+    expect(world.log).toEqual([])
+    expect((await status(here)).status).toBe(200)
+  })
+})
+
 describe('with SESSION_HOSTS unset', () => {
-  it('redeem is a 404 that reads nothing', async () => {
+  it('redeem, sign-out and sign-out-everywhere are a 404 that reads nothing', async () => {
+    const here = await signedIn()
     const trip = await handOver()
     const unset = without(env, 'SESSION_HOSTS')
     const before = everything()
     world.clearLog()
-    const answer = await redeem(trip, { e: unset })
-    expect(answer.status).toBe(404)
-    expect(setCookies(answer)).toEqual([])
+    const answers = [
+      await redeem(trip, { e: unset }),
+      await signOut(here, { e: unset }),
+      await signOutEverywhere(here, { e: unset }),
+    ]
+    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404])
+    expect(answers.flatMap(setCookies)).toEqual([])
     expect(world.log).toEqual([])
     expect(everything()).toEqual(before)
   })

@@ -31,6 +31,9 @@ export const RECORD_SEND_SQL =
 
 export const DELETE_SUBSCRIPTION_SQL = 'DELETE FROM push_subscriptions WHERE owner = ?1 AND id = ?2'
 
+/** Every device of the person: signing out everywhere stops every phone announcing their payments. */
+export const DELETE_ALL_SUBSCRIPTIONS_SQL = 'DELETE FROM push_subscriptions WHERE owner = ?1'
+
 export const GET_SETTINGS_SQL = 'SELECT mode, time_zone, last_summary_at FROM push_settings WHERE owner = ?1'
 
 export const SAVE_SETTINGS_SQL = `INSERT INTO push_settings (owner, mode, time_zone) VALUES (?1, ?2, ?3)
