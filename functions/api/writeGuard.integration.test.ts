@@ -150,6 +150,7 @@ describe('on a session host, the sign-in routes', () => {
       'GET /api/auth/google/callback',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
+      'POST /api/auth/redeem',
       'POST /api/auth/start',
     ])
     for (const route of signingIn) expect((await call(route, token)).status, route.key).not.toBe(402)

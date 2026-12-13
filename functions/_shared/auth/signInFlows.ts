@@ -167,3 +167,49 @@ export async function completeFlow(
   if (completed === null) throw new Error('sign-in: the claimed flow was gone before it could be completed')
   return handover
 }
+
+/** What a redeemed hand-over carried. Nothing here is a secret: the challenge is a hash of the page's verifier. */
+export interface HandedOver {
+  mode: string
+  provider: string
+  surface: string
+  challenge: string
+  userId: number | null
+  expiresAt: string
+}
+
+interface HandedOverRow {
+  mode: string
+  provider: string
+  surface: string
+  challenge: string
+  resolved_user_id: number | null
+  expires_at: string
+}
+
+/**
+ * Takes the trip a hand-over code names, deleting it in the statement that reads it: whatever the caller then finds
+ * wrong (late, a wrong verifier, another mode), the code has been spent and cannot be tried again. A code the server
+ * never issued finds nothing, so it costs one statement and writes nothing.
+ */
+export async function takeHandover(
+  db: D1Database,
+  handover: string,
+): Promise<HandedOver | null> {
+  const row = await db
+    .prepare(
+      `DELETE FROM sign_in_flows WHERE handover_hash = ? AND phase = 'returned'
+       RETURNING mode, provider, surface, challenge, resolved_user_id, expires_at`,
+    )
+    .bind(await hashOf(handover))
+    .first<HandedOverRow>()
+  if (!row) return null
+  return {
+    mode: row.mode,
+    provider: row.provider,
+    surface: row.surface,
+    challenge: row.challenge,
+    userId: row.resolved_user_id,
+    expiresAt: row.expires_at,
+  }
+}

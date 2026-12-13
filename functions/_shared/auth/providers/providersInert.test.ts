@@ -24,7 +24,8 @@ describe('the sign-in providers', () => {
   it('are used only by the sign-in routes, which exist on a session host alone', () => {
     const users = ['functions', 'workers', 'src']
       .flatMap(sourceFiles)
-      .filter((file) => !file.startsWith(HERE) && !file.endsWith('.test.ts'))
+      // A stand-in provider for tests is not built into anything.
+      .filter((file) => !file.startsWith(HERE) && !file.endsWith('.test.ts') && !file.includes('/testing/'))
       .filter((file) => importsOf(file).some((from) => from.includes('providers/')))
 
     expect(users.sort()).toEqual([
