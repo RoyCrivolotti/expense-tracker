@@ -92,7 +92,7 @@ read and write is for the signed-in person alone.
   them their account. The Worker reads only card digits today, so it cannot happen yet; it needs a look when account
   digits start to be read.
 - **The list says which card a payment came from** (`card: { source, digits }`, or null for a push with no digits), so
-  the screen can ask "which account is the card ending ...?" the first time it sees one.
+  the screen can ask "which account is the number ending ...?" the first time it sees one.
 
 ## Recommendations
 

@@ -98,7 +98,7 @@ A payment that leaves the list folds away from its place, in the card and the sh
 stays, inert, and nothing in the list takes a press until the fold is over, so a double tap never reaches the next row.
 
 A payment from a card with no linked account opens with the Account field empty ("Pick an account") and a question under
-the date: which account is the card ending in those digits, with "Remember this card" on. Saving is refused until it is
+the date: which account is the number ending in those digits, with "Remember this number" on. Saving is refused until it is
 answered, with the message beside the question. The card is remembered after the payment is saved, against the account
 the payment was saved with, so if the person changes the form's Account after answering, the card follows the final
 account.

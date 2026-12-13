@@ -61,10 +61,10 @@ export default function CardQuestion({
   const others = picked === null ? [] : otherCardsOf(links, picked, card)
   return (
     <fieldset className={styles.question}>
-      <legend className={styles.questionTitle}>Which account is the card ending {card.digits}?</legend>
+      <legend className={styles.questionTitle}>Which account is the number ending {card.digits}?</legend>
       <select
         ref={select}
-        aria-label={`Account for the card ending ${card.digits}`}
+        aria-label={`Account for the number ending ${card.digits}`}
         className={styles.questionSelect}
         value={picked ?? ''}
         onChange={(e) => {
@@ -102,7 +102,7 @@ export default function CardQuestion({
             answer(card, { remember: e.target.checked })
           }}
         />
-        Remember this card
+        Remember this number
       </label>
       {remember && others.length > 0 ? (
         <p className={styles.hint}>

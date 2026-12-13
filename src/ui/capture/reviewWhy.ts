@@ -27,7 +27,7 @@ const BECAUSE: Record<
   'amount-relearned': () => 'the amount was read from another place in the message than before',
   'no-merchant': () => "the bank's message names no merchant",
   'no-category': () => 'it has no category yet',
-  'no-account': (v) => (v.askCard ? 'the card is not linked to an account yet' : 'it has no account yet'),
+  'no-account': (v) => (v.askCard ? 'the number is not linked to an account yet' : 'it has no account yet'),
   foreign: () => 'it is not in euros',
   'own-money': (v) =>
     v.type === null

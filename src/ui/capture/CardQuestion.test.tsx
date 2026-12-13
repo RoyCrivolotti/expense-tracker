@@ -31,15 +31,15 @@ describe('the question about a card', () => {
     links([])
     render(<CardQuestion card={seedCard()} accounts={accounts} onPick={vi.fn()} />)
 
-    expect(screen.getByText('Which account is the card ending 4821?')).toBeInTheDocument()
-    const select = screen.getByLabelText('Account for the card ending 4821')
+    expect(screen.getByText('Which account is the number ending 4821?')).toBeInTheDocument()
+    const select = screen.getByLabelText('Account for the number ending 4821')
     expect(select).toHaveValue('')
     expect([...(select as HTMLSelectElement).options].map((o) => o.text)).toEqual([
       'Pick an account',
       'Main Debit',
       'Travel Credit',
     ])
-    expect(screen.getByRole('checkbox', { name: 'Remember this card' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Remember this number' })).toBeChecked()
   })
 
   it('moves the form to the account picked and records the answer for the save', () => {
@@ -48,7 +48,7 @@ describe('the question about a card', () => {
     const onPick = vi.fn()
     render(<CardQuestion card={card} accounts={accounts} onPick={onPick} />)
 
-    fireEvent.change(screen.getByLabelText('Account for the card ending 4821'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Account for the number ending 4821'), { target: { value: '2' } })
 
     expect(onPick).toHaveBeenCalledWith(2)
     expect(card.answer).toEqual({ accountId: 2, remember: true })
@@ -59,7 +59,7 @@ describe('the question about a card', () => {
     const card = seedCard()
     const onPick = vi.fn()
     render(<CardQuestion card={card} accounts={accounts} onPick={onPick} />)
-    const select = screen.getByLabelText('Account for the card ending 4821')
+    const select = screen.getByLabelText('Account for the number ending 4821')
     fireEvent.change(select, { target: { value: '1' } })
     onPick.mockClear()
 
@@ -74,7 +74,7 @@ describe('the question about a card', () => {
     const card = seedCard()
     render(<CardQuestion card={card} accounts={accounts} onPick={vi.fn()} />)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this card' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this number' }))
 
     expect(card.answer.remember).toBe(false)
   })
@@ -85,10 +85,10 @@ describe('the question about a card', () => {
 
     expect(await screen.findByRole('option', { name: 'Main Debit (also card 1234)' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Travel Credit' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Account for the card ending 4821'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Account for the number ending 4821'), { target: { value: '1' } })
 
     expect(screen.getByText(/adds the card ending 4821 and keeps the one ending 1234/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this card' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remember this number' }))
     expect(screen.queryByText(/keeps the one ending/)).not.toBeInTheDocument()
   })
 
@@ -111,8 +111,8 @@ describe('the question asked for by a save', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Choose the account first')
     expect(card.ask!()).toBe(true)
-    expect(screen.getByLabelText('Account for the card ending 4821')).toHaveFocus()
-    fireEvent.change(screen.getByLabelText('Account for the card ending 4821'), { target: { value: '1' } })
+    expect(screen.getByLabelText('Account for the number ending 4821')).toHaveFocus()
+    fireEvent.change(screen.getByLabelText('Account for the number ending 4821'), { target: { value: '1' } })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

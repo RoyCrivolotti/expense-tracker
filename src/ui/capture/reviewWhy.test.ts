@@ -41,7 +41,7 @@ describe('why a payment needs a look', () => {
     [
       'a card not linked',
       { accountId: null, card: { source: 'bank', digits: '0000' } },
-      'the card is not linked to an account yet',
+      'the number is not linked to an account yet',
     ],
     [
       'a budget month edge',

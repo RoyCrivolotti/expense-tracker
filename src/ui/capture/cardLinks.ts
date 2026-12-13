@@ -51,7 +51,7 @@ export function rememberCardOf(
       announceRecommendationsChanged()
       return null
     } catch (e) {
-      return `The payment was added, but this card could not be remembered: ${e instanceof Error ? e.message : 'something went wrong'}`
+      return `The payment was added, but this number could not be remembered: ${e instanceof Error ? e.message : 'something went wrong'}`
     }
   }
 }
