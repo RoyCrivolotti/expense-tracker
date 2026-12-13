@@ -96,18 +96,16 @@ describe('NetWorthHistoryChart', () => {
     expect(screen.getAllByText('Invested')).toHaveLength(2)
   })
 
-  it('names the nearest reading by its date from a step that has none of its own', () => {
+  it('stops only on its check-ins, titled with their days, however far the keys go', () => {
     const checkins = [checkin(1, monthsAgo(11), 100_000_00, 20_000_00), checkin(2, monthsAgo(0), 125_000_00, 20_000_00)]
     render(<NetWorthHistoryChart checkins={checkins} accounts={accounts} />)
-    // The middle of a one-year window is months from either reading.
     fireEvent.keyDown(screen.getByRole('img'), { key: 'Home' })
-    fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' })
-    fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' })
-    fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' })
-    fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' })
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/^\d{1,2} \w{3} \d{4}Net worth/)
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' })
     const tooltip = screen.getByRole('tooltip')
-    expect(tooltip).toHaveTextContent(/Net worth, \d{1,2} \w{3} \d{4}/)
-    expect(tooltip).toHaveTextContent(/Invested, \d{1,2} \w{3} \d{4}/)
+    expect(tooltip).toHaveTextContent(/^\d{1,2} \w{3} \d{4}Net worth/)
+    expect(tooltip).toHaveTextContent(/1\d{2}k €/)
+    expect(tooltip).not.toHaveTextContent(/Net worth, /)
   })
 
   it('adds an assets line once a debt is logged, so a mortgage does not read as a loss', () => {

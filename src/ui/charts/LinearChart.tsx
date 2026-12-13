@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useRef, type RefObject } from 'react'
 import { claimActiveTooltip, releaseActiveTooltip } from './activeTooltipRegistry'
 import { ChartTooltip, type TooltipLine } from './ChartTooltip'
 import { describedBy, tabIndexFor, tooltipShows } from './linearChartKeys'
@@ -116,6 +116,13 @@ export interface LinearChartProps {
   fillHeight?: boolean
   /** Tag each line's value at the focused year with a chip beside its dot; see `ChartValueTags`. */
   valueTags?: ValueTagSpec | undefined
+  /**
+   * Where the tooltip stops, as places on the axis in increasing order, fractions allowed: for readings taken on days
+   * of their own, which an axis of months or years would pass between. Without it the tooltip stops at each place.
+   * With it, `tooltip` and `onActiveIndexChange` are given the stop's index in this list, not a place, and a hover
+   * reaches the nearest stop however far it is.
+   */
+  stops?: readonly number[] | undefined
 }
 
 function wrapClass(fillHeight: boolean | undefined): string | undefined {
@@ -130,11 +137,21 @@ function useFocusedTooltip(
   geo: ChartGeometry,
   svgRef: RefObject<SVGSVGElement | null>,
   containerRef: RefObject<HTMLDivElement | null>,
-  { focus, tooltip, tooltipMode = 'full', onActiveIndexChange }: LinearChartProps,
+  { focus, tooltip, tooltipMode = 'full', onActiveIndexChange, stops }: LinearChartProps,
 ) {
-  const { active, ...handlers } = useChartFocus(geo.n, geo.xForIndex, containerRef, focus)
-  const focusX = active != null ? geo.xForIndex(active) : 0
-  const anchor = useSvgAnchor(svgRef, active != null ? focusX : null, active != null ? geo.padTop : null)
+  const { xForIndex } = geo
+  const xForStop = useCallback((i: number) => xForIndex(stops?.[i] ?? 0), [xForIndex, stops])
+  const { active, ...handlers } = useChartFocus(
+    stops ? stops.length : geo.n,
+    stops ? xForStop : xForIndex,
+    containerRef,
+    // Readings far apart leave most of the plot out of a hover's usual reach: there the nearest is shown, as a drag does.
+    stops ? { ...focus, hoverReach: Infinity } : focus,
+  )
+  // Where on the axis the focus is: the stop's place, which the crosshair, the dots and the tags are drawn at.
+  const place = active == null ? null : stops ? (stops[active] ?? null) : active
+  const focusX = place != null ? geo.xForIndex(place) : 0
+  const anchor = useSvgAnchor(svgRef, place != null ? focusX : null, place != null ? geo.padTop : null)
   const tip = active != null ? tooltip(active) : null
   const showsTooltip = tooltipShows(tip, tooltipMode)
 
@@ -150,7 +167,7 @@ function useFocusedTooltip(
     else releaseActiveTooltip(handlers.onBlur)
     return () => releaseActiveTooltip(handlers.onBlur)
   }, [showsTooltip, handlers.onBlur])
-  return { active, handlers, focusX, anchor, tip, showsTooltip }
+  return { place, handlers, focusX, anchor, tip, showsTooltip }
 }
 
 export function LinearChart(props: LinearChartProps) {
@@ -166,7 +183,7 @@ export function LinearChart(props: LinearChartProps) {
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
   const geo = useGeometry(series, width, drawnHeight, refLines, yDomainMax, fitDomain, padTop, places)
-  const { active, handlers, focusX, anchor, tip, showsTooltip } = useFocusedTooltip(geo, svgRef, containerRef, props)
+  const { place, handlers, focusX, anchor, tip, showsTooltip } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.
   const steppable = tabIndexFor(tooltipMode, onActiveIndexChange) === 0
@@ -194,14 +211,14 @@ export function LinearChart(props: LinearChartProps) {
           refHighlight={props.refHighlight}
         />
         <ChartLineLayers series={series} lineSeries={lineSeries} geo={geo} />
-        <ChartMarkLayers {...props} geo={geo} width={width} drawnHeight={drawnHeight} active={active} />
+        <ChartMarkLayers {...props} geo={geo} width={width} drawnHeight={drawnHeight} active={place} />
         <ChartFocusLayers
           series={series}
           lineSeries={lineSeries}
           valueTags={props.valueTags}
           geo={geo}
           width={width}
-          active={active}
+          active={place}
           focusX={focusX}
         />
       </svg>
