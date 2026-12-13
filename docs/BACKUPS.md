@@ -93,8 +93,10 @@ can be read before anything applies them.
    `npx wrangler r2 object get <bucket>/<owner>/<date>/manifest.json --file backup/<owner>/<date>/manifest.json`. For a
    single-file snapshot, `<owner>/<date>.json` to `backup/<owner>/<date>.json`.
 2. `npm run restore:backup -- --dir backup --owner <owner> --date <YYYY-MM-DD> --out restore.sql`. A resumable backup
-   is checked against the manifest's part sizes and row counts, and a missing or short part stops it. `--as <email>`
-   restores the rows under another owner.
+   is checked against the manifest's part sizes and row counts, and a missing or short part stops it. `--as u<number>`
+   is only for [bringing one removed person back](#bringing-one-removed-person-back): it files the rows under that
+   person's number and numbers the categories and accounts again. Its first two statements stop the file unless the
+   database it is applied to has that person, not a carried-over one, and nothing in their ledger.
 3. Apply the file to a new, empty D1 database that has every migration:
    `npx wrangler d1 execute <new-database> --remote --file=restore.sql`. Never apply it to the live database: the rows
    keep their ids and would collide with what is there. Check the result before switching the app's D1 binding to it.

@@ -29,6 +29,7 @@ const MAY_NAME = new Map([
   ['src/domain/users.ts', 'the four functions of the row'],
   ['functions/_shared/adapters/d1UserRepository.ts', 'reads the row and maps it to `User`'],
   ['scripts/auth-check-legacy.mjs', 'the read-only count an operator runs before switching sign-in on'],
+  ['functions/_shared/restoreReferences.ts', 'refuses a restore onto the number of a carried-over row'],
   ['functions/_shared/backupSystem.ts', 'names the columns the daily export keeps; decides nothing by them'],
   [
     'functions/_shared/systemRestoreSql.ts',

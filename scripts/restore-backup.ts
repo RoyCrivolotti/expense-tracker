@@ -11,7 +11,7 @@
  *   # 3. Apply it to an EMPTY database that has every migration (a new D1 database, or a local one), never to the
  *   #    live one:  npx wrangler d1 execute <new-database> --remote --file=restore.sql
  *
- * Add `--as <owner>` to restore the rows under another owner. `--owner _system` turns the export of the sign-in tables
+ * Add `--as u<number>` to restore the rows under a new person's number, with new numbers for categories and accounts. `--owner _system` turns the export of the sign-in tables
  * (`_system/<date>/tables.json` and `manifest.json`) into SQL. See docs/BACKUPS.md, "Restoring".
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -35,7 +35,9 @@ function required(name: string): string {
 const dir = required('dir')
 const owner = required('owner')
 const date = required('date')
-const target = option('as') ?? owner
+const as = option('as')
+if (as === undefined && process.argv.includes('--as')) throw new Error('Give --as u<number>, or leave it out')
+const target = as ?? owner
 const out = option('out')
 
 const reader = {
@@ -52,12 +54,12 @@ const reader = {
 async function build(): Promise<{ script: string; said: string }> {
   const generatedAt = new Date().toISOString()
   if (owner === SYSTEM_OWNER) {
-    if (option('as')) throw new Error('--as does not apply to the export of the sign-in tables')
+    if (as !== undefined) throw new Error('--as does not apply to the export of the sign-in tables')
     const script = systemRestoreScript(await readSystemBackup(reader, date), generatedAt)
     return { script, said: `the export of the sign-in tables of ${date}` }
   }
   const backup = await readBackup(reader, owner, date)
-  const script = restoreScript(target, backup.tables, generatedAt)
+  const script = restoreScript(target, backup.tables, generatedAt, { renumber: as !== undefined })
   return { script, said: `${target} from the ${backup.kind} backup of ${owner} on ${date}` }
 }
 
