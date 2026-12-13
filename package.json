@@ -21,6 +21,7 @@
     "build": "npm run generate-icons && vite build",
     "generate-icons": "node scripts/generate-icons.mjs",
     "preview": "vite preview",
+    "serve:demo-build": "node scripts/serve-demo-build.mjs",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:cached": "node scripts/lint-cached.mjs",

@@ -17,6 +17,25 @@ const outputs = [
   { from: 'public/icons/app-icon-mono.svg', file: 'public/icons/icon-mono-512.png', size: 512, opaque: false },
   // For a browser that does not draw an SVG tab icon, or ignores the colour switch inside one.
   { from: 'public/favicon.svg', file: 'public/favicon-32.png', size: 32, opaque: false },
+  // The iPhone app in ios/: its icon in the three appearances iOS asks for, and the mark its own screens draw.
+  ...[
+    { from: 'public/icons/app-icon.svg', name: 'AppIcon.appiconset/AppIcon.png', size: 1024, opaque: true },
+    { from: 'ios/art/app-icon-dark.svg', name: 'AppIcon.appiconset/AppIcon-Dark.png', size: 1024, opaque: false },
+    {
+      from: 'public/icons/app-icon-mono.svg',
+      name: 'AppIcon.appiconset/AppIcon-Tinted.png',
+      size: 1024,
+      opaque: false,
+    },
+    ...['Nest', 'Egg'].flatMap((mark) =>
+      [2, 3].map((scale) => ({
+        from: `ios/art/${mark.toLowerCase()}.svg`,
+        name: `${mark}.imageset/${mark}-${scale}x.png`,
+        size: 112 * scale,
+        opaque: false,
+      })),
+    ),
+  ].map(({ name, ...output }) => ({ ...output, file: `ios/Keel/Assets.xcassets/${name}` })),
 ]
 
 for (const { from, file, size, opaque } of outputs) {
