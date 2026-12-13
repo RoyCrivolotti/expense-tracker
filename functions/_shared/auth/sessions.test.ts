@@ -1,0 +1,255 @@
+// @vitest-environment node
+// Sessions over the real migrations. Every token is made by the code under test at run time.
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { DatabaseSync } from 'node:sqlite'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import {
+  SESSION_IDLE_MS,
+  SESSION_LIFETIME_MS,
+  createSession,
+  endAllSessions,
+  endSession,
+  endSessionsOfRemovedPerson,
+  hashSessionToken,
+  liveSessionCount,
+  readSession,
+} from './sessions'
+
+const DAY = 24 * 60 * 60 * 1000
+const START = new Date('2027-03-01T09:00:00.000Z')
+const later = (ms: number) => new Date(START.getTime() + ms)
+
+let sqlite: DatabaseSync
+let db: D1Database
+let ana: number
+let ben: number
+
+function addUser(email: string): number {
+  const row = sqlite
+    .prepare("INSERT INTO users (email, created_at) VALUES (?, '2027-01-01 00:00:00') RETURNING id")
+    .get(email) as { id: number }
+  return row.id
+}
+
+function row(tokenHash: string) {
+  return sqlite.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(tokenHash) as
+    Record<string, string | number | null> | undefined
+}
+
+beforeEach(() => {
+  sqlite = migratedDatabase()
+  db = sqliteD1(sqlite)
+  ana = addUser('ana@example.com')
+  ben = addUser('ben@example.com')
+})
+
+const open = (
+  userId: number,
+  at: Date = START,
+) => createSession(db, { userId, provider: 'google', surface: 'web' }, at)
+
+describe('createSession', () => {
+  it('gives a 43-character token and stores only its hash', async () => {
+    const { token, tokenHash } = await open(ana)
+
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(tokenHash).toBe(await hashSessionToken(token))
+    expect(tokenHash).toMatch(/^[0-9a-f]{64}$/)
+    const stored = JSON.stringify(sqlite.prepare('SELECT * FROM sessions').all())
+    expect(stored).not.toContain(token)
+  })
+
+  it('dates the row: idle limit 60 days on, absolute limit a year on', async () => {
+    const { tokenHash } = await open(ana)
+
+    expect(row(tokenHash)).toMatchObject({
+      user_id: ana,
+      provider: 'google',
+      surface: 'web',
+      created_at: START.toISOString(),
+      last_seen_at: START.toISOString(),
+      idle_expires_at: later(SESSION_IDLE_MS).toISOString(),
+      expires_at: later(SESSION_LIFETIME_MS).toISOString(),
+      ended_at: null,
+    })
+  })
+
+  it('never gives the same token twice', async () => {
+    const tokens = new Set<string>()
+    for (let i = 0; i < 20; i++) tokens.add((await open(ana)).token)
+    expect(tokens.size).toBe(20)
+  })
+})
+
+describe('readSession', () => {
+  it('finds the live session and its person', async () => {
+    const { token } = await open(ana)
+
+    const read = await readSession(db, token, later(DAY / 2))
+    expect(read.kind).toBe('live')
+    expect(read.kind === 'live' && read.user).toMatchObject({ id: ana, email: 'ana@example.com' })
+  })
+
+  it('knows no token it did not make', async () => {
+    await open(ana)
+    const { token } = await open(ben)
+    sqlite.prepare('DELETE FROM sessions WHERE user_id = ?').run(ben)
+
+    expect(await readSession(db, token, START)).toEqual({ kind: 'unknown' })
+  })
+
+  it('moves last_seen_at at most once a day', async () => {
+    const { token, tokenHash } = await open(ana)
+
+    await readSession(db, token, later(DAY - 1))
+    expect(row(tokenHash)?.last_seen_at).toBe(START.toISOString())
+
+    await readSession(db, token, later(DAY))
+    expect(row(tokenHash)).toMatchObject({
+      last_seen_at: later(DAY).toISOString(),
+      idle_expires_at: later(DAY + SESSION_IDLE_MS).toISOString(),
+    })
+
+    await readSession(db, token, later(2 * DAY - 1))
+    expect(row(tokenHash)?.last_seen_at).toBe(later(DAY).toISOString())
+  })
+
+  it('answers unknown for a session idle for 60 days, and deletes it', async () => {
+    const { token, tokenHash } = await open(ana)
+
+    expect((await readSession(db, token, later(SESSION_IDLE_MS - 1))).kind).toBe('live')
+    const { token: idle, tokenHash: idleHash } = await open(ana)
+    expect(await readSession(db, idle, later(SESSION_IDLE_MS))).toEqual({ kind: 'unknown' })
+    expect(row(idleHash)).toBeUndefined()
+    expect(row(tokenHash)).toBeDefined()
+  })
+
+  it('answers unknown for a year-old session even if it was used every day', async () => {
+    const { token, tokenHash } = await open(ana)
+    for (let day = 30; day < 365; day += 30) await readSession(db, token, later(day * DAY))
+
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeUndefined()
+  })
+
+  it('answers ended, with its word, for a session ended on purpose, and keeps the row', async () => {
+    const { token, tokenHash } = await open(ana)
+    await endSession(db, tokenHash, 'everywhere', later(DAY)).run()
+
+    expect(await readSession(db, token, later(SESSION_IDLE_MS + DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
+    expect(row(tokenHash)).toMatchObject({ ended_at: later(DAY).toISOString(), ended_why: 'everywhere' })
+  })
+
+  it('deletes an ended session once it is a year old', async () => {
+    const { token, tokenHash } = await open(ana)
+    await endSession(db, tokenHash, 'signed-out', START).run()
+
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeUndefined()
+  })
+
+  it('answers ended for a session whose person is gone, word or no word', async () => {
+    const { token, tokenHash } = await open(ana)
+    sqlite.prepare('UPDATE sessions SET user_id = NULL WHERE token_hash = ?').run(tokenHash)
+    expect(await readSession(db, token, START)).toEqual({ kind: 'ended', why: null })
+
+    sqlite.prepare("UPDATE sessions SET ended_why = 'not-a-word' WHERE token_hash = ?").run(tokenHash)
+    expect(await readSession(db, token, START)).toEqual({ kind: 'ended', why: null })
+  })
+
+  it('treats a date it cannot read as passed, never as alive', async () => {
+    const { token, tokenHash } = await open(ana)
+    sqlite.prepare("UPDATE sessions SET idle_expires_at = 'soon' WHERE token_hash = ?").run(tokenHash)
+    expect(await readSession(db, token, START)).toEqual({ kind: 'unknown' })
+
+    const { token: other, tokenHash: otherHash } = await open(ana)
+    sqlite.prepare("UPDATE sessions SET expires_at = '' WHERE token_hash = ?").run(otherHash)
+    expect(await readSession(db, other, START)).toEqual({ kind: 'unknown' })
+  })
+
+  it('reads dates written by SQLite as UTC', async () => {
+    const { token, tokenHash } = await open(ana)
+    sqlite
+      .prepare(
+        "UPDATE sessions SET last_seen_at = '2027-03-01 09:00:00', idle_expires_at = '2027-03-01 09:00:01' WHERE token_hash = ?",
+      )
+      .run(tokenHash)
+
+    expect((await readSession(db, token, START)).kind).toBe('live')
+    expect(await readSession(db, token, later(1000))).toEqual({ kind: 'unknown' })
+  })
+})
+
+describe('ending sessions', () => {
+  it('endSession ends one session once and keeps the first word', async () => {
+    const { tokenHash } = await open(ana)
+    const { tokenHash: other } = await open(ana)
+    await endSession(db, tokenHash, 'signed-out', START).run()
+    await endSession(db, tokenHash, 'everywhere', later(DAY)).run()
+
+    expect(row(tokenHash)).toMatchObject({ ended_at: START.toISOString(), ended_why: 'signed-out' })
+    expect(row(other)?.ended_at).toBeNull()
+  })
+
+  it('endAllSessions ends every session of the person and nobody else’s', async () => {
+    const a1 = await open(ana)
+    const a2 = await open(ana)
+    const b1 = await open(ben)
+    await endAllSessions(db, ana, 'everywhere', START).run()
+
+    expect(row(a1.tokenHash)).toMatchObject({ user_id: ana, ended_why: 'everywhere' })
+    expect(row(a2.tokenHash)).toMatchObject({ user_id: ana, ended_why: 'everywhere' })
+    expect(row(b1.tokenHash)?.ended_at).toBeNull()
+    expect(await liveSessionCount(db, ana, START)).toBe(0)
+    expect(await liveSessionCount(db, ben, START)).toBe(1)
+  })
+
+  it('a removal ends the sessions first, then the sign-ins go, then the person', async () => {
+    const signedOut = await open(ana)
+    await endSession(db, signedOut.tokenHash, 'signed-out', START).run()
+    const live = await open(ana)
+    sqlite
+      .prepare(
+        "INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at) VALUES ('google', 's-ana', ?, 'h-ana', 1, '2027-01-01', '2027-01-01')",
+      )
+      .run(ana)
+
+    await db.batch([
+      endSessionsOfRemovedPerson(db, ana, 'removed', later(DAY)),
+      db.prepare('DELETE FROM user_identities WHERE user_id = ?').bind(ana),
+      db.prepare('DELETE FROM users WHERE id = ?').bind(ana),
+    ])
+
+    expect(row(live.tokenHash)).toMatchObject({
+      user_id: null,
+      ended_at: later(DAY).toISOString(),
+      ended_why: 'removed',
+    })
+    expect(row(signedOut.tokenHash)).toMatchObject({ user_id: null, ended_why: 'signed-out' })
+    expect(await readSession(db, live.token, later(DAY))).toEqual({ kind: 'ended', why: 'removed' })
+  })
+
+  it('without ending the sessions first, the database refuses the removal and nothing changes', async () => {
+    const live = await open(ana)
+
+    await expect(
+      db.batch([
+        db.prepare('DELETE FROM user_identities WHERE user_id = ?').bind(ana),
+        db.prepare('DELETE FROM users WHERE id = ?').bind(ana),
+      ]),
+    ).rejects.toThrow(/FOREIGN KEY/)
+    expect(row(live.tokenHash)).toMatchObject({ user_id: ana, ended_at: null })
+  })
+})
+
+describe('liveSessionCount', () => {
+  it('counts sessions that are neither ended nor run out', async () => {
+    await open(ana)
+    await open(ana, new Date(START.getTime() - SESSION_IDLE_MS))
+    await open(ana, new Date(START.getTime() - SESSION_LIFETIME_MS))
+    const ended = await open(ana)
+    await endSession(db, ended.tokenHash, 'signed-out', START).run()
+
+    expect(await liveSessionCount(db, ana, START)).toBe(1)
+  })
+})

@@ -24,6 +24,12 @@ export interface Env {
   /** The Access application's AUD tag; see ACCESS_TEAM_DOMAIN. */
   ACCESS_AUD?: string
   /**
+   * Comma-separated hostnames where the app's own sign-in decides who is asking, instead of Cloudflare Access. Exact
+   * names, compared lowercased. Unset or empty means none: every route answers as it did before the app had its own
+   * sign-in, and `/api/auth/*` is a 404. See docs/SIGN-IN.md.
+   */
+  SESSION_HOSTS?: string
+  /**
    * The capture Worker's public address for this environment, shown on the setup screen. A plain variable, not a secret.
    * Kept out of the repo because the hostname is private; unset, the screen asks the person to paste it.
    */

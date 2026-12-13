@@ -12,7 +12,22 @@ interface UserRow {
   created_at: string
 }
 
-const COLUMNS = 'id, legacy_owner, email, free_reason, not_entitled_since, welcomed_at, created_at'
+const COLUMN_NAMES = ['id', 'legacy_owner', 'email', 'free_reason', 'not_entitled_since', 'welcomed_at', 'created_at']
+const COLUMNS = COLUMN_NAMES.join(', ')
+
+/**
+ * The row's columns qualified by `alias`, for a statement that reads a person together with another table (a session)
+ * in one read. `userFromJoinedRow` maps the result. No other table read alongside may have a column of these names.
+ */
+export function userColumnsOf(alias: string): string {
+  return COLUMN_NAMES.map((name) => `${alias}.${name}`).join(', ')
+}
+
+/** The person in a row read with `userColumnsOf`, or null when the join found none. */
+export function userFromJoinedRow(row: object): User | null {
+  const user = row as Partial<UserRow>
+  return typeof user.id === 'number' && typeof user.created_at === 'string' ? toUser(user as UserRow) : null
+}
 
 function toUser(row: UserRow): User {
   return {

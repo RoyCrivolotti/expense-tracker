@@ -1,0 +1,196 @@
+/**
+ * Sessions of the app's own sign-in, stored as the SHA-256 of the cookie's token so a copy of the database holds
+ * nothing that can be replayed. A session lives 60 days from its last use and never more than a year from its start.
+ *
+ * It ends in one of two ways, and the page treats them differently. One that ran out (or was never known) answers
+ * `Keel-Session`, and the page keeps its saved copy read-only. One ended on purpose keeps its row, with `ended_at` and
+ * one word of why, until the year is up, so every device still holding the cookie is told `Keel-Session-Ended` the
+ * next time it reaches the server and drops what it kept. A session whose person is gone answers the same.
+ */
+import type { User } from '#src/domain/users.ts'
+import { userColumnsOf, userFromJoinedRow } from '../adapters/d1UserRepository'
+import { storedTimeMs } from '../storedTime'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+export const SESSION_IDLE_MS = 60 * DAY_MS
+export const SESSION_LIFETIME_MS = 365 * DAY_MS
+/** `last_seen_at` moves at most this often: one write a day per session, not one per request. */
+export const SESSION_TOUCH_AFTER_MS = DAY_MS
+
+export type Surface = 'web' | 'ios'
+
+/** Why a session was ended on purpose: the one word the sign-in screen is given, nothing more. */
+export type EndedWhy = 'signed-out' | 'everywhere' | 'removed' | 'connected'
+
+export type SessionRead =
+  | { kind: 'live'; tokenHash: string; user: User }
+  /** Never known, idle for 60 days, or a year old. */
+  | { kind: 'unknown' }
+  /** Ended on purpose, or its person is gone. `why` is null when nothing was recorded. */
+  | { kind: 'ended'; why: EndedWhy | null }
+
+function base64url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+export async function hashSessionToken(token: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))
+  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * A new session for `userId`, made with `provider` on `surface`. Returns the token for the cookie, which is never
+ * stored, and its hash, which is. 32 bytes from the platform's random source: a request cannot supply a token to be
+ * adopted, so there is no session fixation.
+ */
+export async function createSession(
+  db: D1Database,
+  session: { userId: number; provider: string; surface: Surface },
+  now: Date = new Date(),
+): Promise<{ token: string; tokenHash: string }> {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)))
+  const tokenHash = await hashSessionToken(token)
+  const at = now.toISOString()
+  await db
+    .prepare(
+      `INSERT INTO sessions (token_hash, user_id, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      tokenHash,
+      session.userId,
+      session.provider,
+      session.surface,
+      at,
+      at,
+      new Date(now.getTime() + SESSION_IDLE_MS).toISOString(),
+      new Date(now.getTime() + SESSION_LIFETIME_MS).toISOString(),
+    )
+    .run()
+  return { token, tokenHash }
+}
+
+interface SessionRow {
+  session_user_id: number | null
+  last_seen_at: string
+  idle_expires_at: string
+  expires_at: string
+  ended_at: string | null
+  ended_why: string | null
+}
+
+const ENDED_WHY: readonly string[] = ['signed-out', 'everywhere', 'removed', 'connected'] satisfies EndedWhy[]
+
+/** Past a moment, or a moment that cannot be read: an unreadable date never keeps a session alive. */
+function passed(
+  stored: string,
+  now: number,
+): boolean {
+  const at = storedTimeMs(stored)
+  return Number.isNaN(at) || now >= at
+}
+
+/**
+ * The session `token` names, read in one statement by primary key together with its person. A year-old row is deleted
+ * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last use
+ * is a day old has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ */
+export async function readSession(
+  db: D1Database,
+  token: string,
+  now: Date = new Date(),
+): Promise<SessionRead> {
+  const tokenHash = await hashSessionToken(token)
+  const row = await db
+    .prepare(
+      `SELECT s.user_id AS session_user_id, s.last_seen_at, s.idle_expires_at, s.expires_at, s.ended_at, s.ended_why,
+              ${userColumnsOf('u')}
+       FROM sessions s LEFT JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`,
+    )
+    .bind(tokenHash)
+    .first<SessionRow>()
+  if (!row) return { kind: 'unknown' }
+  const at = now.getTime()
+  if (passed(row.expires_at, at)) {
+    await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run()
+    return { kind: 'unknown' }
+  }
+  const user = userFromJoinedRow(row)
+  if (row.ended_at !== null || row.session_user_id === null || user === null) {
+    const why = row.ended_why !== null && ENDED_WHY.includes(row.ended_why) ? (row.ended_why as EndedWhy) : null
+    return { kind: 'ended', why }
+  }
+  if (passed(row.idle_expires_at, at)) {
+    await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run()
+    return { kind: 'unknown' }
+  }
+  const lastSeen = storedTimeMs(row.last_seen_at)
+  if (Number.isNaN(lastSeen) || at - lastSeen >= SESSION_TOUCH_AFTER_MS) {
+    await db
+      .prepare('UPDATE sessions SET last_seen_at = ?, idle_expires_at = ? WHERE token_hash = ? AND ended_at IS NULL')
+      .bind(now.toISOString(), new Date(at + SESSION_IDLE_MS).toISOString(), tokenHash)
+      .run()
+  }
+  return { kind: 'live', tokenHash, user }
+}
+
+/** Ends one session on purpose. A statement, so a route can put it in the batch that does the rest of its work. */
+export function endSession(
+  db: D1Database,
+  tokenHash: string,
+  why: EndedWhy,
+  now: Date = new Date(),
+): D1PreparedStatement {
+  return db
+    .prepare('UPDATE sessions SET ended_at = ?, ended_why = ? WHERE token_hash = ? AND ended_at IS NULL')
+    .bind(now.toISOString(), why, tokenHash)
+}
+
+/** Ends every session of a person who stays: "sign out everywhere", an operator's decision, a removed sign-in. */
+export function endAllSessions(
+  db: D1Database,
+  userId: number,
+  why: EndedWhy,
+  now: Date = new Date(),
+): D1PreparedStatement {
+  return db
+    .prepare('UPDATE sessions SET ended_at = ?, ended_why = ? WHERE user_id = ? AND ended_at IS NULL')
+    .bind(now.toISOString(), why, userId)
+}
+
+/**
+ * Ends every session of a person who is about to be removed, and lets go of them: `user_id` becomes NULL and only the
+ * ended mark is left until each row's year is up. It is the first statement of a removal, before the person's sign-ins
+ * are moved or deleted and before their row goes: the sessions' foreign key refuses removing a person any session still
+ * names. A session ended earlier keeps the word it was ended with.
+ */
+export function endSessionsOfRemovedPerson(
+  db: D1Database,
+  userId: number,
+  why: Extract<EndedWhy, 'removed' | 'connected'>,
+  now: Date = new Date(),
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE sessions SET user_id = NULL, ended_at = COALESCE(ended_at, ?), ended_why = COALESCE(ended_why, ?)
+       WHERE user_id = ?`,
+    )
+    .bind(now.toISOString(), why, userId)
+}
+
+/** How many sessions of the person are live now: not ended, not idle for 60 days, not a year old. */
+export async function liveSessionCount(
+  db: D1Database,
+  userId: number,
+  now: Date = new Date(),
+): Promise<number> {
+  const { results } = await db
+    .prepare('SELECT idle_expires_at, expires_at FROM sessions WHERE user_id = ? AND ended_at IS NULL')
+    .bind(userId)
+    .all<{ idle_expires_at: string; expires_at: string }>()
+  const at = now.getTime()
+  return results.filter((row) => !passed(row.idle_expires_at, at) && !passed(row.expires_at, at)).length
+}
