@@ -174,6 +174,18 @@ export function suggestFor(
   }
 }
 
+/**
+ * True when the description is the name of the only save there is for this bank text. Every save votes once at any
+ * price, so one save leaves exactly one name saved for this text (`names`), and it is the description. A description
+ * read from one save at the payment's price, beside another name the text has at any price, is one save of several and
+ * is not this.
+ */
+export function savedOnce(s: Suggestion): boolean {
+  if (s.description === null || s.sightings !== 1 || s.otherSpelling === true) return false
+  const exact = s.names?.shown.filter((name) => name.exact) ?? []
+  return exact.length === 1 && foldTitle(exact[0]!.description) === foldTitle(s.description)
+}
+
 const NO_DESCRIPTION = { description: null, categoryId: null, sightings: 0, settled: false }
 
 /**

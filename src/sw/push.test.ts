@@ -160,6 +160,7 @@ describe('what a payment would be saved as', () => {
     ['no-category', 'no category'],
     ['mixed-description', 'name not settled'],
     ['new-merchant', 'new merchant'],
+    ['saved-once', 'saved once'],
     ['new-spelling', 'new spelling'],
     ['new-shape', 'new wording'],
   ])('says why a payment needs a look: %s', (reason, said) => {
@@ -199,6 +200,9 @@ describe('what a payment would be saved as', () => {
       `2 ready to add · 1 needs a look\n${eur(4715)} · Power Co: announced, due 14 Dec`,
     )
     expect(summary(lookOne)).toBe(`2 ready to add · 1 needs a look\n${eur(4715)} · Power Co: announced`)
+    expect(summary({ ...lookOne, merchant: 'Green Grocer', reason: 'saved-once' })).toBe(
+      `2 ready to add · 1 needs a look\n${eur(4715)} · Green Grocer: saved once`,
+    )
   })
 
   it('says only that a look is needed for a reason it has no words for, or none', () => {

@@ -128,6 +128,15 @@ describe('each reason for a look', () => {
     ['same-payment', { samePayment: { other: { payment: 'rec-2' }, stays: 'this', why: 'newer' as never } }, {}],
     ['new-shape', {}, { reasons: ['new-shape'] }],
     ['new-merchant', {}, { sightings: 1, settled: false }],
+    [
+      'saved-once',
+      {},
+      {
+        sightings: 1,
+        settled: false,
+        names: { shown: [{ description: 'Supermarket', categoryId: 7, exact: true }], total: 1 },
+      },
+    ],
     ['mixed-description', {}, { sightings: 3, settled: false }],
     ['new-spelling', {}, { sightings: 3, settled: false, otherSpelling: true }],
     [

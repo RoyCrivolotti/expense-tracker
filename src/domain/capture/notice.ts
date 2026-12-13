@@ -17,7 +17,7 @@ import type { SameQuestion } from './sameMoney'
 import type { SeriesHint } from './seriesMatch'
 import { NO_HINT, seriesToFill, usualPriceOf } from './seriesTap'
 import { NOTICE_REASONS, type NoticeReason } from './noticeReasons'
-import type { Suggestion } from './suggestion'
+import { savedOnce, type Suggestion } from './suggestion'
 import { cleanText } from './text'
 import type { SuggestedType } from './types'
 
@@ -107,7 +107,14 @@ const asNoticeReason = (
 const merchantOf = (p: ListedPayment): string | null =>
   p.merchantRaw === null || p.named !== true ? null : bankMerchantName(cleanText(p.merchantRaw))
 
-const NO_HISTORY = { description: null, categoryId: null, sightings: 0, settled: false, otherSpelling: false }
+const NO_HISTORY = {
+  description: null,
+  categoryId: null,
+  sightings: 0,
+  settled: false,
+  otherSpelling: false,
+  savedOnce: false,
+}
 
 /**
  * What the person's earlier adds say of the merchant. Without a description the suggestion knows nothing of it, and
@@ -116,7 +123,14 @@ const NO_HISTORY = { description: null, categoryId: null, sightings: 0, settled:
 export function historyOf(s: Suggestion | null | undefined) {
   if (s?.description == null) return NO_HISTORY
   const { description, categoryId, sightings, settled } = s
-  return { description, categoryId, sightings, settled, otherSpelling: s.otherSpelling === true }
+  return {
+    description,
+    categoryId,
+    sightings,
+    settled,
+    otherSpelling: s.otherSpelling === true,
+    savedOnce: savedOnce(s),
+  }
 }
 
 /** The id when it is one still in use, else null. */
@@ -188,6 +202,7 @@ function reasonsOf(
     sightings: history.sightings,
     settled: history.settled,
     otherSpelling: history.otherSpelling,
+    savedOnce: history.savedOnce,
     otherPrice: usualPriceOf(hint) !== null,
     monthEdge,
     samePayment: p.samePayment != null,

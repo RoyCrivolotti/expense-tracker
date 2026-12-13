@@ -356,3 +356,53 @@ describe('reviewReasons', () => {
     expect(reasons).toEqual(['no-category', 'month-edge', 'same-payment'])
   })
 })
+
+describe('a merchant saved once', () => {
+  const base: ReviewFacts = {
+    amountCents: 580,
+    currency: 'EUR',
+    hasMerchant: true,
+    categoryId: 2,
+    accountId: 1,
+    suggestedType: 'expense',
+    sightings: 1,
+    settled: false,
+    monthEdge: false,
+    samePayment: false,
+  }
+
+  it('changes only the word for the missing save, never which payments one tap adds', () => {
+    const word = (r: string) => (r === 'saved-once' ? 'new-merchant' : r)
+    const each =
+      <T>(
+        values: readonly T[],
+        over: (value: T) => Partial<ReviewFacts>,
+      ) =>
+      (all: Partial<ReviewFacts>[]) =>
+        all.flatMap((facts) => values.map((value) => ({ ...facts, ...over(value) })))
+    const combos = [
+      each([0, 1, 2, 3], (sightings) => ({ sightings })),
+      each([false, true], (settled) => ({ settled })),
+      each([false, true], (hasMerchant) => ({ hasMerchant })),
+      each([false, true], (otherSpelling) => ({ otherSpelling })),
+      each([580, null], (amountCents) => ({ amountCents })),
+      each([2, null], (categoryId) => ({ categoryId })),
+    ].reduce((all, spread) => spread(all), [{}] as Partial<ReviewFacts>[])
+    expect(combos).toHaveLength(128)
+    for (const over of combos) {
+      const facts = { ...base, ...over }
+      const before = reviewReasons(facts)
+      const after = reviewReasons({ ...facts, savedOnce: true })
+      expect(after.map(word), JSON.stringify(over)).toEqual(before)
+      expect(after.length === 0).toBe(before.length === 0)
+      expect(after.includes('saved-once')).toBe(before.includes('new-merchant') && facts.sightings === 1)
+    }
+  })
+
+  it('is new with no save, even when a caller says saved once', () => {
+    expect(reviewReasons({ ...base, sightings: 0, savedOnce: true })).toEqual(['new-merchant'])
+    expect(reviewReasons({ ...base, sightings: 1, savedOnce: true })).toEqual(['saved-once'])
+    expect(reviewReasons({ ...base, sightings: 1 })).toEqual(['new-merchant'])
+    expect(REVIEW_TEXT['saved-once']).toBe('Saved once')
+  })
+})

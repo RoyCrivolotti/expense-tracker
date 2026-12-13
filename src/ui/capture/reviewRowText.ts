@@ -161,6 +161,7 @@ const NOTES: readonly Rule[] = [
   (v) => (has(v, 'mixed-description') ? plain('Name not settled') : null),
   (v) => (has(v, 'new-spelling') ? plain('New spelling') : null),
   (v) => (has(v, 'new-merchant') ? plain('New merchant') : null),
+  (v) => (has(v, 'saved-once') ? plain('Saved once') : null),
   (v) => (has(v, 'new-shape') ? plain('New wording') : null),
 ]
 

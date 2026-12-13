@@ -19,6 +19,8 @@ export interface MerchantHistory {
   settled: boolean
   /** True when `label` was only ever saved for another spelling of this shop's bank name (`shopKeyOf`). Never settled. */
   otherSpelling?: boolean
+  /** True when `label` is the name of the one save there is for this bank text: see `ReviewFacts.savedOnce`. */
+  savedOnce?: boolean
 }
 
 /** The part of a typed row the history reads. */
@@ -191,6 +193,7 @@ export type ReviewReason =
   | 'month-edge'
   | 'same-payment'
   | 'new-merchant'
+  | 'saved-once'
   | 'new-spelling'
   | 'mixed-description'
   | 'new-shape'
@@ -209,6 +212,12 @@ export interface ReviewFacts {
   settled: boolean
   /** The description was saved for another spelling of the bank's name only: see `MerchantHistory.otherSpelling`. */
   otherSpelling?: boolean
+  /**
+   * The bank text was saved exactly once, under the description shown. It changes only how the missing second save is
+   * named ("Saved once" rather than "New merchant"), never whether one tap may add the payment. Absent where the caller
+   * cannot tell, which names it new as before.
+   */
+  savedOnce?: boolean
   /** The name is a monthly charge of one fixed price, and this payment is at another (`usualPriceOf` in `seriesTap.ts`). */
   otherPrice?: boolean
   /** The budget month could differ: see `otherBudgetDays`. */
@@ -222,6 +231,9 @@ export interface ReviewFacts {
   /** The bank announced it for a later day than its push came (`isAnnounced`): the money may not have moved. */
   announced?: boolean
 }
+
+/** One save in all, and the caller vouches that it is under the description shown. */
+const onlySave = (f: ReviewFacts) => f.savedOnce === true && f.sightings === 1
 
 /** Each reason a payment needs a look, in the order they are shown, with the test that finds it. */
 const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]> = [
@@ -242,7 +254,9 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   ['new-shape', (f) => f.newShape === true],
   // A name from another spelling says so itself, whatever its votes: they were not cast for this bank text.
   ['new-spelling', (f) => f.hasMerchant && f.otherSpelling === true],
-  ['new-merchant', (f) => f.hasMerchant && !f.otherSpelling && f.sightings < MIN_SIGHTINGS],
+  ['new-merchant', (f) => f.hasMerchant && !f.otherSpelling && f.sightings < MIN_SIGHTINGS && !onlySave(f)],
+  // The same payments as a new merchant would be, but for one saved once: it is the second, not the first.
+  ['saved-once', (f) => f.hasMerchant && !f.otherSpelling && f.sightings < MIN_SIGHTINGS && onlySave(f)],
   // Not for a new merchant, which already says so: this is for one the person has typed more than one way.
   ['mixed-description', (f) => f.hasMerchant && !f.otherSpelling && f.sightings >= MIN_SIGHTINGS && !f.settled],
 ]
@@ -265,6 +279,7 @@ export const REVIEW_TEXT: Record<ReviewReason, string> = {
   'month-edge': 'Budget month could differ',
   'same-payment': 'May be there already',
   'new-merchant': 'New merchant',
+  'saved-once': 'Saved once',
   'new-spelling': 'New spelling',
   'mixed-description': 'Description not settled',
   'new-shape': 'New push wording',

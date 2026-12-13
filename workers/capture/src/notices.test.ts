@@ -178,7 +178,7 @@ describe('what the Worker says of an open payment, from the list the app reads',
     })
   })
 
-  it('needs a look for a wording never added, then for a merchant never added, in that order of telling', async () => {
+  it('needs a look for a wording never added, then for a merchant saved only once, in that order of telling', async () => {
     const id = await push()
     expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'no-account' })
     accept()
@@ -187,7 +187,7 @@ describe('what the Worker says of an open payment, from the list the app reads',
       verdict: { ready: false, reason: 'no-category' },
     })
     remember('supermkt example', 'Supermarket', 7, 1)
-    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'new-merchant' })
+    expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'saved-once' })
   })
 
   it('does not call ready a payment whose category or account is no longer in use', async () => {

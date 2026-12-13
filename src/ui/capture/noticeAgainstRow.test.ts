@@ -275,8 +275,13 @@ describe('the names a shop was saved under before', () => {
       const [[listed, listedView]] = both([push({ localDate }, { ...s, names })]) as [Pair]
       expect(rowButton(listedView)).toBe(button)
       expect(rowButton(plainView)).toBe(button)
-      expect(listed.verdict).toEqual(plain.verdict)
-      expect(listedView.reasons).toEqual(plainView.reasons)
+      // The one change they may make is to word: the one save they show is named, where without them it is new.
+      const saved = (r: string) => (r === 'saved-once' ? 'new-merchant' : r)
+      expect(listed.verdict.ready).toBe(plain.verdict.ready)
+      expect(
+        listed.verdict.ready ? listed.verdict : { ...listed.verdict, reason: saved(listed.verdict.reason) },
+      ).toEqual(plain.verdict)
+      expect(listedView.reasons.map(saved)).toEqual(plainView.reasons)
       // Only the form gains something: the names to pick from.
       expect(plainView.names).toBeNull()
       expect(listedView.names?.options.length).toBeGreaterThanOrEqual(2)

@@ -52,7 +52,9 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: the bank announced it for a later day than its push came, no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice, a name saved only
+no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice ("New merchant", or
+"Saved once" when its one save is the name shown and the person's rows hold no other row of the merchant, so a second
+save brings one tap), a name saved only
 under another spelling of the shop ("New spelling"), a name that is a
 monthly charge of one fixed price when the payment is at another ("Usually 5,99 €", below), a "Same payment?"
 not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
