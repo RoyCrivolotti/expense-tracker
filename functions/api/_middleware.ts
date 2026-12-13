@@ -1,4 +1,5 @@
-import { resolveVerifiedEmail } from '../_shared/access/accessIdentity'
+import { checkFor, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
+import { refuseUnentitledWrite } from '../_shared/entitlement/writeGuard'
 import { requireAllowedEmail, requireExpensesGroupGrant, requireOwnerEmail } from '../_shared/access/accessAuthorizer'
 import { touchLastSeenIfNeeded } from '../_shared/access/accessService'
 import { createAccessDeps } from '../_shared/access/createAccessDeps'
@@ -6,6 +7,7 @@ import type { Env, ExpensesData } from '../_shared/env'
 import { createD1AccessRepository } from '../_shared/adapters/d1AccessRepository'
 import { createD1ExpenseRepository } from '../_shared/adapters/d1ExpenseRepository'
 import { error } from '../_shared/http'
+import { routePath } from '../_shared/routePath'
 import { withDefaultResponseHeaders } from '../_shared/defaultResponseHeaders'
 import { assertWriteIsSameOriginJson } from '../_shared/requestHygiene'
 import { toHttpError } from '../_shared/mapAppError'
@@ -27,8 +29,20 @@ const SIGNED_IN_ONLY_PATHS = new Set([
 /** Everything under here is the owner's: the middleware refuses anyone else before the route runs. */
 const ADMIN_PREFIX = '/api/access/admin/'
 
-function withoutTrailingSlash(pathname: string): string {
-  return pathname.replace(/\/+$/, '')
+/** The app's own sign-in. Its routes exist only on a host in `SESSION_HOSTS`; anywhere else the prefix is a 404. */
+const AUTH_PREFIX = '/api/auth/'
+
+/**
+ * Whether `path` exists for the check the host chose. The old address has no sign-in routes. A session host has no
+ * access-request routes and no admin routes: who is let in there is decided by signing in, and the owner's screens
+ * stay behind Cloudflare Access.
+ */
+function existsFor(
+  via: Identity['via'],
+  path: string,
+): boolean {
+  if (via === 'access') return !path.startsWith(AUTH_PREFIX) && path !== '/api/auth'
+  return path === '/api/access/status' || !path.startsWith('/api/access/')
 }
 
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
@@ -97,14 +111,21 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
   try {
     const pathname = new URL(context.request.url).pathname
     assertWriteIsSameOriginJson(context.request, pathname)
-    const email = await resolveVerifiedEmail(context.request, context.env)
+    // Every rule below compares this form, which matches what the router serves (routePath.ts).
+    const path = routePath(pathname)
+    // The hostname chooses the check before any credential is read (resolveIdentity.ts).
+    if (!existsFor(checkFor(context.request, context.env), path)) return error(404, 'Not found')
+    const identity = await resolveIdentity(context.request, context.env)
+    context.data.identity = identity
+    context.data.repo = createD1ExpenseRepository(context.env)
+    if (identity.via === 'session') return await onSessionHost(context, identity, path)
+
+    const email = identity.owner
     const accessRepo = createD1AccessRepository(context.env)
     context.data.authenticatedEmail = email
     context.data.accessRepo = accessRepo
     context.data.owner = ''
-    context.data.repo = createD1ExpenseRepository(context.env)
 
-    const path = withoutTrailingSlash(pathname)
     if (SIGNED_IN_ONLY_PATHS.has(path)) {
       return await context.next()
     }
@@ -129,6 +150,25 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     const mapped = toHttpError(e)
     return error(mapped.status, mapped.message, mapped.headers)
   }
+}
+
+/**
+ * A request on a session host, from a live session. Anyone signed in may use the app; the allow-list and its groups
+ * are the old address's. A write must pass the entitlement guard first, which is asked here and nowhere on the Access
+ * path, so the old address can never be refused by it.
+ */
+async function onSessionHost(
+  context: Parameters<PagesFunction<Env, string, ExpensesData>>[0],
+  identity: Identity,
+  path: string,
+): Promise<Response> {
+  context.data.owner = identity.owner
+  context.data.authenticatedEmail = ''
+  context.data.accessRepo = createD1AccessRepository(context.env)
+  const refused = await refuseUnentitledWrite(context.env.DB, identity.userId, context.request.method, path)
+  if (refused) return refused
+  if (READ_ONLY_METHODS.has(context.request.method) || leavesDatasetAlone(path)) return await context.next()
+  return await aroundWrite(context.env.DB, identity.owner, context.data, () => context.next())
 }
 
 export const onRequest: PagesFunction<Env, string, ExpensesData> = async (context) =>

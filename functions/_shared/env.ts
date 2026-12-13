@@ -1,5 +1,6 @@
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
+import type { Identity } from './auth/resolveIdentity'
 
 export interface Env {
   DB: D1Database
@@ -23,6 +24,12 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string
   /** The Access application's AUD tag; see ACCESS_TEAM_DOMAIN. */
   ACCESS_AUD?: string
+  /**
+   * Comma-separated hostnames where the app's own sign-in decides who is asking, instead of Cloudflare Access. Exact
+   * names, compared lowercased. Unset or empty means none: every route answers as it did before the app had its own
+   * sign-in, and `/api/auth/*` is a 404. See docs/SIGN-IN.md.
+   */
+  SESSION_HOSTS?: string
   /**
    * The capture Worker's public address for this environment, shown on the setup screen. A plain variable, not a secret.
    * Kept out of the repo because the hostname is private; unset, the screen asks the person to paste it.
@@ -94,11 +101,14 @@ export interface Env {
 
 /**
  * Per-request data the auth middleware attaches to `context.data`. `owner` is
- * the authenticated, lowercased email; every read and write is scoped to it so
- * each user only ever sees their own tracker (row-level multi-tenancy).
+ * the key the person's data is stored under: the authenticated, lowercased email
+ * at the old address, `identity.owner` on a session host. Every read and write is
+ * scoped to it so each user only ever sees their own tracker (row-level multi-tenancy).
  */
 export interface ExpensesData extends Record<string, unknown> {
   owner: string
+  /** Who is asking and by which check; set by the middleware before any route runs. */
+  identity?: Identity
   repo: ExpenseRepository
   authenticatedEmail: string
   accessRepo: AccessRepository
