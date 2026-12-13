@@ -6,10 +6,13 @@ import {
   KEEP_MINUTES,
   LANE_TOTAL_PER_MINUTE,
   PER_KEY_PER_MINUTE,
+  STORE_CLAIMS_PER_MINUTE,
   addressBlock,
   addressKey,
   admitAndRun,
+  admittedOnly,
   minuteOf,
+  personKey,
   type Lane,
 } from './rateCounter'
 
@@ -117,6 +120,34 @@ describe('the key a start is counted under', () => {
     expect(await addressKey(requestFrom('not an address'), SECRET)).toBe(missing)
     expect(await addressKey(requestFrom(''), SECRET)).toBe(missing)
     expect(await addressKey(requestFrom('203.0.113.7'), SECRET)).not.toBe(missing)
+  })
+})
+
+describe('the store lane', () => {
+  it(`takes ${STORE_CLAIMS_PER_MINUTE} a minute from one person, then 429, and keeps away from the start lanes`, async () => {
+    const ana = personKey(1)
+    for (let i = 0; i < STORE_CLAIMS_PER_MINUTE; i += 1) expect(await start(ana, 'store-claim')).toBe(200)
+    expect(await start(ana, 'store-claim')).toBe(429)
+    expect(await start(personKey(2), 'store-claim')).toBe(200)
+    expect(await start(ana, 'start:seen')).toBe(200)
+    expect(ran()).toBe(STORE_CLAIMS_PER_MINUTE + 2)
+  })
+
+  it('has no total: many people at once are each held only to their own count', async () => {
+    const statuses: number[] = []
+    for (let i = 0; i < LANE_TOTAL_PER_MINUTE + 50; i += 1) statuses.push(await start(personKey(i), 'store-claim'))
+    expect(statuses.every((status) => status === 200)).toBe(true)
+  })
+
+  it('lets a caller with nothing to write see whether it was let in, and writes only the counts', async () => {
+    const who = personKey(7)
+    for (let i = 0; i < STORE_CLAIMS_PER_MINUTE; i += 1)
+      await admitAndRun(db, 'store-claim', who, NOW, admittedOnly(db))
+    const before = rows()
+    const refused = await admitAndRun(db, 'store-claim', who, NOW, admittedOnly(db)).catch((error: unknown) => error)
+    expect(refused).toMatchObject({ status: 429 })
+    expect(rows()).toEqual(before)
+    expect(before).toContainEqual({ bucket: 'store-claim', who, minute: minuteOf(NOW), n: STORE_CLAIMS_PER_MINUTE })
   })
 })
 
