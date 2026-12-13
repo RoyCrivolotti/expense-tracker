@@ -97,6 +97,14 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   UPDATE`. The guard test refuses REPLACE against the five tables.
 - **A person is removed in this order: their sessions ended (`user_id` set to NULL), then their sign-ins moved or
   deleted, then the `users` row.** The foreign keys refuse any other order and the statement changes nothing.
+- **A purchase is what Apple answers this server, never what anyone sends it.** The client in
+  `functions/_shared/apple/` reads Apple's signed payloads without checking their signature, which is safe only because
+  they arrive in the answer to its own signed request to Apple's host. So the reader (`applePayloads.ts`) takes whole
+  endpoint answers, checks each against the host that gave it and the app's bundle id, and is imported by the client
+  alone; a test fails if anything else imports it. The sandbox is asked only while `APPLE_ACCEPT_SANDBOX` is `1`. The
+  in-memory Apple builds only for a request to a local development host (`appleStoreApi`), and a caller with no request
+  gets the real client, so no setting can make a deployment believe a purchase nobody paid for. With its settings unset
+  the store is off, which is never an error.
 
 ### Dataset revision
 
