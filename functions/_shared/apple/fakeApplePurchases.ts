@@ -78,7 +78,11 @@ export function fakePurchase(
   }
 }
 
-export function fakeStatuses(found: FakePurchase): AppleSubscriptionStatuses {
+/** Apple's statuses answer about one purchase, signed at `signedAt` as Apple signs each answer when it is asked. */
+export function fakeStatuses(
+  found: FakePurchase,
+  signedAt: number,
+): AppleSubscriptionStatuses {
   return {
     environment: found.transaction.environment,
     bundleId: found.transaction.bundleId,
@@ -90,8 +94,8 @@ export function fakeStatuses(found: FakePurchase): AppleSubscriptionStatuses {
           {
             originalTransactionId: found.transaction.originalTransactionId,
             status: found.status,
-            transaction: { ...found.transaction },
-            renewal: { ...found.renewal },
+            transaction: { ...found.transaction, signedDate: signedAt },
+            renewal: { ...found.renewal, signedDate: signedAt },
           },
         ],
       },
