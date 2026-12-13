@@ -1,8 +1,10 @@
 /**
- * Reads of `apple_subscriptions`. Every one fails by throwing: a table that is missing or a D1 that fails is never
- * read as "no subscriptions", which would lapse someone who pays.
+ * The statements on `apple_subscriptions`. Every read fails by throwing: a table that is missing or a D1 that fails is
+ * never read as "no subscriptions", which would lapse someone who pays. The one write is `appleAnswerStatement`, which
+ * `writeAppleAnswer` carries in a batch with the person's clock.
  */
 import type { StoredSubscription } from './decide'
+import { instantMs, sqlIsInstant } from './instant'
 
 interface SubscriptionRow {
   original_transaction_id: string
@@ -65,4 +67,89 @@ export async function stillRenewing(
     .bind(userId)
     .all<{ product_id: string; expires_at: string | null; status: number }>()
   return results.map((r) => ({ productId: r.product_id, renewsAt: r.expires_at, status: r.status }))
+}
+
+/** Apple's answer about one subscription, as the row holds it: dates in the one format, flags as 0 or 1. */
+export interface AppleAnswerRow {
+  originalTransactionId: string
+  environment: 'Production' | 'Sandbox'
+  productId: string
+  status: number
+  expiresAt: string | null
+  graceExpiresAt: string | null
+  autoRenew: 0 | 1
+  inIntroOffer: 0 | 1
+  revokedAt: string | null
+  appleSignedAt: string
+  checkedAt: string
+  notice: { type: string; subtype: string | null; at: string } | null
+}
+
+/** Who holds a subscription, and the signing date of the answer it holds; null when Keel has no row for it. */
+export async function subscriptionHolder(
+  db: D1Database,
+  originalTransactionId: string,
+): Promise<{ userId: number | null; appleSignedAt: string } | null> {
+  const row = await db
+    .prepare('SELECT user_id, apple_signed_at FROM apple_subscriptions WHERE original_transaction_id = ?')
+    .bind(originalTransactionId)
+    .first<{ user_id: number | null; apple_signed_at: string }>()
+  return row && { userId: row.user_id, appleSignedAt: row.apple_signed_at }
+}
+
+/** Whether an answer signed at `signedAt` is to be stored over one signed at `heldSignedAt`: the SQL's rule, in code. */
+export function isNewerAnswer(
+  signedAt: string,
+  heldSignedAt: string,
+): boolean {
+  return Number.isNaN(instantMs(heldSignedAt)) || signedAt > heldSignedAt
+}
+
+/**
+ * Stores `row` for `userId`: a subscription not held yet is bound to them, and a held one is updated only while it is
+ * still theirs and only by a newer answer (`isNewerAnswer`, the same rule). A conflict never changes `user_id` or
+ * `bound_at`, so a held subscription is never handed to someone else here. The notice columns keep the latest notice
+ * when an answer comes without one. One statement, so a batch can carry it.
+ */
+export function appleAnswerStatement(
+  db: D1Database,
+  userId: number,
+  row: AppleAnswerRow,
+): D1PreparedStatement {
+  const keepNotice = (column: string) =>
+    `${column} = CASE WHEN excluded.last_notice_at IS NULL THEN apple_subscriptions.${column} ELSE excluded.${column} END`
+  return db
+    .prepare(
+      `INSERT INTO apple_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at,
+         grace_expires_at, auto_renew, in_intro_offer, revoked_at, apple_signed_at, checked_at, last_notice_type,
+         last_notice_subtype, last_notice_at, bound_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (original_transaction_id) DO UPDATE SET
+         environment = excluded.environment, product_id = excluded.product_id, status = excluded.status,
+         expires_at = excluded.expires_at, grace_expires_at = excluded.grace_expires_at,
+         auto_renew = excluded.auto_renew, in_intro_offer = excluded.in_intro_offer, revoked_at = excluded.revoked_at,
+         apple_signed_at = excluded.apple_signed_at, checked_at = excluded.checked_at,
+         ${keepNotice('last_notice_type')}, ${keepNotice('last_notice_subtype')}, ${keepNotice('last_notice_at')}
+       WHERE apple_subscriptions.user_id = excluded.user_id
+         AND (excluded.apple_signed_at > apple_subscriptions.apple_signed_at
+           OR NOT ${sqlIsInstant('apple_subscriptions.apple_signed_at')})`,
+    )
+    .bind(
+      row.originalTransactionId,
+      userId,
+      row.environment,
+      row.productId,
+      row.status,
+      row.expiresAt,
+      row.graceExpiresAt,
+      row.autoRenew,
+      row.inIntroOffer,
+      row.revokedAt,
+      row.appleSignedAt,
+      row.checkedAt,
+      row.notice?.type ?? null,
+      row.notice?.subtype ?? null,
+      row.notice?.at ?? null,
+      row.checkedAt,
+    )
 }

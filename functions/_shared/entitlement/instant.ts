@@ -7,6 +7,15 @@
 
 const INSTANT_SHAPE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
 
+/**
+ * SQL that is true exactly when `instantMs` reads the date in `column`: SQLite's `strftime` writes a date in the
+ * format back as it was, and anything else differently or as NULL. The `+0 seconds` makes it carry an hour of 24 into
+ * the next day, which it otherwise writes back unchanged. (D1 refuses a GLOB pattern long enough to check the shape.)
+ */
+export function sqlIsInstant(column: string): string {
+  return `(strftime('%Y-%m-%dT%H:%M:%fZ', ${column}, '+0 seconds') IS ${column})`
+}
+
 /** Past this, `toISOString()` writes a six-digit year with a sign, which no longer sorts as text. */
 const LATEST_MS = Date.UTC(9999, 11, 31, 23, 59, 59, 999)
 
