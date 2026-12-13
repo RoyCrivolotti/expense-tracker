@@ -79,6 +79,17 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   `functions/_shared/jwt/`, which takes the key set and the accepted issuers and audiences as inputs; `accessJwt.ts`
   adds only the email. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is a 503; only a
   request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
+- **The hostname chooses who is asking, before any credential is read.** `resolveIdentity`
+  (`functions/_shared/auth/resolveIdentity.ts`) sends a host listed in `SESSION_HOSTS` to the app's own session and
+  every other host to Cloudflare Access, and neither path reads the other's credential. With the variable unset nothing
+  of the app's own sign-in runs and `/api/auth/*` is a 404 ([SIGN-IN.md](./SIGN-IN.md)).
+- **Entitlement is asked on session hosts only, and a write there is closed unless the person is entitled.** The guard
+  (`functions/_shared/entitlement/writeGuard.ts`) has no switch, answers 402 `subscription_required`, and answers 503
+  when the entitlement cannot be read. The Access branch of the middleware never calls it, so the old address cannot be
+  refused by it. Writes allowed without entitlement are one list, `allowedWrites.ts`.
+- **A session is stored as the SHA-256 of its token, and read from the primary.** D1 reads go to the primary unless
+  read replication is switched on. If it ever is, session reads must use a D1 session that starts at the primary, or a
+  request right after sign-in could miss its own row.
 - **A person's `owner` is a function of their `users` row, never a column.** The tables for the app's own sign-in
   (migration 0049) are keyed by person, not by `owner`. `ownerOf` gives the address a carried-over ledger was created
   under, or `u<id>` for anyone who signs up later, and `userKeyOf` reads it back; with `isCarriedOver` and
@@ -95,8 +106,10 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   row that was there, firing no trigger: on `user_identities` it can make another sign-in the first and drop the real
   one, and on a `users` row with no sign-in it can clear `legacy_owner`, with no error. Use `INSERT … ON CONFLICT … DO
   UPDATE`. The guard test refuses REPLACE against the five tables.
-- **A person is removed in this order: their sessions ended (`user_id` set to NULL), then their sign-ins moved or
-  deleted, then the `users` row.** The foreign keys refuse any other order and the statement changes nothing.
+- **A person is removed in this order: their sessions ended (`user_id` set to NULL, with the ended mark and its word),
+  then their sign-ins moved or deleted, then the `users` row.** The foreign keys refuse any other order and the
+  statement changes nothing. `endSessionsOfRemovedPerson` (`functions/_shared/auth/sessions.ts`) is the first
+  statement of that batch.
 - **A purchase is what Apple answers this server, never what anyone sends it.** The client in
   `functions/_shared/apple/` reads Apple's signed payloads without checking their signature, which is safe only because
   they arrive in the answer to its own signed request to Apple's host. So the reader (`applePayloads.ts`) takes whole

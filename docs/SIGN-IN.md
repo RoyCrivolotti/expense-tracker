@@ -1,7 +1,28 @@
 # Keel's own sign-in — expense-tracker
 
-For an operator of the app: the settings that let people sign in with Google or with Apple, where each value comes
-from, and what the server does while one is missing.
+For an operator of the app: which hosts use the app's own sign-in (Google and Apple, beside Cloudflare Access), the
+settings that let people sign in with each provider and what the server does while one is missing, what a session is,
+who may write, what the status route answers, and the rules the operator keeps. The invariants the code keeps are in
+[ARCHITECTURE.md](./ARCHITECTURE.md); Cloudflare Access at the old address is in [ACCESS.md](./ACCESS.md).
+
+## Which hosts use it
+
+`SESSION_HOSTS` is a plain Pages variable: a comma-separated list of bare hostnames, compared exactly and lowercased.
+`keel.example` does not admit `keel.example.evil.test` or `evil.keel.example`. An entry with a scheme, a port, a path
+or a trailing dot could never match: it is ignored, and the log says how many entries were, without naming them.
+
+- **Unset or empty** (production and staging until it is switched on): every route answers exactly as before,
+  `/api/auth/*` is a 404, and no session, entitlement or sign-in table is read.
+- **On a listed host** the session cookie decides who is asking, and the Access headers are never read. **On any other
+  host** Access decides as before, and the cookie is never read. The hostname is the one Cloudflare routed the request
+  by, so a request cannot choose its own check.
+- To stop the app's own sign-in on a host, take the host out of the list. There is no other switch.
+
+On a session host, the access-request routes (`/api/access/request`, `grants`, `groups`) and the owner's admin
+routes (`/api/access/admin/*`) are a 404: who gets in there is decided by signing in, and the owner's screens stay
+behind Access. The router serves a route whatever the case of the path, so these rules, and the list of writes
+allowed without entitlement, compare the path lowercased, with escaped letters and digits decoded
+(`functions/_shared/routePath.ts`): `/api/Access/request` is a 404 there too.
 
 ## The provider settings
 
@@ -41,3 +62,90 @@ anything that would call it answers 503; the log names the missing setting and n
 a half-configured provider never falls back to something weaker.
 
 The names must be spelled exactly: a misspelled name, or a value saved in the Preview set only, reads as not set.
+
+## Sessions
+
+The cookie is `__Host-keel_session` (`keel_session` on `localhost`, which has no https), `Secure`, `HttpOnly`,
+`SameSite=Lax`, for a year, holding 32 random bytes. The database keeps only its SHA-256, so a copy of the database
+holds nothing that can be replayed. A session lives 60 days from its last use and never more than a year from its
+start; its last use is written at most once a day.
+
+| The request carries | Answer |
+| --- | --- |
+| No cookie, or a value that is not 43 base64url characters | 401 `WWW-Authenticate: Keel-Session`, before the database is asked anything |
+| A session never issued, idle 60 days, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
+| A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`: the page drops what it kept |
+| A live session | the route runs as that person |
+
+Ending a session on purpose (`functions/_shared/auth/sessions.ts`) marks the row with `ended_at` and one word of why
+(`signed-out`, `everywhere`, `removed`, `connected`) and keeps it until its year is up, so every device still holding
+the cookie is told the next time it reaches the server. A removal of a person runs in this order, in one batch:
+
+1. their sessions are ended and let go (`endSessionsOfRemovedPerson`: `user_id` set to NULL, with the ended mark and
+   its word);
+2. their sign-ins are moved or deleted;
+3. their `users` row is removed.
+
+The foreign keys refuse any other order. A device that never reaches the server again keeps its copy: nothing remote
+can clear a phone that stays offline.
+
+## Who may write
+
+On a session host every read works, and a write (any method but `GET`, `HEAD`, `OPTIONS`) needs the person to be
+entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.ts`). For now a person with the free
+mark (`users.free_reason`) is entitled and everyone else is not.
+
+- A write by someone not entitled is **402** `{ "code": "subscription_required" }`, never 403, which the page reads as
+  "refused, drop your saved copies".
+- A failed read of the entitlement is **503**, never a pass.
+- The writes allowed without it are one list, `functions/_shared/entitlement/allowedWrites.ts`: leaving, confirming a
+  new ledger, the account's own sign-in routes, deleting the account, deleting a capture key or a push subscription,
+  and anything under `/api/store/`. A route not on the list is refused until it is named there.
+- There is no setting that turns the guard off. On an Access host it is never asked, so the old address cannot be
+  refused by it.
+
+## The status answer
+
+`GET /api/access/status` on a session host answers, for the signed-in person:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | always `allowed` |
+| `via` | `session` |
+| `account` | the key the person's data is stored under: the old address for a carried-over ledger, `u<number>` otherwise |
+| `email` | an address to show, or null |
+| `groups` | Expenses only |
+| `entitlement` | `state`, `entitled`, `until`, `renews`, `productId`, `removeAfter`; left out when it could not be read, which the page treats as read-only |
+| `isNew` | true until the person has started a ledger; never for a carried-over one |
+| `sessions` | how many live sessions the person has |
+| `signIns` | each sign-in: `id` (a random handle, never the provider's own id for the person), `provider`, `email`, `addedAt`, `first` (true for exactly the stored first sign-in), `recent` (not the first, and added in the last 7 days) |
+
+At the old address the answer is unchanged, byte for byte, and has none of `via`, `entitlement` or the fields after
+it. `statusAccessHost.integration.test.ts` holds a snapshot of it.
+
+## What the operator may do, and what he never does
+
+The operator holds the database and the scripts, so his rules are part of who can get in: a stranger who knew only an
+address could otherwise write to him and have a ledger deleted, or restored onto their own sign-in.
+
+1. **Changes to who gets in are made by the person, in the app, with their first sign-in.** Deleting an account,
+   adding or removing a sign-in: the operator does none of these on request, by email or otherwise. A person who
+   can sign in with their first sign-in can do it themselves; one who cannot is the lost-first case below.
+2. **The one thing the operator does on request is bring a removed ledger back**, and only for someone who signs in,
+   at the time, with the sign-in that was the removed account's **first**. How he sees it: the `_system` export of the
+   day before the removal names that identity (`provider`, `subject`, `is_first = 1`); he asks the person to sign in
+   to Keel with it now, and reads, from the database, that the person's new user holds that same
+   `(provider, subject)` with `last_used_at` within the last few minutes. Both are read-only queries, to be written once in
+   [BACKUPS.md](./BACKUPS.md) beside the restore. If either does not hold, he does nothing.
+3. **Lost first sign-in: nothing.** Someone who can no longer use their first sign-in keeps signing in with their
+   others, reads and exports, and cannot change who gets in. To end the account they cancel their subscription; it is
+   removed by the 90-day rule. Someone whose only sign-in was that one has lost the account, as with any lost login.
+   Keel has nothing to check an identity against, so an exception would be an opening for anyone who writes
+   convincingly.
+4. **What he decides himself**: removing an account for abuse (`auth:remove-user`, with its renewing-subscription
+   refusal), the free mark, ending someone's sessions. None of these is ever done because a third party asked.
+5. **Never**: acting on an email or a name alone; editing `user_identities`, `is_first`, `added_at` or
+   `legacy_owner` by hand (a one-off correction of the operator's own carried-over row is the only exception);
+   attaching a sign-in to an account; restoring a ledger onto a sign-in that was not the removed account's first.
+
+The maintainer is the operator. There is no support desk; these rules are what he follows when a message arrives.
