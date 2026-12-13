@@ -1,0 +1,158 @@
+/**
+ * `POST /api/store/apple/transactions { transactionId }`: the app reports a purchase, and Keel asks Apple about it,
+ * ties it to the person who asked if the rule in `bindSubscription.ts` allows, and answers their entitlement.
+ *
+ * In order: the store is on; the request is counted (20 a minute per person); the body is exactly a transaction id;
+ * Apple confirms the transaction; it is one Keel sells; the bind; Apple's full answer is stored; the purchase is
+ * stamped at Apple with the caller's newest tag. Every refusal before the bind stores nothing.
+ */
+import {
+  AppleApiError,
+  appleFailureOf,
+  isAppleTransactionId,
+  type AppleStoreApi,
+  type AppleTransaction,
+} from '../apple/appleStoreApi'
+import type { AppleStoreSettings } from '../apple/appleStore'
+import { getEntitlement, type Entitlement } from '../entitlement/entitlement'
+import { NotThisPersonsSubscription, writeAppleAnswer } from '../entitlement/writeAppleAnswer'
+import { HttpError, json, readJson } from '../http'
+import { bindToCaller, bindingFor, storedForBinding } from './bindSubscription'
+import { answerFromTransaction, foreignField, latestAnswer } from './storeAnswers'
+import {
+  countStoreRequest,
+  refusal,
+  storeCaller,
+  storeOff,
+  storeSettings,
+  tryAgain,
+  type StoreDeps,
+  type StoreHandler,
+} from './storeRoute'
+import { newestStoreToken, personOfTag } from './storeTokens'
+
+/** Far more than `{ "transactionId": "<64 digits>" }`, so a body that is not one is a 400, not a 413. */
+const MAX_BODY_BYTES = 16 * 1024
+
+/** The one thing read from the request. Anything else in the body, or an id that is not Apple's shape, is a 400. */
+function transactionIdOf(body: unknown): string {
+  const fields = typeof body === 'object' && body !== null && !Array.isArray(body) ? Object.keys(body) : []
+  const id =
+    fields.length === 1 && fields[0] === 'transactionId' ? (body as { transactionId: unknown }).transactionId : null
+  if (!isAppleTransactionId(id)) {
+    throw new HttpError(
+      400,
+      'The body is { "transactionId": "<Apple’s transaction id, digits only>" } and nothing else',
+    )
+  }
+  return id
+}
+
+/** The refusal when the purchase is someone else's. The page turns the code into the sentence that says what to do. */
+const boundElsewhere = () =>
+  refusal(409, 'bound_elsewhere', 'This purchase belongs to another Keel sign-in, the one it was first made with.')
+
+export function claimRoute(deps: StoreDeps): StoreHandler {
+  return async ({ request, env, data }) => {
+    const settings = storeSettings(env)
+    const apple = await deps.apple(env, request)
+    if (apple === null) throw storeOff()
+    const caller = storeCaller(data)
+    const now = deps.now()
+    await countStoreRequest(env.DB, caller, now)
+    const transactionId = transactionIdOf(await readJson<unknown>(request, MAX_BODY_BYTES))
+
+    let transaction: AppleTransaction
+    try {
+      transaction = await apple.getTransactionInfo(transactionId)
+    } catch (e) {
+      return appleRefused(appleFailureOf(e), caller, 'transaction')
+    }
+    const foreign = foreignField(transaction, settings)
+    if (foreign !== null) return refusal(422, foreign, 'This purchase is not one Keel sells')
+
+    const db = env.DB
+    const { originalTransactionId } = transaction
+    const binding = bindingFor({
+      caller,
+      tagPerson: await personOfTag(db, transaction.appAccountToken),
+      stored: await storedForBinding(db, originalTransactionId),
+      transaction,
+      now,
+    })
+    if (binding.kind === 'elsewhere') return boundElsewhere()
+    if (binding.kind !== 'held') {
+      const bound = await bindToCaller(db, caller, answerFromTransaction(transaction, now), binding, now)
+      if (!bound) return boundElsewhere()
+    }
+
+    let entitlement: Entitlement | null
+    try {
+      entitlement = await storeLatest(db, apple, caller, transaction, settings, now)
+    } catch (e) {
+      if (e instanceof NotThisPersonsSubscription) return boundElsewhere()
+      throw e
+    }
+    if (binding.kind !== 'held') await stamp(db, apple, caller, transaction, now)
+    return json({ entitlement: entitlement ?? (await getEntitlement(db, caller, now)) })
+  }
+}
+
+/**
+ * Apple's full answer, stored through `writeAppleAnswer`, and the entitlement it gives; null when Apple could not
+ * give it. The binding stands either way: the row holds what the claimed transaction said, and the next refresh or
+ * sweep completes it.
+ */
+async function storeLatest(
+  db: D1Database,
+  apple: AppleStoreApi,
+  caller: number,
+  transaction: AppleTransaction,
+  settings: AppleStoreSettings,
+  now: Date,
+): Promise<Entitlement | null> {
+  let answer
+  try {
+    answer = await latestAnswer(apple, transaction.originalTransactionId, transaction.environment, settings)
+  } catch (e) {
+    appleRefused(appleFailureOf(e), caller, 'statuses')
+    return null
+  }
+  if (answer === null) {
+    console.warn(`store: Apple's statuses for person ${caller}'s claim did not hold the subscription as claimed`)
+    return null
+  }
+  return (await writeAppleAnswer(db, caller, answer, now)).entitlement
+}
+
+/**
+ * Stamps the purchase at Apple with the caller's newest tag, so from now on it names them even if it was bought
+ * untagged. Sent only once the bind read back as the caller's. A failure changes nothing: the binding in Keel decides.
+ */
+async function stamp(
+  db: D1Database,
+  apple: AppleStoreApi,
+  caller: number,
+  transaction: AppleTransaction,
+  now: Date,
+): Promise<void> {
+  const tag = await newestStoreToken(db, caller, now)
+  if (transaction.appAccountToken?.toLowerCase() === tag) return
+  try {
+    await apple.setAppAccountToken(transaction.originalTransactionId, tag, transaction.environment)
+  } catch (e) {
+    const kind = e instanceof AppleApiError ? e.kind : 'error'
+    console.warn(`store: stamping person ${caller}'s purchase at Apple failed (${kind}); the binding stands`)
+  }
+}
+
+/** The answer to a failed Apple call: 404 for "not found", 503 for anything else, with a log line for a refusal. */
+function appleRefused(
+  failure: ReturnType<typeof appleFailureOf>,
+  caller: number,
+  call: string,
+): Response {
+  if (failure === 'not_found') return refusal(404, 'not_found', 'The App Store does not know this purchase')
+  if (failure === 'refused') console.error(`store: Apple refused the ${call} call for person ${caller}`)
+  return tryAgain()
+}

@@ -84,8 +84,11 @@ for (const [file, exports] of Object.entries(modules)) {
 }
 routes.sort((a, b) => a.key.localeCompare(b.key))
 
-/** The app's own sign-in, which exists on a session host only: here, at the old address, every one of them is a 404. */
-const SIGN_IN_ONLY = (route: Route) => new URL(route.url).pathname.startsWith('/api/auth/')
+/**
+ * The app's own sign-in and its store, which exist on a session host only: here, at the old address, every one of them
+ * is a 404.
+ */
+const SIGN_IN_ONLY = (route: Route) => /^\/api\/(auth|store)\//.test(new URL(route.url).pathname)
 const signInRoutes = routes.filter(SIGN_IN_ONLY)
 routes.splice(0, routes.length, ...routes.filter((route) => !SIGN_IN_ONLY(route)))
 
@@ -134,9 +137,16 @@ describe('the route list', () => {
   })
 })
 
-describe('the sign-in routes', () => {
+describe('the sign-in and store routes', () => {
   it('are a 404 at the old address, with an identity or without, and read nothing', async () => {
     expect(signInRoutes.length).toBeGreaterThanOrEqual(4)
+    expect(signInRoutes.map((r) => r.key)).toEqual(
+      expect.arrayContaining([
+        'POST /api/store/token',
+        'POST /api/store/apple/transactions',
+        'GET /api/store/apple/refresh',
+      ]),
+    )
     world.clearLog()
     for (const route of signInRoutes) {
       for (const email of [OWNER, STRANGER, false] as const) {
