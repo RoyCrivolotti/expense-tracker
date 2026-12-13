@@ -58,6 +58,10 @@ const LISTED: Record<string, { uses: number; why: string }> = {
     uses: 1,
     why: 'sets description_norm only, which no trigger watches',
   },
+  '/functions/_shared/entitlement/writeAppleAnswer.ts': {
+    uses: 1,
+    why: 'apple_subscriptions carries no trigger; tested for > 0 to say the newer answer was stored',
+  },
   '/scripts/scaling/cleanup.ts': { uses: 1, why: 'a chunk delete tested for 0 to end the loop' },
   '/scripts/scaling/transport.ts': { uses: 2, why: 'passes the reply through' },
 }
