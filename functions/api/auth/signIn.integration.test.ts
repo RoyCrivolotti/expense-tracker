@@ -2,7 +2,7 @@
 /**
  * Starting a sign-in and taking the provider's answer, through the real middleware over the real migrations, against a
  * stand-in Google and Apple: a `fetch` double that serves their key sets and token endpoints, with keys made in the
- * test and every token signed here. Nothing redeems the hand-over yet, so the tests read the flow row.
+ * test and every token signed here. These tests read the flow row; redeeming the hand-over is `redeem.integration.test.ts`.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
@@ -839,6 +839,7 @@ describe('the routes that need no session', () => {
       'GET /api/auth/google/callback',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
+      'POST /api/auth/redeem',
       'POST /api/auth/start',
     ])
     for (const route of PUBLIC_ROUTES) {
@@ -853,7 +854,8 @@ describe('the routes that need no session', () => {
       ['POST', '/api/auth/ways'],
       ['POST', '/api/auth/google/callback'],
       ['GET', '/api/auth/apple/callback'],
-      ['POST', '/api/auth/redeem'],
+      ['GET', '/api/auth/redeem'],
+      ['POST', '/api/auth/sign-out'],
       ['GET', '/api/expenses/reference'],
     ] as const) {
       world.clearLog()
@@ -875,7 +877,7 @@ describe('the routes that need no session', () => {
       expect(response.status, path).toBe(200)
       expect(world.log, path).toEqual([])
     }
-    for (const path of ['/api/auth/Redeem', '/API/AUTH/WAYS/X', '/api/auth/way%73x', '/api/Account/sign-ins']) {
+    for (const path of ['/api/auth/Sign-Out', '/API/AUTH/WAYS/X', '/api/auth/way%73x', '/api/Account/sign-ins']) {
       const response = await invokeAsSession(getWays, env, { path })
       expect(response.status, path).toBe(401)
     }

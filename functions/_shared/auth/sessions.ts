@@ -9,6 +9,7 @@
  */
 import type { User } from '#src/domain/users.ts'
 import { userColumnsOf, userFromJoinedRow } from '../adapters/d1UserRepository'
+import { HttpError } from '../http'
 import { storedTimeMs } from '../storedTime'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -43,7 +44,8 @@ export async function hashSessionToken(token: string): Promise<string> {
 /**
  * A new session for `userId`, made with `provider` on `surface`. Returns the token for the cookie, which is never
  * stored, and its hash, which is. 32 bytes from the platform's random source: a request cannot supply a token to be
- * adopted, so there is no session fixation.
+ * adopted, so there is no session fixation. A person removed since they were found gets no session: a 401, not the
+ * foreign key's error.
  */
 export async function createSession(
   db: D1Database,
@@ -53,22 +55,24 @@ export async function createSession(
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)))
   const tokenHash = await hashSessionToken(token)
   const at = now.toISOString()
-  await db
+  const made = await db
     .prepare(
       `INSERT INTO sessions (token_hash, user_id, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ?
+       RETURNING token_hash`,
     )
     .bind(
       tokenHash,
-      session.userId,
       session.provider,
       session.surface,
       at,
       at,
       new Date(now.getTime() + SESSION_IDLE_MS).toISOString(),
       new Date(now.getTime() + SESSION_LIFETIME_MS).toISOString(),
+      session.userId,
     )
-    .run()
+    .first()
+  if (made === null) throw new HttpError(401, 'That sign-in can no longer be used. Start again.')
   return { token, tokenHash }
 }
 

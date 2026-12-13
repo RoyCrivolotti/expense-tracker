@@ -12,7 +12,7 @@ export const SESSION_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 /** 32 random bytes in base64url without padding. */
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/
 
-function isLocalHostname(hostname: string): boolean {
+export function isLocalHostname(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
 
@@ -35,7 +35,8 @@ export function readSessionToken(request: Request): string | null {
   return null
 }
 
-function attributes(hostname: string): string {
+/** What every cookie of the app's own sign-in is set with, on `hostname`: never readable by script, never sent on another site's POST. */
+export function attributesFor(hostname: string): string {
   return isLocalHostname(hostname) ? 'Path=/; HttpOnly; SameSite=Lax' : 'Path=/; Secure; HttpOnly; SameSite=Lax'
 }
 
@@ -44,10 +45,10 @@ export function sessionCookie(
   hostname: string,
   token: string,
 ): string {
-  return `${sessionCookieName(hostname)}=${token}; ${attributes(hostname)}; Max-Age=${SESSION_MAX_AGE_SECONDS}`
+  return `${sessionCookieName(hostname)}=${token}; ${attributesFor(hostname)}; Max-Age=${SESSION_MAX_AGE_SECONDS}`
 }
 
 /** The `Set-Cookie` value that makes the browser drop it. */
 export function clearedSessionCookie(hostname: string): string {
-  return `${sessionCookieName(hostname)}=; ${attributes(hostname)}; Max-Age=0`
+  return `${sessionCookieName(hostname)}=; ${attributesFor(hostname)}; Max-Age=0`
 }

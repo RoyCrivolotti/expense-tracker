@@ -79,6 +79,7 @@ session: the list is `functions/_shared/auth/publicRoutes.ts`.
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site: the one route exempt from the same-origin JSON rule, for that method and path alone |
+| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
 The callback claims it in one statement, so a state that is unknown, used, late or for the other provider claims
@@ -89,7 +90,7 @@ fields Apple also posts are not read. An address that is the key of a carried-ov
 created. Signing in with a provider never joins two people because their addresses match.
 
 Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two
-minutes and is redeemed with the verifier the page kept, or `/#sign-in-error=` with `cancelled`, `failed`,
+minutes and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`,
 `unavailable` (the provider could not be reached or is not configured) or `needs-help` (a carried-over ledger's
 address). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
 person's number, never a code, state, token or address. One thing the app does not control: Google sends the person
@@ -97,12 +98,27 @@ back by redirect, so its code and state are in the callback's address, and Cloud
 them. That is accepted because each works once, the trip is spent by the time the log is written, and the code is no
 use without the client's secret and the PKCE verifier, which never leave the server, and dies within minutes.
 
-**How often.** A start is counted per minute in `sign_in_attempts`: 10 a minute from one IPv4 address or one IPv6 /64,
-and 300 a minute in all, in each of two lanes (a browser that has signed in before, and any other; for now every
-start is in the second). Over either is a 429 with `Retry-After`, never a 503, and a refused start writes nothing. The
-check and the count are one statement in the start's own batch, so starts sent all at once get no more through. The
-counter holds a keyed hash of the address block, never the address; a request with no address shares one key. Counts
-older than an hour, and trips past their time, are deleted by the first start of each minute.
+**The hand-over.** Redeeming it is the only way a sign-in with a provider becomes a session. The trip's row is read
+and deleted by one statement, so a code works once whatever happens next: late (two minutes), a wrong verifier, or a
+trip started for something other than signing in, each is a 401 and the code is spent. The verifier is compared, by
+its SHA-256, with the challenge the start was given, in constant time. A code the server never issued costs one
+statement and writes nothing. The log says which check failed and the person's number, never the code or verifier.
+
+**The device mark** is a second cookie a redeem leaves: `__Host-keel_seen` (`keel_seen` on `localhost`), `HttpOnly`,
+`SameSite=Lax`, for 400 days. It names the person who signed in by a keyed hash of their number under
+`SIGN_IN_RATE_KEY`, followed by a keyed hash of that, so it is the same in each of their browsers and only the server
+can tell whose it is. It is not a session, and stays after signing out. Its one use is choosing the lane below. A mark
+the server did not make counts as none; changing `SIGN_IN_RATE_KEY` makes every mark count as none, which only puts
+everyone back in the other lane until they next sign in.
+
+**How often.** A start is counted per minute in `sign_in_attempts`, in two lanes: a browser with a device mark is
+counted as the person the mark names, 10 a minute however many browsers or marks they have, and any other by its IPv4
+address or IPv6 /64, 10 a minute. Each lane takes 300 a minute in all, so a flood of strangers fills only theirs, and
+filling the first takes 30 people who have signed in. Over either is a 429 with `Retry-After`, never a 503, and a
+refused start writes nothing. The check and the count are one statement in the start's own batch, so starts sent all
+at once get no more through. The counter holds a keyed hash of the mark or the address block, never either itself; a
+request with no address shares one key. Counts older than an hour, and trips past their time, are deleted by the first
+start of each minute.
 
 ## Sessions
 
@@ -117,6 +133,14 @@ start; its last use is written at most once a day.
 | A session never issued, idle 60 days, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
 | A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`: the page drops what it kept |
 | A live session | the route runs as that person |
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/auth/sign-out` | Ends this session, and deletes this device's push subscription when the body names it (`{ pushDevice }`, optional). Clears the cookie; the device mark stays |
+| `POST /api/auth/sign-out-everywhere` | Ends every session of the person, this one included, and deletes every push subscription of theirs. Removes no sign-in |
+
+Both are signed-in routes: a request without a live session is refused before they run, with the cookie cleared all
+the same. They are POSTs, never links, and leave the ledger's revision alone.
 
 Ending a session on purpose (`functions/_shared/auth/sessions.ts`) marks the row with `ended_at` and one word of why
 (`signed-out`, `everywhere`, `removed`, `connected`) and keeps it until its year is up, so every device still holding
