@@ -8,10 +8,11 @@
  * alone. There is no ceiling past which every start fails: the totals bound what a flood can cost, and a flood can only
  * make the people in its own lane wait a minute.
  *
- * In the `new` lane the key is the address the request came from: an IPv4 address, or the /64 an IPv6 address is in,
- * since one home or one server is given a whole /64 and counting single IPv6 addresses would be no limit at all. Only a
- * keyed hash of it is stored, never the address. A request with no address is counted under one shared key, never
- * under none.
+ * In the `seen` lane the key is the person the browser's device mark names, so one person is one key however many
+ * marks they collect. In the `new` lane it is the address the request came from: an IPv4 address, or the /64 an IPv6
+ * address is in, since one home or one server is given a whole /64 and counting single IPv6 addresses would be no limit
+ * at all. Only a keyed hash of it is stored, never the address. A request with no address is counted under one shared
+ * key, never under none.
  */
 import { HttpError } from '../http'
 
@@ -104,6 +105,17 @@ export function addressKey(
   const address = request.headers.get('cf-connecting-ip')
   const block = address === null ? null : addressBlock(address)
   return keyedHash(secret, block ?? NO_ADDRESS)
+}
+
+/**
+ * The `who` a start is counted under in the `seen` lane: a keyed hash of the device mark (`deviceMark.ts`), which is the
+ * same for one person in every browser, so a person, and a mark copied anywhere, is one key, held to 10 a minute.
+ */
+export function markKey(
+  mark: string,
+  secret: string,
+): Promise<string> {
+  return keyedHash(secret, `mark:${mark}`)
 }
 
 /** The lane's total this minute, read inside the statement that counts a key, so the two cannot disagree. */

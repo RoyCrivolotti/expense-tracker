@@ -4,7 +4,8 @@ import {
   googleSettings,
   type SignInProvider,
 } from '#functions/_shared/auth/providers/providerSettings.ts'
-import { addressKey, admitAndRun } from '#functions/_shared/auth/rateCounter.ts'
+import { readDeviceMark } from '#functions/_shared/auth/deviceMark.ts'
+import { addressKey, admitAndRun, markKey, type Lane } from '#functions/_shared/auth/rateCounter.ts'
 import type { Surface } from '#functions/_shared/auth/sessions.ts'
 import { RANDOM_TOKEN, deleteExpiredFlows, newFlow } from '#functions/_shared/auth/signInFlows.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
@@ -47,9 +48,22 @@ function rateKey(env: Env): string {
 }
 
 /**
+ * A browser with a device mark this server made has signed in before, and is counted in the `seen` lane as the person
+ * the mark names; any other, a forged mark included, by its address in the `new` lane.
+ */
+async function laneOf(
+  request: Request,
+  key: string,
+): Promise<{ lane: Lane; who: string }> {
+  const mark = await readDeviceMark(request, key)
+  if (mark !== null) return { lane: 'start:seen', who: await markKey(mark, key) }
+  return { lane: 'start:new', who: await addressKey(request, key) }
+}
+
+/**
  * `POST /api/auth/start {provider, challenge, surface}`: starts a trip to the provider and answers the address to send
- * the person to. A same-origin JSON request, so no other site can start one in someone's browser. Counted per address
- * block (`rateCounter.ts`); a start that is refused, for that or anything else, writes nothing.
+ * the person to. A same-origin JSON request, so no other site can start one in someone's browser. Counted per device
+ * mark or address block (`rateCounter.ts`); a start that is refused, for that or anything else, writes nothing.
  */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env } = context
@@ -60,14 +74,13 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   if (start.surface === 'ios') throw new HttpError(503, 'Signing in from the iPhone app is not set up here')
   const key = rateKey(env)
   const now = new Date()
-  // The device mark that would put a browser that has signed in before in the other lane does not exist yet.
   const trip = await newFlow(
     env.DB,
     { provider: start.provider, surface: start.surface, challenge: start.challenge },
     now,
   )
-  // The device mark that would put a browser that has signed in before in the other lane does not exist yet.
-  const counted = await admitAndRun(env.DB, 'start:new', await addressKey(request, key), now, trip.insert)
+  const lane = await laneOf(request, key)
+  const counted = await admitAndRun(env.DB, lane.lane, lane.who, now, trip.insert)
   if (counted.firstThisMinute) await deleteExpiredFlows(env.DB, now).run()
   return json({ authorizeUrl: await authorizeUrl(request, env, start.provider, trip) })
 }

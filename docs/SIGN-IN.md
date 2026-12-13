@@ -111,12 +111,14 @@ can tell whose it is. It is not a session, and stays after signing out. Its one 
 the server did not make counts as none; changing `SIGN_IN_RATE_KEY` makes every mark count as none, which only puts
 everyone back in the other lane until they next sign in.
 
-**How often.** A start is counted per minute in `sign_in_attempts`: 10 a minute from one IPv4 address or one IPv6 /64,
-and 300 a minute in all, in each of two lanes (a browser that has signed in before, and any other; for now every
-start is in the second). Over either is a 429 with `Retry-After`, never a 503, and a refused start writes nothing. The
-check and the count are one statement in the start's own batch, so starts sent all at once get no more through. The
-counter holds a keyed hash of the address block, never the address; a request with no address shares one key. Counts
-older than an hour, and trips past their time, are deleted by the first start of each minute.
+**How often.** A start is counted per minute in `sign_in_attempts`, in two lanes: a browser with a device mark is
+counted as the person the mark names, 10 a minute however many browsers or marks they have, and any other by its IPv4
+address or IPv6 /64, 10 a minute. Each lane takes 300 a minute in all, so a flood of strangers fills only theirs, and
+filling the first takes 30 people who have signed in. Over either is a 429 with `Retry-After`, never a 503, and a
+refused start writes nothing. The check and the count are one statement in the start's own batch, so starts sent all
+at once get no more through. The counter holds a keyed hash of the mark or the address block, never either itself; a
+request with no address shares one key. Counts older than an hour, and trips past their time, are deleted by the first
+start of each minute.
 
 ## Sessions
 

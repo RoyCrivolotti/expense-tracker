@@ -19,7 +19,8 @@ import {
 } from '#functions/_shared/testing/standInGoogle.ts'
 import { providerKeys } from '#functions/_shared/auth/providers/idTokens.ts'
 import { hashSessionToken } from '#functions/_shared/auth/sessions.ts'
-import { DEVICE_MARK_MAX_AGE_SECONDS } from '#functions/_shared/auth/deviceMark.ts'
+import { DEVICE_MARK_MAX_AGE_SECONDS, deviceMarkFor } from '#functions/_shared/auth/deviceMark.ts'
+import { LANE_TOTAL_PER_MINUTE, PER_KEY_PER_MINUTE, minuteOf } from '#functions/_shared/auth/rateCounter.ts'
 import { pkceChallenge, randomToken } from '#functions/_shared/auth/signInFlows.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestPost as postStart } from './start'
@@ -186,6 +187,16 @@ const everything = () => ({
   attempts: rows('SELECT * FROM sign_in_attempts ORDER BY bucket, who'),
   push: rows('SELECT * FROM push_subscriptions ORDER BY id'),
 })
+
+/** Fills a lane's total for this minute, as a flood would. */
+function fillLane(lane: 'start:new' | 'start:seen'): void {
+  sqlite
+    .prepare(
+      `INSERT INTO sign_in_attempts (bucket, who, minute, n) VALUES (?, ?, ?, ?)
+       ON CONFLICT (bucket, who, minute) DO UPDATE SET n = excluded.n`,
+    )
+    .run(lane, '*', minuteOf(NOW), LANE_TOTAL_PER_MINUTE)
+}
 
 /** `e` with one setting left out, as it is when it was never set. */
 function without(
@@ -402,6 +413,59 @@ describe('the device mark', () => {
     expect(there.mark).toBe(here.mark)
     const someoneElse = await signedIn(OTHER, { mark: here.mark })
     expect(someoneElse.mark).not.toBe(here.mark)
+  })
+
+  it('puts a browser that has signed in before in its own lane, open while a flood fills the other', async () => {
+    const browser = await signedIn()
+    fillLane('start:new')
+    expect((await start({}, '198.51.100.1')).status).toBe(429)
+    expect((await start({ mark: browser.mark }, '198.51.100.1')).status).toBe(200)
+    expect(rows("SELECT n FROM sign_in_attempts WHERE bucket = 'start:seen' AND who = '*'")).toEqual([{ n: 1 }])
+  })
+
+  it('is no mark when forged: another key, a changed half, or not a mark’s shape', async () => {
+    const browser = await signedIn()
+    const [id, mac] = browser.mark.split('.') as [string, string]
+    const flip = (text: string) => `${text.slice(0, -1)}${text.at(-1) === 'A' ? 'B' : 'A'}`
+    fillLane('start:new')
+    const forged = [
+      await deviceMarkFor(['another', 'key'].join('-'), userIdOf(PERSON)),
+      `${flip(id)}.${mac}`,
+      `${id}.${flip(mac)}`,
+      `${id}.${mac}.${mac}`,
+      id,
+      `${randomToken().slice(0, 22)}.${mac}`,
+    ]
+    for (const mark of forged) expect((await start({ mark }, '198.51.100.2')).status, mark).toBe(429)
+    expect(rows("SELECT * FROM sign_in_attempts WHERE bucket = 'start:seen'")).toEqual([])
+  })
+
+  it(`copied to other browsers, is held to ${PER_KEY_PER_MINUTE} a minute from any address, and the others' lane is not`, async () => {
+    const browser = await signedIn()
+    const answers: number[] = []
+    for (let i = 0; i < PER_KEY_PER_MINUTE + 1; i++) {
+      answers.push((await start({ mark: browser.mark }, `192.0.2.${i + 1}`)).status)
+    }
+    expect(answers).toEqual([...Array<number>(PER_KEY_PER_MINUTE).fill(200), 429])
+    expect((await start({}, '192.0.2.200')).status).toBe(200)
+  })
+
+  it('cannot be multiplied by one person: thirty sign-ins are one key, and others who signed in before still start', async () => {
+    const marks = new Set<string>()
+    for (let i = 0; i < 30; i++) {
+      vi.setSystemTime(new Date(NOW.getTime() + 60_000 * Math.floor(i / PER_KEY_PER_MINUTE)))
+      marks.add((await signedIn(OTHER)).mark)
+    }
+    vi.setSystemTime(new Date(NOW.getTime() + 3 * 60_000))
+    const honest = await signedIn(PERSON)
+    let admitted = 0
+    for (const mark of marks) {
+      for (let k = 0; k < PER_KEY_PER_MINUTE; k++) {
+        if ((await start({ mark }, '192.0.2.9')).status === 200) admitted++
+      }
+    }
+    expect(admitted).toBe(PER_KEY_PER_MINUTE)
+    expect((await start({ mark: honest.mark }, '198.51.100.77')).status).toBe(200)
   })
 
   it('is not made when the counter has no key, and the session still is', async () => {
