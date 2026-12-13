@@ -1,5 +1,7 @@
 // @vitest-environment node
 // A database rebuilt from the backups: the export of who owns what and each ledger, over the real schema. Invented data.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { memoryBackupStore, type MemoryBackupStore } from '#src/testing/memoryBackupStore.ts'
@@ -12,6 +14,7 @@ import { readBackup, readSystemBackup } from './backupRestore'
 import { runAllBackups } from './backupService'
 import { readSystemTables } from './adapters/d1SystemTables'
 import { loadDataset } from './db'
+import { LEDGER_TABLES } from './restoreReferences'
 import { restoreScript, restoreStatements, tablesOfDataset } from './restoreSql'
 import { systemRestoreScript, systemRestoreStatements } from './systemRestoreSql'
 
@@ -164,5 +167,33 @@ describe('readSystemBackup', () => {
     ],
   ])('refuses %s', async (_name, spoil, message) => {
     await expect(broken(spoil)).rejects.toThrow(message)
+  })
+})
+
+describe('the query the restore doc has the operator run', () => {
+  const doc = readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'BACKUPS.md'), 'utf8')
+  const query = [...doc.matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]!).find((sql) => sql.includes('holds_rows'))!
+
+  const ask = (
+    db: DatabaseSync,
+    subject: string,
+  ) => db.prepare(query.replace('<provider>', 'google').replace('<subject>', subject)).all()
+
+  it('names the person who holds the sign-in, and counts what their new ledger holds', async () => {
+    const { db, id } = await world()
+    const fresh = await created(db, 'back-again')
+
+    expect(ask(db, 'back-again')).toEqual([expect.objectContaining({ new_number: fresh, is_first: 1, holds_rows: 0 })])
+    expect(ask(db, 'bo')).toEqual([expect.objectContaining({ new_number: id })])
+    expect((ask(db, 'bo')[0] as { holds_rows: number }).holds_rows).toBe(1)
+    expect(ask(db, 'nobody')).toEqual([])
+  })
+
+  it('looks in every table the restore refuses on', () => {
+    expect([...query.matchAll(/FROM (\w+) WHERE owner/g)].map((m) => m[1])).toEqual([...LEDGER_TABLES])
+  })
+
+  it('only reads', () => {
+    expect(query.trim()).toMatch(/^SELECT\b[^;]*;$/)
   })
 })

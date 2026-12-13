@@ -172,6 +172,11 @@ the deployment before it.
 The Transactions list is read a page at a time from the list and summary routes, and its count says `1000+` once there
 are more matches than the summary counts.
 
+## Bringing a removed ledger back
+
+Someone whose account was removed can have their ledger loaded from the backups under their new number, within the
+retention period and only under the operator's rules: [BACKUPS.md](./BACKUPS.md#bringing-one-removed-person-back).
+
 ## Pruning old deployments
 
 Pages keeps every deployment, and an old one is not dormant: its own `<id>.<project>.pages.dev` address keeps serving the

@@ -176,8 +176,8 @@ address could otherwise write to him and have a ledger deleted, or restored onto
    at the time, with the sign-in that was the removed account's **first**. How he sees it: the `_system` export of the
    day before the removal names that identity (`provider`, `subject`, `is_first = 1`); he asks the person to sign in
    to Keel with it now, and reads, from the database, that the person's new user holds that same
-   `(provider, subject)` with `last_used_at` within the last few minutes. Both are read-only queries, to be written once in
-   [BACKUPS.md](./BACKUPS.md) beside the restore. If either does not hold, he does nothing.
+   `(provider, subject)` with `last_used_at` within the last few minutes. Both are read-only queries, written out in
+   [BACKUPS.md](./BACKUPS.md#bringing-one-removed-person-back) beside the restore. If either does not hold, he does nothing.
 3. **Lost first sign-in: nothing.** Someone who can no longer use their first sign-in keeps signing in with their
    others, reads and exports, and cannot change who gets in. To end the account they cancel their subscription; it is
    removed by the 90-day rule. Someone whose only sign-in was that one has lost the account, as with any lost login.

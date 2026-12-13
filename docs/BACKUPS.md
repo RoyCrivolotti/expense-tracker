@@ -98,8 +98,9 @@ can be read before anything applies them.
    person's number and numbers the categories and accounts again. Its first two statements stop the file unless the
    database it is applied to has that person, not a carried-over one, and nothing in their ledger.
 3. Apply the file to a new, empty D1 database that has every migration:
-   `npx wrangler d1 execute <new-database> --remote --file=restore.sql`. Never apply it to the live database: the rows
-   keep their ids and would collide with what is there. Check the result before switching the app's D1 binding to it.
+   `npx wrangler d1 execute <new-database> --remote --file=restore.sql`. Apply it to the live database only to
+   [bring one removed person back](#bringing-one-removed-person-back): anywhere else the rows keep their ids and would
+   collide with what is there. Check the result before switching the app's D1 binding to it.
 
 The statements insert in dependency order, and applying them stops at the first row that refers to something absent,
 because D1 enforces foreign keys. Receipt files are not in a backup (only R2 holds them): each attachment row comes
@@ -114,6 +115,78 @@ new database beside each owner's file, in either order. Load only the ledgers of
 person's folder is still in the bucket, so leave out a `u<number>` that is not in the export and an address that no
 longer has access. It is for a new database only: its first statement stops it in a
 database that already has a sign-in. A person who was removed keeps their number out of use.
+
+### Bringing one removed person back
+
+For a person whose account was removed, by a stolen phone or by their own regret. The removed `users` row does not come
+back and its number is never used again: the person signs in, which makes a new person with a new number, and the old
+ledger is loaded under it. Do this only under the operator's rules in [SIGN-IN.md](./SIGN-IN.md#what-the-operator-may-do-and-what-he-never-does),
+which allow it only onto the sign-in that was the removed account's first. Backups from before the removal are kept for
+the retention period, so it has to be asked for within it.
+
+1. Ask the person to sign in to Keel now, with that sign-in, and to go no further: the new ledger must stay empty. Then
+   run both checks. They only read. Download `_system/<date>/tables.json` of the day before the removal and find the
+   removed account's first sign-in, here by the address they wrote from:
+
+   ```bash
+   jq -c --arg email 'person@example.com' \
+     '(.users[] | select(.email == $email) | .id) as $old
+      | .user_identities[] | select(.user_id == $old and .is_first == 1) | {old: $old, provider, subject}' \
+     backup/_system/<date>/tables.json
+   ```
+
+   It prints nothing when the address differs, in capitals or because Apple hid it behind a relay address. List
+   `.users[] | {id, email}` and the identities instead and pick the likely account: the next check is what decides.
+
+   Then ask the live database who holds that `provider` and `subject` today, with
+   `npx wrangler d1 execute <database> --remote --command "<query>"`:
+
+   ```sql
+   SELECT u.id AS new_number, i.is_first, i.last_used_at,
+     EXISTS (SELECT 1 FROM categories WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM accounts WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM labels WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM flags WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM account_statements WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM cash_actuals WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM settings WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM goal_scenarios WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM installment_plans WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM wealth_accounts WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM wealth_checkins WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM transactions WHERE owner = 'u' || u.id)
+     OR EXISTS (SELECT 1 FROM transaction_attachments WHERE owner = 'u' || u.id) AS holds_rows
+   FROM user_identities i JOIN users u ON u.id = i.user_id
+   WHERE i.provider = '<provider>' AND i.subject = '<subject>';
+   ```
+
+   Go on only if there is one row, `is_first` is 1, `last_used_at` (UTC) is within the last few minutes and
+   `holds_rows` is 0. Otherwise do nothing.
+2. Download the old owner's backup of the day before the removal (the folder `u<old>/`, or for a carried-over ledger
+   the address in the export's `legacy_owner`), as under [Restoring](#restoring). Note a restore point
+   (`npx wrangler d1 time-travel info <database>`), then build the SQL under the new number and apply it to the live
+   database, which is unavailable to the app and to capture while the file runs:
+
+   ```bash
+   npm run restore:backup -- --dir backup --owner u<old> --date <date> --as u<new_number> --out restore.sql
+   npx wrangler d1 execute <database> --remote --file=restore.sql
+   ```
+
+   `--as` numbers the categories and accounts again, since theirs may be somebody else's by now.
+
+   **If the file stops with an error**, it is meant to have written nothing: a local database keeps none of it, and
+   wrangler says of a remote `--file` that a failed one returns the database to its original state, which has not been
+   tried here. Check by running the query of step 1 again. With `holds_rows` 0, fix the cause and apply the file again.
+   `categories.owner` in the error means no person has that new number, and `categories.name` that their ledger is not
+   empty. Do not reach for the restore point: it takes the whole database back, undoing everyone's writes since. It is
+   the last resort, for rows that stayed and cannot be removed any other way.
+3. The person carries on in Keel, confirming the new ledger where the app asks, and sees their ledger. Not everything
+   comes back: receipt files were deleted with the account, and capture keys, learned merchants, card mappings and
+   notification settings are in no backup, so capture has to be set up again. A free mark is in the export
+   (`free_reason`) and is not restored here.
+
+A carried-over ledger that the operator removed from himself is brought back the same way: he signs in, which gives him a
+new number, and `--owner` is the ledger's address.
 
 To undo recent writes to the live database, use D1 Time Travel
 ([DEPLOYMENT.md](./DEPLOYMENT.md#if-a-migration-goes-wrong)). A backup is for a database that is gone, or older than
