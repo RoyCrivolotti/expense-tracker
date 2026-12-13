@@ -9,8 +9,18 @@ the app's Access settings are not part of its risk. It never reads the Access he
 
 Refusals come in this order, and the first five touch no database: wrong path 404, method 405, a key that is not
 `Authorization: Bearer xpk_<16 hex>_<64 hex>` 401, a declared size over 16 KB 413, a content type other than JSON 415.
-Then one read by key id. Every key problem (unknown id, wrong secret, revoked, owner off the allow-list or without the
-Expenses group) is the same 401, byte for byte, and an unknown id still compares against a dummy hash. A body is read
+Then one read by key id. The key's owner may capture when the allow-list says so, as before, or else when the person
+the owner names is entitled ([`getEntitlement`](../functions/_shared/entitlement/entitlement.ts), the answer the site
+gives). The allow-list is asked first and settles everyone on it without reading the person tables, so those keys
+work whatever the tables hold. An owner with no person row, such as an address approved after the people were carried
+over and later taken off the allow-list, is not entitled. Revoke, or switching off Expenses, still stops a person's
+key, because it deletes their keys with their data. If it reports an error, run it again: until it finishes, a
+carried-over person's key keeps working, since their row is free. A change to the allow-list made by hand does not
+stop a key; revoke the key or remove the person. The Worker has no
+setting for any of this, since `getEntitlement` reads D1 alone. Every key problem (unknown id, wrong secret, revoked,
+owner neither allowed nor entitled) is the same 401, byte for byte, and an unknown id still compares against a dummy
+hash. The owner's reads come only after the secret matched, so the extra time they take tells nothing to anyone
+without the key. A database failure in either half is the fixed 500, never a 401 or a pass. A body is read
 through a counted stream and stops at 16 KB. The body is `{ app, title, body, date }`, with `app` the notification's
 App name (at most 64 characters), or `{ source, title, body, date }` from an older shortcut, whose `source` word wins
 when it is valid. Anything else, or an `app` that folds to no word, is a fixed 400, and from a valid key it adds one to

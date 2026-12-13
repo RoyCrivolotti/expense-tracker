@@ -1,4 +1,6 @@
 import { isEmailAllowed, requireExpensesGroupGrant } from '#functions/_shared/access/accessAuthorizer.ts'
+import { createD1UserRepository } from '#functions/_shared/adapters/d1UserRepository.ts'
+import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
 import { HttpError } from '#functions/_shared/http.ts'
 import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import type { CaptureKey } from '#src/domain/ports/captureKeys.ts'
@@ -20,7 +22,20 @@ export function bearerKey(request: Request): string | null {
   return match ? (match[1] as string) : null
 }
 
+/**
+ * Whether the key's owner may still use the app: the allow-list says yes, or the person the owner names is entitled.
+ * The allow-list is asked first and settles everyone on it, so their key never waits on, or fails with, the newer
+ * tables. Either half throws on a database failure rather than answer.
+ */
 async function stillAllowed(
+  access: AccessRepository,
+  env: CaptureEnv,
+  owner: string,
+): Promise<boolean> {
+  return (await onAllowList(access, env, owner)) || (await isEntitled(env.DB, owner))
+}
+
+async function onAllowList(
   access: AccessRepository,
   env: CaptureEnv,
   owner: string,
@@ -34,6 +49,15 @@ async function stillAllowed(
     if (e instanceof HttpError && e.status === 403) return false
     throw e
   }
+}
+
+/** An owner with no person row, such as one approved by address after the people were carried over, is not entitled. */
+async function isEntitled(
+  db: D1Database,
+  owner: string,
+): Promise<boolean> {
+  const user = await createD1UserRepository({ DB: db }).findByOwner(owner)
+  return user !== null && (await getEntitlement(db, user.id)).entitled
 }
 
 /**
