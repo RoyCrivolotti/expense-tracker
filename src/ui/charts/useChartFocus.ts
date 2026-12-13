@@ -21,6 +21,9 @@ export function nearestIndex(
   return bestDist <= reach ? best : null
 }
 
+/** How far either side of an index a hover reaches it, in CSS pixels, unless a chart says otherwise. */
+const HOVER_REACH = 28
+
 export interface ChartFocusOptions {
   /**
    * Keep the focused index until another is picked: leaving the chart, losing focus, tapping
@@ -32,6 +35,8 @@ export interface ChartFocusOptions {
   initial?: number | null | undefined
   /** 1 when the chart is drawn a quarter turn clockwise by an ancestor's transform. */
   turn?: 0 | 1 | undefined
+  /** How far either side of an index a hover reaches it, in CSS pixels. A finger or a key always reaches it. */
+  hoverReach?: number | undefined
 }
 
 /**
@@ -44,7 +49,7 @@ export function useChartFocus(
   containerRef: RefObject<HTMLElement | null>,
   options: ChartFocusOptions = {},
 ) {
-  const { sticky = false, initial = null, turn = 0 } = options
+  const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH } = options
   const [stored, setActive] = useState<number | null>(initial)
   // A sticky index outlives the data it pointed into: a shorter window shows its last step, and
   // the stored one comes back when the window grows again.
@@ -64,12 +69,12 @@ export function useChartFocus(
       if (length === 0) return
       const x = plotX(svg, clientX, clientY, turn)
       if (x === null) return
-      // A hover reaches 28 CSS pixels either side, whatever the viewBox is scaled to.
+      // A hover reaches `hoverReach` CSS pixels either side, whatever the viewBox is scaled to.
       const scale = svg.viewBox.baseVal.width / svg.clientWidth
-      const next = nearestIndex(x, length, xForIndex, anywhere ? Infinity : 28 * scale)
+      const next = nearestIndex(x, length, xForIndex, anywhere ? Infinity : hoverReach * scale)
       if (next !== null || !sticky) setActive(next)
     },
-    [length, xForIndex, turn, sticky],
+    [length, xForIndex, turn, sticky, hoverReach],
   )
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {

@@ -1,17 +1,18 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import type { GoalScenario, WealthAccount, WealthCheckin } from '#src/types.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
 import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { ChartLegend } from '#src/ui/charts/ChartLegend.tsx'
-import { projectNetWorth, scenarioToParams, yearOffsetFromDate, formatPercent } from '#src/engine/index.ts'
+import { planLineOf, projectNetWorth, scenarioToParams, yearOffsetFromDate, formatPercent } from '#src/engine/index.ts'
 import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { useGoalsNarrow } from '../useGoalsNarrow'
-import { buildCheckinTooltip, realCheckinPoints } from './checkinChartUtils'
+import { buildCheckinTooltip, placeOfStop, planStops, readingTooltip, realCheckinReadings } from './checkinChartUtils'
 import { WINDOW_OPTIONS, defaultWindow, stepMonthsFor, windowSeries, type WindowKey } from './checkinWindow'
 import goalStyles from '../goals.module.css'
 import progressStyles from '../progress.module.css'
@@ -23,6 +24,51 @@ interface Props {
 }
 
 const ACTUAL_COLOR = '#10b981'
+
+/** The plan resampled onto the window, the check-ins on it, and where the tooltip stops. */
+function planVsActual(
+  plan: GoalScenario,
+  planStartDate: string,
+  window: WindowKey,
+  checkins: WealthCheckin[],
+  accounts: WealthAccount[],
+  elapsedYears: number,
+  inflationRate: number,
+) {
+  const points = projectNetWorth(scenarioToParams(plan, inflationRate))
+  const years = WINDOW_OPTIONS.find((o) => o.value === window)?.years ?? plan.horizonYears
+  const windowYears = Math.min(years, plan.horizonYears)
+  const series = windowSeries(points, planStartDate, windowYears, stepMonthsFor(windowYears))
+  const readings = realCheckinReadings(checkins, accounts, planStartDate, windowYears, series.stepYears, inflationRate)
+  const scatter = readings.map(({ xIndex, value, label }) => ({ xIndex, value, label }))
+  const stops = planStops(series.values.length, readings)
+  const todayIndex = elapsedYears >= 0 && elapsedYears <= windowYears ? elapsedYears / series.stepYears : undefined
+  // Roughly one tick's worth of the fitted axis, so the labels get enough decimals.
+  const shown = [...series.values, ...scatter.map((p) => p.value)]
+  const tickStep = (Math.max(...shown) - Math.min(...shown)) / 5
+  return { series, scatter, stops, places: stops.map(placeOfStop), line: planLineOf(points), todayIndex, tickStep }
+}
+
+/** The tooltip at stop `i`: a step of the axis as before, or a check-in on its own day (`planStops`). */
+function stopTooltip(
+  model: ReturnType<typeof planVsActual>,
+  i: number,
+  format: MoneyFormat,
+  planColor: string | undefined,
+) {
+  const stop = model.stops[i]
+  if (stop?.kind === 'reading') return readingTooltip(stop.reading, model.line, format, planColor, ACTUAL_COLOR)
+  return buildCheckinTooltip(
+    stop?.index ?? i,
+    model.series.titles,
+    model.series.values,
+    model.scatter,
+    format,
+    planColor,
+    ACTUAL_COLOR,
+    model.series.preStep,
+  )
+}
 
 export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
   const format = useMoneyFormat()
@@ -36,33 +82,17 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
   const [chosen, setChosen] = useState<WindowKey | null>(null)
   const window = chosen ?? defaultWindow(elapsedYears)
 
-  const model = useMemo(() => {
-    if (!plan || !planStartDate) return null
-    const points = projectNetWorth(scenarioToParams(plan, inflationRate))
-    const years = WINDOW_OPTIONS.find((o) => o.value === window)?.years ?? plan.horizonYears
-    const windowYears = Math.min(years, plan.horizonYears)
-    const series = windowSeries(points, planStartDate, windowYears, stepMonthsFor(windowYears))
-    const scatter = realCheckinPoints(checkins, accounts, planStartDate, windowYears, series.stepYears, inflationRate)
-    const todayIndex = elapsedYears >= 0 && elapsedYears <= windowYears ? elapsedYears / series.stepYears : undefined
-    // Roughly one tick's worth of the fitted axis, so the labels get enough decimals.
-    const shown = [...series.values, ...scatter.map((p) => p.value)]
-    const tickStep = (Math.max(...shown) - Math.min(...shown)) / 5
-    return { series, scatter, todayIndex, tickStep }
-  }, [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate])
+  const model = useMemo(
+    () =>
+      plan && planStartDate
+        ? planVsActual(plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate)
+        : null,
+    [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate],
+  )
 
   const planColor = plan?.color
   const tooltip = useCallback(
-    (i: number) =>
-      buildCheckinTooltip(
-        i,
-        model?.series.titles ?? [],
-        model?.series.values ?? [],
-        model?.scatter ?? [],
-        format,
-        planColor,
-        ACTUAL_COLOR,
-        model?.series.preStep,
-      ),
+    (i: number) => (model ? stopTooltip(model, i, format, planColor) : { title: '', lines: [] }),
     [model, format, planColor],
   )
 
@@ -74,6 +104,8 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
       color: plan.color,
       values: model.series.values,
       ...(model.series.preStep ? { preStep: model.series.preStep } : {}),
+      // Placed on the axis' own places, so its dot is drawn on the line at a check-in between two of them.
+      xs: model.series.values.map((_, i) => i),
       dashed: false,
     },
     {
@@ -114,6 +146,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
         formatValue={(c) => formatMoneyAxis(c, format, model.tickStep)}
         ariaLabel="Actual wealth vs plan projection"
         tooltip={tooltip}
+        stops={model.places}
       />
       <ChartLegend
         items={[

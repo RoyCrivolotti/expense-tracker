@@ -1,4 +1,5 @@
 import { paymentDirection } from '#src/domain/capture/direction.ts'
+import { NO_HINT, mayTap } from '#src/domain/capture/seriesTap.ts'
 import type { ReviewReason } from '#src/domain/capture/review.ts'
 import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/money.ts'
 import type { ReviewView } from './reviewFields'
@@ -40,8 +41,27 @@ const BECAUSE: Record<
   'same-payment': () => 'it may be there already',
   'new-shape': () => 'the bank worded this message in a new way',
   'new-merchant': () => 'it is the first payment from this merchant',
+  // `describeRecommendation` drops this reason where a series names the payment, so the description is the saved name.
+  'saved-once': (v) =>
+    `you have saved this merchant only once, as ${v.description}${
+      onlySaveStops(v) ? '. Save it once more and the next one can be added with one tap' : ''
+    }`,
   'new-spelling': (v) => `it may be ${v.description}, which you saved under another spelling of this merchant's name`,
   'mixed-description': () => 'you have named this merchant in more than one way',
+}
+
+/**
+ * True when the one save is all that keeps one tap from adding the payment: nothing else is in doubt, so a second
+ * save under the same name lets the next one through. Said only then, so the promise is never made where another doubt
+ * would still stop the next one.
+ */
+function onlySaveStops(view: ReviewView): boolean {
+  return (
+    view.reasons.length === 1 &&
+    !view.filled &&
+    hintReasons(view).length === 0 &&
+    mayTap(view.hint ?? NO_HINT, view.cardBill)
+  )
 }
 
 /** Where a monthly payment's series usually goes from, or for money coming in, where it usually goes into. */

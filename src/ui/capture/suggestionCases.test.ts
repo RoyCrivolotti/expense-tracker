@@ -160,7 +160,7 @@ const CASES: Array<[string, Payment, Shown]> = [
   [
     'a shop saved once',
     { bankText: 'CORNER MARKET 0042', cents: 2340, day: 14, memory: [saved('Corner Market', GROCERIES, 1)] },
-    { name: 'Corner Market', note: 'New merchant', button: 'review', notification: 'new-merchant' },
+    { name: 'Corner Market', note: 'Saved once', button: 'review', notification: 'saved-once' },
   ],
   [
     'the first payment under a bank name',
@@ -295,7 +295,7 @@ const CASES: Array<[string, Payment, Shown]> = [
       memory: [saved('Bakery north stand', GROCERIES, 1)],
       otherSpellings: [saved('Bakery', EATING_OUT, 3)],
     },
-    { name: 'Bakery north stand', note: '2 names used before', button: 'review', notification: 'new-merchant' },
+    { name: 'Bakery north stand', note: '2 names used before', button: 'review', notification: 'saved-once' },
   ],
   [
     'the same, with that name of its own saved twice',

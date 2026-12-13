@@ -18,7 +18,6 @@ import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
-import { nearestScatter, readingLabel } from './checkinChartUtils'
 import { HISTORY_WINDOWS, defaultHistoryWindow, historyAxis, xIndexFor, type HistoryWindowKey } from './historyWindow'
 import goalStyles from '../goals.module.css'
 import progressStyles from '../progress.module.css'
@@ -114,26 +113,24 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
     const carrier = nearestByStep(netWorth, axis.steps)
     const shown = [...netWorth, ...invested, ...assets].map((p) => p.value)
     const tickStep = shown.length > 0 ? (Math.max(...shown) - Math.min(...shown)) / 5 : 0
-    return { axis, netWorth, invested, assets, carrier, tickStep }
+    // The tooltip stops on each check-in, on its own day: the axis' steps hold no reading of their own.
+    const stops = placed.map(({ x }) => x)
+    return { axis, netWorth, invested, assets, carrier, tickStep, stops }
   }, [window, earliest, today, sorted, accounts, narrow])
 
+  // Stop `i` is the `i`th check-in in view, which is the `i`th point of each line.
   const tooltip = useCallback(
     (i: number): { title: string; lines: TooltipLine[] } => {
-      const lines: TooltipLine[] = []
       const named: [string, ScatterPoint[], string][] = [
         ['Net worth', model.netWorth, NET_WORTH_COLOR],
         ['Assets', model.assets, ASSETS_COLOR],
         ['Invested', model.invested, INVESTED_COLOR],
       ]
-      // A step with no reading of its own names the nearest one by its date, rather than
-      // going blank as if nothing had been logged.
-      for (const [label, points, color] of named) {
-        const reading = nearestScatter(points, i)
-        if (reading !== null) {
-          lines.push({ label: readingLabel(label, reading.on), value: formatMoneyShort(reading.value, format), color })
-        }
-      }
-      return { title: model.axis.titles[i] ?? String(i), lines }
+      const lines = named.flatMap(([label, points, color]) => {
+        const reading = points[i]
+        return reading ? [{ label, value: formatMoneyShort(reading.value, format), color }] : []
+      })
+      return { title: model.netWorth[i]?.label ?? '', lines }
     },
     [model, format],
   )
@@ -180,6 +177,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             formatValue={(c) => formatMoneyAxis(c, format, model.tickStep)}
             ariaLabel={ariaLabel}
             tooltip={tooltip}
+            stops={model.stops}
           />
           <ChartLegend items={legend} />
         </>
