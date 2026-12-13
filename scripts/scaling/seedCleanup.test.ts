@@ -191,7 +191,7 @@ describe('knowing every table', () => {
     for (const { name } of tables) {
       const columns = (db.prepare(`PRAGMA table_info(${name})`).all() as { name: string }[]).map((c) => c.name)
       const named = columns.includes('owner') ? 'owner' : columns.includes('email') ? 'email' : null
-      if (named) {
+      if (named && !NOT_OWNER_SCOPED[name]) {
         expect(scoped.has(name), `${name} has an ${named} column but is not in OWNER_TABLES`).toBe(true)
         expect(OWNER_TABLES.find((t) => t.table === name)?.column).toBe(named)
       } else {

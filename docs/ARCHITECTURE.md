@@ -79,6 +79,24 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   `functions/_shared/jwt/`, which takes the key set and the accepted issuers and audiences as inputs; `accessJwt.ts`
   adds only the email. With `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing or unusable every request is a 503; only a
   request to `localhost`, `127.0.0.1` or `[::1]` is identified by the header alone ([ACCESS.md](./ACCESS.md)).
+- **A person's `owner` is a function of their `users` row, never a column.** The tables for the app's own sign-in
+  (migration 0049) are keyed by person, not by `owner`. `ownerOf` gives the address a carried-over ledger was created
+  under, or `u<id>` for anyone who signs up later, and `userKeyOf` reads it back; with `isCarriedOver` and
+  `hasStartedLedger` they are the only code that looks at `legacy_owner` or `welcomed_at` (`src/domain/users.ts`).
+  `legacy_owner` is set by migration 0049's seed alone. A trigger refuses any update of it, and the sign-ins' foreign
+  key (`ON DELETE RESTRICT`) refuses removing or replacing a person who still has a sign-in, so the ledger of anyone
+  who has signed in cannot be re-pointed. The database does not refuse a REPLACE on a carried-over row nobody has
+  claimed yet, or on a sign-in: the rule against REPLACE below covers those. `scripts/userColumnsGuard.test.ts`
+  catches the plain cases of naming the three guarded columns outside their files; it reads text.
+- **A person has at most one first sign-in, `user_identities.is_first`, enforced by a unique index.** It is stored,
+  never worked out from dates, and nothing but creating a person or claiming a carried-over ledger sets it: a trigger
+  refuses an update that sets it, so it is 1 only from the insert that attaches the sign-in.
+- **The sign-in tables are updated in place, never written with REPLACE.** SQLite resolves a REPLACE by deleting the
+  row that was there, firing no trigger: on `user_identities` it can make another sign-in the first and drop the real
+  one, and on a `users` row with no sign-in it can clear `legacy_owner`, with no error. Use `INSERT … ON CONFLICT … DO
+  UPDATE`. The guard test refuses REPLACE against the five tables.
+- **A person is removed in this order: their sessions ended (`user_id` set to NULL), then their sign-ins moved or
+  deleted, then the `users` row.** The foreign keys refuse any other order and the statement changes nothing.
 
 ### Dataset revision
 
