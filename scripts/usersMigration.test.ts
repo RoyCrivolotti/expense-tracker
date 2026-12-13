@@ -144,8 +144,7 @@ function firstOf(
 describe('migration 0049', () => {
   it('is the next migration after 0048', () => {
     const files = migrationFiles()
-    expect(files.at(-1)).toBe(FILE)
-    expect(files.at(-2)?.startsWith(BEFORE)).toBe(true)
+    expect(files[files.indexOf(FILE) - 1]?.startsWith(BEFORE)).toBe(true)
   })
 
   it('applies to an empty database and seeds nobody', () => {
