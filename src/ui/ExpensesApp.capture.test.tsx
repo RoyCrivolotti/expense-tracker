@@ -293,8 +293,8 @@ describe('payments to review on the Dashboard', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Review / }))
     const form = (await screen.findByRole('dialog')).querySelector('form')!
 
-    fireEvent.change(await screen.findByLabelText('Account for the card ending 4821'), { target: { value: '2' } })
-    expect(await screen.findByRole('option', { name: 'Travel Credit (also card 1234)' })).toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText('Account for the number ending 4821'), { target: { value: '2' } })
+    expect(await screen.findByRole('option', { name: 'Travel Credit (also ****1234)' })).toBeInTheDocument()
     chooseCategory(form)
     fireEvent.click(within(form).getByRole('button', { name: 'Add transaction' }))
 
@@ -325,12 +325,12 @@ describe('payments to review on the Dashboard', () => {
     expect(within(form).getByLabelText('Account')).toHaveDisplayValue('Pick an account')
     fireEvent.click(within(form).getByRole('button', { name: 'Add transaction' }))
 
-    const question = screen.getByText(/Which account is the card/).closest('fieldset')!
+    const question = screen.getByText(/Which account is the number/).closest('fieldset')!
     expect(await within(question).findByRole('alert')).toHaveTextContent(
-      'Choose the account for the card ending 4821 first',
+      'Choose the account for the number ending 4821 first',
     )
-    expect(screen.getAllByText('Choose the account for the card ending 4821 first')).toHaveLength(1)
-    expect(screen.getByLabelText('Account for the card ending 4821')).toHaveFocus()
+    expect(screen.getAllByText('Choose the account for the number ending 4821 first')).toHaveLength(1)
+    expect(screen.getByLabelText('Account for the number ending 4821')).toHaveFocus()
     expect(api.submitRecommendation).not.toHaveBeenCalled()
     expect(cardsApi.linkCard).not.toHaveBeenCalled()
   })
@@ -345,13 +345,13 @@ describe('payments to review on the Dashboard', () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: /^Review / }))
     const dialog = await screen.findByRole('dialog')
-    await within(dialog).findByText(/Which account is the card/)
+    await within(dialog).findByText(/Which account is the number/)
 
     fireEvent.click(within(dialog).getByRole('button', { name: /no plan/i }))
-    expect(within(dialog).queryByText(/Which account is the card/)).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/Which account is the number/)).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add transaction' }))
 
-    expect(await within(dialog).findByText('Choose the account for the card ending 4821 first')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Choose the account for the number ending 4821 first')).toBeInTheDocument()
     expect(api.submitRecommendation).not.toHaveBeenCalled()
   })
 
@@ -366,7 +366,7 @@ describe('payments to review on the Dashboard', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Review / }))
 
     await screen.findByRole('dialog')
-    expect(screen.queryByText(/Which account is the card/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Which account is the number/)).not.toBeInTheDocument()
   })
 
   describe('"Same payment?" in the review view', () => {

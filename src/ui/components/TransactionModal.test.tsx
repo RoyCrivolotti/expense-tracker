@@ -1278,7 +1278,7 @@ describe('TransactionModal, a card the person answered for', () => {
     source: 'iberia' as const,
     digits: '4821',
     answer: { accountId: 2, remember: true, ...over },
-    unanswered: 'Choose the account for the card ending 4821 first',
+    unanswered: 'Choose the account for the number ending 4821 first',
     remember: vi.fn<(accountId: number) => Promise<string | null>>().mockResolvedValue(null),
     ask: vi.fn<() => boolean>().mockReturnValue(false),
   })
@@ -1320,7 +1320,7 @@ describe('TransactionModal, a card the person answered for', () => {
 
     add(container)
 
-    expect(await screen.findByText('Choose the account for the card ending 4821 first')).toBeInTheDocument()
+    expect(await screen.findByText('Choose the account for the number ending 4821 first')).toBeInTheDocument()
     expect(c.ask).toHaveBeenCalledOnce()
     expect(submitRecommendation).not.toHaveBeenCalled()
     expect(c.remember).not.toHaveBeenCalled()
@@ -1335,7 +1335,7 @@ describe('TransactionModal, a card the person answered for', () => {
     add(container)
 
     await waitFor(() => expect(c.ask).toHaveBeenCalledOnce())
-    expect(screen.queryByText('Choose the account for the card ending 4821 first')).not.toBeInTheDocument()
+    expect(screen.queryByText('Choose the account for the number ending 4821 first')).not.toBeInTheDocument()
     expect(submitRecommendation).not.toHaveBeenCalled()
   })
 
@@ -1354,7 +1354,7 @@ describe('TransactionModal, a card the person answered for', () => {
     const shown: string[] = []
     const c = card()
     c.remember.mockResolvedValue(
-      'The payment was added, but this card could not be remembered: You already have the most card links allowed. Remove one first.',
+      'The payment was added, but this number could not be remembered: You already have the most card links allowed. Remove one first.',
     )
     const submitRecommendation = vi.fn().mockResolvedValue(makeTransaction({ id: 9 }))
     const { container, onClose } = renderModalWithToasts(
@@ -1366,7 +1366,7 @@ describe('TransactionModal, a card the person answered for', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(shown.at(-1)).toBe(
-      'The payment was added, but this card could not be remembered: You already have the most card links allowed. Remove one first.',
+      'The payment was added, but this number could not be remembered: You already have the most card links allowed. Remove one first.',
     )
     expect(shown.indexOf('Transaction added')).toBeLessThan(shown.length - 1)
   })

@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Numbers on captured payments)
+
+- **To review and Settings call the digits on a payment a number, not a card**, shown as "****1234". A bank can show a card's digits or an account's own, and Keel cannot tell which.
+- **The note under "Remember this number" says every number keeps pointing to the account**, so adding one no longer reads as replacing another.
+
 ## December 2026 (Payments announced for a later day)
 
 - **A payment your bank announces for a later day says "Announced" on the To review card**, with the day under its amount ("Charges 14 Dec" until then), and Review instead of the one-tap Add. Review still lets you add it early on purpose.

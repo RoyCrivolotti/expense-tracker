@@ -227,7 +227,7 @@ export function seedOf(
           card: {
             ...view.askCard,
             answer: { accountId: null, remember: true },
-            unanswered: `Choose the account for the card ending ${view.askCard.digits} first`,
+            unanswered: `Choose the account for the number ending ${view.askCard.digits} first`,
             remember,
           },
         }

@@ -398,7 +398,7 @@ describe('a card linked from the form', () => {
     await act(async () => void (why = await seed.card!.remember(2)))
 
     expect(why).toBe(
-      'The payment was added, but this card could not be remembered: You already have the most card links allowed. Remove one first.',
+      'The payment was added, but this number could not be remembered: You already have the most card links allowed. Remove one first.',
     )
     expect(showToast).not.toHaveBeenCalled()
   })
@@ -412,7 +412,7 @@ describe('a card linked from the form', () => {
     let why: string | null = null
     await act(async () => void (why = await seed.card!.remember(2)))
 
-    expect(why).toBe('The payment was added, but this card could not be remembered: something went wrong')
+    expect(why).toBe('The payment was added, but this number could not be remembered: something went wrong')
   })
 
   it('asks nothing for a payment whose account is known or that showed no card', async () => {

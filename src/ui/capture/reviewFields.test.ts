@@ -387,7 +387,7 @@ describe('the card to ask about', () => {
     expect(seedOf(asked, remember).card).toEqual({
       ...card,
       answer: { accountId: null, remember: true },
-      unanswered: 'Choose the account for the card ending 4821 first',
+      unanswered: 'Choose the account for the number ending 4821 first',
       remember,
     })
     expect(seedOf(asked)).not.toHaveProperty('card')
