@@ -144,7 +144,7 @@ function shown(p: Payment) {
 
 const ONCE = 'you have saved this merchant only once, as Green Grocer'
 const PROMISE = '. Save it once more and the next one can be added with one tap'
-const FIRST = 'it is the first payment from this merchant'
+const FIRST = "you have not saved anything under the bank's name for this shop yet"
 const LEARNING = "Keel is still learning this shop's notifications"
 const TWO_WAYS = 'you have named this merchant in more than one way'
 

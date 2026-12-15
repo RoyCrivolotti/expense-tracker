@@ -370,7 +370,7 @@ describe('a monthly series the payment fits', () => {
     })
   })
 
-  it('says "monthly bill?" before "new merchant" and "no merchant" once a series names the payment, as the row does', () => {
+  it('says "monthly bill?" before "new name" and "no merchant" once a series names the payment, as the row does', () => {
     const unknown = { description: null, categoryId: null, sightings: 0, settled: false }
     expect(paymentNotice(listed({}, unknown), ctx, one()).verdict).toEqual({ ready: false, reason: 'monthly' })
     expect(paymentNotice(listed({ merchantRaw: null }, unknown), ctx, one()).verdict).toEqual({

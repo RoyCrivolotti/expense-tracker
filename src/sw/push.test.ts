@@ -159,7 +159,7 @@ describe('what a payment would be saved as', () => {
     ['no-merchant', 'no merchant'],
     ['no-category', 'no category'],
     ['mixed-description', 'name not settled'],
-    ['new-merchant', 'new merchant'],
+    ['new-merchant', 'new name'],
     ['still-learning', 'still learning'],
     ['saved-once', 'saved once'],
     ['new-spelling', 'new spelling'],
@@ -263,7 +263,7 @@ describe('what a summary says of several payments', () => {
       lookOne: { amountCents: 1890, currency: 'EUR', merchant: 'Pharmacy', ready: false, reason: 'new-merchant' },
     })
     expect(shown.title).toBe('5 payments to review')
-    expect(shown.options.body).toBe(`4 ready to add · 1 needs a look\n${eur(1890)} · Pharmacy: new merchant`)
+    expect(shown.options.body).toBe(`4 ready to add · 1 needs a look\n${eur(1890)} · Pharmacy: new name`)
     expect(shown.options).toMatchObject({ tag: 'review-summary', data: { url: '/' } })
   })
 
@@ -297,7 +297,7 @@ describe('what a summary says of several payments', () => {
   it('names the one that needs a look with a very long name, no name, no amount or a reason it has no words for', () => {
     const lookOne = { amountCents: 3500, currency: 'EUR', merchant: LONG, ready: false, reason: 'new-merchant' }
     expect(body({ ready: 1, look: 1, lookOne })).toBe(
-      `1 ready to add · 1 needs a look\n${eur(3500)} · ${LONG}: new merchant`,
+      `1 ready to add · 1 needs a look\n${eur(3500)} · ${LONG}: new name`,
     )
     expect(body({ ready: 1, look: 1, lookOne: { ...lookOne, merchant: null, reason: 'no-merchant' } })).toBe(
       `1 ready to add · 1 needs a look\n${eur(3500)} · New payment: no merchant`,

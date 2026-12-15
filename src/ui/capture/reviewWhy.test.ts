@@ -52,14 +52,14 @@ describe('why a payment needs a look', () => {
     expect(whyReasons(view(over), TODAY)).toContain(sentence)
   })
 
-  it('says a new merchant has no category yet and is the first from this merchant, in that order', () => {
+  it('says a shop with nothing saved has no category yet and nothing under its name, in that order', () => {
     expect(whyReasons(view({ merchantRaw: 'KIOSCO EJEMPLO' }), TODAY)).toEqual([
       'it has no category yet',
-      'it is the first payment from this merchant',
+      "you have not saved anything under the bank's name for this shop yet",
     ])
   })
 
-  it('says what the person’s history says: a new wording, a re-read amount, a name not settled', () => {
+  it('says what the person’s history says: a kind of message never added, a re-read amount, a name not settled', () => {
     const suggested = (
       reasons: Array<'new-shape' | 'amount-relearned'>,
       settled = true,
@@ -76,7 +76,9 @@ describe('why a payment needs a look', () => {
           reasons,
         },
       })
-    expect(whyReasons(suggested(['new-shape']), TODAY)).toEqual(['the bank worded this message in a new way'])
+    expect(whyReasons(suggested(['new-shape']), TODAY)).toEqual([
+      'you have not added a payment from this kind of message yet',
+    ])
     expect(whyReasons(suggested(['amount-relearned']), TODAY)).toEqual([
       'the amount was read from another place in the message than before',
     ])

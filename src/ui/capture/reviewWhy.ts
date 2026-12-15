@@ -39,8 +39,10 @@ const BECAUSE: Record<
   ) => `${v.description} is usually ${wholeMoney(v.usualCents ?? 0, format)}`,
   'month-edge': () => 'it is close to the edge of a budget month',
   'same-payment': () => 'it may be there already',
-  'new-shape': () => 'the bank worded this message in a new way',
-  'new-merchant': () => 'it is the first payment from this merchant',
+  // The bank may have sent this kind of message many times: what has not happened is an add from one.
+  'new-shape': () => 'you have not added a payment from this kind of message yet',
+  // The bank's name, since the shop may well be saved under a name of the person's own.
+  'new-merchant': () => "you have not saved anything under the bank's name for this shop yet",
   // Also for a shop typed by hand for years: what is learned here is its notifications, two saves of which bring one tap.
   'still-learning': () => "Keel is still learning this shop's notifications",
   // `describeRecommendation` drops this reason where a series names the payment, so the description is the saved name.

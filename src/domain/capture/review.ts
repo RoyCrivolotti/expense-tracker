@@ -272,7 +272,7 @@ export const REVIEW_TEXT: Record<ReviewReason, string> = {
   'other-price': 'Not the usual price',
   'month-edge': 'Budget month could differ',
   'same-payment': 'May be there already',
-  'new-merchant': 'New merchant',
+  'new-merchant': 'New name',
   'still-learning': 'Still learning',
   'saved-once': 'Saved once',
   'new-spelling': 'New spelling',

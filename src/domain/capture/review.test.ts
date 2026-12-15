@@ -421,7 +421,7 @@ describe('a merchant saved once', () => {
     expect(reviewReasons({ ...base, manyNames: true })).toEqual(['mixed-description'])
     expect(reviewReasons({ ...base, manyNames: true, savedOnce: true })).toEqual(['saved-once'])
     expect(reviewReasons({ ...base, sightings: 2, settled: true, manyNames: true })).toEqual([])
-    expect(REVIEW_TEXT['still-learning']).toBe('Still learning')
+    expect([REVIEW_TEXT['still-learning'], REVIEW_TEXT['new-merchant']]).toEqual(['Still learning', 'New name'])
   })
 
   it('is new with no save, even when a caller says saved once', () => {
