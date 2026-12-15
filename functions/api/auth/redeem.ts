@@ -38,7 +38,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   }
   const { userId } = checked
   const session = { userId, provider: checked.provider, surface: checked.surface }
-  const response = await answerWithSession(request, env, session, now)
+  const { response } = await answerWithSession(request, env, session, now)
   // eslint-disable-next-line no-console
   console.log({ event: 'sign-in-redeem', outcome: 'signed-in', user: userId })
   return response

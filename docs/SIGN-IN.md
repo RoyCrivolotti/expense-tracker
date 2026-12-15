@@ -178,6 +178,10 @@ provider, answering as a redeem does. It lets anyone in who asks, so it exists o
 The same address is the same person each time. It is a sign-in of its own kind (`test`), so whatever address it is given
 it never opens the ledger of someone who signs in with Google or Apple, nor a carried-over one.
 
+With `"proof": true` beside the address, the session it makes also holds a proof that it is the person
+([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)), which a test person cannot get from Google or Apple. It is a 409 for anyone
+whose first sign-in is one of those.
+
 `npm run dev:local` is where it is used: `http://localhost:8788` is a session host there, over a database kept in
 `.wrangler/state` on this machine. Each start applies the migrations that database lacks. `config/dev.json` only names
 it: nothing the command runs opens a database on Cloudflare, and the shell's Cloudflare token is kept from it.

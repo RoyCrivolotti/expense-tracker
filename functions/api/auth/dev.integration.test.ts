@@ -11,6 +11,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Env } from '#functions/_shared/env.ts'
 import { createExpenseWorld, type World } from '#functions/_shared/testing/expenseWorld.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { requireProof } from '#functions/_shared/auth/proof.ts'
+import { createSession, hashSessionToken } from '#functions/_shared/auth/sessions.ts'
 import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestPost as postDev } from './dev'
@@ -118,6 +120,7 @@ describe('the test sign-in does not exist', () => {
     const e = { ...env, SESSION_HOSTS: ['localhost', new URL(origin).hostname].join(',') }
 
     await expectNotThere(await signIn(origin, { e }))
+    await expectNotThere(await signIn(origin, { e, body: { email: EMAIL, proof: true } }))
     expect(written()).toEqual(before)
   })
 
@@ -158,6 +161,7 @@ describe('the test sign-in does not exist', () => {
       ...['', '0', 'true', 'yes', ' 1', '11'].map((value) => ({ ...env, AUTH_DEV_SIGN_IN: value })),
     ]) {
       await expectNotThere(await signIn('http://localhost:8788', { e }))
+      await expectNotThere(await signIn('http://localhost:8788', { e, body: { email: EMAIL, proof: true } }))
     }
     expect(written()).toEqual(before)
   })
@@ -300,6 +304,10 @@ describe('the test sign-in on a local development host', () => {
       { email: 'a b@example.com' },
       { email: `${'a'.repeat(250)}@example.com` },
       { email: EMAIL, admin: true },
+      { email: EMAIL, proof: 'true' },
+      { email: EMAIL, proof: 1 },
+      { email: EMAIL, proof: true, session: 'x' },
+      { email: EMAIL, proof: true, provider: 'google' },
     ]) {
       expect((await signIn('http://localhost:8788', { body })).status, JSON.stringify(body)).toBe(400)
     }
@@ -330,5 +338,97 @@ describe('the test sign-in on a local development host', () => {
 
     expect(logged.join('\n')).toContain('sign-in-dev')
     for (const secret of secrets) expect(logged.join('\n')).not.toContain(secret)
+  })
+})
+
+describe('a proof from the test sign-in', () => {
+  const LOCAL = 'http://localhost:8788'
+  const withProof = (
+    email = EMAIL,
+    headers: Record<string, string> = {},
+  ) => signIn(LOCAL, { body: { email, proof: true }, headers })
+  const proofs = () =>
+    rows('SELECT token_hash, provider, proved_provider, proved_subject FROM sessions WHERE proved_at IS NOT NULL')
+  const tokenOf = (response: Response) => cookieOf(response).replace('keel_session=', '')
+
+  /** A person whose first sign-in is a real provider's, with a live session of theirs. */
+  async function realPerson(
+    provider: 'google' | 'apple',
+    email: string,
+  ): Promise<{ userId: number; token: string }> {
+    const at = '2027-01-01T00:00:00.000Z'
+    const userId = Number(
+      sqlite.prepare('INSERT INTO users (email, created_at) VALUES (?, ?) RETURNING id').get(email, at)?.id,
+    )
+    addSignIn(userId, provider, `${provider}-person`, true)
+    const { token } = await createSession(env.DB, { userId, provider, surface: 'web' })
+    return { userId, token }
+  }
+
+  function addSignIn(
+    userId: number,
+    provider: string,
+    subject: string,
+    first: boolean,
+  ): void {
+    sqlite
+      .prepare(
+        `INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at)
+         VALUES (?, ?, ?, ?, ?, '2027-01-01', '2027-01-01')`,
+      )
+      .run(provider, subject, userId, crypto.randomUUID(), first ? 1 : 0)
+  }
+
+  it('is on the session it makes when asked, and not otherwise', async () => {
+    await signIn(LOCAL)
+    await signIn(LOCAL, { body: { email: EMAIL, proof: false } })
+    expect(proofs()).toEqual([])
+
+    const response = await withProof()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true })
+    const hash = await hashSessionToken(tokenOf(response))
+    expect(proofs()).toEqual([{ token_hash: hash, provider: 'test', proved_provider: 'test', proved_subject: EMAIL }])
+    await expect(requireProof(env.DB, hash)).resolves.toBeUndefined()
+  })
+
+  it('is never on a session already there: the test person’s own, or a real person’s whose cookie is sent along', async () => {
+    const before = await signIn(LOCAL)
+    const google = await realPerson('google', 'ana@example.com')
+    const apple = await realPerson('apple', 'ben@example.com')
+    for (const cookie of [cookieOf(before), `keel_session=${google.token}`, `keel_session=${apple.token}`]) {
+      const made = await withProof(EMAIL, { cookie })
+      expect(proofs().map((row) => row.token_hash)).toContain(await hashSessionToken(tokenOf(made)))
+    }
+    expect(proofs()).toHaveLength(3)
+    expect(proofs().every((row) => row.provider === 'test')).toBe(true)
+    for (const token of [tokenOf(before), google.token, apple.token]) {
+      await expect(requireProof(env.DB, await hashSessionToken(token))).rejects.toMatchObject({
+        code: 'proof_required',
+      })
+    }
+  })
+
+  it('is not a real person’s for naming their address: it starts a test person of its own', async () => {
+    const google = await realPerson('google', 'ana@example.com')
+    await withProof('ana@example.com')
+    const [proved] = rows('SELECT user_id FROM sessions WHERE proved_at IS NOT NULL')
+    expect(proved?.user_id).not.toBe(google.userId)
+  })
+
+  it('is refused, with no session, where the test sign-in was added to someone who signs in with Google or Apple', async () => {
+    for (const provider of ['google', 'apple'] as const) {
+      const email = `${provider}.person@example.com`
+      const { userId } = await realPerson(provider, email)
+      addSignIn(userId, 'test', email, false)
+      const before = written()
+
+      const response = await withProof(email)
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: 'not_first_sign_in' })
+      expect(response.headers.getSetCookie()).toEqual([])
+      expect(written().sessions).toEqual(before.sessions)
+    }
+    expect(proofs()).toEqual([])
   })
 })
