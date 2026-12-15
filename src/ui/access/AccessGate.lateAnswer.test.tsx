@@ -5,6 +5,7 @@
  */
 import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { req } from '#src/data/apiClient.ts'
 import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
@@ -30,6 +31,7 @@ import {
 } from '#src/testing/gateHarness.tsx'
 
 const server = installServer()
+const EXPIRED = 'Your session may have expired. Sign in again to continue.'
 const DISMISSED = `expense:dismissed-recurring:${BEN}`
 const refresh = () => fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
 const note = () => localStorage.getItem('keel:account')
@@ -123,6 +125,22 @@ describe('an answer about Ana that comes after Ben has signed in from another ta
     expect(loadedAgain()).toBe(1)
   })
 
+  it('to any other request, that her session was ended, takes nothing of his', async () => {
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    const asked = slow()
+    server.other = asked.ask
+    const late = req('/api/recommendations').catch(() => 'failed')
+    server.status = sessionAnswer(BEN)
+    written(BEN, { told: false })
+    localStorage.setItem(DISMISSED, '["x"]')
+    asked.answer(ended)
+    await pass()
+    expect(await late).toBe('failed')
+    expect(note()).toBe(BEN)
+    expect(localStorage.getItem(DISMISSED)).toBe('["x"]')
+  })
+
   it('is believed when the one there now is who it names, with no second question', async () => {
     const first = slow()
     const asked = vi.fn(first.ask)
@@ -145,6 +163,22 @@ describe('a page that hears of another account than the one it opened for', () =
     bens()
   })
 
+  it('loads again too when Ben signs in after Ana’s session was ended in it', async () => {
+    const source = appSource(ledgerOf(ANA))
+    openGate(source)
+    await pass()
+    server.status = ended
+    refresh()
+    await pass(1000)
+    expect(shows(EXPIRED)).toBe(true)
+    server.status = sessionAnswer(BEN)
+    Object.assign(source, appSource(ledgerOf(BEN)))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await pass()
+    expect(loadedAgain()).toBe(1)
+    expect(shows(mark(BEN))).toBe(true)
+  })
+
   it('does not for the same account', async () => {
     openGate(appSource(ledgerOf(ANA)))
     await pass()
@@ -164,5 +198,34 @@ describe('a page that hears of another account than the one it opened for', () =
     await pass()
     expect(shows(mark('other@example.com'))).toBe(true)
     expect(loadedAgain()).toBe(0)
+  })
+})
+
+describe('a session ended in another tab', () => {
+  it.each([
+    ['the server fails', refused(503)],
+    ['there is no network', down],
+    ['the server says nothing', slow().ask],
+  ])('closes the app at once, also when %s', async (_, then) => {
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    server.status = then
+    written('')
+    expect(shows(mark(ANA))).toBe(false)
+    await pass(5000)
+    expect(shows(mark(ANA))).toBe(false)
+    expect(shows(EXPIRED)).toBe(true)
+  })
+
+  it('opens for whoever the server names next', async () => {
+    const source = appSource(ledgerOf(ANA))
+    openGate(source)
+    await pass()
+    server.status = sessionAnswer(BEN)
+    Object.assign(source, appSource(ledgerOf(BEN)))
+    written('')
+    await pass()
+    expect(shows(mark(BEN))).toBe(true)
+    expect(canAdd()).toBe(true)
   })
 })

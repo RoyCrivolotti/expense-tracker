@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAccessStatus } from './accessApi'
 import { noteAccountHere, openPageFor } from './accountHere'
-import { ApiError, isAccessDenied, isSignInWanted, req, reqKept, reqMultipart, wasRefused } from './apiClient'
+import {
+  ApiError,
+  isAccessDenied,
+  isSignInWanted,
+  onSessionEnded,
+  req,
+  reqKept,
+  reqMultipart,
+  wasRefused,
+} from './apiClient'
 import { apiLedgerParts } from './apiLedgerParts'
 import { browserReceiptDelivery } from './receiptDownload'
 import { onWriteReceipt } from './writeReceipts'
@@ -87,6 +96,100 @@ describe('a redirect in answer to a request', () => {
     ['a network that failed', new TypeError('Load failed')],
   ])('is not what %s is', (_, error) => {
     expect(isSignInWanted(error)).toBe(false)
+  })
+})
+
+describe('a 401 that says what became of the session', () => {
+  const told = vi.fn()
+  let stop: () => void = () => {}
+  beforeEach(() => {
+    installNote()
+    noteAccountHere('u1041')
+    told.mockClear()
+    stop = onSessionEnded(told)
+  })
+  afterEach(() => stop())
+
+  const answering = (
+    status: number,
+    mark?: string,
+  ) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          response({ error: 'Not signed in' }, { status, ...(mark ? { headers: { 'WWW-Authenticate': mark } } : {}) }),
+        ),
+      ),
+    )
+  const failureOf = (ask: () => Promise<unknown>) =>
+    ask().then(
+      () => undefined,
+      (caught: unknown) => caught,
+    )
+  const everyWay = [
+    ['req', () => req('/x', { method: 'POST' })],
+    ['reqMultipart', () => reqMultipart('/x', new FormData())],
+    ['a part of the ledger', () => apiLedgerParts.readReferencePart()],
+    ['the export', () => apiLedgerParts.readTransactionExport()],
+  ] as const
+
+  it.each(everyWay)('that it ran out is a sign-in wanted and no refusal of the person, asked by %s', async (_, ask) => {
+    answering(401, 'Keel-Session')
+    const error = await failureOf(ask)
+    expect(isSignInWanted(error)).toBe(true)
+    expect(isAccessDenied(error)).toBe(false)
+    // The server answered, so a write it was asked for was not saved.
+    expect(wasRefused(error)).toBe(true)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it.each([...everyWay, ['a receipt', () => browserReceiptDelivery.fetchReceipt(1)] as const])(
+    'that it was ended is told to whoever listens, asked by %s',
+    async (_, ask) => {
+      answering(401, 'Keel-Session-Ended')
+      const error = await failureOf(ask)
+      expect(isSignInWanted(error)).toBe(false)
+      expect(told).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each([
+    [401, undefined],
+    [401, 'Cloudflare-Access realm="Keel-Session"'],
+    [403, 'Keel-Session-Ended'],
+    [403, 'Keel-Session'],
+  ])('is read from a 401 and its whole header: a %i with %s is a refusal as before', async (status, mark) => {
+    answering(status, mark)
+    const error = await failureOf(() => req('/x'))
+    expect(isAccessDenied(error)).toBe(true)
+    expect(isSignInWanted(error)).toBe(false)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['at today’s address, where nothing is written down of who is signed in', null, null],
+    ['when someone else has signed in since it was asked', 'u1041', 'u1042'],
+    ['when another tab has already ended it, and it may be someone else’s turn', 'u1041', ''],
+  ])('that it was ended is a plain refusal %s', async (_, before, after) => {
+    noteAccountHere(before)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        noteAccountHere(after)
+        return Promise.resolve(response({}, { status: 401, headers: { 'WWW-Authenticate': 'Keel-Session-Ended' } }))
+      }),
+    )
+    const error = await failureOf(() => req('/x'))
+    expect(isAccessDenied(error)).toBe(true)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it('is told no more to whoever stopped listening', async () => {
+    stop()
+    answering(401, 'Keel-Session-Ended')
+    await failureOf(() => req('/x'))
+    expect(told).not.toHaveBeenCalled()
   })
 })
 

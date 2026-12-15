@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { personOfCopy } from '#src/data/accessApi.ts'
-import { isAccountHere } from '#src/data/accountHere.ts'
+import { accountHere, isAccountHere } from '#src/data/accountHere.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
 import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
@@ -31,16 +31,20 @@ function useAskWhenBackOnline(
 /**
  * Every tab of a browser shares one session on a host of the app's own sign-in, so a tab can be left open on `account`
  * after another has signed someone else in or ended the session. It asks the server when it is told of that, or is
- * looked at again after it, since a tab asleep is told nothing. At the old address no tab is told, and nothing is asked.
+ * looked at again after it, since a tab asleep is told nothing. That the session was ended is already known, so there it
+ * closes first. At the old address no tab is told, and nothing is asked.
  */
 function useAskWhenAccountChanges(
   account: string | null,
   ask: () => void,
+  close: () => void,
 ): void {
   useEffect(() => {
     if (account === null) return
     const check = () => {
-      if (!isAccountHere(account)) ask()
+      if (isAccountHere(account)) return
+      if (accountHere() === '') close()
+      else ask()
     }
     window.addEventListener('storage', check)
     document.addEventListener('visibilitychange', check)
@@ -48,7 +52,7 @@ function useAskWhenAccountChanges(
       window.removeEventListener('storage', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [account, ask])
+  }, [account, ask, close])
 }
 
 /**
@@ -71,14 +75,14 @@ function isUnreachable(failure: Failure | null): boolean {
  */
 export function AccessGate({ source }: { source: LedgerSource }) {
   const shownFor = useRef<string | null>(null)
-  const { access, failure, askAgain, confirm, startOver } = useAccessAnswer(shownFor)
+  const { access, failure, askAgain, confirm, startOver, close } = useAccessAnswer(shownFor)
   const unreachable = isUnreachable(failure)
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
   const account = access === null ? (copyOwner ?? null) : access.account
   useEffect(() => {
     shownFor.current = account
   }, [account])
-  useAskWhenAccountChanges(account, askAgain)
+  useAskWhenAccountChanges(account, askAgain, close)
   useAskWhenBackOnline(access === null && unreachable, askAgain)
   // The app is open on the copy, the network works and the session has ended: the app says so, with the way back in.
   // With no network there is nowhere to sign in, and the copy says it is offline as it always does.

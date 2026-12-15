@@ -1,4 +1,4 @@
-import { hasChangedHands } from './accountHere'
+import { accountHere, hasChangedHands } from './accountHere'
 import { noteWriteResponse } from './writeReceipts'
 
 /** Thrown by `req` on a non-2xx response; `status` lets callers branch on e.g. 409 vs 404. */
@@ -22,16 +22,20 @@ export class ApiError extends Error {
   }
 }
 
-/** The server answered and refused the person, so no copy of anyone's data kept on this device is to stand in for it. */
+/**
+ * The server answered and refused the person, so no copy of anyone's data kept on this device is to stand in for it. A
+ * session that was ended on purpose is one of these; one that ran out is not (`SignInWantedError`).
+ */
 export function isAccessDenied(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403)
 }
 
 /**
- * The server answered with a redirect to another page, which is how Cloudflare Access asks for a sign-in: the session
- * has ended, and its sign-in page is on another site. Only a request that asks not to follow redirects sees this
- * (`redirect: 'manual'`). One that follows them fails as it does with no network, since a page's request may not go
- * there. It is not a refusal of the person (`isAccessDenied`): what the device keeps for them stays.
+ * The session has ended by itself and the person has to sign in again. It is not a refusal of the person
+ * (`isAccessDenied`): what the device keeps for them stays. Cloudflare Access says so with a redirect to its sign-in
+ * page, which is on another site. Only a request that asks not to follow redirects sees this (`redirect: 'manual'`). One
+ * that follows them fails as it does with no network, since a page's request may not go there. The app's own sign-in
+ * says so to any request, with a marked 401 (`RAN_OUT`).
  */
 export class SignInWantedError extends Error {
   constructor() {
@@ -49,6 +53,42 @@ export function wasRefused(error: unknown): boolean {
   return isSignInWanted(error) || (error instanceof ApiError && error.status >= 400 && error.status < 500)
 }
 
+/**
+ * What a 401 of the app's own sign-in says of the session (`functions/_shared/auth/resolveIdentity.ts`): it ran out, or
+ * it was ended on purpose. A 401 with neither is a refusal, as every one is at the old address.
+ */
+const RAN_OUT = 'Keel-Session'
+const ENDED = 'Keel-Session-Ended'
+
+const endedListeners = new Set<() => void>()
+
+/**
+ * Told when the server says the session was ended on purpose, whatever was asked of it: what this browser keeps goes the
+ * first time it hears, and not at the next start. Returns the call that stops it.
+ */
+export function onSessionEnded(listener: () => void): () => void {
+  endedListeners.add(listener)
+  return () => {
+    endedListeners.delete(listener)
+  }
+}
+
+const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
+
+/**
+ * Passes on what a response that failed says of more than its own request. That the session was ended counts only on a
+ * host of the app's own sign-in, and only while the session is the one the request was sent on (`asked`): an answer that
+ * took so long that someone else has signed in since is about the person before them.
+ */
+function noteRefusal(
+  res: Response,
+  asked: string | null,
+): void {
+  if (markOf(res) === ENDED && asked !== null && accountHere() === asked) {
+    for (const listener of endedListeners) listener()
+  }
+}
+
 /** What a page that has changed hands may still ask: who is signed in, and to sign in. */
 const FOR_ANYONE = /^\/api\/(access\/status$|auth\/)/
 
@@ -61,10 +101,14 @@ export async function send(
   ...init: [RequestInit?]
 ): Promise<Response> {
   if (hasChangedHands() && !FOR_ANYONE.test(url)) throw new SignInWantedError()
-  return fetch(url, ...init)
+  const asked = accountHere()
+  const res = await fetch(url, ...init)
+  if (!res.ok) noteRefusal(res, asked)
+  return res
 }
 
-export async function toApiError(res: Response): Promise<ApiError> {
+export async function toApiError(res: Response): Promise<ApiError | SignInWantedError> {
+  if (markOf(res) === RAN_OUT) return new SignInWantedError()
   let message = `Request failed (${res.status})`
   let parsed: unknown
   try {

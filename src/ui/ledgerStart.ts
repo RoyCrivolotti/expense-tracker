@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { LEDGER_ANSWER_MS, NO_ANSWER, within } from '../data/answerLimits'
-import { isAccessDenied } from '../data/apiClient'
+import { isAccessDenied, isSignInWanted } from '../data/apiClient'
 import type { LedgerSession } from '../data/ledgerSession'
 import { forgetLedgerSnapshot, loadLedgerSnapshot } from '../data/ledgerSnapshot'
 import { reason } from '../data/reason'
@@ -21,7 +21,10 @@ export interface StartOptions {
    * shown and the server is not read, since what it answered would be kept under a name nobody has confirmed.
    */
   standIn: boolean
-  /** The server refused the person (a 401 or 403). Their copy is already forgotten and nothing of it is shown. */
+  /**
+   * The server refused the person (a 401 or 403), whose copy is already forgotten and nothing of it shown, or said their
+   * session has run out, which leaves both: whoever checks access asks it again.
+   */
   onRefused: () => void
 }
 
@@ -188,7 +191,10 @@ export class LedgerStart {
       if (this.owner) void forgetLedgerSnapshot(this.owner)
       this.fail(reason(error))
       this.onRefused()
-    } else if (!copy) this.fail(reason(error))
+      return
+    }
+    if (!copy) this.fail(reason(error))
+    if (isSignInWanted(error)) this.onRefused()
   }
 
   /** What the server's answer changed is said, and the month the screens moved to meanwhile is read if it is not held. */

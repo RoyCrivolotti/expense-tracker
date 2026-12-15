@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { accountHere, noteAccountHere, openPageFor, pageAccount } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
-import { ApiError, isAccessDenied, isSignInWanted } from '#src/data/apiClient.ts'
+import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded } from '#src/data/apiClient.ts'
 import { reason } from '#src/data/reason.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
@@ -20,7 +20,7 @@ function dropSavedCopies(): void {
 
 /**
  * `answered` when the server replied (with a refusal or an error), so this is not a network that failed. `signIn` when
- * what came back was Access asking for a sign-in: the network works and the session has ended.
+ * what came back asks for a sign-in (`SignInWantedError`): the network works and the session has ended.
  */
 export interface Failure {
   message: string
@@ -37,9 +37,20 @@ export interface Gate {
 const UNASKED: Gate = { access: null, failure: null }
 /** The page is about to be loaded again for someone else (`afterWord`). It looks like `UNASKED` until it is. */
 const CHANGED_HANDS: Gate = { ...UNASKED }
+const SIGNED_OUT: Gate = { access: null, failure: { message: 'Signed out', answered: true, signIn: false } }
 const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false }
 
 const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
+
+/** The server ended the session on purpose, here or from another device: nothing this browser keeps of anyone's stays. */
+function dropEverything(): void {
+  // Said first and at once: a tab that is slower, or a save that is on its way, finds that nothing is to be kept.
+  noteAccountHere('')
+  void import('./forgetPerson').then(
+    (person) => person.forgetPerson(),
+    () => undefined,
+  )
+}
 
 /**
  * What the server's word on the person means for what this browser keeps, before anything of it is shown. True when they
@@ -82,21 +93,39 @@ const isCurrent = (
 /**
  * What a request that failed leaves the gate at. Asking again changes what is shown only when the server says who the
  * person is or refuses them: an app that is open, on the server's word or on a saved copy, stays open when the request
- * fails, and says so itself. On a saved copy the newest failure replaces the one before when neither is the server's
- * answer, since it says whether the trouble is the network's or the sign-in's.
+ * fails, and says so itself. On a host of the app's own sign-in a session that ran out is the server's word too, so an
+ * open app goes on as it would start then, on the saved copy. On a saved copy the newest failure replaces the one before
+ * when neither is the server's answer, since it says whether the trouble is the network's or the sign-in's.
  */
 function afterFailure(err: unknown): (was: Gate) => Gate {
   const failure = { message: reason(err), answered: err instanceof ApiError, signIn: isSignInWanted(err) }
   return (was) => {
     const first = !was.access && !was.failure
     const newer = was.failure?.answered === false && !failure.answered
-    return isAccessDenied(err) || first || newer ? { access: null, failure } : was
+    const ranOut = failure.signIn && was.access?.via === 'session'
+    return isAccessDenied(err) || first || newer || ranOut ? { access: null, failure } : was
   }
 }
 
 /** No answer within the limit: what the server said last stands, and a failure that was the network's or the sign-in's gives way. */
 const afterLimit = (was: Gate): Gate =>
   was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
+
+/** Closes the app and drops what the browser keeps as soon as any answer says the session was ended on purpose. */
+function useSessionEnded(
+  tell: (confirmed: boolean) => void,
+  setGate: (gate: Gate) => void,
+): void {
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        dropEverything()
+        tell(false)
+        setGate(SIGNED_OUT)
+      }),
+    [tell, setGate],
+  )
+}
 
 /** What follows from each way a question can end. The same object for as long as the gate is there. */
 interface Outcomes {
@@ -190,6 +219,7 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   useEffect(() => {
     if (gate === CHANGED_HANDS) window.location.reload()
   }, [gate])
+  useSessionEnded(tell, setGate)
 
   const confirm = useCallback(() => {
     tell(false)
@@ -203,5 +233,11 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(UNASKED)
     ask()
   }, [ask])
-  return { ...gate, askAgain: ask, confirm, startOver }
+  /** Another tab has ended the session: nothing more is shown, whatever the server says of it, or if it says nothing. */
+  const close = useCallback(() => {
+    tell(false)
+    setGate(SIGNED_OUT)
+    ask()
+  }, [ask, tell])
+  return { ...gate, askAgain: ask, confirm, startOver, close }
 }

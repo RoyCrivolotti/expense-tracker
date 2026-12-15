@@ -1,6 +1,6 @@
 import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { shortDayLabel } from '../format'
-import { ownerKey } from '../hooks/accountOwner'
+import { CAPTURE_SETUP_KEY as STORAGE_KEY, ownerKey } from '../hooks/accountOwner'
 
 /**
  * Where a bank app stands: nothing has reached the app (waiting), pushes arrive but none of the last week's was read as a
@@ -56,13 +56,7 @@ export function lastCaptureText(
   return `${shortDayLabel(day)} at ${time}`
 }
 
-const STORAGE_KEY = 'expenses-capture-setup'
-
-/**
- * One person's key. Not in `OWNER_KEYS`: `forgetUnownedSettings` deletes those bare keys at start-up, and this one is
- * handed to whoever is signed in first instead (see `adoptUnownedSetup`). With no one signed in (the demo, a test) it
- * is the bare key, as for the other owner-keyed settings.
- */
+/** One person's key. With no one signed in (the demo, a test) it is the bare key, as for the other owner-keyed settings. */
 const keyFor = (owner: string | undefined): string => ownerKey(STORAGE_KEY, owner)
 
 /**
