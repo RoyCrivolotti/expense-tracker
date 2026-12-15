@@ -16,11 +16,12 @@ interface AnswerOnBoth {
   groups?: GroupGrants
 }
 
-/** The status answer as it is sent. The old address sends neither `via` nor `account`. */
+/** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */
 interface SentStatus extends AnswerOnBoth {
   via?: 'session'
   account?: string
   email: string | null
+  entitlement?: { entitled?: boolean }
 }
 
 /** The status answer as the app reads it (`readStatus`), the same on both addresses. */
@@ -31,6 +32,11 @@ export interface AccessStatusResponse extends AnswerOnBoth {
   account: string
   /** An address to show, null when there is none. It may be a relay of Apple's, and it may change. */
   email: string | null
+  /**
+   * False when the account may read and not write. The old address is never asked and always may. On the app's own
+   * sign-in only a plain yes is one: an answer without the entitlement is one whose server could not read it.
+   */
+  mayWrite: boolean
 }
 
 export interface AccessGroupMeta {
@@ -59,21 +65,23 @@ export interface ActiveAccessUser {
  * gives nothing to keep their data under, so it counts as no answer.
  */
 export function readStatus(sent: SentStatus): AccessStatusResponse {
-  if (sent.via === undefined) return { ...sent, via: 'access', account: sent.email as string }
+  if (sent.via === undefined) return { ...sent, via: 'access', account: sent.email as string, mayWrite: true }
   if (!sent.account) throw new Error(NO_ANSWER)
-  return { ...sent, via: sent.via, account: sent.account }
+  return { ...sent, via: sent.via, account: sent.account, mayWrite: sent.entitlement?.entitled === true }
 }
 
 /**
  * Who a saved copy is for, while the server has not said. The copy names an account, which is the person's address only
  * where it has the form of one: `u1042` is never shown to them as theirs.
  */
-export function personOfCopy(account: string): Pick<AccessStatusResponse, 'status' | 'via' | 'account' | 'email'> {
+export function personOfCopy(account: string): AccessStatusResponse {
   return {
     status: 'allowed',
     via: accountHere() === null ? 'access' : 'session',
     account,
     email: account.includes('@') ? account : null,
+    // Nothing is known of it, and nothing can be changed on a copy whoever it is for.
+    mayWrite: true,
   }
 }
 

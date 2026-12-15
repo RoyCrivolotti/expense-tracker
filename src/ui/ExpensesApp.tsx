@@ -22,6 +22,8 @@ export interface ExpensesAppProps {
   account?: string | undefined
   /** Their address, where there is one, to show in Settings. Never a key. */
   accountEmail?: string | null | undefined
+  /** False for an account that may read and not write: the app is read-only with its data live, and says so. */
+  mayWrite?: boolean | undefined
   hubGrants: GroupGrants
   /**
    * Set while the server has not said who is signed in and `account` is the person a saved copy names: the app
@@ -59,6 +61,7 @@ export function ExpensesAppView({
   ownerAccess,
   account,
   accountEmail,
+  mayWrite,
   hubGrants,
   data,
 }: Omit<ExpensesAppProps, 'source'> & { source: ExpenseDataSource; data: ExpenseData }) {
@@ -83,6 +86,7 @@ export function ExpensesAppView({
       reload={data.reload}
       refreshing={data.refreshing}
       refreshOutcome={data.refreshOutcome}
+      mayWrite={mayWrite}
       fromCache={data.fromCache ?? false}
       catchingUp={data.catchingUp ?? false}
       {...(data.snapshotAt ? { snapshotAt: data.snapshotAt } : {})}
@@ -102,6 +106,7 @@ function ExpensesAppLoaded({
   reload,
   refreshing,
   refreshOutcome,
+  mayWrite,
   fromCache,
   catchingUp,
   snapshotAt,
@@ -111,14 +116,19 @@ function ExpensesAppLoaded({
   account,
   accountEmail,
   hubGrants,
-}: ReadyProps & { fromCache: boolean; catchingUp: boolean; snapshotAt?: string }) {
+}: ReadyProps & { mayWrite?: boolean | undefined; fromCache: boolean; catchingUp: boolean; snapshotAt?: string }) {
   // What earlier builds kept on this device under keys that named no one cannot be told apart, so it is dropped.
   useEffect(() => {
     if (account) forgetUnownedSettings()
   }, [account])
   return (
     <AccountOwnerContext value={account}>
-      <ConnectivityProvider fromCache={fromCache} catchingUp={catchingUp} {...(snapshotAt ? { snapshotAt } : {})}>
+      <ConnectivityProvider
+        mayWrite={mayWrite}
+        fromCache={fromCache}
+        catchingUp={catchingUp}
+        {...(snapshotAt ? { snapshotAt } : {})}
+      >
         <MoneyFormatProvider
           currencyCode={model.dataset.settings.currencyCode}
           numberLocale={model.dataset.settings.numberLocale}

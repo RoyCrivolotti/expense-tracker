@@ -1,8 +1,8 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { accountHere, noteAccountHere, openPageFor, pageAccount } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
-import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded } from '#src/data/apiClient.ts'
+import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded, onWriteBarred } from '#src/data/apiClient.ts'
 import { reason } from '#src/data/reason.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
@@ -111,20 +111,29 @@ function afterFailure(err: unknown): (was: Gate) => Gate {
 const afterLimit = (was: Gate): Gate =>
   was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
 
-/** Closes the app and drops what the browser keeps as soon as any answer says the session was ended on purpose. */
-function useSessionEnded(
+/** A write was answered 402: the app stays where it is and takes no more of them. Nothing at the old address sends one. */
+const afterBarred = (was: Gate): Gate =>
+  was.access?.via === 'session' ? { ...was, access: { ...was.access, mayWrite: false } } : was
+
+/**
+ * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
+ * drops what the browser keeps; that the account may not write makes the app read-only where it is.
+ */
+function useWordOfAnyAnswer(
   tell: (confirmed: boolean) => void,
-  setGate: (gate: Gate) => void,
+  setGate: Dispatch<SetStateAction<Gate>>,
 ): void {
-  useEffect(
-    () =>
+  useEffect(() => {
+    const stops = [
       onSessionEnded(() => {
         dropEverything()
         tell(false)
         setGate(SIGNED_OUT)
       }),
-    [tell, setGate],
-  )
+      onWriteBarred(() => setGate(afterBarred)),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [tell, setGate])
 }
 
 /** What follows from each way a question can end. The same object for as long as the gate is there. */
@@ -219,7 +228,7 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   useEffect(() => {
     if (gate === CHANGED_HANDS) window.location.reload()
   }, [gate])
-  useSessionEnded(tell, setGate)
+  useWordOfAnyAnswer(tell, setGate)
 
   const confirm = useCallback(() => {
     tell(false)

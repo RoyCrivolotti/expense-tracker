@@ -60,18 +60,32 @@ export function wasRefused(error: unknown): boolean {
 const RAN_OUT = 'Keel-Session'
 const ENDED = 'Keel-Session-Ended'
 
-const endedListeners = new Set<() => void>()
+/** A call for each event that every request can bring, whatever it asked for. */
+function announcer() {
+  const listeners = new Set<() => void>()
+  return {
+    tell: () => listeners.forEach((listener) => listener()),
+    /** Returns the call that stops `listener`. */
+    listen: (listener: () => void): (() => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
+
+const sessionEnded = announcer()
+const writeBarred = announcer()
 
 /**
  * Told when the server says the session was ended on purpose, whatever was asked of it: what this browser keeps goes the
- * first time it hears, and not at the next start. Returns the call that stops it.
+ * first time it hears, and not at the next start.
  */
-export function onSessionEnded(listener: () => void): () => void {
-  endedListeners.add(listener)
-  return () => {
-    endedListeners.delete(listener)
-  }
-}
+export const onSessionEnded = sessionEnded.listen
+
+/** Told when a write is answered 402: the account may read and may not write (docs/SIGN-IN.md, "Who may write"). */
+export const onWriteBarred = writeBarred.listen
 
 const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
 
@@ -84,9 +98,8 @@ function noteRefusal(
   res: Response,
   asked: string | null,
 ): void {
-  if (markOf(res) === ENDED && asked !== null && accountHere() === asked) {
-    for (const listener of endedListeners) listener()
-  }
+  if (markOf(res) === ENDED && asked !== null && accountHere() === asked) sessionEnded.tell()
+  if (res.status === 402) writeBarred.tell()
 }
 
 /** What a page that has changed hands may still ask: who is signed in, and to sign in. */

@@ -8,8 +8,9 @@ beforeEach(() => localStorage.clear())
 describe('reading the status answer', () => {
   it('takes one with no `via` as the old address’s: the account is the address, whatever else it says', () => {
     const sent = { status: 'allowed', email: 'owner@example.com', isOwner: true, pendingCount: 2 } as const
-    expect(readStatus(sent)).toEqual({ ...sent, via: 'access', account: 'owner@example.com' })
-    expect(readStatus({ ...sent, account: 'u1' })).toMatchObject({ account: 'owner@example.com' })
+    expect(readStatus(sent)).toEqual({ ...sent, via: 'access', account: 'owner@example.com', mayWrite: true })
+    const odd = { ...sent, account: 'u1', entitlement: { entitled: false } }
+    expect(readStatus(odd)).toMatchObject({ account: 'owner@example.com', mayWrite: true })
   })
 
   it.each([null, 'relay-x7@example.com'])('keeps the account and the address apart, with an address of %s', (email) => {
@@ -28,6 +29,19 @@ describe('reading the status answer', () => {
       ...(account === '' ? { account } : {}),
     } as const
     expect(() => readStatus(sent)).toThrow("Can't reach the server")
+  })
+})
+
+describe('whether the account may write, on the app’s own sign-in', () => {
+  const answer = (entitlement: unknown) =>
+    readStatus({ status: 'allowed', via: 'session', account: 'u1041', email: null, entitlement } as Parameters<
+      typeof readStatus
+    >[0]).mayWrite
+
+  it('takes a plain yes and nothing else', () => {
+    expect(answer({ state: 'free', entitled: true })).toBe(true)
+    for (const other of [{ entitled: false }, { entitled: 'true' }, { entitled: 1 }, {}, null, undefined])
+      expect(answer(other)).toBe(false)
   })
 })
 

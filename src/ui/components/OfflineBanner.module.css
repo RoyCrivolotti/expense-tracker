@@ -34,7 +34,9 @@
   margin-top: 0.05rem;
   color: var(--exp-warning);
 }
+/* Centred for a single line, which is shorter than the icon. Two lines are taller, and stay where they are. */
 .text {
+  align-self: center;
   min-width: 0;
 }
 .title {

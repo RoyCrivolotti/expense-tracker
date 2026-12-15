@@ -7,6 +7,7 @@ import { AppShell } from './nav/AppShell'
 import type { TabId } from './nav/navItems'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { ExpensesOfflineBanner } from './components/ExpensesOfflineBanner'
+import { ReadOnlyBanner } from './components/ReadOnlyBanner'
 import { AppHeaderActions } from './components/AppHeaderActions'
 import type { useTabNavigation } from './useTabNavigation'
 import { MONTH_LOCKED_HINT } from './tabs/selectionLockHints'
@@ -37,6 +38,8 @@ export interface ExpensesShellProps {
     readOnly: boolean
     /** Whether the banner that says the data is a saved copy is shown. */
     banner: boolean
+    /** Whether the line that says the account may not write is shown in its place. */
+    barred: boolean
     /** A refresh is on its way: the user's, or the first read behind a saved copy. */
     reading: boolean
     snapshotAt?: string | undefined
@@ -60,10 +63,20 @@ export interface ExpensesShellProps {
   onRunSetup: () => void
 }
 
+/** What the head of every tab says of the app as a whole: that it shows saved data, or that nothing can be changed. */
+function ShellBanner({ online, banner, barred, snapshotAt }: ExpensesShellProps['shell']) {
+  return (
+    <>
+      <ExpensesOfflineBanner readOnly={banner} online={online} {...(snapshotAt ? { snapshotAt } : {})} />
+      <ReadOnlyBanner show={barred} />
+    </>
+  )
+}
+
 /** The shell round the tab shown: the rail or bottom bar, the header with its month and refresh, and the tab's pane. */
 export function ExpensesShell(props: ExpensesShellProps) {
   const { model, hydrating, ownerAccess, hubGrants, refreshing, shell, months, activeMonth, actions } = props
-  const { online, banner, reading, snapshotAt, contentRef, refresh, pullPx, isPulling } = shell
+  const { online, reading, contentRef, refresh, pullPx, isPulling } = shell
   const { selectionMonth, setSelectionMonth, navigateMonth, nav } = months
   const { tab } = nav
   const holdMonthForSelection = (selecting: boolean) => {
@@ -82,7 +95,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
       wide={tab === 'goals' || tab === 'analytics'}
       contentRef={contentRef}
       pullIndicator={<PullToRefreshIndicator pullPx={pullPx} isPulling={isPulling} refreshing={refreshing} />}
-      banner={<ExpensesOfflineBanner readOnly={banner} online={online} {...(snapshotAt ? { snapshotAt } : {})} />}
+      banner={<ShellBanner {...shell} />}
       // Hidden while rows are selected: the selection bar sits in the same corner and
       // there is nothing to add a transaction for mid-batch-action anyway.
       {...(actions && tab !== 'goals' && selectionMonth === null ? { onAdd: actions.onAdd } : {})}

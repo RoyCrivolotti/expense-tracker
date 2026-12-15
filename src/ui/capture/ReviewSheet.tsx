@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { FoldHolder, Folds } from '../components/Folds'
 import { Modal } from '../components/Modal'
+import { useConnectivityState } from '../hooks/useConnectivityState'
 import type { ReviewApi } from './useReviewApi'
 import type { ReviewView } from './reviewFields'
 import { weekdayDay } from './reviewFormat'
@@ -103,6 +104,9 @@ export function ReviewSheet({
   onReview: OnReview
 }) {
   const today = review.today
+  // As on the card: the head of the page says that the account may not write, and what is listed is no saved copy.
+  const { barred } = useConnectivityState()
+  const note = review.views.length === 0 ? CAUGHT_UP : barred ? null : footNote(review.canWrite)
   const { wrapper, remember } = useStackedFocus(stacked)
   const open: OnReview = (
     view,
@@ -135,7 +139,7 @@ export function ReviewSheet({
               Show more
             </button>
           ) : null}
-          <Folds items={[review.views.length > 0 ? footNote(review.canWrite) : CAUGHT_UP]} />
+          <Folds items={note ? [note] : []} />
         </FoldHolder>
       </Modal>
     </div>

@@ -67,12 +67,12 @@ function pagesReach(
 }
 
 /**
- * The list of the rows held and not of pages: while nothing can be read (`readOnly`), and after that until the pages
+ * The list of the rows held and not of pages: while nothing can be read (`onCopy`), and after that until the pages
  * reach as far down as the rows held do (`pagesReach`), which this reads them for. A list that went from the rows held
  * to no rows while its first page was on its way, or to a first page shorter than the list a reader was down, would
  * take the screen from under them and leave them somewhere else.
  *
- * Where the reader is is noted as `readOnly` ends, before the screen is drawn again. Read later, when a page of rows
+ * Where the reader is is noted as `onCopy` ends, before the screen is drawn again. Read later, when a page of rows
  * has come, the scroll position is no guide: WebKit gave 0 there for a reader two hundred rows down.
  */
 function useHeldList(
@@ -80,20 +80,20 @@ function useHeldList(
   state: PagerState,
   list: () => ListView,
 ): ListView | null {
-  const { readOnly } = useConnectivityState()
-  const [kept, setKept] = useState<'no' | 'top' | 'down'>(readOnly ? 'top' : 'no')
-  const [was, setWas] = useState(readOnly)
-  const holding = readOnly || kept !== 'no'
+  const { onCopy } = useConnectivityState()
+  const [kept, setKept] = useState<'no' | 'top' | 'down'>(onCopy ? 'top' : 'no')
+  const [was, setWas] = useState(onCopy)
+  const holding = onCopy || kept !== 'no'
   const held = useMemo(() => (holding ? list() : null), [holding, list])
   const reached = pagesReach(state, held?.results.length ?? 0, kept === 'down')
-  if (was !== readOnly) {
-    setWas(readOnly)
-    setKept(readOnly || window.scrollY <= 0 ? 'top' : 'down')
-  } else if (!readOnly && kept !== 'no' && reached) setKept('no')
+  if (was !== onCopy) {
+    setWas(onCopy)
+    setKept(onCopy || window.scrollY <= 0 ? 'top' : 'down')
+  } else if (!onCopy && kept !== 'no' && reached) setKept('no')
   const { rows, loading } = state
   useEffect(() => {
-    if (!readOnly && kept !== 'no' && !reached && rows.length > 0 && !loading) pager.loadMore()
-  }, [pager, readOnly, kept, reached, rows.length, loading])
+    if (!onCopy && kept !== 'no' && !reached && rows.length > 0 && !loading) pager.loadMore()
+  }, [pager, onCopy, kept, reached, rows.length, loading])
   return held
 }
 
@@ -102,14 +102,14 @@ function usePagedRows(
   model: ExpenseModel,
   filter: TxnFilter,
 ): ListView {
-  const { readOnly } = useConnectivityState()
+  const { onCopy } = useConnectivityState()
   const { dataset } = model
   const sums = sumsOf(model)
   // A write made while this tab is not showing costs no read: the first screen to attach reads the list again.
   useEffect(() => pager.attach(), [pager])
   useEffect(() => {
-    if (!readOnly) pager.setFilter(filter)
-  }, [pager, filter, readOnly])
+    if (!onCopy) pager.setFilter(filter)
+  }, [pager, filter, onCopy])
   const state = useSyncExternalStore(pager.subscribe, pager.getState)
   const { rows, complete, error, stale, loading } = state
   const payments = useMemo(() => {

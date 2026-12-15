@@ -64,7 +64,7 @@ export interface ReadyProps {
 /** Whether the app is online or showing the saved copy, and the pull, button and toast that refresh it. */
 function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   const online = useConnectivity()
-  const { readOnly, catchingUp = false, snapshotAt } = useConnectivityState()
+  const { onCopy, readOnly, barred, catchingUp = false, snapshotAt } = useConnectivityState()
   const signInEnded = useContext(SignInEndedContext)
   const contentRef = useRef<HTMLElement>(null)
   const refresh = useRefreshAll(reload)
@@ -79,11 +79,13 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   // While the server's first answer is on its way behind a saved copy, the refresh button turns and the banner waits:
   // on a connection that works it would fold in and out again within the second.
   // A sign-in that has ended is said by its own notice, with the way back in; the banner would blame the server.
-  const banner = readOnly && !catchingUp && !signInEnded
+  const banner = onCopy && !catchingUp && !signInEnded
   return {
     online,
     readOnly,
     banner,
+    // One thing is said at a time: with no network, that the account may not write changes nothing yet.
+    barred: barred && !banner,
     reading: refreshing || catchingUp,
     snapshotAt,
     contentRef,
