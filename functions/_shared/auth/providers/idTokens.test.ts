@@ -94,6 +94,7 @@ describe('a Google ID token', () => {
     expect(await asGoogle(await google.sign(googleClaims({ hd: 'example.com' })))).toEqual({
       sub: '100000000000000000001',
       email: EMAIL,
+      emailVerified: true,
       hostedDomain: 'example.com',
     })
     expect(keys.calls).toEqual([[GOOGLE_KEY_SET_URL, google.kid]])
@@ -104,7 +105,12 @@ describe('a Google ID token', () => {
       googleClaims({ iss: 'accounts.google.com', azp: undefined, email_verified: 'true', hd: undefined }),
     )
 
-    expect(await asGoogle(token)).toEqual({ sub: '100000000000000000001', email: EMAIL, hostedDomain: null })
+    expect(await asGoogle(token)).toEqual({
+      sub: '100000000000000000001',
+      email: EMAIL,
+      emailVerified: true,
+      hostedDomain: null,
+    })
   })
 
   it('is accepted up to a minute either side of its times, for clocks that disagree', async () => {

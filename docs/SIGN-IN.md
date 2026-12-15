@@ -86,13 +86,48 @@ The callback claims it in one statement, so a state that is unknown, used, late 
 nothing, writes nothing and calls no provider. It then exchanges the code at the provider's token endpoint (Google's
 with the PKCE verifier kept on the row), checks the ID token that comes back against the trip's nonce, and finds the
 person by the provider's own id for them, or creates them with this sign-in as their first. The `id_token` and `user`
-fields Apple also posts are not read. An address that is the key of a carried-over ledger is refused and nothing is
-created. Signing in with a provider never joins two people because their addresses match.
+fields Apple also posts are not read. Signing in with a provider never joins two people because their addresses match.
+
+**The carried-over ledger** (a `users` row with `legacy_owner`, made by migration 0049 for each ledger kept at the old
+address) is opened by Google alone, once, by its address (`functions/_shared/auth/findUser.ts`). A Google sign-in nobody
+has used before, whose address, trimmed and lowercased, is that row's key (an address with anything but plain ASCII in
+it is never compared: Unicode lowercasing turns the Kelvin sign into `k`, and trimming drops a no-break space):
+
+- **claims it** when Google can vouch for the address: Google says it is verified, and it ends in `@gmail.com` or the
+  token names a Workspace domain (`hd`). The sign-in is attached as the row's first sign-in, and from then on it is
+  found by Google's own id for the account. The address is never used again to find anyone, so it no longer matters
+  what address the account's token carries. The log says `claimed` with the person's number;
+- is refused with `different-account` when another Google account has claimed it. The database allows one first
+  sign-in per person, so of two first sign-ins that arrive at once, one claims and the other is refused;
+- is refused with `needs-help` when Google cannot vouch for the address (any other domain, without `hd`): anyone can
+  register such an address as a Google account without holding its mailbox.
+
+A refusal creates nothing, and there is no table or script for it. Apple never opens a ledger by its address: an Apple
+sign-in whose address is a carried-over ledger's is a new person like any other, and the page shows them the
+new-ledger screen, which tells someone who already uses Keel to sign out and use the sign-in they used before.
+
+**If the operator's own claim is refused.** It cannot happen for a Gmail address, short of Google giving that address
+to a second account. If it does, the one hand edit these rules allow is to attach his own Google account to his own
+carried-over row, after he has seen the refusal himself. The account's id comes from Google, never from a log: he reads
+the `sub` of his own account (Google's userinfo for a token he signed in for, as the OAuth Playground shows it). A
+refused claim logs no Google id on purpose: on a `different-account` refusal it would be the other account's, the one
+that must never be attached. With `<db>` the production database, `<address>` the row's key, `<id>` the number the
+first statement gives and `<handle>` new random text, as
+`node -e "console.log(crypto.randomBytes(16).toString('base64url'))"` prints it:
+
+```bash
+npx wrangler d1 execute <db> --remote --command "SELECT u.id, count(i.subject) AS sign_ins FROM users u LEFT JOIN user_identities i ON i.user_id = u.id WHERE u.legacy_owner = '<address>' GROUP BY u.id"
+npx wrangler d1 execute <db> --remote --command "INSERT INTO user_identities (provider, subject, user_id, handle, email, is_first, added_at, last_used_at) VALUES ('google', '<sub>', <id>, '<handle>', '<address>', 1, datetime('now'), datetime('now'))"
+```
+
+Run the second only if the first answers one row with `sign_ins` 0. The database refuses it if the row already has a
+first sign-in, or if that Google account is already someone's sign-in. He then signs in with Google, which finds the
+row by that `sub`.
 
 Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two
 minutes and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`,
-`unavailable` (the provider could not be reached or is not configured) or `needs-help` (a carried-over ledger's
-address). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
+`unavailable` (the provider could not be reached or is not configured), `different-account` or `needs-help` (the two
+refusals above). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
 person's number, never a code, state, token or address. One thing the app does not control: Google sends the person
 back by redirect, so its code and state are in the callback's address, and Cloudflare's own request logs may record
 them. That is accepted because each works once, the trip is spent by the time the log is written, and the code is no
@@ -210,7 +245,8 @@ address could otherwise write to him and have a ledger deleted, or restored onto
 4. **What he decides himself**: removing an account for abuse (`auth:remove-user`, with its renewing-subscription
    refusal), the free mark, ending someone's sessions. None of these is ever done because a third party asked.
 5. **Never**: acting on an email or a name alone; editing `user_identities`, `is_first`, `added_at` or
-   `legacy_owner` by hand (a one-off correction of the operator's own carried-over row is the only exception);
-   attaching a sign-in to an account; restoring a ledger onto a sign-in that was not the removed account's first.
+   `legacy_owner` by hand (attaching his own Google account to his own carried-over row, as written out above, is the
+   only exception); attaching a sign-in to an account; restoring a ledger onto a sign-in that was not the removed
+   account's first.
 
 The maintainer is the operator. There is no support desk; these rules are what he follows when a message arrives.

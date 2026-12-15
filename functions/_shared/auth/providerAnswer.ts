@@ -52,7 +52,16 @@ export function signInFailed(why: SignInError): Response {
   return backToApp(`sign-in-error=${why}`)
 }
 
-type Outcome = 'signed-in' | 'created' | 'unknown-state' | 'cancelled' | 'refused' | 'unavailable' | 'needs-help'
+type Outcome =
+  | 'signed-in'
+  | 'created'
+  | 'claimed'
+  | 'unknown-state'
+  | 'cancelled'
+  | 'refused'
+  | 'unavailable'
+  | 'needs-help'
+  | 'different-account'
 
 function logOutcome(
   provider: SignInProvider,
@@ -83,6 +92,8 @@ async function vouchedSignIn(
       provider,
       subject: identity.sub,
       email: identity.email,
+      emailVerified: identity.emailVerified,
+      hostedDomain: identity.hostedDomain,
       emailIsRelay: false,
       appleTeamId: null,
       refreshToken: null,
@@ -93,6 +104,8 @@ async function vouchedSignIn(
     provider,
     subject: identity.sub,
     email: identity.email,
+    emailVerified: identity.emailVerified,
+    hostedDomain: null,
     emailIsRelay: identity.isPrivateEmail,
     appleTeamId: appleSettings(env).teamId,
     refreshToken,
@@ -146,9 +159,9 @@ async function signInWith(
 ): Promise<Response> {
   try {
     const found = await findOrCreateUser(env.DB, await vouchedSignIn(request, env, provider, flow, code), now)
-    if (found.kind === 'refused') return await failClaimed(env, provider, flow, 'needs-help', 'needs-help')
+    if (found.kind === 'refused') return await failClaimed(env, provider, flow, found.why, found.why)
     const handover = await completeFlow(env.DB, flow.stateHash, found.userId, now)
-    logOutcome(provider, found.kind === 'created' ? 'created' : 'signed-in', { user: found.userId })
+    logOutcome(provider, found.kind === 'found' ? 'signed-in' : found.kind, { user: found.userId })
     return backToApp(`signed-in=${handover}`)
   } catch (error) {
     // The error itself is not logged: what a provider or a check refused is logged where it was refused, without

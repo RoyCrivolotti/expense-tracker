@@ -429,6 +429,63 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
+describe('the carried-over ledger', () => {
+  // Gmail does not allow `_` in an address, so nobody can hold this one. Built at run time because the privacy check
+  // refuses any literal Gmail address, which would be someone's.
+  const OWNER = ['owner_example', 'gmail.com'].join('@')
+  const CLAIMER = { sub: '100000000000000000009', email: OWNER }
+
+  beforeEach(() => {
+    sqlite
+      .prepare(
+        "INSERT INTO users (legacy_owner, email, free_reason, welcomed_at, created_at) VALUES (?, ?, 'founding', '2026-01-01', '2026-01-01')",
+      )
+      .run(OWNER, OWNER)
+    secrets.push(OWNER)
+  })
+
+  it('opens for its Google account: start, callback, redeem, and the status answers with the carried-over address', async () => {
+    const before = rows('SELECT * FROM users ORDER BY id')
+    const browser = await signedIn(CLAIMER)
+    const answer = await status(browser)
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toMatchObject({
+      status: 'allowed',
+      via: 'session',
+      account: OWNER,
+      isNew: false,
+      signIns: [expect.objectContaining({ provider: 'google', first: true })],
+    })
+    expect(rows('SELECT * FROM users ORDER BY id')).toEqual(before)
+    expect(logged.join('\n')).not.toContain(OWNER)
+  })
+
+  it('is found by the Google account’s id the next time, though its token carries another address', async () => {
+    await signedIn(CLAIMER)
+    const again = await signedIn({ sub: CLAIMER.sub, email: 'changed@example.com' })
+    expect(await (await status(again)).json()).toMatchObject({ account: OWNER, email: 'changed@example.com' })
+    expect(rows('SELECT * FROM user_identities')).toHaveLength(1)
+  })
+
+  it('does not open for another Google account with the same address, which is told so and creates nothing', async () => {
+    await signedIn(CLAIMER)
+    const before = everything()
+    const trip = await start()
+    const url = trip.authorizeUrl as URL
+    const back = await invokeAsSession(googleCallback, env, {
+      path: `/api/auth/google/callback?${new URLSearchParams({ code: google.consent(url, { sub: OTHER.sub, email: OWNER }), state: url.searchParams.get('state') ?? '' }).toString()}`,
+      headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' },
+    })
+    expect(back.headers.get('Location')).toBe('/#sign-in-error=different-account')
+    const after = everything()
+    expect({ users: after.users, identities: after.identities, sessions: after.sessions }).toEqual({
+      users: before.users,
+      identities: before.identities,
+      sessions: before.sessions,
+    })
+  })
+})
+
 describe('the session cookie', () => {
   const files = [...sourceFiles('functions'), ...sourceFiles('src'), ...sourceFiles('workers')]
   const naming = (pattern: RegExp) => files.filter((file) => pattern.test(readFileSync(file, 'utf8'))).sort()
