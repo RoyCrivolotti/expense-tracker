@@ -490,18 +490,22 @@ describe('the session cookie', () => {
   const files = [...sourceFiles('functions'), ...sourceFiles('src'), ...sourceFiles('workers')]
   const naming = (pattern: RegExp) => files.filter((file) => pattern.test(readFileSync(file, 'utf8'))).sort()
 
-  it('is named in one file, and set by redeem alone', () => {
+  it('is named in one file, and set by the answer to a sign-in alone', () => {
     expect(naming(/keel_session/)).toEqual([join('functions', '_shared', 'auth', 'sessionCookie.ts')])
     expect(naming(/\bsessionCookie\(/)).toEqual([
+      join('functions', '_shared', 'auth', 'answerWithSession.ts'),
       join('functions', '_shared', 'auth', 'sessionCookie.ts'),
+    ])
+    expect(naming(/\banswerWithSession\(/)).toEqual([
+      join('functions', '_shared', 'auth', 'answerWithSession.ts'),
       join('functions', 'api', 'auth', 'redeem.ts'),
     ])
   })
 
   it('and the device mark are the only cookies the server sets', () => {
     expect(naming(/['"]set-cookie['"]/i)).toEqual([
+      join('functions', '_shared', 'auth', 'answerWithSession.ts'),
       join('functions', 'api', '_middleware.ts'),
-      join('functions', 'api', 'auth', 'redeem.ts'),
       join('functions', 'api', 'auth', 'sign-out-everywhere.ts'),
       join('functions', 'api', 'auth', 'sign-out.ts'),
     ])
