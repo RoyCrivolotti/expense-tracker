@@ -120,7 +120,7 @@ export class FakeAppleStoreApi implements AppleStoreApi {
   ): Promise<AppleTransaction> {
     return answer(() => {
       this.enter('getTransactionInfo', transactionId, options?.environment ?? null)
-      return { ...this.find(transactionId, options).transaction }
+      return { ...this.find(transactionId, options).transaction, signedDate: this.options.now() }
     })
   }
 
@@ -130,7 +130,7 @@ export class FakeAppleStoreApi implements AppleStoreApi {
   ): Promise<AppleSubscriptionStatuses> {
     return answer(() => {
       this.enter('getAllSubscriptionStatuses', transactionId, options?.environment ?? null)
-      return fakeStatuses(this.find(transactionId, options))
+      return fakeStatuses(this.find(transactionId, options), this.options.now())
     })
   }
 

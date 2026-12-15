@@ -47,7 +47,7 @@ export async function writeAppleAnswer(
   answer: AppleAnswer,
   now: Date = new Date(),
 ): Promise<WrittenAnswer> {
-  const row = rowOf(answer, now)
+  const row = answerRow(answer, now)
   const user = await createD1UserRepository({ DB: db }).findUser(userId)
   if (!user) throw new Error(`apple answer: person ${userId} has no row`)
   const [held, mine] = await Promise.all([
@@ -74,11 +74,20 @@ export async function writeAppleAnswer(
   return { stored, entitlement: corrected }
 }
 
-function notThisPersons(userId: number): Error {
-  return new Error(`apple answer: the subscription is not this person's (${userId})`)
+/** The refusal when the subscription is held for someone else, or for nobody: a caller answers it as "not yours". */
+export class NotThisPersonsSubscription extends Error {
+  constructor(userId: number) {
+    super(`apple answer: the subscription is not this person's (${userId})`)
+    this.name = 'NotThisPersonsSubscription'
+  }
 }
 
-function rowOf(
+function notThisPersons(userId: number): Error {
+  return new NotThisPersonsSubscription(userId)
+}
+
+/** Apple's answer as the row holds it, its dates in the one format. Throws on parts that disagree or a date Apple could not send. */
+export function answerRow(
   answer: AppleAnswer,
   now: Date,
 ): AppleAnswerRow {

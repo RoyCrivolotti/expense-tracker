@@ -151,6 +151,42 @@ describe('routes that exist on one kind of host only', () => {
     }
   })
 
+  it('/api/store/* is a 404 on an Access host, the owner included, in any spelling, and reads nothing', async () => {
+    for (const path of [
+      '/api/store/token',
+      '/api/store/apple/transactions',
+      '/api/Store/Apple/refresh',
+      '/api/store',
+    ]) {
+      for (const email of [OWNER, false] as const) {
+        world.clearLog()
+        const response = await invokeExpenseApiRoute({
+          handler: getReference,
+          repo: createD1ExpenseRepository(world.env),
+          env: world.env,
+          url: `https://expenses.test${path}`,
+          method: 'POST',
+          email,
+        })
+        expect(response.status, `${path} ${email}`).toBe(404)
+        expect(world.log).toEqual([])
+      }
+    }
+  })
+
+  it('a store write on a session host leaves the ledger’s revision alone', async () => {
+    const token = await signIn()
+    const owner = `u${person}`
+    const before = world.token(owner)
+    const reached = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })))
+    for (const path of ['/api/store/token', '/api/Store/apple/transactions', '/api/store/apple/refresh/']) {
+      expect((await invokeAsSession(reached, env, { method: 'POST', path, token })).status, path).toBe(204)
+    }
+    expect(reached).toHaveBeenCalledTimes(3)
+    expect(world.token(owner)).toBe(before)
+    expect(world.log.filter((sql) => /owner_revision/.test(sql))).toEqual([])
+  })
+
   it('the access-request and admin routes are a 404 on a session host, before any session is read', async () => {
     const token = await signIn()
     for (const path of [

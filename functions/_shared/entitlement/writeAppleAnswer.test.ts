@@ -8,7 +8,7 @@ import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import type { AppleSubscriptionStatus } from '../apple/appleStoreApi'
 import { getEntitlement, refreshClock } from './entitlement'
 import { instantMs, sqlIsInstant } from './instant'
-import { writeAppleAnswer, type AppleAnswer } from './writeAppleAnswer'
+import { NotThisPersonsSubscription, writeAppleAnswer, type AppleAnswer } from './writeAppleAnswer'
 
 const NOW = new Date('2027-03-01T09:00:00.000Z')
 const SUBSCRIPTION = '0000000000000001'
@@ -58,6 +58,7 @@ function answer(f: AnswerFields): AppleAnswer {
       inAppOwnershipType: 'PURCHASED',
       appAccountToken: null,
       revocationDate: f.revoked ? ms(f.revoked) : null,
+      offerType: null,
       signedDate,
     },
     renewal: {
@@ -245,14 +246,14 @@ describe('writeAppleAnswer', () => {
     const before = rowOf()
 
     await expect(writeAppleAnswer(db, other, answer({ signed: '2027-02-02T00:00:00.000Z' }), NOW)).rejects.toThrow(
-      /not this person/,
+      NotThisPersonsSubscription,
     )
     expect(rowOf()).toEqual(before)
     expect(clockOf(other)).toBe('2027-01-01T00:00:00.000Z')
 
     sqlite.exec('UPDATE apple_subscriptions SET user_id = NULL')
     await expect(writeAppleAnswer(db, owner, answer({ signed: '2027-02-02T00:00:00.000Z' }), NOW)).rejects.toThrow(
-      /not this person/,
+      NotThisPersonsSubscription,
     )
     expect(rowOf()).toMatchObject({ user_id: null, apple_signed_at: '2027-02-01T00:00:00.000Z' })
   })
@@ -273,7 +274,7 @@ describe('writeAppleAnswer', () => {
       newer,
       NOW,
     )
-    await expect(writing).rejects.toThrow(/not this person/)
+    await expect(writing).rejects.toThrow(NotThisPersonsSubscription)
     expect(rowOf()).toMatchObject({ user_id: early, auto_renew: 1, apple_signed_at: '2027-02-01T00:00:00.000Z' })
     expect(await getEntitlement(db, early!, NOW)).toMatchObject({ state: 'paying' })
     expect(await getEntitlement(db, late!, NOW)).toMatchObject({ state: 'lapsed', entitled: false })

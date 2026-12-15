@@ -13,15 +13,36 @@
  * address is in, since one home or one server is given a whole /64 and counting single IPv6 addresses would be no limit
  * at all. Only a keyed hash of it is stored, never the address. A request with no address is counted under one shared
  * key, never under none.
+ *
+ * The store's claims and refreshes share the same counter in a third lane, `store-claim`, keyed by the person's number,
+ * since only someone signed in reaches them. It is counted before Apple is asked anything.
  */
 import { HttpError } from '../http'
 
-export type Lane = 'start:new' | 'start:seen'
+export type Lane = 'start:new' | 'start:seen' | 'store-claim'
 
 /** Starts a lane takes in one minute, from everyone together. */
 export const LANE_TOTAL_PER_MINUTE = 300
 /** Starts a lane takes in one minute from one key. */
 export const PER_KEY_PER_MINUTE = 10
+/** Store claims and refreshes one person may make in a minute. */
+export const STORE_CLAIMS_PER_MINUTE = 20
+
+/**
+ * What each lane takes in a minute, from one key and from everyone. The store's lane has no total: its callers are
+ * signed in and each is held to their own count, and a ceiling a flood of sign-ups could fill would make every paying
+ * person wait with them.
+ */
+const LIMITS: Record<Lane, { perKey: number; total: number }> = {
+  'start:new': { perKey: PER_KEY_PER_MINUTE, total: LANE_TOTAL_PER_MINUTE },
+  'start:seen': { perKey: PER_KEY_PER_MINUTE, total: LANE_TOTAL_PER_MINUTE },
+  'store-claim': { perKey: STORE_CLAIMS_PER_MINUTE, total: Number.MAX_SAFE_INTEGER },
+}
+
+/** The key a signed-in person is counted under in the `store-claim` lane: their number, which is no address. */
+export function personKey(userId: number): string {
+  return `user:${userId}`
+}
 /** Counts are kept this many minutes, then deleted by a later start. */
 export const KEEP_MINUTES = 60
 
@@ -122,8 +143,16 @@ export function markKey(
 const LANE_TOTAL = `(SELECT t.n FROM sign_in_attempts t WHERE t.bucket = ?1 AND t.who = '*' AND t.minute = ?3)`
 
 /**
- * Lets one start into `lane` as `who` and runs `admitted` for it, or refuses it with 429 and `Retry-After` when the
- * key has had 10 this minute or the lane 300. The check and the count are one statement, in one batch with the start's
+ * The statement to pass as `admitted` by a caller with nothing of its own to write: a row only when the count let the
+ * request in.
+ */
+export function admittedOnly(db: D1Database): D1PreparedStatement {
+  return db.prepare('SELECT 1 AS admitted WHERE changes() = 1')
+}
+
+/**
+ * Lets one request into `lane` as `who` and runs `admitted` for it, or refuses it with 429 and `Retry-After` when the
+ * key has had its lane's limit this minute (10 for a start, 20 for the store) or a start lane 300. The check and the count are one statement, in one batch with the start's
  * own write, and D1 runs a batch alone and in order: two starts sent at the same moment cannot both see the last free
  * place, so the limits hold exactly however many are in flight at once.
  *
@@ -148,7 +177,7 @@ export async function admitAndRun(
          SELECT ?1, ?2, ?3, 1 WHERE COALESCE(${LANE_TOTAL}, 0) < ?5
          ON CONFLICT (bucket, who, minute) DO UPDATE SET n = n + 1 WHERE n < ?4`,
       )
-      .bind(lane, who, minute, PER_KEY_PER_MINUTE, LANE_TOTAL_PER_MINUTE),
+      .bind(lane, who, minute, LIMITS[lane].perKey, LIMITS[lane].total),
     db
       .prepare(
         `INSERT INTO sign_in_attempts (bucket, who, minute, n)

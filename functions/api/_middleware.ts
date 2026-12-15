@@ -31,11 +31,19 @@ const SIGNED_IN_ONLY_PATHS = new Set([
 /** Everything under here is the owner's: the middleware refuses anyone else before the route runs. */
 const ADMIN_PREFIX = '/api/access/admin/'
 
-/** The app's own sign-in. Its routes exist only on a host in `SESSION_HOSTS`; anywhere else the prefix is a 404. */
-const AUTH_PREFIX = '/api/auth/'
+/**
+ * The app's own sign-in, and the store that sells its subscription. Their routes exist only on a host in
+ * `SESSION_HOSTS`; anywhere else each prefix is a 404, so the old address never sees them.
+ */
+const SESSION_ONLY_PREFIXES = ['/api/auth', '/api/store']
+
+const isUnder = (
+  path: string,
+  prefix: string,
+) => path === prefix || path.startsWith(`${prefix}/`)
 
 /**
- * Whether `path` exists for the check the host chose. The old address has no sign-in routes. A session host has no
+ * Whether `path` exists for the check the host chose. The old address has no sign-in or store routes. A session host has no
  * access-request routes and no admin routes: who is let in there is decided by signing in, and the owner's screens
  * stay behind Cloudflare Access.
  */
@@ -43,7 +51,7 @@ function existsFor(
   via: Identity['via'],
   path: string,
 ): boolean {
-  if (via === 'access') return !path.startsWith(AUTH_PREFIX) && path !== '/api/auth'
+  if (via === 'access') return !SESSION_ONLY_PREFIXES.some((prefix) => isUnder(path, prefix))
   return path === '/api/access/status' || !path.startsWith('/api/access/')
 }
 
@@ -69,8 +77,8 @@ async function identityOf(
 /**
  * Writes that change nothing the dataset's readers see, so they leave its revision alone: replacing the token would
  * make every cached copy of the person's ledger miss for no reason. Capture keys, card links, un-ignoring a capture
- * template, forgetting a card-bill answer, a device's push subscription or the person's choice of notifications, and
- * signing out are such writes.
+ * template, forgetting a card-bill answer, a device's push subscription or the person's choice of notifications,
+ * signing out, and the store's writes, which change only who is entitled, are such writes.
  * Submitting a recommendation is not one of them, since it adds an expense, and nor is marking one a card's bill,
  * which marks a statement paid.
  */
@@ -84,6 +92,7 @@ function leavesDatasetAlone(path: string): boolean {
     return true
   if (path === '/api/capture-cards' || path === '/api/capture-card-bills') return true
   if (path === '/api/auth/sign-out' || path === '/api/auth/sign-out-everywhere') return true
+  if (isUnder(path, '/api/store')) return true
   if (/^\/api\/capture-templates\/[^/]+\/unignore$/.test(path)) return true
   return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill|same|different)$/.test(path)
 }

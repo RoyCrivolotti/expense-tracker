@@ -11,6 +11,21 @@ const fake = () =>
   })
 
 describe('FakeAppleStoreApi', () => {
+  it('signs each answer when it is asked, as Apple does, so a later answer is a newer one', async () => {
+    let now = TEST_NOW
+    const api = new FakeAppleStoreApi(new Request('http://localhost/'), {
+      bundleId: TEST_APPLE.bundleId,
+      productIds: TEST_APPLE.productIds,
+      now: () => now,
+    })
+    const id = api.addPurchase().transaction.originalTransactionId
+    now += 60_000
+    expect((await api.getTransactionInfo(id)).signedDate).toBe(now)
+    const last = (await api.getAllSubscriptionStatuses(id)).groups[0]?.lastTransactions[0]
+    expect([last?.transaction.signedDate, last?.renewal.signedDate]).toEqual([now, now])
+    expect(last?.transaction.purchaseDate).toBe(TEST_NOW)
+  })
+
   it('knows only the purchases a test adds, by either id, in their own environment', async () => {
     const api = fake()
     const added = api.addPurchase({ transactionId: '2000000000000002', environment: 'Sandbox' }, 4, {

@@ -200,6 +200,9 @@ describe('on a session host, a person who is not entitled', () => {
       'DELETE /api/push-subscriptions/1',
       'POST /api/auth/sign-out',
       'POST /api/auth/sign-out-everywhere',
+      'POST /api/store/apple/refresh',
+      'POST /api/store/apple/transactions',
+      'POST /api/store/token',
     ])
     // Its own session for each: signing out ends the one it was made with.
     for (const route of allowed) expect((await call(route, await signIn(userId))).status, route.key).not.toBe(402)
