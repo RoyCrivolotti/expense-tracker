@@ -17,6 +17,12 @@ or a trailing dot could never match: it is ignored, and the log says how many en
   host** Access decides as before, and the cookie is never read. The hostname is the one Cloudflare routed the request
   by, so a request cannot choose its own check.
 - To stop the app's own sign-in on a host, take the host out of the list. There is no other switch.
+- Each deploy to `main` ends by asking every host in the list, on both projects, for its status with a made-up session,
+  and for the test sign-in (`scripts/probe-session-hosts.mjs`). Only the 401 that says the session is not known, and a
+  404, pass. Another answer is asked for again for 30 seconds, since the version before the deploy can still be served;
+  a success fails at once. It runs after everything is deployed, so a failure turns the run red and undoes nothing; its
+  line says what the host answered, and names the host by its place in the list, since that log is public. With no host
+  listed it passes and asks nothing.
 
 On a session host, the access-request routes (`/api/access/request`, `grants`, `groups`) and the owner's admin
 routes (`/api/access/admin/*`) are a 404: who gets in there is decided by signing in, and the owner's screens stay
