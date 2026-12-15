@@ -53,6 +53,8 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
     await (state.holding.get(url.pathname) ?? state.holding.get('*'))
     const takes = state.slow.get(url.pathname)
     if (takes) await new Promise((resolve) => setTimeout(resolve, takes))
+    // The page that asked has gone while its answer was held: there is no one to answer.
+    if (req.socket.destroyed) return
     if (access && !(req.headers.cookie ?? '').includes('CF_Authorization=ok')) {
       // As Access does: to its sign-in page, which is told where the person was going so that it can send them back.
       const wanted = encodeURIComponent(`http://${req.headers.host}${req.url}`)

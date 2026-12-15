@@ -9,7 +9,8 @@
  * says what was observed if anything fails.
  *
  * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`), ONLY=<parts of scenario function
- * names, comma-separated> to run those alone (`ONLY=silent,slow`).
+ * names, comma-separated> to run those alone (`ONLY=silent,slow`). EARLIER_DIST=<build directory of an earlier commit>
+ * also checks that what that build saved on the device opens with this one; without it that scenario is skipped.
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,11 +21,13 @@ import { tsImport } from 'tsx/esm/api'
 import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
+import { startSignIn } from './offlineStart/signIn.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
 import { buildSlowWorkerSite } from './offlineStart/slowWorker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = process.env.DIST ?? join(ROOT, 'dist')
+const EARLIER_DIST = process.env.EARLIER_DIST ?? null
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
 const LAUNCH = { chromium, webkit }
 const ONLY = (process.env.ONLY ?? '').toLowerCase().split(',').filter(Boolean)
@@ -1550,6 +1553,569 @@ async function leftWhileScriptsLoadIn(
   }
 }
 
+/** The words of the line shown to an account that may not write (`src/ui/components/ReadOnlyBanner.tsx`). */
+const READ_ONLY = 'Keel is read-only for this account.'
+
+const ANA = { sub: 'stand-in-ana', email: 'ana@example.com' }
+const BEN = { sub: 'stand-in-ben', email: 'ben@example.com' }
+
+/** The same small ledger with its newest row named for `who`, so a screen that shows it can be told from any other. */
+function ledgerOf(who) {
+  const dataset = demoDataset(new Date())
+  dataset.transactions[0].description = `Only for ${who.sub}`
+  return dataset
+}
+const rowOf = (who) => `Only for ${who.sub}`
+
+/**
+ * A host of the app's own sign-in (`offlineStart/signIn.mjs`), where everyone may write until told otherwise. `as` gives
+ * the browser a session of `who` and the site their ledger, as signing in and out would, and returns their account.
+ */
+async function startOwnSignIn() {
+  const signIn = await startSignIn()
+  signIn.setFree(true)
+  const site = await startSite({ root: DIST, signIn })
+  const accountOf = ({ email }) => `u${signIn.db.prepare('SELECT id FROM users WHERE email = ?').get(email).id}`
+  return {
+    signIn,
+    site,
+    async as(
+      context,
+      who,
+    ) {
+      const cookie = await signIn.sessionFor(who)
+      await context.addCookies([{ ...cookie, url: site.origin }])
+      serveLedgerParts(site, ledgerOf(who), who.sub)
+      return accountOf(who)
+    },
+    async close() {
+      await site.close().catch(() => undefined)
+      await signIn.close().catch(() => undefined)
+    },
+  }
+}
+
+/** Opens the app as `who` and waits until it is live and has kept its copy. Returns their account. */
+async function openAs(
+  own,
+  context,
+  page,
+  who,
+) {
+  const account = await own.as(context, who)
+  await page.goto(`${own.site.origin}/`)
+  await controlled(page)
+  await until(() => says(page, rowOf(who)), 10_000)
+  await until(async () => (await savedKeys(page)).includes(`ledger:${account}`), 5_000)
+  return account
+}
+
+/** Puts in the browser what the app keeps there for `account` beside the copy, as the app writes it. */
+const keepSettings = (
+  page,
+  account,
+) =>
+  page.evaluate((who) => {
+    const stopped = { 'gym|1|1|expense': { after: '2020-01-05', label: 'Gym they stopped' } }
+    localStorage.setItem(`expense:stopped-recurring:${who}`, JSON.stringify(stopped))
+    localStorage.setItem(`expense:dismissed-recurring:${who}`, JSON.stringify(['gym|1|1|expense|2020-02']))
+    localStorage.setItem('exp-theme', 'dark')
+  }, account)
+
+const settingsKept = (page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((key) => /^(expense|expenses|exp-onboarding)[:-].*:/.test(key)))
+
+/** On a host of the app's own sign-in: the copy is the account's, opens with no network, and a session that ran out keeps it. */
+async function ownSignInRanOut(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, a session that runs out`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  try {
+    const account = await openAs(own, context, page, ANA)
+    check(where, 'signed in, the app is live and editable', await until(() => canAdd(page), 10_000))
+    check(
+      where,
+      'and its copy is kept under the account and not the address',
+      (await savedKeys(page)).join() === `ledger:${account}`,
+      (await savedKeys(page)).join(', '),
+    )
+    const menu = page.getByRole('button', { name: /navigat/i })
+    check(where, 'and there is no menu of the other apps', (await menu.count()) === 0, `${await menu.count()}`)
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network it opens on the copy, read-only, with no word of the sign-in',
+      (await until(() => says(page, rowOf(ANA)), 10_000)) &&
+        (await says(page, /Editing is disabled until/)) &&
+        !(await canAdd(page)) &&
+        !(await says(page, SIGN_IN_ENDED)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and still with no menu of the other apps', (await menu.count()) === 0, `${await menu.count()}`)
+
+    await comeBack(site, context, engine)
+    await keepSettings(page, account)
+    signIn.loseSessions()
+    await page.goto(`${site.origin}/`)
+    check(
+      where,
+      'once the session has run out, it opens on the copy with the notice',
+      (await until(() => says(page, rowOf(ANA)), 10_000)) && (await until(() => says(page, SIGN_IN_ENDED), 5_000)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with nothing to change', !(await canAdd(page)))
+    check(
+      where,
+      'and the copy and the settings are kept',
+      (await savedKeys(page)).join() === `ledger:${account}` && (await settingsKept(page)).length === 2,
+      `${await savedKeys(page)}; ${await settingsKept(page)}`,
+    )
+
+    await own.as(context, ANA)
+    await page.getByRole('button', { name: 'Refresh data' }).click()
+    check(
+      where,
+      'signed in again, a refresh makes the app live where it is, and the notice goes',
+      (await until(() => canAdd(page), 10_000)) && (await until(async () => !(await says(page, SIGN_IN_ENDED)), 5_000)),
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** A session ended on purpose, as from another device: nothing of the person's stays, on the screen or on the device. */
+async function ownSignInEnded(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, a session that is ended`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const nothingLeft = async () => (await savedKeys(page)).length === 0 && (await settingsKept(page)).length === 0
+  const left = async () => `${await savedKeys(page)}; ${await settingsKept(page)}`
+  try {
+    const account = await openAs(own, context, page, ANA)
+    await keepSettings(page, account)
+    const other = await context.newPage()
+    await other.goto(`${site.origin}/`)
+    await until(() => canAdd(other), 10_000)
+
+    await signIn.endSessions()
+    await page.getByRole('button', { name: 'Refresh data' }).click()
+    check(
+      where,
+      'a refresh takes the app off the screen',
+      await until(async () => !(await says(page, rowOf(ANA))), 10_000),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and the copy and the settings off the device', await until(nothingLeft, 5_000), await left())
+    check(
+      where,
+      'and leaves what is the device’s own',
+      (await page.evaluate(() => localStorage.getItem('exp-theme'))) === 'dark',
+    )
+    check(
+      where,
+      'and another tab open on the app follows, with nothing pressed',
+      await until(async () => !(await says(other, rowOf(ANA))), 5_000),
+      await other.locator('body').innerText(),
+    )
+    await other.close()
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network after that, a launch has nothing to show',
+      (await until(async () => (await page.getByRole('button', { name: 'Try again' }).count()) > 0, 10_000)) &&
+        !(await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    await comeBack(site, context, engine)
+
+    // The same word at a start, before anything has been shown.
+    await openAs(own, context, page, ANA)
+    await keepSettings(page, account)
+    // The page is left first: a request it still had to make would hear of the end before the launch does.
+    await page.goto('about:blank')
+    await signIn.endSessions()
+    // Every answer is held, since the first one of any kind would close the copy.
+    const release = site.hold()
+    await launch(page, site.origin)
+    const limit = NAVIGATION_ANSWER_SECONDS * 1000 + ACCESS_ANSWER_MS
+    const opened = await until(() => says(page, rowOf(ANA)), limit + SLACK_MS)
+    release()
+    check(
+      where,
+      'an answer that comes after the copy has opened closes it and takes it',
+      opened && (await until(async () => !(await says(page, rowOf(ANA))), 5_000)) && (await until(nothingLeft, 5_000)),
+      `opened: ${opened}; ${await left()}`,
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** Two people use one browser, one after the other, in the same tab and with a tab of the first left open. */
+async function ownSignInTwoPeople(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, two people on one browser`
+  const own = await startOwnSignIn()
+  const { site } = own
+  const context = await browser.newContext()
+  // Every change of every page is looked at, so a row shown for one frame is seen.
+  await context.addInitScript((row) => {
+    window.rowSeen = false
+    const look = () => (window.rowSeen ||= document.body?.innerText.includes(row) ?? false)
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+  }, rowOf(ANA))
+  const page = await context.newPage()
+  try {
+    const ana = await openAs(own, context, page, ANA)
+    check(
+      where,
+      'the first person’s row is on the screen, so the watch for it works',
+      await page.evaluate(() => window.rowSeen),
+    )
+    const left = await context.newPage()
+    await left.goto(`${site.origin}/`)
+    await until(() => says(left, rowOf(ANA)), 10_000)
+
+    const ben = await own.as(context, BEN)
+    const release = site.hold('/api/expenses/reference')
+    await page.goto(`${site.origin}/`)
+    await page.waitForTimeout(3_000)
+    release()
+    check(
+      where,
+      'the app opens for the second person',
+      (await until(() => says(page, rowOf(BEN)), 10_000)) && (await until(() => canAdd(page), 10_000)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and the first person’s row was never on that page', !(await page.evaluate(() => window.rowSeen)))
+    check(
+      where,
+      'and only the second person’s copy is on the device',
+      await until(async () => (await savedKeys(page)).join() === `ledger:${ben}`, 5_000),
+      `${await savedKeys(page)}, where the first is ledger:${ana}`,
+    )
+    check(
+      where,
+      'the tab left open changes hands by itself',
+      (await until(() => says(left, rowOf(BEN)), 10_000)) && !(await says(left, rowOf(ANA))),
+      await left.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and keeps no copy under the first person’s name',
+      (await savedKeys(left)).join() === `ledger:${ben}`,
+      (await savedKeys(left)).join(', '),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * The first person's tab has asked who is signed in, and the answer is still on its way when the second person signs in
+ * from another tab. The old answer names the first person. It must not put them back, whether the tab was told or not.
+ */
+async function ownSignInLateAnswer(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, an answer about the person before`
+  const own = await startOwnSignIn()
+  const { site } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const noted = () => page.evaluate(() => localStorage.getItem('keel:account'))
+  const rowsKept = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const open = indexedDB.open('expense-tracker-offline', 1)
+          open.onsuccess = () => {
+            const all = open.result.transaction('snapshots').objectStore('snapshots').getAll()
+            all.onsuccess = () => resolve(JSON.stringify(all.result))
+          }
+        }),
+    )
+  try {
+    const ana = await openAs(own, context, page, ANA)
+    await until(() => canAdd(page), 10_000)
+    const asked = () => site.state.requests.filter((request) => request.path === '/api/access/status').length
+    const before = asked()
+    const release = site.hold('/api/access/status')
+    await page.getByRole('button', { name: 'Refresh data' }).click()
+    await until(() => asked() > before, 5_000)
+    // Only that request waits: it carries the first person's session, and the ones after it are answered as ever.
+    site.state.holding.delete('/api/access/status')
+
+    const ben = await own.as(context, BEN)
+    const other = await context.newPage()
+    await other.goto(`${site.origin}/`)
+    await until(async () => (await says(other, rowOf(BEN))) && (await noted()) === ben, 10_000)
+    await other.close()
+    release()
+    await page.waitForTimeout(3_000)
+    check(
+      where,
+      'the tab is the second person\u2019s',
+      (await until(() => says(page, rowOf(BEN)), 10_000)) && !(await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and so is the browser', (await noted()) === ben, `${await noted()}, where the first is ${ana}`)
+    check(
+      where,
+      'and the one copy on the device is theirs, with nothing in it under the first person\u2019s name',
+      (await until(async () => (await savedKeys(page)).join() === `ledger:${ben}`, 5_000)) &&
+        !(await rowsKept()).includes(rowOf(ANA)),
+      (await savedKeys(page)).join(', '),
+    )
+
+    // The first person signs in again later, and the server is slow with their ledger.
+    await own.as(context, ANA)
+    const releaseLedger = site.hold('/api/expenses/reference')
+    await page.goto(`${site.origin}/`)
+    await page.waitForTimeout(2_000)
+    check(
+      where,
+      'and the first person, back later, is shown nothing of the second\u2019s',
+      !(await says(page, rowOf(BEN))),
+    )
+    releaseLedger()
+    check(where, 'but their own', await until(() => says(page, rowOf(ANA)), 10_000))
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** An account that may not write: read-only with the server read as ever, and told so by a write that is refused. */
+async function ownSignInReadOnly(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, an account that may not write`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  const page = await context.newPage()
+  const loads = countLoads(page)
+  const refresh = () => page.getByRole('button', { name: 'Refresh data' }).click()
+  try {
+    const account = await openAs(own, context, page, ANA)
+    check(
+      where,
+      'one that may is editable, with no line',
+      (await until(() => canAdd(page), 10_000)) && !(await says(page, READ_ONLY)),
+    )
+
+    signIn.setFree(false)
+    await page.getByRole('button', { name: 'Add transaction' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Description').filter({ visible: true }).first().fill('Refused')
+    await form
+      .getByLabel(/^Amount/)
+      .filter({ visible: true })
+      .first()
+      .fill('12.50')
+    const from = loads.count
+    await form
+      .getByRole('button', { name: /^(Add|Save)( transaction)?$/ })
+      .first()
+      .click()
+    check(
+      where,
+      'a write answered 402 makes the app read-only and says so',
+      (await until(() => says(page, READ_ONLY), 10_000)) && (await until(async () => !(await canAdd(page)), 5_000)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with no reload', loads.count === from, `${loads.count - from} loads`)
+    check(
+      where,
+      'and the copy is kept',
+      (await savedKeys(page)).join() === `ledger:${account}`,
+      (await savedKeys(page)).join(', '),
+    )
+
+    const mark = site.state.requests.length
+    await page.getByRole('button', { name: 'Transactions' }).click()
+    check(
+      where,
+      'and the Transactions list is still read from the server',
+      (await until(() => says(page, rowOf(ANA)), 5_000)) &&
+        site.state.requests.slice(mark).some(({ path }) => path === '/api/expenses/transactions/list'),
+      site.state.requests
+        .slice(mark)
+        .map(({ path }) => path)
+        .join(', '),
+    )
+
+    await page.reload()
+    check(
+      where,
+      'a launch is read-only from the start, on live data',
+      (await until(() => says(page, READ_ONLY), 10_000)) &&
+        !(await canAdd(page)) &&
+        !(await says(page, 'Showing saved data')),
+      await page.locator('body').innerText(),
+    )
+
+    signIn.setFree(true)
+    await refresh()
+    check(
+      where,
+      'once the account may write, a refresh brings editing back',
+      (await until(() => canAdd(page), 10_000)) && (await until(async () => !(await says(page, READ_ONLY)), 5_000)),
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * What an earlier build of the app saved on the device, with that build's own worker, opens with this one: with no
+ * network, with one that says nothing, and with one that works, where the app is as editable as it was. Every request
+ * for the ledger is held until the last step, so that the copy on the screen is the one the earlier build wrote.
+ */
+async function copyOfEarlierBuild(
+  browser,
+  engine,
+) {
+  const where = `${engine}, what an earlier build saved`
+  if (EARLIER_DIST === null) return console.log(`  skip ${where}: EARLIER_DIST names no build`)
+  const site = await startSite({ root: EARLIER_DIST })
+  serveApi(site)
+  const { context, page } = await visited(browser, site)
+  const loads = countLoads(page)
+  const script = () => page.evaluate(() => document.querySelector('script[src]')?.getAttribute('src'))
+  const kept = async () => (await savedKeys(page)).join() === `ledger:${OWNER}`
+  const savedAt = () =>
+    page.evaluate(
+      (key) =>
+        new Promise((resolve) => {
+          const open = indexedDB.open('expense-tracker-offline', 1)
+          open.onsuccess = () => {
+            const get = open.result.transaction('snapshots').objectStore('snapshots').get(key)
+            get.onsuccess = () => resolve(get.result?.savedAt)
+          }
+        }),
+      `ledger:${OWNER}`,
+    )
+  const readOnlyCopy = async () =>
+    (await until(() => says(page, NEWEST_DESCRIPTION), ACCESS_ANSWER_MS + SLACK_MS)) && !(await canAdd(page))
+  try {
+    await keepSettings(page, OWNER)
+    const [earlier, written] = [await script(), await savedAt()]
+
+    const release = site.hold('/api/expenses/reference')
+    const releaseStatus = site.hold('/api/access/status')
+    site.state.root = DIST
+    const from = loads.count
+    await page.goto(`${site.origin}/`)
+    check(
+      where,
+      'this build is what the network answers with, under the earlier worker',
+      (await script()) !== earlier,
+      await script(),
+    )
+    check(
+      where,
+      'with a server that says nothing, the copy opens',
+      await readOnlyCopy(),
+      await page.locator('body').innerText(),
+    )
+    await checkForUpdate(page)
+    await until(() => loads.count >= from + 2)
+    await controlled(page)
+    releaseStatus()
+    check(
+      where,
+      'once the server names the person, the copy stays on the screen',
+      await readOnlyCopy(),
+      await page.locator('body').innerText(),
+    )
+
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network, this build opens on the copy',
+      (await readOnlyCopy()) && (await script()) !== earlier,
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'which is still the one the earlier build wrote',
+      (await kept()) && (await savedAt()) === written,
+      `${await savedAt()}`,
+    )
+
+    release()
+    await comeBack(site, context, engine)
+    await page.goto(`${site.origin}/`)
+    check(
+      where,
+      'with a network, the app is live and editable, and nothing says it is read-only',
+      (await until(() => canAdd(page), 15_000)) && !(await says(page, READ_ONLY)),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and the menu of the other apps is there',
+      (await page.getByRole('button', { name: /navigat/i }).count()) > 0,
+    )
+    await page.getByRole('button', { name: 'Settings' }).first().click()
+    check(
+      where,
+      'and the settings the earlier build saved are read',
+      await until(() => says(page, 'Gym they stopped'), 10_000),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and the browser holds nothing it did not hold before',
+      (await kept()) && (await page.evaluate(() => localStorage.getItem('keel:account'))) === null,
+      `${await savedKeys(page)}; ${await page.evaluate(() => Object.keys(localStorage))}`,
+    )
+
+    // An earlier build put back is the other way round: it opens what this one saved.
+    await until(async () => (await savedAt()) !== written, 10_000)
+    site.state.root = EARLIER_DIST
+    const back = site.hold('/api/access/status')
+    await page.goto(`${site.origin}/`)
+    check(
+      where,
+      'and the earlier build, put back, opens what this one saved',
+      (await readOnlyCopy()) && (await script()) === earlier,
+      await page.locator('body').innerText(),
+    )
+    back()
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 if (!existsSync(join(DIST, 'sw.js'))) {
   console.error(`${join(DIST, 'sw.js')} does not exist: run \`npm run build\` first`)
   process.exit(1)
@@ -1574,6 +2140,12 @@ const SCENARIOS = [
   leftWhileScriptsLoad,
   sessionEndedOverCopy,
   signInEndedOnReturn,
+  ownSignInRanOut,
+  ownSignInEnded,
+  ownSignInTwoPeople,
+  ownSignInLateAnswer,
+  ownSignInReadOnly,
+  copyOfEarlierBuild,
 ]
 
 const tmp = mkdtempSync(join(tmpdir(), 'offline-start-'))

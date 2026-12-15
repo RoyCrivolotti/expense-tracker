@@ -1,6 +1,7 @@
 /**
  * The routes the app reads a ledger in parts from, answered from a dataset by the repo's own in-memory source, which
- * serves the shapes the real routes do (`src/data/inMemoryLedgerParts.ts`).
+ * serves the shapes the real routes do (`src/data/inMemoryLedgerParts.ts`). Two people's ledgers never share a `revision`
+ * on the real server, and a page that finds the one it holds unchanged reads no rows.
  */
 import { tsImport } from 'tsx/esm/api'
 
@@ -10,8 +11,9 @@ const { parseTransactionQuery } = await tsImport('#functions/_shared/transaction
 export function serveLedgerParts(
   site,
   dataset,
+  revision = 'r1',
 ) {
-  const parts = inMemoryLedgerParts(() => ({ dataset, revision: 'r1' }))
+  const parts = inMemoryLedgerParts(() => ({ dataset, revision }))
   const range = (url) => ({ from: url.searchParams.get('from'), to: url.searchParams.get('to') })
   const routes = {
     '/api/expenses/reference': () => parts.readReferencePart(),
