@@ -498,6 +498,7 @@ describe('the session cookie', () => {
     ])
     expect(naming(/\banswerWithSession\(/)).toEqual([
       join('functions', '_shared', 'auth', 'answerWithSession.ts'),
+      join('functions', 'api', 'auth', 'dev.ts'),
       join('functions', 'api', 'auth', 'redeem.ts'),
     ])
   })

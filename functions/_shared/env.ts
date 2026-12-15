@@ -31,6 +31,11 @@ export interface Env {
    */
   SESSION_HOSTS?: string
   /**
+   * `1` turns on the test sign-in (`POST /api/auth/dev`), and only for a request to a local development host
+   * (`functions/_shared/auth/devSignIn.ts`). Set by `npm run dev:local` and nowhere else.
+   */
+  AUTH_DEV_SIGN_IN?: string
+  /**
    * The capture Worker's public address for this environment, shown on the setup screen. A plain variable, not a secret.
    * Kept out of the repo because the hostname is private; unset, the screen asks the person to paste it.
    */

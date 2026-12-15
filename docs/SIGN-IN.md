@@ -75,11 +75,12 @@ session: the list is `functions/_shared/auth/publicRoutes.ts`.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`). Reads no database |
+| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site: the one route exempt from the same-origin JSON rule, for that method and path alone |
 | `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
+| `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
 The callback claims it in one statement, so a state that is unknown, used, late or for the other provider claims
@@ -154,6 +155,20 @@ refused start writes nothing. The check and the count are one statement in the s
 at once get no more through. The counter holds a keyed hash of the mark or the address block, never either itself; a
 request with no address shares one key. Counts older than an hour, and trips past their time, are deleted by the first
 start of each minute.
+
+### The test sign-in
+
+`POST /api/auth/dev` takes `{ "email": "<any address>" }` as same-origin JSON and signs a test person in with no
+provider, answering as a redeem does. It lets anyone in who asks, so it exists only when both of these hold, and is a
+404 otherwise, before anything the request carries is read (`functions/_shared/auth/devSignIn.ts`):
+
+- the request was routed to a local development host: `localhost`, `127.0.0.1` or `[::1]`, and no other name. That is
+  the address of the request, never its `Host` or a forwarding header, so no request to a deployed host can claim it;
+- `AUTH_DEV_SIGN_IN` is exactly `1`. `npm run dev:local` sets it. Never set it on a Pages project: it would change
+  nothing there, and a test fails if a file that is deployed from names it.
+
+The same address is the same person each time. It is a sign-in of its own kind (`test`), so whatever address it is given
+it never opens the ledger of someone who signs in with Google or Apple, nor a carried-over one.
 
 ## Sessions
 

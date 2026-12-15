@@ -23,7 +23,8 @@ import type { SignInProvider } from './providers/providerSettings'
 
 /** What the provider's token endpoint vouched for, after every check on the ID token passed. */
 export interface VouchedSignIn {
-  provider: SignInProvider
+  /** `test` is the local test sign-in (`devSignIn.ts`), which vouches for nobody: it only ever starts a new person. */
+  provider: SignInProvider | 'test'
   /** The provider's own id for the person (`sub`). Never leaves the server. */
   subject: string
   /** The address the token carried, or null when it carried none (Apple after the first sign-in). */
