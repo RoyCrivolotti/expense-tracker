@@ -31,6 +31,14 @@ const rows = (
 ): HistoryRow[] => Array.from({ length: n }, (_, i) => row({ id: from + i, date: `2026-0${(i % 9) + 1}-10`, ...over }))
 
 describe('merchantHistory', () => {
+  it('knows a typed name whose every word holds a digit', () => {
+    expect(history(rows(2, { description: '9Flowers' }), '9FLOWERS 0042')).toMatchObject({
+      sightings: 2,
+      label: '9Flowers',
+    })
+    expect(history(rows(2, { description: '2026' }), '2026')).toMatchObject({ sightings: 0 })
+  })
+
   it('knows a typed name that ends in the mark the bank’s text no longer has, and the other way round', () => {
     expect(history(rows(2, { description: 'Corner Kiosk!' }), 'CORNER KIOSK')).toMatchObject({
       sightings: 2,

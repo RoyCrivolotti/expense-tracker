@@ -1,15 +1,23 @@
 import { foldTitle, trimSentenceMarks } from './text'
 
 /**
- * A merchant's name as a bank writes it and as a person types it, made comparable: accents and case folded, and the
- * words that hold a digit dropped, since those are store and terminal numbers ("CAFE EXAMPLE 0042"). Empty when
- * nothing is left, which matches nothing.
+ * The words of a text that name a merchant: those with no digit, since a word that holds one is usually a store or
+ * terminal number ("CAFE EXAMPLE 0042"). When that leaves nothing the digit is part of the name ("9FLOWERS"), or a
+ * terminal's code is all the bank wrote, and the words that also have a letter are kept. None for numbers alone.
+ */
+function nameWords(text: string): string[] {
+  const words = text.split(' ').filter((word) => word !== '')
+  const plain = words.filter((word) => !/\d/.test(word))
+  return plain.length > 0 ? plain : words.filter((word) => /\p{L}/u.test(word))
+}
+
+/**
+ * A merchant's name as a bank writes it and as a person types it, made comparable: accents and case folded, less its
+ * store and terminal numbers (`nameWords`). Empty when nothing is left, which matches nothing. What a person saved is
+ * stored under this key, so a change here must give every text that has one the same key.
  */
 export function merchantKey(text: string): string {
-  return foldTitle(text)
-    .split(' ')
-    .filter((word) => word !== '' && !/\d/.test(word))
-    .join(' ')
+  return nameWords(foldTitle(text)).join(' ')
 }
 
 /**
@@ -22,10 +30,9 @@ export function comparedKey(key: string): string {
 }
 
 /**
- * The merchant as the bank wrote it, less the words that hold a digit (store and terminal numbers), for a merchant the
- * person has not typed before. The bank's own text when nothing else is left.
+ * The merchant as the bank wrote it, less its store and terminal numbers (`nameWords`), for a merchant the person has
+ * not typed before. The bank's own text when nothing else is left.
  */
 export function bankMerchantName(text: string): string {
-  const words = text.split(' ').filter((word) => word !== '' && !/\d/.test(word))
-  return words.length > 0 ? words.join(' ') : text
+  return nameWords(text).join(' ') || text
 }

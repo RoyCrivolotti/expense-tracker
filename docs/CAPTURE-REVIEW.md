@@ -37,8 +37,8 @@ row anywhere else opens the review view, which is the add form. What a row says 
 What each payment becomes is worked out on the device, never stored ([`reviewFields.ts`](../src/ui/capture/reviewFields.ts)).
 It takes the list's `suggestion` (below, "What the list suggests") first: its description, category, type, account and
 amount. When the suggestion names no description, description and category come from the typed rows the app holds
-([`review.ts`](../src/domain/capture/review.ts)): the person's most common ones for the merchant (digit words dropped,
-case and accents folded) over their last 12 months, else the newest row, ties to the more recent. Either way one tap
+([`review.ts`](../src/domain/capture/review.ts)): the person's most common ones for the merchant (digit words dropped unless
+every word holds one, case and accents folded) over their last 12 months, else the newest row, ties to the more recent. Either way one tap
 needs the description given at least twice and strictly more than any other, else "Description not settled". Budget
 month, edge days and whether a category or account is still in use are always worked out here.
 

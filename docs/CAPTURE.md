@@ -140,8 +140,8 @@ cleaned body for the first push of a template, which the person edits once. How 
 
 A person's merchants are in `capture_merchants` ([migration 0042](../migrations/0042_capture_merchants.sql)): per
 merchant, the descriptions the person added its payments with, each with its category, type, account and a count of
-votes, once for any price and once per price. The merchant is only a key, its name folded with digit words dropped, at
-most 80 characters, and a key is only written from a recommendation whose text is the merchant rather than a whole push
+votes, once for any price and once per price. The merchant is only a key, its name folded with digit words dropped (unless
+every word holds a digit, as in "9FLOWERS": then those that also have a letter are kept), at most 80 characters, and a key is only written from a recommendation whose text is the merchant rather than a whole push
 (below). Nothing else of a push is kept there. A person holds at most 2,000 rows; the least recently seen make room. The
 answers to "is this a card bill?" are in `capture_card_bills` ([migration 0047](../migrations/0047_card_bills.sql)): per
 merchant key, a yes with the card or a no, from a named merchant only; a payment answered no is marked `not_card_bill`.

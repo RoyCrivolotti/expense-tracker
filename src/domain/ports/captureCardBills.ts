@@ -16,7 +16,7 @@ export interface CardBillMark {
  * deleted; a no names none.
  */
 export interface RememberedCardBill {
-  /** The merchant key the answer is for (`merchantKeyOf`): folded, with no digits. */
+  /** The merchant key the answer is for (`merchantKeyOf`): folded, less its store and terminal numbers. */
   key: string
   answer: 'yes' | 'no'
   card: { id: number; name: string; active: boolean } | null

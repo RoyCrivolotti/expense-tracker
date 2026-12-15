@@ -161,15 +161,19 @@ describe('an accept', () => {
   })
 })
 
-type Listed = { id: string; amountCents: number; suggestion: Record<string, unknown> | null }
-async function suggestionOf(id: string) {
-  const body = await (
-    await world.call(list, { method: 'GET', path: '/../recommendations' })
-  ).json<{
-    recommendations: Listed[]
-  }>()
-  return body.recommendations.find((r) => r.id === id)?.suggestion
+type Listed = {
+  id: string
+  amountCents: number
+  merchantRaw: string | null
+  named: boolean
+  suggestion: Record<string, unknown> | null
 }
+async function listedOf(id: string) {
+  const response = await world.call(list, { method: 'GET', path: '/../recommendations' })
+  const body = await response.json<{ recommendations: Listed[] }>()
+  return body.recommendations.find((r) => r.id === id)
+}
+const suggestionOf = async (id: string) => (await listedOf(id))?.suggestion
 
 describe('the list', () => {
   it('suggests the description once it is settled by two adds, with its category, the type and the account', async () => {
@@ -381,12 +385,6 @@ describe('a name at the end of the bank’s question', () => {
     amount = '33,40',
   ) => `¿Todo bien con tu pago de ${amount} EUR en ${shop}?`
   const OFFER_TITLE = 'Una pregunta'
-  const listed = async (id: string) =>
-    (
-      await (
-        await world.call(list, { method: 'GET', path: '/../recommendations' })
-      ).json<{ recommendations: Array<{ id: string; merchantRaw: string | null; named: boolean }> }>()
-    ).recommendations.find((r) => r.id === id)
   const offer = (shop: string) => push(OFFER(shop), OFFER_TITLE)
   const learnTheOffer = async () => {
     for (const shop of ['Alpha Shop', 'Beta Store']) await decide(dismiss, (await offer(shop))!)
@@ -398,7 +396,7 @@ describe('a name at the end of the bank’s question', () => {
     await learnTheOffer()
     const id = (await offer('CORNER KIOSK'))!
 
-    expect(await listed(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK', named: true })
+    expect(await listedOf(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK', named: true })
     expect(await suggestionOf(id)).toMatchObject({ description: 'Kiosk', sightings: 2, settled: true })
   })
 
@@ -406,7 +404,7 @@ describe('a name at the end of the bank’s question', () => {
     await learnTheOffer()
     const id = (await push('¿Todo bien con tu pago de 33,40 EUR en ?', OFFER_TITLE))!
 
-    expect(await listed(id)).toMatchObject({
+    expect(await listedOf(id)).toMatchObject({
       merchantRaw: '¿Todo bien con tu pago de 33,40 EUR en ?',
       named: false,
     })
@@ -432,7 +430,7 @@ describe('a name at the end of the bank’s question', () => {
       savedWithMark(key, 2)
       const id = (await push(PUSH('CORNER KIOSK!')))!
 
-      expect(await listed(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK' })
+      expect(await listedOf(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK' })
       const suggestion = await suggestionOf(id)
       expect(suggestion).toMatchObject({ description: 'Kiosk', sightings: 2, settled: true })
       expect(suggestion).not.toHaveProperty('otherSpelling')
@@ -450,6 +448,29 @@ describe('a name at the end of the bank’s question', () => {
       sightings: 2,
       otherSpelling: true,
     })
+  })
+})
+
+describe('a shop whose every word holds a digit', () => {
+  it('has a name, is learned under it, and is known the next time', async () => {
+    await learnTheWording()
+    const first = (await push(PUSH('9FLOWERS 0042')))!
+    expect(await listedOf(first)).toMatchObject({ merchantRaw: '9FLOWERS 0042', named: true })
+    await decide(submit, first, row('Flowers'))
+    expect(new Set((merchants() as Array<{ key: string }>).map((m) => m.key))).toEqual(new Set(['9flowers']))
+
+    expect(await suggestionOf((await push(PUSH('9FLOWERS 0077')))!)).toMatchObject({
+      description: 'Flowers',
+      sightings: 1,
+    })
+  })
+
+  it('is still no name when only numbers stand there', async () => {
+    await learnTheWording()
+    const id = (await push(PUSH('0042 7')))!
+    expect(await listedOf(id)).toMatchObject({ named: false })
+    await decide(submit, id, row('Flowers'))
+    expect(merchants()).toEqual([])
   })
 })
 
