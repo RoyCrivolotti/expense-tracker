@@ -12,24 +12,31 @@ export function error(
   status: number,
   message: string,
   headers: Record<string, string> = {},
+  code?: string,
 ): Response {
-  const response = json({ error: message }, status)
+  const response = json({ error: message, ...(code === undefined ? {} : { code }) }, status)
   for (const [name, value] of Object.entries(headers)) response.headers.set(name, value)
   return response
 }
 
-/** A thrown HttpError short-circuits a handler with an HTTP status + message, and headers when it has any. */
+/**
+ * A thrown HttpError short-circuits a handler with an HTTP status + message, and headers when it has any. `code` is for
+ * a refusal the page must tell apart from others of the same status: it is answered beside the message.
+ */
 export class HttpError extends Error {
   readonly status: number
   readonly headers: Record<string, string>
+  readonly code: string | undefined
   constructor(
     status: number,
     message: string,
     headers: Record<string, string> = {},
+    code?: string,
   ) {
     super(message)
     this.status = status
     this.headers = headers
+    this.code = code
   }
 }
 
