@@ -32,10 +32,10 @@ const SIGNED_IN_ONLY_PATHS = new Set([
 const ADMIN_PREFIX = '/api/access/admin/'
 
 /**
- * The app's own sign-in, and the store that sells its subscription. Their routes exist only on a host in
- * `SESSION_HOSTS`; anywhere else each prefix is a 404, so the old address never sees them.
+ * The app's own sign-in, the person's account, and the store that sells its subscription. Their routes exist only on a
+ * host in `SESSION_HOSTS`; anywhere else each prefix is a 404, so the old address never sees them.
  */
-const SESSION_ONLY_PREFIXES = ['/api/auth', '/api/store']
+const SESSION_ONLY_PREFIXES = ['/api/auth', '/api/account', '/api/store']
 
 const isUnder = (
   path: string,
@@ -43,9 +43,9 @@ const isUnder = (
 ) => path === prefix || path.startsWith(`${prefix}/`)
 
 /**
- * Whether `path` exists for the check the host chose. The old address has no sign-in or store routes. A session host has no
- * access-request routes and no admin routes: who is let in there is decided by signing in, and the owner's screens
- * stay behind Cloudflare Access.
+ * Whether `path` exists for the check the host chose. The old address has no sign-in, account or store routes. A session
+ * host has no access-request routes and no admin routes: who is let in there is decided by signing in, and the owner's
+ * screens stay behind Cloudflare Access.
  */
 function existsFor(
   via: Identity['via'],
@@ -74,25 +74,27 @@ async function identityOf(
   }
 }
 
+const PREFIXES_LEAVING_DATASET_ALONE = [
+  '/api/capture-keys',
+  '/api/push-subscriptions',
+  '/api/push-settings',
+  '/api/account/sign-ins',
+  '/api/store',
+]
+
 /**
  * Writes that change nothing the dataset's readers see, so they leave its revision alone: replacing the token would
  * make every cached copy of the person's ledger miss for no reason. Capture keys, card links, un-ignoring a capture
  * template, forgetting a card-bill answer, a device's push subscription or the person's choice of notifications,
- * signing out, and the store's writes, which change only who is entitled, are such writes.
+ * signing out, confirming it is the person or changing which sign-ins they have, and the store's writes, which change
+ * only who is entitled, are such writes.
  * Submitting a recommendation is not one of them, since it adds an expense, and nor is marking one a card's bill,
  * which marks a statement paid.
  */
 function leavesDatasetAlone(path: string): boolean {
-  if (path === '/api/capture-keys' || path.startsWith('/api/capture-keys/')) return true
-  if (
-    path === '/api/push-subscriptions' ||
-    path.startsWith('/api/push-subscriptions/') ||
-    path === '/api/push-settings'
-  )
-    return true
+  if (PREFIXES_LEAVING_DATASET_ALONE.some((prefix) => isUnder(path, prefix))) return true
   if (path === '/api/capture-cards' || path === '/api/capture-card-bills') return true
   if (path === '/api/auth/sign-out' || path === '/api/auth/sign-out-everywhere') return true
-  if (isUnder(path, '/api/store')) return true
   if (/^\/api\/capture-templates\/[^/]+\/unignore$/.test(path)) return true
   return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill|same|different)$/.test(path)
 }
@@ -181,7 +183,7 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     // validation failure with 500 while the routes that did catch answered 400. The
     // same mapping in both places makes the status depend on the error, not the route.
     const mapped = toHttpError(e)
-    return error(mapped.status, mapped.message, mapped.headers)
+    return error(mapped.status, mapped.message, mapped.headers, mapped.code)
   }
 }
 

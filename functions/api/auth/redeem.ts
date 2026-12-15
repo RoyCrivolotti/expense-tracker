@@ -1,57 +1,21 @@
 import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
-import { sameBytes } from '#functions/_shared/auth/sameBytes.ts'
+import { MAX_HANDOVER_BYTES, readHandover, spendHandover, type Spent } from '#functions/_shared/auth/handover.ts'
 import type { Surface } from '#functions/_shared/auth/sessions.ts'
-import { RANDOM_TOKEN, pkceChallenge, takeHandover, type HandedOver } from '#functions/_shared/auth/signInFlows.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { HttpError, readJson } from '#functions/_shared/http.ts'
-
-const MAX_BODY_BYTES = 512
-
-interface RedeemRequest {
-  /** The code the callback put in the page's address. */
-  handover: string
-  /** The page's own secret, whose SHA-256 the start was given as its challenge. */
-  verifier: string
-}
-
-function readRedeem(body: unknown): RedeemRequest {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw new HttpError(400, 'Request body must be a JSON object')
-  }
-  const fields = body as Record<string, unknown>
-  const unknown = Object.keys(fields).find((name) => name !== 'handover' && name !== 'verifier')
-  if (unknown !== undefined) throw new HttpError(400, `Unknown field: ${unknown.slice(0, 40)}`)
-  if (typeof fields.handover !== 'string' || !RANDOM_TOKEN.test(fields.handover)) {
-    throw new HttpError(400, 'handover must be the code the sign-in returned')
-  }
-  if (typeof fields.verifier !== 'string' || !RANDOM_TOKEN.test(fields.verifier)) {
-    throw new HttpError(400, 'verifier must be 32 bytes in base64url')
-  }
-  return { handover: fields.handover, verifier: fields.verifier }
-}
 
 type Checked =
   | { ok: true; userId: number; provider: string; surface: Surface }
   /** Which check the spent hand-over failed, for the log. */
-  | { ok: false; check: 'unknown' | 'late' | 'mode' | 'verifier' | 'person' | 'surface' }
+  | { ok: false; check: Extract<Spent, { ok: false }>['check'] | 'person' | 'surface' }
 
-async function check(
-  handedOver: HandedOver | null,
-  verifier: string,
-  now: Date,
-): Promise<Checked> {
-  if (handedOver === null) return { ok: false, check: 'unknown' }
-  if (!(Date.parse(handedOver.expiresAt) > now.getTime())) return { ok: false, check: 'late' }
-  // A link or a proof is finished at a signed-in route of its own; the public redeem only signs in.
-  if (handedOver.mode !== 'sign-in') return { ok: false, check: 'mode' }
-  const encode = (text: string) => new TextEncoder().encode(text)
-  if (!sameBytes(encode(await pkceChallenge(verifier)), encode(handedOver.challenge))) {
-    return { ok: false, check: 'verifier' }
-  }
-  if (handedOver.userId === null) return { ok: false, check: 'person' }
-  const surface = handedOver.surface
+/** Who the spent hand-over signs in. A link or a proof is finished at a signed-in route of its own. */
+function signsIn(spent: Spent): Checked {
+  if (!spent.ok) return spent
+  const { userId, provider, surface } = spent.handedOver
+  if (userId === null) return { ok: false, check: 'person' }
   if (surface !== 'web' && surface !== 'ios') return { ok: false, check: 'surface' }
-  return { ok: true, userId: handedOver.userId, provider: handedOver.provider, surface }
+  return { ok: true, userId, provider, surface }
 }
 
 /**
@@ -64,9 +28,9 @@ async function check(
  */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env } = context
-  const asked = readRedeem(await readJson<unknown>(request, MAX_BODY_BYTES))
+  const asked = readHandover(await readJson<unknown>(request, MAX_HANDOVER_BYTES))
   const now = new Date()
-  const checked = await check(await takeHandover(env.DB, asked.handover), asked.verifier, now)
+  const checked = signsIn(await spendHandover(env.DB, asked, ['sign-in'], now))
   if (!checked.ok) {
     // eslint-disable-next-line no-console
     console.log({ event: 'sign-in-redeem', outcome: 'refused', check: checked.check })
@@ -74,7 +38,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   }
   const { userId } = checked
   const session = { userId, provider: checked.provider, surface: checked.surface }
-  const response = await answerWithSession(request, env, session, now)
+  const { response } = await answerWithSession(request, env, session, now)
   // eslint-disable-next-line no-console
   console.log({ event: 'sign-in-redeem', outcome: 'signed-in', user: userId })
   return response

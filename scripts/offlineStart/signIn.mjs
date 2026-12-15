@@ -12,12 +12,17 @@ import { createServer } from 'node:http'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { tsImport } from 'tsx/esm/api'
+import { register } from 'tsx/esm/api'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+/** The routes that answer with the address of a provider's page. */
+const STARTS = new Set(['/api/auth/start', '/api/account/sign-ins/start'])
 const SERVED = ['functions/api/auth', 'functions/api/account', 'functions/api/access/status.ts']
 
-const load = (file) => tsImport(`#${file}`, import.meta.url)
+// One loader for every file, so they share their modules as on Cloudflare. Loaded one by one, each gets a copy of its own,
+// and the middleware does not know a route's `HttpError`: it answers without the error's code and headers.
+const typescript = register({ namespace: 'stand-in-sign-in' })
+const load = (file) => typescript.import(`#${file}`, import.meta.url)
 const { onRequest: middleware } = await load('functions/api/_middleware.ts')
 const { findOrCreateUser } = await load('functions/_shared/auth/findUser.ts')
 const { createSession, endAllSessions } = await load('functions/_shared/auth/sessions.ts')
@@ -189,7 +194,7 @@ export async function startSignIn({ env: settings = {} } = {}) {
           return route ? route.handler({ ...context, params: route.params, next: rest }) : rest()
         },
       })
-      const started = pathname.toLowerCase() === '/api/auth/start' && response.status === 200
+      const started = STARTS.has(pathname.toLowerCase()) && response.status === 200
       await send(res, started ? await toStandIn(response) : response)
     },
     /**

@@ -30,7 +30,7 @@ describe('the sign-in providers', () => {
 
     expect(users.sort()).toEqual([
       'functions/_shared/auth/providerAnswer.ts',
-      'functions/api/auth/start.ts',
+      'functions/_shared/auth/startTrip.ts',
       'functions/api/auth/ways.ts',
     ])
   })

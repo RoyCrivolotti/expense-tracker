@@ -82,7 +82,7 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
 - **The hostname chooses who is asking, before any credential is read.** `resolveIdentity`
   (`functions/_shared/auth/resolveIdentity.ts`) sends a host listed in `SESSION_HOSTS` to the app's own session and
   every other host to Cloudflare Access, and neither path reads the other's credential. With the variable unset nothing
-  of the app's own sign-in runs and `/api/auth/*` is a 404 ([SIGN-IN.md](./SIGN-IN.md)).
+  of the app's own sign-in runs, and `/api/auth/*` and `/api/account/*` are a 404 ([SIGN-IN.md](./SIGN-IN.md)).
 - **Entitlement is asked on session hosts only, and a write there is closed unless the person is entitled.** The guard
   (`functions/_shared/entitlement/writeGuard.ts`) has no switch, answers 402 `subscription_required`, and answers 503
   when the entitlement cannot be read. The Access branch of the middleware never calls it, so the old address cannot be
@@ -93,6 +93,9 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   the request's own host. Apple's callback is the one route exempt from the same-origin JSON rule.
 - **A session is made only by redeeming a hand-over** (`functions/api/auth/redeem.ts`), the one place the session
   cookie is set. The hand-over is deleted by the statement that reads it, so every refusal after that spends it.
+- **A change to who can get into an account goes through `changeWithProof`** (`functions/_shared/auth/proof.ts`): it
+  clears the session's proof in the batch that makes the change, so one proof allows one change. `requireProof` only
+  looks, and never replaces it. A route under `/api/account/` takes the session from the middleware, never the cookie.
 - **A session is stored as the SHA-256 of its token, and read from the primary.** D1 reads go to the primary unless
   read replication is switched on. If it ever is, session reads must use a D1 session that starts at the primary, or a
   request right after sign-in could miss its own row.

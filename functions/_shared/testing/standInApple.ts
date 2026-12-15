@@ -21,6 +21,8 @@ export interface StandInApple {
     authorizeUrl: URL,
     who: { sub: string; email: string },
   ): string
+  /** Every code and token the stand-in made, for a test that checks none reaches a log or a body. */
+  made: string[]
 }
 
 const answer = (
@@ -31,6 +33,7 @@ const answer = (
 export async function createStandInApple(now: () => Date): Promise<StandInApple> {
   const idp = await createIdp('apple-key-1')
   const issued = new Map<string, { nonce: string; sub: string; email: string }>()
+  const made: string[] = []
 
   async function token(form: Record<string, string>): Promise<Response> {
     const code = issued.get(form.code ?? '')
@@ -53,10 +56,13 @@ export async function createStandInApple(now: () => Date): Promise<StandInApple>
       iat: at - 5,
       exp: at + 600,
     })
-    return answer({ id_token: idToken, refresh_token: `refresh-${crypto.randomUUID()}` })
+    const refreshToken = `refresh-${crypto.randomUUID()}`
+    made.push(idToken, refreshToken)
+    return answer({ id_token: idToken, refresh_token: refreshToken })
   }
 
   return {
+    made,
     settings: {
       APPLE_SERVICES_ID: SERVICES_ID,
       APPLE_TEAM_ID: 'TESTTEAM01',
@@ -78,6 +84,7 @@ export async function createStandInApple(now: () => Date): Promise<StandInApple>
     ) {
       const code = `code-${crypto.randomUUID()}`
       issued.set(code, { nonce: authorizeUrl.searchParams.get('nonce') ?? '', ...who })
+      made.push(code)
       return code
     },
   }

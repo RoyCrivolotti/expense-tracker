@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_JSON_BODY_BYTES, HttpError, readJson } from './http'
+import { DEFAULT_JSON_BODY_BYTES, HttpError, error, readJson } from './http'
 
 function post(
   body: BodyInit | null,
@@ -76,5 +76,15 @@ describe('readJson', () => {
     expect(await status(readJson(post(null)))).toBe(400)
     expect(await status(readJson(post('{')))).toBe(400)
     expect(await status(readJson(post('null')))).toBe(400)
+  })
+})
+
+describe('error', () => {
+  it('answers the message, with a code beside it only when the refusal has one', async () => {
+    expect(await error(409, 'No').text()).toBe('{"error":"No"}')
+    const refused = new HttpError(409, 'No', { 'X-Why': 'because' }, 'not_now')
+    const answer = error(refused.status, refused.message, refused.headers, refused.code)
+    expect([answer.status, answer.headers.get('X-Why')]).toEqual([409, 'because'])
+    expect(await answer.json()).toEqual({ error: 'No', code: 'not_now' })
   })
 })

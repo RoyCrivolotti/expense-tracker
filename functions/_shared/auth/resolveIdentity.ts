@@ -17,9 +17,22 @@ export interface Identity {
   owner: string
   /** The person's row in `users`. Null on the Access path, which reads no row. */
   userId: number | null
+  /** The row of the live session the request came in on, for what belongs to the session. Null on the Access path. */
+  sessionHash: string | null
   /** An address to show and to write to, never a key. Null if the provider gave none. */
   email: string | null
   via: 'access' | 'session'
+}
+
+/**
+ * Whose live session the request came in on. Only a route that exists on a session host asks, and the middleware let a
+ * live session in there, so there always is one; without it the route does not exist.
+ */
+export function sessionCaller(identity: Identity | undefined): { userId: number; sessionHash: string } {
+  if (identity === undefined || identity.userId === null || identity.sessionHash === null) {
+    throw new HttpError(404, 'Not found')
+  }
+  return { userId: identity.userId, sessionHash: identity.sessionHash }
 }
 
 /** Which check applies to `request`, from its hostname alone. */
@@ -42,7 +55,7 @@ async function identityFromAccess(
   env: Env,
 ): Promise<Identity> {
   const email = await resolveVerifiedEmail(request, env)
-  return { owner: email, userId: null, email, via: 'access' }
+  return { owner: email, userId: null, sessionHash: null, email, via: 'access' }
 }
 
 /** A session that ran out, or was never known: the page keeps its saved copy read-only and offers to sign in again. */
@@ -60,5 +73,11 @@ async function identityFromSession(
   const session = await readSession(env.DB, token)
   if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
   if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED)
-  return { owner: ownerOf(session.user), userId: session.user.id, email: session.user.email, via: 'session' }
+  return {
+    owner: ownerOf(session.user),
+    userId: session.user.id,
+    sessionHash: session.tokenHash,
+    email: session.user.email,
+    via: 'session',
+  }
 }

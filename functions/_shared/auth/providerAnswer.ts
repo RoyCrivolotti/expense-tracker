@@ -5,6 +5,10 @@
  * (`findUser.ts`). The page is then sent back to the app with a hand-over code it can redeem only with the verifier it
  * kept, so a code copied out of the address is no use to anyone else.
  *
+ * A trip started from a live session, to confirm it is the person or to add a sign-in, finds, claims and creates nobody:
+ * the sign-in that was proven is written on the trip's row and decided about at the signed-in finish. What a trip is for
+ * is read from its row, never from this request.
+ *
  * Every answer is a 303 to a constant address on the request's own host: `/#signed-in=<code>`, or
  * `/#sign-in-error=<why>`. Nothing in the request chooses where the person goes, and a fragment never reaches a server
  * or a log. The log carries the provider, what happened and the person's number, never a code, state, token or address.
@@ -12,12 +16,13 @@
 import type { Env } from '../env'
 import { HttpError } from '../http'
 import { findOrCreateUser, type VouchedSignIn } from './findUser'
+import { firstSignIn } from './proof'
 import { exchangeAppleCode, exchangeGoogleCode } from './providers/providerCalls'
 import { appleSettings, type SignInProvider } from './providers/providerSettings'
 import { RANDOM_TOKEN, claimFlow, completeFlow, dropFlow, type ClaimedFlow } from './signInFlows'
 
 /** What the page is told went wrong, in the fragment: it never reaches a server. */
-export type SignInError = 'cancelled' | 'failed' | 'unavailable' | 'different-account' | 'needs-help'
+export type SignInError = 'cancelled' | 'failed' | 'unavailable' | 'different-account' | 'needs-help' | 'not-first'
 
 /** The three fields of a provider's answer that are read. Anything else it sends (Apple's `id_token`, `user`) is not. */
 export interface ProviderAnswer {
@@ -62,6 +67,9 @@ type Outcome =
   | 'unavailable'
   | 'needs-help'
   | 'different-account'
+  | 'not-first'
+  | 'proved'
+  | 'link-returned'
 
 function logOutcome(
   provider: SignInProvider,
@@ -72,13 +80,16 @@ function logOutcome(
   console.log({ event: 'sign-in-callback', provider, outcome, ...detail })
 }
 
+/** A sign-in a callback can bring back: never the local test one, which has no provider. */
+type FromProvider = VouchedSignIn & { provider: SignInProvider }
+
 async function vouchedSignIn(
   request: Request,
   env: Env,
   provider: SignInProvider,
   flow: ClaimedFlow,
   code: string,
-): Promise<VouchedSignIn> {
+): Promise<FromProvider> {
   const redirectUri = callbackUri(request, provider)
   if (provider === 'google') {
     if (flow.pkceVerifier === null) throw new HttpError(401, 'The sign-in has no PKCE verifier')
@@ -128,7 +139,7 @@ async function failClaimed(
 
 /**
  * Why a claimed trip goes no further, before any provider is called: the person cancelled or the provider sent an
- * error, the trip was started for something other than signing in, or there is no code to exchange.
+ * error, the trip is for something no callback does, or there is no code to exchange.
  */
 function refusedBeforeExchange(
   provider: SignInProvider,
@@ -140,16 +151,63 @@ function refusedBeforeExchange(
       ? { outcome: 'cancelled', why: 'cancelled', check: 'provider-error' }
       : { outcome: 'refused', why: 'failed', check: 'provider-error' }
   }
-  // A link or a proof is finished at a signed-in route of its own; the public callback signs in and nothing else.
-  if (flow.mode !== 'sign-in') return { outcome: 'refused', why: 'failed', check: 'mode' }
+  // The two started from a live session name its person on the row; a row that does not is not one of them.
+  const fromSession = (flow.mode === 'prove' || flow.mode === 'link') && flow.userId !== null
+  if (flow.mode !== 'sign-in' && !fromSession) return { outcome: 'refused', why: 'failed', check: 'mode' }
   if (answer.code === null || answer.code === '' || answer.code.length > MAX_CODE_LENGTH) {
     return { outcome: 'refused', why: 'failed', check: 'code' }
   }
   return null
 }
 
-/** Exchanges the code, finds or creates the person, and sends the page back with the hand-over. */
-async function signInWith(
+/** Finds or creates the person, and sends the page back with the hand-over that becomes their session. */
+async function signIn(
+  env: Env,
+  flow: ClaimedFlow,
+  vouched: FromProvider,
+  now: Date,
+): Promise<Response> {
+  const { provider } = vouched
+  const found = await findOrCreateUser(env.DB, vouched, now)
+  if (found.kind === 'refused') return failClaimed(env, provider, flow, found.why, found.why)
+  const handover = await completeFlow(env.DB, flow.stateHash, { userId: found.userId }, now)
+  logOutcome(provider, found.kind === 'found' ? 'signed-in' : found.kind, { user: found.userId })
+  return backToApp(`signed-in=${handover}`)
+}
+
+/** Confirms it is the person: only the sign-in their account was made with does. Nothing but the trip's row is written. */
+async function prove(
+  env: Env,
+  flow: ClaimedFlow,
+  userId: number,
+  vouched: FromProvider,
+  now: Date,
+): Promise<Response> {
+  const { provider, subject } = vouched
+  const first = await firstSignIn(env.DB, userId)
+  if (first?.provider !== provider || first.subject !== subject) {
+    return failClaimed(env, provider, flow, 'not-first', 'not-first', { user: userId })
+  }
+  const handover = await completeFlow(env.DB, flow.stateHash, { provedSubject: subject }, now)
+  logOutcome(provider, 'proved', { user: userId })
+  return backToApp(`signed-in=${handover}`)
+}
+
+/** Keeps the proven sign-in's id on the trip's row. Whose it is, and whether it may be added, is for the finish. */
+async function keepForLink(
+  env: Env,
+  flow: ClaimedFlow,
+  userId: number,
+  vouched: FromProvider,
+  now: Date,
+): Promise<Response> {
+  const handover = await completeFlow(env.DB, flow.stateHash, { provedSubject: vouched.subject }, now)
+  logOutcome(vouched.provider, 'link-returned', { user: userId })
+  return backToApp(`signed-in=${handover}`)
+}
+
+/** Exchanges the code and does with the sign-in it names what the trip was started for. */
+async function takeCode(
   request: Request,
   env: Env,
   provider: SignInProvider,
@@ -158,11 +216,12 @@ async function signInWith(
   now: Date,
 ): Promise<Response> {
   try {
-    const found = await findOrCreateUser(env.DB, await vouchedSignIn(request, env, provider, flow, code), now)
-    if (found.kind === 'refused') return await failClaimed(env, provider, flow, found.why, found.why)
-    const handover = await completeFlow(env.DB, flow.stateHash, found.userId, now)
-    logOutcome(provider, found.kind === 'found' ? 'signed-in' : found.kind, { user: found.userId })
-    return backToApp(`signed-in=${handover}`)
+    const vouched = await vouchedSignIn(request, env, provider, flow, code)
+    if (flow.mode === 'sign-in') return await signIn(env, flow, vouched, now)
+    // `refusedBeforeExchange` let no other trip through without its person.
+    const userId = flow.userId as number
+    if (flow.mode === 'prove') return await prove(env, flow, userId, vouched, now)
+    return await keepForLink(env, flow, userId, vouched, now)
   } catch (error) {
     // The error itself is not logged: what a provider or a check refused is logged where it was refused, without
     // anything that was sent or answered.
@@ -192,5 +251,5 @@ export async function takeProviderAnswer(
   }
   const refused = refusedBeforeExchange(provider, flow, answer)
   if (refused !== null) return failClaimed(env, provider, flow, refused.outcome, refused.why, { check: refused.check })
-  return signInWith(request, env, provider, flow, answer.code as string, now)
+  return takeCode(request, env, provider, flow, answer.code as string, now)
 }

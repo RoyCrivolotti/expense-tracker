@@ -199,6 +199,8 @@ describe('on a session host, a person who is not entitled', () => {
     expect(allowed.map((r) => r.key).sort()).toEqual([
       'DELETE /api/capture-keys/1',
       'DELETE /api/push-subscriptions/1',
+      'POST /api/account/sign-ins/finish',
+      'POST /api/account/sign-ins/start',
       'POST /api/auth/sign-out',
       'POST /api/auth/sign-out-everywhere',
       'POST /api/store/apple/refresh',
