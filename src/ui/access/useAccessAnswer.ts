@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
+import { accountHere, noteAccountHere, openPageFor, pageAccount } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
 import { ApiError, isAccessDenied, isSignInWanted } from '#src/data/apiClient.ts'
 import { reason } from '#src/data/reason.ts'
@@ -34,9 +35,49 @@ export interface Gate {
 }
 
 const UNASKED: Gate = { access: null, failure: null }
+/** The page is about to be loaded again for someone else (`afterWord`). It looks like `UNASKED` until it is. */
+const CHANGED_HANDS: Gate = { ...UNASKED }
 const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false }
 
 const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
+
+/**
+ * What the server's word on the person means for what this browser keeps, before anything of it is shown. True when they
+ * may open the app.
+ */
+function heard(status: AccessStatusResponse): boolean {
+  noteAccountHere(status.via === 'session' ? status.account : null)
+  const opens = mayOpen(status)
+  if (!opens) dropSavedCopies()
+  return opens
+}
+
+/**
+ * What the server's word on the person leaves the gate at. A page opens for one account. When it hears of another it
+ * shows nothing and loads again, once what was on screen has gone: a long import, a decision waiting out its undo or a
+ * toast with a payee in it would otherwise live on under the other person.
+ */
+function afterWord(status: AccessStatusResponse): Gate {
+  if (status.via === 'session') {
+    if (pageAccount() !== null && pageAccount() !== status.account) return CHANGED_HANDS
+    openPageFor(status.account)
+  }
+  return { access: status, failure: null }
+}
+
+/** The question on its way to the server, with the account the browser was signed in to when it was sent. */
+interface Question {
+  note: string | null
+}
+
+/**
+ * Whether an answer is still about who is signed in. Another tab can have signed someone else in, or ended the session,
+ * since the question was sent, and the answer is then about the person before, unless it names the one there now.
+ */
+const isCurrent = (
+  { note }: Question,
+  account?: string,
+): boolean => accountHere() === note || accountHere() === account
 
 /**
  * What a request that failed leaves the gate at. Asking again changes what is shown only when the server says who the
@@ -57,62 +98,98 @@ function afterFailure(err: unknown): (was: Gate) => Gate {
 const afterLimit = (was: Gate): Gate =>
   was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
 
+/** What follows from each way a question can end. The same object for as long as the gate is there. */
+interface Outcomes {
+  /** No answer within `ACCESS_ANSWER_MS`. The request is not ended, and what it says later still counts. */
+  limit: () => void
+  said: (status: AccessStatusResponse) => void
+  failed: (err: unknown) => void
+}
+
 /**
- * What the server says of the person, asked at the start and again on `askAgain`. With no answer within
- * `ACCESS_ANSWER_MS` the gate goes on as it does for a network that failed; the request is not ended, and what it says
- * later still counts. One request is out at a time: asking while it is on its way waits for it again, since its answer
- * is the soonest there is and a second request would only come later. `confirm` asks for a refresh, and resolves true
- * when the answer names `shownFor`, the person the app is open for.
+ * Asks the server who is signed in, at the start and again on the `ask` it returns. One request is out at a time: asking
+ * while it is on its way waits for it again, since its answer is the soonest there is and a second request would only
+ * come later. Not so once another tab has changed who is signed in. The one on its way is then about the person before,
+ * so it is asked anew, and the older answer is not believed (`isCurrent`), however late it comes.
  */
-export function useAccessAnswer(shownFor: RefObject<string | null>) {
-  const [gate, setGate] = useState<Gate>(UNASKED)
-  const asking = useRef<((confirmed: boolean) => void) | null>(null)
-  const out = useRef(false)
+function useQuestion({ limit, said, failed }: Outcomes): () => void {
+  const out = useRef<Question | null>(null)
   const mounted = useRef(false)
-  const limit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const tell = useCallback((confirmed: boolean) => {
-    asking.current?.(confirmed)
-    asking.current = null
-  }, [])
-
-  const ask = useCallback(() => {
-    clearTimeout(limit.current)
-    limit.current = setTimeout(() => {
-      tell(false)
-      setGate(afterLimit)
-    }, ACCESS_ANSWER_MS)
-    if (out.current) return
-    out.current = true
-    const answered = () => {
-      out.current = false
-      clearTimeout(limit.current)
-      return mounted.current
-    }
-    fetchAccessStatus().then(
-      (status) => {
-        if (!answered()) return
-        if (!mayOpen(status)) dropSavedCopies()
-        tell(mayOpen(status) && status.email === shownFor.current)
-        setGate({ access: status, failure: null })
-      },
-      (err: unknown) => {
-        if (!answered()) return
-        tell(false)
-        if (isAccessDenied(err)) dropSavedCopies()
-        setGate(afterFailure(err))
-      },
-    )
-  }, [shownFor, tell])
-
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const ask = useCallback(
+    function ask() {
+      clearTimeout(timer.current)
+      timer.current = setTimeout(limit, ACCESS_ANSWER_MS)
+      const question = { note: accountHere() }
+      if (out.current?.note === question.note) return
+      out.current = question
+      const believes = (account?: string): boolean => {
+        if (out.current !== question) return false
+        out.current = null
+        if (!mounted.current) return false
+        if (!isCurrent(question, account)) {
+          ask()
+          return false
+        }
+        clearTimeout(timer.current)
+        return true
+      }
+      fetchAccessStatus().then(
+        (status) => believes(status.account) && said(status),
+        (err: unknown) => believes() && failed(err),
+      )
+    },
+    [limit, said, failed],
+  )
   useEffect(() => {
     if (isAdminPath()) return
     mounted.current = true
     ask()
     return () => {
       mounted.current = false
-      clearTimeout(limit.current)
+      openPageFor(null)
+      clearTimeout(timer.current)
     }
   }, [ask])
+  return ask
+}
+
+/**
+ * What the server says of the person, and what any of its answers does to it. With no answer within `ACCESS_ANSWER_MS`
+ * the gate goes on as it does for a network that failed. `confirm` asks for a refresh, and resolves true when the answer
+ * names `shownFor`, the person the app is open for.
+ */
+export function useAccessAnswer(shownFor: RefObject<string | null>) {
+  const [gate, setGate] = useState<Gate>(UNASKED)
+  const asking = useRef<((confirmed: boolean) => void) | null>(null)
+  const tell = useCallback((confirmed: boolean) => {
+    asking.current?.(confirmed)
+    asking.current = null
+  }, [])
+  const limit = useCallback(() => {
+    tell(false)
+    setGate(afterLimit)
+  }, [tell])
+  const said = useCallback(
+    (status: AccessStatusResponse) => {
+      tell(heard(status) && status.account === shownFor.current)
+      setGate(afterWord(status))
+    },
+    [shownFor, tell],
+  )
+  const failed = useCallback(
+    (err: unknown) => {
+      tell(false)
+      if (isAccessDenied(err)) dropSavedCopies()
+      setGate(afterFailure(err))
+    },
+    [tell],
+  )
+  const ask = useQuestion({ limit, said, failed })
+  // Once the app has gone from the page, and with it the question a browser asks before leaving unsaved edits.
+  useEffect(() => {
+    if (gate === CHANGED_HANDS) window.location.reload()
+  }, [gate])
 
   const confirm = useCallback(() => {
     tell(false)

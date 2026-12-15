@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seriesFromTransactions } from '../domain/engine/recurringSeries'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { makeAttachment } from '../testing/factories'
 import { memorySource } from '../testing/ledgerSource'
+import { noteAccountHere } from './accountHere'
 import { type HeldLedger, holdParts, holdReceipts } from './ledgerHold'
 import { readLedgerParts } from './ledgerLoader'
 import {
@@ -186,5 +187,41 @@ describe('isUsableLedgerSnapshot', () => {
   it('rejects what is not an object, and a missing record', () => {
     for (const value of [undefined, null, 'x', 3, []])
       expect(isUsableLedgerSnapshot(value, 'alex@example.com')).toBe(false)
+  })
+})
+
+describe('an account that is no longer the one signed in, once the store has opened', () => {
+  const kept = new Map<string, string>()
+  beforeEach(() => {
+    kept.clear()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (
+        key: string,
+        value: string,
+      ) => void kept.set(key, value),
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is not saved, and does not remove the copy of the one who is', async () => {
+    const theirs = await held()
+    noteAccountHere('u1042')
+    await saveLedgerSnapshot('u1042', theirs, '2026-03')
+    noteAccountHere('u1041')
+    const late = saveLedgerSnapshot('u1041', theirs, '2026-03')
+    noteAccountHere('u1042')
+    expect(await late).toBe(false)
+    expect(records().map((record) => record.owner)).toEqual(['u1042'])
+  })
+
+  it('is not opened, and does not remove the copy of the one who is', async () => {
+    noteAccountHere('u1042')
+    await saveLedgerSnapshot('u1042', await held(), '2026-03')
+    noteAccountHere('u1041')
+    const late = loadLedgerSnapshot('u1041')
+    noteAccountHere('u1042')
+    expect(await late).toBeNull()
+    expect(records().map((record) => record.owner)).toEqual(['u1042'])
   })
 })

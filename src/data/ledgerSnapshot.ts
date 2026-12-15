@@ -13,6 +13,7 @@ import type { AttachmentCounts, ReferenceTables } from '../domain/data/ledgerPar
 import type { RecurringSeries } from '../domain/engine/recurringSeries'
 import type { MonthCell } from '../domain/ledger'
 import type { Transaction, TransactionAttachment } from '../domain/types'
+import { isAccountHere } from './accountHere'
 import type { HeldLedger } from './ledgerHold'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
@@ -125,7 +126,8 @@ const done = <T>(request: IDBRequest<T>): Promise<T> =>
 /**
  * Keeps `held`, with the series read under its revision if there are any, as `owner`'s snapshot and removes every other
  * record: another owner's snapshot, and the copy of the whole dataset that builds before this one kept under `latest`,
- * which nothing opens any more. Resolves false when it could not.
+ * which nothing opens any more. Resolves false when it could not, and when another tab has since signed someone else in
+ * or ended the session (`accountHere.ts`): a read that was on its way then is not `owner`'s to keep.
  */
 export async function saveLedgerSnapshot(
   owner: string,
@@ -145,6 +147,8 @@ export async function saveLedgerSnapshot(
   }
   try {
     await withStore('readwrite', async (store) => {
+      // Asked once the store is open and not before, since opening it can take long enough for that to change.
+      if (!isAccountHere(owner)) throw new Error('No longer signed in')
       const keys = await done(store.getAllKeys())
       for (const key of keys) {
         if (key !== record.key) await done(store.delete(key))
@@ -166,6 +170,8 @@ export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot 
   if (typeof indexedDB === 'undefined') return null
   try {
     return await withStore('readwrite', async (store) => {
+      // Nor is anyone else's removed for an account that is no longer the one signed in: it would be theirs.
+      if (!isAccountHere(owner)) return null
       for (const key of await done(store.getAllKeys())) {
         if (key !== keyFor(owner)) await done(store.delete(key))
       }

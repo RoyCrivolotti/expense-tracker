@@ -29,7 +29,7 @@ export interface ExpensesShellProps {
   model: ExpenseModel
   hydrating: boolean
   ownerAccess?: { pendingCount: number } | undefined
-  accountEmail?: string | undefined
+  accountEmail?: string | null | undefined
   hubGrants: GroupGrants
   refreshing: boolean
   shell: {

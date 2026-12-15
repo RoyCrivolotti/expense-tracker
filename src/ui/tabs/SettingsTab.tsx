@@ -38,7 +38,7 @@ interface SettingsTabProps {
   theme: ExpenseTheme
   onThemeChange: (next: ExpenseTheme) => void
   ownerAccess?: { pendingCount: number } | undefined
-  accountEmail?: string | undefined
+  accountEmail?: string | null | undefined
   onRunSetup?: (() => void) | undefined
   /** The section to open on, when something sent the person here for it. */
   entry?: SettingsView | null | undefined

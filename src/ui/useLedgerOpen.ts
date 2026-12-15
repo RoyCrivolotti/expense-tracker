@@ -16,6 +16,8 @@ export interface OpenOptions {
    * is shown. `confirm` asks the server, and resolves true when it names the owner; the ledger is read once it has.
    */
   standIn?: { confirm: () => Promise<boolean> } | undefined
+  /** The same question, asked before each refresh of an app the server has named the owner of (`ExpensesAppProps`). */
+  confirm?: (() => Promise<boolean>) | undefined
   /** The server refused the person a read of the ledger (a 401 or 403), and what was shown of it has been taken away. */
   onRefused?: (() => void) | undefined
 }
@@ -73,7 +75,7 @@ export function useLedgerOpen(
           noteRead,
           alive,
           start: start.current,
-          confirm: latest.current?.standIn?.confirm,
+          confirm: latest.current?.standIn?.confirm ?? latest.current?.confirm,
           onRefused,
         },
         { setPhase, setFailure, setRefreshing, setRefreshOutcome },

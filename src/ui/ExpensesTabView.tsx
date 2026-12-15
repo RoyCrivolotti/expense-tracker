@@ -46,7 +46,7 @@ interface TabViewProps {
   theme: ExpenseTheme
   onThemeChange: (next: ExpenseTheme) => void
   ownerAccess?: { pendingCount: number } | undefined
-  accountEmail?: string | undefined
+  accountEmail?: string | null | undefined
   /** Where each tab was asked to open, and the moves between tabs (the dashboard's check-in nudge, a drill-down). */
   nav: ReturnType<typeof useTabNavigation>
   onRunSetup: () => void

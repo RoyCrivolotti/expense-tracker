@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { personOfCopy } from '#src/data/accessApi.ts'
+import { isAccountHere } from '#src/data/accountHere.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
 import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
@@ -27,6 +29,29 @@ function useAskWhenBackOnline(
 }
 
 /**
+ * Every tab of a browser shares one session on a host of the app's own sign-in, so a tab can be left open on `account`
+ * after another has signed someone else in or ended the session. It asks the server when it is told of that, or is
+ * looked at again after it, since a tab asleep is told nothing. At the old address no tab is told, and nothing is asked.
+ */
+function useAskWhenAccountChanges(
+  account: string | null,
+  ask: () => void,
+): void {
+  useEffect(() => {
+    if (account === null) return
+    const check = () => {
+      if (!isAccountHere(account)) ask()
+    }
+    window.addEventListener('storage', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('storage', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [account, ask])
+}
+
+/**
  * No word from the server on the person: the network failed, or Access asked for a sign-in, which is no refusal of
  * them. Either way a saved copy may open.
  */
@@ -49,9 +74,11 @@ export function AccessGate({ source }: { source: LedgerSource }) {
   const { access, failure, askAgain, confirm, startOver } = useAccessAnswer(shownFor)
   const unreachable = isUnreachable(failure)
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
+  const account = access === null ? (copyOwner ?? null) : access.account
   useEffect(() => {
-    shownFor.current = access === null ? (copyOwner ?? null) : access.email
-  }, [access, copyOwner])
+    shownFor.current = account
+  }, [account])
+  useAskWhenAccountChanges(account, askAgain)
   useAskWhenBackOnline(access === null && unreachable, askAgain)
   // The app is open on the copy, the network works and the session has ended: the app says so, with the way back in.
   // With no network there is nowhere to sign in, and the copy says it is offline as it always does.
@@ -89,7 +116,13 @@ function GateView({
     // Under the same provider as the copy below, so the app is not built again when the server confirms its owner.
     return (
       <SignInEndedContext value={false}>
-        <AllowedAccessView key={access.email} access={access} source={source} onRefused={askAgain} />
+        <AllowedAccessView
+          key={access.account}
+          access={access}
+          source={source}
+          confirm={access.via === 'session' ? confirm : undefined}
+          onRefused={askAgain}
+        />
       </SignInEndedContext>
     )
   }
@@ -98,7 +131,7 @@ function GateView({
       <SignInEndedContext value={signInEnded}>
         <AllowedAccessView
           key={copyOwner}
-          access={{ status: 'allowed', email: copyOwner, groups: OFFLINE_GROUPS }}
+          access={{ ...personOfCopy(copyOwner), groups: OFFLINE_GROUPS }}
           source={source}
           standIn={{ confirm }}
           onRefused={askAgain}

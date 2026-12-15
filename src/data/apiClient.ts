@@ -1,3 +1,4 @@
+import { hasChangedHands } from './accountHere'
 import { noteWriteResponse } from './writeReceipts'
 
 /** Thrown by `req` on a non-2xx response; `status` lets callers branch on e.g. 409 vs 404. */
@@ -45,7 +46,22 @@ export function isSignInWanted(error: unknown): boolean {
 
 /** The server answered and refused the request, so nothing it asked for was saved. Any other failure may have been. */
 export function wasRefused(error: unknown): boolean {
-  return error instanceof ApiError && error.status >= 400 && error.status < 500
+  return isSignInWanted(error) || (error instanceof ApiError && error.status >= 400 && error.status < 500)
+}
+
+/** What a page that has changed hands may still ask: who is signed in, and to sign in. */
+const FOR_ANYONE = /^\/api\/(access\/status$|auth\/)/
+
+/**
+ * Every request of the app goes through here. A page whose session is now someone else's sends nothing more: a write, or
+ * the next one of a long import, would land in the other person's ledger, and a read would show theirs under this name.
+ */
+export async function send(
+  url: string,
+  ...init: [RequestInit?]
+): Promise<Response> {
+  if (hasChangedHands() && !FOR_ANYONE.test(url)) throw new SignInWantedError()
+  return fetch(url, ...init)
 }
 
 export async function toApiError(res: Response): Promise<ApiError> {
@@ -81,7 +97,7 @@ export async function reqMultipart<T>(
   url: string,
   form: FormData,
 ): Promise<T> {
-  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', body: form })
+  const res = await send(url, { method: 'POST', credentials: 'same-origin', body: form })
   if (!res.ok) throw await toApiError(res)
   return answered<T>(res)
 }
@@ -91,7 +107,7 @@ export async function req<T>(
   url: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(url, {
+  const res = await send(url, {
     credentials: 'same-origin',
     headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     ...init,

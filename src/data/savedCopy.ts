@@ -2,6 +2,7 @@
  * Whose copy this device keeps for when the network does not answer, and getting rid of it. It is loaded only when
  * the access check has failed, so the sign-in path of a browser that is online carries none of it.
  */
+import { isAccountHere } from './accountHere'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
 const ask = <T>(request: IDBRequest<T>): Promise<T> =>
@@ -21,8 +22,9 @@ interface Named {
 /**
  * The person the saved copy is for, or null when there is none this build can open. Only a ledger's copy counts: the
  * copy an older build kept of the whole dataset (`latest`) is one the app can no longer open. Copies that name more
- * than one person name no one: nothing here can say which of them is holding the phone. A store that does not answer
- * within a few seconds counts as holding nothing.
+ * than one person name no one: nothing here can say which of them is holding the phone. Nor does one for an account that
+ * is not the one this browser last signed in to, left by a clean-up that failed. A store that does not answer within a
+ * few seconds counts as holding nothing.
  */
 export async function savedCopyOwner(): Promise<string | null> {
   if (typeof indexedDB === 'undefined') return null
@@ -50,7 +52,8 @@ async function lookUp(): Promise<string | null> {
       }
       return found
     })
-    return owners.size === 1 ? ([...owners][0] ?? null) : null
+    const [owner] = owners
+    return owners.size === 1 && owner !== undefined && isAccountHere(owner) ? owner : null
   } catch {
     return null
   }

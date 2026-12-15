@@ -7,7 +7,7 @@ export function AccountView({
   accountEmail,
 }: {
   ownerAccess: { pendingCount: number } | undefined
-  accountEmail: string | undefined
+  accountEmail: string | null | undefined
 }) {
   return (
     <>

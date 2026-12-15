@@ -17,19 +17,21 @@ function LedgerApp({
   view: typeof ExpensesAppView
 }) {
   const { standIn, onRefused } = props
-  const data = useLedgerData(ledger, { owner: props.accountEmail, standIn, onRefused })
+  const confirm = standIn?.confirm ?? props.confirm
+  const data = useLedgerData(ledger, { owner: props.account, standIn, confirm, onRefused })
   // The lists of a ledger read in pages are longer than a request may name, so its writes to the API are the ones that split them.
   const source = useMemo(
     () => (props.source === apiDataSource ? withLedgerWrites(props.source) : props.source),
     [props.source],
   )
   useBackgroundErrorToast(data.backgroundError, data.reload)
-  // With no word from the server on who is signed in, trying again would end where it did: the server is asked too.
+  // With no word from the server on who is signed in, or a word that can have changed, trying again would end where it
+  // did: the server is asked too.
   const again = () => {
-    void standIn?.confirm()
+    void confirm?.()
     data.reload()
   }
-  const shown = data.status === 'error' && standIn ? { ...data, reload: again } : data
+  const shown = data.status === 'error' && confirm ? { ...data, reload: again } : data
   return <View {...props} source={source} data={shown} />
 }
 

@@ -56,7 +56,8 @@ export interface ReadyProps {
   viewMonth?: (month: string) => void
   hydrating: boolean
   ownerAccess?: { pendingCount: number }
-  accountEmail?: string
+  account?: string | undefined
+  accountEmail?: string | null | undefined
   hubGrants: GroupGrants
 }
 
@@ -115,11 +116,10 @@ function useShellMonth(guardLeave: ReturnType<typeof useGuardLeave>) {
 
 /** Whether the setup wizard is open, and whether it is the first run (nothing set up yet). */
 function useOnboardingOpen(
-  { source, model, accountEmail }: ReadyProps,
+  { source, model, account }: ReadyProps,
   readOnly: boolean,
 ) {
-  const wanted = () =>
-    source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(accountEmail)
+  const wanted = () => source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(account)
   const [onboardingOpen, setOnboardingOpen] = useState(wanted)
   // The app can open on a saved copy, which is read-only, before the server's rows replace it: the setup is offered
   // the first time something can be changed, and not again when a connection comes and goes.
@@ -137,7 +137,7 @@ function useOnboardingOpen(
 }
 
 export function ExpensesAppReady(props: ReadyProps) {
-  const { source, model, applyPatch, reload, viewMonth, accountEmail } = props
+  const { source, model, applyPatch, reload, viewMonth, account } = props
   const shell = useShellRefresh(props)
   const { readOnly } = shell
   const { showToast } = useToast()
@@ -158,7 +158,7 @@ export function ExpensesAppReady(props: ReadyProps) {
   useViewMonth(viewMonth, activeMonth)
 
   return (
-    <ModelTips key={accountEmail ?? ''} model={model} actions={actions}>
+    <ModelTips key={account ?? ''} model={model} actions={actions}>
       <ReviewProvider model={model} actions={actions} formOpen={modal !== null}>
         <ExpensesOnboarding
           open={onboarding.onboardingOpen}
@@ -180,7 +180,7 @@ export function ExpensesAppReady(props: ReadyProps) {
           onThemeChange={setTheme}
           showToast={showToast}
           onRunSetup={() => {
-            clearOnboardingSkip(accountEmail)
+            clearOnboardingSkip(account)
             onboarding.setOnboardingFirstRun(false)
             onboarding.setOnboardingOpen(true)
           }}

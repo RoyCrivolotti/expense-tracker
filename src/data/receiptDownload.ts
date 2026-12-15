@@ -1,4 +1,5 @@
 import type { NamedReceipt } from '../domain/engine/receiptFiles'
+import { send } from './apiClient'
 
 export type ReceiptDelivery = 'shared' | 'zipped'
 
@@ -22,7 +23,7 @@ export interface ReceiptDeliveryDeps {
 
 export const browserReceiptDelivery: ReceiptDeliveryDeps = {
   fetchReceipt: async (attachmentId) => {
-    const res = await fetch(`/api/expenses/attachments/${attachmentId}`)
+    const res = await send(`/api/expenses/attachments/${attachmentId}`)
     if (!res.ok) throw new Error(`Could not load receipt ${attachmentId}`)
     return res.blob()
   },

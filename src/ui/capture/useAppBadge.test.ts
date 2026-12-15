@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
-import { showOnAppBadge } from './useAppBadge'
+import { renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { noteAccountHere, openPageFor } from '#src/data/accountHere.ts'
+import { showOnAppBadge, useAppBadge } from './useAppBadge'
 
 const badging = () => ({
   setAppBadge: vi.fn().mockResolvedValue(undefined),
@@ -51,5 +53,27 @@ describe('showOnAppBadge', () => {
     }
     await expect(showOnAppBadge(rejects, 4)).resolves.toBeUndefined()
     await expect(showOnAppBadge(throws, 0)).resolves.toBeUndefined()
+  })
+})
+
+describe('useAppBadge', () => {
+  const set = vi.fn().mockResolvedValue(undefined)
+  afterEach(() => {
+    openPageFor(null)
+    localStorage.clear()
+    Reflect.deleteProperty(navigator, 'setAppBadge')
+  })
+
+  it('leaves the icon alone in a page whose session is now someone else’s, for a list that lands late', () => {
+    Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: set })
+    openPageFor('u1041')
+    noteAccountHere('u1041')
+    const { rerender } = renderHook(({ count, loads }) => useAppBadge(count, loads), {
+      initialProps: { count: 3, loads: 1 },
+    })
+    expect(set.mock.calls).toEqual([[3]])
+    noteAccountHere('u1042')
+    rerender({ count: 5, loads: 2 })
+    expect(set.mock.calls).toEqual([[3]])
   })
 })

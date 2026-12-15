@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { hasChangedHands } from '#src/data/accountHere.ts'
 
 interface Badging {
   setAppBadge?: unknown
@@ -30,13 +31,14 @@ export async function showOnAppBadge(
  * list has been read, so an app still loading does not clear a number the service worker set from a push. The number
  * is written once when the count changes and once more each time a read lands (`loads`), even with the count the same:
  * a push that arrives while a decision waits out its undo sets the icon from the server's count, which still holds
- * that payment, and the next read is what puts the app's number back.
+ * that payment, and the next read is what puts the app's number back. A page whose session is now someone else's leaves the
+ * icon to theirs.
  */
 export function useAppBadge(
   count: number | null,
   loads: number,
 ): void {
   useEffect(() => {
-    if (count !== null) void showOnAppBadge(globalThis.navigator, count)
+    if (count !== null && !hasChangedHands()) void showOnAppBadge(globalThis.navigator, count)
   }, [count, loads])
 }
