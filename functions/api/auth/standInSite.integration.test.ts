@@ -411,6 +411,22 @@ describe('what a page test does with the stand-in', () => {
     expect((await write()).status).toBe(402)
   })
 
+  it('answers a refusal from a route with all it carries: its Retry-After, after ten starts in a minute', async () => {
+    const server = await standIn()
+    const start = async () =>
+      server.ask({
+        method: 'POST',
+        path: '/api/auth/start',
+        body: { provider: 'google', challenge: await pkceChallenge(randomToken()), surface: 'web' },
+      })
+    let last = await start()
+    // A minute may turn over part way, so more than the ten one minute allows.
+    for (let i = 0; i < 20 && last.status === 200; i += 1) last = await start()
+
+    expect(last.status).toBe(429)
+    expect(last.headers.get('retry-after')).toMatch(/^\d+$/)
+  })
+
   it('shows a provider’s page that can be cancelled, by a person with a name that is not HTML', async () => {
     const server = await standIn()
     signIn.person = { sub: 'stand-in-person-2', email: '"><b>@example.com' }
