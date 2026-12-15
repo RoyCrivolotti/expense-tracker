@@ -199,7 +199,11 @@ describe('the test sign-in does not exist', () => {
       .filter((file) => !file.endsWith('.test.ts') && readFileSync(file, 'utf8').includes('AUTH_DEV_SIGN_IN'))
       .map((file) => file.slice(ROOT.length + 1))
 
-    expect(named.sort()).toEqual(['functions/_shared/auth/devSignIn.ts', 'functions/_shared/env.ts'])
+    expect(named.sort()).toEqual([
+      'functions/_shared/auth/devSignIn.ts',
+      'functions/_shared/env.ts',
+      'scripts/dev-local.mjs',
+    ])
   })
 })
 
