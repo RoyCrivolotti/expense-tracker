@@ -1,7 +1,7 @@
 /**
- * A payment whose name comes from one earlier save of its bank text says "Saved once" and names that save, everywhere
- * the reason shows: the row, the review's sentence, and the notification. Every other payment says what it said
- * before. Each case runs the whole path a list read takes (`suggestFor` on capture's memory of the bank text,
+ * A payment of a shop with one save says so, everywhere the reason shows: the row, the review's sentence, and the
+ * notification. "Saved once" names that save when it is all there is; where it is not, "Still learning" or the names
+ * in use, and never that the shop is new. Each case runs the whole path a list read takes (`suggestFor` on capture's memory of the bank text,
  * `describeRecommendation`, `paymentNotices`, the words the service worker shows). Invented data.
  */
 import { describe, expect, it } from 'vitest'
@@ -145,6 +145,8 @@ function shown(p: Payment) {
 const ONCE = 'you have saved this merchant only once, as Green Grocer'
 const PROMISE = '. Save it once more and the next one can be added with one tap'
 const FIRST = 'it is the first payment from this merchant'
+const LEARNING = "Keel is still learning this shop's notifications"
+const TWO_WAYS = 'you have named this merchant in more than one way'
 
 describe('a merchant saved once', () => {
   it('with no save at all is still new: the row, the sentence and the notification say so as before', () => {
@@ -177,17 +179,16 @@ describe('a merchant saved once', () => {
     // One row typed by hand, never saved from a push. Saving this one is the server's first save, not its second, so
     // it is not called saved once and nothing is promised.
     const first = shown({ bankText: 'CORNER KIOSK 7', rows: [...ledger, typed] })
-    expect(first).toMatchObject({ name: 'Corner Kiosk', note: 'New merchant', button: 'review' })
-    expect(first.why.join(' ')).not.toMatch(/only once|one more|once more/)
+    expect(first).toMatchObject({ name: 'Corner Kiosk', note: 'Still learning', button: 'review' })
+    expect(first.why).toEqual([LEARNING])
     // Saved: the server has its first save, and the ledger two rows of the merchant. "Only once" would be untrue.
     const second = shown({
       bankText: 'CORNER KIOSK 7',
       memory: oneSave('Corner Kiosk', 580),
       rows: [...ledger, typed, savedRow(21, '2026-11-12')],
     })
-    expect(second.view.reasons).not.toContain('saved-once')
-    expect(second.note).toBe('New merchant')
-    expect(second.why.join(' ')).not.toMatch(/only once|once more/)
+    expect(second).toMatchObject({ note: 'Still learning', button: 'review' })
+    expect(second.why).toEqual([LEARNING])
     // Saved again: two saves under one name, and one tap adds the next.
     const third = shown({
       bankText: 'CORNER KIOSK 7',
@@ -228,8 +229,24 @@ describe('a merchant saved once', () => {
     })
     expect(p.name).toBe('Video Max')
     expect(p.view.reasons).not.toContain('saved-once')
-    expect(p.why.join(' ')).not.toMatch(/only once/)
+    expect(p.why).toEqual([
+      'you added it as Streaming before, so it may have been renamed',
+      'it was matched to a monthly payment for the first time',
+    ])
     expect(p.notification).toBe('monthly')
+  })
+
+  it('says nothing of still learning when a monthly series names the payment', () => {
+    // Without the list of names nothing says the one save is all there is.
+    const { names, ...older } = suggestFor(
+      { amountCents: 799, accountId: 1, suggestedType: 'expense', slots: [] },
+      KNOWN_WORDING,
+      [{ ...saved('Streaming', 1), categoryId: SUBSCRIPTIONS }],
+    )
+    expect(names).toBeDefined()
+    const p = shown({ bankText: 'VIDEOMAX SUBS', cents: 799, day: 10, suggestion: older })
+    expect(p.name).toBe('Video Max')
+    expect(p.view.reasons).toEqual([])
   })
 
   it('never says "saved once" of one save at this price when the bank text has a settled name at any price', () => {
@@ -239,13 +256,58 @@ describe('a merchant saved once', () => {
       bankText: 'MARKET HALL',
       memory: [saved('Market Hall', 4), saved('Market Hall Cafe', 1), saved('Market Hall Cafe', 1, 580)],
     })
-    expect(p.name).toBe('Market Hall Cafe')
-    expect(p.view.reasons).toContain('new-merchant')
-    expect(p.view.reasons).not.toContain('saved-once')
-    expect(p.notification).toBe('new-merchant')
+    expect(p).toMatchObject({ name: 'Market Hall Cafe', note: '2 names used before', button: 'review' })
+    expect(p.why).toEqual([TWO_WAYS])
+    expect(p.lockScreen).toBe('Needs a look: name not settled')
   })
 
-  it('is new, as before, for a suggestion from a server that does not list the names saved', () => {
+  it('typed by hand for long under one name and saved once under another: named in more than one way', () => {
+    const typed = [1, 2, 3].map((i) =>
+      makeTransaction({ id: 40 + i, date: `2026-10-0${i}`, description: 'Noodle Bar', categoryId: GROCERIES }),
+    )
+    const p = shown({
+      bankText: 'NOODLE BAR X7Q2',
+      memory: oneSave('Noodle dinner', 1500),
+      rows: [...ledger, ...typed],
+    })
+    expect(p).toMatchObject({ name: 'Noodle dinner', note: 'Name not settled', button: 'review' })
+    expect(p.why).toEqual([TWO_WAYS])
+  })
+
+  it('typed by hand once under one name and saved once under another: two names, so never "only once"', () => {
+    const typed = makeTransaction({ id: 45, date: '2026-10-02', description: 'Noodle Bar', categoryId: GROCERIES })
+    const p = shown({ bankText: 'NOODLE BAR X7Q2', memory: oneSave('Noodle dinner', 1500), rows: [...ledger, typed] })
+    expect(p).toMatchObject({ name: 'Noodle dinner', note: 'Name not settled', button: 'review' })
+    expect(p.why).toEqual([TWO_WAYS])
+  })
+
+  it('counts a name of another spelling as no second name, since that shop may be another company’s', () => {
+    const typed = [1, 2].map((i) =>
+      makeTransaction({ id: 50 + i, date: `2026-10-0${i}`, description: 'Corner Kiosk', categoryId: GROCERIES }),
+    )
+    const p = shown({
+      bankText: 'CORNER KIOSK 7',
+      memory: oneSave('Corner Kiosk', 580),
+      otherSpellings: [saved('Taxi', 4)],
+      rows: [...ledger, ...typed],
+    })
+    expect(p.note).toBe('2 names used before')
+    expect(p.why).toEqual([LEARNING])
+  })
+
+  it('is never called new for one typed row beside a name of another spelling', () => {
+    const p = shown({ bankText: 'HILL KIOSK 3', otherSpellings: [saved('Kiosk up the hill', 2)] })
+    expect(p).toMatchObject({ name: 'Hill Kiosk', note: 'Still learning', button: 'review' })
+    expect(p.why).toEqual([LEARNING])
+  })
+
+  it('is new where only other spellings of the shop were saved, and they disagree on its name', () => {
+    const p = shown({ bankText: 'GREEN GROCER NORTE', otherSpellings: [saved('Lunch', 1), saved('Dinner', 1)] })
+    expect(p.note).toBe('2 names used before')
+    expect(p.why).toEqual(['it has no category yet', FIRST])
+  })
+
+  it('is never called new for a suggestion from a server that does not list the names saved', () => {
     const { names, ...older } = suggestFor(
       { amountCents: 580, accountId: 1, suggestedType: 'expense', slots: [] },
       KNOWN_WORDING,
@@ -253,8 +315,9 @@ describe('a merchant saved once', () => {
     )
     expect(names).toBeDefined()
     const p = shown({ bankText: 'GREEN GROCER 0042', suggestion: older })
-    expect(p.note).toBe('New merchant')
-    expect(p.notification).toBe('new-merchant')
+    expect(p.note).toBe('Still learning')
+    expect(p.why).toEqual([LEARNING])
+    expect(p.lockScreen).toBe('Needs a look: still learning')
   })
 
   it('saved twice under two names is not settled, as before', () => {

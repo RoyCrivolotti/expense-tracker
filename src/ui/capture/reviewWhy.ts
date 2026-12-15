@@ -41,6 +41,8 @@ const BECAUSE: Record<
   'same-payment': () => 'it may be there already',
   'new-shape': () => 'the bank worded this message in a new way',
   'new-merchant': () => 'it is the first payment from this merchant',
+  // Also for a shop typed by hand for years: what is learned here is its notifications, two saves of which bring one tap.
+  'still-learning': () => "Keel is still learning this shop's notifications",
   // `describeRecommendation` drops this reason where a series names the payment, so the description is the saved name.
   'saved-once': (v) =>
     `you have saved this merchant only once, as ${v.description}${

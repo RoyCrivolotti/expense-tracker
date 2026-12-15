@@ -1,6 +1,7 @@
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { merchantHistory, type MerchantHistory, type MerchantIndex } from '#src/domain/capture/review.ts'
-import { savedOnce } from '#src/domain/capture/suggestion.ts'
+import { savedOnce, savedUnderMany } from '#src/domain/capture/suggestion.ts'
+import { foldTitle } from '#src/domain/capture/text.ts'
 import type { ExpenseModel } from '../useExpenseData'
 
 /** The category and account the person's own history and settings give a payment, each null unless still in use. */
@@ -38,9 +39,16 @@ export function historyOf(
   const typed = merchantHistory(merchants, bankText)
   // "Saved once" says the one save is all there is and that one more brings one tap, and one tap counts the server's
   // saves. So the ledger must not hold a second row for this merchant (one typed by hand before the save), and rows
-  // typed by hand alone never say it: saving one of those makes the server's first save, not its second.
-  if (remembered && s?.otherSpelling !== true)
-    return { ...remembered, savedOnce: savedOnce(s!) && typed.sightings <= 1 }
+  // typed by hand alone never say it: saving one of those makes the server's first save, not its second. A single row
+  // under another name than the save's is such a second row too, not the save's own.
+  if (remembered && s?.otherSpelling !== true) {
+    const typedOtherwise = typed.label !== null && foldTitle(typed.label) !== foldTitle(s!.description!)
+    return {
+      ...remembered,
+      savedOnce: savedOnce(s!) && typed.sightings <= 1 && !typedOtherwise,
+      manyNames: savedUnderMany(s!) || typedOtherwise,
+    }
+  }
   if (typed.label !== null || remembered === null) return typed
   return { ...remembered, otherSpelling: true }
 }

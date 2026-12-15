@@ -123,9 +123,10 @@ const cardBillOf = (
   edgeDays: readonly string[],
 ) => cardBillOutcomeOf(rec.cardBill, { fitsSeries: hint.kind !== 'none', edge: edgeDays.length > 0 })
 
-/** What a series' name answers: a bank text never seen or saved once, seen only under another spelling, or no merchant at all. */
+/** What a series' name answers: a bank text never seen or seen once, seen only under another spelling, or no merchant at all. */
 const NAMED_BY_SERIES: ReadonlySet<ReviewReason> = new Set([
   'new-merchant',
+  'still-learning',
   'saved-once',
   'new-spelling',
   'no-merchant',
@@ -160,6 +161,7 @@ export function describeRecommendation(
     settled: history.settled,
     otherSpelling: history.otherSpelling === true,
     savedOnce: history.savedOnce === true,
+    manyNames: history.manyNames === true,
     otherPrice: usualPriceOf(hint) !== null,
     monthEdge: dated.edgeDays.length > 0,
     samePayment: rec.samePayment != null,

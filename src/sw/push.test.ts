@@ -160,6 +160,7 @@ describe('what a payment would be saved as', () => {
     ['no-category', 'no category'],
     ['mixed-description', 'name not settled'],
     ['new-merchant', 'new merchant'],
+    ['still-learning', 'still learning'],
     ['saved-once', 'saved once'],
     ['new-spelling', 'new spelling'],
     ['new-shape', 'new wording'],

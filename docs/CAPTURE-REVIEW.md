@@ -52,9 +52,10 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: the bank announced it for a later day than its push came, no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice ("New merchant", or
-"Saved once" when its one save is the name shown and the person's rows hold no other row of the merchant, so a second
-save brings one tap), a name saved only
+no suggested type or an investment (the user's own money moved), a merchant with nothing saved under its name ("New merchant"), one
+with a single save or typed row ("Saved once" when its one save is the name shown and the person's rows hold no other row
+of the merchant, so a second save brings one tap; "Name not settled" when the person gave it two names; else "Still
+learning", as for a shop typed by hand for years and saved from a notification once), a name saved only
 under another spelling of the shop ("New spelling"), a name that is a
 monthly charge of one fixed price when the payment is at another ("Usually 5,99 €", below), a "Same payment?"
 not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
@@ -275,7 +276,7 @@ saved the series' newest charge is the new price, so the next month's charge fit
 name stay held through the change. What is left: once two payments that were not the series' charge are saved under
 its name running, or a third price follows a rise, no two of the three agree and the rule is silent until they do.
 
-A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
+A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" or "Still learning" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it
 looks like, but the fields stay as their history has them and one tap follows the usual rule.
 

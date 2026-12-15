@@ -298,7 +298,8 @@ describe('reviewReasons', () => {
     ['own money moved', { suggestedType: null }, 'own-money'],
     ['near month end', { monthEdge: true }, 'month-edge'],
     ['a payment that may be there already', { samePayment: true }, 'same-payment'],
-    ['seen once', { sightings: MIN_SIGHTINGS - 1, settled: false }, 'new-merchant'],
+    ['never seen', { sightings: 0, settled: false }, 'new-merchant'],
+    ['seen once', { sightings: MIN_SIGHTINGS - 1, settled: false }, 'still-learning'],
     ['a description not settled', { settled: false }, 'mixed-description'],
     ['a wording never accepted', { newShape: true }, 'new-shape'],
     ['an amount re-read', { amountRelearned: true }, 'amount-relearned'],
@@ -308,7 +309,7 @@ describe('reviewReasons', () => {
 
   it('does not call a merchant new when there is no merchant to be new', () => {
     expect(reviewReasons({ ...clean, hasMerchant: false, sightings: 0 })).toEqual(['no-merchant'])
-    expect(reviewReasons({ ...clean, sightings: 1, settled: false })).toEqual(['new-merchant'])
+    expect(reviewReasons({ ...clean, sightings: 1, settled: false })).toEqual(['still-learning'])
     // A name saved under another spelling says that and nothing else, however many votes it brings.
     for (const sightings of [1, 5]) {
       expect(reviewReasons({ ...clean, sightings, settled: false, otherSpelling: true })).toEqual(['new-spelling'])
@@ -350,6 +351,17 @@ describe('reviewReasons', () => {
   })
 })
 
+/** Every combination of one value from each list, each as the facts it stands for. */
+type Spread = (all: Partial<ReviewFacts>[]) => Partial<ReviewFacts>[]
+const each =
+  <T>(
+    values: readonly T[],
+    over: (value: T) => Partial<ReviewFacts>,
+  ): Spread =>
+  (all) =>
+    all.flatMap((facts) => values.map((value) => ({ ...facts, ...over(value) })))
+const combine = (spreads: Spread[]) => spreads.reduce((all, spread) => spread(all), [{}] as Partial<ReviewFacts>[])
+
 describe('a merchant saved once', () => {
   const base: ReviewFacts = {
     amountCents: 580,
@@ -365,22 +377,15 @@ describe('a merchant saved once', () => {
   }
 
   it('changes only the word for the missing save, never which payments one tap adds', () => {
-    const word = (r: string) => (r === 'saved-once' ? 'new-merchant' : r)
-    const each =
-      <T>(
-        values: readonly T[],
-        over: (value: T) => Partial<ReviewFacts>,
-      ) =>
-      (all: Partial<ReviewFacts>[]) =>
-        all.flatMap((facts) => values.map((value) => ({ ...facts, ...over(value) })))
-    const combos = [
+    const word = (r: string) => (r === 'saved-once' ? 'still-learning' : r)
+    const combos = combine([
       each([0, 1, 2, 3], (sightings) => ({ sightings })),
       each([false, true], (settled) => ({ settled })),
       each([false, true], (hasMerchant) => ({ hasMerchant })),
       each([false, true], (otherSpelling) => ({ otherSpelling })),
       each([580, null], (amountCents) => ({ amountCents })),
       each([2, null], (categoryId) => ({ categoryId })),
-    ].reduce((all, spread) => spread(all), [{}] as Partial<ReviewFacts>[])
+    ])
     expect(combos).toHaveLength(128)
     for (const over of combos) {
       const facts = { ...base, ...over }
@@ -388,14 +393,41 @@ describe('a merchant saved once', () => {
       const after = reviewReasons({ ...facts, savedOnce: true })
       expect(after.map(word), JSON.stringify(over)).toEqual(before)
       expect(after.length === 0).toBe(before.length === 0)
-      expect(after.includes('saved-once')).toBe(before.includes('new-merchant') && facts.sightings === 1)
+      expect(after.includes('saved-once')).toBe(before.includes('still-learning'))
     }
+  })
+
+  it('says one thing about a name that is not settled, whichever it is, and nothing of a shop with a name is "new"', () => {
+    const ABOUT_NAME = ['new-merchant', 'still-learning', 'saved-once', 'new-spelling', 'mixed-description']
+    const grid = combine([
+      each([0, 1, 2], (sightings) => ({ sightings })),
+      each([false, true], (settled) => ({ settled })),
+      each([false, true], (otherSpelling) => ({ otherSpelling })),
+      each([false, true], (savedOnce) => ({ savedOnce })),
+      each([false, true], (manyNames) => ({ manyNames })),
+    ])
+    expect(grid).toHaveLength(48)
+    for (const over of grid) {
+      const { sightings = 0, settled, otherSpelling } = over
+      const said = reviewReasons({ ...base, ...over }).filter((r) => ABOUT_NAME.includes(r))
+      const label = JSON.stringify(over)
+      // Which payments one tap may add is the rule it was before any of these had words of their own.
+      expect(said.length, label).toBe(!otherSpelling && sightings >= MIN_SIGHTINGS && settled ? 0 : 1)
+      expect(said.includes('new-merchant'), label).toBe(!otherSpelling && sightings === 0)
+    }
+  })
+
+  it('names a shop saved once beside another name as mixed, not as still learning', () => {
+    expect(reviewReasons({ ...base, manyNames: true })).toEqual(['mixed-description'])
+    expect(reviewReasons({ ...base, manyNames: true, savedOnce: true })).toEqual(['saved-once'])
+    expect(reviewReasons({ ...base, sightings: 2, settled: true, manyNames: true })).toEqual([])
+    expect(REVIEW_TEXT['still-learning']).toBe('Still learning')
   })
 
   it('is new with no save, even when a caller says saved once', () => {
     expect(reviewReasons({ ...base, sightings: 0, savedOnce: true })).toEqual(['new-merchant'])
     expect(reviewReasons({ ...base, sightings: 1, savedOnce: true })).toEqual(['saved-once'])
-    expect(reviewReasons({ ...base, sightings: 1 })).toEqual(['new-merchant'])
+    expect(reviewReasons({ ...base, sightings: 1 })).toEqual(['still-learning'])
     expect(REVIEW_TEXT['saved-once']).toBe('Saved once')
   })
 })

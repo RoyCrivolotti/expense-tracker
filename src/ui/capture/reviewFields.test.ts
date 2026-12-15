@@ -47,8 +47,13 @@ describe('describeRecommendation with the server’s suggestion', () => {
     expect(v).toMatchObject({ description: 'Cafe Example', categoryId: 1, oneTap: true })
   })
 
-  it('maps the server’s votes onto the one-tap rule: one vote is a new merchant, a tie is not settled', () => {
-    expect(view({ suggestion: suggestion({ sightings: 1, settled: false }) }).reasons).toEqual(['new-merchant'])
+  it('maps the server’s votes onto the one-tap rule: one vote is still being learned, a tie is not settled', () => {
+    const once = { sightings: 1, settled: false }
+    expect(view({ merchantRaw: 'FERRETERIA EJEMPLO', suggestion: suggestion(once) }).reasons).toEqual([
+      'still-learning',
+    ])
+    // This one's bank name is also in the rows typed by hand, under the bank's own name: two names for one shop.
+    expect(view({ suggestion: suggestion(once) }).reasons).toEqual(['mixed-description'])
     expect(view({ suggestion: suggestion({ sightings: 4, settled: false }) }).reasons).toEqual(['mixed-description'])
   })
 
@@ -197,7 +202,7 @@ describe('describeRecommendation', () => {
   it('wants a look at a merchant seen once, and shows the bank text as its name', () => {
     const v = view({ merchantRaw: 'ONCE SHOP 12' })
 
-    expect(v.reasons).toContain('new-merchant')
+    expect(v.reasons).toEqual(['still-learning'])
     expect(v.oneTap).toBe(false)
   })
 
