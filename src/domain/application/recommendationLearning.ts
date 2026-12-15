@@ -2,7 +2,7 @@
 import { learnFromAccept, outcomeOf, pushHadDigits, storedSlots } from '../capture/learn'
 import type { SavedRow, ShownRecommendation } from '../capture/learn'
 import { merchantKeyOf, merchantVotes, type SavedForMerchant } from '../capture/merchants'
-import { bankMerchantName } from '../capture/review'
+import { bankMerchantName } from '../capture/merchantKey'
 import type { Slot } from '../capture/slots'
 import { suggestFor, type MerchantMemory, type Suggestion } from '../capture/suggestion'
 import { cleanText } from '../capture/text'

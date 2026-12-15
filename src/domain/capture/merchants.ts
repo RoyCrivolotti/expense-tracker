@@ -1,4 +1,4 @@
-import { merchantKey } from './review'
+import { merchantKey } from './merchantKey'
 import { readSlots } from './slots'
 import { cleanText } from './text'
 

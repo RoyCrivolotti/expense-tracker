@@ -4,7 +4,8 @@ import type { CardBillOutcome } from '#src/domain/capture/cardBill.ts'
 import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import { mayTap, usualPriceOf } from '#src/domain/capture/seriesTap.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
-import { bankMerchantName, reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
+import { bankMerchantName } from '#src/domain/capture/merchantKey.ts'
+import { reviewReasons, type MerchantIndex, type ReviewReason } from '#src/domain/capture/review.ts'
 import {
   isAnnounced,
   messageDating,
