@@ -598,11 +598,13 @@ describe('the provider’s answer', () => {
     expect(toProviders()[0]?.form.redirect_uri).toBe(`https://${SESSION_HOST}/api/auth/google/callback`)
   })
 
-  it('refuses a trip whose stored mode is not signing in, before the provider is called', async () => {
-    const trip = await start('google')
-    sqlite.prepare("UPDATE sign_in_flows SET mode = 'link'").run()
-    expect(landing(await backFromGoogle({ code: consent(trip), state: trip.state }))).toBe('/#sign-in-error=failed')
-    expect(flows()).toEqual([])
+  it('refuses a trip stored for something else, or for a person it does not name, before the provider is called', async () => {
+    for (const mode of ['link', 'prove', 'anything']) {
+      const trip = await start('google')
+      sqlite.prepare('UPDATE sign_in_flows SET mode = ?').run(mode)
+      expect(landing(await backFromGoogle({ code: consent(trip), state: trip.state }))).toBe('/#sign-in-error=failed')
+      expect(flows(), mode).toEqual([])
+    }
     expect(sent).toEqual([])
   })
 

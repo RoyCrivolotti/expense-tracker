@@ -5,6 +5,11 @@
  * `started` (written by the start) → `returning` (claimed by the callback, once: a second arrival changes nothing) →
  * `returned` (the person is known, and the row holds the hash of the hand-over code for two minutes). A failed trip's
  * row is deleted. `mode` is written at the start and nothing in a callback's request can change it.
+ *
+ * A trip that signs in finds or creates a person, and its row then names them. One that confirms it is the person
+ * (`prove`) or is to add a sign-in (`link`) was started from a live session, named on the row with its person; its row
+ * then holds the provider's own id of the sign-in that came back, and no person, so it can sign nobody in. Its address
+ * and Apple's token are not kept: nothing uses them, and a trip nobody finishes stays until a later start clears it.
  */
 import { base64urlEncode } from '../es256'
 import type { Surface } from './sessions'
@@ -15,8 +20,8 @@ export const FLOW_LIFETIME_MS = 10 * 60 * 1000
 /** How long the page has to redeem the hand-over code once the provider has answered. */
 export const HANDOVER_LIFETIME_MS = 2 * 60 * 1000
 
-/** The modes a trip can be started in. Only signing in exists so far, and it is the only one the public start makes. */
-export type FlowMode = 'sign-in'
+/** What a trip is for. The public start makes only `sign-in`; the other two are started from a live session. */
+export type FlowMode = 'sign-in' | 'prove' | 'link'
 
 /** 32 random bytes, base64url without padding: the shape of a state, a nonce, a PKCE verifier and a hand-over code. */
 export const RANDOM_TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -44,6 +49,8 @@ export interface NewFlow {
   surface: Surface
   /** SHA-256 of the page's own verifier, which the page alone holds. */
   challenge: string
+  /** The live session that started the trip, and what for; left out by a sign-in, which has none. */
+  from?: { mode: Exclude<FlowMode, 'sign-in'>; userId: number; sessionHash: string }
 }
 
 /** What the start sends the person to the provider with. The state is never stored as it is. */
@@ -67,12 +74,12 @@ export async function newFlow(
   const state = randomToken()
   const nonce = randomToken()
   const pkceVerifier = flow.provider === 'google' ? randomToken() : null
-  const mode: FlowMode = 'sign-in'
+  const mode: FlowMode = flow.from?.mode ?? 'sign-in'
   const insert = db
     .prepare(
-      `INSERT INTO sign_in_flows (state_hash, mode, provider, surface, phase, nonce, pkce_verifier, challenge, created_at,
-                                  expires_at)
-       SELECT ?, ?, ?, ?, 'started', ?, ?, ?, ?, ? WHERE changes() = 1
+      `INSERT INTO sign_in_flows (state_hash, mode, provider, surface, phase, nonce, pkce_verifier, challenge, user_id,
+                                  session_hash, created_at, expires_at)
+       SELECT ?, ?, ?, ?, 'started', ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1
        RETURNING state_hash`,
     )
     .bind(
@@ -83,6 +90,8 @@ export async function newFlow(
       nonce,
       pkceVerifier,
       flow.challenge,
+      flow.from?.userId ?? null,
+      flow.from?.sessionHash ?? null,
       now.toISOString(),
       new Date(now.getTime() + FLOW_LIFETIME_MS).toISOString(),
     )
@@ -103,6 +112,8 @@ export interface ClaimedFlow {
   surface: string
   nonce: string
   pkceVerifier: string | null
+  /** Whose live session started the trip; null for a sign-in. */
+  userId: number | null
 }
 
 interface ClaimedRow {
@@ -110,6 +121,7 @@ interface ClaimedRow {
   surface: string
   nonce: string
   pkce_verifier: string | null
+  user_id: number | null
 }
 
 /**
@@ -128,12 +140,19 @@ export async function claimFlow(
     .prepare(
       `UPDATE sign_in_flows SET phase = 'returning'
        WHERE state_hash = ? AND provider = ? AND phase = 'started' AND expires_at > ?
-       RETURNING mode, surface, nonce, pkce_verifier`,
+       RETURNING mode, surface, nonce, pkce_verifier, user_id`,
     )
     .bind(stateHash, provider, now.toISOString())
     .first<ClaimedRow>()
   if (!row) return null
-  return { stateHash, mode: row.mode, surface: row.surface, nonce: row.nonce, pkceVerifier: row.pkce_verifier }
+  return {
+    stateHash,
+    mode: row.mode,
+    surface: row.surface,
+    nonce: row.nonce,
+    pkceVerifier: row.pkce_verifier,
+    userId: row.user_id,
+  }
 }
 
 /** Ends a claimed trip that did not reach a person. */
@@ -145,24 +164,34 @@ export async function dropFlow(
 }
 
 /**
- * Marks a claimed trip as returned with the person it found, and returns the hand-over code the page will redeem with
- * its verifier. Only the code's hash is stored, and the row now lives two minutes. The PKCE verifier has been spent.
+ * Marks a claimed trip as returned, with the person a sign-in found or the sign-in another trip proved, and returns the
+ * hand-over code the page will finish with and its verifier. Only the code's hash is stored, and the row now lives two
+ * minutes. The PKCE verifier has been spent.
  */
 export async function completeFlow(
   db: D1Database,
   stateHash: string,
-  userId: number,
+  came: { userId: number } | { provedSubject: string },
   now: Date,
 ): Promise<string> {
+  const userId = 'userId' in came ? came.userId : null
+  const provedSubject = 'provedSubject' in came ? came.provedSubject : null
   const handover = randomToken()
   const completed = await db
     .prepare(
       `UPDATE sign_in_flows
-       SET phase = 'returned', resolved_user_id = ?, handover_hash = ?, pkce_verifier = NULL, expires_at = ?
+       SET phase = 'returned', resolved_user_id = ?, proved_subject = ?, handover_hash = ?, pkce_verifier = NULL,
+           expires_at = ?
        WHERE state_hash = ? AND phase = 'returning'
        RETURNING state_hash`,
     )
-    .bind(userId, await hashOf(handover), new Date(now.getTime() + HANDOVER_LIFETIME_MS).toISOString(), stateHash)
+    .bind(
+      userId,
+      provedSubject,
+      await hashOf(handover),
+      new Date(now.getTime() + HANDOVER_LIFETIME_MS).toISOString(),
+      stateHash,
+    )
     .first()
   if (completed === null) throw new Error('sign-in: the claimed flow was gone before it could be completed')
   return handover
@@ -174,7 +203,12 @@ export interface HandedOver {
   provider: string
   surface: string
   challenge: string
+  /** The person a sign-in found; null for a trip that was started from a live session. */
   userId: number | null
+  /** The live session that started the trip; null for a sign-in. */
+  sessionHash: string | null
+  /** The sign-in such a trip proved, by the provider's own id; null for a sign-in. */
+  provedSubject: string | null
   expiresAt: string
 }
 
@@ -184,6 +218,8 @@ interface HandedOverRow {
   surface: string
   challenge: string
   resolved_user_id: number | null
+  session_hash: string | null
+  proved_subject: string | null
   expires_at: string
 }
 
@@ -199,7 +235,7 @@ export async function takeHandover(
   const row = await db
     .prepare(
       `DELETE FROM sign_in_flows WHERE handover_hash = ? AND phase = 'returned'
-       RETURNING mode, provider, surface, challenge, resolved_user_id, expires_at`,
+       RETURNING mode, provider, surface, challenge, resolved_user_id, session_hash, proved_subject, expires_at`,
     )
     .bind(await hashOf(handover))
     .first<HandedOverRow>()
@@ -210,6 +246,8 @@ export async function takeHandover(
     surface: row.surface,
     challenge: row.challenge,
     userId: row.resolved_user_id,
+    sessionHash: row.session_hash,
+    provedSubject: row.proved_subject,
     expiresAt: row.expires_at,
   }
 }
