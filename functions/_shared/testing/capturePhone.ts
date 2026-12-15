@@ -10,7 +10,10 @@ import { handleCapture } from '#workers/capture/src/handle.ts'
 
 export interface CapturePhone {
   /** Sends one push and answers the id of the recommendation it made, or null when it made none. */
-  push(body: string): Promise<string | null>
+  push(
+    body: string,
+    title?: string,
+  ): Promise<string | null>
 }
 
 export async function capturePhone(
@@ -24,13 +27,16 @@ export async function capturePhone(
   if (!created) throw new Error('the owner already holds the most capture keys')
   let minute = 0
   return {
-    push: async (body) => {
+    push: async (
+      body,
+      title = 'Compra realizada',
+    ) => {
       minute += 1
       const date = `2026-11-03T09:${String(minute).padStart(2, '0')}:00+01:00`
       const request = new Request('https://capture.example.test/capture', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${created.key}` },
-        body: JSON.stringify({ source: 'iberia', title: 'Compra realizada', body, date }),
+        body: JSON.stringify({ source: 'iberia', title, body, date }),
       })
       const response = await handleCapture(request, env, {
         captures,

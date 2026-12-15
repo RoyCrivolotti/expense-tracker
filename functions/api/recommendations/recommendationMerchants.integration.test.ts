@@ -28,7 +28,10 @@ let world: World
 let sqlite: ReturnType<typeof migratedDatabase>
 let accountId: number
 let categoryId: number
-let push: (body: string) => Promise<string | null>
+let push: (
+  body: string,
+  title?: string,
+) => Promise<string | null>
 
 beforeEach(async () => {
   sqlite = migratedDatabase()
@@ -53,7 +56,10 @@ beforeEach(async () => {
     active: true,
   })
   const phone = await capturePhone(world.env.DB, OWNER, NOW)
-  push = (body) => phone.push(body)
+  push = (
+    body,
+    title,
+  ) => phone.push(body, title)
 })
 
 function decide(
@@ -366,6 +372,84 @@ describe('another spelling of a shop’s bank name', () => {
     for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('Example Cafe')))!, row('Coffee'))
     sqlite.prepare("UPDATE capture_merchants SET owner = 'someone-else@example.com'").run()
     expect(await suggestionOf((await push(PUSH('PAYCO*Example Cafe')))!)).toMatchObject({ description: null })
+  })
+})
+
+describe('a name at the end of the bank’s question', () => {
+  const OFFER = (
+    shop: string,
+    amount = '33,40',
+  ) => `¿Todo bien con tu pago de ${amount} EUR en ${shop}?`
+  const OFFER_TITLE = 'Una pregunta'
+  const listed = async (id: string) =>
+    (
+      await (
+        await world.call(list, { method: 'GET', path: '/../recommendations' })
+      ).json<{ recommendations: Array<{ id: string; merchantRaw: string | null; named: boolean }> }>()
+    ).recommendations.find((r) => r.id === id)
+  const offer = (shop: string) => push(OFFER(shop), OFFER_TITLE)
+  const learnTheOffer = async () => {
+    for (const shop of ['Alpha Shop', 'Beta Store']) await decide(dismiss, (await offer(shop))!)
+  }
+
+  it('is the name alone, so a shop saved from its purchases is known in the offer too', async () => {
+    await learnTheWording()
+    for (let i = 0; i < 2; i++) await decide(submit, (await push(PUSH('CORNER KIOSK')))!, row('Kiosk'))
+    await learnTheOffer()
+    const id = (await offer('CORNER KIOSK'))!
+
+    expect(await listed(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK', named: true })
+    expect(await suggestionOf(id)).toMatchObject({ description: 'Kiosk', sightings: 2, settled: true })
+  })
+
+  it('falls back to the whole message when only the mark stands where the name would', async () => {
+    await learnTheOffer()
+    const id = (await push('¿Todo bien con tu pago de 33,40 EUR en ?', OFFER_TITLE))!
+
+    expect(await listed(id)).toMatchObject({
+      merchantRaw: '¿Todo bien con tu pago de 33,40 EUR en ?',
+      named: false,
+    })
+  })
+
+  /** What an add taught while the mark still came with the name. */
+  const savedWithMark = (
+    key: string,
+    votes: number,
+  ) => {
+    for (const cents of [-1, 3340])
+      sqlite
+        .prepare(
+          'INSERT INTO capture_merchants (owner, key, amount_cents, description, category_id, votes, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(OWNER, key, cents, 'Kiosk', categoryId, votes, '2026-11-01T09:00:00.000Z')
+  }
+
+  it.each(['corner kiosk!', 'corner kiosk?', 'corner kiosk?.', '¿corner kiosk?'])(
+    'still knows a shop saved as "%s", before the mark was taken off, as that shop and not as another spelling',
+    async (key) => {
+      await learnTheWording()
+      savedWithMark(key, 2)
+      const id = (await push(PUSH('CORNER KIOSK!')))!
+
+      expect(await listed(id)).toMatchObject({ merchantRaw: 'CORNER KIOSK' })
+      const suggestion = await suggestionOf(id)
+      expect(suggestion).toMatchObject({ description: 'Kiosk', sightings: 2, settled: true })
+      expect(suggestion).not.toHaveProperty('otherSpelling')
+    },
+  )
+
+  it('counts the saves under both as one shop’s, and lends them to its other spellings', async () => {
+    await learnTheWording()
+    savedWithMark('corner kiosk?', 1)
+    await decide(submit, (await push(PUSH('CORNER KIOSK')))!, row('Kiosk'))
+
+    expect(await suggestionOf((await push(PUSH('CORNER KIOSK')))!)).toMatchObject({ sightings: 2, settled: true })
+    expect(await suggestionOf((await push(PUSH('PAYCO*CORNER KIOSK')))!)).toMatchObject({
+      description: 'Kiosk',
+      sightings: 2,
+      otherSpelling: true,
+    })
   })
 })
 

@@ -71,6 +71,42 @@ describe('spanText', () => {
     expect(spanText(read, { start: 2, end: 4 })).toBe('Example S.L.')
   })
 
+  /** The name the last word of "... at NAME" gives, or the words after "at". */
+  const nameIn = (name: string) => {
+    const read = readPush('', `Split your purchase of 12,50 EUR at ${name}`)
+    return spanText(read, { start: read.skeletonTokens.indexOf('at') + 1, end: read.skeletonTokens.length })
+  }
+
+  it.each([
+    ['CORNER KIOSK?', 'CORNER KIOSK'],
+    ['CORNER KIOSK!', 'CORNER KIOSK'],
+    ['¿CORNER KIOSK?', 'CORNER KIOSK'],
+    ['¡CORNER KIOSK!', 'CORNER KIOSK'],
+    ['"¿CORNER KIOSK?"', 'CORNER KIOSK'],
+    ['¿"CORNER KIOSK"?', 'CORNER KIOSK'],
+    ['CORNER KIOSK?)', 'CORNER KIOSK'],
+    ['CORNER KIOSK)?', 'CORNER KIOSK'],
+    ['CORNER KIOSK?"', 'CORNER KIOSK'],
+    ['CORNER KIOSK?.', 'CORNER KIOSK'],
+    ['(CORNER KIOSK?).', 'CORNER KIOSK'],
+    ['CORNER KIOSK?!...', 'CORNER KIOSK'],
+    ['CORNER KIOSK?…', 'CORNER KIOSK'],
+    // Some languages put a space before the mark.
+    ['¿ CORNER KIOSK ?', 'CORNER KIOSK'],
+    // The dot before the mark is the name's own, as the dot that ends a name is.
+    ['CORNER KIOSK S.L.?', 'CORNER KIOSK S.L.'],
+    ['CORNER KIOSK S.L.', 'CORNER KIOSK S.L.'],
+    // Only what is around the name: a mark inside it stays.
+    ['KIOSK! CORNER?', 'KIOSK! CORNER'],
+    ['WHO? CORNER', 'WHO? CORNER'],
+  ])('takes the question or exclamation mark of the bank’s sentence off a name: %s', (written, name) => {
+    expect(nameIn(written)).toBe(name)
+  })
+
+  it.each(['?', '!', '¿?', '"?"', '?.', '¡!)'])('finds no name in punctuation alone: %s', (written) => {
+    expect(nameIn(written)).toBe('')
+  })
+
   it('is empty for an empty run or one outside the push', () => {
     expect(spanText(first, { start: 3, end: 3 })).toBe('')
     expect(spanText(first, { start: 40, end: 41 })).toBe('')

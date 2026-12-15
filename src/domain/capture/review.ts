@@ -1,4 +1,4 @@
-import { merchantKey } from './merchantKey'
+import { comparedKey, merchantKey } from './merchantKey'
 import { foldTitle } from './text'
 import type { SuggestedType } from './types'
 
@@ -143,7 +143,7 @@ export function buildMerchantIndex(
   const since = monthsBefore(today, DESCRIPTION_WINDOW_MONTHS)
   const typed = rows.filter((r) => !r.cancelled && r.type === 'expense')
   const index = new Map<string, MerchantHistory>()
-  for (const [key, all] of groupBy(typed, (r) => merchantKey(r.description))) {
+  for (const [key, all] of groupBy(typed, (r) => comparedKey(merchantKey(r.description)))) {
     if (key !== '') index.set(key, readMerchant(all, since))
   }
   return index
@@ -156,7 +156,7 @@ export function merchantHistory(
   index: MerchantIndex,
   bankText: string | null,
 ): MerchantHistory {
-  const key = bankText === null ? '' : merchantKey(bankText)
+  const key = bankText === null ? '' : comparedKey(merchantKey(bankText))
   return (key === '' ? undefined : index.get(key)) ?? NONE
 }
 

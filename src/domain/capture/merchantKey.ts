@@ -1,4 +1,4 @@
-import { foldTitle } from './text'
+import { foldTitle, trimSentenceMarks } from './text'
 
 /**
  * A merchant's name as a bank writes it and as a person types it, made comparable: accents and case folded, and the
@@ -10,6 +10,15 @@ export function merchantKey(text: string): string {
     .split(' ')
     .filter((word) => word !== '' && !/\d/.test(word))
     .join(' ')
+}
+
+/**
+ * What two merchant keys are compared by: the key without the marks of a sentence (`trimSentenceMarks`). Keys stored
+ * before those came off a push's name keep them ("corner kiosk?"), so a key is never looked up by itself. Nothing is
+ * stored under this one. The key itself when it is marks alone.
+ */
+export function comparedKey(key: string): string {
+  return trimSentenceMarks(key) || key
 }
 
 /**

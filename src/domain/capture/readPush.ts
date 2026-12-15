@@ -2,6 +2,7 @@ import { skeletonPieces, tokenise } from './shape'
 import type { TokenRun } from './shape'
 import { currencyAmount, readPushSlots } from './slots'
 import type { NumberSlot, Slot } from './slots'
+import { trimSentenceMarks } from './text'
 
 /**
  * Everything the reader makes of one push, from one tokenising, so a position in the slots, the skeleton and the
@@ -48,13 +49,15 @@ export function readPush(
   }
 }
 
-// Brackets and quotes around a span, and the comma or colon a sentence puts after it. A dot is kept: `S.L.` ends in one.
-const LEADING = /^[([{"'“‘«]+/u
+// Brackets and quotes around a span, the mark that opens a question before it, and the comma or colon a sentence puts
+// after it. A dot is kept: `S.L.` ends in one.
+const LEADING = /^[([{"'“‘«¿¡]+ ?/u
 const TRAILING = /[)\]}"'”’»,;:]+$/u
 
 /**
  * The words of the push a run of its skeleton covers, as written, with the punctuation a sentence puts around a
- * name taken off. Empty for an empty run. A run that starts or ends inside a word with a glued marker takes the
+ * name taken off, a question or exclamation mark included: a bank asks about a purchase far more often than a shop's
+ * own name ends in one. Empty for an empty run and for punctuation alone. A run that starts or ends inside a word with a glued marker takes the
  * whole word.
  */
 export function spanText(
@@ -65,9 +68,6 @@ export function spanText(
   const first = reading.origin[run.start]
   const last = reading.origin[run.end - 1]
   if (first === undefined || last === undefined) return ''
-  return reading.tokens
-    .slice(first, last + 1)
-    .join(' ')
-    .replace(LEADING, '')
-    .replace(TRAILING, '')
+  const written = reading.tokens.slice(first, last + 1).join(' ')
+  return trimSentenceMarks(written.replace(LEADING, '')).replace(TRAILING, '')
 }

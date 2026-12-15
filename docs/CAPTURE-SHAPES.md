@@ -68,7 +68,9 @@ the currency its marker's ISO code, the type `expense`, the card digits the one 
 exactly one, and the date the one its words name or else the day the push arrived (below). Anything else is counted as unread and nothing of it is kept
 ([CAPTURE-WORKER.md](CAPTURE-WORKER.md) has the reasons). The skeleton is not one token per word (a glued `50,00EUR` gives `<N>
 <C>`), so `readPush` also keeps which word each skeleton token came from, and `spanText` turns a run back into the words
-as the bank wrote them.
+as the bank wrote them, less the punctuation around them: brackets, quotes, a comma or colon after them, and the `¿`, `¡`,
+`?` and `!` of a sentence ("... en CORNER KIOSK?"). A dot that ends a name stays (`S.L.`). A shop whose own name ends in
+"!" is shown without it. A run of punctuation alone is no name, so the whole body is the description.
 
 The date a recommendation takes is read apart from the slots, by [`messageDate`](../src/domain/capture/messageDate.ts),
 so reading more kinds of date never changes a skeleton or what a template has learned. It reads `2026-11-24`,

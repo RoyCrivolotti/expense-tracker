@@ -12,6 +12,18 @@ export function foldTitle(title: string): string {
   return title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
+// A question or exclamation mark, with whatever marks and dots come after it: the end of a sentence, not of a name.
+const SENTENCE_START = /^[¿¡]+ ?/u
+const SENTENCE_END = / ?[?!][)\]}"'”’»,;:.…?!]*$/u
+
+/**
+ * A name without the question or exclamation marks of a sentence that holds it. It comes off a name read from a push,
+ * and off both sides when two names are compared, since names saved before that keep theirs.
+ */
+export function trimSentenceMarks(name: string): string {
+  return name.replace(SENTENCE_START, '').replace(SENTENCE_END, '')
+}
+
 // What a bank puts around a word or number without it being part of it: opening brackets and quotes in
 // front, closing ones and sentence punctuation behind. A leading dot or comma is kept (".5" is not "5").
 const LEADING_EDGE = /^[([{"'“‘«<¿¡]+/u

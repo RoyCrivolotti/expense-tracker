@@ -40,6 +40,7 @@ export type {
 } from './suggestion'
 export { MALFORMED_SOURCE, MAX_APP_NAME_LENGTH, MAX_SOURCES_PER_OWNER, isSourceWord, sourceWordOf } from './source'
 export { readPush, spanText } from './readPush'
+export { comparedKey } from './merchantKey'
 export type { PushReading } from './readPush'
 export { replayKey } from './replayKey'
 export { readNumber } from './readNumber'

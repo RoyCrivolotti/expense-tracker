@@ -31,6 +31,17 @@ const rows = (
 ): HistoryRow[] => Array.from({ length: n }, (_, i) => row({ id: from + i, date: `2026-0${(i % 9) + 1}-10`, ...over }))
 
 describe('merchantHistory', () => {
+  it('knows a typed name that ends in the mark the bank’s text no longer has, and the other way round', () => {
+    expect(history(rows(2, { description: 'Corner Kiosk!' }), 'CORNER KIOSK')).toMatchObject({
+      sightings: 2,
+      label: 'Corner Kiosk!',
+      settled: true,
+    })
+    // A payment that waits since before the mark was taken off still has it.
+    expect(history(rows(2, { description: 'Corner Kiosk' }), 'CORNER KIOSK?')).toMatchObject({ sightings: 2 })
+    expect(history(rows(2, { description: '?' }), '!')).toMatchObject({ sightings: 0 })
+  })
+
   it('counts typed expenses with the merchant name and reads the usual description and category', () => {
     const held = [
       row({ id: 1, date: '2026-09-01', description: 'cafe example', categoryId: 5 }),
