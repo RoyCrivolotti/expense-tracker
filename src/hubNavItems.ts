@@ -3,11 +3,18 @@ import type { GroupGrants } from './domain/accessGroups'
 import { hasGroupGrant } from './domain/accessGroups'
 import { getSiteUrls } from 'folio-shell'
 
-/** Cross-app navigation from the expense tracker, filtered by group grants. */
-export function getExpenseHubNavItems(grants: GroupGrants) {
+/** Cross-app navigation from the expense tracker, filtered by group grants. None where there is no menu (`HubGrants`). */
+export function getExpenseHubNavItems(grants: HubGrants) {
+  if (grants === null) return []
   const { adminHub } = getSiteUrls()
   return buildHubNavItems(grants, { adminHubBase: adminHub.replace(/\/$/, '') })
 }
+
+/**
+ * The groups the menu of the other apps is made from, or null for no menu: they are behind Cloudflare Access, so it is
+ * only for someone Access let in, and never for one who came in by the app's own sign-in.
+ */
+export type HubGrants = GroupGrants | null
 
 export function canUseExpenseTracker(grants: GroupGrants): boolean {
   return hasGroupGrant(grants, 'expenses')

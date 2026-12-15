@@ -26,7 +26,7 @@ export function AllowedAccessView({ access, source, standIn, confirm, onRefused 
       account={access.account}
       accountEmail={access.email}
       mayWrite={access.mayWrite}
-      hubGrants={access.groups ?? allGroupsGranted()}
+      hubGrants={access.via === 'access' ? (access.groups ?? allGroupsGranted()) : null}
       standIn={standIn}
       confirm={confirm}
       onRefused={onRefused}

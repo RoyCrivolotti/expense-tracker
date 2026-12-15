@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import type { ExpenseModel } from './useExpenseData'
 import type { ExpenseActions } from './actions'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
-import type { GroupGrants } from '../domain/accessGroups'
+import type { HubGrants } from '../hubNavItems'
 import { AppShell } from './nav/AppShell'
 import type { TabId } from './nav/navItems'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
@@ -31,7 +31,7 @@ export interface ExpensesShellProps {
   hydrating: boolean
   ownerAccess?: { pendingCount: number } | undefined
   accountEmail?: string | null | undefined
-  hubGrants: GroupGrants
+  hubGrants: HubGrants
   refreshing: boolean
   shell: {
     online: boolean

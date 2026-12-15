@@ -5,7 +5,7 @@ import { useExpenseActions } from './useExpenseActions'
 import type { ExpenseModalState } from './actions'
 import { useExpenseTheme } from './hooks/useExpenseTheme'
 import { needsOnboarding } from '../domain/onboarding/needsOnboarding'
-import type { GroupGrants } from '../domain/accessGroups'
+import type { HubGrants } from '../hubNavItems'
 import { useGuardLeave } from './nav/leaveGuardContext'
 import { ExpensesOnboarding } from './components/ExpensesOnboarding'
 import { KeepPlace } from './components/KeepPlace'
@@ -58,7 +58,7 @@ export interface ReadyProps {
   ownerAccess?: { pendingCount: number }
   account?: string | undefined
   accountEmail?: string | null | undefined
-  hubGrants: GroupGrants
+  hubGrants: HubGrants
 }
 
 /** Whether the app is online or showing the saved copy, and the pull, button and toast that refresh it. */

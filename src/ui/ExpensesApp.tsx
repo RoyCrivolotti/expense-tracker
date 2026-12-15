@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import type { ExpenseData } from './useExpenseData'
-import { type GroupGrants } from '../domain/accessGroups'
+import type { HubGrants } from '../hubNavItems'
 import { LeaveGuardProvider } from './nav/LeaveGuardProvider'
 import { prefetchOnboardingWizard } from './components/onboardingChunk'
 import { AppLoadingScreen } from './components/AppLoadingScreen'
@@ -24,7 +24,7 @@ export interface ExpensesAppProps {
   accountEmail?: string | null | undefined
   /** False for an account that may read and not write: the app is read-only with its data live, and says so. */
   mayWrite?: boolean | undefined
-  hubGrants: GroupGrants
+  hubGrants: HubGrants
   /**
    * Set while the server has not said who is signed in and `account` is the person a saved copy names: the app
    * shows that copy and reads nothing. `confirm` asks the server again, and resolves true when it names that person.

@@ -1,7 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { HubMenuRoot, HubMenuTrigger } from 'folio-shell'
-import type { GroupGrants } from '#src/domain/accessGroups.ts'
-import { getExpenseHubNavItems } from '#src/hubNavItems.ts'
+import { getExpenseHubNavItems, type HubGrants } from '#src/hubNavItems.ts'
 import { navItems, type TabId } from './navItems'
 import { LogoButton } from '../components/LogoButton'
 import { PresenceValue } from '../components/Presence'
@@ -21,7 +20,7 @@ interface AppShellProps {
   headerRight?: ReactNode
   onAdd?: () => void
   settingsBadge?: number
-  hubGrants: GroupGrants
+  hubGrants: HubGrants
   /** Trim the large bottom scroll padding (tabs without a month picker / long lists). */
   compactFooter?: boolean
   /** Widen the content column on desktop (Goals, Analytics) so wide tables and charts fit. */
@@ -135,12 +134,12 @@ export function AppShell({
           <nav className={styles.railNav}>
             <NavList activeId={activeId} onSelect={onSelect} variant="rail" settingsBadge={settingsBadge} />
           </nav>
-          <HubMenuTrigger className={styles.hubRail} label="Navigate" />
+          {hubGrants && <HubMenuTrigger className={styles.hubRail} label="Navigate" />}
         </aside>
 
         <div className={styles.main}>
           <header className={styles.header}>
-            <HubMenuTrigger className={styles.hubHeader} iconOnly />
+            {hubGrants && <HubMenuTrigger className={styles.hubHeader} iconOnly />}
             <span className={styles.titleMark}>
               <LogoButton size={26} opening={opening} onOpeningEnd={endOpening} />
             </span>
