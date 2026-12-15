@@ -5,7 +5,7 @@
  */
 import type { Env } from '../env'
 import { HttpError, json } from '../http'
-import { readDeviceMark } from './deviceMark'
+import { deviceMarkFor, readDeviceMark } from './deviceMark'
 import { authorizeUrl } from './providers/authorizeUrl'
 import { appleSettings, googleSettings, type SignInProvider } from './providers/providerSettings'
 import { addressKey, admitAndRun, markKey, type Lane } from './rateCounter'
@@ -81,6 +81,14 @@ export async function countedByBrowser(
   const mark = await readDeviceMark(request, key)
   if (mark !== null) return { lane: 'start:seen', who: await markKey(mark, key) }
   return { lane: 'start:new', who: await addressKey(request, key) }
+}
+
+/** Someone signed in, counted as themselves: the same key as the device mark in each of their browsers. */
+export async function countedByPerson(
+  userId: number,
+  key: string,
+): Promise<Counted> {
+  return { lane: 'start:seen', who: await markKey(await deviceMarkFor(key, userId), key) }
 }
 
 /** Counts the start, stores the trip, and answers the address of the provider's page to send the person to. */

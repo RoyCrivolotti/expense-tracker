@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url'
 import { register } from 'tsx/esm/api'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+/** The routes that answer with the address of a provider's page. */
+const STARTS = new Set(['/api/auth/start', '/api/account/sign-ins/start'])
 const SERVED = ['functions/api/auth', 'functions/api/account', 'functions/api/access/status.ts']
 
 // One loader for every file, so they share their modules as on Cloudflare. Loaded one by one, each gets a copy of its own,
@@ -192,7 +194,7 @@ export async function startSignIn({ env: settings = {} } = {}) {
           return route ? route.handler({ ...context, params: route.params, next: rest }) : rest()
         },
       })
-      const started = pathname.toLowerCase() === '/api/auth/start' && response.status === 200
+      const started = STARTS.has(pathname.toLowerCase()) && response.status === 200
       await send(res, started ? await toStandIn(response) : response)
     },
     /**

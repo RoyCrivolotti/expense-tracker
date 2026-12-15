@@ -23,6 +23,8 @@ import { startSignIn } from '#scripts/offlineStart/signIn.mjs'
 import { startSite } from '#scripts/offlineStart/site.mjs'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestGet as getStatus } from '../access/status'
+import { onRequestPost as postConfirmFinish } from '../account/sign-ins/finish'
+import { onRequestPost as postConfirmStart } from '../account/sign-ins/start'
 import { onRequestPost as appleCallback } from './apple/callback'
 import { onRequestPost as postDev } from './dev'
 import { onRequestGet as googleCallback } from './google/callback'
@@ -60,6 +62,8 @@ const HANDLERS: Record<string, Handler> = {
   'POST /api/auth/apple/callback': appleCallback,
   'POST /api/auth/redeem': postRedeem,
   'POST /api/auth/dev': postDev,
+  'POST /api/account/sign-ins/start': postConfirmStart,
+  'POST /api/account/sign-ins/finish': postConfirmFinish,
   'POST /api/auth/sign-out': postSignOut,
   'POST /api/auth/sign-out-everywhere': postEverywhere,
 }
@@ -239,20 +243,30 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
     path: string,
     rest: Omit<Ask, 'path' | 'method'> = {},
   ) => ask(what, { method: 'POST', path, ...rest })
-  /** From the press of a button to the hand-over in the address. */
-  const trip = async (provider: 'google' | 'apple'): Promise<{ handover: string; verifier: string }> => {
+  /** From the press of a button to the hand-over in the address; with `from`, a trip started by someone signed in. */
+  const trip = async (
+    provider: 'google' | 'apple',
+    from?: { purpose: 'prove' | 'link'; cookie: string },
+  ): Promise<{ handover: string; verifier: string }> => {
     const verifier = randomToken()
-    const started = await post(`start ${provider}`, '/api/auth/start', {
-      body: { provider, challenge: await pkceChallenge(verifier), surface: 'web' },
-    })
+    const what = from ? `${from.purpose}, ${provider}` : provider
+    const body = { provider, challenge: await pkceChallenge(verifier), surface: 'web' }
+    const started = from
+      ? await post(`start ${what}`, '/api/account/sign-ins/start', {
+          body: { ...body, purpose: from.purpose },
+          cookie: from.cookie,
+        })
+      : await post(`start ${what}`, '/api/auth/start', { body })
     const { authorizeUrl } = await started.json<{ authorizeUrl: string }>()
     // The address of the provider's page is the one thing that is the stand-in's own; its query is not.
-    said[`start ${provider}`] = { ...(said[`start ${provider}`] as Answer), body: masked(new URL(authorizeUrl).search) }
+    said[`start ${what}`] = { ...(said[`start ${what}`] as Answer), body: masked(new URL(authorizeUrl).search) }
     const fields = await server.agree(authorizeUrl)
     const back =
       provider === 'google'
-        ? await ask('back from google', { path: `/api/auth/google/callback?${new URLSearchParams(fields).toString()}` })
-        : await post('back from apple', '/api/auth/apple/callback', {
+        ? await ask(`back from ${what}`, {
+            path: `/api/auth/google/callback?${new URLSearchParams(fields).toString()}`,
+          })
+        : await post(`back from ${what}`, '/api/auth/apple/callback', {
             form: fields,
             headers: { 'sec-fetch-site': 'cross-site' },
           })
@@ -290,6 +304,23 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
   await ask('data, signed in', { path: '/api/expenses/reference', cookie })
   await post('a write, not entitled', '/api/expenses/transactions', { body: {}, cookie })
   await ask('admin, signed in', { path: '/api/access/admin/users', cookie })
+  const FINISH = '/api/account/sign-ins/finish'
+  const confirming = { provider: 'google', purpose: 'prove', challenge, surface: 'web' }
+  await post('confirm, nobody', '/api/account/sign-ins/start', { body: confirming })
+  await post('confirm, not the first sign-in', '/api/account/sign-ins/start', {
+    body: { ...confirming, provider: 'apple' },
+    cookie,
+  })
+  await post('add a sign-in, no proof', '/api/account/sign-ins/start', {
+    body: { ...confirming, purpose: 'link' },
+    cookie,
+  })
+  const confirmed = await trip('google', { purpose: 'prove', cookie })
+  await post('finish, nobody', FINISH, { body: confirmed })
+  await post('finish', FINISH, { body: confirmed, cookie })
+  await post('finish, again', FINISH, { body: confirmed, cookie })
+  await post('finish, a link', FINISH, { body: await trip('apple', { purpose: 'link', cookie }), cookie })
+
   await post('sign out, nobody', '/api/auth/sign-out')
   await post('sign out', '/api/auth/sign-out', { cookie })
   await ask('status, after signing out', { path: '/api/access/status', cookie })
@@ -340,6 +371,13 @@ describe('the stand-in site', () => {
     expect(header(said['sign out'], 'set-cookie')).toEqual(['keel_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'])
     expect(said['a write, not entitled']).toMatchObject({ status: 402 })
     expect(said['data, nobody']?.status).toBe(401)
+    expect(said['confirm, nobody']?.status).toBe(401)
+    expect(said['confirm, not the first sign-in']?.body).toContain('"code":"not_first_sign_in"')
+    expect(said['add a sign-in, no proof']?.body).toContain('"code":"proof_required"')
+    expect(header(said['back from prove, google'], 'location')).toEqual(['/#signed-in=<code>'])
+    expect(said['finish']).toMatchObject({ status: 200, body: '{"ok":true}' })
+    expect(said['finish, again']?.body).toContain('"code":"start_again"')
+    expect(said['finish, a link']).toMatchObject({ status: 501 })
     expect(said['data, signed in']).toMatchObject({ status: 200, body: '{"behind":true}' })
   })
 

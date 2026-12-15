@@ -2,8 +2,9 @@
 
 For an operator of the app: which hosts use the app's own sign-in (Google and Apple, beside Cloudflare Access), the
 settings that let people sign in with each provider and what the server does while one is missing, the sign-in routes,
-what a session is, who may write, what the status route answers, and the rules the operator keeps. The invariants the code keeps are in
-[ARCHITECTURE.md](./ARCHITECTURE.md); Cloudflare Access at the old address is in [ACCESS.md](./ACCESS.md).
+what a session is, who may write, what the status route answers, and the rules the operator keeps. What it takes to
+change who can get into an account is in [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md). The invariants the code keeps are
+in [ARCHITECTURE.md](./ARCHITECTURE.md); Cloudflare Access at the old address is in [ACCESS.md](./ACCESS.md).
 
 ## Which hosts use it
 
@@ -12,7 +13,7 @@ what a session is, who may write, what the status route answers, and the rules t
 or a trailing dot could never match: it is ignored, and the log says how many entries were, without naming them.
 
 - **Unset or empty** (production and staging until it is switched on): every route answers exactly as before,
-  `/api/auth/*` is a 404, and no session, entitlement or sign-in table is read.
+  `/api/auth/*` and `/api/account/*` are a 404, and no session, entitlement or sign-in table is read.
 - **On a listed host** the session cookie decides who is asking, and the Access headers are never read. **On any other
   host** Access decides as before, and the cookie is never read. The hostname is the one Cloudflare routed the request
   by, so a request cannot choose its own check.
@@ -134,11 +135,12 @@ row by that `sub`.
 Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two
 minutes and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`,
 `unavailable` (the provider could not be reached or is not configured), `different-account` or `needs-help` (the two
-refusals above). Nothing in the request chooses where the person goes. The log carries the provider, the outcome and the
-person's number, never a code, state, token or address. One thing the app does not control: Google sends the person
-back by redirect, so its code and state are in the callback's address, and Cloudflare's own request logs may record
-them. That is accepted because each works once, the trip is spent by the time the log is written, and the code is no
-use without the client's secret and the PKCE verifier, which never leave the server, and dies within minutes.
+refusals above), or `not-first` ([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)). Nothing in the request chooses where the
+person goes. The log carries the provider, the outcome and the person's number, never a code, state, token or
+address. One thing the app does not control: Google sends the person back by redirect, so its code and state are in the
+callback's address, and Cloudflare's own request logs may record them. That is accepted because each works once, the
+trip is spent by the time the log is written, and the code is no use without the client's secret and the PKCE verifier,
+which never leave the server, and dies within minutes.
 
 **The hand-over.** Redeeming it is the only way a sign-in with a provider becomes a session. The trip's row is read
 and deleted by one statement, so a code works once whatever happens next: late (two minutes), a wrong verifier, or a
