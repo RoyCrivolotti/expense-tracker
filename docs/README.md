@@ -27,6 +27,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [BACKUPS.md](./BACKUPS.md) | Operator | The resumable backup, and restoring from either form |
 | [ACCESS.md](./ACCESS.md) | Operator | Checking the signed Cloudflare Access token on every request |
 | [SIGN-IN.md](./SIGN-IN.md) | Operator | Keel's own sign-in with Google and Apple: which hosts use it, the provider settings and what a missing one does, sessions, who may write, the status answer, the operator's rules |
+| [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md) | Contributor | On a host of Keel's own sign-in: what the browser keeps for a person, under which key, and what each answer of the server does to it |
 | [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md) | Operator | What it takes to change who can get into an account: the routes that confirm it is the person, and what that does and does not protect against |
 | [OPS.md](./OPS.md) | Operator | Staging setup, the scripts, the demo account |
 | [MEASURING.md](./MEASURING.md) | Operator | Measuring rows billed per route on a deployed D1, safely |

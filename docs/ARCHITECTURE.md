@@ -277,7 +277,9 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   knowing who is holding the phone: offline nothing can confirm it, so the device's own lock is the only one. Copies
   that name two people open for neither ([Access](./ACCESS.md#with-no-network)). The settings that name what a ledger
   holds (the series stopped, the suggestions dismissed, the setup skipped) are kept under `OWNER_KEYS` plus the account
-  email (`hooks/accountOwner.ts`). What is the device's alone carries no description, amount or name from a ledger: the
+  (`hooks/accountOwner.ts`), and so is the copy. The account is the address at the old address and never elsewhere,
+  where an address can change or be missing: no code keys anything by `email`. What each answer of the app's own sign-in
+  does to what is kept is in [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md). What is the device's alone carries no description, amount or name from a ledger: the
   theme, which days are folded and the milestone toggle.
   A receipt already in the browser's cache is shown to whoever asks for its URL on that browser: `max-age` one year,
   accepted, and said in `attachments/[id].ts`.
