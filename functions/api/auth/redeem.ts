@@ -1,10 +1,9 @@
-import { deviceMarkCookie, deviceMarkFor } from '#functions/_shared/auth/deviceMark.ts'
+import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
 import { sameBytes } from '#functions/_shared/auth/sameBytes.ts'
-import { sessionCookie } from '#functions/_shared/auth/sessionCookie.ts'
-import { createSession, type Surface } from '#functions/_shared/auth/sessions.ts'
+import type { Surface } from '#functions/_shared/auth/sessions.ts'
 import { RANDOM_TOKEN, pkceChallenge, takeHandover, type HandedOver } from '#functions/_shared/auth/signInFlows.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
-import { HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { HttpError, readJson } from '#functions/_shared/http.ts'
 
 const MAX_BODY_BYTES = 512
 
@@ -55,15 +54,6 @@ async function check(
   return { ok: true, userId: handedOver.userId, provider: handedOver.provider, surface }
 }
 
-/** The device mark that names the person who just signed in, or none while the counter has no key to make it with. */
-async function markFor(
-  env: Env,
-  userId: number,
-): Promise<string | null> {
-  const key = (env.SIGN_IN_RATE_KEY ?? '').trim()
-  return key === '' ? null : deviceMarkFor(key, userId)
-}
-
 /**
  * `POST /api/auth/redeem {handover, verifier}`: the only place a sign-in with a provider becomes a session. The
  * hand-over is read and deleted by one statement, so it works once whatever happens next; the verifier must be the one
@@ -83,13 +73,8 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
     throw new HttpError(401, 'That sign-in can no longer be used. Start again.')
   }
   const { userId } = checked
-  const { token } = await createSession(env.DB, { userId, provider: checked.provider, surface: checked.surface }, now)
-  const hostname = new URL(request.url).hostname
-  const response = json({ ok: true })
-  response.headers.set('Cache-Control', 'no-store')
-  response.headers.append('Set-Cookie', sessionCookie(hostname, token))
-  const mark = await markFor(env, userId)
-  if (mark !== null) response.headers.append('Set-Cookie', deviceMarkCookie(hostname, mark))
+  const session = { userId, provider: checked.provider, surface: checked.surface }
+  const response = await answerWithSession(request, env, session, now)
   // eslint-disable-next-line no-console
   console.log({ event: 'sign-in-redeem', outcome: 'signed-in', user: userId })
   return response

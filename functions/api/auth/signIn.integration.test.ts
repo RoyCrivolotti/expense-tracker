@@ -878,6 +878,7 @@ describe('the routes that need no session', () => {
       'GET /api/auth/google/callback',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
+      'POST /api/auth/dev',
       'POST /api/auth/redeem',
       'POST /api/auth/start',
     ])

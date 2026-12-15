@@ -13,6 +13,7 @@ export const PUBLIC_ROUTES: readonly { method: string; path: string; why: string
   { method: 'GET', path: '/api/auth/google/callback', why: "Google's answer, by redirect" },
   { method: 'POST', path: '/api/auth/apple/callback', why: "Apple's answer, a form posted from Apple's site" },
   { method: 'POST', path: '/api/auth/redeem', why: 'turning the hand-over a sign-in ended with into a session' },
+  { method: 'POST', path: '/api/auth/dev', why: 'the test sign-in, a 404 unless the host is local (devSignIn.ts)' },
 ]
 
 export function isPublicRoute(

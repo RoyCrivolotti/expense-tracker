@@ -34,7 +34,8 @@ exactly: a misspelled name, or a pair saved in Preview instead of Production, re
 refuses everything instead of trusting the header.
 
 The one exception is a request to `localhost`, `127.0.0.1` or `[::1]`, where Access does not run: with the settings
-unset it is identified by the header alone, so `npm run dev:local` and the tests need no settings. A deployed request
+unset it is identified by the header alone, so the tests and `npm run dev:local` need no settings (there, `localhost` is
+a host of the app's own sign-in, and the header counts on `127.0.0.1`). A deployed request
 reaches the app only through a hostname Cloudflare routes to the project, so it never arrives with one of those hosts.
 
 Every environment that serves the app needs the pair: the Production and the Preview variable sets of each Pages

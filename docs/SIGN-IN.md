@@ -17,6 +17,12 @@ or a trailing dot could never match: it is ignored, and the log says how many en
   host** Access decides as before, and the cookie is never read. The hostname is the one Cloudflare routed the request
   by, so a request cannot choose its own check.
 - To stop the app's own sign-in on a host, take the host out of the list. There is no other switch.
+- Each deploy to `main` ends by asking every host in the list, on both projects, for its status with a made-up session,
+  and for the test sign-in (`scripts/probe-session-hosts.mjs`). Only the 401 that says the session is not known, and a
+  404, pass. Another answer is asked for again for 30 seconds, since the version before the deploy can still be served;
+  a success fails at once. It runs after everything is deployed, so a failure turns the run red and undoes nothing; its
+  line says what the host answered, and names the host by its place in the list, since that log is public. With no host
+  listed it passes and asks nothing.
 
 On a session host, the access-request routes (`/api/access/request`, `grants`, `groups`) and the owner's admin
 routes (`/api/access/admin/*`) are a 404: who gets in there is decided by signing in, and the owner's screens stay
@@ -75,11 +81,12 @@ session: the list is `functions/_shared/auth/publicRoutes.ts`.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`). Reads no database |
+| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site: the one route exempt from the same-origin JSON rule, for that method and path alone |
 | `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
+| `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
 The callback claims it in one statement, so a state that is unknown, used, late or for the other provider claims
@@ -154,6 +161,33 @@ refused start writes nothing. The check and the count are one statement in the s
 at once get no more through. The counter holds a keyed hash of the mark or the address block, never either itself; a
 request with no address shares one key. Counts older than an hour, and trips past their time, are deleted by the first
 start of each minute.
+
+### The test sign-in
+
+`POST /api/auth/dev` takes `{ "email": "<any address>" }` as same-origin JSON and signs a test person in with no
+provider, answering as a redeem does. It lets anyone in who asks, so it exists only when both of these hold, and is a
+404 otherwise, before anything the request carries is read (`functions/_shared/auth/devSignIn.ts`):
+
+- the request was routed to a local development host: `localhost`, `127.0.0.1` or `[::1]`, and no other name. That is
+  the address of the request, never its `Host` or a forwarding header, so no request to a deployed host can claim it;
+- `AUTH_DEV_SIGN_IN` is exactly `1`. `npm run dev:local` sets it. Never set it on a Pages project: it would change
+  nothing there, and a test fails if a file that is deployed from names it.
+
+The same address is the same person each time. It is a sign-in of its own kind (`test`), so whatever address it is given
+it never opens the ledger of someone who signs in with Google or Apple, nor a carried-over one.
+
+`npm run dev:local` is where it is used: `http://localhost:8788` is a session host there, over a database kept in
+`.wrangler/state` on this machine. Each start applies the migrations that database lacks. `config/dev.json` only names
+it: nothing the command runs opens a database on Cloudflare, and the shell's Cloudflare token is kept from it.
+
+```bash
+curl -c jar -H 'Content-Type: application/json' -d '{"email":"test.person@example.com"}' http://localhost:8788/api/auth/dev
+curl -b jar http://localhost:8788/api/access/status
+```
+
+A new person is not entitled, so their writes are a 402 until they are ([below](#who-may-write)). The same server on
+`http://127.0.0.1:8788` is not a session host and answers as the old address does, by the Access header set by hand
+([ACCESS.md](./ACCESS.md)).
 
 ## Sessions
 

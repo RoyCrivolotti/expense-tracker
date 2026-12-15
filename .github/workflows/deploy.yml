@@ -174,3 +174,12 @@ jobs:
             bash scripts/probe-access.sh "$project" "https://$host" || failed=1
           done
           exit "$failed"
+
+      # The same question for the app's own sign-in: each host in a project's SESSION_HOSTS must refuse a made-up session,
+      # and must not have the test sign-in. A wrong answer is asked for again for 30 seconds, as the deploy settles.
+      # A project without that variable has no such host, and passes. Last and on its own, so it can hide nothing above.
+      - name: Check the session hosts refuse a made-up session
+        if: ${{ !cancelled() }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/probe-session-hosts.mjs expense-tracker roy-expenses-stg

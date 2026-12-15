@@ -27,9 +27,16 @@ const TYPES = {
  * JSON it answers with, or to a function of the URL that returns it (or a promise of it); any other API path is a 404.
  * `holding` maps a path, or `*` for every path, to a promise the answer waits for: a connection that takes the request
  * and says nothing until the promise settles, which `hold` makes. `slow` maps a path to how long each answer to it
- * takes, for a connection that works and is slow.
+ * takes, for a connection that works and is slow. `signIn`, from `startSignIn` (`signIn.mjs`), makes it a host of the
+ * app's own sign-in: what is in `api` is then answered only to someone with a live session, as the server would.
+ * @param {{
+ *   root: string,
+ *   access?: string | null,
+ *   port?: number,
+ *   signIn?: Pick<Awaited<ReturnType<typeof import('./signIn.mjs').startSignIn>>, 'serve'> | null,
+ * }} options
  */
-export async function startSite({ root, access = null, port = 0 }) {
+export async function startSite({ root, access = null, port = 0, signIn = null }) {
   const state = {
     root,
     failing: new Map(),
@@ -68,6 +75,13 @@ export async function startSite({ root, access = null, port = 0 }) {
     if (url.pathname === '/index.html') {
       res.writeHead(308, { location: '/' })
       return res.end()
+    }
+    if (signIn && url.pathname.startsWith('/api/')) {
+      return signIn.serve(req, res, async () => {
+        const answer = state.api.get(url.pathname)
+        if (answer === undefined) return Response.json({ error: 'There is no API behind this server' }, { status: 404 })
+        return Response.json(await (typeof answer === 'function' ? answer(url) : answer))
+      })
     }
     if (url.pathname.startsWith('/api/')) {
       const answer = state.api.get(url.pathname)

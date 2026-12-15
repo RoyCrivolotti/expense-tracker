@@ -62,6 +62,16 @@ describe('deploy.yml, the ship job', () => {
     expect(probe[0]).toContain('if: ${{ !cancelled() }}')
   })
 
+  it('then asks the session hosts of both projects, last, even when the probe before it failed', () => {
+    const last = steps.at(-1) ?? ''
+
+    expect(last).toContain('run: node scripts/probe-session-hosts.mjs expense-tracker roy-expenses-stg\n')
+    expect(last).toContain('if: ${{ !cancelled() }}')
+    expect(last).not.toMatch(/continue-on-error|\|\|/)
+    expect(last).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}')
+    expect(workflow).toMatch(/^ {2}CLOUDFLARE_ACCOUNT_ID: /m)
+  })
+
   it('deploys every environment the check reads', () => {
     for (const name of CAPTURE_ENVIRONMENTS) step(`npm run deploy:capture -- ${name}`)
   })

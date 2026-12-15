@@ -36,8 +36,10 @@ npm run dev:local   # full stack: Vite proxied through wrangler on port 8788
 `npm run dev` reads `fixtures/demo-expenses.csv` directly — no setup, and no path to real
 data. `dev:local` wires up `/api/*` and reads the dev D1 id from `config/dev.json`.
 
-Cloudflare Access does not run locally, so `dev:local` returns 401 from every `/api/*`
-route. Use `npm run dev` for UI work.
+Cloudflare Access does not run locally. On `http://localhost:8788`, `dev:local` uses the app's
+own sign-in instead: routes that need a person answer 401 until you sign a test one in with
+`POST /api/auth/dev` ([docs/SIGN-IN.md](docs/SIGN-IN.md), "The test sign-in"). There is no
+sign-in screen yet, so use `npm run dev` for UI work.
 
 If ports are stuck:
 
