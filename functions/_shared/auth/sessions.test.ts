@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import {
-  SESSION_IDLE_MS,
   SESSION_LIFETIME_MS,
   createSession,
   endAllSessions,
@@ -13,9 +12,14 @@ import {
   hashSessionToken,
   liveSessionCount,
   readSession,
+  type Surface,
 } from './sessions'
 
-const DAY = 24 * 60 * 60 * 1000
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+const PHONE_IDLE = 60 * DAY
+/** The stored limit: 60 days, and the day a use may go unwritten. */
+const PHONE_LIMIT = 61 * DAY
 const START = new Date('2027-03-01T09:00:00.000Z')
 const later = (ms: number) => new Date(START.getTime() + ms)
 
@@ -46,7 +50,8 @@ beforeEach(() => {
 const open = (
   userId: number,
   at: Date = START,
-) => createSession(db, { userId, provider: 'google', surface: 'web' }, at)
+  surface: Surface = 'web',
+) => createSession(db, { userId, provider: 'google', surface }, at)
 
 describe('createSession', () => {
   it('gives a 43-character token and stores only its hash', async () => {
@@ -59,7 +64,7 @@ describe('createSession', () => {
     expect(stored).not.toContain(token)
   })
 
-  it('dates the row: idle limit 60 days on, absolute limit a year on', async () => {
+  it('dates the row: idle limit 61 days on, absolute limit a year on', async () => {
     const { tokenHash } = await open(ana)
 
     expect(row(tokenHash)).toMatchObject({
@@ -68,7 +73,7 @@ describe('createSession', () => {
       surface: 'web',
       created_at: START.toISOString(),
       last_seen_at: START.toISOString(),
-      idle_expires_at: later(SESSION_IDLE_MS).toISOString(),
+      idle_expires_at: later(PHONE_LIMIT).toISOString(),
       expires_at: later(SESSION_LIFETIME_MS).toISOString(),
       ended_at: null,
     })
@@ -107,19 +112,19 @@ describe('readSession', () => {
     await readSession(db, token, later(DAY))
     expect(row(tokenHash)).toMatchObject({
       last_seen_at: later(DAY).toISOString(),
-      idle_expires_at: later(DAY + SESSION_IDLE_MS).toISOString(),
+      idle_expires_at: later(DAY + PHONE_LIMIT).toISOString(),
     })
 
     await readSession(db, token, later(2 * DAY - 1))
     expect(row(tokenHash)?.last_seen_at).toBe(later(DAY).toISOString())
   })
 
-  it('answers unknown for a session idle for 60 days, and deletes it', async () => {
+  it('answers unknown for a session unused past its limit, and deletes it', async () => {
     const { token, tokenHash } = await open(ana)
 
-    expect((await readSession(db, token, later(SESSION_IDLE_MS - 1))).kind).toBe('live')
+    expect((await readSession(db, token, later(PHONE_LIMIT - 1))).kind).toBe('live')
     const { token: idle, tokenHash: idleHash } = await open(ana)
-    expect(await readSession(db, idle, later(SESSION_IDLE_MS))).toEqual({ kind: 'unknown' })
+    expect(await readSession(db, idle, later(PHONE_LIMIT))).toEqual({ kind: 'unknown' })
     expect(row(idleHash)).toBeUndefined()
     expect(row(tokenHash)).toBeDefined()
   })
@@ -136,7 +141,7 @@ describe('readSession', () => {
     const { token, tokenHash } = await open(ana)
     await endSession(db, tokenHash, 'everywhere', later(DAY)).run()
 
-    expect(await readSession(db, token, later(SESSION_IDLE_MS + DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
+    expect(await readSession(db, token, later(PHONE_IDLE + DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
     expect(row(tokenHash)).toMatchObject({ ended_at: later(DAY).toISOString(), ended_why: 'everywhere' })
   })
 
@@ -177,6 +182,177 @@ describe('readSession', () => {
 
     expect((await readSession(db, token, START)).kind).toBe('live')
     expect(await readSession(db, token, later(1000))).toEqual({ kind: 'unknown' })
+  })
+})
+
+/** `db`, with `between` run once, after a session has been read and before what was read is acted on. */
+function pausedAfterRead(between: () => Promise<unknown>): D1Database {
+  let waiting = true
+  const wrap = (statement: D1PreparedStatement): D1PreparedStatement =>
+    ({
+      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
+      run: () => statement.run(),
+      first: async () => {
+        const row = await statement.first()
+        if (waiting) {
+          waiting = false
+          await between()
+        }
+        return row
+      },
+    }) as unknown as D1PreparedStatement
+  return { prepare: (sql: string) => wrap(db.prepare(sql)) } as unknown as D1Database
+}
+
+describe('a session on a computer', () => {
+  const onComputer = (at = START) => open(ana, at, 'computer')
+  const kindAt = async (
+    token: string,
+    ms: number,
+  ) => (await readSession(db, token, later(ms))).kind
+
+  it('says it may go unused for 7 days, and any other for 60', async () => {
+    for (const [surface, idleDays] of [
+      ['computer', 7],
+      ['web', 60],
+      ['ios', 60],
+    ] as const) {
+      const { token } = await open(ana, START, surface)
+      expect(await readSession(db, token, START), surface).toMatchObject({ kind: 'live', idleDays })
+    }
+  })
+
+  it('used at 6 days 23 hours and again nearly 7 days later, is live both times', async () => {
+    const { token } = await onComputer()
+    const second = 6 * DAY + 23 * HOUR
+
+    expect(await kindAt(token, second)).toBe('live')
+    expect(await kindAt(token, second + 7 * DAY - 1)).toBe('live')
+  })
+
+  it('lasts 7 full days from the real last use, even one too soon after the last to be written', async () => {
+    const { token, tokenHash } = await onComputer()
+    const unwritten = HOUR - 1
+    expect(await kindAt(token, unwritten)).toBe('live')
+    expect(row(tokenHash)?.last_seen_at).toBe(START.toISOString())
+
+    expect(await kindAt(token, unwritten + 7 * DAY)).toBe('live')
+  })
+
+  it('unused for 7 days exactly is live, and an hour later has run out and is deleted', async () => {
+    const atSeven = await onComputer()
+    const after = await onComputer()
+
+    expect(await kindAt(atSeven.token, 7 * DAY)).toBe('live')
+    expect(await kindAt(after.token, 7 * DAY + HOUR - 1)).toBe('live')
+    const { token, tokenHash } = await onComputer()
+    expect(await readSession(db, token, later(7 * DAY + HOUR))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeUndefined()
+  })
+
+  it('writes its last use at most once an hour, and moves the limit with it', async () => {
+    const { token, tokenHash } = await onComputer()
+    await readSession(db, token, later(HOUR))
+    const written = {
+      last_seen_at: later(HOUR).toISOString(),
+      idle_expires_at: later(7 * DAY + 2 * HOUR).toISOString(),
+    }
+    expect(row(tokenHash)).toMatchObject(written)
+
+    await readSession(db, token, later(2 * HOUR - 1))
+    expect(row(tokenHash)).toMatchObject(written)
+  })
+
+  it('ends at its year however often it is used', async () => {
+    const { token, tokenHash } = await onComputer()
+    for (let day = 5; day < 365; day += 5) expect(await kindAt(token, day * DAY), String(day)).toBe('live')
+
+    expect(await kindAt(token, SESSION_LIFETIME_MS - 1)).toBe('live')
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeUndefined()
+  })
+
+  it('leaves a phone’s session live at 59 days, with 61 more from there', async () => {
+    for (const surface of ['web', 'ios'] as const) {
+      const { token, tokenHash } = await open(ana, START, surface)
+      expect(await kindAt(token, 59 * DAY), surface).toBe('live')
+      expect(row(tokenHash)?.idle_expires_at, surface).toBe(later(120 * DAY).toISOString())
+    }
+  })
+
+  it('lasts 60 full days from the real last use, even one too soon after the last to be written', async () => {
+    for (const surface of ['web', 'ios'] as const) {
+      const { token, tokenHash } = await open(ana, START, surface)
+      const unwritten = DAY - 1
+      expect(await kindAt(token, unwritten), surface).toBe('live')
+      expect(row(tokenHash)?.last_seen_at, surface).toBe(START.toISOString())
+
+      expect(await kindAt(token, unwritten + PHONE_IDLE), surface).toBe('live')
+      const { token: late } = await open(ana, START, surface)
+      await kindAt(late, unwritten)
+      expect(await readSession(db, late, later(PHONE_LIMIT)), surface).toEqual({ kind: 'unknown' })
+    }
+  })
+
+  it('reads a row written before computers had a limit of their own as the 60 days it was given', async () => {
+    const { token } = await open(ana)
+    const hash = await hashSessionToken(token)
+    sqlite.prepare('DELETE FROM sessions').run()
+    sqlite
+      .prepare(
+        `INSERT INTO sessions (token_hash, user_id, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at)
+         VALUES (?, ?, 'google', 'web', ?, ?, ?, ?)`,
+      )
+      .run(
+        hash,
+        ana,
+        START.toISOString(),
+        START.toISOString(),
+        later(60 * DAY).toISOString(),
+        later(365 * DAY).toISOString(),
+      )
+
+    expect(await readSession(db, token, later(59 * DAY))).toMatchObject({ kind: 'live', idleDays: 60 })
+  })
+
+  it('gives a stored surface it does not know the short limit, a name every object has included', async () => {
+    for (const surface of ['desktop', 'toString', '']) {
+      const { token, tokenHash } = await open(ana)
+      sqlite.prepare('UPDATE sessions SET surface = ? WHERE token_hash = ?').run(surface, tokenHash)
+
+      expect(await readSession(db, token, later(DAY)), surface).toMatchObject({ kind: 'live', idleDays: 7 })
+      expect(row(tokenHash)?.idle_expires_at, surface).toBe(later(8 * DAY + HOUR).toISOString())
+    }
+  })
+})
+
+describe('two requests at once', () => {
+  it('at the moment of renewal are both live, and the later write does not undo the first', async () => {
+    const { token, tokenHash } = await open(ana)
+    const slow = pausedAfterRead(() => readSession(db, token, later(2 * DAY + 5)))
+
+    expect((await readSession(slow, token, later(2 * DAY))).kind).toBe('live')
+    expect(row(tokenHash)?.last_seen_at).toBe(later(2 * DAY + 5).toISOString())
+    expect((await readSession(db, token, later(2 * DAY + 6))).kind).toBe('live')
+  })
+
+  it('either side of the limit: the one that came too late does not delete what the other renewed', async () => {
+    const { token, tokenHash } = await open(ana)
+    const limit = PHONE_LIMIT
+    const late = pausedAfterRead(() => readSession(db, token, later(limit - 1)))
+
+    expect(await readSession(late, token, later(limit))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeDefined()
+    expect((await readSession(db, token, later(limit + 1))).kind).toBe('live')
+  })
+
+  it('a renewal never brings back a session ended while it ran', async () => {
+    const { token, tokenHash } = await open(ana)
+    const slow = pausedAfterRead(() => endSession(db, tokenHash, 'everywhere', later(DAY)).run())
+
+    await readSession(slow, token, later(DAY))
+    expect(await readSession(db, token, later(DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
+    expect(row(tokenHash)?.last_seen_at).toBe(START.toISOString())
   })
 })
 
@@ -245,11 +421,27 @@ describe('ending sessions', () => {
 describe('liveSessionCount', () => {
   it('counts sessions that are neither ended nor run out', async () => {
     await open(ana)
-    await open(ana, new Date(START.getTime() - SESSION_IDLE_MS))
+    await open(ana, new Date(START.getTime() - PHONE_LIMIT))
     await open(ana, new Date(START.getTime() - SESSION_LIFETIME_MS))
     const ended = await open(ana)
     await endSession(db, ended.tokenHash, 'signed-out', START).run()
 
     expect(await liveSessionCount(db, ana, START)).toBe(1)
+  })
+
+  it('counts a computer’s session for exactly as long as it can be used', async () => {
+    await open(ana, START, 'computer')
+    await open(ana, START, 'web')
+    const { token } = await open(ben, START, 'computer')
+
+    for (const [ms, live] of [
+      [7 * DAY, 1],
+      [7 * DAY + HOUR - 1, 1],
+      [7 * DAY + HOUR, 0],
+    ] as const) {
+      expect(await liveSessionCount(db, ben, later(ms)), String(ms)).toBe(live)
+      expect(await liveSessionCount(db, ana, later(ms)), String(ms)).toBe(live + 1)
+    }
+    expect((await readSession(db, token, later(7 * DAY + HOUR))).kind).toBe('unknown')
   })
 })

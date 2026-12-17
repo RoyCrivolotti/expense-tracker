@@ -748,6 +748,9 @@ describe('starting a sign-in', () => {
       ['not', 'an', 'object'],
       { provider: 'github', challenge, surface: 'web' },
       { provider: 'google', challenge, surface: 'android' },
+      { provider: 'google', challenge, surface: 'Computer' },
+      { provider: 'google', challenge, surface: 'toString' },
+      { provider: 'google', challenge, surface: ['computer'] },
       { provider: 'google', challenge: 'short', surface: 'web' },
       { provider: 'google', surface: 'web' },
     ]) {
@@ -958,15 +961,17 @@ describe('Apple’s exemption from the same-origin JSON rule', () => {
 
 describe('with SESSION_HOSTS unset', () => {
   it('every sign-in route is a 404 that reads nothing and calls no provider', async () => {
+    const challenge = await pkceChallenge(randomToken())
     const unset = without(env, 'SESSION_HOSTS')
     world.clearLog()
     const answers = [
       await start('google', { e: unset }),
+      await start('google', { e: unset, body: { provider: 'google', challenge, surface: 'computer' } }),
       await backFromGoogle({ code: 'x', state: randomToken() }, unset),
       await backFromApple({ code: 'x', state: randomToken() }, { e: unset }),
       await invokeAsSession(getWays, unset, { path: '/api/auth/ways' }),
     ]
-    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404])
+    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404])
     expect(world.log).toEqual([])
     expect(sent).toEqual([])
   })

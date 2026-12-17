@@ -1,6 +1,7 @@
 /**
  * Sessions of the app's own sign-in, stored as the SHA-256 of the cookie's token so a copy of the database holds
- * nothing that can be replayed. A session lives 60 days from its last use and never more than a year from its start.
+ * nothing that can be replayed. A session lives at least 60 days from its last use, or 7 on a computer, which other
+ * people may use, and never more than a year from its start.
  *
  * It ends in one of two ways, and the page treats them differently. One that ran out (or was never known) answers
  * `Keel-Session`, and the page keeps its saved copy read-only. One ended on purpose keeps its row, with `ended_at` and
@@ -13,19 +14,50 @@ import { HttpError } from '../http'
 import { storedTimeMs } from '../storedTime'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-export const SESSION_IDLE_MS = 60 * DAY_MS
+const HOUR_MS = 60 * 60 * 1000
 export const SESSION_LIFETIME_MS = 365 * DAY_MS
-/** `last_seen_at` moves at most this often: one write a day per session, not one per request. */
-export const SESSION_TOUCH_AFTER_MS = DAY_MS
 
-export type Surface = 'web' | 'ios'
+/**
+ * Where a session is used, as the page that started the sign-in said: `web` is a phone or tablet browser or a Home
+ * Screen app, `ios` the iPhone app, `computer` a browser on a computer. The server never guesses it from a request.
+ */
+export type Surface = 'web' | 'ios' | 'computer'
+
+/** How many days a session may go unused, as the page is told it. */
+export type SessionIdleDays = 7 | 60
+
+interface IdleRule {
+  idleDays: SessionIdleDays
+  /** The last use is written at most this often, so one request in many costs a write. */
+  touchAfterMs: number
+  /** How long after the last use that was written the session ends. */
+  limitMs: number
+}
+
+/**
+ * Each limit has the touch interval on top because a use that soon after the last one written is not written: without
+ * it a session could end up to a day (or an hour, on a computer) short of its days from the real last use.
+ */
+const LONG: IdleRule = { idleDays: 60, touchAfterMs: DAY_MS, limitMs: 60 * DAY_MS + DAY_MS }
+const SHORT: IdleRule = { idleDays: 7, touchAfterMs: HOUR_MS, limitMs: 7 * DAY_MS + HOUR_MS }
+
+const IDLE_RULES: Record<Surface, IdleRule> = { web: LONG, ios: LONG, computer: SHORT }
+
+export function isSurface(value: unknown): value is Surface {
+  return typeof value === 'string' && Object.hasOwn(IDLE_RULES, value)
+}
+
+/** The rule for a stored surface. One this code does not know gets the short limit, never the long one. */
+function idleRuleOf(surface: string): IdleRule {
+  return isSurface(surface) ? IDLE_RULES[surface] : SHORT
+}
 
 /** Why a session was ended on purpose: the one word the sign-in screen is given, nothing more. */
 export type EndedWhy = 'signed-out' | 'everywhere' | 'removed' | 'connected'
 
 export type SessionRead =
-  | { kind: 'live'; tokenHash: string; user: User }
-  /** Never known, idle for 60 days, or a year old. */
+  | { kind: 'live'; tokenHash: string; user: User; idleDays: SessionIdleDays }
+  /** Never known, unused for too long, or a year old. */
   | { kind: 'unknown' }
   /** Ended on purpose, or its person is gone. `why` is null when nothing was recorded. */
   | { kind: 'ended'; why: EndedWhy | null }
@@ -40,6 +72,9 @@ export async function hashSessionToken(token: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/** The one answer to a sign-in that cannot become a session, whatever the reason, so it says nothing of the person. */
+export const signInSpent = () => new HttpError(401, 'That sign-in can no longer be used. Start again.')
 
 /**
  * A new session for `userId`, made with `provider` on `surface`. Returns the token for the cookie, which is never
@@ -67,17 +102,18 @@ export async function createSession(
       session.surface,
       at,
       at,
-      new Date(now.getTime() + SESSION_IDLE_MS).toISOString(),
+      new Date(now.getTime() + idleRuleOf(session.surface).limitMs).toISOString(),
       new Date(now.getTime() + SESSION_LIFETIME_MS).toISOString(),
       session.userId,
     )
     .first()
-  if (made === null) throw new HttpError(401, 'That sign-in can no longer be used. Start again.')
+  if (made === null) throw signInSpent()
   return { token, tokenHash }
 }
 
 interface SessionRow {
   session_user_id: number | null
+  surface: string
   last_seen_at: string
   idle_expires_at: string
   expires_at: string
@@ -98,8 +134,11 @@ function passed(
 
 /**
  * The session `token` names, read in one statement by primary key together with its person. A year-old row is deleted
- * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last use
- * is a day old has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last written
+ * use is old enough has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ *
+ * Both writes name the value they were decided on. Of two requests at the moment of renewal one writes, and a request
+ * that found the limit passed cannot delete a session another has just renewed.
  */
 export async function readSession(
   db: D1Database,
@@ -109,7 +148,8 @@ export async function readSession(
   const tokenHash = await hashSessionToken(token)
   const row = await db
     .prepare(
-      `SELECT s.user_id AS session_user_id, s.last_seen_at, s.idle_expires_at, s.expires_at, s.ended_at, s.ended_why,
+      `SELECT s.user_id AS session_user_id, s.surface, s.last_seen_at, s.idle_expires_at, s.expires_at,
+              s.ended_at, s.ended_why,
               ${userColumnsOf('u')}
        FROM sessions s LEFT JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,
@@ -128,17 +168,24 @@ export async function readSession(
     return { kind: 'ended', why }
   }
   if (passed(row.idle_expires_at, at)) {
-    await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run()
+    await db
+      .prepare('DELETE FROM sessions WHERE token_hash = ? AND idle_expires_at = ?')
+      .bind(tokenHash, row.idle_expires_at)
+      .run()
     return { kind: 'unknown' }
   }
+  const rule = idleRuleOf(row.surface)
   const lastSeen = storedTimeMs(row.last_seen_at)
-  if (Number.isNaN(lastSeen) || at - lastSeen >= SESSION_TOUCH_AFTER_MS) {
+  if (Number.isNaN(lastSeen) || at - lastSeen >= rule.touchAfterMs) {
     await db
-      .prepare('UPDATE sessions SET last_seen_at = ?, idle_expires_at = ? WHERE token_hash = ? AND ended_at IS NULL')
-      .bind(now.toISOString(), new Date(at + SESSION_IDLE_MS).toISOString(), tokenHash)
+      .prepare(
+        `UPDATE sessions SET last_seen_at = ?, idle_expires_at = ?
+         WHERE token_hash = ? AND last_seen_at = ? AND ended_at IS NULL`,
+      )
+      .bind(now.toISOString(), new Date(at + rule.limitMs).toISOString(), tokenHash, row.last_seen_at)
       .run()
   }
-  return { kind: 'live', tokenHash, user }
+  return { kind: 'live', tokenHash, user, idleDays: rule.idleDays }
 }
 
 /** Ends one session on purpose. A statement, so a route can put it in the batch that does the rest of its work. */
@@ -185,7 +232,7 @@ export function endSessionsOfRemovedPerson(
     .bind(now.toISOString(), why, userId)
 }
 
-/** How many sessions of the person are live now: not ended, not idle for 60 days, not a year old. */
+/** How many sessions of the person are live now: not ended, not past their idle limit, not a year old. */
 export async function liveSessionCount(
   db: D1Database,
   userId: number,

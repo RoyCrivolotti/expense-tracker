@@ -348,6 +348,24 @@ describe('confirming it is the person', () => {
     expect(whoGetsIn()).toEqual(before)
   })
 
+  it('starts from a computer, and whatever surface it names changes nothing of how long the session may go unused', async () => {
+    const userId = person(ANA)
+    for (const [ofSession, ofTrip] of [
+      ['computer', 'web'],
+      ['web', 'computer'],
+    ] as const) {
+      const { token } = await createSession(env.DB, { userId, provider: 'google', surface: ofSession })
+      secrets.push(token)
+      const limits = () => rows('SELECT last_seen_at, idle_expires_at FROM sessions WHERE surface = ?', ofSession)
+      const before = limits()
+      expect(before).toHaveLength(1)
+      const trip = await start(token, { also: { surface: ofTrip } })
+      const handover = (await comeBack(trip, ANA)).replace('/#signed-in=', '')
+      expect((await finish(token, { handover, verifier: trip.verifier })).status).toBe(200)
+      expect(limits()).toEqual(before)
+    }
+  })
+
   it('works the same with Apple for someone whose first sign-in is Apple', async () => {
     const token = await signIn(person(ANA_APPLE, 'apple'))
     const before = whoGetsIn()

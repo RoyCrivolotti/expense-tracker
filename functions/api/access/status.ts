@@ -8,9 +8,10 @@ import { HttpError, json } from '#functions/_shared/http.ts'
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const identity = context.data.identity
   if (identity?.via === 'session') {
-    const user = identity.userId === null ? null : await createD1UserRepository(context.env).findUser(identity.userId)
-    if (!user) throw new HttpError(401, 'Signed out', { 'WWW-Authenticate': 'Keel-Session-Ended' })
-    return json(await sessionStatus(context.env.DB, user))
+    const { userId, idleDays } = identity
+    const user = userId === null ? null : await createD1UserRepository(context.env).findUser(userId)
+    if (!user || idleDays === null) throw new HttpError(401, 'Signed out', { 'WWW-Authenticate': 'Keel-Session-Ended' })
+    return json(await sessionStatus(context.env.DB, user, idleDays))
   }
   const deps = createAccessDeps(context.env)
   const status = await getAccessStatus(deps, context.data.authenticatedEmail)

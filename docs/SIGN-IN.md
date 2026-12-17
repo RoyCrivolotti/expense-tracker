@@ -84,10 +84,10 @@ list is `functions/_shared/auth/publicRoutes.ts`.
 | Route | What it does |
 | --- | --- |
 | `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
-| `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
+| `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface` is where the person is, as the page judges it: `web` (a phone or tablet browser, or a Home Screen app), `computer` (a browser on a computer) or `ios` (the iPhone app, a 503 until its return exists). It decides [how long the session may go unused](#sessions); the server never guesses it, and nothing after the start can change it |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
-| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
+| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account }`, with `account` as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
 | `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
@@ -179,9 +179,9 @@ provider, answering as a redeem does. It lets anyone in who asks, so it exists o
 The same address is the same person each time. It is a sign-in of its own kind (`test`), so whatever address it is given
 it never opens the ledger of someone who signs in with Google or Apple, nor a carried-over one.
 
-With `"proof": true` beside the address, the session it makes also holds a proof that it is the person
-([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)), which a test person cannot get from Google or Apple. It is a 409 for anyone
-whose first sign-in is one of those.
+With `"surface": "computer"` beside the address it makes a computer's session; left out, it is `web`. With
+`"proof": true`, the session also holds a proof that it is the person ([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)),
+which a test person cannot get from Google or Apple. It is a 409 for anyone whose first sign-in is one of those.
 
 `npm run dev:local` is where it is used: `http://localhost:8788` is a session host there, over a database kept in
 `.wrangler/state` on this machine. Each start applies the migrations that database lacks. `config/dev.json` only names
@@ -200,13 +200,16 @@ A new person is not entitled, so their writes are a 402 until they are ([below](
 
 The cookie is `__Host-keel_session` (`keel_session` on `localhost`, which has no https), `Secure`, `HttpOnly`,
 `SameSite=Lax`, for a year, holding 32 random bytes. The database keeps only its SHA-256, so a copy of the database
-holds nothing that can be replayed. A session lives 60 days from its last use and never more than a year from its
-start; its last use is written at most once a day.
+holds nothing that can be replayed. A session lives 60 days from its last use, or 7 days when its `surface` is
+`computer`, since someone else may use that browser next; never more than a year from its start. Its last use is
+written at most once a day, or once an hour on a computer. A use just after a written one is not written, so each
+stored limit has that interval on top: a session ends between 60 and 61 days after the last use, or 7 days and 7
+days and an hour on a computer, never sooner. A stored `surface` the code does not know counts as `computer`.
 
 | The request carries | Answer |
 | --- | --- |
 | No cookie, or a value that is not 43 base64url characters | 401 `WWW-Authenticate: Keel-Session`, before the database is asked anything |
-| A session never issued, idle 60 days, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
+| A session never issued, unused for longer than it may be, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
 | A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`: the page drops what it kept |
 | A live session | the route runs as that person |
 
@@ -259,6 +262,7 @@ entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.
 | `entitlement` | `state`, `entitled`, `until`, `renews`, `productId`, `removeAfter`; left out when it could not be read, which the page treats as read-only |
 | `isNew` | true until the person has started a ledger; never for a carried-over one |
 | `sessions` | how many live sessions the person has |
+| `idleDays` | how many days the session that asked may go unused, 7 or 60: how long the page may keep its saved copy without an answer |
 | `signIns` | each sign-in: `id` (a random handle, never the provider's own id for the person), `provider`, `email`, `addedAt`, `first` (true for exactly the stored first sign-in), `recent` (not the first, and added in the last 7 days) |
 
 At the old address the answer is unchanged, byte for byte, and has none of `via`, `entitlement` or the fields after

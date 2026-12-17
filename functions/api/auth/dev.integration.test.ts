@@ -241,7 +241,7 @@ describe('the test sign-in on a local development host', () => {
     const response = await signIn(origin, { e })
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}` })
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.getSetCookie()).toEqual([
       expect.stringMatching(/^keel_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/),
@@ -266,6 +266,17 @@ describe('the test sign-in on a local development host', () => {
 
     expect(people().map((person) => person.email)).toEqual([EMAIL, 'someone.else@example.com'])
     expect(rows('SELECT * FROM sessions')).toHaveLength(3)
+  })
+
+  it('makes a computer’s session when asked, and a phone’s when not', async () => {
+    const idleDays = async (body: unknown) => {
+      const headers = { cookie: cookieOf(await signIn('http://localhost:8788', { body })) }
+      const status = await ask(getStatus, 'http://localhost:8788/api/access/status', { headers })
+      return (await status.json<{ idleDays: number }>()).idleDays
+    }
+
+    expect(await idleDays({ email: EMAIL, surface: 'computer' })).toBe(7)
+    expect(await idleDays({ email: EMAIL })).toBe(60)
   })
 
   it('never opens a carried-over ledger by its address: that person gets a ledger of their own', async () => {
@@ -306,6 +317,8 @@ describe('the test sign-in on a local development host', () => {
       { email: EMAIL, admin: true },
       { email: EMAIL, proof: 'true' },
       { email: EMAIL, proof: 1 },
+      { email: EMAIL, surface: 'desktop' },
+      { email: EMAIL, surface: null },
       { email: EMAIL, proof: true, session: 'x' },
       { email: EMAIL, proof: true, provider: 'google' },
     ]) {
@@ -386,7 +399,7 @@ describe('a proof from the test sign-in', () => {
 
     const response = await withProof()
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}` })
     const hash = await hashSessionToken(tokenOf(response))
     expect(proofs()).toEqual([{ token_hash: hash, provider: 'test', proved_provider: 'test', proved_subject: EMAIL }])
     await expect(requireProof(env.DB, hash)).resolves.toBeUndefined()
