@@ -268,6 +268,17 @@ describe('the test sign-in on a local development host', () => {
     expect(rows('SELECT * FROM sessions')).toHaveLength(3)
   })
 
+  it('makes a computer’s session when asked, and a phone’s when not', async () => {
+    const idleDays = async (body: unknown) => {
+      const headers = { cookie: cookieOf(await signIn('http://localhost:8788', { body })) }
+      const status = await ask(getStatus, 'http://localhost:8788/api/access/status', { headers })
+      return (await status.json<{ idleDays: number }>()).idleDays
+    }
+
+    expect(await idleDays({ email: EMAIL, surface: 'computer' })).toBe(7)
+    expect(await idleDays({ email: EMAIL })).toBe(60)
+  })
+
   it('never opens a carried-over ledger by its address: that person gets a ledger of their own', async () => {
     // Migration 0049 gives the placeholder owner of migration 0003 a carried-over row.
     expect(rows('SELECT legacy_owner FROM users')).toContainEqual({ legacy_owner: CARRIED })
@@ -306,6 +317,8 @@ describe('the test sign-in on a local development host', () => {
       { email: EMAIL, admin: true },
       { email: EMAIL, proof: 'true' },
       { email: EMAIL, proof: 1 },
+      { email: EMAIL, surface: 'desktop' },
+      { email: EMAIL, surface: null },
       { email: EMAIL, proof: true, session: 'x' },
       { email: EMAIL, proof: true, provider: 'google' },
     ]) {

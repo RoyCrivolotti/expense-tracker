@@ -11,7 +11,7 @@ fit together is in [SCALING.md](./SCALING.md).
 - **Owner.** The owner is the Cloudflare Access email of the session, never a request value, and every statement is
   scoped by it. No email is a 401. An email that is not allowed, or lacks the `expenses` group, is a 403. On a host in
   `SESSION_HOSTS` the owner comes from the app's own session instead, and a write may be a 402 ([SIGN-IN.md](./SIGN-IN.md)).
-  The sign-in routes under `/api/auth/` are there too; the store's, `/api/store/`, are in [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md).
+  The `/api/auth/` routes and the status answer are there too; `/api/store/` is in [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md).
 - **Errors.** The body is `{ "error": "<message>" }`. A request the caller can fix is a 400. That includes an unknown,
   repeated or unreadable query parameter: a misspelt filter that was ignored would answer with every row. Anything
   unexpected is a 500 with a fixed message, and the cause goes to the log.

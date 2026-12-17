@@ -313,6 +313,16 @@ describe('the session', () => {
     }
   })
 
+  it('a computer’s session unused for a week is Keel-Session, and not the answer that drops the saved copy', async () => {
+    const at = new Date(Date.now() - 8 * DAY)
+    const { token } = await createSession(env.DB, { userId: person, provider: 'google', surface: 'computer' }, at)
+    secrets.push(token)
+
+    const response = await asSession(token)
+    expect(response.status).toBe(401)
+    expect(response.headers.get('WWW-Authenticate')).toBe('Keel-Session')
+  })
+
   it('a session ended on purpose, or whose person is gone, is Keel-Session-Ended', async () => {
     const ended = await signIn()
     await endSession(env.DB, await hashSessionToken(ended), 'everywhere').run()

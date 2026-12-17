@@ -9,7 +9,7 @@ import { deviceMarkFor, readDeviceMark } from './deviceMark'
 import { authorizeUrl } from './providers/authorizeUrl'
 import { appleSettings, googleSettings, type SignInProvider } from './providers/providerSettings'
 import { addressKey, admitAndRun, markKey, type Lane } from './rateCounter'
-import type { Surface } from './sessions'
+import { isSurface, type Surface } from './sessions'
 import { RANDOM_TOKEN, deleteExpiredFlows, newFlow, type NewFlow } from './signInFlows'
 
 export const MAX_START_BYTES = 1024
@@ -42,7 +42,7 @@ export function readStart(
   if (typeof challenge !== 'string' || !RANDOM_TOKEN.test(challenge)) {
     throw new HttpError(400, 'challenge must be a SHA-256 in base64url')
   }
-  if (surface !== 'web' && surface !== 'ios') throw new HttpError(400, 'Unknown surface')
+  if (!isSurface(surface)) throw new HttpError(400, 'Unknown surface')
   return { start: { provider, challenge, surface }, fields }
 }
 

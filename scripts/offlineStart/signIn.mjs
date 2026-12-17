@@ -223,7 +223,7 @@ export async function startSignIn({ env: settings = {} } = {}) {
     async endSessions(why = 'everywhere') {
       for (const { id } of db.prepare('SELECT id FROM users').all()) await endAllSessions(env.DB, id, why).run()
     },
-    /** Makes every session run out, as 60 days without use do: the next answer is `Keel-Session`. */
+    /** Makes every session run out, as going unused for too long does: the next answer is `Keel-Session`. */
     loseSessions() {
       db.exec("UPDATE sessions SET idle_expires_at = '2000-01-01T00:00:00.000Z'")
     },

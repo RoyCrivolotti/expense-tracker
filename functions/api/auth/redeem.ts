@@ -1,6 +1,6 @@
 import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
 import { MAX_HANDOVER_BYTES, readHandover, spendHandover, type Spent } from '#functions/_shared/auth/handover.ts'
-import { signInSpent, type Surface } from '#functions/_shared/auth/sessions.ts'
+import { isSurface, signInSpent, type Surface } from '#functions/_shared/auth/sessions.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { readJson } from '#functions/_shared/http.ts'
 
@@ -14,7 +14,7 @@ function signsIn(spent: Spent): Checked {
   if (!spent.ok) return spent
   const { userId, provider, surface } = spent.handedOver
   if (userId === null) return { ok: false, check: 'person' }
-  if (surface !== 'web' && surface !== 'ios') return { ok: false, check: 'surface' }
+  if (!isSurface(surface)) return { ok: false, check: 'surface' }
   return { ok: true, userId, provider, surface }
 }
 

@@ -10,7 +10,7 @@ import { HttpError } from '../http'
 import { resolveVerifiedEmail } from '../access/accessIdentity'
 import { isSessionHost } from './sessionHosts'
 import { readSessionToken } from './sessionCookie'
-import { readSession } from './sessions'
+import { readSession, type SessionIdleDays } from './sessions'
 
 export interface Identity {
   /** The key every data table and receipt prefix uses: an address for a carried-over ledger, `u<id>` for anyone else. */
@@ -19,6 +19,8 @@ export interface Identity {
   userId: number | null
   /** The row of the live session the request came in on, for what belongs to the session. Null on the Access path. */
   sessionHash: string | null
+  /** How many days that session may go unused. Null on the Access path. */
+  idleDays: SessionIdleDays | null
   /** An address to show and to write to, never a key. Null if the provider gave none. */
   email: string | null
   via: 'access' | 'session'
@@ -55,7 +57,7 @@ async function identityFromAccess(
   env: Env,
 ): Promise<Identity> {
   const email = await resolveVerifiedEmail(request, env)
-  return { owner: email, userId: null, sessionHash: null, email, via: 'access' }
+  return { owner: email, userId: null, sessionHash: null, idleDays: null, email, via: 'access' }
 }
 
 /** A session that ran out, or was never known: the page keeps its saved copy read-only and offers to sign in again. */
@@ -77,6 +79,7 @@ async function identityFromSession(
     owner: ownerOf(session.user),
     userId: session.user.id,
     sessionHash: session.tokenHash,
+    idleDays: session.idleDays,
     email: session.user.email,
     via: 'session',
   }

@@ -102,13 +102,14 @@ const sameOrigin = { 'sec-fetch-site': 'same-origin' }
 async function start(
   browser: Browser = {},
   address = '203.0.113.7',
+  surface = 'web',
 ): Promise<{ status: number; authorizeUrl: URL | null; verifier: string }> {
   const verifier = randomToken()
   secrets.push(verifier)
   const response = await invokeAsSession(postStart, env, {
     method: 'POST',
     path: '/api/auth/start',
-    body: { provider: 'google', challenge: await pkceChallenge(verifier), surface: 'web' },
+    body: { provider: 'google', challenge: await pkceChallenge(verifier), surface },
     headers: { ...sameOrigin, 'cf-connecting-ip': address, ...cookieHeader(browser) },
   })
   const body = await response.json<{ authorizeUrl?: string }>()
@@ -119,11 +120,13 @@ async function start(
 async function handOver(
   who = PERSON,
   browser: Browser = {},
+  surface = 'web',
+  also: Record<string, string> = {},
 ): Promise<{ handover: string; verifier: string }> {
-  const trip = await start(browser)
+  const trip = await start(browser, undefined, surface)
   const url = trip.authorizeUrl as URL
   const back = await invokeAsSession(googleCallback, env, {
-    path: `/api/auth/google/callback?${new URLSearchParams({ code: google.consent(url, who), state: url.searchParams.get('state') ?? '' }).toString()}`,
+    path: `/api/auth/google/callback?${new URLSearchParams({ code: google.consent(url, who), state: url.searchParams.get('state') ?? '', ...also }).toString()}`,
     headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' },
   })
   const handover = (back.headers.get('Location') ?? '').replace('/#signed-in=', '')
@@ -356,6 +359,7 @@ describe('redeeming the hand-over', () => {
       { handover: trip.handover, verifier: `${trip.verifier}=` },
       { handover: trip.handover, verifier: 42 },
       { ...trip, mode: 'sign-in' },
+      { ...trip, surface: 'web' },
       [trip.handover, trip.verifier],
     ]) {
       expect((await redeem(body)).status, JSON.stringify(body)).toBe(400)
@@ -777,6 +781,49 @@ describe('signing out everywhere', () => {
     expect((await signOutEverywhere(here, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
     expect(world.log).toEqual([])
     expect((await status(here)).status).toBe(200)
+  })
+})
+
+describe('a sign-in on a computer', () => {
+  const redeemed = async (trip: { handover: string; verifier: string }) => {
+    const response = await redeem(trip)
+    expect(response.status).toBe(200)
+    const token = SESSION_COOKIE.exec(setCookies(response)[0] ?? '')?.[1] as string
+    secrets.push(token)
+    return token
+  }
+
+  it('is carried from the start to the session, which says 7 days; a phone’s says 60', async () => {
+    for (const [surface, idleDays] of [
+      ['computer', 7],
+      ['web', 60],
+    ] as const) {
+      const token = await redeemed(await handOver(PERSON, {}, surface))
+      expect(await sessionRow(token)).toMatchObject({ surface })
+      expect(await (await status({ token })).json()).toMatchObject({ idleDays })
+    }
+  })
+
+  it('cannot become a phone’s on the way: not in the provider’s answer, nor in the redeem, which keeps its hand-over', async () => {
+    const trip = await handOver(PERSON, {}, 'computer', { surface: 'web' })
+    expect(flows()).toEqual([expect.objectContaining({ surface: 'computer' })])
+    for (const surface of ['web', 'ios', 'computer']) {
+      expect((await redeem({ ...trip, surface })).status, surface).toBe(400)
+    }
+
+    const token = await redeemed(trip)
+    expect(await sessionRow(token)).toMatchObject({ surface: 'computer' })
+  })
+
+  it('runs out after a week unused with the answer that keeps the saved copy, and is no longer counted', async () => {
+    const token = await redeemed(await handOver(PERSON, {}, 'computer'))
+    const phone = await redeemed(await handOver(PERSON, {}, 'web'))
+    vi.setSystemTime(new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000))
+
+    expect(await (await status({ token: phone })).json()).toMatchObject({ sessions: 1 })
+    const ranOut = await status({ token })
+    expect(ranOut.status).toBe(401)
+    expect(ranOut.headers.get('WWW-Authenticate')).toBe('Keel-Session')
   })
 })
 

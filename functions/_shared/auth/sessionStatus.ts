@@ -6,7 +6,7 @@ import { emptyGroupGrants, type GroupGrants } from '#src/domain/accessGroups.ts'
 import { hasStartedLedger, ownerOf, type User } from '#src/domain/users.ts'
 import { getEntitlement, type Entitlement } from '../entitlement/entitlement'
 import { storedTimeMs } from '../storedTime'
-import { liveSessionCount } from './sessions'
+import { liveSessionCount, type SessionIdleDays } from './sessions'
 
 /** How long a sign-in added to an account is flagged on every device. */
 export const RECENT_SIGN_IN_MS = 7 * 24 * 60 * 60 * 1000
@@ -35,6 +35,8 @@ export interface SessionStatus {
   /** True until the person has started a ledger. */
   isNew: boolean
   sessions: number
+  /** How many days this session, the one that asked, may go unused: how long the page may keep its saved copy. */
+  idleDays: SessionIdleDays
   signIns: SignInEntry[]
 }
 
@@ -86,6 +88,7 @@ async function signInsOf(
 export async function sessionStatus(
   db: D1Database,
   user: User,
+  idleDays: SessionIdleDays,
   now: Date = new Date(),
 ): Promise<SessionStatus> {
   const [entitlement, sessions, signIns] = await Promise.all([
@@ -105,6 +108,7 @@ export async function sessionStatus(
     ...(entitlement ? { entitlement } : {}),
     isNew: !hasStartedLedger(user),
     sessions,
+    idleDays,
     signIns,
   }
 }

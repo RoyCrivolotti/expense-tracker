@@ -99,6 +99,7 @@ describe('GET /api/access/status on a session host', () => {
       },
       isNew: true,
       sessions: 1,
+      idleDays: 60,
       signIns: [
         {
           id: first.handle,
@@ -184,6 +185,17 @@ describe('GET /api/access/status on a session host', () => {
     await createSession(env.DB, { userId: other, provider: 'apple', surface: 'ios' })
 
     expect((await statusOf(id)).body.sessions).toBe(2)
+  })
+
+  it('says how long the session that asked may go unused, whatever the person’s others are', async () => {
+    const id = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const asked: unknown[] = []
+    for (const surface of ['computer', 'web', 'ios'] as const) {
+      const { token } = await createSession(env.DB, { userId: id, provider: 'google', surface })
+      const response = await invokeAsSession(getStatus, env, { path: '/api/access/status', token })
+      asked.push((await response.json<{ idleDays: unknown }>()).idleDays)
+    }
+    expect(asked).toEqual([7, 60, 60])
   })
 
   it('leaves the entitlement out when it cannot be read, which the page reads as read-only', async () => {
