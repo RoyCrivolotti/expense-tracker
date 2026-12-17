@@ -1,7 +1,7 @@
 /**
- * How often anyone may start a sign-in, counted in D1 per minute (`sign_in_attempts`). Starting a sign-in is the one
- * public route that writes for anyone who asks, so it is the one counted; a callback or hand-over the server does not
- * know reads once and writes nothing, and needs no counter of its own.
+ * How often anyone may start a sign-in, counted in D1 per minute (`sign_in_attempts`). Starting a sign-in and posting a
+ * notice in the App Store's name are the two public routes that can write, so they are the ones counted; a callback or
+ * hand-over the server does not know reads once and writes nothing, and needs no counter of its own.
  *
  * Starts travel in two lanes: `start:seen` for a browser that has finished a sign-in before, `start:new` for any other.
  * Each lane takes 300 a minute in all and 10 a minute from one key, and a flood that fills one lane leaves the other
@@ -16,10 +16,15 @@
  *
  * The store's claims and refreshes share the same counter in a third lane, `store-claim`, keyed by the person's number,
  * since only someone signed in reaches them. It is counted before Apple is asked anything.
+ *
+ * The App Store's notices have three lanes, since anyone can post one. Every notice is counted by address before it is
+ * read: in `apple-notify` when it comes from the addresses Apple says it sends from, in `apple-notify:elsewhere` when it
+ * does not, so a flood from anywhere else cannot turn Apple's own away. `apple-ask` counts the calls to Apple that notices lead to, by the person whose subscription it is,
+ * so one who knows a subscription's id cannot spend Apple's limit from many addresses or with many notices at once.
  */
 import { HttpError } from '../http'
 
-export type Lane = 'start:new' | 'start:seen' | 'store-claim'
+export type Lane = 'start:new' | 'start:seen' | 'store-claim' | 'apple-notify' | 'apple-notify:elsewhere' | 'apple-ask'
 
 /** Starts a lane takes in one minute, from everyone together. */
 export const LANE_TOTAL_PER_MINUTE = 300
@@ -27,19 +32,31 @@ export const LANE_TOTAL_PER_MINUTE = 300
 export const PER_KEY_PER_MINUTE = 10
 /** Store claims and refreshes one person may make in a minute. */
 export const STORE_CLAIMS_PER_MINUTE = 20
+/** App Store notices read in a minute from one address, and from everyone in the same lane. */
+export const NOTICES_PER_MINUTE = 120
+export const NOTICES_TOTAL_PER_MINUTE = 1200
+/** Calls to Apple that notices may lead to in a minute about one person, and about everyone. */
+export const NOTICE_ASKS_PER_MINUTE = 5
+export const NOTICE_ASKS_TOTAL_PER_MINUTE = 300
 
 /**
  * What each lane takes in a minute, from one key and from everyone. The store's lane has no total: its callers are
  * signed in and each is held to their own count, and a ceiling a flood of sign-ups could fill would make every paying
  * person wait with them.
+ *
+ * The notices' totals are what a flood can cost. Apple takes 3,000 status calls a minute from Keel in all, so the
+ * total of `apple-ask` leaves nine in ten of them to people claiming a purchase.
  */
 const LIMITS: Record<Lane, { perKey: number; total: number }> = {
   'start:new': { perKey: PER_KEY_PER_MINUTE, total: LANE_TOTAL_PER_MINUTE },
   'start:seen': { perKey: PER_KEY_PER_MINUTE, total: LANE_TOTAL_PER_MINUTE },
   'store-claim': { perKey: STORE_CLAIMS_PER_MINUTE, total: Number.MAX_SAFE_INTEGER },
+  'apple-notify': { perKey: NOTICES_PER_MINUTE, total: NOTICES_TOTAL_PER_MINUTE },
+  'apple-notify:elsewhere': { perKey: NOTICES_PER_MINUTE, total: NOTICES_TOTAL_PER_MINUTE },
+  'apple-ask': { perKey: NOTICE_ASKS_PER_MINUTE, total: NOTICE_ASKS_TOTAL_PER_MINUTE },
 }
 
-/** The key a signed-in person is counted under in the `store-claim` lane: their number, which is no address. */
+/** The key a person is counted under in the `store-claim` and `apple-ask` lanes: their number, which is no address. */
 export function personKey(userId: number): string {
   return `user:${userId}`
 }
@@ -129,6 +146,16 @@ export function addressKey(
 }
 
 /**
+ * The lane a notice is counted in. Apple says its notices, of both environments, come from 17.0.0.0/8, all of it
+ * Apple's own. That only chooses the lane: a notice from there is believed no more than any other. The address is the
+ * one Cloudflare puts on the request, which a sender cannot choose, and never a forwarding header, which they can.
+ */
+export function noticeLane(request: Request): Lane {
+  const block = addressBlock(request.headers.get('cf-connecting-ip') ?? '')
+  return block?.startsWith('v4:17.') ? 'apple-notify' : 'apple-notify:elsewhere'
+}
+
+/**
  * The `who` a start is counted under in the `seen` lane: a keyed hash of the device mark (`deviceMark.ts`), which is the
  * same for one person in every browser, so a person, and a mark copied anywhere, is one key, held to 10 a minute.
  */
@@ -152,8 +179,8 @@ export function admittedOnly(db: D1Database): D1PreparedStatement {
 
 /**
  * Lets one request into `lane` as `who` and runs `admitted` for it, or refuses it with 429 and `Retry-After` when the
- * key has had its lane's limit this minute (10 for a start, 20 for the store) or a start lane 300. The check and the count are one statement, in one batch with the start's
- * own write, and D1 runs a batch alone and in order: two starts sent at the same moment cannot both see the last free
+ * key or the lane as a whole has had its limit this minute (`LIMITS`). The check and the count are one statement, in one
+ * batch with the start's own write, and D1 runs a batch alone and in order: two starts sent at the same moment cannot both see the last free
  * place, so the limits hold exactly however many are in flight at once.
  *
  * In the batch: the key's count goes up only while the lane is under its limit (otherwise the `SELECT` gives no row,

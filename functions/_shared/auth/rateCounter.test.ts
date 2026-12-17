@@ -5,6 +5,10 @@ import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import {
   KEEP_MINUTES,
   LANE_TOTAL_PER_MINUTE,
+  NOTICES_PER_MINUTE,
+  NOTICES_TOTAL_PER_MINUTE,
+  NOTICE_ASKS_PER_MINUTE,
+  NOTICE_ASKS_TOTAL_PER_MINUTE,
   PER_KEY_PER_MINUTE,
   STORE_CLAIMS_PER_MINUTE,
   addressBlock,
@@ -12,6 +16,7 @@ import {
   admitAndRun,
   admittedOnly,
   minuteOf,
+  noticeLane,
   personKey,
   type Lane,
 } from './rateCounter'
@@ -120,6 +125,45 @@ describe('the key a start is counted under', () => {
     expect(await addressKey(requestFrom('not an address'), SECRET)).toBe(missing)
     expect(await addressKey(requestFrom(''), SECRET)).toBe(missing)
     expect(await addressKey(requestFrom('203.0.113.7'), SECRET)).not.toBe(missing)
+  })
+})
+
+describe('the lanes of the App Store’s notices', () => {
+  it.each([
+    ['apple-notify', NOTICES_PER_MINUTE, NOTICES_TOTAL_PER_MINUTE],
+    ['apple-notify:elsewhere', NOTICES_PER_MINUTE, NOTICES_TOTAL_PER_MINUTE],
+    ['apple-ask', NOTICE_ASKS_PER_MINUTE, NOTICE_ASKS_TOTAL_PER_MINUTE],
+  ] as const)('%s takes %i a minute from one key and %i from everyone', async (lane, perKey, total) => {
+    for (let i = 0; i < perKey; i += 1) expect(await start('a', lane)).toBe(200)
+    expect(await start('a', lane)).toBe(429)
+    expect(await start('b', lane)).toBe(200)
+    sqlite.prepare("UPDATE sign_in_attempts SET n = ? WHERE bucket = ? AND who = '*'").run(total - 1, lane)
+    expect(await start('c', lane)).toBe(200)
+    expect(await start('d', lane)).toBe(429)
+    // Full, it leaves every other lane alone.
+    const lanes = [
+      'start:new',
+      'start:seen',
+      'store-claim',
+      'apple-notify',
+      'apple-notify:elsewhere',
+      'apple-ask',
+    ] as const
+    for (const other of lanes) expect(await start('z', other), other).toBe(other === lane ? 429 : 200)
+  })
+
+  it('a notice is counted as Apple’s only when Cloudflare says it came from Apple’s addresses', () => {
+    for (const address of ['17.0.0.0', '17.58.1.2', '17.255.255.255', '::ffff:17.1.2.3']) {
+      expect(noticeLane(requestFrom(address)), address).toBe('apple-notify')
+    }
+    for (const address of ['16.255.255.255', '18.0.0.0', '117.1.2.3', '170.1.2.3', '1.17.2.3', '17::1', '17.1.2', '']) {
+      expect(noticeLane(requestFrom(address)), address).toBe('apple-notify:elsewhere')
+    }
+    expect(noticeLane(requestFrom())).toBe('apple-notify:elsewhere')
+    for (const name of ['x-forwarded-for', 'x-real-ip', 'true-client-ip', 'forwarded', 'cf-connecting-ipv6']) {
+      const headers = { 'cf-connecting-ip': '203.0.113.7', [name]: '17.58.1.2' }
+      expect(noticeLane(new Request('https://keel.example/', { headers })), name).toBe('apple-notify:elsewhere')
+    }
   })
 })
 
