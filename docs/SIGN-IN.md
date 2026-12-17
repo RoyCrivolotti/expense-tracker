@@ -87,7 +87,7 @@ list is `functions/_shared/auth/publicRoutes.ts`.
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
-| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
+| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account }`, with `account` as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
 | `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.

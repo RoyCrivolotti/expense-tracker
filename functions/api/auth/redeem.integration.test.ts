@@ -255,7 +255,7 @@ describe('redeeming the hand-over', () => {
     const response = await redeem({ handover, verifier })
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(PERSON)}` })
     const cookies = setCookies(response)
     expect(cookies).toHaveLength(2)
     const token = SESSION_COOKIE.exec(cookies[0] ?? '')?.[1] as string
@@ -777,6 +777,53 @@ describe('signing out everywhere', () => {
     expect((await signOutEverywhere(here, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
     expect(world.log).toEqual([])
     expect((await status(here)).status).toBe(200)
+  })
+})
+
+describe('whose account a redeem answers', () => {
+  it('is the one the status then names, for someone new and for a carried-over ledger', async () => {
+    const carried = { sub: '100000000000000000003', email: ['carried.person', 'gmail.com'].join('@') }
+    sqlite
+      .prepare(
+        "INSERT INTO users (legacy_owner, email, free_reason, created_at) VALUES (?, ?, 'founding', '2027-01-01')",
+      )
+      .run(carried.email, carried.email)
+
+    for (const who of [PERSON, OTHER, carried]) {
+      const response = await redeem(await handOver(who))
+      const token = SESSION_COOKIE.exec(setCookies(response)[0] ?? '')?.[1] as string
+      const { account } = await response.json<{ account: string }>()
+      expect(account).toBe(who === carried ? carried.email : `u${userIdOf(who)}`)
+      expect(await (await status({ token })).json()).toMatchObject({ account })
+    }
+  })
+
+  it('is the person who signed in, not the one whose session the browser still holds', async () => {
+    const before = await signedIn(PERSON)
+    const response = await redeem(await handOver(OTHER, before), { browser: before })
+    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(OTHER)}` })
+  })
+
+  it('is never in a refusal, and every refusal reads the same', async () => {
+    const spent = await handOver()
+    await redeem(spent)
+    const wrong = { ...(await handOver()), verifier: randomToken() }
+    const late = await handOver()
+    const gone = await handOver(OTHER)
+    const other = userIdOf(OTHER)
+
+    const refusals = [await redeem(spent), await redeem(wrong)]
+    sqlite.prepare('DELETE FROM user_identities WHERE user_id = ?').run(other)
+    sqlite.prepare('DELETE FROM users WHERE id = ?').run(other)
+    refusals.push(await redeem(gone))
+    vi.setSystemTime(new Date(NOW.getTime() + 3 * 60_000))
+    refusals.push(await redeem(late))
+
+    for (const refused of refusals) {
+      expect(refused.status).toBe(401)
+      expect(setCookies(refused)).toEqual([])
+      expect(await refused.json()).toEqual({ error: 'That sign-in can no longer be used. Start again.' })
+    }
   })
 })
 

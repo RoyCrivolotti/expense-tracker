@@ -1,8 +1,8 @@
 import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
 import { MAX_HANDOVER_BYTES, readHandover, spendHandover, type Spent } from '#functions/_shared/auth/handover.ts'
-import type { Surface } from '#functions/_shared/auth/sessions.ts'
+import { signInSpent, type Surface } from '#functions/_shared/auth/sessions.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
-import { HttpError, readJson } from '#functions/_shared/http.ts'
+import { readJson } from '#functions/_shared/http.ts'
 
 type Checked =
   | { ok: true; userId: number; provider: string; surface: Surface }
@@ -22,9 +22,9 @@ function signsIn(spent: Spent): Checked {
  * `POST /api/auth/redeem {handover, verifier}`: the only place a sign-in with a provider becomes a session. The
  * hand-over is read and deleted by one statement, so it works once whatever happens next; the verifier must be the one
  * whose hash the start was given, compared in constant time, so a hand-over copied out of an address is no use to
- * anyone but the page that started the trip. A same-origin JSON request, like the start. Answers with the session
- * cookie and the device mark that puts this browser's next start in the lane of those who have signed in before,
- * counted as this person.
+ * anyone but the page that started the trip. A same-origin JSON request, like the start. Answers whose account it is,
+ * with the session cookie and the device mark that puts this browser's next start in the lane of those who have signed
+ * in before, counted as this person. A refusal names nobody.
  */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env } = context
@@ -34,7 +34,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   if (!checked.ok) {
     // eslint-disable-next-line no-console
     console.log({ event: 'sign-in-redeem', outcome: 'refused', check: checked.check })
-    throw new HttpError(401, 'That sign-in can no longer be used. Start again.')
+    throw signInSpent()
   }
   const { userId } = checked
   const session = { userId, provider: checked.provider, surface: checked.surface }

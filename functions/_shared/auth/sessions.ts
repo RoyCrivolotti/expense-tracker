@@ -41,6 +41,9 @@ export async function hashSessionToken(token: string): Promise<string> {
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+/** The one answer to a sign-in that cannot become a session, whatever the reason, so it says nothing of the person. */
+export const signInSpent = () => new HttpError(401, 'That sign-in can no longer be used. Start again.')
+
 /**
  * A new session for `userId`, made with `provider` on `surface`. Returns the token for the cookie, which is never
  * stored, and its hash, which is. 32 bytes from the platform's random source: a request cannot supply a token to be
@@ -72,7 +75,7 @@ export async function createSession(
       session.userId,
     )
     .first()
-  if (made === null) throw new HttpError(401, 'That sign-in can no longer be used. Start again.')
+  if (made === null) throw signInSpent()
   return { token, tokenHash }
 }
 
