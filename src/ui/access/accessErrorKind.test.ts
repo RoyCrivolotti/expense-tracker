@@ -11,5 +11,6 @@ describe('classifyAccessError', () => {
   it('treats 401 as auth', () => {
     expect(classifyAccessError('Not authenticated')).toBe('auth')
     expect(classifyAccessError('Request failed (401)')).toBe('auth')
+    expect(classifyAccessError('Signed out')).toBe('auth')
   })
 })

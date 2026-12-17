@@ -5,6 +5,7 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { askedTogether, makeRecommendation, makeReviewModel, makeSeriesModel, pushAt } from '#src/testing/reviewKit.ts'
 import folds from '../components/Folds.module.css'
+import { ConnectivityContext } from '../hooks/connectivityContext'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import ReviewCard from './ReviewCard'
@@ -472,6 +473,20 @@ describe('the card', () => {
     expect(screen.getByText('Cafe Example')).toBeInTheDocument()
     expect(screen.getByText('Saved copy. You can add these when you are back online.')).toBeInTheDocument()
     expect(within(screen.getByRole('list')).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('says nothing of a saved copy to an account that may not write, on the card or in the sheet', () => {
+    const items = [rec(1), rec(2), rec(3), rec(4), rec(5)]
+    render(
+      <ConnectivityContext value={{ online: true, onCopy: false, readOnly: true, barred: true }}>
+        {wrap(makeCore({ items, canWrite: false, submit: undefined }))}
+      </ConnectivityContext>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^See all/ }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByText(/Saved copy/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nothing is added until you add it/)).not.toBeInTheDocument()
   })
 
   it('ignores a one tap where the app cannot write', () => {

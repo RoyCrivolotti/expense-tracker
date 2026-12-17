@@ -264,6 +264,8 @@ entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.
 At the old address the answer is unchanged, byte for byte, and has none of `via`, `entitlement` or the fields after
 it. `statusAccessHost.integration.test.ts` holds a snapshot of it.
 
+What the page does with these answers, and with a 401 or a 402, is in [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md).
+
 ## What the operator may do, and what he never does
 
 The operator holds the database and the scripts, so his rules are part of who can get in: a stranger who knew only an

@@ -64,8 +64,9 @@ interface ReloadState {
   /** The start of this ledger, which a failed one is tried again through, and whose read a refresh waits for. */
   start: LedgerStart | null
   /**
-   * Set while the server has not said who is signed in: asks it, and resolves true when it names the owner. The ledger
-   * is read only then, since a read made for someone else would be kept under the owner's name.
+   * Set while the server has not said who is signed in, and where that can change under an open app: asks it, and
+   * resolves true when it names the owner. The ledger is read only then, since a read made for someone else would be
+   * kept under the owner's name.
    */
   confirm: (() => Promise<boolean>) | undefined
   onRefused: (() => void) | undefined

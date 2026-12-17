@@ -1,5 +1,5 @@
 import type { LedgerPartsSource } from './dataSource'
-import { ApiError, toApiError } from './apiClient'
+import { ApiError, send, toApiError } from './apiClient'
 import type { MonthRange, SeriesPart, TransactionExportPart } from '../domain/data/ledgerParts'
 import type { DescriptionSuggestRequest, DescriptionSuggestResult } from '../domain/data/descriptionSuggest'
 import {
@@ -58,7 +58,7 @@ async function bodyOf(
 const fetchPart = (
   url: string,
   init?: RequestInit,
-): Promise<Response> => fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' }, ...init })
+): Promise<Response> => send(url, { credentials: 'same-origin', headers: { accept: 'application/json' }, ...init })
 
 /**
  * Parts carry `Cache-Control: private, no-cache` and an ETag, so the browser keeps the body and asks

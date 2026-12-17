@@ -17,9 +17,18 @@ export const OWNER_KEYS = {
   pushDevice: 'expense:push-device',
 } as const
 
+/**
+ * The key the capture card keeps its steps under. Not one of `OWNER_KEYS`: the bare keys of those are dropped at start-up
+ * (`forgetUnownedSettings`), and this one is handed to whoever is signed in first instead.
+ */
+export const CAPTURE_SETUP_KEY = 'expenses-capture-setup'
+
+const PERSON_KEYS = [...Object.values(OWNER_KEYS), CAPTURE_SETUP_KEY] as const
+type PersonKey = (typeof PERSON_KEYS)[number]
+
 /** `base` for `owner`. With no one signed in (the demo, a test) it is `base` itself, as it was for everyone before. */
 export const ownerKey = (
-  base: string,
+  base: PersonKey,
   owner: string | undefined,
 ): string => (owner ? `${base}:${owner}` : base)
 
@@ -34,5 +43,21 @@ export function forgetUnownedSettings(): void {
     } catch {
       /* storage that refuses a removal has nothing to remove */
     }
+  }
+}
+
+/**
+ * Removes the per-person settings of everyone who used this browser, for a session that was ended on purpose. The page
+ * may not know whose it was, and what is left of anyone's names things in their ledger. Only `signedIn`'s stay: whoever
+ * has signed in since. `ownerKey` takes no key that is not removed here.
+ */
+export function forgetEveryonesSettings(signedIn: string | null = null): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const base = PERSON_KEYS.find((known) => key === known || key.startsWith(`${known}:`))
+      if (base && !(signedIn && key === ownerKey(base, signedIn))) localStorage.removeItem(key)
+    }
+  } catch {
+    /* storage that refuses a removal has nothing to remove */
   }
 }

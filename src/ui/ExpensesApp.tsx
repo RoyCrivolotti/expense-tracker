@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
 import type { ExpenseData } from './useExpenseData'
-import { type GroupGrants } from '../domain/accessGroups'
+import type { HubGrants } from '../hubNavItems'
 import { LeaveGuardProvider } from './nav/LeaveGuardProvider'
 import { prefetchOnboardingWizard } from './components/onboardingChunk'
 import { AppLoadingScreen } from './components/AppLoadingScreen'
@@ -18,13 +18,23 @@ import styles from './ExpensesApp.module.css'
 export interface ExpensesAppProps {
   source: LedgerSource
   ownerAccess?: { pendingCount: number }
-  accountEmail?: string
-  hubGrants: GroupGrants
+  /** Who is signed in, as the key of everything the browser keeps for them. Shown nowhere. */
+  account?: string | undefined
+  /** Their address, where there is one, to show in Settings. Never a key. */
+  accountEmail?: string | null | undefined
+  /** False for an account that may read and not write: the app is read-only with its data live, and says so. */
+  mayWrite?: boolean | undefined
+  hubGrants: HubGrants
   /**
-   * Set while the server has not said who is signed in and `accountEmail` is the person a saved copy names: the app
+   * Set while the server has not said who is signed in and `account` is the person a saved copy names: the app
    * shows that copy and reads nothing. `confirm` asks the server again, and resolves true when it names that person.
    */
   standIn?: { confirm: () => Promise<boolean> } | undefined
+  /**
+   * Set on a host of the app's own sign-in, where another tab can change who is signed in: a refresh asks the server
+   * first, and reads the ledger only when the answer still names `account`.
+   */
+  confirm?: (() => Promise<boolean>) | undefined
   /** The server refused the person a read of the ledger, so whoever checks access should ask it what they may see. */
   onRefused?: (() => void) | undefined
 }
@@ -32,10 +42,10 @@ export interface ExpensesAppProps {
 /** The app over a ledger read in parts (`LedgerExpensesApp`), which is the only way it reads one. */
 export function ExpensesApp(props: ExpensesAppProps) {
   const { canWrite } = props.source
-  const { accountEmail } = props
+  const { account } = props
   useEffect(() => {
-    if (canWrite && !isOnboardingSkipped(accountEmail)) prefetchOnboardingWizard()
-  }, [canWrite, accountEmail])
+    if (canWrite && !isOnboardingSkipped(account)) prefetchOnboardingWizard()
+  }, [canWrite, account])
   return <LedgerExpensesApp {...props} view={ExpensesAppView} />
 }
 
@@ -49,7 +59,9 @@ const asSentence = (message: string) => (message.endsWith('.') ? message : `${me
 export function ExpensesAppView({
   source,
   ownerAccess,
+  account,
   accountEmail,
+  mayWrite,
   hubGrants,
   data,
 }: Omit<ExpensesAppProps, 'source'> & { source: ExpenseDataSource; data: ExpenseData }) {
@@ -74,6 +86,7 @@ export function ExpensesAppView({
       reload={data.reload}
       refreshing={data.refreshing}
       refreshOutcome={data.refreshOutcome}
+      mayWrite={mayWrite}
       fromCache={data.fromCache ?? false}
       catchingUp={data.catchingUp ?? false}
       {...(data.snapshotAt ? { snapshotAt: data.snapshotAt } : {})}
@@ -81,7 +94,8 @@ export function ExpensesAppView({
       hydrating={data.hydrating ?? false}
       hubGrants={hubGrants}
       {...(ownerAccess ? { ownerAccess } : {})}
-      {...(accountEmail ? { accountEmail } : {})}
+      account={account}
+      accountEmail={accountEmail}
     />
   )
 }
@@ -92,22 +106,29 @@ function ExpensesAppLoaded({
   reload,
   refreshing,
   refreshOutcome,
+  mayWrite,
   fromCache,
   catchingUp,
   snapshotAt,
   viewMonth,
   hydrating,
   ownerAccess,
+  account,
   accountEmail,
   hubGrants,
-}: ReadyProps & { fromCache: boolean; catchingUp: boolean; snapshotAt?: string }) {
+}: ReadyProps & { mayWrite?: boolean | undefined; fromCache: boolean; catchingUp: boolean; snapshotAt?: string }) {
   // What earlier builds kept on this device under keys that named no one cannot be told apart, so it is dropped.
   useEffect(() => {
-    if (accountEmail) forgetUnownedSettings()
-  }, [accountEmail])
+    if (account) forgetUnownedSettings()
+  }, [account])
   return (
-    <AccountOwnerContext value={accountEmail}>
-      <ConnectivityProvider fromCache={fromCache} catchingUp={catchingUp} {...(snapshotAt ? { snapshotAt } : {})}>
+    <AccountOwnerContext value={account}>
+      <ConnectivityProvider
+        mayWrite={mayWrite}
+        fromCache={fromCache}
+        catchingUp={catchingUp}
+        {...(snapshotAt ? { snapshotAt } : {})}
+      >
         <MoneyFormatProvider
           currencyCode={model.dataset.settings.currencyCode}
           numberLocale={model.dataset.settings.numberLocale}
@@ -126,7 +147,8 @@ function ExpensesAppLoaded({
                   hydrating={hydrating}
                   hubGrants={hubGrants}
                   {...(ownerAccess ? { ownerAccess } : {})}
-                  {...(accountEmail ? { accountEmail } : {})}
+                  account={account}
+                  accountEmail={accountEmail}
                 />
               </LeaveGuardProvider>
             </MarketVolatilityContext.Provider>

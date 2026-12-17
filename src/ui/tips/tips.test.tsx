@@ -83,7 +83,7 @@ describe('the Getting started card and what is remembered on the account', () =>
 
     view.rerender(
       <ToastProvider>
-        <ExpensesApp source={source} hubGrants={allGroupsGranted()} accountEmail="two@example.com" />
+        <ExpensesApp source={source} hubGrants={allGroupsGranted()} account="two@example.com" />
       </ToastProvider>,
     )
 

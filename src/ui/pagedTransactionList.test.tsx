@@ -55,8 +55,9 @@ function Harness({
 function mount(
   source: TestSource,
   filter: TxnFilter = {},
-  options: { limit?: number; readOnly?: boolean; saved?: string[] } = {},
+  options: { limit?: number; readOnly?: boolean; barred?: boolean; saved?: string[] } = {},
 ) {
+  const { barred = false } = options
   const pager = new TransactionPager(source, { limit: options.limit ?? 25 })
   const model = {
     ...buildExpenseModel(source.dataset),
@@ -68,7 +69,7 @@ function mount(
     f: TxnFilter,
     readOnly = options.readOnly ?? false,
   ) => (
-    <ConnectivityContext.Provider value={{ online: !readOnly, readOnly }}>
+    <ConnectivityContext.Provider value={{ online: !readOnly, onCopy: readOnly, readOnly: readOnly || barred, barred }}>
       <Harness model={model} filter={f} onView={(view) => views.push(view)} />
     </ConnectivityContext.Provider>
   )
@@ -177,6 +178,17 @@ describe('the paged list the Transactions tab reads in ledger mode', () => {
     expect(ids(last())).toEqual(held.map((t) => t.id))
     expect(last().footer).toBeUndefined()
     expect(source.calls).toEqual([])
+  })
+
+  it('reads its pages for an account that may not write: only a copy has nothing more to read', async () => {
+    const source = memorySource(ledger)
+    const { last, rerender } = mount(source, {}, { barred: true })
+    await waitFor(() => expect(last().results.length).toBe(25))
+    const month = ledger.transactions[0]!.budgetMonth
+    rerender({ month })
+    await waitFor(() => expect(last()).toMatchObject({ stale: false, loading: false }))
+    expect(last().results.every((row) => row.budgetMonth === month)).toBe(true)
+    expect(last().footer).toBeDefined()
   })
 
   describe('when a read-only list may read its pages', () => {

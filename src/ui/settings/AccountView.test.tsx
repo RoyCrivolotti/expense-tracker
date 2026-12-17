@@ -17,8 +17,8 @@ describe('the Account view', () => {
     ])
   })
 
-  it('shows only the build to a person with no email known and no access to manage', () => {
-    const { container } = render(<AccountView ownerAccess={undefined} accountEmail={undefined} />)
+  it.each([undefined, null])('shows only the build to a person whose email is %s and no access to manage', (email) => {
+    const { container } = render(<AccountView ownerAccess={undefined} accountEmail={email} />)
 
     expect(screen.getByText('version')).toBeInTheDocument()
     expect(container.querySelectorAll('p')).toHaveLength(1)

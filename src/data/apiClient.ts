@@ -1,3 +1,4 @@
+import { accountHere, hasChangedHands } from './accountHere'
 import { noteWriteResponse } from './writeReceipts'
 
 /** Thrown by `req` on a non-2xx response; `status` lets callers branch on e.g. 409 vs 404. */
@@ -21,16 +22,20 @@ export class ApiError extends Error {
   }
 }
 
-/** The server answered and refused the person, so no copy of anyone's data kept on this device is to stand in for it. */
+/**
+ * The server answered and refused the person, so no copy of anyone's data kept on this device is to stand in for it. A
+ * session that was ended on purpose is one of these; one that ran out is not (`SignInWantedError`).
+ */
 export function isAccessDenied(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403)
 }
 
 /**
- * The server answered with a redirect to another page, which is how Cloudflare Access asks for a sign-in: the session
- * has ended, and its sign-in page is on another site. Only a request that asks not to follow redirects sees this
- * (`redirect: 'manual'`). One that follows them fails as it does with no network, since a page's request may not go
- * there. It is not a refusal of the person (`isAccessDenied`): what the device keeps for them stays.
+ * The session has ended by itself and the person has to sign in again. It is not a refusal of the person
+ * (`isAccessDenied`): what the device keeps for them stays. Cloudflare Access says so with a redirect to its sign-in
+ * page, which is on another site. Only a request that asks not to follow redirects sees this (`redirect: 'manual'`). One
+ * that follows them fails as it does with no network, since a page's request may not go there. The app's own sign-in
+ * says so to any request, with a marked 401 (`RAN_OUT`).
  */
 export class SignInWantedError extends Error {
   constructor() {
@@ -45,10 +50,78 @@ export function isSignInWanted(error: unknown): boolean {
 
 /** The server answered and refused the request, so nothing it asked for was saved. Any other failure may have been. */
 export function wasRefused(error: unknown): boolean {
-  return error instanceof ApiError && error.status >= 400 && error.status < 500
+  return isSignInWanted(error) || (error instanceof ApiError && error.status >= 400 && error.status < 500)
 }
 
-export async function toApiError(res: Response): Promise<ApiError> {
+/**
+ * What a 401 of the app's own sign-in says of the session (`functions/_shared/auth/resolveIdentity.ts`): it ran out, or
+ * it was ended on purpose. A 401 with neither is a refusal, as every one is at the old address.
+ */
+const RAN_OUT = 'Keel-Session'
+const ENDED = 'Keel-Session-Ended'
+
+/** A call for each event that every request can bring, whatever it asked for. */
+function announcer() {
+  const listeners = new Set<() => void>()
+  return {
+    tell: () => listeners.forEach((listener) => listener()),
+    /** Returns the call that stops `listener`. */
+    listen: (listener: () => void): (() => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
+
+const sessionEnded = announcer()
+const writeBarred = announcer()
+
+/**
+ * Told when the server says the session was ended on purpose, whatever was asked of it: what this browser keeps goes the
+ * first time it hears, and not at the next start.
+ */
+export const onSessionEnded = sessionEnded.listen
+
+/** Told when a write is answered 402: the account may read and may not write (docs/SIGN-IN.md, "Who may write"). */
+export const onWriteBarred = writeBarred.listen
+
+const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
+
+/**
+ * Passes on what a response that failed says of more than its own request. That the session was ended counts only on a
+ * host of the app's own sign-in, and only while the session is the one the request was sent on (`asked`): an answer that
+ * took so long that someone else has signed in since is about the person before them.
+ */
+function noteRefusal(
+  res: Response,
+  asked: string | null,
+): void {
+  if (markOf(res) === ENDED && asked !== null && accountHere() === asked) sessionEnded.tell()
+  if (res.status === 402) writeBarred.tell()
+}
+
+/** What a page that has changed hands may still ask: who is signed in, and to sign in. */
+const FOR_ANYONE = /^\/api\/(access\/status$|auth\/)/
+
+/**
+ * Every request of the app goes through here. A page whose session is now someone else's sends nothing more: a write, or
+ * the next one of a long import, would land in the other person's ledger, and a read would show theirs under this name.
+ */
+export async function send(
+  url: string,
+  ...init: [RequestInit?]
+): Promise<Response> {
+  if (hasChangedHands() && !FOR_ANYONE.test(url)) throw new SignInWantedError()
+  const asked = accountHere()
+  const res = await fetch(url, ...init)
+  if (!res.ok) noteRefusal(res, asked)
+  return res
+}
+
+export async function toApiError(res: Response): Promise<ApiError | SignInWantedError> {
+  if (markOf(res) === RAN_OUT) return new SignInWantedError()
   let message = `Request failed (${res.status})`
   let parsed: unknown
   try {
@@ -81,7 +154,7 @@ export async function reqMultipart<T>(
   url: string,
   form: FormData,
 ): Promise<T> {
-  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', body: form })
+  const res = await send(url, { method: 'POST', credentials: 'same-origin', body: form })
   if (!res.ok) throw await toApiError(res)
   return answered<T>(res)
 }
@@ -91,7 +164,7 @@ export async function req<T>(
   url: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(url, {
+  const res = await send(url, {
     credentials: 'same-origin',
     headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     ...init,

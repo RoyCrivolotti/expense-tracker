@@ -79,11 +79,11 @@ export const sourceFor = (
 
 export function open(
   source: LedgerSource,
-  accountEmail = 'one@example.com',
+  account = 'one@example.com',
 ) {
   return render(
     <ToastProvider>
-      <ExpensesApp source={source} hubGrants={allGroupsGranted()} accountEmail={accountEmail} />
+      <ExpensesApp source={source} hubGrants={allGroupsGranted()} account={account} />
     </ToastProvider>,
   )
 }

@@ -82,6 +82,9 @@ token or the value of a setting.
 
 ## With no network
 
+This is how it is at the old address. On a host of the app's own sign-in the saved copy opens the same way, and what
+takes it off the device is in [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md).
+
 The app asks for the person's access before anything else, and with no network nothing can answer. A device that holds a
 saved copy of someone's data then opens the app on it, for the person the copy names, read-only, with a line that says
 when it was saved and that nothing can be changed until there is a connection. A network that takes the request and

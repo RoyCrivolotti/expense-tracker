@@ -103,11 +103,14 @@ describe('ExpensesApp onboarding wiring', () => {
 
   it('Settings > Account tab shows the signed-in email', async () => {
     const source = sourceThatSucceeds(datasetWith())
-    render(<ExpensesApp source={source} hubGrants={allGroupsGranted()} accountEmail="test@example.com" />)
+    render(
+      <ExpensesApp source={source} hubGrants={allGroupsGranted()} account="u1042" accountEmail="test@example.com" />,
+    )
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!)
     fireEvent.click(await screen.findByRole('tab', { name: 'Account' }))
     await screen.findByText('test@example.com')
+    expect(screen.queryByText('u1042')).toBeNull()
   })
 })
 
@@ -120,7 +123,7 @@ describe('ExpensesApp settings kept for a person', () => {
       <ExpensesApp
         source={sourceThatSucceeds(datasetWith())}
         hubGrants={allGroupsGranted()}
-        accountEmail="alice@example.com"
+        account="alice@example.com"
       />,
     )
     await screen.findAllByRole('button', { name: 'Settings' })
@@ -131,7 +134,7 @@ describe('ExpensesApp settings kept for a person', () => {
       <ExpensesApp
         source={sourceThatSucceeds(datasetWith())}
         hubGrants={allGroupsGranted()}
-        accountEmail="bob@example.com"
+        account="bob@example.com"
       />,
     )
     expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeInTheDocument()
@@ -142,7 +145,7 @@ describe('ExpensesApp settings kept for a person', () => {
       <ExpensesApp
         source={sourceThatSucceeds(datasetWith())}
         hubGrants={allGroupsGranted()}
-        accountEmail="alice@example.com"
+        account="alice@example.com"
       />,
     )
 
@@ -162,11 +165,7 @@ describe('ExpensesApp settings kept for a person', () => {
     })
 
     render(
-      <ExpensesApp
-        source={sourceThatSucceeds(dataset)}
-        hubGrants={allGroupsGranted()}
-        accountEmail="alice@example.com"
-      />,
+      <ExpensesApp source={sourceThatSucceeds(dataset)} hubGrants={allGroupsGranted()} account="alice@example.com" />,
     )
     fireEvent.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!)
 
@@ -183,7 +182,7 @@ describe('ExpensesApp settings kept for a person', () => {
       <ExpensesApp
         source={sourceThatSucceeds(datasetWith())}
         hubGrants={allGroupsGranted()}
-        accountEmail="alice@example.com"
+        account="alice@example.com"
       />,
     )
 
@@ -201,11 +200,7 @@ describe('ExpensesApp saved copy', () => {
     try {
       const dataset = datasetWith({ settings: { ...defaultExpenseSettings(), openingCashCents: 4_242_000 } })
       const alice = render(
-        <ExpensesApp
-          source={sourceThatSucceeds(dataset)}
-          hubGrants={allGroupsGranted()}
-          accountEmail="alice@example.com"
-        />,
+        <ExpensesApp source={sourceThatSucceeds(dataset)} hubGrants={allGroupsGranted()} account="alice@example.com" />,
       )
       await waitFor(() =>
         expect(copies()?.get('ledger:alice@example.com')).toMatchObject({ owner: 'alice@example.com' }),
@@ -213,9 +208,7 @@ describe('ExpensesApp saved copy', () => {
       alice.unmount()
 
       const failing = appSource(datasetWith(), { readReferencePart: () => Promise.reject(new Error('503')) })
-      const refused = render(
-        <ExpensesApp source={failing} hubGrants={allGroupsGranted()} accountEmail="bob@example.com" />,
-      )
+      const refused = render(<ExpensesApp source={failing} hubGrants={allGroupsGranted()} account="bob@example.com" />)
       expect(await screen.findByRole('heading', { name: /Couldn.t load expense data/ })).toBeInTheDocument()
       expect(screen.queryByText('Recent activity')).toBeNull()
       refused.unmount()
@@ -225,7 +218,7 @@ describe('ExpensesApp saved copy', () => {
         <ExpensesApp
           source={sourceThatSucceeds(datasetWith())}
           hubGrants={allGroupsGranted()}
-          accountEmail="bob@example.com"
+          account="bob@example.com"
         />,
       )
 

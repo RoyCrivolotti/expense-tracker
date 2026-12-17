@@ -3,6 +3,7 @@ import { Fold, FoldHolder } from '../components/Folds'
 import { Presence } from '../components/Presence'
 import { Card } from '../components/primitives'
 import { EXIT_MS } from '../hooks/motion'
+import { useConnectivityState } from '../hooks/useConnectivityState'
 import { useIsMobile } from '../hooks/useIsMobile'
 import type { ReviewCore } from './reviewContext'
 import { SHOWN_PHONE, SHOWN_WIDE, rowsShown } from './reviewFormat'
@@ -25,6 +26,8 @@ function CardBody({
   onReview: OnReview
 }) {
   const { views, count, listed } = review
+  // An account that may not write is told so at the head of the page, and this is no saved copy.
+  const { barred } = useConnectivityState()
   const [open, setOpen] = useCardFold()
   const body = useId()
   // The shell's own breakpoint: below 768px it is a phone layout.
@@ -41,7 +44,7 @@ function CardBody({
       <ReviewHeader count={count} listed={listed} totals={review.totals} open={open} controls={body} onOpen={setOpen} />
       <div id={body} className={styles.body} inert={!open}>
         <FoldHolder className={`${styles.inner} ${more ? '' : styles.noFoot}`}>
-          {review.canWrite ? null : (
+          {review.canWrite || barred ? null : (
             <p className={styles.readOnly}>Saved copy. You can add these when you are back online.</p>
           )}
           {review.error ? (

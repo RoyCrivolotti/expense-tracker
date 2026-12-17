@@ -44,7 +44,7 @@ function servingSource(data: ExpenseDataset = dataset): TestSource & ExpenseData
 
 function renderApp(
   source: LedgerSource,
-  accountEmail?: string,
+  account?: string,
 ) {
   return render(
     <ToastProvider>
@@ -52,7 +52,7 @@ function renderApp(
         source={source}
         view={ExpensesAppView}
         hubGrants={allGroupsGranted()}
-        {...(accountEmail ? { accountEmail } : {})}
+        {...(account ? { account } : {})}
       />
     </ToastProvider>,
   )
@@ -310,7 +310,7 @@ describe('LedgerExpensesApp, offline', () => {
           source={servingSource()}
           view={ExpensesAppView}
           hubGrants={allGroupsGranted()}
-          accountEmail="alex@example.com"
+          account="alex@example.com"
           standIn={{ confirm }}
         />
       </ToastProvider>,

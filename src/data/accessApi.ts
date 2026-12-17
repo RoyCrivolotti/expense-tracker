@@ -1,17 +1,42 @@
 import type { AccessGroupId, GroupGrants } from '../domain/accessGroups'
+import { accountHere } from './accountHere'
+import { NO_ANSWER } from './answerLimits'
 import { req } from './apiClient'
 
 export type { AccessGroupId, GroupGrants }
 
 export type AccessStatus = 'allowed' | 'pending' | 'rejected' | 'none'
 
-export interface AccessStatusResponse {
+/** What both addresses answer alike. */
+interface AnswerOnBoth {
   status: AccessStatus
-  email: string
   isOwner?: boolean
   pendingCount?: number
   requestedAt?: string
   groups?: GroupGrants
+}
+
+/** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */
+interface SentStatus extends AnswerOnBoth {
+  via?: 'session'
+  account?: string
+  email: string | null
+  entitlement?: { entitled?: boolean }
+}
+
+/** The status answer as the app reads it (`readStatus`), the same on both addresses. */
+export interface AccessStatusResponse extends AnswerOnBoth {
+  /** Which check let the person in: Cloudflare Access at the old address, or the app's own sign-in. */
+  via: 'access' | 'session'
+  /** What the browser keeps of the person's is kept under this, and never under `email`. */
+  account: string
+  /** An address to show, null when there is none. It may be a relay of Apple's, and it may change. */
+  email: string | null
+  /**
+   * False when the account may read and not write. The old address is never asked and always may. On the app's own
+   * sign-in only a plain yes is one: an answer without the entitlement is one whose server could not read it.
+   */
+  mayWrite: boolean
 }
 
 export interface AccessGroupMeta {
@@ -35,11 +60,41 @@ export interface ActiveAccessUser {
 }
 
 /**
+ * The one reader of the status answer. The old address says who it is by their address alone, which is then their
+ * account too, so what today's build saved under it is found. An answer of the app's own sign-in that names no account
+ * gives nothing to keep their data under, so it counts as no answer.
+ */
+export function readStatus(sent: SentStatus): AccessStatusResponse {
+  if (sent.via === undefined) return { ...sent, via: 'access', account: sent.email as string, mayWrite: true }
+  if (!sent.account) throw new Error(NO_ANSWER)
+  return { ...sent, via: sent.via, account: sent.account, mayWrite: sent.entitlement?.entitled === true }
+}
+
+/**
+ * Who a saved copy is for, while the server has not said. The copy names an account, which is the person's address only
+ * where it has the form of one: `u1042` is never shown to them as theirs.
+ */
+export function personOfCopy(account: string): AccessStatusResponse {
+  return {
+    status: 'allowed',
+    via: accountHere() === null ? 'access' : 'session',
+    account,
+    email: account.includes('@') ? account : null,
+    // Nothing is known of it, and nothing can be changed on a copy whoever it is for.
+    mayWrite: true,
+  }
+}
+
+/**
  * Who is signed in and what they may open. Redirects are not followed, so that a session that has ended, which Access
  * answers with a redirect to its sign-in page, can be told from a network that does not answer (`SignInWantedError`).
+ *
+ * On a host of the app's own sign-in it is asked past the browser's cache. Chromium keeps a request waiting while the
+ * same one is out, from any tab, so someone who has just signed in would wait for the answer about the person before.
  */
-export function fetchAccessStatus(): Promise<AccessStatusResponse> {
-  return req<AccessStatusResponse>('/api/access/status', { redirect: 'manual' })
+export async function fetchAccessStatus(): Promise<AccessStatusResponse> {
+  const fresh: RequestInit = accountHere() === null ? {} : { cache: 'no-store' }
+  return readStatus(await req<SentStatus>('/api/access/status', { redirect: 'manual', ...fresh }))
 }
 
 export function fetchAccessGroups(): Promise<{ groups: AccessGroupMeta[] }> {

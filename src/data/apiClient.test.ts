@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAccessStatus } from './accessApi'
-import { ApiError, isAccessDenied, isSignInWanted, req, reqMultipart, wasRefused } from './apiClient'
+import { noteAccountHere, openPageFor } from './accountHere'
+import {
+  ApiError,
+  isAccessDenied,
+  isSignInWanted,
+  onSessionEnded,
+  req,
+  reqKept,
+  reqMultipart,
+  wasRefused,
+} from './apiClient'
+import { apiLedgerParts } from './apiLedgerParts'
+import { browserReceiptDelivery } from './receiptDownload'
 import { onWriteReceipt } from './writeReceipts'
 
 function response(
@@ -11,6 +23,19 @@ function response(
     status: 200,
     headers: { 'content-type': 'application/json' },
     ...init,
+  })
+}
+
+/** Storage for the note of who is signed in (`accountHere.ts`), which this environment has none of. */
+function installNote() {
+  const kept = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (
+      key: string,
+      value: string,
+    ) => void kept.set(key, value),
+    removeItem: (key: string) => void kept.delete(key),
   })
 }
 
@@ -71,6 +96,144 @@ describe('a redirect in answer to a request', () => {
     ['a network that failed', new TypeError('Load failed')],
   ])('is not what %s is', (_, error) => {
     expect(isSignInWanted(error)).toBe(false)
+  })
+})
+
+describe('a 401 that says what became of the session', () => {
+  const told = vi.fn()
+  let stop: () => void = () => {}
+  beforeEach(() => {
+    installNote()
+    noteAccountHere('u1041')
+    told.mockClear()
+    stop = onSessionEnded(told)
+  })
+  afterEach(() => stop())
+
+  const answering = (
+    status: number,
+    mark?: string,
+  ) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          response({ error: 'Not signed in' }, { status, ...(mark ? { headers: { 'WWW-Authenticate': mark } } : {}) }),
+        ),
+      ),
+    )
+  const failureOf = (ask: () => Promise<unknown>) =>
+    ask().then(
+      () => undefined,
+      (caught: unknown) => caught,
+    )
+  const everyWay = [
+    ['req', () => req('/x', { method: 'POST' })],
+    ['reqMultipart', () => reqMultipart('/x', new FormData())],
+    ['a part of the ledger', () => apiLedgerParts.readReferencePart()],
+    ['the export', () => apiLedgerParts.readTransactionExport()],
+  ] as const
+
+  it.each(everyWay)('that it ran out is a sign-in wanted and no refusal of the person, asked by %s', async (_, ask) => {
+    answering(401, 'Keel-Session')
+    const error = await failureOf(ask)
+    expect(isSignInWanted(error)).toBe(true)
+    expect(isAccessDenied(error)).toBe(false)
+    // The server answered, so a write it was asked for was not saved.
+    expect(wasRefused(error)).toBe(true)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it.each([...everyWay, ['a receipt', () => browserReceiptDelivery.fetchReceipt(1)] as const])(
+    'that it was ended is told to whoever listens, asked by %s',
+    async (_, ask) => {
+      answering(401, 'Keel-Session-Ended')
+      const error = await failureOf(ask)
+      expect(isSignInWanted(error)).toBe(false)
+      expect(told).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each([
+    [401, undefined],
+    [401, 'Cloudflare-Access realm="Keel-Session"'],
+    [403, 'Keel-Session-Ended'],
+    [403, 'Keel-Session'],
+  ])('is read from a 401 and its whole header: a %i with %s is a refusal as before', async (status, mark) => {
+    answering(status, mark)
+    const error = await failureOf(() => req('/x'))
+    expect(isAccessDenied(error)).toBe(true)
+    expect(isSignInWanted(error)).toBe(false)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['at today’s address, where nothing is written down of who is signed in', null, null],
+    ['when someone else has signed in since it was asked', 'u1041', 'u1042'],
+    ['when another tab has already ended it, and it may be someone else’s turn', 'u1041', ''],
+  ])('that it was ended is a plain refusal %s', async (_, before, after) => {
+    noteAccountHere(before)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        noteAccountHere(after)
+        return Promise.resolve(response({}, { status: 401, headers: { 'WWW-Authenticate': 'Keel-Session-Ended' } }))
+      }),
+    )
+    const error = await failureOf(() => req('/x'))
+    expect(isAccessDenied(error)).toBe(true)
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it('is told no more to whoever stopped listening', async () => {
+    stop()
+    answering(401, 'Keel-Session-Ended')
+    await failureOf(() => req('/x'))
+    expect(told).not.toHaveBeenCalled()
+  })
+})
+
+describe('a page whose session is now someone else’s', () => {
+  const sent = vi.fn(() => Promise.resolve(response({})))
+  beforeEach(() => {
+    installNote()
+    sent.mockClear()
+    vi.stubGlobal('fetch', sent)
+    noteAccountHere('u1041')
+    openPageFor('u1041')
+  })
+  afterEach(() => openPageFor(null))
+
+  it.each([
+    ['someone else signed in', 'u1042'],
+    ['the session was ended', ''],
+  ])('sends nothing more once %s in another tab, a read or a write, and says it was not saved', async (_, now) => {
+    await req('/api/expenses/transactions', { method: 'POST' })
+    expect(sent).toHaveBeenCalledTimes(1)
+    noteAccountHere(now)
+    const asks = [
+      () => req('/api/expenses/transactions', { method: 'POST' }),
+      () => reqKept('/api/recommendations/x/dismiss', { method: 'POST' }),
+      () => reqMultipart('/api/expenses/attachments', new FormData()),
+      () => apiLedgerParts.readReferencePart(),
+      () => browserReceiptDelivery.fetchReceipt(1),
+    ]
+    for (const ask of asks) expect(wasRefused(await ask().catch((caught: unknown) => caught))).toBe(true)
+    expect(sent).toHaveBeenCalledTimes(1)
+  })
+
+  it('still asks who is signed in, and can sign in', async () => {
+    noteAccountHere('u1042')
+    await req('/api/access/status')
+    await req('/api/auth/start', { method: 'POST' })
+    expect(sent).toHaveBeenCalledTimes(2)
+  })
+
+  it('is no page at today’s address, whatever is written down', async () => {
+    openPageFor(null)
+    noteAccountHere('u1042')
+    await req('/api/expenses/transactions', { method: 'POST' })
+    expect(sent).toHaveBeenCalledTimes(1)
   })
 })
 

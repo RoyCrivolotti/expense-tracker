@@ -10,7 +10,7 @@ function statusPill(status: AccessStatusResponse['status']) {
   return null
 }
 
-function statusMessage(access: AccessStatusResponse): string {
+function statusMessage(access: Pick<AccessStatusResponse, 'status'>): string {
   if (access.status === 'pending') {
     return 'Your request is waiting for the owner to approve it in the app.'
   }
@@ -71,7 +71,7 @@ export function RequestAccessScreen({
         Signed in as <span className={styles.email}>{email}</span>.
       </p>
       {statusPill(access.status)}
-      <p className={styles.body}>{statusMessage({ ...access, email })}</p>
+      <p className={styles.body}>{statusMessage(access)}</p>
       {access.requestedAt ? (
         <p className={styles.requestedAt} title={formatDateTime(access.requestedAt)}>
           Requested {formatRelativeTime(access.requestedAt)}

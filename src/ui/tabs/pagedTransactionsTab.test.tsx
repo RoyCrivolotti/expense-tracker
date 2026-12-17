@@ -85,7 +85,7 @@ function renderTab(
   const model: ExpenseModel = { ...buildExpenseModel(options.dataset ?? ledger), pagedList: pagedListOf(pager) }
   const tree = (
     <ToastProvider>
-      <ConnectivityContext.Provider value={{ online: true, readOnly: false }}>
+      <ConnectivityContext.Provider value={{ online: true, onCopy: false, readOnly: false, barred: false }}>
         <TransactionsTab
           model={model}
           month={month}

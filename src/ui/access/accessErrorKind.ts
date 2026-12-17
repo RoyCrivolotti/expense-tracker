@@ -2,29 +2,15 @@ import { NO_ANSWER } from '#src/data/answerLimits.ts'
 
 export type AccessErrorKind = 'connection' | 'auth' | 'other'
 
+const CONNECTION = ['no-response', 'failed to fetch', 'networkerror', 'load failed', 'status":0', 'status: 0']
+const AUTH = ['not authenticated', 'not authorised', 'signed out', '(401)', '(403)']
+
 /** Classify access-check failures for recovery UI (PWA vs browser). */
 export function classifyAccessError(message: string): AccessErrorKind {
   const lower = message.toLowerCase()
-  if (
-    message === NO_ANSWER ||
-    lower.includes('no-response') ||
-    lower.includes('failed to fetch') ||
-    lower.includes('networkerror') ||
-    lower.includes('load failed') ||
-    lower.includes('status":0') ||
-    lower.includes('status: 0')
-  ) {
-    return 'connection'
-  }
-  if (
-    lower.includes('not authenticated') ||
-    lower.includes('not authorised') ||
-    lower.includes('(401)') ||
-    lower.includes('(403)')
-  ) {
-    return 'auth'
-  }
-  return 'other'
+  const says = (words: string[]) => words.some((word) => lower.includes(word))
+  if (message === NO_ANSWER || says(CONNECTION)) return 'connection'
+  return says(AUTH) ? 'auth' : 'other'
 }
 
 export function isStandaloneDisplay(): boolean {

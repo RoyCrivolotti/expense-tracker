@@ -5,7 +5,7 @@ import { useExpenseActions } from './useExpenseActions'
 import type { ExpenseModalState } from './actions'
 import { useExpenseTheme } from './hooks/useExpenseTheme'
 import { needsOnboarding } from '../domain/onboarding/needsOnboarding'
-import type { GroupGrants } from '../domain/accessGroups'
+import type { HubGrants } from '../hubNavItems'
 import { useGuardLeave } from './nav/leaveGuardContext'
 import { ExpensesOnboarding } from './components/ExpensesOnboarding'
 import { KeepPlace } from './components/KeepPlace'
@@ -56,14 +56,15 @@ export interface ReadyProps {
   viewMonth?: (month: string) => void
   hydrating: boolean
   ownerAccess?: { pendingCount: number }
-  accountEmail?: string
-  hubGrants: GroupGrants
+  account?: string | undefined
+  accountEmail?: string | null | undefined
+  hubGrants: HubGrants
 }
 
 /** Whether the app is online or showing the saved copy, and the pull, button and toast that refresh it. */
 function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   const online = useConnectivity()
-  const { readOnly, catchingUp = false, snapshotAt } = useConnectivityState()
+  const { onCopy, readOnly, barred, catchingUp = false, snapshotAt } = useConnectivityState()
   const signInEnded = useContext(SignInEndedContext)
   const contentRef = useRef<HTMLElement>(null)
   const refresh = useRefreshAll(reload)
@@ -78,11 +79,13 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   // While the server's first answer is on its way behind a saved copy, the refresh button turns and the banner waits:
   // on a connection that works it would fold in and out again within the second.
   // A sign-in that has ended is said by its own notice, with the way back in; the banner would blame the server.
-  const banner = readOnly && !catchingUp && !signInEnded
+  const banner = onCopy && !catchingUp && !signInEnded
   return {
     online,
     readOnly,
     banner,
+    // One thing is said at a time: with no network, that the account may not write changes nothing yet.
+    barred: barred && !banner,
     reading: refreshing || catchingUp,
     snapshotAt,
     contentRef,
@@ -115,11 +118,10 @@ function useShellMonth(guardLeave: ReturnType<typeof useGuardLeave>) {
 
 /** Whether the setup wizard is open, and whether it is the first run (nothing set up yet). */
 function useOnboardingOpen(
-  { source, model, accountEmail }: ReadyProps,
+  { source, model, account }: ReadyProps,
   readOnly: boolean,
 ) {
-  const wanted = () =>
-    source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(accountEmail)
+  const wanted = () => source.canWrite && !readOnly && needsOnboarding(model.dataset) && !isOnboardingSkipped(account)
   const [onboardingOpen, setOnboardingOpen] = useState(wanted)
   // The app can open on a saved copy, which is read-only, before the server's rows replace it: the setup is offered
   // the first time something can be changed, and not again when a connection comes and goes.
@@ -137,7 +139,7 @@ function useOnboardingOpen(
 }
 
 export function ExpensesAppReady(props: ReadyProps) {
-  const { source, model, applyPatch, reload, viewMonth, accountEmail } = props
+  const { source, model, applyPatch, reload, viewMonth, account } = props
   const shell = useShellRefresh(props)
   const { readOnly } = shell
   const { showToast } = useToast()
@@ -158,7 +160,7 @@ export function ExpensesAppReady(props: ReadyProps) {
   useViewMonth(viewMonth, activeMonth)
 
   return (
-    <ModelTips key={accountEmail ?? ''} model={model} actions={actions}>
+    <ModelTips key={account ?? ''} model={model} actions={actions}>
       <ReviewProvider model={model} actions={actions} formOpen={modal !== null}>
         <ExpensesOnboarding
           open={onboarding.onboardingOpen}
@@ -180,7 +182,7 @@ export function ExpensesAppReady(props: ReadyProps) {
           onThemeChange={setTheme}
           showToast={showToast}
           onRunSetup={() => {
-            clearOnboardingSkip(accountEmail)
+            clearOnboardingSkip(account)
             onboarding.setOnboardingFirstRun(false)
             onboarding.setOnboardingOpen(true)
           }}
