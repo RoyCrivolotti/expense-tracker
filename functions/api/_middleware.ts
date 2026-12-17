@@ -148,7 +148,7 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     // The hostname chooses the check before any credential is read (resolveIdentity.ts).
     const via = checkFor(context.request, context.env)
     if (!existsFor(via, path)) return error(404, 'Not found')
-    // Signing in is the one thing a session host does for someone who is not signed in (publicRoutes.ts).
+    // Signing in, and the App Store's notices, are all a session host does with no one signed in (publicRoutes.ts).
     if (via === 'session' && isPublicRoute(context.request.method, path)) return await context.next()
     const identity = await identityOf(context.request, context.env, path)
     context.data.identity = identity

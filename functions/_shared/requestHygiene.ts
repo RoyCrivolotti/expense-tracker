@@ -7,12 +7,16 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const MULTIPART_ROUTE = '/api/expenses/attachments'
 
 /**
- * Apple's answer to a sign-in. Apple requires a form post whenever it is asked for the address, so this one route is
- * reached by a form posted from Apple's own site: cross-site and form-encoded, the two things the rule below refuses.
- * Exempt is that one method on that one path; its neighbours, and any other method on it, are not. What makes the
- * route safe to reach from another site is the single-use state it checks, not where the request came from.
+ * The two addresses Apple posts to, which the rule below would refuse or could come to. Exempt is `POST` on each exact
+ * path; its neighbours, and any other method on it, are not.
+ *
+ * - Apple's answer to a sign-in. Apple requires a form post whenever it is asked for the address, so it arrives as a
+ *   form posted from Apple's own site: cross-site and form-encoded. What makes it safe to reach from another site is
+ *   the single-use state it checks, not where the request came from.
+ * - The App Store's notices, sent by a server that promises neither a header nor a content type. The route reads no
+ *   cookie and believes nothing it is sent, so a page on another site gains nothing a script would not have.
  */
-const CROSS_SITE_FORM_ROUTE = { method: 'POST', path: '/api/auth/apple/callback' }
+const POSTED_BY_APPLE = new Set(['/api/auth/apple/callback', '/api/store/apple/notifications'])
 
 /** `application/json` with or without parameters, in any case. */
 function isJson(contentType: string | null): boolean {
@@ -46,7 +50,7 @@ export function assertWriteIsSameOriginJson(
   pathname: string,
 ): void {
   if (SAFE_METHODS.has(request.method)) return
-  if (request.method === CROSS_SITE_FORM_ROUTE.method && routePath(pathname) === CROSS_SITE_FORM_ROUTE.path) return
+  if (request.method === 'POST' && POSTED_BY_APPLE.has(routePath(pathname))) return
   const site = request.headers.get('sec-fetch-site')
   if (site !== null && !OWN_SITE_VALUES.has(site)) {
     throw new HttpError(403, 'Requests from another origin are refused')

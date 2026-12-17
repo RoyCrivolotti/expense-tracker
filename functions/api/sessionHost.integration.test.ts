@@ -155,6 +155,7 @@ describe('routes that exist on one kind of host only', () => {
     for (const path of [
       '/api/store/token',
       '/api/store/apple/transactions',
+      '/api/store/apple/notifications',
       '/api/Store/Apple/refresh',
       '/api/store',
     ]) {

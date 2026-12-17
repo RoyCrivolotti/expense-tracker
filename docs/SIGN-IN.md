@@ -77,15 +77,16 @@ The names must be spelled exactly: a misspelled name, or a value saved in the Pr
 
 ## Signing in
 
-The routes below answer on a session host only (a 404 anywhere else), and are the only ones there that need no
-session: the list is `functions/_shared/auth/publicRoutes.ts`.
+The routes below answer on a session host only (a 404 anywhere else). With the App Store's notices
+([SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md#notices-from-the-app-store)) they are the only ones there that need no session: the
+list is `functions/_shared/auth/publicRoutes.ts`.
 
 | Route | What it does |
 | --- | --- |
 | `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface: 'ios'` is a 503 until the iPhone app's return exists |
 | `GET /api/auth/google/callback` | Google sends the person back here |
-| `POST /api/auth/apple/callback` | Apple posts a form here from its own site: the one route exempt from the same-origin JSON rule, for that method and path alone |
+| `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
 | `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark. Any other field is a 400 |
 | `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 

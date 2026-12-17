@@ -14,11 +14,12 @@ import {
   type AppleTransaction,
 } from '../apple/appleStoreApi'
 import type { AppleStoreSettings } from '../apple/appleStore'
-import { getEntitlement, type Entitlement } from '../entitlement/entitlement'
-import { NotThisPersonsSubscription, writeAppleAnswer } from '../entitlement/writeAppleAnswer'
+import { getEntitlement } from '../entitlement/entitlement'
+import { NotThisPersonsSubscription } from '../entitlement/writeAppleAnswer'
 import { HttpError, json, readJson } from '../http'
 import { bindToCaller, bindingFor, storedForBinding } from './bindSubscription'
-import { answerFromTransaction, foreignField, latestAnswer } from './storeAnswers'
+import { recheckWithApple, type Recheck } from './recheck'
+import { answerFromTransaction, foreignField } from './storeAnswers'
 import {
   countStoreRequest,
   refusal,
@@ -86,21 +87,21 @@ export function claimRoute(deps: StoreDeps): StoreHandler {
       if (!bound) return boundElsewhere()
     }
 
-    let entitlement: Entitlement | null
+    let latest: Recheck
     try {
-      entitlement = await storeLatest(db, apple, caller, transaction, settings, now)
+      latest = await storeLatest(db, apple, caller, transaction, settings, now)
     } catch (e) {
       if (e instanceof NotThisPersonsSubscription) return boundElsewhere()
       throw e
     }
-    if (binding.kind !== 'held') await stamp(db, apple, caller, transaction, now)
-    return json({ entitlement: entitlement ?? (await getEntitlement(db, caller, now)) })
+    if (binding.kind !== 'held') await stamp(db, apple, caller, transaction, latest, now)
+    return json({ entitlement: latest.entitlement ?? (await getEntitlement(db, caller, now)) })
   }
 }
 
 /**
- * Apple's full answer, stored through `writeAppleAnswer`, and the entitlement it gives; null when Apple could not
- * give it. The binding stands either way: the row holds what the claimed transaction said, and the next refresh or
+ * Apple's full answer, stored through `recheckWithApple`, and what came of it; nothing held when Apple could
+ * not give it. The binding stands either way: the row holds what the claimed transaction said, and the next refresh or
  * sweep completes it.
  */
 async function storeLatest(
@@ -110,32 +111,36 @@ async function storeLatest(
   transaction: AppleTransaction,
   settings: AppleStoreSettings,
   now: Date,
-): Promise<Entitlement | null> {
-  let answer
+): Promise<Recheck> {
+  const { originalTransactionId, environment } = transaction
   try {
-    answer = await latestAnswer(apple, transaction.originalTransactionId, transaction.environment, settings)
+    const held = { originalTransactionId, environment, holder: caller }
+    const latest = await recheckWithApple(db, apple, held, settings, now)
+    if (latest.outcome === 'not-held') {
+      console.warn(`store: Apple's statuses for person ${caller}'s claim did not hold the subscription as claimed`)
+    }
+    return latest
   } catch (e) {
+    if (!(e instanceof AppleApiError)) throw e
     appleRefused(appleFailureOf(e), caller, 'statuses')
-    return null
+    return { outcome: 'not-held', entitlement: null }
   }
-  if (answer === null) {
-    console.warn(`store: Apple's statuses for person ${caller}'s claim did not hold the subscription as claimed`)
-    return null
-  }
-  return (await writeAppleAnswer(db, caller, answer, now)).entitlement
 }
 
 /**
  * Stamps the purchase at Apple with the caller's newest tag, so from now on it names them even if it was bought
- * untagged. Sent only once the bind read back as the caller's. A failure changes nothing: the binding in Keel decides.
+ * untagged. Sent only once the bind read back as the caller's. The stamp lands on the subscription's latest purchase, so
+ * one another person has yet to claim is left their tag. A failure changes nothing: the binding in Keel decides.
  */
 async function stamp(
   db: D1Database,
   apple: AppleStoreApi,
   caller: number,
   transaction: AppleTransaction,
+  latest: Recheck,
   now: Date,
 ): Promise<void> {
+  if (latest.outcome === 'left-for-buyer') return
   const tag = await newestStoreToken(db, caller, now)
   if (transaction.appAccountToken?.toLowerCase() === tag) return
   try {

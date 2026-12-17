@@ -147,6 +147,7 @@ describe('the sign-in and store routes', () => {
         'POST /api/store/token',
         'POST /api/store/apple/transactions',
         'GET /api/store/apple/refresh',
+        'POST /api/store/apple/notifications',
       ]),
     )
     world.clearLog()

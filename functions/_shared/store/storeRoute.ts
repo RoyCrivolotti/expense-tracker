@@ -1,7 +1,7 @@
 /**
- * What the three store routes share: whether the store is on, who is asking, and the count that comes before anything
- * else. The routes exist only on a session host (the middleware answers 404 elsewhere), so the caller is a signed-in
- * person with a number. Nothing a store route stores comes from the request: every fact is Apple's own answer to a
+ * What the store routes share: whether the store is on, who is asking, and the count that comes before anything else.
+ * The routes exist only on a session host (the middleware answers 404 elsewhere), and all but the App Store's notices
+ * need a session, so their caller is a signed-in person with a number. Nothing a store route stores comes from the request: every fact is Apple's own answer to a
  * request this server signed.
  */
 import { appleStoreApi, appleStoreSettings, type AppleStoreSettings } from '../apple/appleStore'
@@ -40,7 +40,7 @@ export function storeSettings(env: Env): AppleStoreSettings {
   return settings
 }
 
-/** The signed-in person the request is for. Only a session host reaches a store route, and it always has one. */
+/** The signed-in person the request is for, which every store route but the App Store's notices has. */
 export function storeCaller(data: ExpensesData): number {
   const userId = data.identity?.userId
   if (data.identity?.via !== 'session' || userId === null || userId === undefined) throw storeOff()

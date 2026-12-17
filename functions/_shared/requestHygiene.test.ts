@@ -75,6 +75,25 @@ describe('a write that carries a body', () => {
   })
 })
 
+describe('the two addresses Apple posts to', () => {
+  const ROUTES = ['/api/auth/apple/callback', '/api/store/apple/notifications']
+  const fromElsewhere = (method: string) => request(method, { type: 'text/plain', body: '{}', site: 'cross-site' })
+
+  it.each(ROUTES)('takes a POST of any type from anywhere: %s, in any spelling the router serves', (path) => {
+    for (const spelled of [path, `${path}/`, path.toUpperCase(), path.replace('apple', '%61pple')]) {
+      expect(refusal(fromElsewhere('POST'), spelled), spelled).toBeNull()
+    }
+  })
+
+  it.each(ROUTES)('is exempt for that method on that path alone: %s', (path) => {
+    for (const method of ['PUT', 'PATCH', 'DELETE']) expect(refusal(fromElsewhere(method), path)?.status).toBe(403)
+    const parent = path.slice(0, path.lastIndexOf('/'))
+    for (const beside of [parent, `${path}/x`, `${path}x`, path.slice(0, -1), path.replace('/apple/', '%2Fapple/')]) {
+      expect(refusal(fromElsewhere('POST'), beside)?.status, beside).toBe(403)
+    }
+  })
+})
+
 describe('a write with no body', () => {
   it.each(['POST', 'DELETE', 'PUT', 'PATCH'])('needs no content type: %s', (method) => {
     expect(refusal(request(method))).toBeNull()
