@@ -875,7 +875,7 @@ describe('which ways to sign in', () => {
 })
 
 describe('the routes that need no session', () => {
-  it('are the sign-in routes alone: none acts on an account, and all are under /api/auth/', () => {
+  it('are the sign-in routes and the App Store’s notices alone: none acts on an account', () => {
     expect(PUBLIC_ROUTES.map((route) => `${route.method} ${route.path}`).sort()).toEqual([
       'GET /api/auth/google/callback',
       'GET /api/auth/ways',
@@ -883,10 +883,11 @@ describe('the routes that need no session', () => {
       'POST /api/auth/dev',
       'POST /api/auth/redeem',
       'POST /api/auth/start',
+      'POST /api/store/apple/notifications',
     ])
-    for (const route of PUBLIC_ROUTES) {
-      expect(route.path.startsWith('/api/account')).toBe(false)
-      expect(route.path.startsWith('/api/auth/')).toBe(true)
+    for (const { path } of PUBLIC_ROUTES) {
+      expect(path.startsWith('/api/account')).toBe(false)
+      expect(path.startsWith('/api/auth/') || path === '/api/store/apple/notifications', path).toBe(true)
     }
   })
 

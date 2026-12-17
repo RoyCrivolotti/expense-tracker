@@ -80,7 +80,7 @@ const routes: Route[] = Object.entries(modules)
 
 /** The access-request and admin routes are the old address's: a session host answers them 404 before anything. */
 const OLD_ADDRESS_ONLY = (r: Route) => r.path.startsWith('/api/access/') && r.path !== '/api/access/status'
-/** Signing in is what a session host does for someone who is not signed in yet: no entitlement can apply to it. */
+/** What a session host does with no one signed in, signing in and the App Store's notices: no entitlement applies. */
 const PUBLIC = (r: Route) => isPublicRoute(r.method, r.path)
 const writes = routes.filter((r) => !READS.has(r.method) && !OLD_ADDRESS_ONLY(r) && !PUBLIC(r))
 const reads = routes.filter((r) => READS.has(r.method) && !OLD_ADDRESS_ONLY(r))
@@ -141,20 +141,21 @@ describe('the route list', () => {
   })
 })
 
-describe('on a session host, the sign-in routes', () => {
+describe('on a session host, the routes that need no session', () => {
   it('never ask for the entitlement, signed in or not', async () => {
     const token = await signIn(addUser(null))
-    const signingIn = routes.filter(PUBLIC)
+    const open = routes.filter(PUBLIC)
 
-    expect(signingIn.map((r) => r.key).sort()).toEqual([
+    expect(open.map((r) => r.key).sort()).toEqual([
       'GET /api/auth/google/callback',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
       'POST /api/auth/dev',
       'POST /api/auth/redeem',
       'POST /api/auth/start',
+      'POST /api/store/apple/notifications',
     ])
-    for (const route of signingIn) expect((await call(route, token)).status, route.key).not.toBe(402)
+    for (const route of open) expect((await call(route, token)).status, route.key).not.toBe(402)
     expect(getEntitlement).not.toHaveBeenCalled()
   })
 })

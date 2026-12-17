@@ -49,9 +49,11 @@ close the door but never open it.
 
 ## The store routes
 
-Three writes under `/api/store/`, which exist only on a session host (a 404 at the old address) and answer 404 while
+The writes under `/api/store/` exist only on a session host (a 404 at the old address) and answer 404 while
 `APPLE_BUNDLE_ID` or `APPLE_PRODUCT_IDS` is unset. A person who is not entitled may call them; they never move the
-ledger's revision. The code is in `functions/_shared/store/`.
+ledger's revision. The code is in `functions/_shared/store/`. Three are the signed-in person's; the fourth is
+[Apple's](#notices-from-the-app-store). Never take a product id anyone has bought out of `APPLE_PRODUCT_IDS`: Keel stops
+storing Apple's answers about it, so its renewals and refunds go unheard.
 
 - `POST /api/store/token` answers `{ token }`, the person's newest tag, made on their first ask with
   `crypto.randomUUID()`. The app gives it to Apple with a purchase as `appAccountToken`. A `GET` is a 405.
@@ -90,7 +92,7 @@ the sandbox on staging will tell which case production sees; record it here when
 
 ### Subscribing again from another sign-in
 
-A claim and a refresh both store Apple's full answer through `recheckWithApple` (`recheck.ts`), which leaves one
+A claim, a refresh and a notice all store Apple's full answer through `recheckWithApple` (`recheck.ts`), which leaves one
 answer alone. Say Ana's subscription ended and the same Apple account subscribes again from Ben's sign-in. With the id
 kept, Apple's answer about Ana's row is then about Ben's purchase. Stored, it would make Ana's row active, an active
 row never moves, and Ben, who paid, would be refused for good. So when the purchase carries another existing person's
@@ -104,3 +106,47 @@ Ana. A row still active stays its holder's whatever tag its purchase carries.
 One case falls on the wrong side. Ben's sign-in changes the plan of Ana's active subscription, so its purchases carry his
 tag; later the card fails past its grace, then recovers. That looks the same as Ben subscribing again, so it waits for
 his claim, and a claim from Ana is told the purchase belongs to the other sign-in, where it does open.
+
+## Notices from the App Store
+
+`POST /api/store/apple/notifications` is where Apple says that someone renewed, cancelled or was refunded (App Store
+Server Notifications, version 2; the address goes in App Store Connect). It needs no session, so anyone can post to it,
+and the notice's signature is not checked. **A notice is therefore never believed: it is a reason to ask Apple.** It is
+read for the subscription it names, the date it was signed and the app it is for; the row is found by the first, and
+everything stored is Apple's answer to Keel's own call. No word of a notice is stored, so the row's `last_notice_*`
+columns stay empty; what arrived and what came of it is one line in the log. In order:
+
+| Status | When | Apple asked | Written |
+| --- | --- | --- | --- |
+| 404 | The store is off, its key settings are missing, or the host is not a session host | no | nothing |
+| 503 | `SIGN_IN_RATE_KEY` is unset | no | nothing |
+| 429 | More than 120 notices a minute from one address, or 1,200 in all in its lane | no | nothing |
+| 400 | Not a notice in Apple's shape, or over 64 KB | no | the count |
+| 200 | Another app's, about no subscription (Apple's `TEST`), one Keel does not hold or whose person is gone, or a Sandbox row while `APPLE_ACCEPT_SANDBOX` is off | no | the count |
+| 200 | The stored answer was signed at or after the notice, and Apple was asked less than a minute ago | no | the count |
+| 429 | More than 5 calls to Apple in a minute about one person, or 300 in all (lane `apple-ask`) | no | the count |
+| 503 | Apple failed, does not know the subscription, or gave an answer that cannot be trusted; or the write failed | once | the counts |
+| 200 | The purchase is another person's, who has [yet to claim it](#subscribing-again-from-another-sign-in) | once | the counts |
+| 200 | Apple answered, and the answer now stored was signed at or after the notice | once | the row and the person's clock, unless the row holds a later answer |
+| 503 | Apple answered, and the answer now stored was signed before the notice | once | the same |
+
+Apple takes a 200 as heard. After a 4xx or a 5xx it sends the notice again, 1, 12, 24, 48 and 72 hours after the try
+before (in the sandbox it never does). No notice is remembered, so one sent again is checked again, and neither order
+nor repetition matters. The row is asked about in its own environment, with no fallback to the other.
+
+"At or after the notice" compares Apple's two dates as Apple gave them. It does not use `checked_at`, which a refresh
+moves when Apple fails too, nor this server's clock, which may run behind Apple's: either would take a refund as heard
+and lose it.
+
+**Two lanes by address.** Apple says its notices come from `17.0.0.0/8`, so those are counted in `apple-notify` and all
+others in `apple-notify:elsewhere`, and a flood from anywhere else cannot turn Apple's away. The address is the one
+Cloudflare puts on the request. It only chooses the lane; a notice from Apple's range is believed no more than another.
+
+**What a stranger can cost.** Someone who does not know a subscription's id can make Keel count, and nothing else. Someone
+who knows a real one can make Keel ask Apple what is true and store it, up to five times a minute, which changes nobody's
+access wrongly. While they use up the five, a real notice is a 429, but their own next one brings its news. A check that
+fails leaves `checked_at` alone, so forged notices cannot hold off the person's refresh while Apple is down; after one
+that works, a refresh waits up to its 10 minutes on an answer Apple has just given.
+
+**If a notice never arrives**, a renewal is covered by a refresh while the state is `renewing`. A refund, or a card that recovers after its grace, has no such cover: it waits until something else asks
+Apple about that person.

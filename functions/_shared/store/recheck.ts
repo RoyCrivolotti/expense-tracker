@@ -1,6 +1,6 @@
 /**
- * Asking Apple again about a subscription Keel holds, and storing the answer for the person who holds it. A claim
- * and a refresh both store Apple's full answer through here and nowhere else
+ * Asking Apple again about a subscription Keel holds, and storing the answer for the person who holds it. A claim, a
+ * refresh and a notice from the App Store all store Apple's full answer through here and nowhere else
  * (`recheck.test.ts` holds that), because one answer must not be stored for the holder: the one a new buyer has yet to
  * claim.
  *
