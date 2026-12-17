@@ -180,6 +180,55 @@ describe('readSession', () => {
   })
 })
 
+/** `db`, with `between` run once, after a session has been read and before what was read is acted on. */
+function pausedAfterRead(between: () => Promise<unknown>): D1Database {
+  let waiting = true
+  const wrap = (statement: D1PreparedStatement): D1PreparedStatement =>
+    ({
+      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
+      run: () => statement.run(),
+      first: async () => {
+        const row = await statement.first()
+        if (waiting) {
+          waiting = false
+          await between()
+        }
+        return row
+      },
+    }) as unknown as D1PreparedStatement
+  return { prepare: (sql: string) => wrap(db.prepare(sql)) } as unknown as D1Database
+}
+
+describe('two requests at once', () => {
+  it('at the moment of renewal are both live, and the later write does not undo the first', async () => {
+    const { token, tokenHash } = await open(ana)
+    const slow = pausedAfterRead(() => readSession(db, token, later(2 * DAY + 5)))
+
+    expect((await readSession(slow, token, later(2 * DAY))).kind).toBe('live')
+    expect(row(tokenHash)?.last_seen_at).toBe(later(2 * DAY + 5).toISOString())
+    expect((await readSession(db, token, later(2 * DAY + 6))).kind).toBe('live')
+  })
+
+  it('either side of the limit: the one that came too late does not delete what the other renewed', async () => {
+    const { token, tokenHash } = await open(ana)
+    const limit = SESSION_IDLE_MS
+    const late = pausedAfterRead(() => readSession(db, token, later(limit - 1)))
+
+    expect(await readSession(late, token, later(limit))).toEqual({ kind: 'unknown' })
+    expect(row(tokenHash)).toBeDefined()
+    expect((await readSession(db, token, later(limit + 1))).kind).toBe('live')
+  })
+
+  it('a renewal never brings back a session ended while it ran', async () => {
+    const { token, tokenHash } = await open(ana)
+    const slow = pausedAfterRead(() => endSession(db, tokenHash, 'everywhere', later(DAY)).run())
+
+    await readSession(slow, token, later(DAY))
+    expect(await readSession(db, token, later(DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
+    expect(row(tokenHash)?.last_seen_at).toBe(START.toISOString())
+  })
+})
+
 describe('ending sessions', () => {
   it('endSession ends one session once and keeps the first word', async () => {
     const { tokenHash } = await open(ana)

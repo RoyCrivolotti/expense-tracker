@@ -100,6 +100,9 @@ function passed(
  * The session `token` names, read in one statement by primary key together with its person. A year-old row is deleted
  * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last use
  * is a day old has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ *
+ * Both writes name the value they were decided on. Of two requests at the moment of renewal one writes, and a request
+ * that found the limit passed cannot delete a session another has just renewed.
  */
 export async function readSession(
   db: D1Database,
@@ -128,14 +131,20 @@ export async function readSession(
     return { kind: 'ended', why }
   }
   if (passed(row.idle_expires_at, at)) {
-    await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run()
+    await db
+      .prepare('DELETE FROM sessions WHERE token_hash = ? AND idle_expires_at = ?')
+      .bind(tokenHash, row.idle_expires_at)
+      .run()
     return { kind: 'unknown' }
   }
   const lastSeen = storedTimeMs(row.last_seen_at)
   if (Number.isNaN(lastSeen) || at - lastSeen >= SESSION_TOUCH_AFTER_MS) {
     await db
-      .prepare('UPDATE sessions SET last_seen_at = ?, idle_expires_at = ? WHERE token_hash = ? AND ended_at IS NULL')
-      .bind(now.toISOString(), new Date(at + SESSION_IDLE_MS).toISOString(), tokenHash)
+      .prepare(
+        `UPDATE sessions SET last_seen_at = ?, idle_expires_at = ?
+         WHERE token_hash = ? AND last_seen_at = ? AND ended_at IS NULL`,
+      )
+      .bind(now.toISOString(), new Date(at + SESSION_IDLE_MS).toISOString(), tokenHash, row.last_seen_at)
       .run()
   }
   return { kind: 'live', tokenHash, user }
