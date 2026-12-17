@@ -29,7 +29,8 @@ It never asks Apple and reads no settings, so the site and the capture Worker, c
 and a Sandbox purchase stored while the sandbox was accepted keeps counting until it ends. The decision itself is
 `decideEntitlement` in `decide.ts`, which takes the stored rows and `now` and nothing else.
 
-Apple's answers are stored through `writeAppleAnswer` alone. It stores an answer only when Apple signed it later than
+Apple's answers are stored through `writeAppleAnswer` alone, which only `recheckWithApple`
+([below](#subscribing-again-from-another-sign-in)) calls. It stores an answer only when Apple signed it later than
 the one held, never moves a subscription to another person, and in the same batch keeps `users.not_entitled_since`
 true: cleared while entitled, and set to the moment access ended when it stops. `refreshClock` sets the column the
 same way from what is already stored. `stillRenewing` lists the Production subscriptions Apple may still charge for,
@@ -86,3 +87,20 @@ row moves from the sign-in where it lapsed to the one that paid, but only for a 
 tag, made after the row's expiry, while the row is still not entitled and unchanged since it was read; in the same
 batch the first sign-in's clock starts at that row's end if it was not running. A purchase in
 the sandbox on staging will tell which case production sees; record it here when it has been tried.
+
+### Subscribing again from another sign-in
+
+A claim and a refresh both store Apple's full answer through `recheckWithApple` (`recheck.ts`), which leaves one
+answer alone. Say Ana's subscription ended and the same Apple account subscribes again from Ben's sign-in. With the id
+kept, Apple's answer about Ana's row is then about Ben's purchase. Stored, it would make Ana's row active, an active
+row never moves, and Ben, who paid, would be refused for good. So when the purchase carries another existing person's
+tag and that person's claim would move the row (`bindingFor` decides, for both), nothing is stored.
+
+Until Ben's claim arrives, neither sign-in may write: Ana stays as she was when hers ended, with her 90 days still
+running, and Ben has no subscription yet. That is seconds when the app claims at the purchase, and has no limit if Ben
+never opens the app again. If his account is removed, the purchase is nobody else's and the next answer is stored for
+Ana. A row still active stays its holder's whatever tag its purchase carries.
+
+One case falls on the wrong side. Ben's sign-in changes the plan of Ana's active subscription, so its purchases carry his
+tag; later the card fails past its grace, then recovers. That looks the same as Ben subscribing again, so it waits for
+his claim, and a claim from Ana is told the purchase belongs to the other sign-in, where it does open.

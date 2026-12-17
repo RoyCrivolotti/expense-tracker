@@ -1,16 +1,16 @@
 /**
  * `POST /api/store/apple/refresh`: the page asks when the person's entitlement may be out of date (a renewal not yet
  * heard of). Each of the caller's subscriptions not checked in the last 10 minutes is asked of Apple in its own
- * environment and Apple's answer stored through `writeAppleAnswer`; then the entitlement is answered. A person with no
+ * environment and Apple's answer stored through `recheckWithApple`; then the entitlement is answered. A person with no
  * subscription makes no call to Apple. Counted in the same lane as claims.
  */
 import { AppleApiError, appleFailureOf, type AppleEnvironment, type AppleStoreApi } from '../apple/appleStoreApi'
 import type { AppleStoreSettings } from '../apple/appleStore'
 import { getEntitlement } from '../entitlement/entitlement'
 import { instantMs } from '../entitlement/instant'
-import { NotThisPersonsSubscription, writeAppleAnswer } from '../entitlement/writeAppleAnswer'
+import { NotThisPersonsSubscription } from '../entitlement/writeAppleAnswer'
 import { HttpError, json, readCappedText } from '../http'
-import { latestAnswer } from './storeAnswers'
+import { recheckWithApple } from './recheck'
 import {
   countStoreRequest,
   storeCaller,
@@ -74,8 +74,9 @@ function isDue(
 }
 
 /**
- * Apple's answer about one row, stored. A failure, Apple not knowing it, or an answer that does not hold it leaves
- * Apple's answer in the row as it was, and only records that Apple was asked, so the 10 minutes hold either way.
+ * Apple's answer about one row, stored. A failure, Apple not knowing it, an answer that does not hold it or one left for
+ * the person who bought it leaves Apple's answer in the row as it was, and only records that Apple was asked, so the 10
+ * minutes hold either way.
  */
 async function recheck(
   db: D1Database,
@@ -86,11 +87,8 @@ async function recheck(
   now: Date,
 ): Promise<void> {
   try {
-    const answer = await latestAnswer(apple, row.original_transaction_id, row.environment, settings)
-    if (answer !== null) {
-      await writeAppleAnswer(db, caller, answer, now)
-      return
-    }
+    const held = { originalTransactionId: row.original_transaction_id, environment: row.environment, holder: caller }
+    if ((await recheckWithApple(db, apple, held, settings, now)).entitlement !== null) return
   } catch (e) {
     // The row left the caller while this ran (they were removed, or it moved): nothing of theirs to bring up to date.
     if (e instanceof NotThisPersonsSubscription) return
