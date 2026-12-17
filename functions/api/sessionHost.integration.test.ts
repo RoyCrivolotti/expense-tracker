@@ -329,10 +329,16 @@ describe('the session', () => {
     const orphan = await signIn()
     sqlite.prepare('UPDATE sessions SET user_id = NULL WHERE token_hash = ?').run(await hashSessionToken(orphan))
 
-    for (const token of [ended, orphan]) {
+    // The one word of why, for the sign-in screen's line; a session let go with no word recorded has none.
+    const bodies = [
+      [ended, { error: 'Signed out', code: 'everywhere' }],
+      [orphan, { error: 'Signed out' }],
+    ] as const
+    for (const [token, body] of bodies) {
       const response = await asSession(token)
       expect(response.status).toBe(401)
       expect(response.headers.get('WWW-Authenticate')).toBe('Keel-Session-Ended')
+      expect(await response.json()).toEqual(body)
     }
   })
 
