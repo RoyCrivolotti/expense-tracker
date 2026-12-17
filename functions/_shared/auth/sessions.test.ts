@@ -18,6 +18,8 @@ import {
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const PHONE_IDLE = 60 * DAY
+/** The stored limit: 60 days, and the day a use may go unwritten. */
+const PHONE_LIMIT = 61 * DAY
 const START = new Date('2027-03-01T09:00:00.000Z')
 const later = (ms: number) => new Date(START.getTime() + ms)
 
@@ -62,7 +64,7 @@ describe('createSession', () => {
     expect(stored).not.toContain(token)
   })
 
-  it('dates the row: idle limit 60 days on, absolute limit a year on', async () => {
+  it('dates the row: idle limit 61 days on, absolute limit a year on', async () => {
     const { tokenHash } = await open(ana)
 
     expect(row(tokenHash)).toMatchObject({
@@ -71,7 +73,7 @@ describe('createSession', () => {
       surface: 'web',
       created_at: START.toISOString(),
       last_seen_at: START.toISOString(),
-      idle_expires_at: later(PHONE_IDLE).toISOString(),
+      idle_expires_at: later(PHONE_LIMIT).toISOString(),
       expires_at: later(SESSION_LIFETIME_MS).toISOString(),
       ended_at: null,
     })
@@ -110,19 +112,19 @@ describe('readSession', () => {
     await readSession(db, token, later(DAY))
     expect(row(tokenHash)).toMatchObject({
       last_seen_at: later(DAY).toISOString(),
-      idle_expires_at: later(DAY + PHONE_IDLE).toISOString(),
+      idle_expires_at: later(DAY + PHONE_LIMIT).toISOString(),
     })
 
     await readSession(db, token, later(2 * DAY - 1))
     expect(row(tokenHash)?.last_seen_at).toBe(later(DAY).toISOString())
   })
 
-  it('answers unknown for a session idle for 60 days, and deletes it', async () => {
+  it('answers unknown for a session unused past its limit, and deletes it', async () => {
     const { token, tokenHash } = await open(ana)
 
-    expect((await readSession(db, token, later(PHONE_IDLE - 1))).kind).toBe('live')
+    expect((await readSession(db, token, later(PHONE_LIMIT - 1))).kind).toBe('live')
     const { token: idle, tokenHash: idleHash } = await open(ana)
-    expect(await readSession(db, idle, later(PHONE_IDLE))).toEqual({ kind: 'unknown' })
+    expect(await readSession(db, idle, later(PHONE_LIMIT))).toEqual({ kind: 'unknown' })
     expect(row(idleHash)).toBeUndefined()
     expect(row(tokenHash)).toBeDefined()
   })
@@ -270,11 +272,25 @@ describe('a session on a computer', () => {
     expect(row(tokenHash)).toBeUndefined()
   })
 
-  it('leaves a phone’s session live at 59 days, with 60 more from there', async () => {
+  it('leaves a phone’s session live at 59 days, with 61 more from there', async () => {
     for (const surface of ['web', 'ios'] as const) {
       const { token, tokenHash } = await open(ana, START, surface)
       expect(await kindAt(token, 59 * DAY), surface).toBe('live')
-      expect(row(tokenHash)?.idle_expires_at, surface).toBe(later(119 * DAY).toISOString())
+      expect(row(tokenHash)?.idle_expires_at, surface).toBe(later(120 * DAY).toISOString())
+    }
+  })
+
+  it('lasts 60 full days from the real last use, even one too soon after the last to be written', async () => {
+    for (const surface of ['web', 'ios'] as const) {
+      const { token, tokenHash } = await open(ana, START, surface)
+      const unwritten = DAY - 1
+      expect(await kindAt(token, unwritten), surface).toBe('live')
+      expect(row(tokenHash)?.last_seen_at, surface).toBe(START.toISOString())
+
+      expect(await kindAt(token, unwritten + PHONE_IDLE), surface).toBe('live')
+      const { token: late } = await open(ana, START, surface)
+      await kindAt(late, unwritten)
+      expect(await readSession(db, late, later(PHONE_LIMIT)), surface).toEqual({ kind: 'unknown' })
     }
   })
 
@@ -322,7 +338,7 @@ describe('two requests at once', () => {
 
   it('either side of the limit: the one that came too late does not delete what the other renewed', async () => {
     const { token, tokenHash } = await open(ana)
-    const limit = PHONE_IDLE
+    const limit = PHONE_LIMIT
     const late = pausedAfterRead(() => readSession(db, token, later(limit - 1)))
 
     expect(await readSession(late, token, later(limit))).toEqual({ kind: 'unknown' })
@@ -405,7 +421,7 @@ describe('ending sessions', () => {
 describe('liveSessionCount', () => {
   it('counts sessions that are neither ended nor run out', async () => {
     await open(ana)
-    await open(ana, new Date(START.getTime() - PHONE_IDLE))
+    await open(ana, new Date(START.getTime() - PHONE_LIMIT))
     await open(ana, new Date(START.getTime() - SESSION_LIFETIME_MS))
     const ended = await open(ana)
     await endSession(db, ended.tokenHash, 'signed-out', START).run()

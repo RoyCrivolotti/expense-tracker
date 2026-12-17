@@ -1,7 +1,7 @@
 /**
  * Sessions of the app's own sign-in, stored as the SHA-256 of the cookie's token so a copy of the database holds
- * nothing that can be replayed. A session lives 60 days from its last use, or 7 on a computer, which other people may
- * use, and never more than a year from its start.
+ * nothing that can be replayed. A session lives at least 60 days from its last use, or 7 on a computer, which other
+ * people may use, and never more than a year from its start.
  *
  * It ends in one of two ways, and the page treats them differently. One that ran out (or was never known) answers
  * `Keel-Session`, and the page keeps its saved copy read-only. One ended on purpose keeps its row, with `ended_at` and
@@ -34,11 +34,11 @@ interface IdleRule {
   limitMs: number
 }
 
-const LONG: IdleRule = { idleDays: 60, touchAfterMs: DAY_MS, limitMs: 60 * DAY_MS }
 /**
- * The limit has the hour on top because a use within an hour of the last one written is not written: without it a
- * session could end that much short of 7 days from its real last use.
+ * Each limit has the touch interval on top because a use that soon after the last one written is not written: without
+ * it a session could end up to a day (or an hour, on a computer) short of its days from the real last use.
  */
+const LONG: IdleRule = { idleDays: 60, touchAfterMs: DAY_MS, limitMs: 60 * DAY_MS + DAY_MS }
 const SHORT: IdleRule = { idleDays: 7, touchAfterMs: HOUR_MS, limitMs: 7 * DAY_MS + HOUR_MS }
 
 const IDLE_RULES: Record<Surface, IdleRule> = { web: LONG, ios: LONG, computer: SHORT }

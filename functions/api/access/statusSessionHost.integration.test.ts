@@ -181,7 +181,7 @@ describe('GET /api/access/status on a session host', () => {
     await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' })
     const ended = await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' })
     await endSession(env.DB, ended.tokenHash, 'signed-out').run()
-    await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' }, new Date(NOW.getTime() - 61 * DAY))
+    await createSession(env.DB, { userId: id, provider: 'apple', surface: 'ios' }, new Date(NOW.getTime() - 62 * DAY))
     await createSession(env.DB, { userId: other, provider: 'apple', surface: 'ios' })
 
     expect((await statusOf(id)).body.sessions).toBe(2)

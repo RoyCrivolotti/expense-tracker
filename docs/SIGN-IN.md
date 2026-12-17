@@ -202,9 +202,9 @@ The cookie is `__Host-keel_session` (`keel_session` on `localhost`, which has no
 `SameSite=Lax`, for a year, holding 32 random bytes. The database keeps only its SHA-256, so a copy of the database
 holds nothing that can be replayed. A session lives 60 days from its last use, or 7 days when its `surface` is
 `computer`, since someone else may use that browser next; never more than a year from its start. Its last use is
-written at most once a day, or once an hour on a computer. A use just after a written one is not written, so the
-computer's stored limit has an hour on top: it ends between 7 days and 7 days and an hour after the last use, never
-sooner. A stored `surface` the code does not know counts as `computer`.
+written at most once a day, or once an hour on a computer. A use just after a written one is not written, so each
+stored limit has that interval on top: a session ends between 60 and 61 days after the last use, or 7 days and 7
+days and an hour on a computer, never sooner. A stored `surface` the code does not know counts as `computer`.
 
 | The request carries | Answer |
 | --- | --- |

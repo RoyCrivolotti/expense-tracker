@@ -629,7 +629,7 @@ describe('signing out', () => {
 
   it('with a session that has run out, or none, still clears the cookie, and changes nothing', async () => {
     const here = await signedIn()
-    vi.setSystemTime(new Date(NOW.getTime() + 61 * 24 * 60 * 60_000))
+    vi.setSystemTime(new Date(NOW.getTime() + 62 * 24 * 60 * 60_000))
     for (const [answer, why] of [
       [await signOut(here), 'Keel-Session'],
       [await signOutEverywhere(here), 'Keel-Session'],

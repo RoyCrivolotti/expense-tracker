@@ -299,8 +299,8 @@ describe('the session', () => {
     expect(world.log).toHaveLength(1)
   })
 
-  it('a session idle for 60 days, or a year old, is Keel-Session', async () => {
-    const idle = await signIn(person, new Date(Date.now() - 61 * DAY))
+  it('a session unused for 62 days, or a year old, is Keel-Session', async () => {
+    const idle = await signIn(person, new Date(Date.now() - 62 * DAY))
     const old = await signIn(person, new Date(Date.now() - 366 * DAY))
     sqlite
       .prepare('UPDATE sessions SET idle_expires_at = ? WHERE token_hash = ?')
