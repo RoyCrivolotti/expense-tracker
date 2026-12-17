@@ -186,6 +186,14 @@ export function savedOnce(s: Suggestion): boolean {
   return exact.length === 1 && foldTitle(exact[0]!.description) === foldTitle(s.description)
 }
 
+/**
+ * True when payments of this bank text were saved under two names or more. A name saved only for another spelling does
+ * not count: that text may be another company's (`shopKeyOf`).
+ */
+export function savedUnderMany(s: Suggestion): boolean {
+  return (s.names?.shown.filter((name) => name.exact).length ?? 0) > 1
+}
+
 const NO_DESCRIPTION = { description: null, categoryId: null, sightings: 0, settled: false }
 
 /**

@@ -275,8 +275,8 @@ describe('the names a shop was saved under before', () => {
       const [[listed, listedView]] = both([push({ localDate }, { ...s, names })]) as [Pair]
       expect(rowButton(listedView)).toBe(button)
       expect(rowButton(plainView)).toBe(button)
-      // The one change they may make is to word: the one save they show is named, where without them it is new.
-      const saved = (r: string) => (r === 'saved-once' ? 'new-merchant' : r)
+      // The one change they may make is to word: the one save they show is named, where without them it is not.
+      const saved = (r: string) => (r === 'saved-once' ? 'still-learning' : r)
       expect(listed.verdict.ready).toBe(plain.verdict.ready)
       expect(
         listed.verdict.ready ? listed.verdict : { ...listed.verdict, reason: saved(listed.verdict.reason) },

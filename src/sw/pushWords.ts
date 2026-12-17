@@ -48,7 +48,8 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   'no-merchant': 'no merchant',
   'no-category': 'no category',
   'mixed-description': 'name not settled',
-  'new-merchant': 'new merchant',
+  'new-merchant': 'new name',
+  'still-learning': 'still learning',
   'saved-once': 'saved once',
   'new-spelling': 'new spelling',
   'new-shape': 'new wording',
@@ -71,7 +72,7 @@ function announcedOf(facts: PaymentFacts): string | null {
   return announcedText(facts.type === 'income' || facts.type === 'refund' ? facts.type : null, facts.due)
 }
 
-/** "new merchant", or nothing for a reason this worker has no words for. */
+/** "saved once", or nothing for a reason this worker has no words for. */
 function reasonOf(facts: PaymentFacts): string | undefined {
   const announced = announcedOf(facts)
   if (announced) return `a${announced.slice(1)}`

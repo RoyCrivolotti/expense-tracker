@@ -1,5 +1,6 @@
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { carriedName } from '#src/domain/capture/carriedName.ts'
+import type { Suggestion } from '#src/domain/capture/suggestion.ts'
 
 /** What a payment says once another notice of it has joined it, while the list still has `was`. */
 export interface Carried {
@@ -13,10 +14,20 @@ const textOf = (r: RecommendationInfo) => ({
   named: r.merchantRaw !== null && r.named !== false,
 })
 
+/** What a suggestion says of the merchant alone, not of the payment: the rest of it stays the payment's own. */
+const merchantOf = ({ description, categoryId, sightings, settled, otherSpelling, names }: Suggestion) => ({
+  description,
+  categoryId,
+  sightings,
+  settled,
+  ...(otherSpelling ? { otherSpelling } : {}),
+  ...(names ? { names } : {}),
+})
+
 /**
  * What a payment reads as once a yes takes the other notice of it away: the merchant the server gives it
- * (`carriedName`), with the description and category the person's own decisions gave that merchant, which the other
- * already carries for the same amount. Shown at once, so the row does not wait for the next read to say what it is. Null
+ * (`carriedName`), with all that the person's own decisions say of that merchant, which the other already carries for
+ * the same amount: how often and where a name was saved too, or the row would give other reasons than the next read. Shown at once, so the row does not wait for the next read to say what it is. Null
  * when it keeps its own text.
  */
 export function carriedTo(
@@ -26,8 +37,7 @@ export function carriedTo(
   const name = carriedName(textOf(stays), textOf(goes))
   if (name === null) return null
   const [own, theirs] = [stays.suggestion, goes.suggestion]
-  const { description = null, categoryId = null, sightings = 0, settled = false } = theirs ?? {}
-  const suggestion = own && theirs ? { suggestion: { ...own, description, categoryId, sightings, settled } } : {}
+  const suggestion = own && theirs ? { suggestion: { ...own, ...merchantOf(theirs) } } : {}
   return { was: stays.merchantRaw, patch: { merchantRaw: name, named: true, ...suggestion } }
 }
 

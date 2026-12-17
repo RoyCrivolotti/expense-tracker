@@ -1,4 +1,11 @@
-import { MAX_CAPTURE_MERCHANTS, merchantKeyOf, shopKeyOf, storedSlots, suggestFor } from '#src/domain/capture/index.ts'
+import {
+  MAX_CAPTURE_MERCHANTS,
+  comparedKey,
+  merchantKeyOf,
+  shopKeyOf,
+  storedSlots,
+  suggestFor,
+} from '#src/domain/capture/index.ts'
 import type { JoinedPush, MerchantMemory, MerchantRow } from '#src/domain/capture/index.ts'
 import type { PaymentWording, Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { JOINED_EVENTS_SQL, MERCHANT_ROWS_SQL, SUGGESTION_EVENTS_SQL } from '../capture/captureSuggestionsSql'
@@ -29,8 +36,8 @@ interface StoredMerchantRow {
 const NOTHING_REMEMBERED: MerchantMemory = { exact: [], otherSpellings: [] }
 
 /**
- * What the person remembers for each of these merchant keys: the rows saved under the key itself, and the rows saved
- * under other keys of the same shop (`shopKeyOf`). One read of the person's rows, none when there are no keys.
+ * What the person remembers for each of these merchant keys: the rows saved under the key itself, whatever mark of the
+ * bank's sentence was stored with it (`comparedKey`), and the rows saved under other keys of the same shop (`shopKeyOf`). One read of the person's rows, none when there are no keys.
  */
 export async function merchantRows(
   db: D1Database,
@@ -48,14 +55,16 @@ export async function merchantRows(
       votes: r.votes,
       lastSeen: r.last_seen,
     }
-    const shop = shopKeyOf(r.key)
-    byShop.set(shop, [...(byShop.get(shop) ?? []), { key: r.key, row }])
+    const key = comparedKey(r.key)
+    const shop = shopKeyOf(key)
+    byShop.set(shop, [...(byShop.get(shop) ?? []), { key, row }])
   }
   for (const key of new Set(keys)) {
-    const shop = byShop.get(shopKeyOf(key)) ?? []
+    const own = comparedKey(key)
+    const shop = byShop.get(shopKeyOf(own)) ?? []
     byKey.set(key, {
-      exact: shop.filter((r) => r.key === key).map((r) => r.row),
-      otherSpellings: shop.filter((r) => r.key !== key).map((r) => r.row),
+      exact: shop.filter((r) => r.key === own).map((r) => r.row),
+      otherSpellings: shop.filter((r) => r.key !== own).map((r) => r.row),
     })
   }
   return byKey

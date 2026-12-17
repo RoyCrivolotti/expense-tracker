@@ -11,13 +11,14 @@
 import { defaultBudgetMonth } from '../engine/dates'
 import { cardBillOutcome, type CardBill } from './cardBill'
 import { paymentDirection } from './direction'
-import { bankMerchantName, reviewReasons, type ReviewReason } from './review'
+import { bankMerchantName } from './merchantKey'
+import { reviewReasons, type ReviewReason } from './review'
 import { isAnnounced, messageDating, otherBudgetDays, paymentClock } from './reviewDates'
 import type { SameQuestion } from './sameMoney'
 import type { SeriesHint } from './seriesMatch'
 import { NO_HINT, seriesToFill, usualPriceOf } from './seriesTap'
 import { NOTICE_REASONS, type NoticeReason } from './noticeReasons'
-import { savedOnce, type Suggestion } from './suggestion'
+import { savedOnce, savedUnderMany, type Suggestion } from './suggestion'
 import { cleanText } from './text'
 import type { SuggestedType } from './types'
 
@@ -114,6 +115,7 @@ const NO_HISTORY = {
   settled: false,
   otherSpelling: false,
   savedOnce: false,
+  manyNames: false,
 }
 
 /**
@@ -130,6 +132,7 @@ export function historyOf(s: Suggestion | null | undefined) {
     settled,
     otherSpelling: s.otherSpelling === true,
     savedOnce: savedOnce(s),
+    manyNames: savedUnderMany(s),
   }
 }
 
@@ -203,6 +206,7 @@ function reasonsOf(
     settled: history.settled,
     otherSpelling: history.otherSpelling,
     savedOnce: history.savedOnce,
+    manyNames: history.manyNames,
     otherPrice: usualPriceOf(hint) !== null,
     monthEdge,
     samePayment: p.samePayment != null,

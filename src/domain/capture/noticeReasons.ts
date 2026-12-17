@@ -41,6 +41,7 @@ export const NOTICE_REASONS: readonly NoticeReason[] = [
   'mixed-description',
   'new-spelling',
   'new-merchant',
+  'still-learning',
   'saved-once',
   'new-shape',
 ]

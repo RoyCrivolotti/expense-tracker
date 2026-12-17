@@ -65,11 +65,11 @@ const KINDS: Kind[] = [
     when: ['Today', '09:41'],
   },
   {
-    name: 'a merchant seen for the first time',
+    name: 'a merchant known from one save',
     view: view({ merchantRaw: 'FERRETERIA EJEMPLO', suggestion: suggestion({ sightings: 1, settled: false }) }),
     title: 'Hardware shop',
     amount: '−12,50 €',
-    note: ['New merchant', 'plain'],
+    note: ['Still learning', 'plain'],
     button: 'review',
     when: ['Today', '09:41'],
   },
@@ -258,7 +258,7 @@ const KINDS: Kind[] = [
     when: ['Today', '09:41'],
   },
   {
-    name: 'a message worded in a new way',
+    name: 'a kind of message never added',
     view: view({ suggestion: suggestion({ reasons: ['new-shape'] }) }),
     title: 'Hardware shop',
     amount: '−12,50 €',
@@ -416,7 +416,8 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ['No merchant, 09:41', { unnamed: true }],
   ['Name not settled', reason('mixed-description')],
   ['New spelling', reason('new-spelling')],
-  ['New merchant', reason('new-merchant')],
+  ['New name', reason('new-merchant')],
+  ['Still learning', reason('still-learning')],
   ['New wording', reason('new-shape')],
 ]
 

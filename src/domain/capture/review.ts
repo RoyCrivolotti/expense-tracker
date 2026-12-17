@@ -1,3 +1,4 @@
+import { comparedKey, merchantKey } from './merchantKey'
 import { foldTitle } from './text'
 import type { SuggestedType } from './types'
 
@@ -21,6 +22,8 @@ export interface MerchantHistory {
   otherSpelling?: boolean
   /** True when `label` is the name of the one save there is for this bank text: see `ReviewFacts.savedOnce`. */
   savedOnce?: boolean
+  /** True when the person has given this merchant another name than `label` too: see `ReviewFacts.manyNames`. */
+  manyNames?: boolean
 }
 
 /** The part of a typed row the history reads. */
@@ -31,27 +34,6 @@ export interface HistoryRow {
   type: string
   categoryId: number | null
   cancelled: boolean
-}
-
-/**
- * A merchant's name as a bank writes it and as a person types it, made comparable: accents and case folded, and the
- * words that hold a digit dropped, since those are store and terminal numbers ("CAFE EXAMPLE 0042"). Empty when
- * nothing is left, which matches nothing.
- */
-export function merchantKey(text: string): string {
-  return foldTitle(text)
-    .split(' ')
-    .filter((word) => word !== '' && !/\d/.test(word))
-    .join(' ')
-}
-
-/**
- * The merchant as the bank wrote it, less the words that hold a digit (store and terminal numbers), for a merchant the
- * person has not typed before. The bank's own text when nothing else is left.
- */
-export function bankMerchantName(text: string): string {
-  const words = text.split(' ').filter((word) => word !== '' && !/\d/.test(word))
-  return words.length > 0 ? words.join(' ') : text
 }
 
 /** Rows older than this many months do not vote, so a lasting rename overtakes the old name and ancient history cannot dominate. */
@@ -163,7 +145,7 @@ export function buildMerchantIndex(
   const since = monthsBefore(today, DESCRIPTION_WINDOW_MONTHS)
   const typed = rows.filter((r) => !r.cancelled && r.type === 'expense')
   const index = new Map<string, MerchantHistory>()
-  for (const [key, all] of groupBy(typed, (r) => merchantKey(r.description))) {
+  for (const [key, all] of groupBy(typed, (r) => comparedKey(merchantKey(r.description)))) {
     if (key !== '') index.set(key, readMerchant(all, since))
   }
   return index
@@ -176,7 +158,7 @@ export function merchantHistory(
   index: MerchantIndex,
   bankText: string | null,
 ): MerchantHistory {
-  const key = bankText === null ? '' : merchantKey(bankText)
+  const key = bankText === null ? '' : comparedKey(merchantKey(bankText))
   return (key === '' ? undefined : index.get(key)) ?? NONE
 }
 
@@ -193,6 +175,7 @@ export type ReviewReason =
   | 'month-edge'
   | 'same-payment'
   | 'new-merchant'
+  | 'still-learning'
   | 'saved-once'
   | 'new-spelling'
   | 'mixed-description'
@@ -214,10 +197,12 @@ export interface ReviewFacts {
   otherSpelling?: boolean
   /**
    * The bank text was saved exactly once, under the description shown. It changes only how the missing second save is
-   * named ("Saved once" rather than "New merchant"), never whether one tap may add the payment. Absent where the caller
-   * cannot tell, which names it new as before.
+   * named ("Saved once" rather than "Still learning"), never whether one tap may add the payment. Absent where the caller
+   * cannot tell.
    */
   savedOnce?: boolean
+  /** The person has named this merchant in more than one way. Read only for one sighting: with more, `settled` says it. */
+  manyNames?: boolean
   /** The name is a monthly charge of one fixed price, and this payment is at another (`usualPriceOf` in `seriesTap.ts`). */
   otherPrice?: boolean
   /** The budget month could differ: see `otherBudgetDays`. */
@@ -234,6 +219,9 @@ export interface ReviewFacts {
 
 /** One save in all, and the caller vouches that it is under the description shown. */
 const onlySave = (f: ReviewFacts) => f.savedOnce === true && f.sightings === 1
+
+/** One sighting, too few for one tap, and not the one save the app can name. The merchant is not new, so nothing says it is. */
+const seenOnce = (f: ReviewFacts) => f.sightings > 0 && f.sightings < MIN_SIGHTINGS && !onlySave(f)
 
 /** Each reason a payment needs a look, in the order they are shown, with the test that finds it. */
 const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]> = [
@@ -254,11 +242,17 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   ['new-shape', (f) => f.newShape === true],
   // A name from another spelling says so itself, whatever its votes: they were not cast for this bank text.
   ['new-spelling', (f) => f.hasMerchant && f.otherSpelling === true],
-  ['new-merchant', (f) => f.hasMerchant && !f.otherSpelling && f.sightings < MIN_SIGHTINGS && !onlySave(f)],
-  // The same payments as a new merchant would be, but for one saved once: it is the second, not the first.
+  // Nothing the person saved has this name. Anything they did has one of the next three to say instead.
+  ['new-merchant', (f) => f.hasMerchant && !f.otherSpelling && f.sightings === 0],
+  ['still-learning', (f) => f.hasMerchant && !f.otherSpelling && seenOnce(f) && !f.manyNames],
   ['saved-once', (f) => f.hasMerchant && !f.otherSpelling && f.sightings < MIN_SIGHTINGS && onlySave(f)],
-  // Not for a new merchant, which already says so: this is for one the person has typed more than one way.
-  ['mixed-description', (f) => f.hasMerchant && !f.otherSpelling && f.sightings >= MIN_SIGHTINGS && !f.settled],
+  [
+    'mixed-description',
+    (f) =>
+      f.hasMerchant &&
+      !f.otherSpelling &&
+      (f.sightings >= MIN_SIGHTINGS ? !f.settled : seenOnce(f) && f.manyNames === true),
+  ],
 ]
 
 /** Why a payment needs a look before it is added. Empty means one tap may add it. */
@@ -278,7 +272,8 @@ export const REVIEW_TEXT: Record<ReviewReason, string> = {
   'other-price': 'Not the usual price',
   'month-edge': 'Budget month could differ',
   'same-payment': 'May be there already',
-  'new-merchant': 'New merchant',
+  'new-merchant': 'New name',
+  'still-learning': 'Still learning',
   'saved-once': 'Saved once',
   'new-spelling': 'New spelling',
   'mixed-description': 'Description not settled',

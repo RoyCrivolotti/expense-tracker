@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Shop names and reasons in To review)
+
+- **A shop named at the end of your bank's question ("... at CORNER KIOSK?") loses the question mark**, so Keel recognises it when you have saved it before. The same goes for an exclamation mark.
+- **A shop whose name is one word with a digit in it ("9FLOWERS") has a name.** It used to say "Unnamed", and saving it taught Keel nothing.
+- **"Needs a look because" says only what is true.** In place of "the bank worded this message in a new way" it says you have not added a payment from this kind of message yet, and in place of "it is the first payment from this merchant", that you have not saved anything under the bank's name for this shop yet.
+- **A shop you have saved before is never called new.** It says "Still learning" until you have saved two of its notifications, or that you have named it in more than one way.
+
 ## December 2026 (Numbers on captured payments)
 
 - **To review and Settings call the digits on a payment a number, not a card**, shown as "****1234". A bank can show a card's digits or an account's own, and Keel cannot tell which.

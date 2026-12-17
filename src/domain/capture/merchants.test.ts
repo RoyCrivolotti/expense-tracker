@@ -18,9 +18,16 @@ describe('merchantKeyOf', () => {
     expect(merchantKeyOf('Example Cafe Madrid')).toBe('example cafe madrid')
   })
 
+  it('is a name whose every word holds a digit, and never an amount with its marker', () => {
+    expect(merchantKeyOf('9FLOWERS')).toBe('9flowers')
+    expect(merchantKeyOf('50EUR')).toBeNull()
+    expect(merchantKeyOf('9FLOWERS 50EUR')).toBeNull()
+  })
+
   it('learns nothing with no text, nothing left after the fold, or a key longer than 80 characters', () => {
     expect(merchantKeyOf(null)).toBeNull()
     expect(merchantKeyOf('0042 1234')).toBeNull()
+    expect(merchantKeyOf('*0042')).toBeNull()
     expect(merchantKeyOf('word '.repeat(16))).toHaveLength(79)
     expect(merchantKeyOf('word '.repeat(17))).toBeNull()
   })

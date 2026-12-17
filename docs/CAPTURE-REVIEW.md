@@ -37,8 +37,8 @@ row anywhere else opens the review view, which is the add form. What a row says 
 What each payment becomes is worked out on the device, never stored ([`reviewFields.ts`](../src/ui/capture/reviewFields.ts)).
 It takes the list's `suggestion` (below, "What the list suggests") first: its description, category, type, account and
 amount. When the suggestion names no description, description and category come from the typed rows the app holds
-([`review.ts`](../src/domain/capture/review.ts)): the person's most common ones for the merchant (digit words dropped,
-case and accents folded) over their last 12 months, else the newest row, ties to the more recent. Either way one tap
+([`review.ts`](../src/domain/capture/review.ts)): the person's most common ones for the merchant (digit words dropped unless
+every word holds one, case and accents folded) over their last 12 months, else the newest row, ties to the more recent. Either way one tap
 needs the description given at least twice and strictly more than any other, else "Description not settled". Budget
 month, edge days and whether a category or account is still in use are always worked out here.
 
@@ -52,12 +52,13 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: the bank announced it for a later day than its push came, no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant typed fewer than twice ("New merchant", or
-"Saved once" when its one save is the name shown and the person's rows hold no other row of the merchant, so a second
-save brings one tap), a name saved only
+no suggested type or an investment (the user's own money moved), a merchant with nothing saved under the bank's name for it ("New name", though a row says "No category" first, since there is none either), one
+with a single save or typed row ("Saved once" when its one save is the name shown and the person's rows hold no other row
+of the merchant, so a second save brings one tap; "Name not settled" when the person gave it two names; else "Still
+learning", as for a shop typed by hand for years and saved from a notification once), a name saved only
 under another spelling of the shop ("New spelling"), a name that is a
 monthly charge of one fixed price when the payment is at another ("Usually 5,99 €", below), a "Same payment?"
-not answered yet, a budget month that could differ, a push wording the person has never added ("New push wording"), or an
+not answered yet, a budget month that could differ, a kind of message the person has never added a payment from ("New wording"), or an
 amount the wording taught the app to read differently ("Amount re-read").
 
 That last test is one rule: the budget month (the add form's own rule, so the user's rollover day and a settled statement
@@ -190,7 +191,7 @@ itself. It is worked out when the list is read, like the rest of the suggestion,
 recommendation, which takes no more pushes, never changes.
 
 A joined sign always fills. A joined learned type is a weaker cue, since one save teaches it, so it fills only while
-the first push's wording is new: the card then says "New push wording" and is never added in one tap. That matters for
+the first push's wording is new: the card then says "New wording" and is never added in one tap. That matters for
 money sent and the same amount received within two minutes, neither signed: they still join as one payment, and when
 the received wording has learned income and the sent one is new, the payment shows as income and waits for a look. A
 wording already accepted that taught no type keeps the default. Nothing is learned from the fill itself, but accepting
@@ -275,7 +276,7 @@ saved the series' newest charge is the new price, so the next month's charge fit
 name stay held through the change. What is left: once two payments that were not the series' charge are saved under
 its name running, or a third price follows a rise, no two of the three agree and the rule is silent until they do.
 
-A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New merchant" reason is dropped, since the hint already says what the payment is.
+A filled payment always goes through review, so the first time a bank text is matched it is never added by one tap. Its "New name" or "Still learning" reason is dropped, since the hint already says what the payment is.
 When the person's own settled name for the merchant already is the series' name, the row still says which series it
 looks like, but the fields stay as their history has them and one tap follows the usual rule.
 

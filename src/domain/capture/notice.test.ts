@@ -127,7 +127,7 @@ describe('each reason for a look', () => {
     ['month-edge', { occurredAt: '2026-11-30T23:20:00+01:00', localDate: '2026-11-30' }, {}],
     ['same-payment', { samePayment: { other: { payment: 'rec-2' }, stays: 'this', why: 'newer' as never } }, {}],
     ['new-shape', {}, { reasons: ['new-shape'] }],
-    ['new-merchant', {}, { sightings: 1, settled: false }],
+    ['still-learning', {}, { sightings: 1, settled: false }],
     [
       'saved-once',
       {},
@@ -138,6 +138,18 @@ describe('each reason for a look', () => {
       },
     ],
     ['mixed-description', {}, { sightings: 3, settled: false }],
+    [
+      'mixed-description',
+      {},
+      {
+        sightings: 1,
+        settled: false,
+        names: {
+          shown: ['Supermarket', 'Bakery'].map((description) => ({ description, categoryId: 7, exact: true })),
+          total: 2,
+        },
+      },
+    ],
     ['new-spelling', {}, { sightings: 3, settled: false, otherSpelling: true }],
     [
       'card-bill',
@@ -172,7 +184,8 @@ describe('each reason for a look', () => {
 
   it('has a case here for every reason a notification can name', () => {
     // "announced" has a case of its own below, since its verdict carries the day.
-    expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons, 'announced'])).toEqual(
+    // "new-merchant" is the one that never comes first: with nothing saved there is no category either.
+    expect(new Set([...cases.map(([reason]) => reason), ...seriesReasons, 'announced', 'new-merchant'])).toEqual(
       new Set(NOTICE_REASONS),
     )
   })
@@ -215,7 +228,7 @@ describe('each reason for a look', () => {
       ['no-account', (p) => ({ ...p, suggestion: { ...p.suggestion!, accountId: 3 } })],
       ['month-edge', (p) => ({ ...p, occurredAt: '2026-11-12T12:30:00+01:00', localDate: '2026-11-12' })],
       ['no-category', (p) => ({ ...p, suggestion: { ...p.suggestion!, categoryId: 7 } })],
-      ['new-merchant', (p) => ({ ...p, suggestion: { ...p.suggestion!, sightings: 4, settled: true } })],
+      ['still-learning', (p) => ({ ...p, suggestion: { ...p.suggestion!, sightings: 4, settled: true } })],
       ['new-shape', (p) => ({ ...p, suggestion: { ...p.suggestion!, reasons: [] } })],
     ]
     let payment = everything
@@ -357,7 +370,7 @@ describe('a monthly series the payment fits', () => {
     })
   })
 
-  it('says "monthly bill?" before "new merchant" and "no merchant" once a series names the payment, as the row does', () => {
+  it('says "monthly bill?" before "new name" and "no merchant" once a series names the payment, as the row does', () => {
     const unknown = { description: null, categoryId: null, sightings: 0, settled: false }
     expect(paymentNotice(listed({}, unknown), ctx, one()).verdict).toEqual({ ready: false, reason: 'monthly' })
     expect(paymentNotice(listed({ merchantRaw: null }, unknown), ctx, one()).verdict).toEqual({
