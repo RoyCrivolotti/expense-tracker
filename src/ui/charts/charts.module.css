@@ -148,6 +148,7 @@
 .axisLabel {
   font-size: 11px;
   fill: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Charts take focus for arrow-key stepping; show it only to keyboard users. */

@@ -28,6 +28,7 @@
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .chipGood {

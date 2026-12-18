@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (One font everywhere)
 
 - **Keel uses the same font on every device.** It is Manrope and comes with the app, where Keel used to take whatever font the phone or computer had. It works offline too. Pop-up date and list pickers, which the device draws, keep the device's own.
+- **More amounts line up.** Digits take the same width in chart scales, percentages, milestones, category budgets and the table of when each amount is reached, as they already did in the lists.
 
 ## December 2026 (Shop names and reasons in To review)
 

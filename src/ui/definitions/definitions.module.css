@@ -36,6 +36,7 @@
 .rowMeta {
   font-size: 0.76rem;
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .inactive .rowName {
   color: var(--color-text-muted);
