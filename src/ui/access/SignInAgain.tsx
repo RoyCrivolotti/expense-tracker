@@ -20,7 +20,7 @@ function SheetUnreachable({ onClose }: { onClose: () => void }) {
 
 /** What the sheet was asked for with (`useSignInAgain`), null while it is closed. */
 export interface AskedSheet {
-  asked: { formOpen: boolean } | null
+  asked: { formOpen: boolean; onCopy: boolean } | null
   problem: SignInProblem | null
   close: () => void
 }
@@ -29,10 +29,10 @@ export interface AskedSheet {
 export function SignInAgain({ asked, problem, close }: AskedSheet) {
   return (
     <PresenceValue value={asked} exitMs={EXIT_MS.sheet}>
-      {({ formOpen }) => (
+      {({ formOpen, onCopy }) => (
         <ChunkBoundary fallback={<SheetUnreachable onClose={close} />}>
           <Suspense>
-            <signInAgainSheet.Component formOpen={formOpen} problem={problem} onClose={close} />
+            <signInAgainSheet.Component formOpen={formOpen} onCopy={onCopy} problem={problem} onClose={close} />
           </Suspense>
         </ChunkBoundary>
       )}

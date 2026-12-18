@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Flag } from '#src/types.ts'
 import { duplicateFlagName, quickFlagDraft } from './quickFlag'
+import { saveProblem } from '../saveProblem'
 
 /** The name, the reimbursable tick and the create call of the inline flag form. */
 export function useQuickCreateFlag(
@@ -34,7 +35,7 @@ export function useQuickCreateFlag(
     try {
       onCreated(await onCreate(name, reimbursable))
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not create the flag')
+      setErr(saveProblem(e, 'Could not create the flag'))
       setBusy(false)
     }
   }

@@ -18,8 +18,9 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | The status, for another `account` than the copy names | that copy is removed, and from then on never shown. Before the server has answered it can be: see [below](#what-signing-in-has-to-do) |
 
 A marked 401 to anything else, a write included, fails that request and changes nothing around it, so what was typed in
-a form stays. A refresh on a session host asks for the status before it reads the ledger, which is also how an account
-that may write again gets its editing back.
+a form stays. For a write the app says so over the form, with the way to sign in again, until the server names someone
+or takes a write. A refresh on a session host asks for the status before it reads the ledger, which is also how an
+account that may write again gets its editing back.
 
 ## Who is signed in, across tabs
 
@@ -88,6 +89,7 @@ the request is then ended, and what it says later is not looked at. The provider
 ## Signing in again
 
 **Over a saved copy**, the notice's button opens the screen's own buttons and lines in a sheet (`SignInAgainSheet`), and
-the copy stays open under it. It warns when a form is open, since going to the provider unloads the page. A sign-in that came back with a problem opens it by itself when there
+the copy stays open under it. The same sheet opens from the notice that a change was not saved, and warns when a form is
+open, since going to the provider unloads the page. A sign-in that came back with a problem opens it by itself when there
 is a copy to open. The buttons are off until the sheet stands still: each opens its own account, and a press while they
 move could land on the other.

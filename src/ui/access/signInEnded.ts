@@ -1,4 +1,5 @@
 import { createContext, createElement, useEffect } from 'react'
+import { NOT_SAVED } from '#src/data/apiClient.ts'
 import { LockIcon } from './LockIcon'
 import { useToast } from '../hooks/useToast'
 
@@ -18,14 +19,17 @@ const HELD_AS = 'sign-in-ended'
  * how far the update prompt sits above it.
  */
 const ROOM = '--exp-held-notice'
+/** On the page while the notice is over an open sheet, which then leaves it the same room at its foot (`Modal.module.css`). */
+const OVER_SHEETS = 'data-notice-over-sheets'
 
 /**
  * Says that the sign-in has ended, for as long as `said` is there, with the button that signs in again. It is the app's
- * own floating toast, held up (`heldAs`) rather than timed, so it sits above the tab bar on every tab. It
- * waits out of sight while a sheet is open. Nothing signs in by itself: a Wi-Fi that wants a sign-in of its own can look the same as a session that ended.
+ * own floating toast, held up (`heldAs`) rather than timed, so it sits above the tab bar on every tab. That the app shows
+ * a saved copy waits out of sight while a sheet is open; that a change was not saved is about what is open, and is said
+ * over it. Nothing signs in by itself: a Wi-Fi that wants a sign-in of its own can look the same as a session that ended.
  */
 export function useSignInNotice(
-  said: typeof SIGN_IN_ENDED | null,
+  said: typeof SIGN_IN_ENDED | typeof NOT_SAVED | null,
   signInAgain: () => void,
 ): void {
   const { showToast, dismissToast } = useToast()
@@ -35,8 +39,13 @@ export function useSignInNotice(
       said,
       'warning',
       { label: SIGN_IN_AGAIN, onAction: signInAgain },
-      { heldAs: HELD_AS, underSheets: true, icon: createElement(LockIcon), roomAs: ROOM },
+      { heldAs: HELD_AS, underSheets: said === SIGN_IN_ENDED, icon: createElement(LockIcon), roomAs: ROOM },
     )
-    return () => dismissToast?.(HELD_AS)
+    const page = document.documentElement
+    page.toggleAttribute(OVER_SHEETS, said === NOT_SAVED)
+    return () => {
+      page.removeAttribute(OVER_SHEETS)
+      dismissToast?.(HELD_AS)
+    }
   }, [said, signInAgain, showToast, dismissToast])
 }

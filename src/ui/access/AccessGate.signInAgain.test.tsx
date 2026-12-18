@@ -1,13 +1,13 @@
 /**
  * Signing in again over the app, on a host of the app's own sign-in. The breaking cases come first: two people and one
- * copy, in the orders a slow server, a page that is loaded again and a second tab can put them in. Then the sheet,
- * and what went wrong with a sign-in that came back.
+ * copy, in the orders a slow server, a page that is loaded again and a second tab can put them in. Then the sheet, the
+ * change that was not saved, and what went wrong with a sign-in that came back.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountHere, lastSignedIn, noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
-import { req } from '#src/data/apiClient.ts'
+import { NOT_SAVED, req } from '#src/data/apiClient.ts'
 import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
@@ -32,6 +32,7 @@ import {
   visit,
 } from '#src/testing/gateHarness.tsx'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
+import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
 import { signInAgainSheet } from './signInAgainChunk'
@@ -411,5 +412,110 @@ describe('a sign-in that came back with a problem, where a copy opens', () => {
     await pass(500)
     expect(canAdd()).toBe(true)
     expect(sheet()).toBeNull()
+  })
+})
+
+describe('a change made once the session had run out', () => {
+  async function refusedSave() {
+    await visit(server, ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    server.other = ranOut
+    let said = ''
+    await act(async () => {
+      await req('/api/expenses/transactions', { method: 'POST' }).catch((e: Error) => (said = e.message))
+    })
+    await pass()
+    return said
+  }
+
+  it('says that it was not saved, with the way back in, and leaves the app and what is typed as they are', async () => {
+    expect(await refusedSave()).toBe(NOT_SAVED)
+    expect(screen.getByRole('button', { name: `${SIGN_IN_AGAIN}: ${NOT_SAVED}` })).toBeInTheDocument()
+    expect(canAdd()).toBe(true)
+    expect(shows(ENDED)).toBe(false)
+    // Over an open sheet, which makes room for it.
+    const [said] = screen.getAllByRole('status').filter((el) => el.textContent.includes(NOT_SAVED))
+    expect(said!.className).not.toMatch(/underSheets/)
+    expect(document.documentElement).toHaveAttribute('data-notice-over-sheets')
+  })
+
+  it('a read that is refused the same way says nothing of saving', async () => {
+    await visit(server, ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    server.other = ranOut
+    await act(async () => {
+      await expect(req('/api/expenses/usage')).rejects.toThrow('Not authenticated')
+    })
+    expect(shows(NOT_SAVED)).toBe(false)
+  })
+
+  it('the sheet warns of an open form, and Not now goes back to it', async () => {
+    await refusedSave()
+    const form = render(<OpenForm />)
+    // As a browser does on a press. The button goes with its notice, so the keyboard has nowhere to go back to.
+    again()!.focus()
+    fireEvent.click(again()!)
+    await pass(500)
+    expect(shows(AGAIN_LOSES_FORM)).toBe(true)
+    // The app was live: nothing on the screen is a saved copy.
+    expect(shows(AGAIN_WHY)).toBe(false)
+    expect(shows(NOT_SAVED)).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: NOT_NOW }))
+    await pass()
+    expect(shows(NOT_SAVED)).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'In the form' }))
+    form.unmount()
+  })
+
+  it('is no longer said once the same person has signed in from another tab, and the app goes on', async () => {
+    await refusedSave()
+    server.other = () => Promise.resolve(json({}))
+    otherTab(() => noteSignInOver(true))
+    await pass()
+    expect(shows(NOT_SAVED)).toBe(false)
+    expect(document.documentElement).not.toHaveAttribute('data-notice-over-sheets')
+    expect(canAdd()).toBe(true)
+    expect(loadedAgain()).toBe(0)
+  })
+
+  it('is no longer said once the server has taken a change, whatever became of asking who is signed in', async () => {
+    await refusedSave()
+    server.status = refused(500)
+    otherTab(() => noteSignInOver(true))
+    await pass()
+    expect(shows(NOT_SAVED)).toBe(true)
+    server.other = () => Promise.resolve(json({}))
+    await act(async () => void (await req('/api/expenses/transactions', { method: 'POST' })))
+    expect(shows(NOT_SAVED)).toBe(false)
+  })
+
+  it('puts a phone’s keyboard away, which would cover it, and leaves the field alone where there is none', async () => {
+    await refusedSave()
+    const form = render(<input aria-label="amount" />)
+    const save = () =>
+      act(async () => {
+        await req('/api/expenses/transactions', { method: 'POST' }).catch(() => undefined)
+      })
+    const field = screen.getByLabelText('amount')
+    field.focus()
+    await save()
+    expect(document.activeElement).toBe(field)
+    document.documentElement.toggleAttribute(KEYBOARD_OPEN_ATTR, true)
+    await save()
+    expect(document.activeElement).not.toBe(field)
+    document.documentElement.removeAttribute(KEYBOARD_OPEN_ATTR)
+    form.unmount()
+  })
+
+  it('gives way to the notice over the copy when a refresh hears the same', async () => {
+    await refusedSave()
+    server.status = ranOut
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
+    await pass(1000)
+    expect(shows(NOT_SAVED)).toBe(false)
+    expect(shows(ENDED)).toBe(true)
+    expect(canAdd()).toBe(false)
   })
 })

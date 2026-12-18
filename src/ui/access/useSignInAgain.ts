@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { AccessStatusResponse } from '#src/data/accessApi.ts'
+import { NOT_SAVED, onSaveTaken, onSaveUnsigned } from '#src/data/apiClient.ts'
 import { isAnythingOpen } from '../hooks/updateReloadHold'
+import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useAskWhenSignedInAgain } from './askWhen'
 import type { AskedSheet } from './SignInAgain'
 import { goSignIn } from './signInAddress'
@@ -7,11 +10,38 @@ import { signInAgainSheet } from './signInAgainChunk'
 import { SIGN_IN_ENDED, useSignInNotice } from './signInEnded'
 import type { SignInProblem } from './signInWords'
 
+/** A phone's keyboard covers the foot of the window, where the notice comes, and a save can be sent from it. */
+function putKeyboardAway(): void {
+  if (!document.documentElement.hasAttribute(KEYBOARD_OPEN_ATTR)) return
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
 /**
- * The way back in once a session has run out: the notice that says so, and what its button does. Cloudflare Access signs in by a navigation. The app's own sign-in (`own`) does in a sheet over the app, returned
+ * A change was refused because the session had run out. The app stays as it is, with whatever is typed in it, until the
+ * server has spoken of the person again (`access` is then another answer) or has taken a change.
+ */
+function useUnsaved(access: AccessStatusResponse | null): boolean {
+  const [refusedOn, setRefusedOn] = useState<AccessStatusResponse | null>(null)
+  useEffect(() => {
+    const stops = [
+      onSaveUnsigned(() => {
+        putKeyboardAway()
+        setRefusedOn(access)
+      }),
+      onSaveTaken(() => setRefusedOn(null)),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [access])
+  return access !== null && refusedOn === access
+}
+
+/**
+ * The way back in once a session has run out: the notice that says so, or that a change was not saved, and what its button
+ * does. Cloudflare Access signs in by a navigation. The app's own sign-in (`own`) does in a sheet over the app, returned
  * here, which also opens by itself on what went wrong with a sign-in that came back while the copy was there to show.
  */
 export function useSignInAgain({
+  access,
   onCopy,
   ended,
   own,
@@ -19,6 +49,7 @@ export function useSignInAgain({
   problemSeen,
   ask,
 }: {
+  access: AccessStatusResponse | null
   /** The app is open on a saved copy. */
   onCopy: boolean
   /** It is there because the sign-in ended, and there is a network to sign in over. */
@@ -28,29 +59,32 @@ export function useSignInAgain({
   problemSeen: () => void
   ask: () => void
 }): AskedSheet {
-  const [asked, setAsked] = useState<{ formOpen: boolean } | null>(null)
+  const unsaved = useUnsaved(access)
+  const [asked, setAsked] = useState<AskedSheet['asked']>(null)
   // It stays through a network that goes, which it says itself, and goes once there is nothing to sign in for.
-  if (asked !== null && !onCopy) setAsked(null)
+  if (asked !== null && !onCopy && !unsaved) setAsked(null)
   const ownEnded = ended && own
-  if (ownEnded && problem !== null && asked === null) setAsked({ formOpen: false })
+  if (ownEnded && problem !== null && asked === null) setAsked({ formOpen: false, onCopy: true })
 
   const signInAgain = useCallback(() => {
-    if (!own) {
+    if (!own && !unsaved) {
       goSignIn()
       return
     }
-    setAsked({ formOpen: isAnythingOpen() })
-  }, [own])
+    setAsked({ formOpen: isAnythingOpen(), onCopy: !unsaved })
+  }, [own, unsaved])
   const close = useCallback(() => {
     setAsked(null)
     problemSeen()
   }, [problemSeen])
 
+  const waiting = ownEnded || unsaved
   useEffect(() => {
-    if (ownEnded) signInAgainSheet.prefetch()
-  }, [ownEnded])
-  useAskWhenSignedInAgain(ownEnded, ask)
-  useSignInNotice(ended ? SIGN_IN_ENDED : null, signInAgain)
+    if (waiting) signInAgainSheet.prefetch()
+  }, [waiting])
+  useAskWhenSignedInAgain(waiting, ask)
+  const notSaved = unsaved && asked === null ? NOT_SAVED : null
+  useSignInNotice(ended ? SIGN_IN_ENDED : notSaved, signInAgain)
 
   return { asked, problem, close }
 }

@@ -2,13 +2,7 @@ import { useState, type RefObject } from 'react'
 import { RECEIPT_CLIENT_POLICY } from '#src/data/receiptClientPolicy.ts'
 import { removeStaged, stageReceipts, type PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ExpenseActions } from '../actions'
-
-function errText(
-  e: unknown,
-  fallback: string,
-): string {
-  return e instanceof Error ? e.message : fallback
-}
+import { saveProblem } from '../saveProblem'
 
 function capFilter(
   chosen: File[],
@@ -55,7 +49,7 @@ export function useReceiptOps(
         await actions.uploadAttachment(transactionId, file)
       }
     } catch (e) {
-      setErr(errText(e, 'Could not add the receipt'))
+      setErr(saveProblem(e, 'Could not add the receipt'))
     } finally {
       setBusy(false)
     }
@@ -67,7 +61,7 @@ export function useReceiptOps(
     try {
       await actions.deleteAttachment(id)
     } catch (e) {
-      setErr(errText(e, 'Could not remove the receipt'))
+      setErr(saveProblem(e, 'Could not remove the receipt'))
     } finally {
       setBusy(false)
     }

@@ -16,6 +16,7 @@ import {
   uploadFailureMessage,
   validateForm,
 } from './transactionFormSupport'
+import { saveProblem } from '../saveProblem'
 
 export interface SaveArgs {
   editing: Transaction | null
@@ -121,7 +122,7 @@ export function useTransactionSave(args: SaveArgs): SaveFlow {
       // transaction-saved message would otherwise overwrite this one immediately.
       if (labelsError) showToast(`Transaction saved, but labels were not: ${labelsError}`, 'error')
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not save')
+      setErr(saveProblem(e, 'Could not save'))
       setBusy(false)
     }
   }

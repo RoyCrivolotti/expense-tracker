@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { NOT_SAVED } from '#src/data/apiClient.ts'
 import { ToastViewport, type ToastAction, type ToastItem, type ToastTone } from '../components/Toast'
 import type { HeldToast } from '../components/HeldToasts'
 import { ToastContext, type ToastOptions } from './useToast'
@@ -31,6 +32,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ])
         return
       }
+      // The gate holds it up already, with the way to sign in again.
+      if (message === NOT_SAVED) return
       clear()
       setToast({ id: Date.now(), message, tone, action })
       timer.current = setTimeout(

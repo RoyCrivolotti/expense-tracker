@@ -65,11 +65,14 @@ function useFocusUnder(): void {
  */
 export function SignInAgainSheet({
   formOpen,
+  onCopy,
   problem,
   onClose,
 }: {
   /** A form was open when the sheet was asked for, and the trip to the provider will lose what was typed in it. */
   formOpen: boolean
+  /** It was opened over a saved copy, which it then says. After a change that could not be saved the data is the server's. */
+  onCopy: boolean
   problem: SignInProblem | null
   onClose: () => void
 }) {
@@ -79,7 +82,7 @@ export function SignInAgainSheet({
   useFocusUnder()
   return createPortal(
     <div className={styles.overAll}>
-      <Modal title={SIGN_IN_AGAIN} subtitle={AGAIN_WHY} onClose={onClose} overAll>
+      <Modal title={SIGN_IN_AGAIN} subtitle={onCopy ? AGAIN_WHY : undefined} onClose={onClose} overAll>
         <div ref={panel} className={inAppFont ? styles.sheet : `${styles.sheet} ${styles.deviceFont}`}>
           {formOpen ? <p className={styles.loses}>{AGAIN_LOSES_FORM}</p> : null}
           <SignInPanel problem={problem} held={!still} />

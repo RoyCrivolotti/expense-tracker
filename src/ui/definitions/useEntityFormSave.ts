@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { saveProblem } from '../saveProblem'
 import { useToast } from '../hooks/useToast'
 import { transactionCountLabel } from '../components/flagPickerOptions'
 
@@ -49,7 +50,7 @@ export function useEntityFormSave<TEntity extends SortableEntity, TDraft extends
       await work()
       onDone()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Something went wrong')
+      setErr(saveProblem(e, 'Something went wrong'))
     } finally {
       setBusy(false)
     }

@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
-import { ApiError, SessionEndedError } from '#src/data/apiClient.ts'
+import { ApiError, SessionEndedError, isNotSaved } from '#src/data/apiClient.ts'
 import type { ToastApi } from './useToast'
 
 /** What to tell the user about a failure nobody caught. */
 export function failureMessage(reason: unknown): string {
   // The API's messages are written for the user already: a validation error says
   // what to fix, and a fault says so without the internals.
-  if (reason instanceof ApiError) return reason.message
+  if (reason instanceof ApiError || isNotSaved(reason)) return (reason as Error).message
   if (reason instanceof TypeError && /fetch|network/i.test(reason.message)) {
     return "Couldn't reach the server. Check your connection and try again."
   }

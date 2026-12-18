@@ -4,6 +4,7 @@ import type { ExpenseActions } from '../actions'
 import { selectableLabels } from '../components/labelPickerOptions'
 import { createLabelInPlace } from '../components/quickLabel'
 import { QuickCreateLabel } from '../components/QuickCreateLabel'
+import { saveProblem } from '../saveProblem'
 // Reused wholesale, same call as LabelPickerPopover's: this is the identical
 // list/option/swatch/create styling, laid out inline in the modal instead of a
 // portalled popover (the modal already owns positioning and the focus trap, so
@@ -39,7 +40,7 @@ export function FlagAutoLabelEditor({ flag, labels, actions, onDone }: Props) {
       await actions.updateFlag(flag.id, { autoLabelId: value })
       onDone()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not save the auto-label')
+      setErr(saveProblem(e, 'Could not save the auto-label'))
       setBusy(false)
     }
   }

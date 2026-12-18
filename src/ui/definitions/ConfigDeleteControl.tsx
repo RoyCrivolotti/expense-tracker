@@ -5,6 +5,7 @@ import { ReassignDeleteSheet } from '../components/ReassignDeleteSheet'
 import { EXIT_MS, afterExit } from '../hooks/motion'
 import type { DeleteConfig } from './configModalConfig'
 import styles from './definitions.module.css'
+import { saveProblem } from '../saveProblem'
 
 /** Structural check so this stays agnostic of which `ExpenseDataSource` threw (see `ApiError`). */
 function hasHttpStatus(error: unknown): error is Error & { status: number } {
@@ -49,7 +50,7 @@ function usePlainDelete(
         if (escalation.current === mine) onModeChange('reassign')
       } else {
         changeMode('idle')
-        setErr(e instanceof Error ? e.message : 'Could not delete')
+        setErr(saveProblem(e, 'Could not delete'))
       }
     } finally {
       setDeleting(false)
