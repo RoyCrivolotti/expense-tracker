@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { LeaveGuardProvider } from './LeaveGuardProvider'
 import { useGuardLeave, useUnsavedWork, type UnsavedWork } from './leaveGuardContext'
+import { isAnythingOpen, isReloadHeld, reloadWhenNothingOpen } from '../hooks/updateReloadHold'
 import { leaveMessage } from './leaveMessage'
 
 const EDITS: UnsavedWork = { name: 'Path A', detached: false, canSave: true, saving: false }
@@ -145,6 +146,37 @@ describe('leave guard', () => {
     expect(onGo).toHaveBeenCalledTimes(1)
     expect(onGo).toHaveBeenCalledWith('settings')
     expect(sheet()).toBeNull()
+  })
+
+  it('holds the app’s own reload back for as long as there are edits', async () => {
+    render(<Shell initial={EDITS} onGo={vi.fn()} />)
+    expect(isReloadHeld()).toBe(true)
+    // Asked about by the browser, so it is not the open form that a sign-in warns of.
+    expect(isAnythingOpen()).toBe(false)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edits saved' }))
+    expect(isReloadHeld()).toBe(false)
+  })
+
+  it('does not have the browser ask about an update that waited for the edits to go', async () => {
+    const asked: boolean[] = []
+    render(<Shell initial={EDITS} onGo={vi.fn()} />)
+    reloadWhenNothingOpen(() => asked.push(!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))))
+    expect(asked).toEqual([])
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edits saved' }))
+    expect(asked).toEqual([false])
+  })
+
+  it('does not have the browser ask again about a reload the person has agreed to', async () => {
+    const user = userEvent.setup()
+    const asks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    const asked: boolean[] = []
+    render(<Shell initial={EDITS} onGo={() => asked.push(asks())} />)
+    expect(asks()).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'Dashboard' }))
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+
+    expect(asked).toEqual([false])
   })
 
   it('goes once when going is what takes the section away', async () => {

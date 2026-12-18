@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useHoldUpdateReload } from '#src/ui/hooks/updateReloadHold.ts'
 import type { WealthAccount, WealthAccountKind } from '#src/types.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
 import styles from './progress.module.css'
@@ -68,6 +69,7 @@ function AddAccountForm({
   onAdd: () => Promise<void>
   onCancel: () => void
 }) {
+  useHoldUpdateReload()
   return (
     <div className={styles.addAccountForm}>
       <div className={styles.addAccountFields}>

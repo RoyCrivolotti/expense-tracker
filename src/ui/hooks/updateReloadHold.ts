@@ -5,22 +5,27 @@ import { useEffect } from 'react'
  *
  * A deploy replaces the service worker, and the app then reloads itself. A reload throws away whatever is typed, so
  * anything that can hold typing takes a hold here, and the reload waits until the last hold is released. There are two
- * kinds of hold. A surface takes one by being mounted: every dialog and popover through its focus trap, and the inline
- * check-in form directly, so nothing has to remember to release on save or discard. Read-only sheets hold too, on purpose,
- * to keep that one rule. A text field takes one while it has focus (`trackTypingFocus`), which covers fields that are
+ * kinds of hold. A surface takes one by being mounted: every dialog and popover through its focus trap, and a form that is
+ * drawn in the page directly, so nothing has to remember to release on save or discard. Read-only sheets hold too, on
+ * purpose, to keep that one rule. A text field takes one while it has focus (`trackTypingFocus`), which covers fields that are
  * always on screen, such as the settings.
  *
  * Holds survive the app going to the background. Reloading then would still discard what is typed, and the person finds
  * it as they left it; the reload runs when they close the form or leave the field.
  */
-let holds = 0
+interface Hold {
+  /** The person is asked before a reload of their own drops it (`LeaveGuardProvider`). */
+  asked: boolean
+}
+
+const holds = new Set<Hold>()
 let pending: (() => void) | null = null
 let pollTimer: ReturnType<typeof setInterval> | undefined
 let reconcileFocus: () => void = () => undefined
 
 function runPending() {
   reconcileFocus()
-  if (holds > 0 || !pending) {
+  if (holds.size > 0 || !pending) {
     // A focused field that is removed from the page fires no blur, so while a reload waits, look again now and then.
     if (pending && !pollTimer) pollTimer = setInterval(runPending, 1000)
     return
@@ -33,15 +38,24 @@ function runPending() {
 }
 
 /** Takes a hold. The returned function releases it, once, and runs a held reload if it was the last. */
-export function holdUpdateReload(): () => void {
-  holds += 1
-  let released = false
+export function holdUpdateReload({ asked = false }: Partial<Hold> = {}): () => void {
+  const hold = { asked }
+  holds.add(hold)
   return () => {
-    if (released) return
-    released = true
-    holds -= 1
-    runPending()
+    if (holds.delete(hold)) runPending()
   }
+}
+
+/** Whether a reload would throw something away: what `isAnythingOpen` counts, or edits that are `asked` about. */
+export function isReloadHeld(): boolean {
+  reconcileFocus()
+  return holds.size > 0
+}
+
+/** Whether anything that can hold typing is open now, or being typed in, that nobody asks about before the page goes. */
+export function isAnythingOpen(): boolean {
+  reconcileFocus()
+  return [...holds].some((hold) => !hold.asked)
 }
 
 /** Runs `reload` now when nothing is open, otherwise when the last hold is released. Asking twice reloads once. */
@@ -50,12 +64,9 @@ export function reloadWhenNothingOpen(reload: () => void): void {
   runPending()
 }
 
-/** Whether anything that can hold typing is open now. */
-export const isAnythingOpen = (): boolean => holds > 0
-
-/** Holds a held reload back for as long as the caller stays mounted. */
-export function useHoldUpdateReload(): void {
-  useEffect(() => holdUpdateReload(), [])
+/** Holds a held reload back for as long as the caller stays mounted, and only while `holding` if that is given. */
+export function useHoldUpdateReload(holding = true): void {
+  useEffect(() => (holding ? holdUpdateReload() : undefined), [holding])
 }
 
 const NOT_TEXT = new Set([
@@ -110,7 +121,7 @@ export function trackTypingFocus(doc: Document = document): () => void {
 
 /** For tests: forgets every hold and any waiting reload. */
 export function resetUpdateReloadHoldForTests(): void {
-  holds = 0
+  holds.clear()
   pending = null
   if (pollTimer) clearInterval(pollTimer)
   pollTimer = undefined

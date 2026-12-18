@@ -34,6 +34,8 @@ import {
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
 import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
+import { LeaveGuardProvider } from '../nav/LeaveGuardProvider'
+import { useUnsavedWork, type UnsavedWork } from '../nav/leaveGuardContext'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
 import { signInAgainSheet } from './signInAgainChunk'
 import { arrivalShown, takeSignInArrival } from './signInArrival'
@@ -94,6 +96,14 @@ function OpenForm() {
       <button type="button">In the form</button>
     </div>
   )
+}
+
+const EDITS: UnsavedWork = { name: 'Path A', detached: false, canSave: true, saving: false }
+
+/** Stands for Goals with edits that are not saved, which no form holds. */
+function GoalsEdits() {
+  useUnsavedWork(EDITS)
+  return null
 }
 
 /** The clock of the timers and the one the marks are written by, moved together. */
@@ -241,6 +251,18 @@ describe('a sign-in whose tab was closed before it had heard', () => {
       await expect(req('/api/expenses/transactions', { method: 'POST' })).resolves.toEqual({})
     })
     form.unmount()
+  })
+
+  it('leaves unsaved edits in Goals as they are in another tab too, where no form is open', async () => {
+    await visit(server, ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    const goals = render(<GoalsEdits />, { wrapper: LeaveGuardProvider })
+    otherTab(cutOff)
+    server.status = ranOut
+    await later(SIGN_IN_ANSWER_MS + 1000)
+    expect(canAdd()).toBe(true)
+    goals.unmount()
   })
 })
 
