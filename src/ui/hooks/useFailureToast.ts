@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ApiError } from '#src/data/apiClient.ts'
+import { ApiError, SessionEndedError } from '#src/data/apiClient.ts'
 import type { ToastApi } from './useToast'
 
 /** What to tell the user about a failure nobody caught. */
@@ -24,6 +24,8 @@ export function failureMessage(reason: unknown): string {
 export function useFailureToast(showToast: ToastApi['showToast']): void {
   useEffect(() => {
     const onRejection = (event: PromiseRejectionEvent) => {
+      // It closed the app, and the screen that is up says why.
+      if (event.reason instanceof SessionEndedError) return
       showToast(failureMessage(event.reason), 'error')
     }
     const onError = (event: ErrorEvent) => {

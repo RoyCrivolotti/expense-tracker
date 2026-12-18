@@ -43,10 +43,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const dismissToast = useCallback((heldAs: string) => setHeld((was) => was.filter((t) => t.heldAs !== heldAs)), [])
 
+  const clearToasts = useCallback(() => {
+    clear()
+    setToast(null)
+    setHeld([])
+  }, [clear])
+
   useEffect(() => clear, [clear])
   useFailureToast(showToast)
 
-  const api = useMemo(() => ({ showToast, dismissToast }), [showToast, dismissToast])
+  const api = useMemo(() => ({ showToast, dismissToast, clearToasts }), [showToast, dismissToast, clearToasts])
 
   return (
     <ToastContext.Provider value={api}>

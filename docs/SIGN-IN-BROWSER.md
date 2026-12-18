@@ -40,6 +40,8 @@ that was there when it was sent, and:
 - **Until it has heard, it sends nothing.** A page whose account is not the one written down refuses its own requests,
   reads and writes, apart from asking who is signed in and signing in (`send` in `src/data/apiClient.ts`, which every
   request goes through). It leaves the icon's number alone too.
+- **What an app said goes with it.** Its toasts are shown outside the gate, so they are taken down when the person
+  changes or signs out, and what a late request still has to say is not shown (`ToastsOf`).
 
 ## What signing in has to do
 

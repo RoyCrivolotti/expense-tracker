@@ -3,6 +3,7 @@ import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ExpensesApp } from '../ExpensesApp'
 import { NoExpenseAccessScreen } from './NoExpenseAccessScreen'
 import { RequestAccessScreen } from './RequestAccessScreen'
+import { ToastsOf } from './ToastsOf'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 import { allGroupsGranted } from '#src/domain/accessGroups.ts'
 
@@ -21,17 +22,19 @@ export function AllowedAccessView({ access, source, standIn, confirm, onRefused 
   const ownerAccess =
     access.isOwner && access.pendingCount !== undefined ? { pendingCount: access.pendingCount } : undefined
   return (
-    <ExpensesApp
-      source={source}
-      account={access.account}
-      accountEmail={access.email}
-      mayWrite={access.mayWrite}
-      hubGrants={access.via === 'access' ? (access.groups ?? allGroupsGranted()) : null}
-      standIn={standIn}
-      confirm={confirm}
-      onRefused={onRefused}
-      {...(ownerAccess ? { ownerAccess } : {})}
-    />
+    <ToastsOf apart={access.via === 'session'}>
+      <ExpensesApp
+        source={source}
+        account={access.account}
+        accountEmail={access.email}
+        mayWrite={access.mayWrite}
+        hubGrants={access.via === 'access' ? (access.groups ?? allGroupsGranted()) : null}
+        standIn={standIn}
+        confirm={confirm}
+        onRefused={onRefused}
+        {...(ownerAccess ? { ownerAccess } : {})}
+      />
+    </ToastsOf>
   )
 }
 
