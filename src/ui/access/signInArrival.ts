@@ -1,3 +1,4 @@
+import { loadPart } from '#src/boot/loadPart.ts'
 import type { SignInOutcome } from './signInFlow'
 
 /** What the server sends a person back to after the provider's page: a hand-over, or why there is none. */
@@ -25,15 +26,13 @@ export function takeSignInArrival(
     // With the origin: a path that starts with two slashes would name another site, which the browser refuses here.
     history.replaceState(history.state, '', `${where.origin}${where.pathname}${where.search}`)
     const started = hasLeftOverTrip()
-    // An import that fails ends the wait. In the built app a chunk that does not load is answered with nothing instead, once
-    // `reloadOnChunkError` has handled it, and then the wait does not end in this page.
-    arrived = import('./signInFlow')
+    arrived = loadPart(() => import('./signInFlow'))
       .then((flow) => flow.finishTrip(fragment.slice(1)))
       .catch(() => ({ problem: started ? { line: 'unfinished' } : null }))
     return
   }
   if (hasLeftOverTrip())
-    void import('./signInFlow').then(
+    void loadPart(() => import('./signInFlow')).then(
       (flow) => flow.sweepTrips(),
       () => undefined,
     )

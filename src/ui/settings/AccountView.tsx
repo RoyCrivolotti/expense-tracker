@@ -1,6 +1,8 @@
-import { Suspense, useContext } from 'react'
+import { useContext } from 'react'
 import { SessionContext } from '../access/sessionContext'
+import { ChunkBoundary } from '../components/ChunkBoundary'
 import { chunked } from '../components/chunked'
+import { CardUnavailable } from '../components/ChunkFallbacks'
 import { AccessRequestsSetting } from './AccessRequestsSetting'
 import { AccountSetting } from './AccountSetting'
 import { AppVersionSetting } from './AppVersionSetting'
@@ -22,9 +24,9 @@ export function AccountView({
   return (
     <>
       {session ? (
-        <Suspense>
+        <ChunkBoundary fallback={(retry) => <CardUnavailable retry={retry} />}>
           <sessionSetting.Component session={session} email={accountEmail ?? null} />
-        </Suspense>
+        </ChunkBoundary>
       ) : accountEmail ? (
         <AccountSetting email={accountEmail} />
       ) : null}

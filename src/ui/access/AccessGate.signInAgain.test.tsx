@@ -32,6 +32,8 @@ import {
   visit,
 } from '#src/testing/gateHarness.tsx'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
+import { CANT_REACH } from '#src/boot/startMessages.ts'
+import { PART_WAIT_MS } from '../components/ChunkBoundary'
 import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { LeaveGuardProvider } from '../nav/LeaveGuardProvider'
@@ -407,6 +409,26 @@ describe('the sheet', () => {
     expect(shows(ENDED)).toBe(true)
     broken.mockRestore()
     quiet.mockRestore()
+  })
+
+  it('whose file does not come, with no failure, says so after a while, and is asked for anew with each press', async () => {
+    await onCopy()
+    const never = new Promise(() => undefined)
+    const waiting = vi.spyOn(signInAgainSheet, 'Component').mockImplementation(() => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- how a part on its way tells React to wait
+      throw never
+    })
+    fireEvent.click(again()!)
+    await pass(PART_WAIT_MS - 100)
+    expect(shows(CANT_REACH)).toBe(false)
+    await pass(200)
+    expect(shows(CANT_REACH)).toBe(true)
+    expect(sheet()).toBeNull()
+    expect(again()).not.toBeNull()
+    waiting.mockRestore()
+    fireEvent.click(again()!)
+    await pass(500)
+    expect(sheet()).not.toBeNull()
   })
 })
 

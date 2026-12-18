@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { samplePlan } from '#src/testing/samplePlan.ts'
 import { LazySpreadChart } from './LazySpreadChart'
@@ -43,11 +43,13 @@ describe('LazySpreadChart when its code does not load', () => {
     const reload = vi.fn()
     const original = window.location
     Object.defineProperty(window, 'location', { configurable: true, value: { ...original, reload } })
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('')))
     try {
       render(<LazySpreadChart draft={draft} milestones={[]} runs={200} />)
       fireEvent.click(await screen.findByRole('button', { name: 'Reload' }))
-      expect(reload).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
     } finally {
+      vi.unstubAllGlobals()
       Object.defineProperty(window, 'location', { configurable: true, value: original })
     }
   })

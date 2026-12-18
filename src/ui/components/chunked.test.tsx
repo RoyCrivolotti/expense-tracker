@@ -1,7 +1,7 @@
 import { Component, Suspense, type ReactNode } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { chunked, importAfresh, importedFile } from './chunked'
+import { chunked, forgetFailedParts } from './chunked'
 
 function Greeting({ name }: { name: string }) {
   return <p>Hello {name}</p>
@@ -40,7 +40,7 @@ describe('chunked', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps a failed prefetch quiet, and fails the draw the same way without asking again, as a browser does', async () => {
+  it('keeps a failed prefetch quiet, and asks again when the part is opened', async () => {
     const load = vi
       .fn<() => Promise<typeof module>>()
       .mockRejectedValueOnce(new Error('offline'))
@@ -48,15 +48,9 @@ describe('chunked', () => {
     const part = chunked(load, pick)
     part.prefetch()
     await act(() => Promise.resolve())
-    render(
-      <Caught>
-        <Suspense fallback={<p>Waiting</p>}>
-          <part.Component name="Ana" />
-        </Suspense>
-      </Caught>,
-    )
-    expect(await screen.findByText('Failed')).toBeInTheDocument()
-    expect(load).toHaveBeenCalledTimes(1)
+    shown(<part.Component name="Ana" />)
+    expect(await screen.findByText('Hello Ana')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(2)
   })
 
   it('asks once more for the same file when the import fails, and draws what that brings', async () => {
@@ -89,42 +83,33 @@ describe('chunked', () => {
     expect(afresh).toHaveBeenCalledTimes(1)
   })
 
-  it('takes a failed import that resolves to nothing as a failure, which is what Vite gives once its error is cancelled', async () => {
-    const part = chunked(() => Promise.resolve(undefined as unknown as typeof module), pick)
-    render(
-      <Caught>
-        <Suspense fallback={<p>Waiting</p>}>
-          <part.Component name="Ana" />
-        </Suspense>
-      </Caught>,
-    )
-    expect(await screen.findByText('Failed')).toBeInTheDocument()
-  })
-})
+  it('fails the same way however often it is drawn, until the person asks for the failed parts again', async () => {
+    const load = vi.fn<() => Promise<typeof module>>().mockRejectedValue(new Error('offline'))
+    const part = chunked(load, pick)
+    const draw = () =>
+      render(
+        <Caught>
+          <Suspense fallback={<p>Waiting</p>}>
+            <part.Component name="Ana" />
+          </Suspense>
+        </Caught>,
+      )
+    draw()
+    expect(await screen.findAllByText('Failed')).toHaveLength(1)
+    draw()
+    expect(await screen.findAllByText('Failed')).toHaveLength(2)
+    expect(load).toHaveBeenCalledTimes(1)
 
-describe('importAfresh', () => {
-  it('asks for the file next to this one, at an address with a fresh retry value', async () => {
-    const asked: string[] = []
-    vi.stubGlobal('Date', { ...Date, now: () => 1234 })
-    await importAfresh('./TransactionsTab-DWPoJGTZ.js').catch((error: unknown) => asked.push(String(error)))
-    vi.unstubAllGlobals()
-    expect(asked.join()).toContain('TransactionsTab-DWPoJGTZ.js?retry=1234')
-  })
-})
-
-describe('importedFile', () => {
-  it('reads the hashed file a built import asks for', () => {
-    const built = {
-      toString: () =>
-        '()=>A(()=>import(`./TransactionsTab-DWPoJGTZ.js`).then(e=>e.TransactionsTab),__vite__mapDeps([23,24]))',
-    }
-    expect(importedFile(built as unknown as () => unknown)).toBe('./TransactionsTab-DWPoJGTZ.js')
+    load.mockResolvedValue(module)
+    forgetFailedParts()
+    draw()
+    expect(await screen.findByText('Hello Ana')).toBeInTheDocument()
   })
 
-  it('reads the file a dev server import asks for, and nothing from a function without one', () => {
-    const dev = { toString: () => '() => import("/src/ui/tabs/TransactionsTab.tsx")' }
-    expect(importedFile(dev as unknown as () => unknown)).toBe('/src/ui/tabs/TransactionsTab.tsx')
-    expect(importedFile(() => Promise.resolve())).toBeNull()
+  it('gives a render something to wait for until it is here, and then nothing', async () => {
+    const part = chunked(() => Promise.resolve(module), pick)
+    await part.ready()
+    expect(part.ready()).toBeNull()
   })
 })
 

@@ -151,7 +151,7 @@ describe('leave guard', () => {
   it('holds the app’s own reload back for as long as there are edits', async () => {
     render(<Shell initial={EDITS} onGo={vi.fn()} />)
     expect(isReloadHeld()).toBe(true)
-    // Asked about by the browser, so it is not the open form that a sign-in warns of.
+    // The browser asks about them, and so does a reload the person asks for: they are not an open form.
     expect(isAnythingOpen()).toBe(false)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Edits saved' }))
     expect(isReloadHeld()).toBe(false)

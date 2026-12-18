@@ -86,6 +86,20 @@ function chooseCategory(form: HTMLElement) {
   fireEvent.change(select, { target: { value: select.options[1]!.value } })
 }
 
+// The form and the parts it waits for are chunks. Loaded here, the first form to open takes as long as any later one.
+beforeAll(() =>
+  Promise.all([
+    import('./components/TransactionModalReady'),
+    import('./capture/CardBillBlock'),
+    import('./capture/CardQuestion'),
+    import('./capture/MuteWording'),
+    import('./capture/NameChoice'),
+    import('./capture/SameBlock'),
+    import('./capture/SeedIntro'),
+    import('./capture/SeriesChoice'),
+  ]),
+)
+
 describe('payments to review on the Dashboard', () => {
   it('shows no card and no badge when nothing is open', async () => {
     vi.mocked(api.fetchRecommendations).mockResolvedValue({ recommendations: [], next: null, openCount: 0 })
@@ -133,7 +147,9 @@ describe('payments to review on the Dashboard', () => {
       openCount: 2,
     })
     open()
-    fireEvent.click(await screen.findByRole('button', { name: /^Review Cafe Example/ }))
+    const row = await screen.findByRole('button', { name: /^Review Cafe Example/ })
+    // Awaited, because the form waits for its parts as it is drawn.
+    await act(() => Promise.resolve(fireEvent.click(row)))
     const sheet = await screen.findByRole('dialog')
     fireEvent.click(await within(sheet).findByRole('button', { name: /^Never recommend a transaction/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Never recommend them' }))

@@ -48,3 +48,15 @@
 .inSheet {
   padding: 0.5rem 0 1rem;
 }
+.inCard {
+  padding: 1rem;
+}
+.whole {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--color-text);
+}
+.busy {
+  opacity: 0.6;
+  cursor: default;
+}

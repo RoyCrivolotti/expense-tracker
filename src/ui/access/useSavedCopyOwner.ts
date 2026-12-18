@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { loadPart } from '#src/boot/loadPart.ts'
+import { ACCESS_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import type { GroupGrants } from '#src/domain/accessGroups.ts'
 
 /**
@@ -17,12 +19,13 @@ export function useSavedCopyOwner(wanted: boolean): string | null | undefined {
   useEffect(() => {
     if (!wanted) return
     let active = true
-    void import('#src/data/savedCopy.ts')
+    const looked = loadPart(() => import('#src/data/savedCopy.ts'))
       .then((copy) => copy.savedCopyOwner())
       .catch(() => null)
-      .then((owner) => {
-        if (active) setFound({ owner })
-      })
+    // A file that never comes counts as no copy: the person is waiting on a screen with nothing to press.
+    void within(looked, ACCESS_ANSWER_MS, null).then((owner) => {
+      if (active) setFound({ owner })
+    })
     return () => {
       active = false
       setFound(null)

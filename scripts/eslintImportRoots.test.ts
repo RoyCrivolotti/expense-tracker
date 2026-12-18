@@ -18,7 +18,7 @@ async function climbingImportErrors(
   const messages = result?.messages ?? []
   const fatal = messages.find((message) => message.fatal)
   if (fatal) throw new Error(`${file}: ${fatal.message}`)
-  return messages.filter((message) => message.ruleId === 'no-restricted-syntax').length
+  return messages.filter(({ ruleId, message }) => ruleId === 'no-restricted-syntax' && /climbing/.test(message)).length
 }
 
 // One file from each lint block: the app, a Function, a Function's test, a Worker, a script.
@@ -70,6 +70,35 @@ describe('the lint rule against imports that climb two folders', () => {
       for (const file of FILES) {
         for (const line of ALLOWED) expect(await climbingImportErrors(file, `${line}\n`), `${file}: ${line}`).toBe(0)
       }
+    },
+    SLOW,
+  )
+})
+
+describe('the lint rule against an import that answers for no failure', () => {
+  const bareImports = async (
+    file: string,
+    source: string,
+  ) => {
+    const [result] = await eslint.lintText(source, { filePath: join(ROOT, file) })
+    return (result?.messages ?? []).filter(({ message }) => /loadPart/.test(message)).length
+  }
+
+  it.each([
+    ['src/ui/guide/GuideSheet.tsx', "export const b = () => import('./a')", 1],
+    ['src/ui/guide/GuideSheet.tsx', "export const b = lazy(() => import('./a'))", 1],
+    ['src/ui/guide/GuideSheet.tsx', "export const b = loadPart(() => import('./a'))", 0],
+    [
+      'src/ui/guide/GuideSheet.tsx',
+      "export const b = chunked(async () => { return await import('./a') }, (m) => m.A)",
+      0,
+    ],
+    ['src/ui/guide/guide.test.tsx', "export const b = () => import('./a')", 0],
+    ['functions/api/access/admin/approve.ts', "export const b = () => import('./a')", 0],
+  ])(
+    'in %s: %s',
+    async (file, source, errors) => {
+      expect(await bareImports(file, `${source}\n`)).toBe(errors)
     },
     SLOW,
   )

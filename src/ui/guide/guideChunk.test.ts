@@ -16,7 +16,7 @@ describe('the guide stays out of the code that loads with the app', () => {
 
   it('is fetched by a dynamic import, so its chunk is loaded only when the guide is opened', () => {
     const host = all.find((f) => f.path.endsWith('guide/GuideHost.tsx'))!
-    expect(host.text).toMatch(/lazy\(\(\) => import\('\.\/GuideSheet'\)\)/)
+    expect(host.text).toMatch(/chunked\(\s*\(\) => import\('\.\/GuideSheet'\)/)
   })
 
   it('has its text imported by the sheet alone: any other importer pulls the whole guide into the main chunk', () => {

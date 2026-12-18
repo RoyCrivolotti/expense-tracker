@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExpenseDataset } from '../types'
 import { defaultExpenseSettings } from '../engine'
@@ -64,15 +64,15 @@ describe('ExpensesApp when a part kept out of the start-up bundle cannot be fetc
     expect(screen.getByText('Check your connection, then reload or reopen the app.')).toBeInTheDocument()
     const reload = vi.fn()
     Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } })
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('')))
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
-    expect(reload).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
 
     press('Add transaction')
     expect(await screen.findByRole('dialog', { name: "Couldn't load the form" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
-    // A browser remembers a failed import for the life of the page, so the next press says so again rather than
-    // leaving Add dead; only the Reload in the sheet fetches the file.
+    // The next press says so again at once, rather than leaving Add dead or asking for the file on every press.
     files.failing.clear()
     press('Add transaction')
     expect(await screen.findByRole('dialog', { name: "Couldn't load the form" })).toBeInTheDocument()

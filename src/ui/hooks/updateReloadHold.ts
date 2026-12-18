@@ -7,7 +7,7 @@ import { useEffect } from 'react'
  * anything that can hold typing takes a hold here, and the reload waits until the last hold is released. There are two
  * kinds of hold. A surface takes one by being mounted: every dialog and popover through its focus trap, and a form that is
  * drawn in the page directly, so nothing has to remember to release on save or discard. Read-only sheets hold too, on
- * purpose, to keep that one rule. A text field takes one while it has focus (`trackTypingFocus`), which covers fields that are
+ * purpose, to keep that one rule, save for one that only says a part did not load, which a reload is the cure for. A text field takes one while it has focus (`trackTypingFocus`), which covers fields that are
  * always on screen, such as the settings.
  *
  * Holds survive the app going to the background. Reloading then would still discard what is typed, and the person finds
@@ -52,10 +52,19 @@ export function isReloadHeld(): boolean {
   return holds.size > 0
 }
 
-/** Whether anything that can hold typing is open now, or being typed in, that nobody asks about before the page goes. */
-export function isAnythingOpen(): boolean {
+/**
+ * Whether anything that can hold typing is open now, or being typed in, that nobody asks about before the page goes.
+ * `besides` lists what does not count (`openNow`): what somebody who asked for a reload could see they were leaving.
+ */
+export function isAnythingOpen(besides: ReadonlySet<object> = new Set()): boolean {
   reconcileFocus()
-  return [...holds].some((hold) => !hold.asked)
+  return [...holds].some((hold) => !hold.asked && !besides.has(hold))
+}
+
+/** What is open now, to tell it later from what has been opened since. */
+export function openNow(): ReadonlySet<object> {
+  reconcileFocus()
+  return new Set(holds)
 }
 
 /** Runs `reload` now when nothing is open, otherwise when the last hold is released. Asking twice reloads once. */

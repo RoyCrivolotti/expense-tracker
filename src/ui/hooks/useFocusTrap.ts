@@ -48,11 +48,14 @@ export function useTrapOverAll(
  * owns its own trap. Without this, both traps' document-level keydown listeners fire
  * on every Tab press; this trap's "whole container" focusable list includes the nested
  * dialog's buttons too, so Tab can wrap focus out to controls behind the nested dialog.
+ *
+ * `holdsReload` is false only for a dialog with nothing in it to lose (see `updateReloadHold`).
  */
 export function useFocusTrap(
   ref: RefObject<HTMLElement | null>,
   onEscape: () => void,
   paused = false,
+  holdsReload = true,
 ): void {
   // Captured during render, before this trap's own DOM commits. An effect would run
   // after the browser has already applied any `autoFocus` inside the trap (a sheet's
@@ -61,7 +64,7 @@ export function useFocusTrap(
   const [previouslyFocused] = useState(() => document.activeElement as HTMLElement | null)
   // Every sheet and popover that can hold typing traps focus, so a trap is the one place that marks "something is open":
   // an app update waits for the last one to unmount. It holds through `paused`, which only means a dialog is stacked above.
-  useHoldUpdateReload()
+  useHoldUpdateReload(holdsReload)
 
   useEffect(() => {
     const container = ref.current

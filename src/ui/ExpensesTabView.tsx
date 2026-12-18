@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ExpenseModel } from './useExpenseData'
 import type { ExpenseActions } from './actions'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
@@ -6,19 +6,16 @@ import type { TabId } from './nav/navItems'
 import { DashboardTab } from './tabs/DashboardTab'
 import type { useTabNavigation } from './useTabNavigation'
 import { fullMonthLabel } from '../engine'
-import { settingsTab, transactionsTab } from './tabChunks'
+import { analyticsTab, goalsTab, settingsTab, transactionsTab } from './tabChunks'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { ChunkLoading, ScreenUnavailable } from './components/ChunkFallbacks'
 import styles from './ExpensesApp.module.css'
 
-const GoalsTab = lazy(() => import('./tabs/goals/GoalsTab'))
-const AnalyticsTab = lazy(() => import('./tabs/AnalyticsTab'))
-
 /** A tab from a chunk, with what stands in while its file is on its way and when it could not be fetched. */
-function ChunkedTab({ loading, children }: { loading: string; children: ReactNode }) {
+function ChunkedTab({ loading, children }: { loading: ReactNode; children: ReactNode }) {
   return (
-    <ChunkBoundary fallback={<ScreenUnavailable />}>
-      <Suspense fallback={<ChunkLoading label={loading} />}>{children}</Suspense>
+    <ChunkBoundary loading={loading} fallback={(retry) => <ScreenUnavailable retry={retry} />}>
+      {children}
     </ChunkBoundary>
   )
 }
@@ -58,8 +55,8 @@ interface TabViewProps {
 function LazyTabView({ tab, model, month, onMonthChange, actions, nav }: TabViewProps) {
   if (tab === 'analytics') {
     return (
-      <Suspense fallback={<div className={styles.center}>Loading analytics…</div>}>
-        <AnalyticsTab
+      <ChunkedTab key={tab} loading={<div className={styles.center}>Loading analytics…</div>}>
+        <analyticsTab.Component
           model={model}
           month={month}
           onMonthChange={onMonthChange}
@@ -67,13 +64,13 @@ function LazyTabView({ tab, model, month, onMonthChange, actions, nav }: TabView
           onOpenTransactions={nav.openTransactions}
           onUseBaselineInGoals={nav.useBaselineInGoals}
         />
-      </Suspense>
+      </ChunkedTab>
     )
   }
   return (
-    <Suspense fallback={<div className={styles.center}>Loading goals…</div>}>
-      <GoalsTab model={model} actions={actions} entry={nav.goalsEntry} />
-    </Suspense>
+    <ChunkedTab key={tab} loading={<div className={styles.center}>Loading goals…</div>}>
+      <goalsTab.Component model={model} actions={actions} entry={nav.goalsEntry} />
+    </ChunkedTab>
   )
 }
 
@@ -82,7 +79,7 @@ export function TabView(props: TabViewProps) {
   switch (tab) {
     case 'transactions':
       return (
-        <ChunkedTab key={tab} loading="Loading transactions…">
+        <ChunkedTab key={tab} loading={<ChunkLoading label="Loading transactions…" />}>
           <transactionsTab.Component
             model={model}
             month={month}
@@ -98,7 +95,7 @@ export function TabView(props: TabViewProps) {
       return <LazyTabView {...props} />
     case 'settings':
       return (
-        <ChunkedTab key={tab} loading="Loading settings…">
+        <ChunkedTab key={tab} loading={<ChunkLoading label="Loading settings…" />}>
           <settingsTab.Component
             model={model}
             month={month}

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CANT_REACH } from '#src/boot/startMessages.ts'
 import type { NamedReceipt } from '../domain/engine/receiptFiles'
 import { browserReceiptDelivery, deliverReceipts, type ReceiptDeliveryDeps } from './receiptDownload'
 
@@ -50,6 +51,18 @@ describe('deliverReceipts', () => {
     expect(blob.type).toBe('application/zip')
     // A real archive, not an empty placeholder: "PK" is the zip magic number.
     expect(await blob.slice(0, 2).text()).toBe('PK')
+  })
+
+  it('says that Keel cannot be reached when the zip code does not load, and saves nothing', async () => {
+    vi.resetModules()
+    vi.doMock('fflate', () => {
+      throw new Error('Importing a module script failed.')
+    })
+    const fresh = await import('./receiptDownload')
+    const { deps, saveBlob } = harness()
+    await expect(fresh.deliverReceipts(receipts, 'pack', deps)).rejects.toThrow(CANT_REACH)
+    expect(saveBlob).not.toHaveBeenCalled()
+    vi.doUnmock('fflate')
   })
 
   it('puts the receipts in a named folder inside the zip', async () => {

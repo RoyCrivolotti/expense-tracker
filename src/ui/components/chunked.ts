@@ -1,27 +1,35 @@
-import { createElement, lazy, type ComponentType, type ReactElement } from 'react'
+import { createElement, lazy, type ComponentType, type LazyExoticComponent, type ReactElement } from 'react'
+import { loadPart } from '#src/boot/loadPart.ts'
+import { recoverPage } from '../hooks/recoverPage'
 
 export interface Chunked<P> {
-  /** The component, drawn from its chunk. */
+  /** The component, drawn from its chunk. Goes inside a `ChunkBoundary`, which says so when the chunk does not come. */
   Component: (props: P) => ReactElement
-  /** Asks for the chunk now. A failure is silent here; the draw then fails the same way and its boundary says so. */
+  /** Asks for the chunk now. A failure is silent here, and whoever opens the part asks again. */
   prefetch: () => void
+  /** What a render waits for (with `use`) to have the chunk, failing as drawing it would. Null once it is here. */
+  ready: () => Promise<unknown> | null
 }
 
-/** The file an `() => import('…')` asks for, read from its own text: after a build, the chunk's hashed name. */
-export function importedFile(load: () => unknown): string | null {
-  return /import\(\s*[`'"]([^`'"]+)[`'"]/.exec(load.toString())?.[1] ?? null
+/** Each part drops a failed draw here when it is asked for again. */
+const failedDraws = new Set<() => void>()
+
+/** The person asked again: every part that failed is loaded anew the next time it is drawn. */
+export function forgetFailedParts(): void {
+  for (const forget of failedDraws) forget()
+  failedDraws.clear()
 }
 
-/**
- * The same file at an address the browser has not seen. WebKit can keep a failed fetch of a module file for the rest of
- * the tab, across reloads, and answer every later import of it with the failure without asking the server; any other
- * address is fetched. The name is this build's own, so an old page never mixes in another build's code: after a deploy
- * the file is gone and this fails too, and the boundary offers the reload that fetches the new build.
- */
-export function importAfresh(file: string): Promise<unknown> {
-  const url = new URL(file, import.meta.url)
-  url.searchParams.set('retry', String(Date.now()))
-  return import(/* @vite-ignore */ url.href)
+const together = new WeakMap<Promise<unknown>, Promise<unknown>>()
+
+/** What a render waits for to have all of `parts`, as one wait: React pauses between one suspension and the next. */
+export function partsReady(parts: readonly Pick<Chunked<never>, 'ready'>[]): Promise<unknown> | null {
+  const waiting = parts.map((part) => part.ready()).filter((part) => part !== null)
+  const [first] = waiting
+  if (first === undefined) return null
+  const all = together.get(first) ?? Promise.all(waiting)
+  together.set(first, all)
+  return all
 }
 
 /**
@@ -31,45 +39,48 @@ export function importAfresh(file: string): Promise<unknown> {
  * the chunk is here before anyone opens the screen (from the service worker's cache, a few milliseconds), so nothing
  * shows in its place. Asking earlier, while the data loads, would compete with the data on a first visit.
  *
- * The chunk is asked for once per page: if the import fails, once more at a fresh address (`importAfresh`), and a
- * failure after that is kept, so a missing file is never asked for in a loop. A browser remembers a failed import for
- * as long as the page is open, so after that only a reload fetches it again. The smaller files a chunk imports keep their
- * addresses, so when one of those is what failed, WebKit can keep the failure even across a reload, until the app is
- * opened afresh.
+ * `loadPart` asks twice. When a part that is being drawn still does not come, the page may reload itself
+ * (`recoverPage`), and otherwise the draw fails and keeps failing until the person asks again, so a missing file is
+ * never asked for in a loop.
  */
 export function chunked<M, P extends object>(
   load: () => Promise<M>,
   pick: (module: M) => ComponentType<P>,
-  // Tests only: a test runner imports by its own rules, not by address.
-  afresh: (file: string) => Promise<unknown> = importAfresh,
+  afresh?: (file: string) => Promise<unknown>,
 ): Chunked<P> {
   let loaded: ComponentType<P> | null = null
   let pending: Promise<{ default: ComponentType<P> }> | null = null
-  const component = (module: M | undefined) => {
-    // A failed import can also resolve to nothing: the reload on a chunk error cancels Vite's error, which then resolves.
-    const found = module ? pick(module) : undefined
-    if (!found) throw new Error('The chunk has no such component')
-    return found
-  }
+  let drawing: Promise<{ default: ComponentType<P> }> | null = null
+  let Lazy: LazyExoticComponent<ComponentType<P>> | null = null
   const get = () => {
-    pending ??= load()
-      .then(component)
-      .catch((error: unknown) => {
-        const file = importedFile(load)
-        if (!file) throw error
-        return afresh(file).then((module) => component(module as M))
-      })
-      .then((found) => {
-        loaded = found
-        return { default: found }
-      })
+    pending ??= loadPart(load, afresh).then(
+      (module) => {
+        loaded = pick(module)
+        return { default: loaded }
+      },
+      (error: unknown) => {
+        pending = null
+        throw error
+      },
+    )
     return pending
   }
-  const Lazy = lazy(get)
+  const draw = () => {
+    drawing ??= get().catch(async (error: unknown) => {
+      failedDraws.add(() => {
+        drawing = null
+        Lazy = null
+      })
+      await recoverPage()
+      throw error
+    })
+    return drawing
+  }
   return {
-    Component: (props: P) => createElement(loaded ?? Lazy, props),
+    Component: (props: P) => createElement(loaded ?? (Lazy ??= lazy(draw)), props),
     prefetch: () => {
       get().catch(() => undefined)
     },
+    ready: () => (loaded ? null : draw()),
   }
 }

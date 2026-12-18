@@ -10,6 +10,15 @@ export const settingsTab = chunked(
   () => import('./tabs/SettingsTab'),
   (m) => m.SettingsTab,
 )
+// The two large ones, read the first time they are opened.
+export const goalsTab = chunked(
+  () => import('./tabs/goals/GoalsTab'),
+  (m) => m.default,
+)
+export const analyticsTab = chunked(
+  () => import('./tabs/AnalyticsTab'),
+  (m) => m.default,
+)
 
 /** Asks for the chunks of the tabs drawn without a placeholder, so they are here before anyone opens one. */
 export function prefetchTabs(): void {
