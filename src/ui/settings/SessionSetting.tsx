@@ -1,0 +1,182 @@
+import { useEffect, useState } from 'react'
+import { fetchCaptureKeys } from '#src/data/captureKeysApi.ts'
+import { ACCESS_ANSWER_MS, within } from '#src/data/answerLimits.ts'
+import type { EndedWhy } from '#src/data/endedWhy.ts'
+import type { Session } from '../access/sessionContext'
+import { useReviewCore } from '../capture/reviewContext'
+import { Notice } from '../components/Notice'
+import { PresenceValue } from '../components/Presence'
+import { Card, SectionTitle } from '../components/primitives'
+import { EXIT_MS } from '../hooks/motion'
+import { useConnectivity } from '../hooks/useConnectivity'
+import { OfflineCloudIcon } from '../icons'
+import { SignOutEverywhereQuestion } from './SignOutEverywhereQuestion'
+import { signOut, signOutEverywhere, type SignOutOutcome } from './endSession'
+import {
+  APPLE_HIDES,
+  OFFLINE_SIGN_OUT,
+  SIGNED_IN,
+  SIGNED_IN_AS,
+  SIGNING_OUT,
+  SIGN_OUT,
+  SIGN_OUT_EVERYWHERE,
+  STILL_SIGNED_IN,
+  signedInOn,
+  signedInWith,
+} from './sessionWords'
+import account from './AccountSetting.module.css'
+import styles from './SessionSetting.module.css'
+
+const STILL_SIGNED_IN_LINES = [STILL_SIGNED_IN] as const
+
+/** Who is signed in, in two lines: with what, where there is one way and it is known, and the address, where there is one. */
+function whoIs(
+  { signIns }: Session,
+  email: string | null,
+): { label: string; detail: string | null } {
+  const [only, another] = signIns ?? []
+  const label = only && !another ? signedInWith(only.provider) : null
+  if (!only || label === null) return { label: email ? SIGNED_IN_AS : SIGNED_IN, detail: email }
+  return { label, detail: only.email ?? email ?? (only.provider === 'apple' ? APPLE_HIDES : null) }
+}
+
+/**
+ * False once the server has said that no Shortcut sends the person's payments, asked when the section opens. Until it has,
+ * and when it cannot, the question says what such a Shortcut goes on doing: it matters most to whoever lost a phone.
+ */
+function useMayCapture(live: boolean): boolean {
+  const [none, setNone] = useState(false)
+  useEffect(() => {
+    if (!live) return
+    let active = true
+    fetchCaptureKeys()
+      .then((keys) => active && setNone(keys.length === 0))
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [live])
+  return !none
+}
+
+/** The ways out: which is under way, which did not get through, and the question before the one for every device. */
+function useSignOut({ account: who, ask, signedOut }: Session) {
+  const [working, setWorking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const review = useReviewCore()
+  const leave = async (
+    end: (account: string) => Promise<SignOutOutcome>,
+    why: EndedWhy,
+  ): Promise<SignOutOutcome> => {
+    setWorking(true)
+    setFailed(false)
+    // What was decided about a payment and still waits out its Undo is the person's, and cannot be sent once they are out.
+    await within(review?.flush() ?? Promise.resolve(), ACCESS_ANSWER_MS, undefined)
+    const outcome = await end(who)
+    if (outcome === 'ended') signedOut(why)
+    else if (outcome === 'over') ask()
+    setFailed(outcome === 'failed')
+    setWorking(false)
+    return outcome
+  }
+  return { working, failed, setFailed, leave }
+}
+
+function OutButton({ label, off, onPress }: { label: string; off: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.out}
+      aria-disabled={off}
+      onClick={() => {
+        if (!off) onPress()
+      }}
+    >
+      {label}
+    </button>
+  )
+}
+
+/** The way out of every device, with how many there are, and its question. */
+function EverywhereRow({
+  sessions,
+  off,
+  capture,
+  everywhere,
+}: {
+  sessions: number
+  off: boolean
+  capture: boolean
+  everywhere: ReturnType<typeof useSignOut>
+}) {
+  const [question, setQuestion] = useState<{ capture: boolean } | null>(null)
+  const confirmed = async () => {
+    if ((await everywhere.leave(signOutEverywhere, 'everywhere')) !== 'failed') setQuestion(null)
+  }
+  return (
+    <div className={`${account.row} ${styles.second}`}>
+      <p className={styles.devices}>{signedInOn(sessions)}</p>
+      <OutButton label={SIGN_OUT_EVERYWHERE} off={off} onPress={() => setQuestion({ capture })} />
+      <PresenceValue value={question} exitMs={EXIT_MS.sheet}>
+        {(asked) => (
+          <SignOutEverywhereQuestion
+            capture={asked.capture}
+            working={everywhere.working}
+            failed={everywhere.failed}
+            onConfirm={() => void confirmed()}
+            onCancel={() => {
+              setQuestion(null)
+              everywhere.setFailed(false)
+            }}
+          />
+        )}
+      </PresenceValue>
+    </div>
+  )
+}
+
+/**
+ * Settings, Account at a host of the app's own sign-in: who is signed in, on how many devices, and the two ways out. The
+ * page says a session is over only once the server has ended it. Offline both are off, since nothing here can end one.
+ */
+export function SessionSetting({ session, email }: { session: Session; email: string | null }) {
+  const online = useConnectivity()
+  const here = useSignOut(session)
+  const everywhere = useSignOut(session)
+  const { sessions, ask } = session
+  const live = sessions !== undefined
+  const capture = useMayCapture(live && online)
+  // The count may be as old as the app has been open, and it is what tells someone of a device they forgot.
+  useEffect(() => {
+    if (live && navigator.onLine) ask()
+  }, [live, ask])
+
+  const off = !online || here.working || everywhere.working
+  const { label, detail } = whoIs(session, email)
+  const failed = here.failed ? STILL_SIGNED_IN_LINES : null
+  return (
+    <>
+      <SectionTitle>Account</SectionTitle>
+      <Card>
+        <div className={account.row}>
+          <div className={styles.who}>
+            <p className={account.label}>{label}</p>
+            {detail ? <p className={account.email}>{detail}</p> : null}
+          </div>
+          <OutButton
+            label={here.working ? SIGNING_OUT : SIGN_OUT}
+            off={off}
+            onPress={() => void here.leave(signOut, 'signed-out')}
+          />
+        </div>
+        {live ? <EverywhereRow {...{ sessions, off, capture, everywhere }} /> : null}
+        {/* Under both rows, so that neither button moves when it comes. */}
+        <div role="status" className={styles.line}>
+          <PresenceValue value={online ? failed : OFFLINE_SIGN_OUT} exitMs={EXIT_MS.fold}>
+            {(lines) => <Notice lines={lines} icon={lines === OFFLINE_SIGN_OUT ? <OfflineCloudIcon /> : null} />}
+          </PresenceValue>
+        </div>
+      </Card>
+    </>
+  )
+}

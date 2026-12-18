@@ -147,7 +147,7 @@ export const sameSteps = (
   // Only for an answer about this payment: what else is held keeps its Undo.
   sent: (id) => {
     const answer = held.get(id)
-    if (answer) flush()
+    if (answer) void flush()
     return answer ?? Promise.resolve()
   },
   format,

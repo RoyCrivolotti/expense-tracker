@@ -10,6 +10,7 @@ import {
   onSessionEnded,
   onWriteBarred,
 } from '#src/data/apiClient.ts'
+import { noteEndedWhy, type EndedWhy } from '#src/data/endedWhy.ts'
 import { reason } from '#src/data/reason.ts'
 import { isAnythingOpen } from '../hooks/updateReloadHold'
 import { useAskWhenSignInLeft } from './askWhen'
@@ -105,23 +106,29 @@ const afterBarred = (was: Gate): Gate =>
 
 /**
  * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
- * drops what the browser keeps; that the account may not write makes the app read-only where it is.
+ * drops what the browser keeps; that the account may not write makes the app read-only where it is. Returns the call that
+ * closes the app the same way once the server has ended the session because the person asked it to here.
  */
 function useWordOfAnyAnswer(
   tell: (confirmed: boolean) => void,
   setGate: Dispatch<SetStateAction<Gate>>,
-): void {
-  useEffect(() => {
-    const stops = [
-      onSessionEnded(() => {
-        dropEverything()
-        tell(false)
-        setGate(SIGNED_OUT)
-      }),
-      onWriteBarred(() => setGate(afterBarred)),
-    ]
-    return () => stops.forEach((stop) => stop())
+): (why: EndedWhy) => void {
+  const closed = useCallback(() => {
+    dropEverything()
+    tell(false)
+    setGate(SIGNED_OUT)
   }, [tell, setGate])
+  useEffect(() => {
+    const stops = [onSessionEnded(closed), onWriteBarred(() => setGate(afterBarred))]
+    return () => stops.forEach((stop) => stop())
+  }, [closed, setGate])
+  return useCallback(
+    (why) => {
+      noteEndedWhy(why)
+      closed()
+    },
+    [closed],
+  )
 }
 
 /** What follows from each way a question can end. The same object for as long as the gate is there. */
@@ -225,7 +232,7 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const ask = useQuestion({ limit, said, failed })
   useAskWhenSignInLeft(aside, ask, unasked)
   useLoadedAgain(gate === CHANGED_HANDS)
-  useWordOfAnyAnswer(tell, setGate)
+  const signedOut = useWordOfAnyAnswer(tell, setGate)
 
   const confirm = useCallback(() => {
     tell(false)
@@ -245,5 +252,5 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(SIGNED_OUT)
     ask()
   }, [ask, tell])
-  return { ...gate, askAgain: ask, confirm, startOver, close }
+  return { ...gate, askAgain: ask, confirm, startOver, close, signedOut }
 }

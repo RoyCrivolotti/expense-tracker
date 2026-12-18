@@ -7,6 +7,7 @@ import { AccessConnectionError } from './AccessConnectionError'
 import { classifyAccessError } from './accessErrorKind'
 import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
 import { SignInMark } from './SignInMark'
+import { SessionOf } from './SessionOf'
 import { SignInAgain } from './SignInAgain'
 import { SignInEndedContext } from './signInEnded'
 import { SIGNING_IN, arrivalShown, signInArrived } from './signInArrival'
@@ -104,7 +105,7 @@ export function AccessGate({ source }: { source: LedgerSource }) {
  */
 function AskingGate({ source, problem: returned }: { source: LedgerSource; problem: SignInProblem | null }) {
   const shownFor = useRef<string | null>(null)
-  const { access, failure, askAgain, confirm, startOver, close } = useAccessAnswer(shownFor)
+  const { access, failure, askAgain, confirm, startOver, close, signedOut } = useAccessAnswer(shownFor)
   const [problem, problemSeen] = useProblemUntilNamed(returned, access !== null)
   const unreachable = isUnreachable(failure)
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
@@ -136,7 +137,9 @@ function AskingGate({ source, problem: returned }: { source: LedgerSource; probl
   if (isAdminPath()) return <OwnerAccessAdminScreen />
   return (
     <>
-      <GateView {...view} />
+      <SessionOf access={access} copyOwner={copyOwner} ask={askAgain} signedOut={signedOut}>
+        <GateView {...view} />
+      </SessionOf>
       <SignInAgain {...signInAgain} />
     </>
   )

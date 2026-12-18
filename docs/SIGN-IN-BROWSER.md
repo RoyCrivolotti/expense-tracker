@@ -40,7 +40,8 @@ that was there when it was sent, and:
   had under way: a long import, a decision waiting out its undo, a toast.
 - **Until it has heard, it sends nothing.** A page whose account is not the one written down refuses its own requests,
   reads and writes, apart from asking who is signed in and signing in (`send` in `src/data/apiClient.ts`, which every
-  request goes through). It leaves the icon's number alone too.
+  request goes through). Signing out is refused too: it would end the other person's session. It leaves the icon's
+  number alone as well.
 - **The same person signing in again** does not change the account, so a sign-in that worked also writes its time
   (`keel:signed-in`). A tab on the saved copy, or with a change that could not be saved, then asks who is signed in and
   goes on where it is: a half-typed form stays, and the same press on Save works.
@@ -86,10 +87,17 @@ answered, and only then asks who is signed in. The start and the redeem are each
 the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked is kept
 (`keel:last-provider`) for the line under the buttons.
 
-## Signing in again
+## Signing in again, and signing out
 
 **Over a saved copy**, the notice's button opens the screen's own buttons and lines in a sheet (`SignInAgainSheet`), and
 the copy stays open under it. The same sheet opens from the notice that a change was not saved, and warns when a form is
 open, since going to the provider unloads the page. A sign-in that came back with a problem opens it by itself when there
 is a copy to open. The buttons are off until the sheet stands still: each opens its own account, and a press while they
 move could land on the other.
+
+**Signing out** (Settings, Account) first sends what still waits out its Undo, then asks the server. Only once that has
+answered does the page drop what it keeps and show the sign-in screen; on a failure it says so and nothing changes. The
+browser's push subscription goes too, since the server cannot be asked to forget it once a session has run out. Such a
+session counts as signed out here, but it cannot end the person's others, so "Sign out everywhere" then goes to the
+saved copy with its notice instead. With no network both are off. Every other device hears
+`Keel-Session-Ended` the next time it reaches the server, and drops its copy then.

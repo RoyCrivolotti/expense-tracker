@@ -58,7 +58,7 @@ export function ReviewProvider({
     flush: decisions.flush,
     refused,
     openForm: (seed: TransactionSeed) => {
-      decisions.flush()
+      void decisions.flush()
       actions?.onAdd(seed)
     },
     formOpen,

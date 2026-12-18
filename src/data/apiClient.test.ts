@@ -207,6 +207,17 @@ describe('a page whose session is now someone else’s', () => {
   })
   afterEach(() => openPageFor(null))
 
+  it('is refused a sign-out too, which would end the other person’s session, but may sign in', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({}))
+    vi.stubGlobal('fetch', fetchMock)
+    noteAccountHere('u1042')
+    for (const route of ['sign-out', 'sign-out-everywhere'])
+      await expect(req(`/api/auth/${route}`, { method: 'POST' })).rejects.toThrow()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await req('/api/auth/start', { method: 'POST' })
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
   it.each([
     ['someone else signed in', 'u1042'],
     ['the session was ended', ''],

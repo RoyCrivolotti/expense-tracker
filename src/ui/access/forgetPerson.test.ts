@@ -20,7 +20,16 @@ afterEach(() => {
   idb.uninstall()
   localStorage.clear()
   Reflect.deleteProperty(navigator, 'clearAppBadge')
+  Reflect.deleteProperty(navigator, 'serviceWorker')
 })
+
+/** The browser's push subscription, as its worker's registration gives it. */
+function subscribed() {
+  const held = { unsubscribe: vi.fn().mockResolvedValue(true) }
+  const getRegistration = vi.fn().mockResolvedValue({ pushManager: { getSubscription: () => Promise.resolve(held) } })
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration } })
+  return held
+}
 
 const copies = () => [...(idb.stores.get('snapshots')?.keys() ?? [])]
 async function keep(owner: string) {
@@ -47,4 +56,20 @@ it('leaves what is the next person’s, when it loads only after they have signe
   expect(localStorage.getItem(anas)).toBeNull()
   expect(localStorage.getItem(bens)).toBe('{}')
   expect(clearAppBadge).not.toHaveBeenCalled()
+})
+
+it('ends the push subscription in the browser, which the server cannot be asked to once the session has run out', async () => {
+  const held = subscribed()
+  noteAccountHere('')
+  await forgetPerson()
+  expect(held.unsubscribe).toHaveBeenCalledOnce()
+})
+
+it('and leaves the next person’s, even when they sign in while it is looked up', async () => {
+  const held = subscribed()
+  noteAccountHere('')
+  const forgetting = forgetPerson()
+  noteAccountHere('u1042')
+  await forgetting
+  expect(held.unsubscribe).not.toHaveBeenCalled()
 })

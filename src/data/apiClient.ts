@@ -144,8 +144,8 @@ function noteRefusal(
   if (res.status === 402) writeBarred.tell()
 }
 
-/** What a page that has changed hands may still ask: who is signed in, and to sign in. */
-const FOR_ANYONE = /^\/api\/(access\/status$|auth\/)/
+/** What a page that has changed hands may still ask: who is signed in, and to sign in. Not to sign out: it is not its session. */
+const FOR_ANYONE = /^\/api\/(access\/status$|auth\/(?!sign-out))/
 
 /** A change to what the person keeps. Signing in or out is none, and says itself what became of it. */
 const isSave = (

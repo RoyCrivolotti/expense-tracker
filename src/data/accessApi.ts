@@ -14,6 +14,9 @@ interface AnswerOnBoth {
   pendingCount?: number
   requestedAt?: string
   groups?: GroupGrants
+  /** How many sessions the person has, this one included. Only the app's own sign-in says so, and the next. */
+  sessions?: number
+  signIns?: SignIn[]
 }
 
 /** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */
@@ -22,6 +25,12 @@ interface SentStatus extends AnswerOnBoth {
   account?: string
   email: string | null
   entitlement?: { entitled?: boolean }
+}
+
+/** One way the person signs in, as far as the page shows it. */
+export interface SignIn {
+  provider: string
+  email: string | null
 }
 
 /** The status answer as the app reads it (`readStatus`), the same on both addresses. */
