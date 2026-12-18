@@ -11,13 +11,13 @@ import { SessionOf } from './SessionOf'
 import { SignInAgain } from './SignInAgain'
 import { signInScreen } from './signInScreenChunk'
 import { SignInEndedContext } from './signInEnded'
-import { SIGNING_IN, arrivalShown, signInArrived } from './signInArrival'
-import type { SignInOutcome } from './signInFlow'
+import { NOT_LOADED, SIGNING_IN, arrivalShown, signInArrived, type Arrival } from './signInArrival'
 import type { SignInProblem } from './signInWords'
 import { ChunkBoundary } from '../components/ChunkBoundary'
 import { AppUnavailable } from '../components/ChunkFallbacks'
 import { AppLoadingScreen } from '../components/AppLoadingScreen'
 import { useConnectivity } from '../hooks/useConnectivity'
+import { useReload } from '../hooks/useReload'
 import { useToast } from '../hooks/useToast'
 import { useAskWhenAccountChanges, useAskWhenBackOnline, useAskWhenSignedInElsewhere } from './askWhen'
 import { CHANGED_HANDS, takeChangedHands } from './changedHands'
@@ -39,9 +39,9 @@ const isOwn = (failure: Failure | null): boolean => failure?.own === true
  * The outcome of the sign-in this page load came back from, once it is known; undefined while the hand-over is being
  * redeemed. Nobody is asked who is signed in before then: the answer would be about the session before it.
  */
-function useSignInReturn(): SignInOutcome | undefined {
+function useSignInReturn(): Arrival | undefined {
   const [finishing] = useState(signInArrived)
-  const [outcome, setOutcome] = useState<SignInOutcome | undefined>(finishing === null ? { problem: null } : undefined)
+  const [outcome, setOutcome] = useState<Arrival | undefined>(finishing === null ? { problem: null } : undefined)
   useEffect(() => {
     let active = true
     void finishing?.then((found) => {
@@ -79,11 +79,14 @@ function useProblemUntilNamed(
 
 /**
  * Finishes a sign-in this page load came back from, if any, and then hands over to the gate. While it does, the Keel
- * mark stays up, and a screen reader hears that the person is being signed in.
+ * mark stays up, and a screen reader hears that the person is being signed in. If the code that finishes it did not load
+ * the person is told, and nobody is asked who is signed in: trying again finishes the sign-in they came back from.
  */
 export function AccessGate({ source }: { source: LedgerSource }) {
   const returned = useSignInReturn()
+  const reload = useReload()
   if (returned === undefined) return <AppLoadingScreen label={SIGNING_IN} />
+  if (returned === NOT_LOADED) return <AppUnavailable retry={reload} />
   return <AskingGate source={source} problem={returned.problem} />
 }
 
