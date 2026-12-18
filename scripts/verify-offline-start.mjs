@@ -2524,10 +2524,13 @@ async function ownSignInButtonsHoldStill(
  * window, and a page that gets shorter is scrolled back by the browser, with the buttons under a finger. So where they are
  * in the window is written down on every frame while a press is made, waits and is answered, from several places the page
  * can be scrolled to, and the page may neither change its height nor be scrolled by anything but this check.
+ *
+ * `inSheet`: the same in the sheet that signs in again over a saved copy, where the sheet is what scrolls.
  */
-async function ownSignInButtonsHoldStillScrolled(
+async function buttonsHoldStillScrolled(
   browser,
   engine,
+  inSheet,
 ) {
   const own = await startOwnSignIn()
   const { site } = own
@@ -2539,30 +2542,35 @@ async function ownSignInButtonsHoldStillScrolled(
       { name: '320px with text at 150%', width: 320, height: 568, text: 150 },
       { name: '375px with text at 200%', width: 375, height: 667, text: 200 },
     ]) {
-      const where = `${engine}, the sign-in buttons in the window, ${name}`
+      const where = `${engine}, the buttons ${inSheet ? 'of the sheet' : 'in the window'}, ${name}`
       // No worker: in WebKit it sends the page's requests itself, where the answers below do not reach.
       const context = await browser.newContext({
         viewport: { width, height },
         deviceScaleFactor,
         serviceWorkers: 'block',
       })
-      await context.addInitScript((size) => {
-        document.addEventListener('readystatechange', () => {
-          if (document.readyState !== 'interactive') return
-          const style = document.createElement('style')
-          style.textContent = `html { font-size: ${size}% !important; }`
-          document.head.append(style)
-        })
-        const round = (n) => Math.round(n * 2) / 2
-        const look = () => {
-          const buttons = [...document.querySelectorAll('[data-provider]')].map((b) => b.getBoundingClientRect().y)
-          const page = `page ${document.documentElement.scrollHeight}, scrolled ${round(scrollY)}`
-          window.inWindow?.add([`buttons at ${buttons.map(round).join(' and ')}`, page].join(', '))
-          window.ofPage?.add(page)
+      await context.addInitScript(
+        ([size, sheet]) => {
+          window.scroller = () => (sheet ? document.querySelector('[role="dialog"]') : document.scrollingElement)
+          document.addEventListener('readystatechange', () => {
+            if (document.readyState !== 'interactive') return
+            const style = document.createElement('style')
+            style.textContent = `html { font-size: ${size}% !important; }`
+            document.head.append(style)
+          })
+          const round = (n) => Math.round(n * 2) / 2
+          const look = () => {
+            const buttons = [...document.querySelectorAll('[data-provider]')].map((b) => b.getBoundingClientRect().y)
+            const { scrollHeight = 0, scrollTop = 0 } = window.scroller() ?? {}
+            const page = `page ${scrollHeight}, scrolled ${round(scrollTop)}`
+            window.inWindow?.add([`buttons at ${buttons.map(round).join(' and ')}`, page].join(', '))
+            window.ofPage?.add(page)
+            requestAnimationFrame(look)
+          }
           requestAnimationFrame(look)
-        }
-        requestAnimationFrame(look)
-      }, text)
+        },
+        [text, inSheet],
+      )
       const page = await context.newPage()
       const started = []
       let answer = () => undefined
@@ -2574,13 +2582,24 @@ async function ownSignInButtonsHoldStillScrolled(
       let ways = ['apple', 'google']
       await page.route('**/api/auth/ways', (route) => route.fulfill({ json: { providers: ways } }))
       const ready = () => page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
-      const line = page.locator('main [role="status"]').first()
+      const line = page.locator(`${inSheet ? '[role="dialog"]' : 'main'} [role="status"]`).first()
       const says = (words) => until(async () => (await line.getByText(words).count()) > 0, 10_000)
       const open = async () => {
         await page.goto(`${site.origin}/`)
         await openingGone(page)
+        if (inSheet) await openSheet(page)
       }
-      const scrollable = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      const scrollable = () => page.evaluate(() => window.scroller().scrollHeight - window.scroller().clientHeight)
+      const scrollTo = (to) => page.evaluate((y) => window.scroller().scrollTo(0, y), to)
+      if (inSheet) {
+        own.signIn.setFree(true)
+        await own.as(context, ANA)
+        await page.goto(`${site.origin}/`)
+        // The row first: looking for the copy before the app has made its store would make an empty one.
+        await until(() => says(page, rowOf(ANA)), 10_000)
+        await until(async () => (await savedKeys(page)).length === 1, 10_000)
+        own.signIn.loseSessions()
+      }
       const googleInWindow = async () => {
         const { x, y, width: w, height: h } = await page.locator('[data-provider="google"]').boundingBox()
         return y + h / 2 > 4 && y + h / 2 < height - 4 ? [x + w / 2, y + h / 2] : null
@@ -2590,7 +2609,7 @@ async function ownSignInButtonsHoldStillScrolled(
       for (const part of [0.25, 0.5, 0.75, 1]) {
         await open()
         await ready()
-        await page.evaluate((to) => scrollTo(0, to), Math.round((await scrollable()) * part))
+        await scrollTo(Math.round((await scrollable()) * part))
         const spot = await googleInWindow()
         if (spot === null) continue
         tried += 1
@@ -2626,13 +2645,526 @@ async function ownSignInButtonsHoldStillScrolled(
       ways = []
       await open()
       await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 10_000 })
-      await page.evaluate((to) => scrollTo(0, to), await scrollable())
+      await scrollTo(await scrollable())
       await page.evaluate(() => (window.ofPage = new Set()))
       ways = ['apple', 'google']
       await page.getByRole('button', { name: 'Try again' }).evaluate((button) => button.click())
       await ready()
+      await page.waitForFunction(() => window.ofPage.size > 0)
       const pages = await page.evaluate(() => [...window.ofPage])
       check(where, 'nor does the page when Try again brings the buttons', pages.length === 1, pages.join(' / '))
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
+const ownSignInButtonsHoldStillScrolled = (
+  browser,
+  engine,
+) => buttonsHoldStillScrolled(browser, engine, false)
+
+const ownSignInSheetButtonsHoldStill = (
+  browser,
+  engine,
+) => buttonsHoldStillScrolled(browser, engine, true)
+
+/** Opens the sheet that signs in again from the notice, and waits until its buttons can be pressed or it offers none. */
+async function openSheet(page) {
+  await page.getByRole('button', { name: /^Sign in again:/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Sign in again' })
+  await sheet.waitFor({ timeout: 10_000 })
+  await sheet
+    .locator('[data-provider="google"][aria-disabled="false"]')
+    .or(sheet.getByRole('button', { name: 'Try again' }))
+    .first()
+    .waitFor({ timeout: 10_000 })
+}
+
+/** Presses Google in the sheet or on the screen and agrees there as `who`. Returns once the page is back. */
+async function signInWithGoogle(
+  own,
+  page,
+  who,
+) {
+  own.signIn.person = who
+  serveLedgerParts(own.site, ledgerOf(who), who.sub)
+  await page.locator('[data-provider="google"]').click()
+  await atProvider(page, 'google')
+  await page.locator('#agree').click()
+  await page.waitForURL((url) => url.origin === own.site.origin, { timeout: 10_000 })
+}
+
+/** A context whose pages remember whether Ana's row was ever on them, even for a frame, since they were loaded. */
+async function watchedContext(browser) {
+  const context = await browser.newContext()
+  await context.addInitScript((row) => {
+    window.rowSeen = false
+    const look = () => (window.rowSeen ||= document.body?.innerText.includes(row) ?? false)
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+  }, rowOf(ANA))
+  return context
+}
+
+/**
+ * Ana's session has run out and her copy is open when Ben signs in over it. In no order of the cookie, the note of whose
+ * session it is, a slow answer, a page that is loaded again and a second tab is her ledger shown or kept as his.
+ */
+async function ownSignInOverSomeonesCopy(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const rowSeen = (page) => page.evaluate(() => window.rowSeen)
+  /** Ana's copy, open with the notice up, in one tab or two. */
+  const onCopy = async (tabs) => {
+    const context = await watchedContext(browser)
+    const page = await context.newPage()
+    await openAs(own, context, page, ANA)
+    signIn.loseSessions()
+    const pages = [page]
+    for (let i = 1; i < tabs; i++) pages.push(await context.newPage())
+    for (const each of pages) {
+      await each.goto(`${site.origin}/`)
+      await until(() => says(each, SIGN_IN_ENDED), 10_000)
+      await openingGone(each)
+    }
+    return { context, pages }
+  }
+  try {
+    {
+      const where = `${engine}, signing in over someone's copy, with a slow answer`
+      const { context, pages } = await onCopy(2)
+      const [page, left] = pages
+      await openSheet(page)
+      check(where, 'the sheet is over the copy', await says(page, rowOf(ANA)))
+      const release = site.hold('/api/access/status')
+      await signInWithGoogle(own, page, BEN)
+      await page.waitForTimeout(ACCESS_ANSWER_MS + 1_000)
+      check(where, 'while the answer is held her row is not shown', !(await rowSeen(page)))
+      check(where, 'and the tab left open on her copy has taken it down', !(await says(left, rowOf(ANA))))
+      release()
+      check(
+        where,
+        'both tabs open for the second person',
+        (await until(() => says(page, rowOf(BEN)), 10_000)) && (await until(() => says(left, rowOf(BEN)), 10_000)),
+        `${await page.locator('body').innerText()} | ${await left.locator('body').innerText()}`,
+      )
+      check(where, 'her row was never on the page that signed in', !(await rowSeen(page)))
+      check(
+        where,
+        'and the one copy on the device is his',
+        (await until(async () => (await savedKeys(page)).length === 1, 5_000)) &&
+          (await savedKeys(page)).join() !== 'ledger:' &&
+          (await page.evaluate(() => `ledger:${localStorage.getItem('keel:account')}`)) ===
+            (await savedKeys(page)).join(),
+        (await savedKeys(page)).join(', '),
+      )
+      await context.close()
+    }
+    {
+      // The cookie has changed, and the page that signs in has not heard yet: a second tab is opened just then, and after it
+      // the first is loaded again.
+      const where = `${engine}, signing in over someone's copy, before the answer has come`
+      const { context, pages } = await onCopy(1)
+      const [page] = pages
+      const noted = () => page.evaluate(() => localStorage.getItem('keel:account'))
+      const ana = await noted()
+      await openSheet(page)
+      const release = site.hold('/api/auth/redeem')
+      await signInWithGoogle(own, page, BEN)
+      await until(() => page.evaluate(() => localStorage.getItem('keel:signing-in') !== null), 10_000)
+      await own.as(context, BEN)
+      const releaseStatus = site.hold('/api/access/status')
+      const other = await context.newPage()
+      await other.goto(`${site.origin}/`)
+      await other.waitForTimeout(ACCESS_ANSWER_MS + 1_500)
+      check(
+        where,
+        'the browser still names the first person, and a second tab does not open her copy for the second',
+        (await noted()) === ana && !(await rowSeen(other)),
+        `${await noted()}; ${await other.locator('body').innerText()}`,
+      )
+      await page.goto(`${site.origin}/`)
+      await page.waitForTimeout(ACCESS_ANSWER_MS + 1_500)
+      check(
+        where,
+        'nor does the first, loaded again',
+        !(await rowSeen(page)),
+        `${await noted()}; ${await page.locator('body').innerText()}`,
+      )
+      releaseStatus()
+      release()
+      check(
+        where,
+        'and the app opens for him',
+        (await until(() => says(page, rowOf(BEN)), 10_000)) && !(await rowSeen(page)),
+        await page.locator('body').innerText(),
+      )
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
+/**
+ * The same person signs in again in another tab. One left open on the copy comes back to life by itself, and one with a
+ * half-typed form that could not be saved keeps it: the notice goes, and the same press on Save goes through.
+ */
+async function ownSignInAgainInAnotherTab(
+  browser,
+  engine,
+) {
+  const where = `${engine}, signing in again in another tab`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const form = await context.newPage()
+  const NOT_SAVED = 'Not saved: your sign-in has ended.'
+  try {
+    await openAs(own, context, form, ANA)
+    await openingGone(form)
+    await form.getByRole('button', { name: 'Add transaction' }).first().click()
+    const amount = form.locator('input[inputmode="decimal"]:visible').first()
+    await amount.fill('12')
+    signIn.loseSessions()
+    const save = form.getByRole('dialog').getByRole('button', { name: 'Add transaction' })
+    await save.click()
+    check(where, 'a save after the end says so over the form', await until(() => says(form, NOT_SAVED), 5_000))
+    check(where, 'once', (await form.getByText(NOT_SAVED).count()) === 1, `${await form.getByText(NOT_SAVED).count()}`)
+    check(where, 'and keeps what was typed', (await amount.inputValue()) === '12')
+    await save.scrollIntoViewIfNeeded()
+    await form.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+    const reached = await save.evaluate((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    })
+    check(where, 'and the notice does not cover the Save button', reached)
+
+    const left = await context.newPage()
+    const page = await context.newPage()
+    for (const each of [left, page]) {
+      await each.goto(`${site.origin}/`)
+      await until(() => says(each, SIGN_IN_ENDED), 10_000)
+      await openingGone(each)
+    }
+    await openSheet(page)
+    await signInWithGoogle(own, page, ANA)
+    check(where, 'the tab that signs in is live', await until(() => canAdd(page), 10_000))
+    check(
+      where,
+      'the one open on the copy is too, with nothing pressed',
+      (await until(() => canAdd(left), 10_000)) && !(await says(left, SIGN_IN_ENDED)),
+      await left.locator('body').innerText(),
+    )
+    check(
+      where,
+      'the notice over the form goes, and the form is as it was',
+      (await until(async () => !(await says(form, NOT_SAVED)), 10_000)) && (await amount.inputValue()) === '12',
+    )
+    const stored = { ...demoDataset(new Date()).transactions[0], id: 99, amountCents: 1200, description: '' }
+    site.state.api.set('/api/expenses/transactions', stored)
+    const before = site.state.requests.length
+    await save.click()
+    check(
+      where,
+      'and the same press saves it',
+      (await until(async () => (await form.getByRole('dialog').count()) === 0, 10_000)) &&
+        site.state.requests.slice(before).some(({ path }) => path === '/api/expenses/transactions'),
+      await form.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * The tab that signs the same person in again is closed while its cookie is already new and it has not heard. Keel opened
+ * again lets them in with nothing pressed, and so does a tab left open on the copy; one with a form keeps it, and a save
+ * the server takes ends the notice even when the question of who is signed in fails.
+ */
+async function ownSignInCutOff(
+  browser,
+  engine,
+) {
+  const where = `${engine}, signing in again, the tab closed before it has heard`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const NOT_SAVED = 'Not saved: your sign-in has ended.'
+  try {
+    const form = await context.newPage()
+    await openAs(own, context, form, ANA)
+    await openingGone(form)
+    await form.getByRole('button', { name: 'Add transaction' }).first().click()
+    const amount = form.locator('input[inputmode="decimal"]:visible').first()
+    await amount.fill('12')
+    signIn.loseSessions()
+    const save = form.getByRole('dialog').getByRole('button', { name: 'Add transaction' })
+    await save.click()
+    await until(() => says(form, NOT_SAVED), 5_000)
+
+    const [left, page] = [await context.newPage(), await context.newPage()]
+    for (const each of [left, page]) {
+      await each.goto(`${site.origin}/`)
+      await until(() => says(each, SIGN_IN_ENDED), 10_000)
+      await openingGone(each)
+    }
+    await openSheet(page)
+    const release = site.hold('/api/auth/redeem')
+    await signInWithGoogle(own, page, ANA)
+    await until(() => left.evaluate(() => localStorage.getItem('keel:signing-in') !== null), 10_000)
+    await page.close()
+    await own.as(context, ANA)
+    release()
+    const again = await context.newPage()
+    await again.goto(`${site.origin}/`)
+    check(
+      where,
+      'Keel opened again is live by itself, and never says that it could not load',
+      (await until(() => canAdd(again), 25_000)) && !(await says(again, 'Not authenticated')),
+      await again.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and so is the tab left open on the copy',
+      await until(() => canAdd(left), 15_000),
+      await left.locator('body').innerText(),
+    )
+    check(where, 'the form in the third is as it was', (await amount.inputValue()) === '12')
+
+    // Once more, and now nobody can be asked: only the save itself can end the notice.
+    await until(async () => !(await says(form, NOT_SAVED)), 15_000)
+    signIn.loseSessions()
+    await save.click()
+    await until(() => says(form, NOT_SAVED), 5_000)
+    site.state.failing.set('/api/access/status', 500)
+    await own.as(context, ANA)
+    const stored = { ...demoDataset(new Date()).transactions[0], id: 99, amountCents: 1200, description: '' }
+    site.state.api.set('/api/expenses/transactions', stored)
+    await save.click()
+    check(
+      where,
+      'a save the server takes closes the form, and nothing says any more that it was not saved',
+      (await until(async () => (await form.getByRole('dialog').count()) === 0, 10_000)) &&
+        (await until(async () => !(await says(form, NOT_SAVED)), 2_000)),
+      await form.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** The sheet says what went wrong with a sign-in that came back, and closing it leaves the copy as it was. */
+async function ownSignInAgainCancelled(
+  browser,
+  engine,
+) {
+  const where = `${engine}, signing in again, cancelled`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  try {
+    await openAs(own, context, page, ANA)
+    signIn.loseSessions()
+    await page.goto(`${site.origin}/`)
+    await until(() => says(page, SIGN_IN_ENDED), 10_000)
+    await openingGone(page)
+    await openSheet(page)
+    await page.locator('[data-provider="google"]').click()
+    await atProvider(page, 'google')
+    await page.locator('#cancel').click()
+    const sheet = page.getByRole('dialog', { name: 'Sign in again' })
+    check(
+      where,
+      'the copy opens with the sheet over it, which says so',
+      (await until(async () => (await sheet.getByText('Sign-in was cancelled.').count()) > 0, 10_000)) &&
+        (await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    await openingGone(page)
+    await sheet.getByRole('button', { name: 'Not now' }).click()
+    check(where, 'Not now closes it', await until(async () => (await sheet.count()) === 0, 5_000))
+    check(where, 'and the notice is still there', await says(page, SIGN_IN_ENDED))
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * Signing out, here and everywhere, against the real routes: the page says it is over once the server has ended the
+ * session and not before, and another device drops its copy the next time it connects.
+ */
+async function ownSignInSignOut(
+  browser,
+  engine,
+) {
+  const where = `${engine}, signing out`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const live = () => signIn.db.prepare('SELECT count(*) AS n FROM sessions WHERE ended_at IS NULL').get().n
+  const toAccount = async (page) => {
+    await openingGone(page)
+    await page.getByRole('button', { name: 'Settings' }).first().click()
+    await page.getByRole('tab', { name: 'Account' }).click()
+  }
+  const context = await browser.newContext()
+  const otherDevice = await browser.newContext()
+  try {
+    const page = await context.newPage()
+    await openAs(own, context, page, ANA)
+    const left = await context.newPage()
+    await left.goto(`${site.origin}/`)
+    await until(() => says(left, rowOf(ANA)), 10_000)
+    const phone = await otherDevice.newPage()
+    await openAs(own, otherDevice, phone, ANA)
+
+    await toAccount(page)
+    check(
+      where,
+      'the section says with what, and on how many devices',
+      (await until(() => says(page, 'You’re signed in on 2 devices or browsers, this one included.'), 5_000)) &&
+        (await says(page, 'Signed in with Google')) &&
+        (await says(page, ANA.email)),
+      await page.locator('body').innerText(),
+    )
+    const out = page.getByRole('button', { name: 'Sign out', exact: true })
+    const places = async () => JSON.stringify([await out.boundingBox(), await everywhere.boundingBox()])
+    const everywhere = page.getByRole('button', { name: 'Sign out everywhere' })
+    const at = await places()
+    site.state.failing.set('/api/auth/sign-out', 500)
+    await out.click()
+    check(
+      where,
+      'one that does not get through says that the person is still signed in, and ends nothing',
+      (await until(() => says(page, 'You’re still signed in: Keel couldn’t be reached. Try again.'), 5_000)) &&
+        live() === 2 &&
+        (await savedKeys(page)).length === 1,
+      `${live()}; ${await page.locator('body').innerText()}`,
+    )
+    check(where, 'and moves neither way out', (await places()) === at, `${at} then ${await places()}`)
+    site.state.failing.delete('/api/auth/sign-out')
+    await out.click()
+    check(where, 'then it says so', await until(() => says(page, 'You’re signed out.'), 10_000))
+    check(where, 'with the session ended on the server', live() === 1, `${live()}`)
+    check(where, 'and the copy gone', await until(async () => (await savedKeys(page)).length === 0, 5_000))
+    check(
+      where,
+      'the other tab closes with it and says the same',
+      await until(() => says(left, 'You’re signed out.'), 10_000),
+      await left.locator('body').innerText(),
+    )
+    check(where, 'and the other device goes on', (await says(phone, rowOf(ANA))) && (await canAdd(phone)))
+
+    await openAs(own, context, page, ANA)
+    await toAccount(page)
+    await everywhere.click()
+    const question = page.getByRole('alertdialog', { name: 'Sign out everywhere?' })
+    await question.getByRole('button', { name: 'Sign out everywhere' }).click()
+    check(
+      where,
+      'everywhere ends every session',
+      (await until(() => says(page, 'You were signed out on all your devices.'), 10_000)) && live() === 0,
+      `${live()}; ${await page.locator('body').innerText()}`,
+    )
+    check(where, 'another device keeps its copy until it connects', (await savedKeys(phone)).length === 1)
+    await phone.goto(`${site.origin}/`)
+    check(
+      where,
+      'and drops it then, with the line that says why',
+      (await until(() => says(phone, 'You were signed out on all your devices.'), 10_000)) &&
+        (await until(async () => (await savedKeys(phone)).length === 0, 5_000)),
+      await phone.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await otherDevice.close()
+    await own.close()
+  }
+}
+
+/** The sheet, Settings and the question on narrow phones with a wide font and larger text: all of it can be read and reached. */
+async function ownSignInAgainNarrow(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const LONG = { sub: 'stand-in-long', email: `${'a.long.name.'.repeat(4)}ana@example.com` }
+  site.state.api.set('/api/capture-keys', { keys: [{ keyId: 'k', label: 'Phone', createdAt: '', lastUsedAt: null }] })
+  try {
+    for (const [width, size] of [
+      [320, 125],
+      [375, 200],
+    ]) {
+      const where = `${engine}, signing in again and out at ${width}px in Verdana with text at ${size}%`
+      const context = await browser.newContext({ viewport: { width, height: 640 } })
+      await context.addInitScript((percent) => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const wide = document.createElement('style')
+          wide.textContent = `html { font-size: ${percent}% !important; } * { font-family: Verdana, sans-serif !important; }`
+          document.head.append(wide)
+        })
+      }, size)
+      const page = await context.newPage()
+      /** What is cut off inside `root`, or past the edge of the window. */
+      const cut = (root) =>
+        root.evaluate((el) =>
+          [...el.querySelectorAll('button, p, h2, li')]
+            .filter((e) => getComputedStyle(e).visibility === 'visible')
+            .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth)
+            .map((e) => e.textContent),
+        )
+      const whole = async (
+        what,
+        root,
+      ) => {
+        const found = await cut(root)
+        check(where, `nothing of ${what} is cut off or past the edge`, found.length === 0, found.join(' | '))
+      }
+      const reachable = async (
+        what,
+        root,
+      ) => {
+        const { top, taller, scrolls } = await root.evaluate((el) => ({
+          top: el.getBoundingClientRect().top,
+          taller: el.scrollHeight > el.clientHeight + 1,
+          scrolls: getComputedStyle(el).overflowY === 'auto',
+        }))
+        check(where, `${what} starts on the screen, and scrolls when it is taller`, top >= 0 && (!taller || scrolls))
+      }
+      await openAs(own, context, page, LONG)
+      await openingGone(page)
+      // By the page and not by position: at this size of text the tab bar's last tab is past the edge of the window.
+      await page
+        .getByRole('button', { name: 'Settings' })
+        .first()
+        .evaluate((tab) => tab.click())
+      await page.getByRole('tab', { name: 'Account' }).click()
+      await until(() => says(page, LONG.email), 5_000)
+      const card = page.locator('section', { hasText: LONG.email }).first()
+      await whole('Settings, Account', card)
+      await card.getByRole('button', { name: 'Sign out everywhere' }).click()
+      const question = page.getByRole('alertdialog')
+      await question.waitFor()
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      await whole('the question', question)
+      await reachable('the question', question)
+      signIn.loseSessions()
+      await page.goto(`${site.origin}/`)
+      await until(() => says(page, SIGN_IN_ENDED), 10_000)
+      await openingGone(page)
+      await openSheet(page)
+      const sheet = page.getByRole('dialog', { name: 'Sign in again' })
+      await whole('the sheet', sheet)
+      await reachable('the sheet', sheet)
       await context.close()
     }
   } finally {
@@ -2916,7 +3448,14 @@ const SCENARIOS = [
   ownSignInMarkAndBox,
   ownSignInButtonsHoldStill,
   ownSignInButtonsHoldStillScrolled,
+  ownSignInSheetButtonsHoldStill,
   ownSignInScreenNarrow,
+  ownSignInOverSomeonesCopy,
+  ownSignInAgainInAnotherTab,
+  ownSignInCutOff,
+  ownSignInAgainCancelled,
+  ownSignInSignOut,
+  ownSignInAgainNarrow,
   ownSignInTwoPeople,
   ownSignInLateAnswer,
   ownSignInReadOnly,
