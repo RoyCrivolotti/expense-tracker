@@ -1,10 +1,11 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core'
-import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
+import { addPlugins, cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
 import type { PrecacheEntry } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
 import { NetworkOnly } from 'workbox-strategies'
 import { badgeOf, landingUrl, openReview, showPush } from './push'
+import { isTheFile } from './precacheAnswer'
 import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation, isSignInNavigation } from './shellNavigation'
 
 /**
@@ -20,8 +21,13 @@ clientsClaim()
 // The shell and the assets it names, from this build (the plugin fills in `__WB_MANIFEST`). An empty directory index
 // (Workbox types it as a string, and any falsy value turns it off) keeps `/`, the URL the installed app launches at,
 // from being answered by the precached shell before the network is asked (docs/decisions/service-worker-shell.md).
-// `retry` is the app's second ask for a chunk at a fresh address (`src/ui/components/chunked.ts`): the saved copy
+// `retry` is the app's second ask for a file at a fresh address (`src/boot/loadPart.ts`): the saved copy
 // answers it like the first, so it works offline. The other two are Workbox's own defaults, which the option replaces.
+addPlugins([
+  {
+    cacheWillUpdate: ({ request, response }) => Promise.resolve(isTheFile(request.url, response) ? response : null),
+  },
+])
 precacheAndRoute(self.__WB_MANIFEST, {
   directoryIndex: '',
   ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^retry$/],

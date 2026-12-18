@@ -303,6 +303,13 @@ export async function problemsOfWorker(dist) {
             'down',
             `ASSET ${asset.url}`,
           ],
+          // The app's second ask for a file (`src/boot/loadPart.ts`), at an address the browser has not seen.
+          [
+            'a precached script asked for again while the network fails',
+            () => subresource(`/${asset.url}?retry=1`),
+            'down',
+            `ASSET ${asset.url}`,
+          ],
         ]
       : []),
   ]

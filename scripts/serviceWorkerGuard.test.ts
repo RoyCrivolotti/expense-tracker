@@ -25,6 +25,7 @@ const workboxOptions: Partial<GenerateSWOptions> = {
   globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
   directoryIndex: null,
   navigateFallback: null,
+  ignoreURLParametersMatching: [/^retry$/],
   runtimeCaching: [
     {
       urlPattern: isSignInNavigation,
@@ -104,6 +105,11 @@ describe('the check of the built service worker', () => {
   )
 
   it.each([
+    [
+      'the app’s second ask for a file is not answered from the saved copy',
+      { ignoreURLParametersMatching: [/^utm_/] },
+      'a precached script asked for again while the network fails: expected "ASSET assets/app.js", got no answer',
+    ],
     [
       'the shell answers `/` before the network does (the default directory index)',
       { directoryIndex: undefined },
