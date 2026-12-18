@@ -17,6 +17,7 @@ are both adapters around it.
 | **Adapters, backend** | `functions/_shared/adapters/` | Ports | `d1ExpenseRepository`, `d1AccessRepository`, `d1CaptureRepository`, `r2BackupStore`, `cloudflareEmailSender`, `cloudflareAccessAuth` |
 | **Adapters, frontend** | `src/data/`, `src/testing/` | Ports | `apiDataSource` (HTTP client), `csvDataSource`, `inMemoryExpenseRepository` (test double) |
 | **Driving side, API** | `functions/api/` | Application, ports | Cloudflare Pages Functions HTTP handlers ([API.md](./API.md)) |
+| **Loading** | `src/boot/` | Nothing | The one way to import a file later (`loadPart`), and what the page does when a file does not load, before the app is there too ([the rules](./decisions/files-that-do-not-load.md)) |
 | **Driving side, UI** | `src/ui/` | Application, engine, data | React components; no direct D1 or HTTP, always through `src/data/` |
 
 `src/engine/` and `src/types.ts` are re-export barrels over `src/domain/`, and most of what the UI and data layers import

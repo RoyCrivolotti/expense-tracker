@@ -21,12 +21,17 @@ const TYPES = {
   '.woff2': 'font/woff2',
 }
 
+/** What Pages sends with every file, `public/_headers` included. */
+const FILE_HEADERS = { 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff' }
+
 /**
- * `root` can be changed while the server runs, which is a deploy. `failing` maps a path to a status it answers with,
+ * `root` can be changed while the server runs, which is a deploy. `failing` maps a path to how it fails: a status, `page`
+ * for the app's page in the file's place (what Pages answers for a file it does not have), or `cut` for a connection that drops.
  * `down` makes every connection fail, and `requests` lists what the server was asked for. `api` maps an API path to the
  * JSON it answers with, or to a function of the URL that returns it (or a promise of it); any other API path is a 404.
  * `holding` maps a path, or `*` for every path, to a promise the answer waits for: a connection that takes the request
- * and says nothing until the promise settles, which `hold` makes. `slow` maps a path to how long each answer to it
+ * and says nothing until the promise settles, which `hold` makes. `navigate /` holds only loading the page there, and not
+ * a request a page makes for the same address. `slow` maps a path to how long each answer to it
  * takes, for a connection that works and is slow. `signIn`, from `startSignIn` (`signIn.mjs`), makes it a host of the
  * app's own sign-in: what is in `api` is then answered only to someone with a live session, as the server would.
  * @param {{
@@ -49,8 +54,9 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
   const sockets = new Set()
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://site')
-    state.requests.push({ path: url.pathname, mode: req.headers['sec-fetch-mode'] ?? '' })
-    await (state.holding.get(url.pathname) ?? state.holding.get('*'))
+    const mode = req.headers['sec-fetch-mode'] ?? ''
+    state.requests.push({ path: url.pathname, mode })
+    await (state.holding.get(url.pathname) ?? state.holding.get(`${mode} ${url.pathname}`) ?? state.holding.get('*'))
     const takes = state.slow.get(url.pathname)
     if (takes) await new Promise((resolve) => setTimeout(resolve, takes))
     // The page that asked has gone while its answer was held: there is no one to answer.
@@ -62,6 +68,11 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       return res.end()
     }
     const failing = state.failing.get(url.pathname)
+    if (failing === 'cut') return req.socket.destroy()
+    if (failing === 'page') {
+      res.writeHead(200, { 'content-type': TYPES['.html'], ...FILE_HEADERS })
+      return res.end(readFileSync(join(state.root, 'index.html')))
+    }
     if (failing) {
       res.writeHead(failing, { 'content-type': 'text/plain' })
       return res.end('failing on purpose')
@@ -71,7 +82,7 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       body,
       type,
     ) => {
-      res.writeHead(status, { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate' })
+      res.writeHead(status, { 'content-type': type, ...FILE_HEADERS })
       res.end(body)
     }
     if (url.pathname === '/index.html') {
