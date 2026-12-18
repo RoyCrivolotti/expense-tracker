@@ -22,7 +22,12 @@
   gap: 0.9rem;
 }
 
+/* In the device's font and at its own line height, not the app's: Manrope may arrive while this is up, and the word
+   would change and the egg above it move. The iPhone app's launch screen, which this takes over from, draws it in the
+   same one. */
 .name {
+  font-family: var(--font-device);
+  line-height: normal;
   font-size: 1.6rem;
   font-weight: 700;
   letter-spacing: -0.01em;

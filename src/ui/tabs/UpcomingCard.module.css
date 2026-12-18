@@ -33,6 +33,7 @@
 }
 .what {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 /* Not worded as a deadline until it is one: today is stated plainly, a late one in the warning colour
    (never by colour alone, the words say it too). */

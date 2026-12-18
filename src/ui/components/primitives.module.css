@@ -46,6 +46,7 @@
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
 }
 .neutral {
   background: color-mix(in srgb, var(--color-text) 8%, transparent);

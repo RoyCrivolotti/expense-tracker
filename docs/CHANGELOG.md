@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (One font everywhere)
+
+- **Keel uses the same font on every device.** It is Manrope and comes with the app, where Keel used to take whatever font the phone or computer had. It works offline too. Pop-up date and list pickers, which the device draws, keep the device's own.
+- **More amounts line up.** Digits take the same width in chart scales, percentages, milestones, category budgets and the table of when each amount is reached, as they already did in the lists.
+
 ## December 2026 (Shop names and reasons in To review)
 
 - **A shop named at the end of your bank's question ("... at CORNER KIOSK?") loses the question mark**, so Keel recognises it when you have saved it before. The same goes for an exclamation mark.

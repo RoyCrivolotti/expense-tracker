@@ -931,6 +931,7 @@
   border-collapse: collapse;
   margin: 0.75rem 0 0;
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .spreadTableCaption {
@@ -2371,6 +2372,7 @@
   background: var(--color-surface-2, rgba(16, 185, 129, 0.12));
   color: var(--color-text);
   font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
 }
 .reachedChipDate {
   color: var(--color-text-muted);

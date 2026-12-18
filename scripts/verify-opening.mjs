@@ -14,11 +14,16 @@
  * and the page says it is hidden, while CSS animations run on. After a second the page is shown, and the egg must
  * start then, from its beginning, with the screen still up. An egg that starts with the page instead is over by then.
  *
+ * Then a first visit on which the app's font comes while the screen is up, as it does on a slow connection: the mark and
+ * the word under it keep their size and place. An installed start cannot show this, since its saved font is there before
+ * the first frame.
+ *
  * Manual, like the other `verify:*` scripts, and not in CI: it samples frames, and a shared runner drops them. Exits 1
  * and says what was observed if anything fails.
  *
  * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`).
  */
+import { readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
@@ -36,6 +41,8 @@ const { EXIT_MS } = await tsImport('#src/ui/hooks/motion.ts', import.meta.url)
 const ACCESS_MS = { fast: 0, normal: 150, slow: 1500 }
 /** What a frame and a loaded runner add to a timer the app sets itself. */
 const SLACK_MS = 120
+/** How late the app's font is on the first visit: well after the screen is drawn and well before it goes. */
+const FONT_MS = 500
 /** How long the hidden start stays hidden, about what an iPhone's launch takes. */
 const HIDDEN_MS = 1_000
 /** How far into the egg's opening it may be on the first frames after the page is shown. */
@@ -61,6 +68,7 @@ function record() {
       (element) => getComputedStyle(element).position === 'fixed' && element.querySelector('[data-testid="logo"]'),
     )
     const moving = screen?.querySelector('g')?.getAnimations().length ?? 0
+    const word = screen?.querySelector('[data-testid="logo"]').nextElementSibling?.getBoundingClientRect()
     const header = document.querySelector('header [data-testid="logo"] g')?.getAnimations()[0]
     log.frames.push({
       header: header ? header.currentTime : null,
@@ -68,8 +76,10 @@ function record() {
       t: performance.now(),
       up: Boolean(screen),
       top: screen ? Math.round(screen.querySelector('[data-testid="logo"]').getBoundingClientRect().top) : null,
+      word: word ? [word.width, word.height, word.top].map((px) => px.toFixed(1)).join(' x ') : null,
       moving: moving > 0,
       app: Boolean(document.querySelector('nav')),
+      font: [...document.fonts].some((face) => face.status === 'loaded'),
     })
     if (performance.now() - start < 5000) requestAnimationFrame(tick)
   }
@@ -139,6 +149,41 @@ async function installed(browser) {
   return { site, context }
 }
 
+/** Nothing saved, and the font comes `FONT_MS` after it is asked for, with the screen already drawn. */
+async function firstVisitWithLateFont(
+  browser,
+  engine,
+) {
+  const where = `${engine}, first visit, late font`
+  const site = await startSite({ root: DIST })
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, demoDataset(new Date()))
+  for (const file of readdirSync(join(DIST, 'assets')).filter((name) => name.endsWith('.woff2')))
+    site.slow(`/assets/${file}`, FONT_MS)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  const page = await context.newPage()
+  await page.addInitScript(record)
+  await page.goto(`${site.origin}/`, { waitUntil: 'commit' })
+  await page.waitForFunction(() => window.__opening?.frames.some((frame) => frame.app && !frame.up))
+  const { frames } = await page.evaluate(() => window.__opening)
+  const up = frames.filter((frame) => frame.up)
+  check(
+    where,
+    'the font arrives while the screen is up',
+    up.some((frame) => !frame.font) && up.some((frame) => frame.font),
+    `${up.filter((frame) => frame.font).length} of ${up.length} frames with it`,
+  )
+  const places = new Set(up.map((frame) => `mark at ${frame.top}, word ${frame.word}`))
+  check(
+    where,
+    'the mark and the word under it keep their size and place',
+    places.size === 1 && up[0].word !== null,
+    [...places].join('; '),
+  )
+  await context.close()
+  await site.close()
+}
+
 for (const engine of ENGINES) {
   const browser = await LAUNCH[engine].launch()
   for (const [speed, accessMs] of Object.entries(ACCESS_MS)) {
@@ -195,6 +240,8 @@ for (const engine of ENGINES) {
     await context.close()
     await site.close()
   }
+
+  await firstVisitWithLateFont(browser, engine)
 
   const where = `${engine}, hidden start`
   const { site, context } = await installed(browser)

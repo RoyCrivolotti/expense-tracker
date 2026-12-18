@@ -88,9 +88,10 @@ async function visit(
   page,
   origin,
   path,
+  waitUntil = 'load',
 ) {
   try {
-    const response = await page.goto(`${origin}${path}`, { timeout: 10_000 })
+    const response = await page.goto(`${origin}${path}`, { timeout: 10_000, waitUntil })
     await page
       .locator('#root > *')
       .first()
@@ -242,6 +243,16 @@ async function firstVisitThenNoNetwork(
 
     await goOffline(site, context, engine)
     await opensOffline(where, page, site.origin, ['/', '/settings', '/goals?range=12m', '/access/admin', '/index.html'])
+    // One letter from each of the font's two files: the second is asked for only when a page has a character from it.
+    const faces = await page.evaluate(() =>
+      document.fonts.load('16px Manrope', 'ał').then(
+        (loaded) => loaded.filter((face) => face.status === 'loaded').length,
+        (error) => String(error),
+      ),
+    )
+    check(where, "offline, both files of the app's font load", faces === 2, `${faces} loaded`)
+    const setIn = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
+    check(where, "offline, the page is set in the app's font", /^["']?Manrope\b/.test(setIn), setIn)
     for (const path of ['/api/expenses/attachments/7', '/cdn-cgi/access/logout']) {
       const result = await visit(page, site.origin, path)
       check(where, `offline, ${path} is an error and not the shell`, !result.ok, JSON.stringify(result))
@@ -1521,11 +1532,12 @@ async function leftWhileScriptsLoadIn(
     await page.goto(`${site.origin}/`)
     await controlled(page)
     const loading = new Set()
-    const script = (request) => new URL(request.url()).pathname.startsWith('/assets/')
+    const script = (request) => /^\/assets\/.*\.js$/.test(new URL(request.url()).pathname)
     page.on('request', (request) => script(request) && loading.add(request))
     page.on('requestfinished', (request) => loading.delete(request))
     page.on('requestfailed', (request) => loading.delete(request))
-    await visit(page, site.origin, '/settings')
+    // Not `load`: Safari's waits for the app's font too, and the scripts would be here by then.
+    await visit(page, site.origin, '/settings', 'domcontentloaded')
     site.slow('/goals', 1_500)
     const onTheirWay = loading.size
     await page.evaluate(() => {

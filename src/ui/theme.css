@@ -4,7 +4,45 @@
  * private expenses bundle; dark mode follows the OS unless overridden via
  * Settings → Appearance (sets html[data-exp-theme]).
  */
+
+/*
+ * The app's one typeface, served from here like every other file: no request leaves for another site. The files are the
+ * ones in the npm package @fontsource-variable/manrope, each with every weight in it, and the ranges are that package's.
+ * Latin is enough for Western Europe and the euro; the second file is fetched only by a page that has a character from
+ * it, such as the zł or ₹ sign or a Czech, Polish or Turkish name. The licence that has to travel with the files is
+ * public/licenses/Manrope-OFL.txt.
+ *
+ * `swap` shows the words at once in the device's font until the file is here. On a first visit that happens behind the
+ * opening screen, and later visits have the file saved. A preload was measured and left out: it holds the first picture back.
+ */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
+  /* What the device draws its own text in. It stands in until Manrope is here, draws the characters Manrope does not
+     have, and is the opening screen's on purpose (OpeningScreen.module.css). */
+  --font-device: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Manrope', var(--font-device);
+
   --exp-income: #16a34a;
   /* The egg in the logo, the egg under the tab you are on and the Add button. Amber already means a
      warning here, so the orange stays a shape and never colours words or figures. */
@@ -206,6 +244,26 @@ html[data-exp-theme='dark'] {
   --exp-danger-text: var(--exp-danger);
   --exp-income-text: var(--exp-income);
   --exp-danger-contrast: #0f1115;
+}
+
+/* Manrope's own line is 1.37 times its size, a device font's about 1.2, so left alone every screen grows by 3 to 4%.
+   A font that comes late can still move the page a little: words take other widths, so a line may wrap elsewhere, and
+   Safari never makes a text field shorter than its font's own line. */
+html,
+button,
+input,
+select,
+textarea {
+  line-height: 1.2;
+}
+
+/* A browser gives its controls a font of its own unless told otherwise. A style that says `font: inherit` has this
+   already; the rest, the segmented tabs among them, would stay in the device's font. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 html {
