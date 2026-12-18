@@ -38,8 +38,8 @@ data. `dev:local` wires up `/api/*` and reads the dev D1 id from `config/dev.jso
 
 Cloudflare Access does not run locally. On `http://localhost:8788`, `dev:local` uses the app's
 own sign-in instead: routes that need a person answer 401 until you sign a test one in with
-`POST /api/auth/dev` ([docs/SIGN-IN.md](docs/SIGN-IN.md), "The test sign-in"). There is no
-sign-in screen yet, so use `npm run dev` for UI work.
+`POST /api/auth/dev` ([docs/SIGN-IN.md](docs/SIGN-IN.md), "The test sign-in"). The sign-in screen
+has no button for that test person, so use `npm run dev` for UI work.
 
 If ports are stuck:
 

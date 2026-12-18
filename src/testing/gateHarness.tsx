@@ -4,7 +4,7 @@
  * answers have the fields and headers of `functions/_shared/auth/sessionStatus.ts` and `resolveIdentity.ts`.
  */
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, vi } from 'vitest'
 import type { LedgerSource } from '../data/dataSource'
 import { sortedMonths } from '../domain/engine/dates'
 import type { ExpenseDataset } from '../domain/types'
@@ -100,6 +100,8 @@ export interface Server {
   status: () => Promise<Response>
   /** What it says to any other request. */
   other: () => Promise<Response>
+  /** What it says to the sign-in routes (`/api/auth/...`), by route: by default as a host of its own does. */
+  auth: Record<string, (init?: RequestInit) => Promise<Response>>
   idb: FakeIndexedDb
   clearAppBadge: ReturnType<typeof vi.fn>
 }
@@ -111,18 +113,31 @@ export function setOnline(online: boolean): void {
 /** Installs the browser and the server for every test of the file, and takes them away after. */
 export function installServer(): Server {
   const server = {} as Server
+  // The sign-in screen is a chunk of its own. Loaded here, its first showing takes as long as any later one, as in a
+  // browser where it has been fetched; a test then waits for what the screen does, and not for the test runner.
+  beforeAll(() => import('../ui/access/SignInScreen'))
   beforeEach(() => {
     localStorage.clear()
     server.idb = installFakeIndexedDb()
     server.status = sessionAnswer(ANA)
     server.other = () => Promise.resolve(json({ recommendations: [], next: null, openCount: 0 }))
+    server.auth = {
+      ways: () => Promise.resolve(json({ providers: ['google', 'apple'], review: false, test: false })),
+      start: () => Promise.resolve(json({ authorizeUrl: 'https://provider.example/authorize' })),
+      redeem: () => Promise.resolve(json({ ok: true, account: ANA })),
+    }
     server.clearAppBadge = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clearAppBadge', { configurable: true, value: server.clearAppBadge })
     installFakeMatchMedia()
     setOnline(true)
     vi.stubGlobal(
       'fetch',
-      vi.fn((url: string) => (url === '/api/access/status' ? server.status() : server.other())),
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url === '/api/access/status') return server.status()
+        const route = /^\/api\/auth\/(.+)$/.exec(url)?.[1]
+        const answer = route === undefined ? undefined : server.auth[route]
+        return answer ? answer(init) : server.other()
+      }),
     )
     reload.mockClear()
     vi.stubGlobal('location', { ...window.location, reload })

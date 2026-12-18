@@ -4,6 +4,7 @@ import { noteAccountHere, openPageFor } from './accountHere'
 import {
   ApiError,
   isAccessDenied,
+  isOwnSignInWanted,
   isSignInWanted,
   onSessionEnded,
   req,
@@ -168,7 +169,7 @@ describe('a 401 that says what became of the session', () => {
   })
 
   it.each([
-    ['at today’s address, where nothing is written down of who is signed in', null, null],
+    ['when nothing is written down of who was signed in', null, null],
     ['when someone else has signed in since it was asked', 'u1041', 'u1042'],
     ['when another tab has already ended it, and it may be someone else’s turn', 'u1041', ''],
   ])('that it was ended is a plain refusal %s', async (_, before, after) => {
@@ -183,6 +184,8 @@ describe('a 401 that says what became of the session', () => {
     const error = await failureOf(() => req('/x'))
     expect(isAccessDenied(error)).toBe(true)
     expect(told).not.toHaveBeenCalled()
+    // Whoever it is about, it came from the app's own sign-in, which has a screen to sign in at.
+    expect(isOwnSignInWanted(error)).toBe(true)
   })
 
   it('is told no more to whoever stopped listening', async () => {

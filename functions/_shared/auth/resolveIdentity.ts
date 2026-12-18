@@ -62,7 +62,10 @@ async function identityFromAccess(
 
 /** A session that ran out, or was never known: the page keeps its saved copy read-only and offers to sign in again. */
 const RAN_OUT = { 'WWW-Authenticate': 'Keel-Session' }
-/** A session ended on purpose, or whose person is gone: the page drops everything it kept. */
+/**
+ * A session ended on purpose, or whose person is gone: the page drops everything it kept. The body's `code` is the one
+ * word of why, when one was recorded, for the line the sign-in screen shows; it names nobody.
+ */
 const ENDED = { 'WWW-Authenticate': 'Keel-Session-Ended' }
 
 async function identityFromSession(
@@ -74,7 +77,7 @@ async function identityFromSession(
   if (token === null) throw new HttpError(401, 'Not signed in', RAN_OUT)
   const session = await readSession(env.DB, token)
   if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
-  if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED)
+  if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED, session.why ?? undefined)
   return {
     owner: ownerOf(session.user),
     userId: session.user.id,

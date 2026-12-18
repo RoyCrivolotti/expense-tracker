@@ -11,7 +11,7 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | The server says | The page |
 | --- | --- |
 | 401 `Keel-Session` to the status, or to a read of the ledger | keeps the saved copy and opens it read-only, with the notice that the sign-in has ended |
-| 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings. At the old address, which never sends it, it is an ordinary 401 |
+| 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
 | Any other 401, or a 403, to the status or a read of the ledger | refused: drops the saved copies, as at the old address |
 | 402 to any request | read-only where it is, with one line that says so. The copy stays and nothing is reloaded |
 | 409, 503, or no answer | nothing happens to the copy |
@@ -43,8 +43,31 @@ that was there when it was sent, and:
 
 ## What signing in has to do
 
-The note changes only when a status answer names someone. Between a successful `POST /api/auth/redeem` and that answer
-the cookie is the new person's and the note still the last one's. If the answer is slow, or the network goes, the last
-person's copy would open for the new one, and a tab of theirs would go on sending under the new cookie. **So the page
-that redeems must write the empty note (`noteAccountHere('')`) as soon as the redeem has worked, before anything asks
-for the status.** Every other tab then closes, and no copy opens until the server has said whose it is.
+The note changes only when a status answer names someone, or a sign-in. Between a successful `POST /api/auth/redeem`
+and the status the cookie is already the new person's. If the note still named the last person and the status were
+slow, or the network went, the last person's copy would open for the new one, and a tab of theirs would go on sending
+under the new cookie. **So the page that redeems writes the account the redeem answered with, as soon as it has worked
+and before anything asks for the status** (`finishTrip` in `src/ui/access/signInFlow.ts`). Every other tab then asks
+again, and no copy but the new person's opens. An answer with no account writes the empty note instead, and so does a
+redeem whose answer was lost, since the session may have been made: every other tab closes, and nothing opens until the
+server has said whose it is.
+
+## The sign-in screen
+
+A host of the app's own sign-in shows it when the status says no session is live (`Keel-Session`) and there is no copy
+to open, or when a session was ended (`Keel-Session-Ended`). Its one line says why the person is there: the word of
+why from the ended answer, kept as `keel:ended-why` so the tabs that close with it say the same, or that the sign-in ran
+out when the note still names an account. What went wrong with a sign-in comes before that, until the server has named
+someone. The buttons are only those `GET /api/auth/ways` offers, or both when it has not said within 4 seconds.
+
+A button makes a secret of 32 random bytes and sends the start only its SHA-256, with `surface: "web"`. The secret,
+the provider, the time and the path the person was at are kept for this tab in `sessionStorage` (`keel:sign-in`) and in
+a list in `localStorage` (`keel:sign-in-trips`), for an installed app that comes back in a new tab. A trip is used
+once; after ten minutes its secret is removed, and what is left only says that it took too long.
+
+The server sends the person back to `/#signed-in=<hand-over>` or `/#sign-in-error=<why>`. The first thing the page does
+is take that off the address with `replaceState`, so it is in neither the history nor anything sent. A return for which
+this browser started no trip is ignored and sends nothing. Otherwise the gate shows the Keel mark until the redeem has
+answered, and only then asks who is signed in. The start and the redeem are each given 10 seconds (`SIGN_IN_ANSWER_MS`);
+the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked is kept
+(`keel:last-provider`) for the line under the buttons.

@@ -14,6 +14,7 @@ import { resolveSource } from './data/resolveSource'
 import { ExpensesApp } from './ui/ExpensesApp'
 import { AccessGate } from './ui/access/AccessGate'
 import { forgetSignInMark } from './ui/access/signInAddress'
+import { takeSignInArrival } from './ui/access/signInArrival'
 import { OwnerAccessAdminScreen } from './ui/access/OwnerAccessAdminScreen'
 import { allGroupsGranted } from './domain/accessGroups'
 import { stagingProductionUrl } from './config/staging'
@@ -28,6 +29,8 @@ const root = createRoot(container)
 initExpenseTheme()
 // Before anything reads the address: a sign-in came back here with its mark still on it.
 forgetSignInMark()
+// A sign-in's hand-over leaves the address before anything is asked of the server.
+takeSignInArrival()
 // Only a production build has a worker. Listening from the first line of the app, not from a component, so a worker that
 // takes over while the page is still starting is not missed.
 if (import.meta.env.PROD) {

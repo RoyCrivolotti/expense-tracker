@@ -1,8 +1,8 @@
 /**
  * How long the start of the app waits for the server before it goes on without the answer. A connection that takes a
  * request and never answers (a train, a Wi-Fi that wants a sign-in first) is not reported as offline, and the browser
- * gives up on its own only after a minute or more. Neither limit ends a request: an answer that comes later is still
- * used, so on a slow connection that works the limit costs nothing but the wait.
+ * gives up on its own only after a minute or more. The limits on the start end no request: an answer that comes later is
+ * still used, so on a slow connection that works the limit costs nothing but the wait.
  */
 
 /**
@@ -10,6 +10,13 @@
  * Nothing kept on the device is shown before this answer or this limit, since the page cannot know who is signed in.
  */
 export const ACCESS_ANSWER_MS = 4000
+
+/**
+ * For the two requests of a sign-in that the person waits on with nothing else to do: the start, and the redeem on the
+ * way back. Unlike the others this limit ends the request, since what it would do late (go to the provider's page, sign
+ * someone in) would come after the person has been told it did not work. So it is longer than a poor connection needs.
+ */
+export const SIGN_IN_ANSWER_MS = 10_000
 
 /**
  * For the first read of the ledger: the reference, then the rows and the sums, three or four requests one after

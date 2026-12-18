@@ -22,6 +22,7 @@ import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offli
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
 import { startSignIn } from './offlineStart/signIn.mjs'
+import { openingGone } from './openingGone.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
 import { buildSlowWorkerSite } from './offlineStart/slowWorker.mjs'
 
@@ -1919,6 +1920,762 @@ async function ownSignInLateAnswer(
   }
 }
 
+const providerButtons = (page) =>
+  page.getByRole('button', { name: /^Continue with/ }).evaluateAll((all) => all.map((b) => b.textContent))
+const atProvider = (
+  page,
+  name,
+) => page.waitForURL((url) => url.pathname === `/${name}`, { timeout: 10_000 })
+
+/**
+ * Goes back through the history from where the page is, at most `steps` times, and returns every address it passed.
+ * A return from a provider replaced its own entry, so none of them carries a hand-over or an error.
+ */
+async function addressesBack(
+  page,
+  steps,
+) {
+  const seen = []
+  for (let i = 0; i < steps; i++) {
+    const went = await page.goBack({ timeout: 10_000 }).catch(() => null)
+    if (went === null && page.url() === 'about:blank') break
+    seen.push(page.url())
+  }
+  return seen
+}
+
+/**
+ * The sign-in screen at a host of the app's own sign-in, with the stand-in Apple and Google: a launch with no session
+ * shows it; cancelling comes back to it; agreeing opens the app where the person was, with nothing of the trip left in
+ * the address or the history; and a session ended everywhere brings it back with the line that says so.
+ */
+async function ownSignInScreen(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, the sign-in screen`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  try {
+    signIn.person = ANA
+    serveLedgerParts(site, ledgerOf(ANA), ANA.sub)
+    await page.goto(`${site.origin}/transactions`)
+    check(
+      where,
+      'a launch with no session shows the screen, with Apple first',
+      (await until(() => says(page, 'Sign in to Keel'), 10_000)) &&
+        (await until(async () => (await providerButtons(page)).join() === 'Continue with Apple,Continue with Google')),
+      `${await providerButtons(page)}; ${await page.locator('body').innerText()}`,
+    )
+    check(where, 'and the line for a browser never signed in', await says(page, 'Used Keel before?'))
+    if (engine === 'chromium') {
+      await context.setOffline(true)
+      const off = page.getByRole('button', { name: 'Continue with Apple' })
+      check(
+        where,
+        'offline, it says so and both buttons are off',
+        (await until(() => says(page, 'Connect to the internet to sign in.'), 5_000)) && (await off.isDisabled()),
+      )
+      await context.setOffline(false)
+      await until(async () => !(await off.isDisabled()), 5_000)
+    }
+
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await atProvider(page, 'google')
+    await page.locator('#cancel').click()
+    check(
+      where,
+      'cancelling at the provider comes back to the screen, which says so',
+      await until(() => says(page, 'Sign-in was cancelled.'), 10_000),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'with nothing of the trip in the address', !page.url().includes('#'), page.url())
+
+    await page.getByRole('button', { name: 'Continue with Apple' }).click()
+    await atProvider(page, 'apple')
+    await page.locator('#agree').click()
+    check(
+      where,
+      'agreeing at the provider opens the app, live',
+      (await until(() => canAdd(page), 15_000)) && (await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'where the person was', new URL(page.url()).pathname === '/transactions', page.url())
+    check(where, 'with the hand-over gone from the address', !page.url().includes('signed-in'), page.url())
+    const back = await addressesBack(page, 4)
+    check(
+      where,
+      'and from the history',
+      back.length > 0 && !back.some((address) => /signed-in|sign-in-error/.test(address)),
+      back.join(' < '),
+    )
+
+    await page.goto(`${site.origin}/`)
+    await until(() => canAdd(page), 10_000)
+    await signIn.endSessions('everywhere')
+    await page.getByRole('button', { name: 'Refresh data' }).click()
+    check(
+      where,
+      'signed out everywhere, the screen comes back and says so',
+      await until(() => says(page, 'You were signed out on all your devices.'), 10_000),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and names the way that worked last', await says(page, 'Last time you used Apple.'))
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * Ana signs out, and Ben signs in on the same browser while the answer to who is signed in is held. Nothing of Ana's is
+ * shown at any moment, in this tab or in another left open on the screen, and the browser no longer names her before
+ * anything asks.
+ */
+async function ownSignInOneAfterAnother(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, one person after another with a slow answer`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  await context.addInitScript((row) => {
+    window.rowSeen = false
+    const look = () => (window.rowSeen ||= document.body?.innerText.includes(row) ?? false)
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+  }, rowOf(ANA))
+  const page = await context.newPage()
+  try {
+    const ana = await openAs(own, context, page, ANA)
+    await signIn.endSessions('signed-out')
+    await page.getByRole('button', { name: 'Refresh data' }).click()
+    check(
+      where,
+      'signed out, the screen says so',
+      await until(() => says(page, 'You’re signed out.'), 10_000),
+      await page.locator('body').innerText(),
+    )
+    const left = await context.newPage()
+    await left.goto(`${site.origin}/`)
+    await until(() => says(left, 'Sign in to Keel'), 10_000)
+
+    signIn.person = BEN
+    serveLedgerParts(site, ledgerOf(BEN), BEN.sub)
+    const release = site.hold('/api/access/status')
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await atProvider(page, 'google')
+    await page.locator('#agree').click()
+    await page.waitForURL((url) => url.origin === site.origin, { timeout: 10_000 })
+    await page.waitForTimeout(3_000)
+    const noted = await page.evaluate(() => localStorage.getItem('keel:account'))
+    check(where, 'redeemed, the browser no longer names the person before', noted !== ana, `${noted}`)
+    check(where, 'and while the answer is held nothing of hers is shown', !(await says(page, rowOf(ANA))))
+    release()
+    check(
+      where,
+      'the app opens for the second person',
+      (await until(() => says(page, rowOf(BEN)), 10_000)) && (await until(() => canAdd(page), 10_000)),
+      await page.locator('body').innerText(),
+    )
+    check(where, 'and the first person’s row was never on that page', !(await page.evaluate(() => window.rowSeen)))
+    check(
+      where,
+      'the tab left open on the screen follows by itself',
+      await until(() => says(left, rowOf(BEN)), 10_000),
+      await left.locator('body').innerText(),
+    )
+    check(where, 'and never showed her row either', !(await left.evaluate(() => window.rowSeen)))
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * What moves and what must not on the sign-in screen. The mark plays on a press as it does beside the app's name, and goes
+ * nowhere; nothing that comes or goes under it moves it; and the word that there is no network is in the app's own notice
+ * box, with text that reads against it. No frame is sampled: the press's animations are paused and set by hand.
+ */
+async function ownSignInMarkAndBox(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site } = own
+  const LOGO = 'Replay the logo animation'
+  const OFFLINE = 'Connect to the internet to sign in.'
+  /** WebKit has no way to be told there is no network, so the page is told, as the browser would. */
+  const setOnline = (
+    page,
+    online,
+  ) =>
+    page.evaluate((value) => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+      window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+    }, online)
+  /** The notice box `words` are in, as it is drawn. */
+  const boxOf = (words) =>
+    words.evaluate((text) => {
+      const el = text.parentElement.parentElement
+      // Through a canvas, since a mixed colour is not read back as red, green and blue.
+      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const rgb = (color) => {
+        paint.fillStyle = color
+        paint.fillRect(0, 0, 1, 1)
+        return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const light = (color) => {
+        const [r, g, b] = rgb(color).map((c) => (c / 255 <= 0.03928 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const style = getComputedStyle(el)
+      const [over, under] = [light(getComputedStyle(text).color), light(style.backgroundColor)].sort((a, b) => b - a)
+      const probe = document.createElement('i')
+      probe.style.cssText = 'background: var(--exp-warning-surface); border: 1px solid var(--exp-warning-border)'
+      document.body.append(probe)
+      const wanted = getComputedStyle(probe)
+      const same =
+        [style.backgroundColor, style.borderColor].join() === [wanted.backgroundColor, wanted.borderColor].join()
+      probe.remove()
+      const edge = el.getBoundingClientRect()
+      const lines = [...el.querySelectorAll('p')].flatMap((line) => {
+        const range = document.createRange()
+        range.selectNodeContents(line)
+        return [...range.getClientRects()]
+      })
+      const [wordsLeft, wordsRight] = [Math.min(...lines.map((l) => l.left)), Math.max(...lines.map((l) => l.right))]
+      const button = document.querySelector('main button[data-provider="google"]').getBoundingClientRect()
+      const logo = document.querySelector('main button[data-provider="google"] img').getBoundingClientRect()
+      const icon = el.querySelector('svg')?.getBoundingClientRect()
+      const middle = ({ left, right }) => (left + right) / 2
+      return {
+        asWide: Math.abs(edge.left - button.left) <= 1 && Math.abs(edge.right - button.right) <= 1,
+        off: Math.round(Math.abs((wordsLeft + wordsRight) / 2 - middle(edge))),
+        iconGap: icon ? Math.round(wordsLeft - icon.right) : null,
+        iconOffLogo: icon ? Math.round(Math.abs(middle(icon) - middle(logo))) : null,
+        same,
+        contrast: Math.round(((over + 0.05) / (under + 0.05)) * 10) / 10,
+        inside: edge.left >= 0 && edge.right <= innerWidth && text.scrollWidth <= text.clientWidth + 1,
+        wide: document.documentElement.scrollWidth > innerWidth,
+        region: el.closest('[role="status"]') === document.querySelector('main [role="status"]'),
+      }
+    })
+  const settled = (page) =>
+    page.waitForFunction(
+      (name) => document.querySelector(`button[aria-label="${name}"]`)?.getAnimations({ subtree: true }).length === 0,
+      LOGO,
+    )
+  try {
+    for (const [width, colorScheme, reducedMotion] of [
+      [320, 'light', 'no-preference'],
+      [375, 'dark', 'no-preference'],
+      [1280, 'light', 'reduce'],
+    ]) {
+      const still = reducedMotion === 'reduce'
+      const where = `${engine}, the sign-in screen at ${width}px, ${colorScheme}${still ? ', less motion' : ''}`
+      const context = await browser.newContext({ viewport: { width, height: 700 }, colorScheme, reducedMotion })
+      const page = await context.newPage()
+      const release = site.hold('/api/auth/ways')
+      await page.goto(`${site.origin}/`)
+      const mark = page.getByRole('button', { name: LOGO })
+      await mark.waitFor({ timeout: 10_000 })
+      await openingGone(page)
+      await settled(page)
+      const place = async () => JSON.stringify(await mark.boundingBox())
+      const at = await place()
+      release()
+      await until(async () => !(await page.getByRole('button', { name: 'Continue with Apple' }).isDisabled()), 10_000)
+      check(where, 'the mark stays where it is when the buttons come on', (await place()) === at, await place())
+
+      const requests = site.state.requests.length
+      const press = await mark.evaluate(async (button) => {
+        const egg = button.querySelector('g > path')
+        const pose = () => {
+          const { x, y, width: w, height: h } = egg.getBoundingClientRect()
+          return [x, y, w, h, Number(getComputedStyle(egg).opacity) * 10].map((n) => Math.round(n * 10) / 10)
+        }
+        const rest = pose()
+        button.click()
+        // React applies the press in a microtask, before the next frame is drawn.
+        await Promise.resolve()
+        const animations = button.getAnimations({ subtree: true })
+        for (const animation of animations) animation.pause()
+        const poses = [0, 250, 600].map((time) => {
+          for (const animation of animations) animation.currentTime = time
+          return pose()
+        })
+        for (const animation of animations) animation.finish()
+        return { rest, poses, count: animations.length }
+      })
+      if (still) check(where, 'a press on the mark moves nothing', press.count === 0, `${press.count} animations`)
+      else {
+        const [first, leadIn, swinging] = press.poses.map(String)
+        check(
+          where,
+          'a press on the mark plays the app’s own replay, from where it rests',
+          press.count === 4 && first === String(press.rest) && leadIn !== first && swinging !== leadIn,
+          JSON.stringify(press),
+        )
+      }
+      await settled(page)
+      check(
+        where,
+        'and goes nowhere, asks for nothing, and leaves the mark where it was',
+        page.url() === `${site.origin}/` && site.state.requests.length === requests && (await place()) === at,
+        `${page.url()}; ${site.state.requests.length - requests} requests; ${await place()}`,
+      )
+
+      await setOnline(page, false)
+      const words = page.getByText(OFFLINE)
+      await words.waitFor({ timeout: 5_000 })
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      const box = await boxOf(words)
+      check(
+        where,
+        'offline is said in the app’s notice colours, readable, whole, and in the region read aloud',
+        box.same && box.contrast >= 4.5 && box.inside && !box.wide && box.region,
+        JSON.stringify(box),
+      )
+      check(
+        where,
+        'in a box as wide as the buttons, its words in the middle, the icon clear of them and over the logos',
+        // On the narrowest phones the icon goes to the edge of the box, to leave its words one line.
+        box.asWide && box.off <= 1 && box.iconGap >= 4 && (width < 360 || box.iconOffLogo <= 1),
+        JSON.stringify(box),
+      )
+      check(where, 'and the box does not move the mark', (await place()) === at, await place())
+      await setOnline(page, true)
+      check(where, 'and goes with the network back', await until(async () => (await words.count()) === 0, 5_000))
+
+      // Any other line, here the longest of those that say why the person is there.
+      await page.evaluate(() => {
+        localStorage.setItem('keel:account', '')
+        localStorage.setItem('keel:ended-why', 'everywhere')
+      })
+      await page.reload()
+      const why = page.getByText('You were signed out on all your devices.')
+      await why.waitFor({ timeout: 10_000 })
+      await openingGone(page)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      const other = await boxOf(why)
+      check(
+        where,
+        'any other line is in the same box, readable and whole, with no icon',
+        other.same &&
+          other.contrast >= 4.5 &&
+          other.inside &&
+          !other.wide &&
+          other.region &&
+          other.asWide &&
+          other.off <= 1 &&
+          other.iconGap === null,
+        JSON.stringify(other),
+      )
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
+/**
+ * Each of the two buttons opens its own account, so neither may ever move: a second tap at the same spot must not start the
+ * other one. Where they are is written down on every frame, from the first one they are on, while messages of one row, of
+ * two and the longest come, change and go; and presses are made at one point of the screen as a message comes in and goes.
+ */
+async function ownSignInButtonsHoldStill(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site } = own
+  try {
+    for (const { name, width, css = '', colorScheme = 'light', lateFont = false } of [
+      { name: '320px', width: 320 },
+      // Where a message breaks into other rows in the device's font than in the app's.
+      { name: '360px', width: 360 },
+      { name: '360px, the app’s font coming late', width: 360, lateFont: true },
+      {
+        name: '320px in Verdana with larger text',
+        width: 320,
+        css: 'html{font-size:125%!important}*{font-family:Verdana,sans-serif!important}',
+      },
+      { name: '375px, dark', width: 375, colorScheme: 'dark' },
+      {
+        name: '375px in Verdana with text twice the size',
+        width: 375,
+        css: 'html{font-size:200%!important}*{font-family:Verdana,sans-serif!important}',
+      },
+      { name: '1280px', width: 1280 },
+    ]) {
+      const where = `${engine}, the sign-in buttons at ${name}`
+      // No worker: in WebKit it sends the page's requests itself, where the answers below do not reach.
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        colorScheme,
+        serviceWorkers: 'block',
+      })
+      await context.addInitScript((rules) => {
+        // Before the app's own scripts, which run once the page has been read.
+        document.addEventListener('readystatechange', () => {
+          if (document.readyState !== 'interactive') return
+          const style = document.createElement('style')
+          style.textContent = rules
+          document.head.append(style)
+        })
+        window.places = new Set()
+        const look = () => {
+          const both = ['apple', 'google'].map((p) => document.querySelector(`[data-provider="${p}"]`))
+          // On the page and not in the window, which is scrolled to reach a button under a long message.
+          const place = ({ x, y, width: w, height: h }) =>
+            [x + scrollX, y + scrollY, w, h].map((n) => Math.round(n * 2) / 2).join()
+          if (both.every(Boolean)) window.places.add(both.map((b) => place(b.getBoundingClientRect())).join(' and '))
+          requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      }, css)
+      const page = await context.newPage()
+      let sendFont = () => undefined
+      if (lateFont) {
+        const sent = new Promise((resolve) => (sendFont = resolve))
+        await context.route('**/*.woff2', (route) => sent.then(() => route.continue()))
+      }
+      const started = []
+      let answer = 429
+      await page.route('**/api/auth/start', (route) => {
+        started.push(route.request().postDataJSON().provider)
+        return answer === 0 ? route.abort() : route.fulfill({ status: answer, json: {} })
+      })
+      const places = () => page.evaluate(() => [...window.places])
+      const line = page.locator('main [role="status"]').first()
+      /** The middle of a button that is in the window: a press by position reaches nothing below its edge. */
+      const middle = async (provider) => {
+        const button = page.locator(`[data-provider="${provider}"]`)
+        await button.scrollIntoViewIfNeeded()
+        const { x, y, width: w, height: h } = await button.boundingBox()
+        return [x + w / 2, y + h / 2]
+      }
+      /** Waits until the box has come in or gone, or never had to. */
+      const boxSettled = () =>
+        page.waitForFunction(
+          () => document.querySelector('main [role="status"]').getAnimations({ subtree: true }).length === 0,
+        )
+      const shows = async (words) => {
+        const came = await until(async () => (await line.getByText(words).count()) > 0, 10_000)
+        if (!came) check(where, `"${words}" is shown`, false, await page.locator('body').innerText())
+      }
+
+      /** Waits for `words` and holds their box part way in, so that the next press is made with it there. Its height then. */
+      const halfWayIn = async (words) => {
+        const held = await page
+          .waitForFunction(
+            (text) => {
+              const region = document.querySelector('main [role="status"]')
+              if (!region?.textContent.includes(text)) return false
+              for (const box of region.getAnimations({ subtree: true })) {
+                box.pause()
+                box.currentTime = 60
+              }
+              return { height: region.getBoundingClientRect().height }
+            },
+            words,
+            { polling: 'raf', timeout: 10_000 },
+          )
+          .catch(() => null)
+        if (held === null) check(where, `"${words}" is shown`, false, await page.locator('body').innerText())
+        return held === null ? null : (await held.jsonValue()).height
+      }
+
+      await page.goto(`${site.origin}/`, { waitUntil: 'commit' })
+      await page.locator('[data-provider="google"]').waitFor({ timeout: 10_000 })
+      await openingGone(page)
+      await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+      const google = await middle('google')
+      if (lateFont) {
+        sendFont()
+        await page.evaluate(() => document.fonts.load(`600 1rem ${getComputedStyle(document.body).fontFamily}`))
+      }
+      // Not where this check sets every font itself.
+      if (!css.includes('font-family')) {
+        const set = await page.evaluate(() => {
+          const font = (element) => getComputedStyle(element).fontFamily
+          // Through an element, since a browser may write a family in its own way.
+          const named = (token) => {
+            const probe = document.body.appendChild(document.createElement('i'))
+            probe.style.fontFamily = `var(${token})`
+            const family = font(probe)
+            probe.remove()
+            return family
+          }
+          return {
+            heading: font(document.querySelector('h1')),
+            buttons: [...document.querySelectorAll('[data-provider]')].map(font),
+            app: named('--font-sans'),
+            device: named('--font-device'),
+          }
+        })
+        check(
+          where,
+          `the two buttons are in the device’s font, the words in ${lateFont ? 'the one the screen opened in' : 'the app’s'}`,
+          set.app !== set.device &&
+            set.buttons.every((family) => family === set.device) &&
+            set.heading === (lateFont ? set.device : set.app),
+          JSON.stringify(set),
+        )
+      }
+      // Each press is made while the box of the message before it is held part way in.
+      for (const [status, words] of [
+        [429, 'Too many attempts.'],
+        [503, 'Google sign-in isn’t working right now.'],
+        [500, 'Something went wrong in Keel.'],
+        [0, 'Can’t reach Keel.'],
+      ]) {
+        answer = status
+        await page.mouse.click(...google)
+        const height = await halfWayIn(words)
+        check(
+          where,
+          `a message half way in (${status || 'no answer'}) has moved nothing`,
+          (await places()).length === 1,
+          `${height}; ${(await places()).join(' / ')}`,
+        )
+      }
+      await page.mouse.click(...google)
+      await until(() => started.length === 5, 5_000)
+      check(
+        where,
+        'five presses at one spot start Google five times',
+        started.join() === Array(5).fill('google').join(),
+        started.join(),
+      )
+      await shows('Can’t reach Keel.')
+
+      const setOnline = (online) =>
+        page.evaluate((value) => {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+          window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+        }, online)
+      const apple = await middle('apple')
+      await setOnline(false)
+      await shows('You’re offline.')
+      await boxSettled()
+      await setOnline(true)
+      // The press is made as soon as it counts, which is while the box is on its way out.
+      await page.waitForFunction(
+        () => document.querySelector('[data-provider="apple"]').getAttribute('aria-disabled') === 'false',
+        null,
+        { polling: 'raf' },
+      )
+      await page.mouse.click(...apple)
+      await until(() => started.length === 6, 5_000)
+      check(where, 'a press as the offline box goes starts the one under it', started[5] === 'apple', started.join())
+      const first = await places()
+      check(
+        where,
+        'neither button moved while messages of every kind came and went',
+        first.length === 1,
+        first.join(' / '),
+      )
+
+      for (const [why, words] of [
+        ['cancelled', 'Sign-in was cancelled.'],
+        ['different-account', 'This email address already has a Keel account'],
+      ]) {
+        await page.evaluate(() => {
+          const trip = { verifier: crypto.randomUUID(), provider: 'google', startedAt: Date.now(), where: '/' }
+          sessionStorage.setItem('keel:sign-in', JSON.stringify(trip))
+        })
+        await page.goto(`${site.origin}/?${why}#sign-in-error=${why}`)
+        await shows(words)
+        await openingGone(page)
+        await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+        answer = 429
+        const before = started.length
+        await page.mouse.click(...(await middle('google')))
+        await until(() => started.length > before, 5_000)
+        check(
+          where,
+          `a press on Google under "${words}" starts Google`,
+          started.slice(before).join() === 'google',
+          started.slice(before).join(),
+        )
+        await shows('Too many attempts.')
+        await boxSettled()
+        const seen = await places()
+        check(
+          where,
+          `nor from the page opening with "${words}" to the next message`,
+          seen.length === 1,
+          seen.join(' / '),
+        )
+      }
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
+/**
+ * The same two buttons in the window and not on the page: with large text or a zoomed page the screen is taller than the
+ * window, and a page that gets shorter is scrolled back by the browser, with the buttons under a finger. So where they are
+ * in the window is written down on every frame while a press is made, waits and is answered, from several places the page
+ * can be scrolled to, and the page may neither change its height nor be scrolled by anything but this check.
+ */
+async function ownSignInButtonsHoldStillScrolled(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site } = own
+  try {
+    for (const { name, width, height, text = 100, deviceScaleFactor = 1 } of [
+      // A zoomed page is a smaller window of larger pixels.
+      { name: 'a 375px phone at 150% zoom', width: 250, height: 442, deviceScaleFactor: 3 },
+      { name: 'a 1280px screen at 200% zoom', width: 640, height: 400, deviceScaleFactor: 2 },
+      { name: '320px with text at 150%', width: 320, height: 568, text: 150 },
+      { name: '375px with text at 200%', width: 375, height: 667, text: 200 },
+    ]) {
+      const where = `${engine}, the sign-in buttons in the window, ${name}`
+      // No worker: in WebKit it sends the page's requests itself, where the answers below do not reach.
+      const context = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor,
+        serviceWorkers: 'block',
+      })
+      await context.addInitScript((size) => {
+        document.addEventListener('readystatechange', () => {
+          if (document.readyState !== 'interactive') return
+          const style = document.createElement('style')
+          style.textContent = `html { font-size: ${size}% !important; }`
+          document.head.append(style)
+        })
+        const round = (n) => Math.round(n * 2) / 2
+        const look = () => {
+          const buttons = [...document.querySelectorAll('[data-provider]')].map((b) => b.getBoundingClientRect().y)
+          const page = `page ${document.documentElement.scrollHeight}, scrolled ${round(scrollY)}`
+          window.inWindow?.add([`buttons at ${buttons.map(round).join(' and ')}`, page].join(', '))
+          window.ofPage?.add(page)
+          requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      }, text)
+      const page = await context.newPage()
+      const started = []
+      let answer = () => undefined
+      await page.route('**/api/auth/start', async (route) => {
+        started.push(route.request().postDataJSON().provider)
+        await new Promise((resolve) => (answer = resolve))
+        await route.fulfill({ status: 429, json: {} })
+      })
+      let ways = ['apple', 'google']
+      await page.route('**/api/auth/ways', (route) => route.fulfill({ json: { providers: ways } }))
+      const ready = () => page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+      const line = page.locator('main [role="status"]').first()
+      const says = (words) => until(async () => (await line.getByText(words).count()) > 0, 10_000)
+      const open = async () => {
+        await page.goto(`${site.origin}/`)
+        await openingGone(page)
+      }
+      const scrollable = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      const googleInWindow = async () => {
+        const { x, y, width: w, height: h } = await page.locator('[data-provider="google"]').boundingBox()
+        return y + h / 2 > 4 && y + h / 2 < height - 4 ? [x + w / 2, y + h / 2] : null
+      }
+
+      let tried = 0
+      for (const part of [0.25, 0.5, 0.75, 1]) {
+        await open()
+        await ready()
+        await page.evaluate((to) => scrollTo(0, to), Math.round((await scrollable()) * part))
+        const spot = await googleInWindow()
+        if (spot === null) continue
+        tried += 1
+        started.length = 0
+        await page.evaluate(() => (window.inWindow = new Set()))
+        await page.mouse.click(...spot)
+        await until(() => started.length === 1, 5_000)
+        // While it opens the buttons are off, so this one starts nothing, wherever it lands.
+        await page.mouse.click(...spot)
+        answer()
+        await says('Too many attempts.')
+        await ready()
+        await page.mouse.click(...spot)
+        await until(() => started.length === 2, 5_000)
+        answer()
+        await ready()
+        const seen = await page.evaluate(() => [...window.inWindow])
+        check(
+          where,
+          `scrolled ${part * 100}% of the way, taps at one spot start Google only, and nothing moves`,
+          started.join() === 'google,google' && seen.length === 1,
+          `${started.join()}; ${seen.join(' / ')}`,
+        )
+      }
+      check(
+        where,
+        'the page is taller than the window, and Google was in it',
+        tried > 0 && (await scrollable()) > 0,
+        `${tried}`,
+      )
+
+      // The server offers nothing, and then both after all.
+      ways = []
+      await open()
+      await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 10_000 })
+      await page.evaluate((to) => scrollTo(0, to), await scrollable())
+      await page.evaluate(() => (window.ofPage = new Set()))
+      ways = ['apple', 'google']
+      await page.getByRole('button', { name: 'Try again' }).evaluate((button) => button.click())
+      await ready()
+      const pages = await page.evaluate(() => [...window.ofPage])
+      check(where, 'nor does the page when Try again brings the buttons', pages.length === 1, pages.join(' / '))
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
+/** The screen at 320 and 375 pixels with a wide font and larger text: every word is inside its box and the screen. */
+async function ownSignInScreenNarrow(
+  browser,
+  engine,
+) {
+  const own = await startOwnSignIn()
+  const { site } = own
+  try {
+    for (const width of [320, 375]) {
+      const where = `${engine}, the sign-in screen at ${width}px in Verdana with larger text`
+      const context = await browser.newContext({ viewport: { width, height: 640 } })
+      await context.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const wide = document.createElement('style')
+          wide.textContent = 'html { font-size: 125% !important; } * { font-family: Verdana, sans-serif !important; }'
+          document.head.append(wide)
+        })
+      })
+      const page = await context.newPage()
+      await page.goto(`${site.origin}/`)
+      await until(async () => (await providerButtons(page)).length === 2, 10_000)
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('main button, main p, main h1')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth)
+          .map((el) => el.textContent),
+      )
+      check(where, 'nothing is cut off or past the edge', cut.length === 0, cut.join(' | '))
+      const wider = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+      check(where, 'and the page does not scroll sideways', !wider)
+      await context.close()
+    }
+  } finally {
+    await own.close()
+  }
+}
+
 /** An account that may not write: read-only with the server read as ever, and told so by a write that is refused. */
 async function ownSignInReadOnly(
   browser,
@@ -2154,6 +2911,12 @@ const SCENARIOS = [
   signInEndedOnReturn,
   ownSignInRanOut,
   ownSignInEnded,
+  ownSignInScreen,
+  ownSignInOneAfterAnother,
+  ownSignInMarkAndBox,
+  ownSignInButtonsHoldStill,
+  ownSignInButtonsHoldStillScrolled,
+  ownSignInScreenNarrow,
   ownSignInTwoPeople,
   ownSignInLateAnswer,
   ownSignInReadOnly,

@@ -210,7 +210,7 @@ days and an hour on a computer, never sooner. A stored `surface` the code does n
 | --- | --- |
 | No cookie, or a value that is not 43 base64url characters | 401 `WWW-Authenticate: Keel-Session`, before the database is asked anything |
 | A session never issued, unused for longer than it may be, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
-| A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`: the page drops what it kept |
+| A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`, with the word of why as `code` when one was recorded: the page drops what it kept |
 | A live session | the route runs as that person |
 
 | Route | What it does |

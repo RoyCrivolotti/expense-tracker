@@ -32,7 +32,7 @@ import { SIGN_IN_ENDED } from './signInEnded'
 
 const [ENDED] = SIGN_IN_ENDED.split('\n') as [string]
 const notice = () => shows(ENDED)
-const EXPIRED = 'Your session may have expired. Sign in again to continue.'
+const SIGN_IN = 'Sign in to Keel'
 
 const server = installServer()
 const refresh = () => fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
@@ -72,11 +72,11 @@ describe('a session that ran out (401 Keel-Session)', () => {
     expect(settingsKept()).toHaveLength(5)
   })
 
-  it('with no copy, says the session may have expired', async () => {
+  it('with no copy, shows the sign-in screen', async () => {
     server.status = ranOut
     openGate(appSource(ledgerOf(ANA)))
     await pass()
-    expect(shows(EXPIRED)).toBe(true)
+    expect(shows(SIGN_IN)).toBe(true)
   })
 
   it('found by a refresh, turns the open app into its copy with the notice', async () => {
@@ -119,7 +119,7 @@ describe('a session that was ended (401 Keel-Session-Ended)', () => {
   const gone = () => {
     expect(shows(mark(ANA))).toBe(false)
     expect(notice()).toBe(false)
-    expect(shows(EXPIRED)).toBe(true)
+    expect(shows(SIGN_IN)).toBe(true)
     expect(savedKeys(server)).toEqual([])
     expect(settingsKept()).toEqual([])
     expect(server.clearAppBadge).toHaveBeenCalled()
@@ -194,7 +194,10 @@ describe('a session that was ended (401 Keel-Session-Ended)', () => {
     openGate(appSource(ledgerOf(ANA)))
     await pass()
     server.status = sessionAnswer(ANA)
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    act(() => {
+      localStorage.setItem('keel:account', ANA)
+      window.dispatchEvent(new StorageEvent('storage', { key: 'keel:account', newValue: ANA }))
+    })
     await pass()
     expect(canAdd()).toBe(true)
     expect(savedKeys(server)).toEqual([`ledger:${ANA}`])

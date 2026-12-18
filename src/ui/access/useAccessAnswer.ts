@@ -2,8 +2,17 @@ import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEff
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { accountHere, noteAccountHere, openPageFor, pageAccount } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
-import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded, onWriteBarred } from '#src/data/apiClient.ts'
+import {
+  ApiError,
+  isAccessDenied,
+  isOwnSignInWanted,
+  isSignInWanted,
+  onSessionEnded,
+  onWriteBarred,
+} from '#src/data/apiClient.ts'
+import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { reason } from '#src/data/reason.ts'
+import { noteChangedHands } from './changedHands'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
 export function isAdminPath(): boolean {
@@ -20,12 +29,14 @@ function dropSavedCopies(): void {
 
 /**
  * `answered` when the server replied (with a refusal or an error), so this is not a network that failed. `signIn` when
- * what came back asks for a sign-in (`SignInWantedError`): the network works and the session has ended.
+ * what came back asks for a sign-in (`SignInWantedError`): the network works and the session has ended. `own` when the
+ * app's own sign-in said the session has ended, and not Cloudflare Access: there is a sign-in screen to show.
  */
 export interface Failure {
   message: string
   answered: boolean
   signIn: boolean
+  own: boolean
 }
 
 /** What the server last said of the person, and why it has not said, when it has not. */
@@ -37,8 +48,8 @@ export interface Gate {
 const UNASKED: Gate = { access: null, failure: null }
 /** The page is about to be loaded again for someone else (`afterWord`). It looks like `UNASKED` until it is. */
 const CHANGED_HANDS: Gate = { ...UNASKED }
-const SIGNED_OUT: Gate = { access: null, failure: { message: 'Signed out', answered: true, signIn: false } }
-const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false }
+const SIGNED_OUT: Gate = { access: null, failure: { message: 'Signed out', answered: true, signIn: false, own: true } }
+const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false, own: false }
 
 const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
 
@@ -58,6 +69,7 @@ function dropEverything(): void {
  */
 function heard(status: AccessStatusResponse): boolean {
   noteAccountHere(status.via === 'session' ? status.account : null)
+  forgetEndedWhy()
   const opens = mayOpen(status)
   if (!opens) dropSavedCopies()
   return opens
@@ -98,8 +110,15 @@ const isCurrent = (
  * when neither is the server's answer, since it says whether the trouble is the network's or the sign-in's.
  */
 function afterFailure(err: unknown): (was: Gate) => Gate {
-  const failure = { message: reason(err), answered: err instanceof ApiError, signIn: isSignInWanted(err) }
+  const failure = {
+    message: reason(err),
+    answered: err instanceof ApiError,
+    signIn: isSignInWanted(err),
+    own: isOwnSignInWanted(err),
+  }
   return (was) => {
+    // The refusal that ended the session closed the app first (`useWordOfAnyAnswer`); it stays closed until someone is named.
+    if (was === SIGNED_OUT) return was
     const first = !was.access && !was.failure
     const newer = was.failure?.answered === false && !failure.answered
     const ranOut = failure.signIn && was.access?.via === 'session'
@@ -226,7 +245,9 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const ask = useQuestion({ limit, said, failed })
   // Once the app has gone from the page, and with it the question a browser asks before leaving unsaved edits.
   useEffect(() => {
-    if (gate === CHANGED_HANDS) window.location.reload()
+    if (gate !== CHANGED_HANDS) return
+    noteChangedHands()
+    window.location.reload()
   }, [gate])
   useWordOfAnyAnswer(tell, setGate)
 
