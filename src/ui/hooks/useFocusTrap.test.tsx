@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { render, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SegmentedControl } from '../components/SegmentedControl'
-import { useFocusTrap } from './useFocusTrap'
+import { useFocusTrap, useTrapOverAll } from './useFocusTrap'
 
 function TrapHarness({ hiddenFirst }: { hiddenFirst: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -145,5 +145,37 @@ describe('useFocusTrap — giving focus back', () => {
 
     rerender(<PairWithAutoFocus trapped={false} />)
     expect(document.activeElement).toBe(getByText('trigger'))
+  })
+})
+
+describe('useFocusTrap — a dialog over all others', () => {
+  function Sheet({ name, onEscape, overAll = false }: { name: string; onEscape: () => void; overAll?: boolean }) {
+    const ref = useRef<HTMLDivElement>(null)
+    useTrapOverAll(ref, overAll)
+    useFocusTrap(ref, onEscape)
+    return (
+      <div ref={ref}>
+        <button type="button">{name}</button>
+      </div>
+    )
+  }
+
+  it('takes the keys from the sheets under it, which do not know of it, and gives them back', () => {
+    const form = vi.fn()
+    const over = vi.fn()
+    const both = (open: boolean) => (
+      <>
+        <Sheet name="form" onEscape={form} />
+        {open ? <Sheet name="over" onEscape={over} overAll /> : null}
+      </>
+    )
+    const { rerender } = render(both(true))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(over).toHaveBeenCalledOnce()
+    expect(form).not.toHaveBeenCalled()
+
+    rerender(both(false))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(form).toHaveBeenCalledOnce()
   })
 })

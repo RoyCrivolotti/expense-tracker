@@ -1,7 +1,6 @@
 import { createContext, createElement, useEffect } from 'react'
 import { LockIcon } from './LockIcon'
 import { useToast } from '../hooks/useToast'
-import { goSignIn } from './signInAddress'
 
 /**
  * True while the app is open on a saved copy because the sign-in has ended, and not because the network failed: the
@@ -21,28 +20,23 @@ const HELD_AS = 'sign-in-ended'
 const ROOM = '--exp-held-notice'
 
 /**
- * Asks the network for the page the person is on, which Access answers with its sign-in page and then sends back here
- * (`goSignIn`). Nothing goes there by itself: a Wi-Fi that wants a sign-in of its own can look the same, and its page
- * may not load.
+ * Says that the sign-in has ended, for as long as `said` is there, with the button that signs in again. It is the app's
+ * own floating toast, held up (`heldAs`) rather than timed, so it sits above the tab bar on every tab. It
+ * waits out of sight while a sheet is open. Nothing signs in by itself: a Wi-Fi that wants a sign-in of its own can look the same as a session that ended.
  */
-function signInAgain(): void {
-  goSignIn()
-}
-
-/**
- * Says that the sign-in has ended, for as long as `ended` holds, with the button that signs in again. It is the app's
- * own floating toast, held up (`heldAs`) rather than timed, so it sits above the tab bar on every tab.
- */
-export function useSignInEndedNotice(ended: boolean): void {
+export function useSignInNotice(
+  said: typeof SIGN_IN_ENDED | null,
+  signInAgain: () => void,
+): void {
   const { showToast, dismissToast } = useToast()
   useEffect(() => {
-    if (!ended) return
+    if (said === null) return
     showToast(
-      SIGN_IN_ENDED,
+      said,
       'warning',
       { label: SIGN_IN_AGAIN, onAction: signInAgain },
       { heldAs: HELD_AS, underSheets: true, icon: createElement(LockIcon), roomAs: ROOM },
     )
     return () => dismissToast?.(HELD_AS)
-  }, [ended, showToast, dismissToast])
+  }, [said, signInAgain, showToast, dismissToast])
 }

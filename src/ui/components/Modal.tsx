@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject }
 import { BackIcon, CloseIcon } from '../icons'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { useVisualViewportRect } from '../hooks/useVisualViewportRect'
-import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { useExit } from '../hooks/usePresence'
 import { EASE_THROWN, useSheetExit, type SheetRelease } from '../hooks/useSheetExit'
 import { sheetGrabProps, useSwipeDismiss } from '../hooks/useSwipeDismiss'
@@ -24,6 +24,8 @@ interface ModalProps {
   revealFields?: boolean
   /** Controls drawn in the header between the title and the close cross. */
   headerExtra?: ReactNode
+  /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
+  overAll?: boolean
 }
 
 /**
@@ -108,6 +110,7 @@ export function Modal({
   trapPaused = false,
   revealFields = false,
   headerExtra,
+  overAll = false,
 }: ModalProps) {
   // Told by the owner's `Presence` that it has let go, whichever way it did: the Close
   // button, a swipe, Save, or anything else that clears the state this modal hangs on.
@@ -123,6 +126,7 @@ export function Modal({
   const viewport = useVisualViewportRect(leaving)
   const sheetRef = useRef<HTMLDivElement>(null)
   const { release, requestClose } = useSheetExit(sheetRef, onClose, leaving)
+  useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, requestClose, trapPaused || leaving)
   const { offset, isDragging, progress } = useSwipeDismiss(sheetRef, requestClose, !trapPaused && !leaving)
   useFieldReveal(sheetRef, revealFields && !leaving)

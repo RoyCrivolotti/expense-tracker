@@ -1,6 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { personOfCopy } from '#src/data/accessApi.ts'
-import { accountHere, isAccountHere } from '#src/data/accountHere.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
 import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
@@ -8,7 +7,8 @@ import { AccessConnectionError } from './AccessConnectionError'
 import { classifyAccessError } from './accessErrorKind'
 import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
 import { SignInMark } from './SignInMark'
-import { SignInEndedContext, useSignInEndedNotice } from './signInEnded'
+import { SignInAgain } from './SignInAgain'
+import { SignInEndedContext } from './signInEnded'
 import { SIGNING_IN, arrivalShown, signInArrived } from './signInArrival'
 import type { SignInOutcome } from './signInFlow'
 import type { SignInProblem } from './signInWords'
@@ -16,8 +16,10 @@ import { AppLoadingScreen } from '../components/AppLoadingScreen'
 import { appFontSettled } from '../hooks/appFont'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { useToast } from '../hooks/useToast'
+import { useAskWhenAccountChanges, useAskWhenBackOnline, useAskWhenSignedInElsewhere } from './askWhen'
 import { CHANGED_HANDS, takeChangedHands } from './changedHands'
 import { type Failure, type Gate, isAdminPath, useAccessAnswer } from './useAccessAnswer'
+import { useSignInAgain } from './useSignInAgain'
 
 /**
  * A chunk of its own: no start runs it but one that shows it, at a host of the app's own sign-in. It also waits a moment for
@@ -29,71 +31,6 @@ const SignInScreen = lazy(async () => {
 })
 
 /**
- * While the server has not said who the person is, asks it once more when the browser reports the connection back, so
- * that an app opened with no network learns what it would at a launch (the person, or that their sign-in has ended)
- * without a refresh. It is the browser's event and not a timer: nothing is asked while nothing changes.
- */
-function useAskWhenBackOnline(
-  waiting: boolean,
-  ask: () => void,
-): void {
-  useEffect(() => {
-    if (!waiting) return
-    window.addEventListener('online', ask)
-    return () => window.removeEventListener('online', ask)
-  }, [waiting, ask])
-}
-
-/**
- * Every tab of a browser shares one session on a host of the app's own sign-in, so a tab can be left open on `account`
- * after another has signed someone else in or ended the session. It asks the server when it is told of that, or is
- * looked at again after it, since a tab asleep is told nothing. That the session was ended is already known, so there it
- * closes first. At the old address no tab is told, and nothing is asked.
- */
-function useAskWhenAccountChanges(
-  account: string | null,
-  ask: () => void,
-  close: () => void,
-): void {
-  useEffect(() => {
-    if (account === null) return
-    const check = () => {
-      if (isAccountHere(account)) return
-      if (accountHere() === '') close()
-      else ask()
-    }
-    window.addEventListener('storage', check)
-    document.addEventListener('visibilitychange', check)
-    return () => {
-      window.removeEventListener('storage', check)
-      document.removeEventListener('visibilitychange', check)
-    }
-  }, [account, ask, close])
-}
-
-/**
- * On the sign-in screen, another tab may sign someone in: this one then asks who it is, as it does when it is looked at
- * again, since a tab asleep is told nothing.
- */
-function useAskWhenSignedInElsewhere(
-  onSignInScreen: boolean,
-  ask: () => void,
-): void {
-  useEffect(() => {
-    if (!onSignInScreen) return
-    const check = () => {
-      if (accountHere()) ask()
-    }
-    window.addEventListener('storage', check)
-    document.addEventListener('visibilitychange', check)
-    return () => {
-      window.removeEventListener('storage', check)
-      document.removeEventListener('visibilitychange', check)
-    }
-  }, [onSignInScreen, ask])
-}
-
-/**
  * No word from the server on the person: the network failed, or Access asked for a sign-in, which is no refusal of
  * them. Either way a saved copy may open.
  */
@@ -101,6 +38,8 @@ function isUnreachable(failure: Failure | null): boolean {
   if (failure === null || failure.answered) return false
   return failure.signIn || classifyAccessError(failure.message) === 'connection'
 }
+
+const isOwn = (failure: Failure | null): boolean => failure?.own === true
 
 /**
  * The outcome of the sign-in this page load came back from, once it is known; undefined while the hand-over is being
@@ -132,16 +71,16 @@ function useChangedHandsLine(open: boolean): void {
 }
 
 /**
- * What went wrong with the sign-in this page came back from, until the server has named someone. It is over then: the
- * next time the screen shows, it is for another reason, and that is the one to say.
+ * What went wrong with the sign-in this page came back from, until the server has named someone or the person has closed
+ * the sheet that said it. It is over then: the next time there is something to say, it is for another reason.
  */
 function useProblemUntilNamed(
   returned: SignInProblem | null,
   named: boolean,
-): SignInProblem | null {
+): [SignInProblem | null, () => void] {
   const [problem, setProblem] = useState(returned)
   if (named && problem !== null) setProblem(null)
-  return problem
+  return [problem, useCallback(() => setProblem(null), [])]
 }
 
 /**
@@ -166,24 +105,40 @@ export function AccessGate({ source }: { source: LedgerSource }) {
 function AskingGate({ source, problem: returned }: { source: LedgerSource; problem: SignInProblem | null }) {
   const shownFor = useRef<string | null>(null)
   const { access, failure, askAgain, confirm, startOver, close } = useAccessAnswer(shownFor)
-  const problem = useProblemUntilNamed(returned, access !== null)
+  const [problem, problemSeen] = useProblemUntilNamed(returned, access !== null)
   const unreachable = isUnreachable(failure)
   const copyOwner = useSavedCopyOwner(access === null && unreachable)
+  const onCopy = access === null && Boolean(copyOwner)
   const account = access === null ? (copyOwner ?? null) : access.account
   useEffect(() => {
     shownFor.current = account
   }, [account])
-  useAskWhenAccountChanges(account, askAgain, close)
+  // A copy is the last person's, and nothing typed is on it: it goes before the server has said whose the session is.
+  useAskWhenAccountChanges(account, onCopy ? startOver : askAgain, close)
   useAskWhenBackOnline(access === null && unreachable, askAgain)
-  useAskWhenSignedInElsewhere(access === null && failure?.own === true, askAgain)
+  const own = isOwn(failure)
+  useAskWhenSignedInElsewhere(account === null && own, askAgain)
   // The app is open on the copy, the network works and the session has ended: the app says so, with the way back in.
   // With no network there is nowhere to sign in, and the copy says it is offline as it always does.
   const online = useConnectivity()
-  const signInEnded = online && !access && Boolean(copyOwner) && Boolean(failure?.signIn)
-  useSignInEndedNotice(signInEnded)
+  const signInEnded = online && onCopy && failure?.signIn === true
+  const signInAgain = useSignInAgain({
+    onCopy,
+    ended: signInEnded,
+    own,
+    problem,
+    problemSeen,
+    ask: askAgain,
+  })
   useChangedHandsLine(access !== null)
   const view = { access, failure, unreachable, copyOwner, signInEnded, source, problem, askAgain, confirm, startOver }
-  return isAdminPath() ? <OwnerAccessAdminScreen /> : <GateView {...view} />
+  if (isAdminPath()) return <OwnerAccessAdminScreen />
+  return (
+    <>
+      <GateView {...view} />
+      <SignInAgain {...signInAgain} />
+    </>
+  )
 }
 
 interface GateViewProps extends Gate {

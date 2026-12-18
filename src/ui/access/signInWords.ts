@@ -24,6 +24,11 @@ export const OFFLINE = OFFLINE_SENTENCES.join(' ')
 export const NO_WAYS = 'Sign-in isn’t available right now. Try again in a few minutes.'
 export const TRY_AGAIN = 'Try again'
 
+/** The sheet that signs in again over a saved copy. Its title is the words of the button that opens it. */
+export const AGAIN_WHY = 'You’re looking at data saved on this device. Sign in to update it and make changes.'
+export const AGAIN_LOSES_FORM = 'Signing in reloads Keel, and what you typed in the open form will be lost.'
+export const NOT_NOW = 'Not now'
+
 /** Why the person is on the screen, when a session of theirs has ended. `ran-out` is one that ended by itself. */
 export type SignInReason = EndedWhy | 'ran-out'
 
