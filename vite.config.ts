@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { docsCaptureMocks } from './vite.docsCapture'
+import { startGuard } from './vite.startGuard'
 
 function resolveBuildId(): string {
   const sha = process.env.GITHUB_SHA ?? process.env.CF_PAGES_COMMIT_SHA
@@ -17,6 +18,7 @@ export default defineConfig({
   plugins: [
     react(),
     docsCaptureMocks(),
+    startGuard(resolveBuildId()),
     VitePWA({
       registerType: 'autoUpdate',
       // Use the hand-written manifest in public/ rather than generating one.

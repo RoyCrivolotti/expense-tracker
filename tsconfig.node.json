@@ -20,6 +20,7 @@
   "include": [
     "vite.config.ts",
     "vite.docsCapture.ts",
+    "vite.startGuard.ts",
     "vitest.config.ts",
     "scripts/**/*.ts",
     "scripts/migrate.mjs",
