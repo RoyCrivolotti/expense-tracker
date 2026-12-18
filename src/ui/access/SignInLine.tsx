@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FoldingBanner } from '../components/FoldingBanner'
-import bannerStyles from '../components/OfflineBanner.module.css'
+import { Notice } from '../components/Notice'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
 import { OfflineCloudIcon } from '../icons'
@@ -20,25 +19,9 @@ function useSpoken(line: string | null): string | null {
   return there ? line : null
 }
 
-/**
- * `words` in the app's own notice box. `unsaid` draws the same box at the same size with the words out of the page's text:
- * no reader, search or copy finds them.
- */
-function Notice({ words, unsaid = false }: { words: string; unsaid?: boolean }) {
-  const said = (text: string) => (unsaid ? { 'data-unsaid': text } : { children: text })
-  return (
-    <FoldingBanner icon={words === OFFLINE ? <OfflineCloudIcon /> : null} live={false} centred>
-      {words === OFFLINE ? (
-        <>
-          <p className={bannerStyles.title} {...said(OFFLINE_SENTENCES[0])} />{' '}
-          <p className={bannerStyles.sub} {...said(OFFLINE_SENTENCES[1])} />
-        </>
-      ) : (
-        <p className={bannerStyles.title} {...said(words)} />
-      )}
-    </FoldingBanner>
-  )
-}
+/** `words` as the box says them: that there is no network in two sentences, with its icon. */
+const noticeOf = (words: string) =>
+  words === OFFLINE ? { lines: OFFLINE_SENTENCES, icon: <OfflineCloudIcon /> } : { lines: [words] as const, icon: null }
 
 /**
  * The line, in a box that comes and goes as the app's banner does, and in a region that is there before it, so that a
@@ -47,18 +30,28 @@ function Notice({ words, unsaid = false }: { words: string; unsaid?: boolean }) 
  * Its room is as tall as the tallest line that can come, at any width and size of text, since every one of them is laid out
  * in it unseen. So the buttons never move: each opens its own account, and a second tap must not land on the other one.
  */
-export function SignInLine({ line, first }: { line: string | null; first: string | null }) {
-  const room = first === null ? linesThatCanCome() : [...linesThatCanCome(), first]
+export function SignInLine({
+  line,
+  first,
+  reasons,
+}: {
+  line: string | null
+  /** The line it opens with after a sign-in that came back, which may be one that cannot come later. */
+  first: string | null
+  /** Whether it can say why the person is here. */
+  reasons: boolean
+}) {
+  const room = first === null ? linesThatCanCome(reasons) : [...linesThatCanCome(reasons), first]
   return (
     <div className={styles.room}>
       {room.map((words, i) => (
         <div key={i} className={styles.unseen} aria-hidden>
-          <Notice words={words} unsaid />
+          <Notice {...noticeOf(words)} unsaid />
         </div>
       ))}
       <div role="status" aria-live="polite">
         <PresenceValue value={useSpoken(line)} exitMs={EXIT_MS.fold}>
-          {(words) => <Notice words={words} />}
+          {(words) => <Notice {...noticeOf(words)} />}
         </PresenceValue>
       </div>
     </div>

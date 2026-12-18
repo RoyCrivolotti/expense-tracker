@@ -74,12 +74,12 @@ const ONLY_ON_RETURN = ['different-account', 'needs-help'] satisfies SignInProbl
  * Every line that can come while the screen is open, which it keeps room for so that no line moves the buttons. The two
  * longest are not among them: they are there when the screen opens, or never.
  */
-export function linesThatCanCome(): string[] {
+export function linesThatCanCome(reasons = true): string[] {
   const problems = Object.entries(PROBLEMS).filter(([line]) => !(ONLY_ON_RETURN as string[]).includes(line))
   return [
     OFFLINE,
     NO_WAYS,
-    ...Object.values(REASONS),
+    ...(reasons ? Object.values(REASONS) : []),
     ...problems.map(([, words]) => words),
     ...PROVIDERS.map((provider) => problemLine({ line: 'provider-down', provider })),
   ]
