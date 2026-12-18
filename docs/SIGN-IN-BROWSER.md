@@ -52,6 +52,14 @@ again, and no copy but the new person's opens. An answer with no account writes 
 redeem whose answer was lost, since the session may have been made: every other tab closes, and nothing opens until the
 server has said whose it is.
 
+The cookie can change before the page has read the answer, and the page can be gone by then (loaded again, or ended by
+the phone). So it writes `keel:signing-in` before it sends the redeem, with the account noted at the time. While that is
+there and the note has not changed, no copy is opened or saved in any tab and an open app sends nothing. It is removed
+when the redeem has ended, or by the server's next word on who is signed in: at once in the tab that left it, and in
+any other after the 10 seconds a redeem may take. Every tab asks for that word by itself once it counts
+(`useAskWhenSignInLeft`), so a sign-in whose tab was closed still lets the person in. An answer that comes sooner opens
+nothing and is asked for again. A form that is open meanwhile stays, even when nobody turns out to be signed in.
+
 ## The sign-in screen
 
 A host of the app's own sign-in shows it when the status says no session is live (`Keel-Session`) and there is no copy

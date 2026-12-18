@@ -50,6 +50,9 @@ export function reloadWhenNothingOpen(reload: () => void): void {
   runPending()
 }
 
+/** Whether anything that can hold typing is open now. */
+export const isAnythingOpen = (): boolean => holds > 0
+
 /** Holds a held reload back for as long as the caller stays mounted. */
 export function useHoldUpdateReload(): void {
   useEffect(() => holdUpdateReload(), [])
