@@ -1,4 +1,5 @@
 import { accountHere, hasChangedHands } from './accountHere'
+import { noteEndedWhy } from './endedWhy'
 import { noteWriteResponse } from './writeReceipts'
 
 /** Thrown by `req` on a non-2xx response; `status` lets callers branch on e.g. 409 vs 404. */
@@ -38,15 +39,28 @@ export function isAccessDenied(error: unknown): boolean {
  * says so to any request, with a marked 401 (`RAN_OUT`).
  */
 export class SignInWantedError extends Error {
-  constructor() {
+  /** True when the app's own sign-in said so, and not Cloudflare Access: the page then has a sign-in screen to show. */
+  readonly own: boolean
+  constructor(own = false) {
     super('Not authenticated')
     this.name = 'SignInWantedError'
+    this.own = own
   }
 }
+
+/**
+ * The app's own sign-in refused the request because the session was ended on purpose (`ENDED`). A refusal like any other
+ * 401, but one that only a host with a sign-in screen sends, whether or not this browser still knows who was signed in.
+ */
+export class SessionEndedError extends ApiError {}
 
 export function isSignInWanted(error: unknown): boolean {
   return error instanceof SignInWantedError
 }
+
+/** The app's own sign-in said that the session is over, by itself or on purpose, so there is a sign-in screen to show. */
+export const isOwnSignInWanted = (error: unknown): boolean =>
+  error instanceof SessionEndedError || (error instanceof SignInWantedError && error.own)
 
 /** The server answered and refused the request, so nothing it asked for was saved. Any other failure may have been. */
 export function wasRefused(error: unknown): boolean {
@@ -90,15 +104,24 @@ export const onWriteBarred = writeBarred.listen
 const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
 
 /**
- * Passes on what a response that failed says of more than its own request. That the session was ended counts only on a
- * host of the app's own sign-in, and only while the session is the one the request was sent on (`asked`): an answer that
- * took so long that someone else has signed in since is about the person before them.
+ * Passes on what a response that failed says of more than its own request. That the session was ended counts only while
+ * the session is the one the request was sent on (`asked`): an answer that took so long that someone else has signed in
+ * since is about the person before them. And what the browser keeps is dropped only where it knows whose it is: one that
+ * has lost its note is told nothing here, and the refusal itself leads to the sign-in screen (`SessionEndedError`).
  */
 function noteRefusal(
   res: Response,
   asked: string | null,
 ): void {
-  if (markOf(res) === ENDED && asked !== null && accountHere() === asked) sessionEnded.tell()
+  if (markOf(res) === ENDED && accountHere() === asked) {
+    // Told first and at once; the word of why follows from the body, for the screen that is shown next.
+    const body = res.clone().json() as Promise<{ code?: unknown } | null>
+    if (asked !== null) sessionEnded.tell()
+    void body.then(
+      (sent) => noteEndedWhy(sent?.code),
+      () => noteEndedWhy(null),
+    )
+  }
   if (res.status === 402) writeBarred.tell()
 }
 
@@ -121,7 +144,7 @@ export async function send(
 }
 
 export async function toApiError(res: Response): Promise<ApiError | SignInWantedError> {
-  if (markOf(res) === RAN_OUT) return new SignInWantedError()
+  if (markOf(res) === RAN_OUT) return new SignInWantedError(true)
   let message = `Request failed (${res.status})`
   let parsed: unknown
   try {
@@ -131,7 +154,7 @@ export async function toApiError(res: Response): Promise<ApiError | SignInWanted
   } catch {
     /* ignore */
   }
-  return new ApiError(message, res.status, parsed)
+  return new (markOf(res) === ENDED ? SessionEndedError : ApiError)(message, res.status, parsed)
 }
 
 /**

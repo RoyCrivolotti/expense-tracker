@@ -20,7 +20,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  margin: 0 0 0.85rem;
+  margin: 0 0 var(--banner-gap, 0.85rem);
   padding: 0.65rem 0.85rem;
   border-radius: var(--exp-radius, 0.75rem);
   border: 1px solid var(--exp-warning-border);
@@ -49,6 +49,27 @@
   font-size: 0.78rem;
   color: var(--color-text-muted);
   line-height: 1.35;
+}
+/*
+ * The words in the middle of the box and not of what the icon leaves of it, so they line up with what is centred around it.
+ * The icon stands at the left, and the words keep as far from the other edge as from it.
+ */
+.centred {
+  --icon-left: var(--banner-icon-left, 0.85rem);
+  position: relative;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+.centred .iconWrap {
+  position: absolute;
+  top: 50%;
+  left: var(--icon-left);
+  margin: 0;
+  transform: translateY(-50%);
+}
+.centred .iconWrap + .text {
+  margin-inline: calc(var(--icon-left) + 1.35rem + 0.5rem - 0.85rem);
 }
 @keyframes bannerIn {
   from {

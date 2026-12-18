@@ -31,7 +31,7 @@ import {
 } from '#src/testing/gateHarness.tsx'
 
 const server = installServer()
-const EXPIRED = 'Your session may have expired. Sign in again to continue.'
+const SIGN_IN = 'Sign in to Keel'
 const DISMISSED = `expense:dismissed-recurring:${BEN}`
 const refresh = () => fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
 const note = () => localStorage.getItem('keel:account')
@@ -170,10 +170,11 @@ describe('a page that hears of another account than the one it opened for', () =
     server.status = ended
     refresh()
     await pass(1000)
-    expect(shows(EXPIRED)).toBe(true)
+    expect(shows(SIGN_IN)).toBe(true)
     server.status = sessionAnswer(BEN)
     Object.assign(source, appSource(ledgerOf(BEN)))
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    // Ben signs in from another tab, and this one, on the sign-in screen, is told.
+    written(BEN)
     await pass()
     expect(loadedAgain()).toBe(1)
     expect(shows(mark(BEN))).toBe(true)
@@ -214,7 +215,7 @@ describe('a session ended in another tab', () => {
     expect(shows(mark(ANA))).toBe(false)
     await pass(5000)
     expect(shows(mark(ANA))).toBe(false)
-    expect(shows(EXPIRED)).toBe(true)
+    expect(shows(SIGN_IN)).toBe(true)
   })
 
   it('opens for whoever the server names next', async () => {
