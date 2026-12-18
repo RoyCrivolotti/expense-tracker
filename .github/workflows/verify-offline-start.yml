@@ -27,6 +27,7 @@ on:
       - 'package-lock.json'
       - 'src/main.tsx'
       - 'src/ui/access/**'
+      - 'src/ui/theme.css'
       - 'src/ui/ledgerStart.ts'
       - 'src/ui/useLedgerOpen.ts'
       - 'src/ui/useLedgerLoad.ts'
