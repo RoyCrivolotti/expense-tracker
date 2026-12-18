@@ -41,8 +41,11 @@ export function isAccessDenied(error: unknown): boolean {
 export class SignInWantedError extends Error {
   /** True when the app's own sign-in said so, and not Cloudflare Access: the page then has a sign-in screen to show. */
   readonly own: boolean
-  constructor(own = false) {
-    super('Not authenticated')
+  constructor(
+    own = false,
+    message = 'Not authenticated',
+  ) {
+    super(message)
     this.name = 'SignInWantedError'
     this.own = own
   }
@@ -53,6 +56,14 @@ export class SignInWantedError extends Error {
  * 401, but one that only a host with a sign-in screen sends, whether or not this browser still knows who was signed in.
  */
 export class SessionEndedError extends ApiError {}
+
+/**
+ * What a change that was refused because the session had ended says. The gate says it too, over whatever is open and with
+ * the way to sign in again (`onSaveUnsigned`).
+ */
+export const NOT_SAVED = 'Not saved: your sign-in has ended.'
+
+export const isNotSaved = (error: unknown): boolean => error instanceof SignInWantedError && error.message === NOT_SAVED
 
 export function isSignInWanted(error: unknown): boolean {
   return error instanceof SignInWantedError
@@ -91,6 +102,8 @@ function announcer() {
 
 const sessionEnded = announcer()
 const writeBarred = announcer()
+const saveUnsigned = announcer()
+const saveTaken = announcer()
 
 /**
  * Told when the server says the session was ended on purpose, whatever was asked of it: what this browser keeps goes the
@@ -100,6 +113,12 @@ export const onSessionEnded = sessionEnded.listen
 
 /** Told when a write is answered 402: the account may read and may not write (docs/SIGN-IN.md, "Who may write"). */
 export const onWriteBarred = writeBarred.listen
+
+/** Told when a change is refused because the session ran out, on the app's own sign-in: nothing was saved. */
+export const onSaveUnsigned = saveUnsigned.listen
+
+/** Told when the server has taken a change, which only a live session can make. */
+export const onSaveTaken = saveTaken.listen
 
 const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
 
@@ -125,8 +144,14 @@ function noteRefusal(
   if (res.status === 402) writeBarred.tell()
 }
 
-/** What a page that has changed hands may still ask: who is signed in, and to sign in. */
-const FOR_ANYONE = /^\/api\/(access\/status$|auth\/)/
+/** What a page that has changed hands may still ask: who is signed in, and to sign in. Not to sign out: it is not its session. */
+const FOR_ANYONE = /^\/api\/(access\/status$|auth\/(?!sign-out))/
+
+/** A change to what the person keeps. Signing in or out is none, and says itself what became of it. */
+const isSave = (
+  url: string,
+  init: RequestInit | undefined,
+): boolean => (init?.method ?? 'GET') !== 'GET' && !url.startsWith('/api/auth/')
 
 /**
  * Every request of the app goes through here. A page whose session is now someone else's sends nothing more: a write, or
@@ -139,12 +164,23 @@ export async function send(
   if (hasChangedHands() && !FOR_ANYONE.test(url)) throw new SignInWantedError()
   const asked = accountHere()
   const res = await fetch(url, ...init)
-  if (!res.ok) noteRefusal(res, asked)
+  if (res.ok) {
+    if (isSave(url, init[0])) saveTaken.tell()
+    return res
+  }
+  noteRefusal(res, asked)
+  if (markOf(res) === RAN_OUT && isSave(url, init[0])) {
+    unsaved.add(res)
+    saveUnsigned.tell()
+  }
   return res
 }
 
+/** The answers to changes that the end of the session kept from being saved. */
+const unsaved = new WeakSet<Response>()
+
 export async function toApiError(res: Response): Promise<ApiError | SignInWantedError> {
-  if (markOf(res) === RAN_OUT) return new SignInWantedError(true)
+  if (markOf(res) === RAN_OUT) return new SignInWantedError(true, unsaved.has(res) ? NOT_SAVED : undefined)
   let message = `Request failed (${res.status})`
   let parsed: unknown
   try {

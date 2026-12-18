@@ -4,7 +4,7 @@
  * hand-over, which works only together with that secret. So a hand-over copied out of an address is of no use, and one
  * this page did not ask for is never sent anywhere.
  */
-import { noteAccountHere } from '#src/data/accountHere.ts'
+import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
 import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
@@ -182,13 +182,16 @@ export async function finishTrip(
   if (kind !== 'signed-in') return { problem: returnedWithout(value, trip) }
   if (trip.verifier === '') return { problem: { line: 'too-long' } }
   if (!HANDOVER.test(value)) return { problem: { line: 'failed' } }
+  noteSigningIn()
   const answer = await redeem(value, trip.verifier)
   if (typeof answer !== 'string') {
     // The session may have been made and its answer lost: whose it is cannot be known until the server is asked.
     if (answer.line === 'unfinished') noteAccountHere('')
+    noteSignInOver(false)
     return { problem: answer }
   }
   noteAccountHere(answer)
+  noteSignInOver(true)
   forgetEndedWhy()
   noteLastProvider(trip.provider, stores)
   return { problem: null }

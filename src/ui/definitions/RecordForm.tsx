@@ -4,6 +4,7 @@ import { buildInitial, buildPatch } from './recordFields'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import formStyles from '../components/TransactionForm.module.css'
 import styles from './definitions.module.css'
+import { saveProblem } from '../saveProblem'
 
 function inputType(kind: FieldSpec['kind']): string {
   if (kind === 'text') return 'text'
@@ -80,7 +81,7 @@ export function RecordForm({ fields, initial, submitLabel, onSubmit, onClose }: 
       await onSubmit(buildPatch(fields, vals, format))
       onClose()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not save')
+      setErr(saveProblem(e, 'Could not save'))
       setBusy(false)
     }
   }

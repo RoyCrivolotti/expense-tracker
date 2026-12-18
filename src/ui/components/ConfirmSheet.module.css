@@ -34,6 +34,28 @@
   position: relative;
 }
 
+/* `touch-action` is what every element up to the overlay allows, so both have to let a finger scroll the sheet. */
+.long {
+  touch-action: pan-y;
+}
+.long .sheet {
+  box-sizing: border-box;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* One under the other where larger text leaves a word no room beside the other button. */
+.long .actions {
+  flex-wrap: wrap;
+}
+.long .actions button {
+  min-width: min-content;
+}
+.long button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Leaving is the arrival played backwards, over the time `Presence` keeps it mounted. */
 .sheetClosing {
   animation: sheet-out var(--exit-ms, 170ms) var(--motion-ease-in) forwards;

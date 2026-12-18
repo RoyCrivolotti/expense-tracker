@@ -10,6 +10,7 @@ import { useExit } from '../hooks/usePresence'
 import { useToast } from '../hooks/useToast'
 import { differenceLine, monthName } from './cardBillText'
 import styles from './Review.module.css'
+import { saveProblem } from '../saveProblem'
 
 /** "Iberia Icon, December": a card as a choice, with the month it would pay. */
 function choiceLabel(card: SeedBillCard): string {
@@ -99,7 +100,7 @@ function useAnswers({ bill, onLeave, onNotBill }: BlockProps) {
         if (bill.merchant) showToast(`Won't ask about ${bill.merchant} again`, 'success')
       },
       (e: unknown) => {
-        setProblem(e instanceof Error ? e.message : 'Could not save that')
+        setProblem(saveProblem(e, 'Could not save that'))
         setBusy(false)
       },
     )

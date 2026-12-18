@@ -113,6 +113,14 @@
 }
 
 /*
+ * A notice held over the sheet's foot (signInEnded.ts) would cover its Save. Not where a bar is pinned there: the notice is
+ * above that (Toast.module.css).
+ */
+:global(html[data-notice-over-sheets]:not([style*='--exp-pinned-foot'])) .sheet {
+  padding-bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px) + var(--exp-held-notice, 0px));
+}
+
+/*
  * A sheet that keeps the field being typed in at its top (useFieldReveal) takes the whole visible slice while a phone
  * keyboard is up (useKeyboardOpen): the keyboard has the lower half of the screen, and on the shortest phone the
  * strip of scrim above the sheet was the room a third suggestion under the field needed. It grows and shrinks back

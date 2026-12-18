@@ -10,6 +10,8 @@ interface ConfirmFrameProps {
   onCancel: () => void
   labelledBy: string
   describedBy: string
+  /** For a question of several lines: it scrolls where larger text makes it taller than the screen. */
+  long?: boolean
   children: ReactNode
 }
 
@@ -23,7 +25,7 @@ interface ConfirmFrameProps {
  * fixed` inside it, so an inline overlay would shrink to the sliding sheet and be clipped
  * by it halfway through leaving.
  */
-export function ConfirmFrame({ onCancel, labelledBy, describedBy, children }: ConfirmFrameProps) {
+export function ConfirmFrame({ onCancel, labelledBy, describedBy, long = false, children }: ConfirmFrameProps) {
   const { leaving, exitMs } = useExit()
   // Released as the exit starts, not at unmount — see the same call in Modal. The lock
   // is reference-counted, so a confirm leaving over a modal that stays put changes nothing.
@@ -31,9 +33,10 @@ export function ConfirmFrame({ onCancel, labelledBy, describedBy, children }: Co
   const sheetRef = useRef<HTMLDivElement>(null)
   useFocusTrap(sheetRef, onCancel, leaving)
 
+  const overlay = long ? `${styles.overlay} ${styles.long}` : styles.overlay
   return createPortal(
     <div
-      className={leaving ? `${styles.overlay} ${styles.overlayClosing}` : styles.overlay}
+      className={leaving ? `${overlay} ${styles.overlayClosing}` : overlay}
       style={exitVars(leaving, exitMs)}
       // Answered already. A second tap on the same button should not answer it twice.
       inert={leaving}

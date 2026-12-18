@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ConfirmFrame } from './ConfirmSheet'
 import formStyles from './TransactionForm.module.css'
 import styles from './ConfirmSheet.module.css'
+import { saveProblem } from '../saveProblem'
 
 export interface ReassignOption {
   id: number
@@ -98,7 +99,7 @@ export function ReassignDeleteSheet({
     try {
       await onConfirm(creatingNew ? { createName: newName.trim() } : { reassignToId: Number(selection) })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not delete')
+      setErr(saveProblem(e, 'Could not delete'))
       setBusy(false)
     }
   }

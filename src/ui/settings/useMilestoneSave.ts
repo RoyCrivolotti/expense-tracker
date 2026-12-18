@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExpenseSettings, Milestone } from '#src/types.ts'
+import { saveProblem } from '../saveProblem'
 
 /**
  * The working list of milestones and the saves that send it. Every save sends the whole list, so the edits
@@ -45,7 +46,7 @@ export function useMilestoneSave(
       // landed, rolling back here would discard what the server already holds.
       if (seq === latestSave.current) {
         workingRef.current = previous
-        setError(e instanceof Error ? e.message : 'Could not save the milestones')
+        setError(saveProblem(e, 'Could not save the milestones'))
         if (origin !== null) setFailed((f) => ({ amountCents: origin, n: (f?.n ?? 0) + 1 }))
       }
     } finally {

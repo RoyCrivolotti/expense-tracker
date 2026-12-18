@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { useHoldUpdateReload } from './updateReloadHold'
 
 /** What the keyboard can reach: the trap cycles through it, and a card that goes hands its focus on to the next of it. */
@@ -16,6 +16,28 @@ function focusableWithin(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
     (el) => el.tabIndex >= 0 && el.closest('[hidden]') === null,
   )
+}
+
+/** The trap of the dialog opened over all others (`overAll`), which then stand down. */
+let onTop: RefObject<HTMLElement | null> | null = null
+
+const isUnderAnother = (ref: RefObject<HTMLElement | null>): boolean => onTop !== null && onTop !== ref
+
+/**
+ * Takes the keyboard for the dialog in `ref`, whatever else is open and has not been told: its owner is not the one that
+ * opened the sheets under it, so it cannot pause their traps.
+ */
+export function useTrapOverAll(
+  ref: RefObject<HTMLElement | null>,
+  overAll: boolean,
+): void {
+  useLayoutEffect(() => {
+    if (!overAll) return
+    onTop = ref
+    return () => {
+      onTop = null
+    }
+  }, [ref, overAll])
 }
 
 /**
@@ -57,7 +79,7 @@ export function useFocusTrap(
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (paused) return
+      if (paused || isUnderAnother(ref)) return
       if (event.key === 'Escape') {
         onEscape()
         return

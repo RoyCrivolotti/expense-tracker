@@ -13,7 +13,7 @@ import type { AttachmentCounts, ReferenceTables } from '../domain/data/ledgerPar
 import type { RecurringSeries } from '../domain/engine/recurringSeries'
 import type { MonthCell } from '../domain/ledger'
 import type { Transaction, TransactionAttachment } from '../domain/types'
-import { isAccountHere } from './accountHere'
+import { mayHoldCopyOf } from './accountHere'
 import type { HeldLedger } from './ledgerHold'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
@@ -148,7 +148,7 @@ export async function saveLedgerSnapshot(
   try {
     await withStore('readwrite', async (store) => {
       // Asked once the store is open and not before, since opening it can take long enough for that to change.
-      if (!isAccountHere(owner)) throw new Error('No longer signed in')
+      if (!mayHoldCopyOf(owner)) throw new Error('No longer signed in')
       const keys = await done(store.getAllKeys())
       for (const key of keys) {
         if (key !== record.key) await done(store.delete(key))
@@ -171,7 +171,7 @@ export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot 
   try {
     return await withStore('readwrite', async (store) => {
       // Nor is anyone else's removed for an account that is no longer the one signed in: it would be theirs.
-      if (!isAccountHere(owner)) return null
+      if (!mayHoldCopyOf(owner)) return null
       for (const key of await done(store.getAllKeys())) {
         if (key !== keyFor(owner)) await done(store.delete(key))
       }

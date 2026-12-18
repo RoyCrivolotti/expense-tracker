@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Label } from '#src/types.ts'
 import { duplicateLabelName, quickLabelDraft } from './quickLabel'
 import styles from './FlagPicker.module.css'
+import { saveProblem } from '../saveProblem'
 
 /**
  * Name-only label creation, inline. Shared by LabelPickerPopover (the edit
@@ -38,7 +39,7 @@ export function QuickCreateLabel({
     try {
       onCreated(await onCreate(name))
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not create the label')
+      setErr(saveProblem(e, 'Could not create the label'))
       setBusy(false)
     }
   }

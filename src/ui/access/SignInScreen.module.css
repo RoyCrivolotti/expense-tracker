@@ -19,6 +19,44 @@
   text-align: center;
 }
 
+/* The same parts in the sheet that signs in again, which has its own title, width and room at the edges. */
+.sheet {
+  --button-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+/* Over the form it is opened from, whose own questions are above the form (`ConfirmSheet`), and under nothing else. */
+.overAll {
+  position: relative;
+  z-index: 70;
+}
+
+.loses {
+  align-self: stretch;
+  margin: 0;
+  text-align: left;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.notNow {
+  align-self: stretch;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--button-height) / 2);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* For a visit on which the app's font had not come when the screen opened. */
 .deviceFont {
   font-family: var(--font-device);
@@ -121,7 +159,8 @@
  * line's icon goes to the edge of its box there, to leave its words one line.
  */
 @media (max-width: 359px) {
-  .screen {
+  .screen,
+  .sheet {
     --button-height: 40px;
   }
   .room {
@@ -159,7 +198,8 @@
 }
 
 .provider:focus-visible,
-.again:focus-visible {
+.again:focus-visible,
+.notNow:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

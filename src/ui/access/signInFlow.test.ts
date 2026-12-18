@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { accountHere, noteAccountHere } from '#src/data/accountHere.ts'
+import { accountHere, lastSignedIn, mayHoldCopyOf, noteAccountHere } from '#src/data/accountHere.ts'
 import { SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
 import { endedWhy, noteEndedWhy } from '#src/data/endedWhy.ts'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
@@ -350,5 +350,37 @@ describe('ten minutes', () => {
     sweepTrips(stores)
     expect(await finishTrip(`signed-in=${makeVerifier()}`, stores)).toEqual({ problem: null })
     expect(sent('/api/auth/redeem')).toHaveLength(1)
+  })
+})
+
+describe('until a redeem has ended', () => {
+  const back = async (redeem: () => Promise<Response>) => {
+    noteAccountHere('u1')
+    serve({ '/api/auth/redeem': redeem })
+    const stores = tabOf()
+    await pressed(stores)
+    return finishTrip(`signed-in=${makeVerifier()}`, stores)
+  }
+
+  it('the copy of the person before may not be opened, since the cookie may be the next person’s', async () => {
+    let during: boolean | null = null
+    await back(() => {
+      during = mayHoldCopyOf('u1')
+      return Promise.resolve(json({ ok: true, account: 'u1' }))
+    })
+    expect(during).toBe(false)
+    expect(mayHoldCopyOf('u1')).toBe(true)
+  })
+
+  it('the other tabs are told of one that worked, the same person’s too', async () => {
+    await back(() => Promise.resolve(json({ ok: true, account: 'u1' })))
+    expect(lastSignedIn()).not.toBeNull()
+  })
+
+  it('and of one that was refused nothing is left', async () => {
+    await back(() => Promise.resolve(json({}, 401)))
+    expect(lastSignedIn()).toBeNull()
+    expect(accountHere()).toBe('u1')
+    expect(mayHoldCopyOf('u1')).toBe(true)
   })
 })

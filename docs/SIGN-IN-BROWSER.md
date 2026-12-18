@@ -18,8 +18,9 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | The status, for another `account` than the copy names | that copy is removed, and from then on never shown. Before the server has answered it can be: see [below](#what-signing-in-has-to-do) |
 
 A marked 401 to anything else, a write included, fails that request and changes nothing around it, so what was typed in
-a form stays. A refresh on a session host asks for the status before it reads the ledger, which is also how an account
-that may write again gets its editing back.
+a form stays. For a write the app says so over the form, with the way to sign in again, until the server names someone
+or takes a write. A refresh on a session host asks for the status before it reads the ledger, which is also how an
+account that may write again gets its editing back.
 
 ## Who is signed in, across tabs
 
@@ -39,7 +40,13 @@ that was there when it was sent, and:
   had under way: a long import, a decision waiting out its undo, a toast.
 - **Until it has heard, it sends nothing.** A page whose account is not the one written down refuses its own requests,
   reads and writes, apart from asking who is signed in and signing in (`send` in `src/data/apiClient.ts`, which every
-  request goes through). It leaves the icon's number alone too.
+  request goes through). Signing out is refused too: it would end the other person's session. It leaves the icon's
+  number alone as well.
+- **The same person signing in again** does not change the account, so a sign-in that worked also writes its time
+  (`keel:signed-in`). A tab on the saved copy, or with a change that could not be saved, then asks who is signed in and
+  goes on where it is: a half-typed form stays, and the same press on Save works.
+- **What an app said goes with it.** Its toasts are shown outside the gate, so they are taken down when the person
+  changes or signs out, and what a late request still has to say is not shown (`ToastsOf`).
 
 ## What signing in has to do
 
@@ -51,6 +58,14 @@ and before anything asks for the status** (`finishTrip` in `src/ui/access/signIn
 again, and no copy but the new person's opens. An answer with no account writes the empty note instead, and so does a
 redeem whose answer was lost, since the session may have been made: every other tab closes, and nothing opens until the
 server has said whose it is.
+
+The cookie can change before the page has read the answer, and the page can be gone by then (loaded again, or ended by
+the phone). So it writes `keel:signing-in` before it sends the redeem, with the account noted at the time. While that is
+there and the note has not changed, no copy is opened or saved in any tab and an open app sends nothing. It is removed
+when the redeem has ended, or by the server's next word on who is signed in: at once in the tab that left it, and in
+any other after the 10 seconds a redeem may take. Every tab asks for that word by itself once it counts
+(`useAskWhenSignInLeft`), so a sign-in whose tab was closed still lets the person in. An answer that comes sooner opens
+nothing and is asked for again. A form that is open meanwhile stays, even when nobody turns out to be signed in.
 
 ## The sign-in screen
 
@@ -71,3 +86,18 @@ this browser started no trip is ignored and sends nothing. Otherwise the gate sh
 answered, and only then asks who is signed in. The start and the redeem are each given 10 seconds (`SIGN_IN_ANSWER_MS`);
 the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked is kept
 (`keel:last-provider`) for the line under the buttons.
+
+## Signing in again, and signing out
+
+**Over a saved copy**, the notice's button opens the screen's own buttons and lines in a sheet (`SignInAgainSheet`), and
+the copy stays open under it. The same sheet opens from the notice that a change was not saved, and warns when a form is
+open, since going to the provider unloads the page. A sign-in that came back with a problem opens it by itself when there
+is a copy to open. The buttons are off until the sheet stands still: each opens its own account, and a press while they
+move could land on the other.
+
+**Signing out** (Settings, Account) first sends what still waits out its Undo, then asks the server. Only once that has
+answered does the page drop what it keeps and show the sign-in screen; on a failure it says so and nothing changes. The
+browser's push subscription goes too, since the server cannot be asked to forget it once a session has run out. Such a
+session counts as signed out here, but it cannot end the person's others, so "Sign out everywhere" then goes to the
+saved copy with its notice instead. With no network both are off. Every other device hears
+`Keel-Session-Ended` the next time it reaches the server, and drops its copy then.

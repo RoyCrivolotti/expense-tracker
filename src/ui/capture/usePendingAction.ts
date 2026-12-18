@@ -40,6 +40,7 @@ const waitsFor = (
 class Pending {
   private held: { action: PendingAction; timer: ReturnType<typeof setTimeout> }[] = []
   private sending: { action: PendingAction; started: boolean }[] = []
+  private onDone: (() => void)[] = []
 
   hold = (action: PendingAction) => {
     while (this.held.length >= MAX_HELD) this.send(1)
@@ -62,12 +63,15 @@ class Pending {
     return true
   }
 
-  /** Sends everything held, each once the one before it has been answered. */
-  flush = () => this.send(this.held.length)
+  /** Sends everything held, each once the one before it has been answered. Resolves once the last one has been. */
+  flush = (): Promise<void> => {
+    this.send(this.held.length)
+    return this.sending.length === 0 ? Promise.resolve() : new Promise((resolve) => this.onDone.push(resolve))
+  }
 
   /** Starts every send at once, oldest first: a page that closes gets no answer to wait for. */
   close = () => {
-    this.flush()
+    void this.flush()
     this.start(true)
   }
 
@@ -89,6 +93,7 @@ class Pending {
       const answered = () => {
         this.sending = this.sending.filter((s) => s !== next)
         this.start(false)
+        if (this.sending.length === 0) for (const done of this.onDone.splice(0)) done()
       }
       next.action.commit().then(answered, answered)
     }
@@ -106,7 +111,7 @@ export function usePendingAction() {
   useEffect(() => {
     const onHide = () => {
       // A hidden page runs on for a moment, so the sends keep their turns.
-      if (document.visibilityState === 'hidden') flush()
+      if (document.visibilityState === 'hidden') void flush()
     }
     document.addEventListener('visibilitychange', onHide)
     window.addEventListener('pagehide', close)

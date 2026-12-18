@@ -14,6 +14,8 @@ export interface ToastApi {
   ) => void
   /** Takes down the toast held under this name, and no other. */
   dismissToast?: (heldAs: string) => void
+  /** Takes every toast down, held or not. */
+  clearToasts?: () => void
 }
 
 export interface ToastOptions {

@@ -139,7 +139,7 @@ describe('usePendingAction', () => {
     result.current.hold(action('a', {}, true))
     result.current.hold(action('b', { commit: () => (log.push('send b'), Promise.reject(new Error('no'))) }))
     result.current.hold(action('c'))
-    result.current.flush()
+    void result.current.flush()
     await tick(5_000)
     expect(log).toEqual(['send a'])
 
@@ -243,9 +243,25 @@ describe('usePendingAction', () => {
     expect(log).toEqual(['send a', 'send b'])
   })
 
+  it('flush resolves once the last send has been answered, and at once with nothing to send', async () => {
+    const { result } = start()
+    await result.current.flush()
+    result.current.hold(action('a', {}, true))
+    result.current.hold(action('b', {}, true))
+    const done = vi.fn()
+    void result.current.flush().then(done)
+    await tick(0)
+    answer.get('a')!()
+    await tick(0)
+    expect(done).not.toHaveBeenCalled()
+    answer.get('b')!()
+    await tick(0)
+    expect(done).toHaveBeenCalledOnce()
+  })
+
   it('flush with nothing held does nothing', () => {
     const { result } = start()
 
-    expect(() => result.current.flush()).not.toThrow()
+    expect(() => void result.current.flush()).not.toThrow()
   })
 })

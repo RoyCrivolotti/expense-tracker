@@ -86,8 +86,8 @@ export interface ReviewCore {
     | undefined
   /** Opens the add form. The form saves at once, so anything held is sent first. */
   openForm: (seed: TransactionSeed) => void
-  /** Sends everything held now, oldest first. */
-  flush: () => void
+  /** Sends everything held now, oldest first. Resolves once the server has answered the last. */
+  flush: () => Promise<void>
   /** The server refused to add a payment, for an entry it may already be: the question about the two is shown. */
   refused: (
     id: string,

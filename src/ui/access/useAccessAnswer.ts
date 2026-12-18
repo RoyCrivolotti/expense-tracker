@@ -1,6 +1,6 @@
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
-import { accountHere, noteAccountHere, openPageFor, pageAccount } from '#src/data/accountHere.ts'
+import { accountHere, isSigningIn, openPageFor, pageAccount, settleSigningIn } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
 import {
   ApiError,
@@ -10,21 +10,15 @@ import {
   onSessionEnded,
   onWriteBarred,
 } from '#src/data/apiClient.ts'
-import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteEndedWhy, type EndedWhy } from '#src/data/endedWhy.ts'
 import { reason } from '#src/data/reason.ts'
-import { noteChangedHands } from './changedHands'
-import { lacksExpenseAccess } from '#src/hubNavItems.ts'
+import { isAnythingOpen } from '../hooks/updateReloadHold'
+import { useAskWhenSignInLeft } from './askWhen'
+import { useLoadedAgain } from './changedHands'
+import { dropEverything, dropSavedCopies, heard } from './dropKept'
 
 export function isAdminPath(): boolean {
   return window.location.pathname.startsWith('/access/admin')
-}
-
-/** The server said the person may not read what this device kept (not allowed, or not into Expenses), so none of it stays for the next time the network is out. */
-function dropSavedCopies(): void {
-  void import('#src/data/savedCopy.ts').then(
-    (copy) => copy.forgetSavedCopies(),
-    () => undefined,
-  )
 }
 
 /**
@@ -50,30 +44,6 @@ const UNASKED: Gate = { access: null, failure: null }
 const CHANGED_HANDS: Gate = { ...UNASKED }
 const SIGNED_OUT: Gate = { access: null, failure: { message: 'Signed out', answered: true, signIn: false, own: true } }
 const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false, own: false }
-
-const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
-
-/** The server ended the session on purpose, here or from another device: nothing this browser keeps of anyone's stays. */
-function dropEverything(): void {
-  // Said first and at once: a tab that is slower, or a save that is on its way, finds that nothing is to be kept.
-  noteAccountHere('')
-  void import('./forgetPerson').then(
-    (person) => person.forgetPerson(),
-    () => undefined,
-  )
-}
-
-/**
- * What the server's word on the person means for what this browser keeps, before anything of it is shown. True when they
- * may open the app.
- */
-function heard(status: AccessStatusResponse): boolean {
-  noteAccountHere(status.via === 'session' ? status.account : null)
-  forgetEndedWhy()
-  const opens = mayOpen(status)
-  if (!opens) dropSavedCopies()
-  return opens
-}
 
 /**
  * What the server's word on the person leaves the gate at. A page opens for one account. When it hears of another it
@@ -136,23 +106,29 @@ const afterBarred = (was: Gate): Gate =>
 
 /**
  * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
- * drops what the browser keeps; that the account may not write makes the app read-only where it is.
+ * drops what the browser keeps; that the account may not write makes the app read-only where it is. Returns the call that
+ * closes the app the same way once the server has ended the session because the person asked it to here.
  */
 function useWordOfAnyAnswer(
   tell: (confirmed: boolean) => void,
   setGate: Dispatch<SetStateAction<Gate>>,
-): void {
-  useEffect(() => {
-    const stops = [
-      onSessionEnded(() => {
-        dropEverything()
-        tell(false)
-        setGate(SIGNED_OUT)
-      }),
-      onWriteBarred(() => setGate(afterBarred)),
-    ]
-    return () => stops.forEach((stop) => stop())
+): (why: EndedWhy) => void {
+  const closed = useCallback(() => {
+    dropEverything()
+    tell(false)
+    setGate(SIGNED_OUT)
   }, [tell, setGate])
+  useEffect(() => {
+    const stops = [onSessionEnded(closed), onWriteBarred(() => setGate(afterBarred))]
+    return () => stops.forEach((stop) => stop())
+  }, [closed, setGate])
+  return useCallback(
+    (why) => {
+      noteEndedWhy(why)
+      closed()
+    },
+    [closed],
+  )
 }
 
 /** What follows from each way a question can end. The same object for as long as the gate is there. */
@@ -218,6 +194,8 @@ function useQuestion({ limit, said, failed }: Outcomes): () => void {
  */
 export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const [gate, setGate] = useState<Gate>(UNASKED)
+  const [aside, setAside] = useState(false)
+  const unasked = useRef(false)
   const asking = useRef<((confirmed: boolean) => void) | null>(null)
   const tell = useCallback((confirmed: boolean) => {
     asking.current?.(confirmed)
@@ -229,7 +207,12 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   }, [tell])
   const said = useCallback(
     (status: AccessStatusResponse) => {
-      tell(heard(status) && status.account === shownFor.current)
+      unasked.current = false
+      const opens = heard(status)
+      // Another tab may be about to change whose session it is: nothing opens on this answer, and it is asked again.
+      setAside(isSigningIn())
+      if (isSigningIn()) return
+      tell(opens && status.account === shownFor.current)
       setGate(afterWord(status))
     },
     [shownFor, tell],
@@ -238,18 +221,18 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     (err: unknown) => {
       tell(false)
       if (isAccessDenied(err)) dropSavedCopies()
-      setGate(afterFailure(err))
+      if (isSignInWanted(err)) settleSigningIn(false)
+      // Asked behind the person's back, it does not take a form from under them: their own Save says it.
+      const spared = unasked.current && isSignInWanted(err) && isAnythingOpen()
+      unasked.current = false
+      if (!spared) setGate(afterFailure(err))
     },
     [tell],
   )
   const ask = useQuestion({ limit, said, failed })
-  // Once the app has gone from the page, and with it the question a browser asks before leaving unsaved edits.
-  useEffect(() => {
-    if (gate !== CHANGED_HANDS) return
-    noteChangedHands()
-    window.location.reload()
-  }, [gate])
-  useWordOfAnyAnswer(tell, setGate)
+  useAskWhenSignInLeft(aside, ask, unasked)
+  useLoadedAgain(gate === CHANGED_HANDS)
+  const signedOut = useWordOfAnyAnswer(tell, setGate)
 
   const confirm = useCallback(() => {
     tell(false)
@@ -269,5 +252,5 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(SIGNED_OUT)
     ask()
   }, [ask, tell])
-  return { ...gate, askAgain: ask, confirm, startOver, close }
+  return { ...gate, askAgain: ask, confirm, startOver, close, signedOut }
 }

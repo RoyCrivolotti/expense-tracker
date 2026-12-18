@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
 import { formatMoneyInput, tryParseMoneyToCents, type MoneyFormat } from '#src/engine/index.ts'
+import { saveProblem } from '#src/ui/saveProblem.ts'
 
 export type EntryDraft = { accountId: number; valueCents: number }
 
@@ -81,7 +82,7 @@ export function useCheckinDraft(input: CheckinDraftInput) {
       // Without this the save fails in silence: the button simply re-enables and
       // nothing on screen says why. The server refuses a future-dated check-in, and
       // a clock a day ahead of the server's slack is enough to reach that.
-      setError(e instanceof Error ? e.message : 'Could not save the check-in')
+      setError(saveProblem(e, 'Could not save the check-in'))
     } finally {
       setSubmitting(false)
     }

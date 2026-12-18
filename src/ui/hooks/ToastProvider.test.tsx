@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NOT_SAVED } from '#src/data/apiClient.ts'
 import { EXIT_MS, setMotionDisabledForTests } from './motion'
 import { ToastProvider } from './ToastProvider'
 import { useToast } from './useToast'
@@ -22,6 +23,16 @@ afterEach(() => {
 })
 
 describe('ToastProvider', () => {
+  it('leaves it to the notice that is held up to say that the sign-in ended before a save', () => {
+    render(
+      <ToastProvider>
+        <Trigger message={NOT_SAVED} tone="error" />
+      </ToastProvider>,
+    )
+    act(() => screen.getByText('go').click())
+    expect(screen.queryByText(NOT_SAVED)).toBeNull()
+  })
+
   it('keeps an error up longer than a notice', () => {
     const { rerender } = render(
       <ToastProvider>

@@ -1,3 +1,4 @@
+import { isNotSaved } from '#src/data/apiClient.ts'
 import { useState } from 'react'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { todayLocalIso } from '../dates'
@@ -105,7 +106,7 @@ export function StatementPaymentSheet({
     try {
       await onSave(nextPaid, nextPaidOn)
     } catch (e) {
-      setError(failureMessage(e))
+      setError(isNotSaved(e) ? null : failureMessage(e))
       return
     }
     if (closeAfter) onClose()

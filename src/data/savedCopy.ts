@@ -2,7 +2,7 @@
  * Whose copy this device keeps for when the network does not answer, and getting rid of it. It is loaded only when
  * the access check has failed, so the sign-in path of a browser that is online carries none of it.
  */
-import { isAccountHere } from './accountHere'
+import { mayHoldCopyOf } from './accountHere'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 
 const ask = <T>(request: IDBRequest<T>): Promise<T> =>
@@ -53,7 +53,7 @@ async function lookUp(): Promise<string | null> {
       return found
     })
     const [owner] = owners
-    return owners.size === 1 && owner !== undefined && isAccountHere(owner) ? owner : null
+    return owners.size === 1 && owner !== undefined && mayHoldCopyOf(owner) ? owner : null
   } catch {
     return null
   }

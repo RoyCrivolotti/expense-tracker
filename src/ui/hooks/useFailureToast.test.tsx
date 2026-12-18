@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '#src/data/apiClient.ts'
+import { ApiError, NOT_SAVED, SessionEndedError, SignInWantedError } from '#src/data/apiClient.ts'
 import { failureMessage, useFailureToast } from './useFailureToast'
 
 function Host({
@@ -38,6 +38,17 @@ describe('failureMessage', () => {
 })
 
 describe('useFailureToast', () => {
+  it('says nothing of a session that was ended, which closed the app and has a screen of its own', () => {
+    const showToast = vi.fn()
+    render(<Host showToast={showToast} />)
+    act(() => void window.dispatchEvent(rejection(new SessionEndedError('Signed out', 401))))
+    expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('passes on that a change was not saved as it is said everywhere', () => {
+    expect(failureMessage(new SignInWantedError(true, NOT_SAVED))).toBe(NOT_SAVED)
+  })
+
   it('toasts an unhandled rejection as an error', () => {
     const showToast = vi.fn()
     render(<Host showToast={showToast} />)
