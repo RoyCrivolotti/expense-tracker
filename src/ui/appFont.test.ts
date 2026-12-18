@@ -57,3 +57,11 @@ describe("the app's font", () => {
     expect(read('public/licenses/Manrope-OFL.txt')).toBe(read(`${PACKAGE}/LICENSE`))
   })
 })
+
+describe('the word on the opening screen', () => {
+  it("keeps the device's font and line height, which the app's font arriving does not change", () => {
+    const name = /\.name\s*\{([^}]*)\}/.exec(withoutComments(read('src/ui/components/OpeningScreen.module.css')))?.[1]
+    expect(name).toContain('font-family: var(--font-device)')
+    expect(name).toContain('line-height: normal')
+  })
+})
