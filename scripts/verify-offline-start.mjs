@@ -88,9 +88,10 @@ async function visit(
   page,
   origin,
   path,
+  waitUntil = 'load',
 ) {
   try {
-    const response = await page.goto(`${origin}${path}`, { timeout: 10_000 })
+    const response = await page.goto(`${origin}${path}`, { timeout: 10_000, waitUntil })
     await page
       .locator('#root > *')
       .first()
@@ -1521,11 +1522,12 @@ async function leftWhileScriptsLoadIn(
     await page.goto(`${site.origin}/`)
     await controlled(page)
     const loading = new Set()
-    const script = (request) => new URL(request.url()).pathname.startsWith('/assets/')
+    const script = (request) => /^\/assets\/.*\.js$/.test(new URL(request.url()).pathname)
     page.on('request', (request) => script(request) && loading.add(request))
     page.on('requestfinished', (request) => loading.delete(request))
     page.on('requestfailed', (request) => loading.delete(request))
-    await visit(page, site.origin, '/settings')
+    // Not `load`: Safari's waits for the app's font too, and the scripts would be here by then.
+    await visit(page, site.origin, '/settings', 'domcontentloaded')
     site.slow('/goals', 1_500)
     const onTheirWay = loading.size
     await page.evaluate(() => {

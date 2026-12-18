@@ -112,3 +112,5 @@ Full DNS, Access, D1, and CI setup: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 ## License
 
 Source-available, not open source. The code is public so that it can be read; all rights are reserved, and any use beyond reading it needs written permission. See [LICENSE](./LICENSE).
+
+The font the app is set in, Manrope, is not covered by that: it is open source under the SIL Open Font License 1.1 ([text](./public/licenses/Manrope-OFL.txt)), and its files come from the npm package `@fontsource-variable/manrope`.

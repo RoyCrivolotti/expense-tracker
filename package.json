@@ -78,6 +78,7 @@
     "format:check": "prettier --check \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\""
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "fflate": "^0.8.3",
     "folio-shell": "^1.6.2",
     "react": "^19.2.6",

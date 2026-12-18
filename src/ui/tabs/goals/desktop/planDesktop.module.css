@@ -649,6 +649,13 @@
   margin-inline: 0;
 }
 
+/* Safari makes a text field at least as tall as its font's own line, whatever the line height says, which is 2px more
+   than Chrome in Manrope and left the star in front of the field off its middle. A finger's 44px is a min-height, and wins. */
+.columns input[type='text'] {
+  box-sizing: border-box;
+  height: 1.625rem;
+}
+
 .column {
   display: flex;
   flex-direction: column;
