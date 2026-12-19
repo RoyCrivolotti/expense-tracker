@@ -10,6 +10,8 @@ export interface Session {
   account: string
   signIns: readonly SignIn[] | undefined
   sessions: number | undefined
+  /** The session ends, and the saved copy goes, after 7 days without use. */
+  onComputer: boolean
   /** Asks the server again: both can have changed on another device since the app opened. */
   ask: () => void
   /** The server has ended the session: everything the browser keeps goes, and the app with it. */

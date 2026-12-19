@@ -32,6 +32,7 @@ import {
   visit,
 } from '#src/testing/gateHarness.tsx'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
+import { LAST_DAYS } from '../settings/sessionWords'
 import { SIGN_IN_ENDED } from './signInEnded'
 import { arrivalShown } from './signInArrival'
 import { HIDDEN_SENTENCES, OFFLINE_SENTENCES, SIGN_IN_HEADING, reasonLine } from './signInWords'
@@ -581,5 +582,35 @@ describe('where no days are counted', () => {
     expect(savedKeys(server)).toEqual([`ledger:${OWNER}`])
     expect(server.idb.stores.get('snapshots')!.get(`ledger:${OWNER}`)).not.toHaveProperty('unusedDays')
     for (const used of [get, set, remove]) expect(used.mock.calls.map(([key]) => key)).not.toContain(NOTE)
+  })
+})
+
+describe('Settings, Account', () => {
+  async function toAccount() {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
+    await pass()
+    fireEvent.click(screen.getByRole('tab', { name: 'Account' }))
+    await pass()
+  }
+
+  it.each([
+    ['a computer', onComputer, true],
+    ['a phone', onPhone, false],
+  ])('says it on %s: live, with a session that is over and with no network', async (_, named, says) => {
+    server.status = named(ANA)
+    open()
+    await pass()
+    await toAccount()
+    expect(shows(LAST_DAYS)).toBe(says)
+    server.status = ranOut
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
+    await pass(1000)
+    // The copy opens on the Dashboard.
+    await toAccount()
+    expect(shows(LAST_DAYS)).toBe(says)
+    offline()
+    act(() => void window.dispatchEvent(new Event('offline')))
+    await pass()
+    expect(shows(LAST_DAYS)).toBe(says)
   })
 })
