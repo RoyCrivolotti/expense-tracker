@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (An import that stops part way)
+
+- **Settings, Data says how many rows of a file were saved when an import stopped**, and which lines of the file to delete so that the rest can be imported without the same rows twice. It is there after a reload, a lost connection or signing in again, and when you choose the same file again. Choose the file without those lines and it says you can import it; choose one it is not sure about and it says so, with no lines to delete. It used to be said only until you left the page.
+- **An import that gets no answer to its first request says that those rows may have been saved.** It used to say only that the connection failed.
+- **A second import cannot be started while one is running**, in another tab or after leaving Settings and coming back; the count of the one running shows instead.
+
 ## December 2026 (The app's name on a phone)
 
 - **The name at the top is shown whole on every phone, whatever the month.** In months before the latest it was cut or gone on most of them, because the month beside it took the room.

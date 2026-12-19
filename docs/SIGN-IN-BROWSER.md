@@ -11,7 +11,7 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | The server says | The page |
 | --- | --- |
 | 401 `Keel-Session` to the status, or to a read of the ledger | keeps the saved copy and opens it read-only, with the notice that the sign-in has ended |
-| 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
+| 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings, but not the [note of an import that stopped](./BEHAVIOR.md#csv-import-format), which says nothing of the rows. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
 | Any other 401, or a 403, to the status or a read of the ledger | refused: drops the saved copies, as at the old address |
 | 402 to any request | read-only where it is, with one line that says so. The copy stays and nothing is reloaded |
 | 409, 503, or no answer | nothing happens to the copy |

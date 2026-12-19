@@ -6,6 +6,8 @@ import { parseExportCsv, type ParseExportResult } from '#src/domain/data/parseEx
 import { Money } from '../components/Money'
 import styles from '../definitions/definitions.module.css'
 import importStyles from './ImportDataSection.module.css'
+import type { ImportNote } from './importNote'
+import { aboutNote } from './importNoteWords'
 import { useImportRows } from './useImportRows'
 
 interface ImportDataSectionProps {
@@ -96,10 +98,30 @@ function ImportResult({
   )
 }
 
+function StoppedNote({
+  note,
+  chosen,
+  onDismiss,
+}: {
+  note: ImportNote
+  chosen: ParseExportResult | null
+  onDismiss: () => void
+}) {
+  const { words, safe } = aboutNote(note, chosen)
+  return (
+    <div className={importStyles.note}>
+      <p className={safe ? importStyles.summary : importStyles.stopped}>{words}</p>
+      <button type="button" className={styles.addBtn} onClick={onDismiss}>
+        Dismiss
+      </button>
+    </div>
+  )
+}
+
 export function ImportDataSection({ model, actions }: ImportDataSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [result, setResult] = useState<ParseExportResult | null>(null)
-  const { progress, done, stopped, confirm, clear } = useImportRows(actions, result, setResult)
+  const { progress, done, stopped, notes, dismiss, confirm, clear } = useImportRows(actions, result, setResult)
 
   const onFile = useCallback(
     async (file: File) => {
@@ -144,6 +166,14 @@ export function ImportDataSection({ model, actions }: ImportDataSectionProps) {
           e.target.value = ''
         }}
       />
+      {notes.map((note) => (
+        <StoppedNote key={`${note.total} ${note.last}`} note={note} chosen={result} onDismiss={() => dismiss(note)} />
+      ))}
+      {!result && progress && (
+        <button type="button" className={styles.addBtn} disabled>
+          {progress}
+        </button>
+      )}
       {result && (
         <ImportResult result={result} progress={progress} stopped={stopped} onConfirm={() => void confirm()} />
       )}

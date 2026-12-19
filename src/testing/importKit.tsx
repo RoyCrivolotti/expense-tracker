@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { vi } from 'vitest'
 import { EXPORT_CSV_HEADER } from '#src/domain/data/exportCsvFormat.ts'
+import { parseExportCsv, type ParsedExportRow } from '#src/domain/data/parseExportCsv.ts'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { AccountOwnerContext } from '#src/ui/hooks/accountOwner.ts'
@@ -25,6 +26,9 @@ export function csvOf(
   )
   return [EXPORT_CSV_HEADER, ...lines].join('\n')
 }
+
+/** The rows of `csvOf(n)`. */
+export const rowsOf = (n: number): ParsedExportRow[] => parseExportCsv(csvOf(n), dataset).rows
 
 export async function chooseFile(
   container: HTMLElement,
