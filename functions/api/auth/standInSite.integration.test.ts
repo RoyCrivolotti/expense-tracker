@@ -366,7 +366,7 @@ describe('the stand-in site', () => {
     expect(header(said['back, cancelled'], 'location')).toEqual(['/#sign-in-error=cancelled'])
     expect(header(said['redeem google'], 'set-cookie')).toEqual([
       'keel_seen=<mark>; Path=/; HttpOnly; SameSite=Lax; Max-Age=34560000',
-      'keel_session=<code>; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000',
+      'keel_session=<code>; Path=/; HttpOnly; SameSite=Lax; Max-Age=34560000',
     ])
     expect(header(said['sign out'], 'set-cookie')).toEqual(['keel_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'])
     expect(said['a write, not entitled']).toMatchObject({ status: 402 })
