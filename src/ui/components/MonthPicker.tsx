@@ -1,12 +1,10 @@
-import { fullMonthLabel } from '#src/engine/dates.ts'
+import { fullMonthLabel, shortMonthFullYearLabel } from '#src/engine/dates.ts'
 import styles from './MonthPicker.module.css'
 
 interface MonthPickerProps {
   months: string[]
   value: string
   onChange: (month: string) => void
-  /** compact: inline pill (header). bar: full-width strip for section toolbars. */
-  layout?: 'compact' | 'bar'
   /**
    * Set while the current tab is selecting rows. Changing month would change the list under
    * the selection, which every other control on that list already refuses to do. The buttons
@@ -29,15 +27,19 @@ function SavedMark({ saved }: { saved: boolean }) {
   )
 }
 
-export function MonthPicker({
-  months,
-  value,
-  onChange,
-  layout = 'compact',
-  locked = false,
-  onLockedPress,
-  saved,
-}: MonthPickerProps) {
+/** The month in full, and the short form a phone shows in its place. The full one stays for a screen reader. */
+function MonthLabel({ month }: { month: string }) {
+  return (
+    <span className={styles.label}>
+      <span className={styles.full}>{fullMonthLabel(month)}</span>
+      <span className={styles.short} aria-hidden>
+        {shortMonthFullYearLabel(month)}
+      </span>
+    </span>
+  )
+}
+
+export function MonthPicker({ months, value, onChange, locked = false, onLockedPress, saved }: MonthPickerProps) {
   const index = months.indexOf(value)
   const latestMonth = months[months.length - 1]
   const showLatest = latestMonth !== undefined && value !== latestMonth
@@ -51,9 +53,8 @@ export function MonthPicker({
     else action()
   }
   const lockedState = locked ? ({ 'aria-disabled': true } as const) : {}
-  const rootClass = layout === 'bar' ? `${styles.picker} ${styles.pickerBar}` : styles.picker
   return (
-    <div className={rootClass}>
+    <div className={styles.picker}>
       <button
         type="button"
         onClick={press(() => go(-1))}
@@ -63,7 +64,7 @@ export function MonthPicker({
       >
         ‹
       </button>
-      <span className={styles.label}>{fullMonthLabel(value)}</span>
+      <MonthLabel month={value} />
       {saved && <SavedMark saved={saved.has(value)} />}
       <button
         type="button"

@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The app's name on a phone)
+
+- **The name at the top is shown whole on every phone, whatever the month.** In months before the latest it was cut or gone on most of them, because the month beside it took the room.
+- **The month at the top is written short on a phone** ("Sep 2026"), with the year under it on the narrowest ones. On a wider screen it stays "September 2026".
+
 ## December 2026 (One font everywhere)
 
 - **Keel uses the same font on every device.** It is Manrope and comes with the app, where Keel used to take whatever font the phone or computer had. It works offline too. Pop-up date and list pickers, which the device draws, keep the device's own.
