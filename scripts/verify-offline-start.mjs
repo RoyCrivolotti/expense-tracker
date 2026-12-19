@@ -2854,7 +2854,26 @@ async function ownSignInAgainInAnotherTab(
       await openingGone(each)
     }
     await openSheet(page)
+    // The data is held back (from both: Chromium sends one request for the two), and every word on the tab that is left open is looked at until it comes.
+    const release = site.hold('/api/expenses/reference')
+    await left.evaluate(() => {
+      window.blamed = false
+      const look = () => (window.blamed ||= document.body.innerText.includes("Couldn't reach the server"))
+      new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+    })
+    const reads = () => site.state.requests.filter(({ path }) => path === '/api/expenses/reference').length
+    const readsBefore = reads()
     await signInWithGoogle(own, page, ANA)
+    check(
+      where,
+      'the one open on the copy asks for its data, with the notice gone and the copy still there',
+      (await until(async () => !(await says(left, SIGN_IN_ENDED)), 10_000)) &&
+        (await until(() => reads() > readsBefore, 10_000)) &&
+        (await says(left, rowOf(ANA))) &&
+        !(await canAdd(left)),
+      await left.locator('body').innerText(),
+    )
+    release()
     check(where, 'the tab that signs in is live', await until(() => canAdd(page), 10_000))
     check(
       where,
@@ -2863,6 +2882,7 @@ async function ownSignInAgainInAnotherTab(
       (await until(() => canAdd(left), 10_000)) && (await until(async () => !(await says(left, SIGN_IN_ENDED)), 5_000)),
       await left.locator('body').innerText(),
     )
+    check(where, 'and never said that the server could not be reached', !(await left.evaluate(() => window.blamed)))
     check(
       where,
       'the notice over the form goes, and the form is as it was',

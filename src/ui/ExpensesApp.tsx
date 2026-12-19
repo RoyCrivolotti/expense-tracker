@@ -12,6 +12,7 @@ import { AssumedInflationContext } from './hooks/assumedInflationContext'
 import { MarketVolatilityContext } from './hooks/marketVolatilityContext'
 import { MoneyFormatProvider } from './hooks/MoneyFormatProvider'
 import { ExpensesAppReady, type ReadyProps } from './ExpensesAppReady'
+import type { StandIn } from './useLedgerOpen'
 import { LedgerExpensesApp } from './LedgerExpensesApp'
 import styles from './ExpensesApp.module.css'
 
@@ -29,7 +30,7 @@ export interface ExpensesAppProps {
    * Set while the server has not said who is signed in and `account` is the person a saved copy names: the app
    * shows that copy and reads nothing. `confirm` asks the server again, and resolves true when it names that person.
    */
-  standIn?: { confirm: () => Promise<boolean> } | undefined
+  standIn?: StandIn | undefined
   /**
    * Set on a host of the app's own sign-in, where another tab can change who is signed in: a refresh asks the server
    * first, and reads the ledger only when the answer still names `account`.

@@ -5,6 +5,11 @@ import { LedgerStart } from './ledgerStart'
 import type { RefreshOutcome } from './useExpenseData'
 import { type Phase, reloadLedger } from './useLedgerLoad'
 
+export interface StandIn {
+  confirm: () => Promise<boolean>
+  signInEnded?: boolean | undefined
+}
+
 export interface OpenOptions {
   /**
    * Whose snapshot to keep and to fall back on, or none to keep no snapshot. The snapshot is the signed-in
@@ -14,12 +19,45 @@ export interface OpenOptions {
   /**
    * Set while the server has not said who is signed in, and `owner` is the person a saved copy names: only that copy
    * is shown. `confirm` asks the server, and resolves true when it names the owner; the ledger is read once it has.
+   * `signInEnded` says that the copy is shown because their sign-in ended, and not because the server was out of reach.
    */
-  standIn?: { confirm: () => Promise<boolean> } | undefined
+  standIn?: StandIn | undefined
   /** The same question, asked before each refresh of an app the server has named the owner of (`ExpensesAppProps`). */
   confirm?: (() => Promise<boolean>) | undefined
   /** The server refused the person a read of the ledger (a 401 or 403), and what was shown of it has been taken away. */
   onRefused?: (() => void) | undefined
+}
+
+/**
+ * True from the moment the server names the owner of a copy that was shown because their sign-in had ended. Decided while
+ * rendering: one drawing in between would say that the server could not be reached, which it was.
+ */
+function useSignedInAgain(
+  standIn: StandIn | undefined,
+  signedIn: () => void,
+): boolean {
+  const confirmed = standIn === undefined
+  const signInEnded = standIn?.signInEnded === true
+  const [was, setWas] = useState({ confirmed, signInEnded, again: false })
+  if (was.confirmed !== confirmed || (!confirmed && was.signInEnded !== signInEnded)) {
+    const again = confirmed && was.signInEnded
+    setWas({ confirmed, signInEnded, again })
+    if (again) signedIn()
+  }
+  return was.again
+}
+
+/** What became of the last refresh. Once it is known, nothing is being read behind the copy any more. */
+function useOutcome(setCatchingUp: (catchingUp: boolean) => void) {
+  const [outcome, setOutcome] = useState<RefreshOutcome>(null)
+  const note = useCallback(
+    (next: RefreshOutcome) => {
+      if (next !== null) setCatchingUp(false)
+      setOutcome(next)
+    },
+    [setCatchingUp],
+  )
+  return [outcome, note] as const
 }
 
 /**
@@ -38,8 +76,8 @@ export function useLedgerOpen(
   const [failure, setFailure] = useState<string | undefined>(undefined)
   const [snapshotAt, setSnapshotAt] = useState<string | undefined>(undefined)
   const [refreshing, setRefreshing] = useState(false)
-  const [refreshOutcome, setRefreshOutcome] = useState<RefreshOutcome>(null)
   const [catchingUp, setCatchingUp] = useState(false)
+  const [refreshOutcome, setRefreshOutcome] = useOutcome(setCatchingUp)
   const alive = useRef(true)
   const busy = useRef(false)
   useEffect(() => {
@@ -57,12 +95,13 @@ export function useLedgerOpen(
       state,
     )
     return start.current.stop
-  }, [session, owner, onRefused])
+  }, [session, owner, onRefused, setRefreshOutcome])
   // The server has named the owner. A refresh the user asked for reads the ledger itself, so this stands back for it.
   const confirmed = options?.standIn === undefined
+  const again = useSignedInAgain(options?.standIn, () => setCatchingUp(true))
   useEffect(() => {
-    if (confirmed && !busy.current) start.current?.confirmed()
-  }, [confirmed])
+    if (confirmed && !busy.current) start.current?.confirmed(again)
+  }, [confirmed, again])
 
   const reload = useCallback(
     () =>
@@ -80,7 +119,7 @@ export function useLedgerOpen(
         },
         { setPhase, setFailure, setRefreshing, setRefreshOutcome },
       ),
-    [session, pager, phase, owner, noteRead, onRefused],
+    [session, pager, phase, owner, noteRead, onRefused, setRefreshOutcome],
   )
   return { phase, failure, snapshotAt, catchingUp, refreshing, refreshOutcome, reload }
 }

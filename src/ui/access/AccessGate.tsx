@@ -187,7 +187,7 @@ function GateView({
           key={copyOwner}
           access={{ ...personOfCopy(copyOwner), groups: OFFLINE_GROUPS }}
           source={source}
-          standIn={{ confirm }}
+          standIn={{ confirm, signInEnded: signInEnded && failure?.own }}
           onRefused={askAgain}
         />
       </SignInEndedContext>

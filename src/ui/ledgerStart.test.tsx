@@ -4,6 +4,7 @@
  * The clock is the test's, so a wait is exactly the limit and never the machine's.
  */
 import { act, renderHook } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LEDGER_ANSWER_MS } from '../data/answerLimits'
 import { ApiError } from '../data/apiClient'
@@ -613,6 +614,83 @@ describe('while the server has not said who is signed in', () => {
     release()
     await pass(10)
     expect(result.current.fromCache).toBe(false)
+  })
+
+  describe('because their sign-in had ended', () => {
+    const ended = (confirm = () => Promise.resolve(false)): LedgerDataOptions => ({
+      owner: OWNER,
+      standIn: { confirm, signInEnded: true },
+    })
+    /** The copy of someone whose sign-in has ended, and every way it has been drawn since they were named again. */
+    async function openEnded(source: TestSource) {
+      await withCopy()
+      const drawn: string[] = []
+      const hook = renderHook(
+        (props: LedgerDataOptions) => {
+          const data = useLedgerData(source, props)
+          // Once drawn, and not while rendering: React throws away a rendering that changes its own state.
+          useLayoutEffect(() => void drawn.push(data.fromCache ? (data.catchingUp ? 'copy, reading' : 'copy') : 'live'))
+          return data
+        },
+        { initialProps: ended() },
+      )
+      await pass(10)
+      expect(hook.result.current.catchingUp).toBe(false)
+      drawn.length = 0
+      return { hook, drawn }
+    }
+
+    it('once they are named again never says that the server could not be reached, not for a frame', async () => {
+      const source = memorySource(dataset)
+      const release = stall(source, 'reference')
+      const { hook, drawn } = await openEnded(source)
+      hook.rerender({ owner: OWNER })
+      await pass(LEDGER_ANSWER_MS - 100)
+      expect([...new Set(drawn)]).toEqual(['copy, reading'])
+      release()
+      await pass(10)
+      expect([...new Set(drawn)]).toEqual(['copy, reading', 'live'])
+    })
+
+    it.each([
+      ['a read that fails', (source: TestSource) => failWith(source, 'reference', new Error('down')), 10],
+      ['one that has had its time', (source: TestSource) => void stall(source, 'reference'), LEDGER_ANSWER_MS + 10],
+    ])('says it after %s', async (_, breaks, ms) => {
+      const source = memorySource(dataset)
+      breaks(source)
+      const { hook } = await openEnded(source)
+      hook.rerender({ owner: OWNER })
+      await pass(ms)
+      expect(hook.result.current.fromCache).toBe(true)
+      expect(hook.result.current.catchingUp).toBe(false)
+    })
+
+    it('says it with no network to read over, once there is one', async () => {
+      const { hook } = await openEnded(memorySource(dataset))
+      setOnline(false)
+      hook.rerender({ owner: OWNER })
+      await pass(10)
+      expect(hook.result.current.fromCache).toBe(true)
+      expect(hook.result.current.catchingUp).toBe(false)
+    })
+
+    it('says it after a refresh that names them and then fails', async () => {
+      const source = memorySource(dataset)
+      failWith(source, 'reference', new Error('down'))
+      const { hook, drawn } = await openEnded(source)
+      const named = vi.fn(() => {
+        hook.rerender({ owner: OWNER })
+        return Promise.resolve(true)
+      })
+      hook.rerender(ended(named))
+      drawn.length = 0
+      act(() => hook.result.current.reload())
+      await pass(500)
+      expect(hook.result.current.catchingUp).toBe(true)
+      await pass(1000)
+      expect(hook.result.current.refreshOutcome).toBe('fail')
+      expect(hook.result.current.catchingUp).toBe(false)
+    })
   })
 
   it('named before the copy has been handed over: the copy is shown first and the ledger is read once, behind it', async () => {
