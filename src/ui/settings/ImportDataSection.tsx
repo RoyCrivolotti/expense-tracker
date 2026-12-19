@@ -54,14 +54,12 @@ function downloadTemplateCsv(): void {
 
 function ImportResult({
   result,
-  busy,
   progress,
   stopped,
   onConfirm,
 }: {
   result: ParseExportResult
-  busy: boolean
-  progress: number
+  progress: string | null
   stopped: string | null
   onConfirm: () => void
 }) {
@@ -86,8 +84,13 @@ function ImportResult({
         </ul>
       )}
       <PreviewTable result={result} />
-      <button type="button" className={styles.addBtn} disabled={busy || result.rows.length === 0} onClick={onConfirm}>
-        {busy ? `Importing… ${progress} of ${result.rows.length}` : 'Confirm import'}
+      <button
+        type="button"
+        className={styles.addBtn}
+        disabled={progress !== null || result.rows.length === 0}
+        onClick={onConfirm}
+      >
+        {progress ?? 'Confirm import'}
       </button>
     </>
   )
@@ -96,7 +99,7 @@ function ImportResult({
 export function ImportDataSection({ model, actions }: ImportDataSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [result, setResult] = useState<ParseExportResult | null>(null)
-  const { busy, progress, done, stopped, confirm, clear } = useImportRows(actions, result, setResult)
+  const { progress, done, stopped, confirm, clear } = useImportRows(actions, result, setResult)
 
   const onFile = useCallback(
     async (file: File) => {
@@ -118,7 +121,12 @@ export function ImportDataSection({ model, actions }: ImportDataSectionProps) {
         Easiest path: export from Settings first, edit, then re-import.
       </p>
       <div className={importStyles.actions}>
-        <button type="button" className={styles.addBtn} disabled={busy} onClick={() => inputRef.current?.click()}>
+        <button
+          type="button"
+          className={styles.addBtn}
+          disabled={progress !== null}
+          onClick={() => inputRef.current?.click()}
+        >
           Choose CSV file
         </button>
         <button type="button" className={styles.addBtn} onClick={downloadTemplateCsv}>
@@ -137,13 +145,7 @@ export function ImportDataSection({ model, actions }: ImportDataSectionProps) {
         }}
       />
       {result && (
-        <ImportResult
-          result={result}
-          busy={busy}
-          progress={progress}
-          stopped={stopped}
-          onConfirm={() => void confirm()}
-        />
+        <ImportResult result={result} progress={progress} stopped={stopped} onConfirm={() => void confirm()} />
       )}
 
       {done && <p className={importStyles.done}>{done}</p>}

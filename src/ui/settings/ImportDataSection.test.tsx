@@ -123,6 +123,16 @@ describe('ImportDataSection, a file of more rows than a request takes', () => {
     expect(screen.getByText('150 rows ready')).toBeInTheDocument()
   })
 
+  it('says which rows may have been saved when the first request gets no answer', async () => {
+    const { container } = renderSection(() => Promise.reject(new TypeError('Failed to fetch')))
+    await chooseFile(container, csvOf(250))
+    confirm()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The first 100 of 250 transactions may or may not have been saved (Failed to fetch).',
+    )
+    expect(screen.getByText('250 rows ready')).toBeInTheDocument()
+  })
+
   it('leaves the rows as they were, and shows no notice, when the first request fails', async () => {
     const { container } = renderSection(() => Promise.reject(new ApiError('Row 7: Unknown category', 400)))
     await chooseFile(container, csvOf(250))
