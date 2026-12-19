@@ -1,19 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { personOfCopy } from '#src/data/accessApi.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
-import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
-import { AccessConnectionError } from './AccessConnectionError'
 import { classifyAccessError } from './accessErrorKind'
-import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
-import { SignInMark } from './SignInMark'
+import { GateView } from './GateView'
+import { useSavedCopyOwner } from './useSavedCopyOwner'
 import { SessionOf } from './SessionOf'
 import { SignInAgain } from './SignInAgain'
-import { signInScreen } from './signInScreenChunk'
-import { SignInEndedContext } from './signInEnded'
 import { NOT_LOADED, SIGNING_IN, arrivalShown, signInArrived, type Arrival } from './signInArrival'
 import type { SignInProblem } from './signInWords'
-import { ChunkBoundary } from '../components/ChunkBoundary'
 import { AppUnavailable } from '../components/ChunkFallbacks'
 import { AppLoadingScreen } from '../components/AppLoadingScreen'
 import { useConnectivity } from '../hooks/useConnectivity'
@@ -21,7 +15,8 @@ import { useReload } from '../hooks/useReload'
 import { useToast } from '../hooks/useToast'
 import { useAskWhenAccountChanges, useAskWhenBackOnline, useAskWhenSignedInElsewhere } from './askWhen'
 import { CHANGED_HANDS, takeChangedHands } from './changedHands'
-import { type Failure, type Gate, isAdminPath, useAccessAnswer } from './useAccessAnswer'
+import type { Failure } from './gateState'
+import { isAdminPath, useAccessAnswer } from './useAccessAnswer'
 import { useSignInAgain } from './useSignInAgain'
 
 /**
@@ -139,72 +134,4 @@ function AskingGate({ source, problem: returned }: { source: LedgerSource; probl
       <SignInAgain {...signInAgain} />
     </>
   )
-}
-
-interface GateViewProps extends Gate {
-  unreachable: boolean
-  copyOwner: string | null | undefined
-  signInEnded: boolean
-  source: LedgerSource
-  problem: SignInProblem | null
-  askAgain: () => void
-  confirm: () => Promise<boolean>
-  startOver: () => void
-}
-
-/** What the gate shows for what the server has said, or has not. */
-function GateView({
-  access,
-  failure,
-  unreachable,
-  copyOwner,
-  signInEnded,
-  source,
-  problem,
-  askAgain,
-  confirm,
-  startOver,
-}: GateViewProps) {
-  if (access && access.status !== 'allowed') return <DeniedAccessView access={access} />
-  if (access) {
-    // Under the same provider as the copy below, so the app is not built again when the server confirms its owner.
-    return (
-      <SignInEndedContext value={false}>
-        <AllowedAccessView
-          key={access.account}
-          access={access}
-          source={source}
-          confirm={access.via === 'session' ? confirm : undefined}
-          onRefused={askAgain}
-        />
-      </SignInEndedContext>
-    )
-  }
-  if (copyOwner) {
-    return (
-      <SignInEndedContext value={signInEnded}>
-        <AllowedAccessView
-          key={copyOwner}
-          access={{ ...personOfCopy(copyOwner), groups: OFFLINE_GROUPS }}
-          source={source}
-          standIn={{ confirm, signInEnded: signInEnded && failure?.own }}
-          onRefused={askAgain}
-        />
-      </SignInEndedContext>
-    )
-  }
-  if (failure && !(unreachable && copyOwner === undefined)) {
-    if (failure.own) {
-      return (
-        <ChunkBoundary
-          loading={<AppLoadingScreen label="Checking access" />}
-          fallback={(retry) => <AppUnavailable retry={retry} />}
-        >
-          <signInScreen.Component mark={<SignInMark />} ended={!failure.signIn} problem={problem} />
-        </ChunkBoundary>
-      )
-    }
-    return <AccessConnectionError error={failure.message} onRetry={startOver} />
-  }
-  return <AppLoadingScreen label="Checking access" />
 }
