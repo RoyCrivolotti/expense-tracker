@@ -30,6 +30,7 @@ async function addDevice(
   owner: string,
   endpoint: string,
   id: string,
+  sessionHash: string | null = null,
 ): Promise<void> {
   const pair = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
     'deriveBits',
@@ -43,6 +44,7 @@ async function addDevice(
     auth: base64urlEncode(crypto.getRandomValues(new Uint8Array(16))),
     label: 'iPhone',
     createdAt: EVENING.toISOString(),
+    sessionHash,
   })
 }
 
@@ -181,7 +183,7 @@ describe('runSummaries', () => {
       ['sent', 'ok'],
     ])
     expect((await repos().push.getSettings(ALICE))?.lastSummaryAt).toBe(EVENING.toISOString())
-    expect((await repos().push.listDevices(ALICE)).map((d) => d.lastStatus)).toEqual([201, 201])
+    expect((await repos().push.listDevices(ALICE, EVENING.toISOString())).map((d) => d.lastStatus)).toEqual([201, 201])
   })
 
   it('asks how the open payments split only for a person it is about to send to, and sends even when that fails', async () => {
@@ -269,6 +271,19 @@ describe('runSummaries', () => {
     expect(calls).toHaveLength(1)
   })
 
+  it('sends nothing to a device whose session is over, and does not mark the evening when it was the only one', async () => {
+    await addDevice(ALICE, ENDPOINT, 'one', 'f'.repeat(64))
+    await choose('daily')
+    await repos().captures.createRecommendation(rec('a'))
+    await runSummaries(env, deps())
+    expect(outcomes()).toEqual([['skipped', 'no-devices']])
+    expect(calls).toEqual([])
+    expect((await repos().push.getSettings(ALICE))?.lastSummaryAt).toBeNull()
+    await addDevice(ALICE, ENDPOINT_TWO, 'two')
+    await runSummaries(env, deps())
+    expect(calls.map((c) => c.url)).toEqual([ENDPOINT_TWO])
+  })
+
   it('skips a person with no devices without marking them', async () => {
     await choose('daily')
     await repos().captures.createRecommendation(rec('a'))
@@ -309,7 +324,7 @@ describe('runSummaries', () => {
     await repos().captures.createRecommendation(rec('a'))
     answer = (url) => (url === ENDPOINT ? 410 : 503)
     await runSummaries(env, deps())
-    expect((await repos().push.listDevices(ALICE)).map((d) => d.id)).toEqual(['two'])
+    expect((await repos().push.listDevices(ALICE, EVENING.toISOString())).map((d) => d.id)).toEqual(['two'])
     expect(outcomes().sort()).toEqual([
       ['failed', 'push-service-error'],
       ['gone', 'expired'],
@@ -349,7 +364,9 @@ describe('runSummaries', () => {
       ['failed', 'exception'],
       ['sent', 'ok'],
     ])
-    expect((await repos().push.listDevices(ALICE)).find((d) => d.id === 'two')?.lastStatus).toBe(201)
+    expect((await repos().push.listDevices(ALICE, EVENING.toISOString())).find((d) => d.id === 'two')?.lastStatus).toBe(
+      201,
+    )
   })
 
   it('does nothing and logs not-configured once, however many people there are', async () => {

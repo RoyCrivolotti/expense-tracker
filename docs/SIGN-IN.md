@@ -199,8 +199,9 @@ A new person is not entitled, so their writes are a 402 until they are ([below](
 ## Sessions
 
 The cookie is `__Host-keel_session` (`keel_session` on `localhost`, which has no https), `Secure`, `HttpOnly`,
-`SameSite=Lax`, for a year, holding 32 random bytes. The database keeps only its SHA-256, so a copy of the database
-holds nothing that can be replayed. A session lives 60 days from its last use, or 7 days when its `surface` is
+`SameSite=Lax`, for 400 days, holding 32 random bytes. The database keeps only its SHA-256, so a copy of the database
+holds nothing that can be replayed. The cookie outlives every session so that the next sign-in can say which one it
+replaces, and that device's [notifications](./PUSH.md#what-is-stored) go on. A session lives 60 days from its last use, or 7 days when its `surface` is
 `computer`, since someone else may use that browser next; never more than a year from its start. Its last use is
 written at most once a day, or once an hour on a computer. A use just after a written one is not written, so each
 stored limit has that interval on top: a session ends between 60 and 61 days after the last use, or 7 days and 7

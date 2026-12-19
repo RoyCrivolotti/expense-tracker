@@ -3,6 +3,7 @@ import type { Env } from '../env'
 import {
   DELETE_SUBSCRIPTION_SQL,
   CLAIM_SUMMARY_SQL,
+  DROP_SIGNED_OUT_IF_FULL_SQL,
   GET_SETTINGS_SQL,
   ID_OF_ENDPOINT_SQL,
   LIST_DEVICES_SQL,
@@ -26,12 +27,19 @@ export function createD1PushRepository(env: Pick<Env, 'DB'>): PushRepository {
   const db = env.DB
   return {
     saveSubscription: async (s) => {
+      await changed(db, DROP_SIGNED_OUT_IF_FULL_SQL, s.owner, s.endpoint, s.createdAt)
       if (!(await changed(db, SAVE_SUBSCRIPTION_SQL, ...subscriptionParams(s)))) return null
       const row = await db.prepare(ID_OF_ENDPOINT_SQL).bind(s.endpoint).first<{ id: string }>()
       return row?.id ?? null
     },
-    listDevices: async (owner) => (await rows<DeviceRow>(db, LIST_DEVICES_SQL, owner)).map(toDevice),
-    listTargets: (owner) => rows<TargetRow>(db, LIST_TARGETS_SQL, owner),
+    listDevices: async (
+      owner,
+      at,
+    ) => (await rows<DeviceRow>(db, LIST_DEVICES_SQL, owner, at)).map(toDevice),
+    listTargets: (
+      owner,
+      at,
+    ) => rows<TargetRow>(db, LIST_TARGETS_SQL, owner, at),
     recordSend: async (
       owner,
       id,

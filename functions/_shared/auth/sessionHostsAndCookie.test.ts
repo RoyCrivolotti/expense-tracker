@@ -79,13 +79,13 @@ describe('the session cookie', () => {
     for (const host of ['localhost', '127.0.0.1', '[::1]']) expect(sessionCookieName(host)).toBe('keel_session')
   })
 
-  it('is set Secure, HttpOnly, SameSite=Lax, for a year, with no Domain', () => {
+  it('is set Secure, HttpOnly, SameSite=Lax, for longer than the year a session may last, with no Domain', () => {
     const value = sessionCookie('keel.example', TOKEN)
 
     expect(value).toBe(
       `__Host-keel_session=${TOKEN}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}`,
     )
-    expect(SESSION_MAX_AGE_SECONDS).toBe(31_536_000)
+    expect(SESSION_MAX_AGE_SECONDS).toBe(34_560_000)
     expect(value).not.toMatch(/Domain/i)
     expect(clearedSessionCookie('keel.example')).toBe(
       '__Host-keel_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0',
