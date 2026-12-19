@@ -12,6 +12,7 @@ import {
   opening,
   problemLine,
   reasonLine,
+  roomFor,
   type Provider,
   type SignInProblem,
   type SignInReason,
@@ -69,7 +70,7 @@ function lineFor({
   problem: SignInProblem | null
   reason: SignInReason | null
 }): string | null {
-  if (!online) return OFFLINE
+  if (!online) return reason === 'copy-hidden' ? reasonLine(reason) : OFFLINE
   if (ways?.length === 0) return NO_WAYS
   if (problem) return problemLine(problem)
   return reason ? reasonLine(reason) : null
@@ -185,7 +186,7 @@ export function SignInPanel({
       <SignInLine
         line={lineFor({ online, ways, problem, reason: reason ?? null })}
         first={returned && problemLine(returned)}
-        reasons={reason !== undefined}
+        reasons={roomFor(reason)}
       />
       {none ? (
         <div key="none" className={styles.buttons}>

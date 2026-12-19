@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
-import { classifyAccessError } from './accessErrorKind'
 import { GateView } from './GateView'
-import { useSavedCopyOwner } from './useSavedCopyOwner'
+import { useCopyHere } from './useCopyHere'
+import { useDaysOfUse } from './useDaysOfUse'
 import { SessionOf } from './SessionOf'
 import { SignInAgain } from './SignInAgain'
 import { NOT_LOADED, SIGNING_IN, arrivalShown, signInArrived, type Arrival } from './signInArrival'
@@ -18,15 +18,6 @@ import { CHANGED_HANDS, takeChangedHands } from './changedHands'
 import type { Failure } from './gateState'
 import { isAdminPath, useAccessAnswer } from './useAccessAnswer'
 import { useSignInAgain } from './useSignInAgain'
-
-/**
- * No word from the server on the person: the network failed, or Access asked for a sign-in, which is no refusal of
- * them. Either way a saved copy may open.
- */
-function isUnreachable(failure: Failure | null): boolean {
-  if (failure === null || failure.answered) return false
-  return failure.signIn || classifyAccessError(failure.message) === 'connection'
-}
 
 const isOwn = (failure: Failure | null): boolean => failure?.own === true
 
@@ -96,11 +87,9 @@ export function AccessGate({ source }: { source: LedgerSource }) {
  */
 function AskingGate({ source, problem: returned }: { source: LedgerSource; problem: SignInProblem | null }) {
   const shownFor = useRef<string | null>(null)
-  const { access, failure, askAgain, confirm, startOver, close, signedOut } = useAccessAnswer(shownFor)
+  const { access, failure, askAgain, askBehind, confirm, startOver, close, signedOut } = useAccessAnswer(shownFor)
   const [problem, problemSeen] = useProblemUntilNamed(returned, access !== null)
-  const unreachable = isUnreachable(failure)
-  const copyOwner = useSavedCopyOwner(access === null && unreachable)
-  const onCopy = access === null && Boolean(copyOwner)
+  const { unreachable, copyOwner, onCopy, unusedCopy } = useCopyHere({ access, failure })
   const account = access === null ? (copyOwner ?? null) : access.account
   useEffect(() => {
     shownFor.current = account
@@ -109,7 +98,8 @@ function AskingGate({ source, problem: returned }: { source: LedgerSource; probl
   useAskWhenAccountChanges(account, onCopy ? startOver : askAgain, close)
   useAskWhenBackOnline(access === null && unreachable, askAgain)
   const own = isOwn(failure)
-  useAskWhenSignedInElsewhere(account === null && own, askAgain)
+  useAskWhenSignedInElsewhere(account === null && (own || unusedCopy !== null), askAgain)
+  useDaysOfUse({ account, onCopy, counts: failure?.signIn !== true, askBehind, startOver })
   // The app is open on the copy, the network works and the session has ended: the app says so, with the way back in.
   // With no network there is nowhere to sign in, and the copy says it is offline as it always does.
   const online = useConnectivity()
@@ -124,7 +114,19 @@ function AskingGate({ source, problem: returned }: { source: LedgerSource; probl
     ask: askAgain,
   })
   useChangedHandsLine(access !== null)
-  const view = { access, failure, unreachable, copyOwner, signInEnded, source, problem, askAgain, confirm, startOver }
+  const view = {
+    access,
+    failure,
+    unreachable,
+    copyOwner,
+    unusedCopy,
+    signInEnded,
+    source,
+    problem,
+    askAgain,
+    confirm,
+    startOver,
+  }
   if (isAdminPath()) return <OwnerAccessAdminScreen />
   return (
     <>

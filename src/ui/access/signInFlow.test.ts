@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountHere, lastSignedIn, mayHoldCopyOf, noteAccountHere } from '#src/data/accountHere.ts'
 import { SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
 import { endedWhy, noteEndedWhy } from '#src/data/endedWhy.ts'
+import { isUnused, noteNamed } from '#src/data/unusedDays.ts'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
 import {
   TRIP_MS,
@@ -210,6 +211,16 @@ describe('coming back', () => {
     expect(accountHere()).toBe('u7')
     expect(endedWhy()).toBeNull()
     expect(lastProvider(stores)).toBe('apple')
+  })
+
+  it('starts the days of a computer again for whoever signs in, before the status has said how many there are', async () => {
+    noteAccountHere('u7')
+    noteNamed('u7', 7, Date.now() - 30 * 24 * 60 * 60 * 1000)
+    expect(isUnused('u7')).toBe(true)
+    const stores = tabOf()
+    await pressed(stores)
+    await finishTrip(`signed-in=${makeVerifier()}`, stores)
+    expect(isUnused('u7')).toBe(false)
   })
 
   it('writes the empty note when the server does not name the account', async () => {

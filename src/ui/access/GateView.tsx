@@ -6,8 +6,8 @@ import type { Gate } from './gateState'
 import { SignInEndedContext } from './signInEnded'
 import { SignInMark } from './SignInMark'
 import { signInScreen } from './signInScreenChunk'
-import type { SignInProblem } from './signInWords'
-import { OFFLINE_GROUPS } from './useSavedCopyOwner'
+import type { SignInProblem, UnusedCopy } from './signInWords'
+import { OFFLINE_GROUPS } from './useSavedCopy'
 import { AppLoadingScreen } from '../components/AppLoadingScreen'
 import { ChunkBoundary } from '../components/ChunkBoundary'
 import { AppUnavailable } from '../components/ChunkFallbacks'
@@ -15,6 +15,8 @@ import { AppUnavailable } from '../components/ChunkFallbacks'
 interface GateViewProps extends Gate {
   unreachable: boolean
   copyOwner: string | null | undefined
+  /** The copy there is went unused for 7 days on a computer, and is not shown. */
+  unusedCopy: UnusedCopy | null
   signInEnded: boolean
   source: LedgerSource
   problem: SignInProblem | null
@@ -29,6 +31,7 @@ export function GateView({
   failure,
   unreachable,
   copyOwner,
+  unusedCopy,
   signInEnded,
   source,
   problem,
@@ -64,24 +67,32 @@ export function GateView({
       </SignInEndedContext>
     )
   }
-  return <NobodyView waiting={unreachable && copyOwner === undefined} {...{ failure, problem, startOver }} />
+  return (
+    <NobodyView waiting={unreachable && copyOwner === undefined} {...{ failure, unusedCopy, problem, startOver }} />
+  )
 }
 
 /** With nobody to open the app for: where to sign in, what went wrong, or the wait for the server and the saved copy. */
 function NobodyView({
   waiting,
   failure,
+  unusedCopy,
   problem,
   startOver,
-}: Pick<GateViewProps, 'failure' | 'problem' | 'startOver'> & { waiting: boolean }) {
+}: Pick<GateViewProps, 'failure' | 'unusedCopy' | 'problem' | 'startOver'> & { waiting: boolean }) {
   if (failure === null || waiting) return <AppLoadingScreen label="Checking access" />
-  if (!failure.own) return <AccessConnectionError error={failure.message} onRetry={startOver} />
+  if (!failure.own && !unusedCopy) return <AccessConnectionError error={failure.message} onRetry={startOver} />
   return (
     <ChunkBoundary
       loading={<AppLoadingScreen label="Checking access" />}
       fallback={(retry) => <AppUnavailable retry={retry} />}
     >
-      <signInScreen.Component mark={<SignInMark />} ended={!failure.signIn} problem={problem} />
+      <signInScreen.Component
+        mark={<SignInMark />}
+        ended={failure.own && !failure.signIn}
+        unusedCopy={unusedCopy}
+        problem={problem}
+      />
     </ChunkBoundary>
   )
 }

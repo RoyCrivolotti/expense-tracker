@@ -48,6 +48,39 @@ that was there when it was sent, and:
 - **What an app said goes with it.** Its toasts are shown outside the gate, so they are taken down when the person
   changes or signs out, and what a late request still has to say is not shown (`ToastsOf`).
 
+## Seven days on a computer
+
+Somebody else may use a computer next, so a session that began on one ends after 7 days without use, and the saved copy
+goes with it. On a phone, a tablet and in an app on a Home Screen both last 60 days as before. The status answer says
+which it is (`idleDays`), and the page goes by that and not by its own guess.
+
+On a computer the page keeps the time of the last use (`keel:last-used`, `src/data/unusedDays.ts`). These are uses:
+
+- **an answer of the server's that names the person.** While the app is used the server is asked again about once an
+  hour, so that its count and the page's agree;
+- **the app on the screen with no answer from the server**, as long as the 7 days have not passed. So a week of opening
+  it daily with no network keeps the copy.
+
+Opening it while the server says that the session is over is not one. Once 7 days have passed:
+
+| | The page |
+| --- | --- |
+| No network, or no answer | hides the copy, says so on the sign-in screen, and removes nothing |
+| The session is over (`Keel-Session`) | removes the copy and says that the person was signed out |
+| The session is live after all | opens the app, and the 7 days start again |
+
+- **The device's clock can only hide a copy, never remove one.** Removing waits for the server, and looks again at whose
+  copy it is and when it was last used, since another tab can have signed someone in meanwhile. A clock that was ahead
+  when the app was last used is put right by the next use. One that is set back shows the copy for longer, which nothing
+  on the page can prevent.
+- **A tab left open closes** when it is next looked at or touched, or by itself an hour after the 7 days, when the
+  server's own limit has passed too: asking sooner would be a use.
+- **With a form or unsaved edits open the server is asked first**, for at most 4 seconds, and if the session is live
+  nothing closes. Otherwise the form goes too: touching it would have been a use, so nobody has for 7 days.
+- **The copy itself says that its days count**, so a browser that has lost the note goes by when the copy was saved.
+
+Nothing of this runs at the old address, where the note is neither read nor written.
+
 ## What signing in has to do
 
 The note changes only when a status answer names someone, or a sign-in. Between a successful `POST /api/auth/redeem`
@@ -72,7 +105,7 @@ nothing and is asked for again. A form that is open meanwhile stays, even when n
 A host of the app's own sign-in shows it when the status says no session is live (`Keel-Session`) and there is no copy
 to open, or when a session was ended (`Keel-Session-Ended`). Its one line says why the person is there: the word of
 why from the ended answer, kept as `keel:ended-why` so the tabs that close with it say the same, or that the sign-in ran
-out when the note still names an account. What went wrong with a sign-in comes before that, until the server has named
+out when the note still names an account, after [7 days on a computer](#seven-days-on-a-computer) with a line of its own. What went wrong with a sign-in comes before that, until the server has named
 someone. The buttons are only those `GET /api/auth/ways` offers, or both when it has not said within 4 seconds.
 
 A button makes a secret of 32 random bytes and sends the start only its SHA-256, with the `surface` the page takes

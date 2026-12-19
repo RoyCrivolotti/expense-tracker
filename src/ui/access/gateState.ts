@@ -50,9 +50,13 @@ export function afterWord(status: AccessStatusResponse): Gate {
  * person is or refuses them: an app that is open, on the server's word or on a saved copy, stays open when the request
  * fails, and says so itself. On a host of the app's own sign-in a session that ran out is the server's word too, so an
  * open app goes on as it would start then, on the saved copy. On a saved copy the newest failure replaces the one before
- * when neither is the server's answer, since it says whether the trouble is the network's or the sign-in's.
+ * when neither is the server's answer, since it says whether the trouble is the network's or the sign-in's. `unused` says
+ * that a computer went unused for 7 days: only the server's word that the person is signed in leaves the app open then.
  */
-export function afterFailure(err: unknown): (was: Gate) => Gate {
+export function afterFailure(
+  err: unknown,
+  unused: boolean,
+): (was: Gate) => Gate {
   const failure = {
     message: reason(err),
     answered: err instanceof ApiError,
@@ -65,13 +69,15 @@ export function afterFailure(err: unknown): (was: Gate) => Gate {
     const first = !was.access && !was.failure
     const newer = was.failure?.answered === false && !failure.answered
     const ranOut = failure.signIn && was.access?.via === 'session'
-    return isAccessDenied(err) || first || newer || ranOut ? { access: null, failure } : was
+    return isAccessDenied(err) || first || newer || ranOut || unused ? { access: null, failure } : was
   }
 }
 
 /** No answer within the limit: what the server said last stands, and a failure that was the network's or the sign-in's gives way. */
-export const afterLimit = (was: Gate): Gate =>
-  was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
+export const afterLimit =
+  (unused: boolean) =>
+  (was: Gate): Gate =>
+    (was.access && !unused) || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
 
 /** A write was answered 402: the app stays where it is and takes no more of them. Nothing at the old address sends one. */
 export const afterBarred = (was: Gate): Gate =>

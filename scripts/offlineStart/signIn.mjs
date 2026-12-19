@@ -227,6 +227,13 @@ export async function startSignIn({ env: settings = {} } = {}) {
     loseSessions() {
       db.exec("UPDATE sessions SET idle_expires_at = '2000-01-01T00:00:00.000Z'")
     },
+    /** Lets `ms` pass for every session, as if nobody had reached the server in that time. */
+    letPass(ms) {
+      const rows = db.prepare('SELECT token_hash, last_seen_at, idle_expires_at FROM sessions').all()
+      const move = db.prepare('UPDATE sessions SET last_seen_at = ?, idle_expires_at = ? WHERE token_hash = ?')
+      const back = (at) => new Date(Date.parse(at) - ms).toISOString()
+      for (const row of rows) move.run(back(row.last_seen_at), back(row.idle_expires_at), row.token_hash)
+    },
     /** Whether people may write, those who sign in later included. A new database starts with nobody who may. */
     setFree(free) {
       db.exec('DROP TRIGGER IF EXISTS stand_in_free')

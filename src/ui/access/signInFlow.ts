@@ -8,6 +8,7 @@ import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accoun
 import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteSignedIn } from '#src/data/unusedDays.ts'
 import {
   browserStores,
   dropTrip,
@@ -192,6 +193,7 @@ export async function finishTrip(
     return { problem: answer }
   }
   noteAccountHere(answer)
+  noteSignedIn(answer)
   noteSignInOver(true)
   forgetEndedWhy()
   noteLastProvider(trip.provider, stores)

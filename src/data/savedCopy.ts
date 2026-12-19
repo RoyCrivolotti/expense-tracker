@@ -4,6 +4,7 @@
  */
 import { mayHoldCopyOf } from './accountHere'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
+import { isCopyUnused } from './unusedDays'
 
 const ask = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -17,6 +18,14 @@ const LOOK_UP_MS = 3000
 interface Named {
   version?: number
   owner?: string
+  savedAt?: string
+  unusedDays?: number
+}
+
+export interface SavedCopy {
+  owner: string
+  /** On a computer, not used for 7 days: there is a copy, and it is not to be shown. */
+  unused: boolean
 }
 
 /**
@@ -26,7 +35,7 @@ interface Named {
  * is not the one this browser last signed in to, left by a clean-up that failed. A store that does not answer within a
  * few seconds counts as holding nothing.
  */
-export async function savedCopyOwner(): Promise<string | null> {
+export async function savedCopyHere(): Promise<SavedCopy | null> {
   if (typeof indexedDB === 'undefined') return null
   let timer: ReturnType<typeof setTimeout> | undefined
   const giveUp = new Promise<null>((resolve) => {
@@ -39,23 +48,42 @@ export async function savedCopyOwner(): Promise<string | null> {
   }
 }
 
-async function lookUp(): Promise<string | null> {
+async function lookUp(): Promise<SavedCopy | null> {
   try {
-    const owners = await withStore('readonly', async (store) => {
-      const found = new Set<string>()
-      const note = (record: Named | undefined) => {
-        if (record?.version === SNAPSHOT_VERSION && record.owner) found.add(record.owner)
-      }
+    const copies = await withStore('readonly', async (store) => {
+      const found = new Map<string, SavedCopy>()
       for (const key of await ask(store.getAllKeys())) {
-        if (typeof key === 'string' && key.startsWith(LEDGER_KEY_PREFIX))
-          note((await ask(store.get(key))) as Named | undefined)
+        if (typeof key !== 'string' || !key.startsWith(LEDGER_KEY_PREFIX)) continue
+        const record = (await ask(store.get(key))) as Named | undefined
+        if (record?.version !== SNAPSHOT_VERSION || !record.owner) continue
+        found.set(record.owner, { owner: record.owner, unused: isCopyUnused({ ...record, owner: record.owner }) })
       }
-      return found
+      return [...found.values()]
     })
-    const [owner] = owners
-    return owners.size === 1 && owner !== undefined && mayHoldCopyOf(owner) ? owner : null
+    const [copy, another] = copies
+    return copy && !another && mayHoldCopyOf(copy.owner) ? copy : null
   } catch {
     return null
+  }
+}
+
+/**
+ * Removes the copy of a computer that went unused for 7 days, once the server has said that the session is over. Looked
+ * at again with the store open, since someone can have signed in from another tab meanwhile: a copy whose days are
+ * running again stays, and so does any that is not of the account this browser names. Never throws.
+ */
+export async function forgetUnusedCopy(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return
+  try {
+    await withStore('readwrite', async (store) => {
+      for (const key of await ask(store.getAllKeys())) {
+        const record = (await ask(store.get(key))) as Named | undefined
+        const owner = record?.owner
+        if (owner && mayHoldCopyOf(owner) && isCopyUnused({ ...record, owner })) await ask(store.delete(key))
+      }
+    })
+  } catch {
+    /* it is still not shown, and the next answer tries again */
   }
 }
 
