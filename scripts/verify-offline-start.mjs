@@ -2184,6 +2184,8 @@ async function ownSignInMarkAndBox(
       await mark.waitFor({ timeout: 10_000 })
       await openingGone(page)
       await settled(page)
+      // What the worker fetches to install would count as asked for by the press.
+      await controlled(page)
       const place = async () => JSON.stringify(await mark.boundingBox())
       const at = await place()
       release()
@@ -2857,7 +2859,8 @@ async function ownSignInAgainInAnotherTab(
     check(
       where,
       'the one open on the copy is too, with nothing pressed',
-      (await until(() => canAdd(left), 10_000)) && !(await says(left, SIGN_IN_ENDED)),
+      // The notice is still on its way out when the app goes live.
+      (await until(() => canAdd(left), 10_000)) && (await until(async () => !(await says(left, SIGN_IN_ENDED)), 5_000)),
       await left.locator('body').innerText(),
     )
     check(
