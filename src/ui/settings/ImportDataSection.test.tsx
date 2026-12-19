@@ -1,55 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
-import { EXPORT_CSV_HEADER } from '#src/domain/data/exportCsvFormat.ts'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
-import { makeActions } from '#src/testing/makeActions.ts'
-import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
-import { buildExpenseModel } from '../buildExpenseModel'
-import { ToastProvider } from '../hooks/ToastProvider'
-import { ImportDataSection } from './ImportDataSection'
-
-const dataset = syntheticLedger({ months: 1, perMonth: 1, seed: 1 })
-const category = dataset.categories[0]!.name
-const account = dataset.accounts[0]!.name
-
-/** A file of `n` rows in the export format, each with a description of its own. */
-function csvOf(n: number): string {
-  const lines = Array.from(
-    { length: n },
-    (_, i) => `,2026-01-05,2026-01,Import ${i + 1},${category},${account},expense,${100 + i},posted,0,`,
-  )
-  return [EXPORT_CSV_HEADER, ...lines].join('\n')
-}
-
-async function chooseFile(
-  container: HTMLElement,
-  text: string,
-): Promise<void> {
-  const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
-  const file = new File([text], 'import.csv', { type: 'text/csv' })
-  Object.defineProperty(file, 'text', { value: () => Promise.resolve(text) })
-  await act(() => {
-    fireEvent.change(input, { target: { files: [file] } })
-    return Promise.resolve()
-  })
-}
-
-function renderSection(createTransactions: (inputs: NewTransaction[]) => Promise<void>) {
-  const actions = makeActions({ createTransactions: vi.fn(createTransactions) })
-  const view = render(
-    <ToastProvider>
-      <ImportDataSection model={buildExpenseModel(dataset)} actions={actions} />
-    </ToastProvider>,
-  )
-  return { ...view, createTransactions: actions.createTransactions as ReturnType<typeof vi.fn> }
-}
+import { chooseFile, csvOf, renderSection } from '#src/testing/importKit.tsx'
 
 const sizes = (mock: ReturnType<typeof vi.fn>): number[] =>
   mock.mock.calls.map(([inputs]) => (inputs as NewTransaction[]).length)
 const descriptions = (mock: ReturnType<typeof vi.fn>): string[] =>
   mock.mock.calls.flatMap(([inputs]) => (inputs as NewTransaction[]).map((row) => row.description))
 const confirm = () => fireEvent.click(screen.getByRole('button', { name: /Confirm import|Importing/ }))
+
+beforeEach(() => localStorage.clear())
 
 describe('ImportDataSection, the words above the buttons', () => {
   it('says categories and accounts must be set up first, since the file uses their names', () => {
