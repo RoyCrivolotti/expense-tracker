@@ -28,7 +28,8 @@ Migrations [0044](../migrations/0044_push_subscriptions.sql) and [0051](../migra
   proof of holding the device. A person holds at most 10 devices, checked inside the insert; a refresh never counts
   against it. `session_hash` is the [session](SIGN-IN.md#sessions) it was saved in: it is sent to, and listed, only
   while that session is live, and a send is no use of it. NULL, a device saved behind Cloudflare Access, is always sent
-  to. Signed-out devices go first at the cap.
+  to. Signing in again in a browser moves its devices to the new session, found by the old cookie even when an earlier
+  answer was lost (`sessions.replaces`), or deletes someone else's. Signed-out devices are kept for that, up to the cap.
 - **`push_settings`**, one row per person: `mode` (`each`: a push per payment as it arrives; `daily` or `weekly`: one
   summary at a set hour), the `time_zone` the browser reported when the choice was saved (a name `Intl` accepts, which
   is what browsers report), and when the last summary went out. A person's first device writes the default, `daily` in

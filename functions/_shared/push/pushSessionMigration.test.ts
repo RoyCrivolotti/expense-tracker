@@ -2,6 +2,7 @@
 // The migration that says which session a push subscription was saved in, over a database that already holds devices.
 import { describe, expect, it } from 'vitest'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
+import { CARRY_SUBSCRIPTIONS_SQL, DROP_REPLACED_SUBSCRIPTIONS_SQL } from './pushSql'
 import { applyMigration, migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
 describe('0051_push_session', () => {
@@ -18,10 +19,12 @@ describe('0051_push_session', () => {
     expect(await push.listDevices('ana@example.com', '2036-01-01T00:00:00.000Z')).toMatchObject([{ lastStatus: 201 }])
   })
 
-  it('lets a sign-in find the devices of the session it replaces through the index', () => {
-    const plan = migratedDatabase()
-      .prepare("EXPLAIN QUERY PLAN UPDATE push_subscriptions SET session_hash = 'b' WHERE session_hash = ?")
-      .all('a')
-    expect(JSON.stringify(plan)).toContain('idx_push_subscriptions_session')
+  it.each([
+    ['take up', CARRY_SUBSCRIPTIONS_SQL],
+    ['drop', DROP_REPLACED_SUBSCRIPTIONS_SQL],
+  ])('lets a sign-in %s the devices of the session it replaces without reading a whole table', (_what, sql) => {
+    const plan = JSON.stringify(migratedDatabase().prepare(`EXPLAIN QUERY PLAN ${sql}`).all())
+    expect(plan).toContain('idx_sessions_replaces')
+    expect(plan).not.toMatch(/SCAN (push_subscriptions|sessions)/)
   })
 })
