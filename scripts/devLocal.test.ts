@@ -1,7 +1,7 @@
 // @vitest-environment node
 // scripts/dev-local.mjs: what it starts, and that nothing it runs can reach a database on Cloudflare. Wrangler is a
 // stand-in over SQLite here; the real one is run by hand.
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -82,14 +82,20 @@ describe('the local database', () => {
   })
 
   it('gets only what it lacks when a migration has been added since, and keeps its rows', () => {
-    migrate()
+    const files = readdirSync(MIGRATIONS)
+      .filter((file) => file.endsWith('.sql'))
+      .sort()
+    const newest = files.at(-1) as string
+    const earlier = join(folder, 'earlier')
+    cpSync(MIGRATIONS, earlier, { recursive: true, filter: (path) => !path.endsWith(newest) })
+    migrate(earlier)
     db.exec("INSERT INTO users (email, created_at) VALUES ('kept@example.com', '2027-01-01')")
-    db.exec("DELETE FROM _migrations WHERE name = '0050_subscriptions'")
     migrate()
 
     const sql = readFileSync(join(folder, 'dev-local.sql'), 'utf8')
-    expect(sql).toContain('apple_subscriptions')
+    expect(sql).toContain(readFileSync(join(MIGRATIONS, newest), 'utf8'))
     expect(sql).not.toContain('CREATE TABLE IF NOT EXISTS sessions')
+    expect(recorded()).toEqual(files)
     expect(db.prepare("SELECT count(*) AS n FROM users WHERE email = 'kept@example.com'").get()).toEqual({ n: 1 })
   })
 
