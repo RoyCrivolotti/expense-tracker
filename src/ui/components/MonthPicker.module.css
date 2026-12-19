@@ -10,6 +10,7 @@
   min-width: 0;
 }
 .picker button {
+  flex: none;
   width: 1.7rem;
   height: 1.7rem;
   border: 0;
@@ -41,6 +42,9 @@
   white-space: nowrap;
   text-align: center;
 }
+.short {
+  display: none;
+}
 
 /* Offline, when only some months' rows are saved here: a filled dot for a saved month, a hollow one for the rest. */
 .saved,
@@ -56,4 +60,61 @@
 }
 .unsaved {
   opacity: 0.6;
+}
+
+/*
+ * In the header of a phone the month is written short ("Sep 2026"), and the year goes under it when the
+ * line is still too long: the app's name beside it is never cut (AppShell.module.css, whose widths these are).
+ * Two lines are as tall as the arrows, so the header keeps its height.
+ */
+@media (max-width: 30em) {
+  .label {
+    position: relative;
+    min-width: min-content;
+    overflow: visible;
+    white-space: normal;
+    line-height: 1;
+  }
+  /* Unseen but laid over the short one, so that a screen reader's finger on the month finds it. */
+  .full {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0;
+    white-space: nowrap;
+  }
+  .short {
+    display: inline;
+  }
+}
+@media (max-width: 26em) {
+  .picker {
+    gap: 0;
+  }
+  /* The only two that lie side by side: a press a little off one must not land on the other. */
+  .picker button + button {
+    margin-left: 0.25rem;
+  }
+  .picker :is(.saved, .unsaved) {
+    margin-left: 0.15rem;
+  }
+}
+@media (max-width: 22em) {
+  .picker {
+    padding-inline: 0.1rem;
+  }
+  .picker button {
+    flex-shrink: 1;
+    width: 1.5rem;
+    min-width: 24px;
+  }
+  .picker button + button {
+    margin-left: 0.15rem;
+  }
+  /* Over the blank edge of the next arrow: there is no width left for it. */
+  .picker :is(.saved, .unsaved) {
+    align-self: flex-start;
+    margin: 0.15rem -0.45rem 0 0;
+    pointer-events: none;
+  }
 }

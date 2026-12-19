@@ -1,4 +1,4 @@
-import { fullMonthLabel } from '#src/engine/dates.ts'
+import { fullMonthLabel, shortMonthFullYearLabel } from '#src/engine/dates.ts'
 import styles from './MonthPicker.module.css'
 
 interface MonthPickerProps {
@@ -27,6 +27,18 @@ function SavedMark({ saved }: { saved: boolean }) {
   )
 }
 
+/** The month in full, and the short form a phone shows in its place. The full one stays for a screen reader. */
+function MonthLabel({ month }: { month: string }) {
+  return (
+    <span className={styles.label}>
+      <span className={styles.full}>{fullMonthLabel(month)}</span>
+      <span className={styles.short} aria-hidden>
+        {shortMonthFullYearLabel(month)}
+      </span>
+    </span>
+  )
+}
+
 export function MonthPicker({ months, value, onChange, locked = false, onLockedPress, saved }: MonthPickerProps) {
   const index = months.indexOf(value)
   const latestMonth = months[months.length - 1]
@@ -52,7 +64,7 @@ export function MonthPicker({ months, value, onChange, locked = false, onLockedP
       >
         ‹
       </button>
-      <span className={styles.label}>{fullMonthLabel(value)}</span>
+      <MonthLabel month={value} />
       {saved && <SavedMark saved={saved.has(value)} />}
       <button
         type="button"

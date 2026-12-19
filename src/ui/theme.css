@@ -118,6 +118,13 @@
   --radius-sm: 6px;
 }
 
+/* Where the app header is two rows (AppShell.module.css): the second is a button's height and the gap over it. */
+@media (max-width: 19em) {
+  :root {
+    --exp-header: calc(1.5rem + 2.25rem + 0.4rem + 2.25rem + 1px);
+  }
+}
+
 /*
  * Where the page's visible area starts and ends for whatever the browser scrolls into view: a
  * control reached with Tab or Shift+Tab, a field that takes focus, an anchor. Left alone the

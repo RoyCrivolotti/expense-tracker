@@ -27,6 +27,12 @@ describe('MonthPicker', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
+  it('reads the month in full, with the short form a phone shows kept from a screen reader', () => {
+    render(<MonthPicker months={MONTHS} value="2026-06" onChange={vi.fn()} />)
+    expect(screen.getByText('June 2026')).not.toHaveAttribute('aria-hidden')
+    expect(screen.getByText('Jun 2026')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('stops at either end of the range', () => {
     render(<MonthPicker months={MONTHS} value="2026-05" onChange={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()

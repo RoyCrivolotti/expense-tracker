@@ -234,36 +234,43 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Never shrinks: the name is shown whole, and what gives way on a narrow screen is the month (MonthPicker.module.css). */
 .title {
   font-size: 1.15rem;
   margin: 0;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 1 0 auto;
   white-space: nowrap;
 }
-/* Outside the title, which is the box that gives way on a narrow screen, so the mark is never cut. */
 .titleMark {
   flex: none;
   margin-right: -0.3rem;
 }
 /*
- * On the narrowest phones there is no room for the name beside the month picker, and a sliver of
- * its first letter is worse than none. The mark stands for it and the heading stays for a screen reader.
+ * Room for the name beside the month, in steps. In em, so that large text counts as a narrower screen. The gap stays
+ * over the 6px the mark's hit area reaches towards the menu button (LogoButton.module.css).
  */
-@media (max-width: 359px) {
+@media (max-width: 26em) {
   .header {
     gap: 0.4rem;
   }
   .titleMark {
     margin-right: 0;
   }
-  .title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
+}
+@media (max-width: 22em) {
+  .header {
+    padding-inline: 0.6rem;
+  }
+}
+/* Large text on a small phone: the refresh button and the month take a second row (--exp-header in theme.css has its height). */
+@media (max-width: 19em) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .headerRight {
+    flex: 1 0 100%;
+    display: flex;
+    justify-content: flex-end;
   }
 }
 /* The name waits for the egg to settle beside it. */
