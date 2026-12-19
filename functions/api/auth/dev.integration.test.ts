@@ -244,7 +244,7 @@ describe('the test sign-in on a local development host', () => {
     expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}` })
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.getSetCookie()).toEqual([
-      expect.stringMatching(/^keel_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/),
+      expect.stringMatching(/^keel_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=34560000$/),
     ])
 
     const status = await ask(getStatus, `${origin}/api/access/status`, { e, headers: { cookie: cookieOf(response) } })

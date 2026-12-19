@@ -37,7 +37,7 @@ const OTHER = { sub: '100000000000000000002', email: 'someone.else@example.com' 
 // Made at run time: a secret scanner reads a literal token-shaped string as a live secret.
 const RATE_KEY = ['rate', 'key', 'for', 'tests'].join('-')
 const SESSION_COOKIE =
-  /^__Host-keel_session=([A-Za-z0-9_-]{43}); Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000$/
+  /^__Host-keel_session=([A-Za-z0-9_-]{43}); Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=34560000$/
 const MARK_COOKIE = new RegExp(
   `^__Host-keel_seen=([A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{22}); Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${DEVICE_MARK_MAX_AGE_SECONDS}$`,
 )

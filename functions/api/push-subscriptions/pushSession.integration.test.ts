@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Env } from '#functions/_shared/env.ts'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
-import { endAllSessions, readSession, type Surface } from '#functions/_shared/auth/sessions.ts'
+import { SESSION_LIFETIME_MS, endAllSessions, readSession, type Surface } from '#functions/_shared/auth/sessions.ts'
 import { OWNER, createExpenseWorld, type Handler } from '#functions/_shared/testing/expenseWorld.ts'
 import { invokeAsSession } from '#functions/_shared/testing/invokeAsSession.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
@@ -261,6 +261,19 @@ describe('signing in again in the same browser', () => {
     expect(await open(browser)).toBe(401)
     await signIn(browser)
     expect(await told(owner)).toEqual(['laptop'])
+  })
+
+  it('on a phone used every month, when the year a session may last is up', async () => {
+    const { browser, owner } = await signedInWithDevice('phone', 'web')
+    for (let day = 30; day < 365; day += 30) {
+      at(day * DAY)
+      expect(await open(browser)).toBe(200)
+      expect(await told(owner)).toEqual(['phone'])
+    }
+    at(SESSION_LIFETIME_MS)
+    expect(await told(owner)).toEqual([])
+    await signIn(browser, ANA, 'web')
+    expect(await told(owner)).toEqual(['phone'])
   })
 
   it('as someone else, tells the first person nothing more there, and leaves their phone alone', async () => {
