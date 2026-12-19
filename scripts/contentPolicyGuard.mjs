@@ -124,6 +124,19 @@ const STOPPED = [
 /** The script written in the app's page. */
 const guardIn = (html) => /<script>([\s\S]*?)<\/script>/.exec(html)?.[1]
 
+/**
+ * The problems with the page a site answered with: `policy` is its Content-Security-Policy header, null for none, which
+ * is held to the script of that same page, whichever version it is.
+ */
+export function problemsOfAnswer(
+  policy,
+  html,
+) {
+  if (policy === null) return ['there is no Content-Security-Policy']
+  const script = guardIn(html)
+  return script === undefined ? ['the page has no start guard'] : problemsOfText(policy, hashOf(script))
+}
+
 /** The problems with a build's policy, one sentence each. Empty when it is the one expected and the pages fit it. */
 export function problemsOfPolicy(dist) {
   for (const file of ['_headers', 'index.html'])
