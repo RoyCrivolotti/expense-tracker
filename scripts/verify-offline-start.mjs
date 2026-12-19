@@ -1357,9 +1357,10 @@ async function signInEndedNarrowLargeText(
   // A style sheet, which the app does not touch: it writes its own properties into the root's inline style.
   await context.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
-      const larger = document.createElement('style')
-      larger.textContent = 'html { font-size: 125% !important; }'
-      document.head.append(larger)
+      // A sheet, since the page's policy stops a `<style>`.
+      const larger = new CSSStyleSheet()
+      larger.replaceSync('html { font-size: 125% !important; }')
+      document.adoptedStyleSheets.push(larger)
     })
   })
   await context.addCookies([{ name: 'CF_Authorization', value: 'ok', url: site.origin }])
@@ -2324,9 +2325,10 @@ async function ownSignInButtonsHoldStill(
         // Before the app's own scripts, which run once the page has been read.
         document.addEventListener('readystatechange', () => {
           if (document.readyState !== 'interactive') return
-          const style = document.createElement('style')
-          style.textContent = rules
-          document.head.append(style)
+          // A sheet, since the page's policy stops a `<style>`.
+          const style = new CSSStyleSheet()
+          style.replaceSync(rules)
+          document.adoptedStyleSheets.push(style)
         })
         window.places = new Set()
         const look = () => {
@@ -2556,9 +2558,10 @@ async function buttonsHoldStillScrolled(
           window.scroller = () => (sheet ? document.querySelector('[role="dialog"]') : document.scrollingElement)
           document.addEventListener('readystatechange', () => {
             if (document.readyState !== 'interactive') return
-            const style = document.createElement('style')
-            style.textContent = `html { font-size: ${size}% !important; }`
-            document.head.append(style)
+            // A sheet, since the page's policy stops a `<style>`.
+            const style = new CSSStyleSheet()
+            style.replaceSync(`html { font-size: ${size}% !important; }`)
+            document.adoptedStyleSheets.push(style)
           })
           const round = (n) => Math.round(n * 2) / 2
           const look = () => {
@@ -3131,9 +3134,12 @@ async function ownSignInAgainNarrow(
       const context = await browser.newContext({ viewport: { width, height: 640 } })
       await context.addInitScript((percent) => {
         document.addEventListener('DOMContentLoaded', () => {
-          const wide = document.createElement('style')
-          wide.textContent = `html { font-size: ${percent}% !important; } * { font-family: Verdana, sans-serif !important; }`
-          document.head.append(wide)
+          // A sheet, since the page's policy stops a `<style>`.
+          const wide = new CSSStyleSheet()
+          wide.replaceSync(
+            `html { font-size: ${percent}% !important; } * { font-family: Verdana, sans-serif !important; }`,
+          )
+          document.adoptedStyleSheets.push(wide)
         })
       }, size)
       const page = await context.newPage()
@@ -3208,9 +3214,10 @@ async function ownSignInScreenNarrow(
       const context = await browser.newContext({ viewport: { width, height: 640 } })
       await context.addInitScript(() => {
         document.addEventListener('DOMContentLoaded', () => {
-          const wide = document.createElement('style')
-          wide.textContent = 'html { font-size: 125% !important; } * { font-family: Verdana, sans-serif !important; }'
-          document.head.append(wide)
+          // A sheet, since the page's policy stops a `<style>`.
+          const wide = new CSSStyleSheet()
+          wide.replaceSync('html { font-size: 125% !important; } * { font-family: Verdana, sans-serif !important; }')
+          document.adoptedStyleSheets.push(wide)
         })
       })
       const page = await context.newPage()

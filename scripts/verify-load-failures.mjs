@@ -10,6 +10,7 @@
  * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`), ONLY=<parts of scenario function names,
  * comma-separated>. Exits 1 and says what was on the screen if anything fails.
  */
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -894,6 +895,8 @@ async function somebodyElsesScript(
 ) {
   const where = `${engine}, a script that is not the app’s`
   const site = await newSite()
+  // Its address is not the app's, so the Content-Security-Policy is what stops it.
+  site.state.expectRefused = ({ blocked }) => blocked.startsWith('http://127.0.0.1:9')
   const { context, page, loads } = await newPage(browser, { reloads: true })
   await context.addInitScript(() => {
     const add = () => {
@@ -934,6 +937,11 @@ async function twoBuildsInTurn(
   cpSync(DIST, other, { recursive: true })
   const index = join(other, 'index.html')
   writeFileSync(index, readFileSync(index, 'utf8').replace(new RegExp(`\\([\`'"]${BUILD}[\`'"]\\)`), '("another")'))
+  // Its policy names its own script, as a build's does.
+  const headers = join(other, '_headers')
+  const script = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(index, 'utf8'))[1]
+  const hash = createHash('sha256').update(script).digest('base64')
+  writeFileSync(headers, readFileSync(headers, 'utf8').replace(/'sha256-[^']+'/, `'sha256-${hash}'`))
   const site = await newSite()
   site.state.failing.set(fileOf('index'), 'page')
   const { context, page, loads } = await newPage(browser, { reloads: true })
