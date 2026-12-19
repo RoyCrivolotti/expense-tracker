@@ -2184,6 +2184,8 @@ async function ownSignInMarkAndBox(
       await mark.waitFor({ timeout: 10_000 })
       await openingGone(page)
       await settled(page)
+      // What the worker fetches to install would count as asked for by the press.
+      await controlled(page)
       const place = async () => JSON.stringify(await mark.boundingBox())
       const at = await place()
       release()
