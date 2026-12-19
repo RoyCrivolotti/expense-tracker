@@ -8,6 +8,7 @@ import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accoun
 import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteSignedIn } from '#src/data/unusedDays.ts'
 import {
   browserStores,
   dropTrip,
@@ -17,6 +18,7 @@ import {
   type Trip,
   type TripStores,
 } from './signInTrips'
+import { surfaceHere } from './surfaceHere'
 import type { Provider, SignInProblem } from './signInWords'
 
 export { TRIP_MS, lastProvider, sweepTrips, type TripStores } from './signInTrips'
@@ -119,7 +121,7 @@ export async function startSignIn(
 function askToStart({ provider, verifier }: Trip): Promise<SignInProblem | string> {
   return post<SignInProblem | string>(
     '/api/auth/start',
-    async () => ({ provider, challenge: await challengeOf(verifier), surface: 'web' }),
+    async () => ({ provider, challenge: await challengeOf(verifier), surface: surfaceHere() }),
     async (res) => {
       if (!res.ok) return refusedStart(res.status, provider)
       return providerAddress(await res.json().catch(() => null)) ?? { line: 'keel-error' }
@@ -191,6 +193,7 @@ export async function finishTrip(
     return { problem: answer }
   }
   noteAccountHere(answer)
+  noteSignedIn(answer)
   noteSignInOver(true)
   forgetEndedWhy()
   noteLastProvider(trip.provider, stores)

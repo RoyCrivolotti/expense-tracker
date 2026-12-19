@@ -14,7 +14,14 @@ afterEach(() => vi.restoreAllMocks())
 it('says so in its place, with a button, and leaves the rest of the view', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const nothing = () => undefined
-  const session: Session = { account: 'u1', signIns: [], sessions: 1, ask: nothing, signedOut: nothing }
+  const session: Session = {
+    account: 'u1',
+    signIns: [],
+    sessions: 1,
+    onComputer: false,
+    ask: nothing,
+    signedOut: nothing,
+  }
   render(
     <SessionContext value={session}>
       <AccountView ownerAccess={undefined} accountEmail={null} />

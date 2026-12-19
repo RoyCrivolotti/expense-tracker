@@ -14,6 +14,7 @@ import { SignOutEverywhereQuestion } from './SignOutEverywhereQuestion'
 import { signOut, signOutEverywhere, type SignOutOutcome } from './endSession'
 import {
   APPLE_HIDES,
+  LAST_DAYS,
   OFFLINE_SIGN_OUT,
   SIGNED_IN,
   SIGNED_IN_AS,
@@ -170,6 +171,7 @@ export function SessionSetting({ session, email }: { session: Session; email: st
           />
         </div>
         {live ? <EverywhereRow {...{ sessions, off, capture, everywhere }} /> : null}
+        {session.onComputer ? <p className={styles.days}>{LAST_DAYS}</p> : null}
         {/* Under both rows, so that neither button moves when it comes. */}
         <div role="status" className={styles.line}>
           <PresenceValue value={online ? failed : OFFLINE_SIGN_OUT} exitMs={EXIT_MS.fold}>

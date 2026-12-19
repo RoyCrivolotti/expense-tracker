@@ -14,9 +14,11 @@ interface AnswerOnBoth {
   pendingCount?: number
   requestedAt?: string
   groups?: GroupGrants
-  /** How many sessions the person has, this one included. Only the app's own sign-in says so, and the next. */
+  /** How many sessions the person has, this one included. Only the app's own sign-in says so, and the next two. */
   sessions?: number
   signIns?: SignIn[]
+  /** How many days this session may go unused: 7 on a computer, 60 on a phone. */
+  idleDays?: number
 }
 
 /** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */

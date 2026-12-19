@@ -14,6 +14,10 @@ export const STILL_SIGNED_IN = 'You’re still signed in: Keel couldn’t be rea
 /** Said in a box, the first sentence over the second, as on the sign-in screen. */
 export const OFFLINE_SIGN_OUT = ['You’re offline.', 'Connect to the internet to sign out.'] as const
 
+/** Under both rows, on a computer only. */
+export const LAST_DAYS =
+  'On a computer, Keel signs you out after 7 days without opening it and removes the copy saved here. Opening Keel starts the 7 days again.'
+
 export const SIGN_OUT_EVERYWHERE = 'Sign out everywhere'
 export const signedInOn = (sessions: number): string =>
   sessions > 1

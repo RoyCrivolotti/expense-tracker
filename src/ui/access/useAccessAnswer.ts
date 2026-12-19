@@ -1,61 +1,27 @@
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
-import { accountHere, isSigningIn, openPageFor, pageAccount, settleSigningIn } from '#src/data/accountHere.ts'
-import { ACCESS_ANSWER_MS, NO_ANSWER } from '#src/data/answerLimits.ts'
-import {
-  ApiError,
-  isAccessDenied,
-  isOwnSignInWanted,
-  isSignInWanted,
-  onSessionEnded,
-  onWriteBarred,
-} from '#src/data/apiClient.ts'
+import { accountHere, isSigningIn, openPageFor, settleSigningIn } from '#src/data/accountHere.ts'
+import { ACCESS_ANSWER_MS } from '#src/data/answerLimits.ts'
+import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded, onWriteBarred } from '#src/data/apiClient.ts'
 import { noteEndedWhy, type EndedWhy } from '#src/data/endedWhy.ts'
-import { reason } from '#src/data/reason.ts'
+import { isUnused, noteUsedUnasked } from '#src/data/unusedDays.ts'
 import { isReloadHeld } from '../hooks/updateReloadHold'
 import { useAskWhenSignInLeft } from './askWhen'
 import { useLoadedAgain } from './changedHands'
+import {
+  CHANGED_HANDS,
+  SIGNED_OUT,
+  UNASKED,
+  afterBarred,
+  afterFailure,
+  afterLimit,
+  afterWord,
+  type Gate,
+} from './gateState'
 import { dropEverything, dropSavedCopies, heard } from './dropKept'
 
 export function isAdminPath(): boolean {
   return window.location.pathname.startsWith('/access/admin')
-}
-
-/**
- * `answered` when the server replied (with a refusal or an error), so this is not a network that failed. `signIn` when
- * what came back asks for a sign-in (`SignInWantedError`): the network works and the session has ended. `own` when the
- * app's own sign-in said the session has ended, and not Cloudflare Access: there is a sign-in screen to show.
- */
-export interface Failure {
-  message: string
-  answered: boolean
-  signIn: boolean
-  own: boolean
-}
-
-/** What the server last said of the person, and why it has not said, when it has not. */
-export interface Gate {
-  access: AccessStatusResponse | null
-  failure: Failure | null
-}
-
-const UNASKED: Gate = { access: null, failure: null }
-/** The page is about to be loaded again for someone else (`afterWord`). It looks like `UNASKED` until it is. */
-const CHANGED_HANDS: Gate = { ...UNASKED }
-const SIGNED_OUT: Gate = { access: null, failure: { message: 'Signed out', answered: true, signIn: false, own: true } }
-const UNANSWERED: Failure = { message: NO_ANSWER, answered: false, signIn: false, own: false }
-
-/**
- * What the server's word on the person leaves the gate at. A page opens for one account. When it hears of another it
- * shows nothing and loads again, once what was on screen has gone: a long import, a decision waiting out its undo or a
- * toast with a payee in it would otherwise live on under the other person.
- */
-function afterWord(status: AccessStatusResponse): Gate {
-  if (status.via === 'session') {
-    if (pageAccount() !== null && pageAccount() !== status.account) return CHANGED_HANDS
-    openPageFor(status.account)
-  }
-  return { access: status, failure: null }
 }
 
 /** The question on its way to the server, with the account the browser was signed in to when it was sent. */
@@ -72,37 +38,10 @@ const isCurrent = (
   account?: string,
 ): boolean => accountHere() === note || accountHere() === account
 
-/**
- * What a request that failed leaves the gate at. Asking again changes what is shown only when the server says who the
- * person is or refuses them: an app that is open, on the server's word or on a saved copy, stays open when the request
- * fails, and says so itself. On a host of the app's own sign-in a session that ran out is the server's word too, so an
- * open app goes on as it would start then, on the saved copy. On a saved copy the newest failure replaces the one before
- * when neither is the server's answer, since it says whether the trouble is the network's or the sign-in's.
- */
-function afterFailure(err: unknown): (was: Gate) => Gate {
-  const failure = {
-    message: reason(err),
-    answered: err instanceof ApiError,
-    signIn: isSignInWanted(err),
-    own: isOwnSignInWanted(err),
-  }
-  return (was) => {
-    // The refusal that ended the session closed the app first (`useWordOfAnyAnswer`); it stays closed until someone is named.
-    if (was === SIGNED_OUT) return was
-    const first = !was.access && !was.failure
-    const newer = was.failure?.answered === false && !failure.answered
-    const ranOut = failure.signIn && was.access?.via === 'session'
-    return isAccessDenied(err) || first || newer || ranOut ? { access: null, failure } : was
-  }
+/** With no word from the server, an app that is open in front of someone is being used all the same. */
+function usedUnasked(): void {
+  if (document.visibilityState === 'visible') noteUsedUnasked()
 }
-
-/** No answer within the limit: what the server said last stands, and a failure that was the network's or the sign-in's gives way. */
-const afterLimit = (was: Gate): Gate =>
-  was.access || was.failure?.answered ? was : { access: null, failure: UNANSWERED }
-
-/** A write was answered 402: the app stays where it is and takes no more of them. Nothing at the old address sends one. */
-const afterBarred = (was: Gate): Gate =>
-  was.access?.via === 'session' ? { ...was, access: { ...was.access, mayWrite: false } } : was
 
 /**
  * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
@@ -187,6 +126,22 @@ function useQuestion({ limit, said, failed }: Outcomes): () => void {
   return ask
 }
 
+/** The refresh that waits to hear whether the server names the person, and the call that tells it. */
+function useConfirmation(): [tell: (confirmed: boolean) => void, wait: () => Promise<boolean>] {
+  const asking = useRef<((confirmed: boolean) => void) | null>(null)
+  const tell = useCallback((confirmed: boolean) => {
+    asking.current?.(confirmed)
+    asking.current = null
+  }, [])
+  const wait = useCallback(() => {
+    tell(false)
+    return new Promise<boolean>((resolve) => {
+      asking.current = resolve
+    })
+  }, [tell])
+  return [tell, wait]
+}
+
 /**
  * What the server says of the person, and what any of its answers does to it. With no answer within `ACCESS_ANSWER_MS`
  * the gate goes on as it does for a network that failed. `confirm` asks for a refresh, and resolves true when the answer
@@ -196,15 +151,12 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const [gate, setGate] = useState<Gate>(UNASKED)
   const [aside, setAside] = useState(false)
   const unasked = useRef(false)
-  const asking = useRef<((confirmed: boolean) => void) | null>(null)
-  const tell = useCallback((confirmed: boolean) => {
-    asking.current?.(confirmed)
-    asking.current = null
-  }, [])
+  const [tell, wait] = useConfirmation()
   const limit = useCallback(() => {
     tell(false)
-    setGate(afterLimit)
-  }, [tell])
+    setGate(afterLimit(isUnused(shownFor.current)))
+    usedUnasked()
+  }, [shownFor, tell])
   const said = useCallback(
     (status: AccessStatusResponse) => {
       unasked.current = false
@@ -222,25 +174,31 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
       tell(false)
       if (isAccessDenied(err)) dropSavedCopies()
       if (isSignInWanted(err)) settleSigningIn(false)
-      // Asked behind the person's back, it does not take a form or edits from under them: their own Save says it.
-      const spared = unasked.current && isSignInWanted(err) && isReloadHeld()
+      const unused = isUnused(shownFor.current)
+      // Asked behind the person's back, it does not take a form or edits from under them: their own Save says it. One
+      // that nobody has touched for 7 days is not being typed in, and may be in front of somebody else.
+      const spared = unasked.current && isSignInWanted(err) && isReloadHeld() && !unused
       unasked.current = false
-      if (!spared) setGate(afterFailure(err))
+      if (!(err instanceof ApiError || isSignInWanted(err))) usedUnasked()
+      if (!spared) setGate(afterFailure(err, unused))
     },
-    [tell],
+    [shownFor, tell],
   )
   const ask = useQuestion({ limit, said, failed })
   useAskWhenSignInLeft(aside, ask, unasked)
   useLoadedAgain(gate === CHANGED_HANDS)
   const signedOut = useWordOfAnyAnswer(tell, setGate)
 
+  /** Asks with nothing pressed, so that the answer leaves what is being typed. */
+  const askBehind = useCallback(() => {
+    unasked.current = true
+    ask()
+  }, [ask])
   const confirm = useCallback(() => {
-    tell(false)
-    return new Promise<boolean>((resolve) => {
-      asking.current = resolve
-      ask()
-    })
-  }, [ask, tell])
+    const confirmed = wait()
+    ask()
+    return confirmed
+  }, [ask, wait])
   /** Try again, from the screen that says the server did not answer: the wait shows again. */
   const startOver = useCallback(() => {
     setGate(UNASKED)
@@ -252,5 +210,5 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(SIGNED_OUT)
     ask()
   }, [ask, tell])
-  return { ...gate, askAgain: ask, confirm, startOver, close, signedOut }
+  return { ...gate, askAgain: ask, askBehind, confirm, startOver, close, signedOut }
 }

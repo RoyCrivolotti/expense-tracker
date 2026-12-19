@@ -14,6 +14,7 @@ import {
   saveLedgerSnapshot,
 } from './ledgerSnapshot'
 import { SNAPSHOT_VERSION } from './offlineCache'
+import { noteNamed } from './unusedDays'
 
 let fake: FakeIndexedDb
 
@@ -45,6 +46,31 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     expect(loaded!.held.receipts.get(Number(Object.keys(saved.attachmentCounts)[0]))![0]!.id).toBe(77)
     expect(loaded!.viewed).toBe('2026-03')
     expect(new Date(loaded!.savedAt).getTime()).toBeLessThanOrEqual(Date.now())
+  })
+
+  it('says on the copy of a computer that its days count, and adds nothing to any other', async () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (
+        key: string,
+        value: string,
+      ) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    })
+    const saved = await held()
+    for (const [account, days] of [
+      [null, 7],
+      ['u1041', 60],
+      ['u1041', 7],
+    ] as const) {
+      noteAccountHere(account)
+      noteNamed('u1041', days)
+      await saveLedgerSnapshot('u1041', saved, '2026-03')
+      expect(records()[0]!.unusedDays).toBe(account !== null && days === 7 ? 7 : undefined)
+      expect((await loadLedgerSnapshot('u1041'))!.held).toEqual(saved)
+    }
+    vi.unstubAllGlobals()
   })
 
   it('gives back the series saved with a window, and none when it was saved without them', async () => {

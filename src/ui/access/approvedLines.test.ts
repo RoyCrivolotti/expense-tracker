@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { NOT_SAVED } from '#src/data/apiClient.ts'
 import * as account from '../settings/sessionWords'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
-import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE } from './signInWords'
+import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE, reasonLine } from './signInWords'
 
 describe('the approved lines', () => {
   it.each([
@@ -22,6 +22,19 @@ describe('the approved lines', () => {
   })
 
   it.each([
+    [
+      reasonLine('unused'),
+      "Keel wasn't opened on this computer for 7 days, so you were signed out. Everything you saved is still in your account.",
+    ],
+    [
+      reasonLine('copy-hidden'),
+      "Keel wasn't opened on this computer for 7 days, so the copy saved here is hidden. Connect to the internet to continue.",
+    ],
+  ])('after 7 days on a computer: %s', (shown, approved) => {
+    expect(shown.replaceAll('’', "'")).toBe(approved)
+  })
+
+  it.each([
     [account.signedInWith('google'), 'Signed in with Google'],
     [account.signedInWith('apple'), 'Signed in with Apple'],
     [account.APPLE_HIDES, "Apple didn't share an email address."],
@@ -33,6 +46,10 @@ describe('the approved lines', () => {
     [account.OFFLINE_SIGN_OUT.join(' '), "You're offline. Connect to the internet to sign out."],
     [account.signedInOn(3), "You're signed in on 3 devices or browsers, this one included."],
     [account.signedInOn(1), "You're signed in only here."],
+    [
+      account.LAST_DAYS,
+      'On a computer, Keel signs you out after 7 days without opening it and removes the copy saved here. Opening Keel starts the 7 days again.',
+    ],
     [account.SIGN_OUT_EVERYWHERE, 'Sign out everywhere'],
     [account.EVERYWHERE_TITLE, 'Sign out everywhere?'],
     [
