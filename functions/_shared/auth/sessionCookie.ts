@@ -6,8 +6,12 @@
 const DEPLOYED_NAME = '__Host-keel_session'
 const LOCAL_NAME = 'keel_session'
 
-/** A year: the absolute limit of a session, the same as its row's `expires_at`. The cookie is set once, never renewed. */
-export const SESSION_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
+/**
+ * 400 days, the longest Chrome keeps any cookie, and more than the year a session may last: the row decides when it is
+ * over, and a sign-in after that still says which session it replaces, so the device's notifications go on
+ * (`answerWithSession.ts`). The cookie is set once, never renewed.
+ */
+export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60
 
 /** 32 random bytes in base64url without padding. */
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/

@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
+import { createSession } from '#functions/_shared/auth/sessions.ts'
 import { mintCaptureKey } from '#src/domain/capture/index.ts'
 import type { MintedCaptureKey } from '#src/domain/capture/index.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
@@ -91,6 +92,7 @@ async function addDevice(
   owner: string,
   endpoint: string,
   id: string,
+  sessionHash: string | null = null,
 ): Promise<Device> {
   const device = await newDevice()
   await repos().push.saveSubscription({
@@ -101,6 +103,7 @@ async function addDevice(
     auth: device.auth,
     label: 'iPhone',
     createdAt: NOW.toISOString(),
+    sessionHash,
   })
   return device
 }
@@ -238,7 +241,7 @@ describe('notifyPayment', () => {
       ['sent', 'ok', 201, 2],
       ['sent', 'ok', 201, 2],
     ])
-    const devices = await repos().push.listDevices(ALICE)
+    const devices = await repos().push.listDevices(ALICE, NOW.toISOString())
     expect(devices.map((d) => [d.lastStatus, d.lastSentAt])).toEqual([
       [201, NOW.toISOString()],
       [201, NOW.toISOString()],
@@ -326,7 +329,7 @@ describe('notifyPayment', () => {
     await choose('each')
     answer = (url) => (url === ENDPOINT ? status : 201)
     await notifyPayment(payment, env, deps())
-    expect((await repos().push.listDevices(ALICE)).map((d) => d.id)).toEqual(['two'])
+    expect((await repos().push.listDevices(ALICE, NOW.toISOString())).map((d) => d.id)).toEqual(['two'])
     expect(lines.map((l) => [l.outcome, l.reason, l.status]).sort()).toEqual([
       ['gone', 'expired', status],
       ['sent', 'ok', 201],
@@ -340,7 +343,7 @@ describe('notifyPayment', () => {
     await notifyPayment(payment, env, deps())
     expect(calls).toHaveLength(1)
     expect(lines.map((l) => [l.outcome, l.reason, l.status])).toEqual([['failed', 'push-service-error', 503]])
-    expect((await repos().push.listDevices(ALICE))[0]).toMatchObject({ lastStatus: 503 })
+    expect((await repos().push.listDevices(ALICE, NOW.toISOString()))[0]).toMatchObject({ lastStatus: 503 })
   })
 
   it('logs a failed fetch and still sends to the next device', async () => {
@@ -405,6 +408,61 @@ describe('notifyPayment', () => {
       ['failed', 'exception'],
       ['sent', 'ok'],
     ])
+  })
+
+  describe('to a device saved in a session', () => {
+    const SECONDS = 1000
+    const HOURS = 3600 * SECONDS
+    const ttlOf = (url: string) => (calls.find((c) => c.url === url)?.init.headers as Record<string, string>).TTL
+    const sessions = () => db.prepare('SELECT * FROM sessions ORDER BY token_hash').all()
+    /** A computer whose session has `left` to go at NOW. */
+    const computerWith = async (left: number) => {
+      const user = db.prepare("INSERT INTO users (created_at) VALUES ('x') RETURNING id").get() as { id: number }
+      const madeAt = new Date(NOW.getTime() + left - (7 * 24 + 1) * HOURS)
+      const session = { userId: user.id, provider: 'test', surface: 'computer' } as const
+      const { tokenHash } = await createSession(env.DB, session, madeAt)
+      await addDevice(ALICE, ENDPOINT, 'computer', tokenHash)
+      await addDevice(ALICE, ENDPOINT_TWO, 'phone')
+      await choose('each')
+    }
+
+    it('sends while the session lasts, and sending is no use of it', async () => {
+      await computerWith(48 * HOURS)
+      const before = sessions()
+      await notifyPayment(payment, env, deps())
+      expect(calls.map((c) => c.url).sort()).toEqual([ENDPOINT, ENDPOINT_TWO])
+      expect(ttlOf(ENDPOINT)).toBe('86400')
+      expect(sessions()).toEqual(before)
+    })
+
+    it('is not held for the device past the end of its session', async () => {
+      await computerWith(2 * HOURS + 999)
+      await notifyPayment(payment, env, deps())
+      expect(ttlOf(ENDPOINT)).toBe('7200')
+      expect(ttlOf(ENDPOINT_TWO)).toBe('86400')
+    })
+
+    it('is not held past the year a session may last, however recently it was used', async () => {
+      await computerWith(48 * HOURS)
+      db.prepare('UPDATE sessions SET expires_at = ?').run(new Date(NOW.getTime() + HOURS).toISOString())
+      await notifyPayment(payment, env, deps())
+      expect(ttlOf(ENDPOINT)).toBe('3600')
+    })
+
+    it('is not held at all when the session ends between choosing the device and sending', async () => {
+      await computerWith(SECONDS)
+      let asked = 0
+      const now = () => new Date(NOW.getTime() + (asked++ === 0 ? 0 : 5 * SECONDS))
+      await notifyPayment(payment, env, { ...deps(), now })
+      expect(ttlOf(ENDPOINT)).toBe('0')
+    })
+
+    it('sends nothing there once it is over, and goes on sending to the phone', async () => {
+      await computerWith(0)
+      await notifyPayment(payment, env, deps())
+      expect(calls.map((c) => c.url)).toEqual([ENDPOINT_TWO])
+      expect(lines.map((l) => [l.outcome, l.devices])).toEqual([['sent', 1]])
+    })
   })
 
   it('skips with the keys unset', async () => {

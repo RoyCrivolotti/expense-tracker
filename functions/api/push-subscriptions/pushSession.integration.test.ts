@@ -1,0 +1,430 @@
+// @vitest-environment node
+/**
+ * A device is told things only while the session it was saved in lasts. Browsers sign in, save their device, come back
+ * and leave through the real middleware and the real migrations; `told` is who the capture Worker would send to.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Env } from '#functions/_shared/env.ts'
+import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
+import { SESSION_LIFETIME_MS, endAllSessions, readSession, type Surface } from '#functions/_shared/auth/sessions.ts'
+import { OWNER, createExpenseWorld, type Handler } from '#functions/_shared/testing/expenseWorld.ts'
+import { invokeAsSession } from '#functions/_shared/testing/invokeAsSession.ts'
+import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
+import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { MAX_PUSH_DEVICES } from '#src/domain/ports/pushRepository.ts'
+import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { onRequestGet as getStatus } from '../access/status'
+import { onRequestPost as signInRoute } from '../auth/dev'
+import { onRequestPost as signOutRoute } from '../auth/sign-out'
+import { onRequestPost as everywhereRoute } from '../auth/sign-out-everywhere'
+import { onRequestGet as list, onRequestPut as save } from './index'
+
+const HOST = 'localhost'
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+const COMPUTER_LIMIT = 7 * DAY + HOUR
+const PHONE_LIMIT = 61 * DAY
+const START = new Date('2027-03-01T09:00:00.000Z')
+const ANA = 'ana@example.com'
+const BEN = 'ben@example.com'
+
+/** One browser: the cookie it holds and the address its push service gave it. */
+interface Browser {
+  name: string
+  token?: string
+}
+
+let sqlite: DatabaseSync
+let env: Env
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: START })
+  vi.spyOn(console, 'log').mockImplementation(() => undefined)
+  sqlite = migratedDatabase()
+  env = {
+    ...createExpenseWorld(sqlite, sqliteD1(sqlite, newStats())).env,
+    SESSION_HOSTS: HOST,
+    AUTH_DEV_SIGN_IN: '1',
+  }
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const at = (ms: number) => vi.setSystemTime(START.getTime() + ms)
+
+function ask(
+  browser: Browser,
+  handler: Handler,
+  path: string,
+  method = 'GET',
+  body?: unknown,
+): Promise<Response> {
+  return invokeAsSession(handler, env, {
+    host: HOST,
+    path,
+    method,
+    token: browser.token ?? null,
+    headers: { 'sec-fetch-site': 'same-origin' },
+    ...(body === undefined ? {} : { body }),
+  })
+}
+
+/** Signs in and keeps the new cookie, sending the one it had, as a browser does. Answers the owner key. */
+async function signIn(
+  browser: Browser,
+  email = ANA,
+  surface: Surface = 'computer',
+): Promise<string> {
+  const response = await ask(browser, signInRoute, '/api/auth/dev', 'POST', { email, surface })
+  expect(response.status).toBe(200)
+  browser.token = /keel_session=([^;]+)/.exec(response.headers.getSetCookie().join('\n'))?.[1] as string
+  // Saving a device is a write, which takes a person who may write.
+  sqlite.exec("UPDATE users SET free_reason = 'founding'")
+  return (await response.json<{ account: string }>()).account
+}
+
+const device = (name: string) => ({
+  endpoint: `https://web.push.apple.com/${name}`,
+  keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'a'.repeat(22) },
+  label: name,
+  timeZone: 'Europe/Madrid',
+})
+
+async function saveDevice(
+  browser: Browser,
+  name = browser.name,
+): Promise<string> {
+  const response = await ask(browser, save, '/api/push-subscriptions', 'PUT', device(name))
+  expect(response.status).toBe(200)
+  return (await response.json<{ id: string }>()).id
+}
+
+async function signedInWithDevice(
+  name: string,
+  surface: Surface = 'computer',
+  email = ANA,
+): Promise<{ browser: Browser; owner: string; id: string }> {
+  const browser: Browser = { name }
+  const owner = await signIn(browser, email, surface)
+  return { browser, owner, id: await saveDevice(browser) }
+}
+
+const open = async (browser: Browser) => (await ask(browser, getStatus, '/api/access/status')).status
+
+/** The devices a notification sent now would go to. */
+const told = async (owner: string) =>
+  (await createD1PushRepository(env).listTargets(owner, new Date().toISOString())).map((t) =>
+    t.endpoint.slice(t.endpoint.lastIndexOf('/') + 1),
+  )
+
+const listed = async (browser: Browser) =>
+  (await (await ask(browser, list, '/api/push-subscriptions')).json<{ devices: Array<{ label: string }> }>()).devices
+    .map((d) => d.label)
+    .sort()
+
+const tables = () => ({
+  sessions: sqlite.prepare('SELECT * FROM sessions ORDER BY token_hash').all(),
+  devices: sqlite.prepare('SELECT * FROM push_subscriptions ORDER BY id').all(),
+})
+
+describe('a session that runs out', () => {
+  it.each([
+    ['computer', COMPUTER_LIMIT, 7 * DAY],
+    ['web', PHONE_LIMIT, 60 * DAY],
+    ['ios', PHONE_LIMIT, 60 * DAY],
+  ] as const)(
+    'on %s is told things to the last millisecond and nothing from the limit on',
+    async (surface, limit, days) => {
+      const { owner } = await signedInWithDevice('one', surface)
+      for (const ms of [0, days, limit - 1]) {
+        at(ms)
+        expect(await told(owner), String(ms)).toEqual(['one'])
+      }
+      for (const ms of [limit, limit + 1, limit + 300 * DAY]) {
+        at(ms)
+        expect(await told(owner), String(ms)).toEqual([])
+      }
+    },
+  )
+
+  it('agrees with what a request is told, on each side of the limit', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT - 1)
+    expect(await told(owner)).toEqual(['laptop'])
+    const untouched = tables()
+    expect((await readSession(env.DB, browser.token as string, new Date(START.getTime() + COMPUTER_LIMIT))).kind).toBe(
+      'unknown',
+    )
+    expect(untouched.sessions).toHaveLength(1)
+    // The read deleted the row: a device whose session is nowhere to be found is still over, not free of one.
+    expect(tables().sessions).toHaveLength(0)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('counts from the last use, so a computer opened on day 6 goes on', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    at(6 * DAY)
+    expect(await open(browser)).toBe(200)
+    at(6 * DAY + COMPUTER_LIMIT - 1)
+    expect(await told(owner)).toEqual(['laptop'])
+    at(6 * DAY + COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('is not put off by working out whom to tell, however often', async () => {
+    const { owner } = await signedInWithDevice('laptop')
+    const before = tables()
+    for (let day = 1; day <= 7; day++) {
+      at(day * DAY)
+      expect(await told(owner)).toEqual(['laptop'])
+    }
+    expect(tables()).toEqual(before)
+    at(COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('stops a computer and not the person’s phone or their other browser there', async () => {
+    const { owner } = await signedInWithDevice('laptop-a')
+    const other = await signedInWithDevice('laptop-b')
+    await signedInWithDevice('phone', 'web')
+    at(5 * DAY)
+    expect(await open(other.browser)).toBe(200)
+    at(COMPUTER_LIMIT)
+    expect((await told(owner)).sort()).toEqual(['laptop-b', 'phone'])
+    expect(await listed(other.browser)).toEqual(['laptop-b', 'phone'])
+  })
+
+  it('is over when its date cannot be read', async () => {
+    const { owner } = await signedInWithDevice('laptop')
+    sqlite.exec("UPDATE sessions SET idle_expires_at = 'soon'")
+    expect(await told(owner)).toEqual([])
+  })
+})
+
+describe('a session ended on purpose', () => {
+  it('stops its device when signing out did not name it, and no other', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    await signedInWithDevice('phone', 'web')
+    expect((await ask(browser, signOutRoute, '/api/auth/sign-out', 'POST', {})).status).toBe(200)
+    expect(await told(owner)).toEqual(['phone'])
+  })
+
+  it('stops every device when it was everywhere, and one saved a moment too late', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    const phone = await signedInWithDevice('phone', 'web')
+    const late = sqlite.prepare('SELECT * FROM push_subscriptions WHERE id = ?').get(phone.id) as Record<string, string>
+    expect((await ask(browser, everywhereRoute, '/api/auth/sign-out-everywhere', 'POST')).status).toBe(200)
+    expect(tables().devices).toEqual([])
+    await createD1PushRepository(env).saveSubscription({
+      id: 'late',
+      owner,
+      endpoint: late.endpoint as string,
+      p256dh: late.p256dh as string,
+      auth: late.auth as string,
+      label: 'phone',
+      createdAt: START.toISOString(),
+      sessionHash: late.session_hash as string,
+    })
+    expect(tables().devices).toHaveLength(1)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('stops devices when the operator ends the person’s sessions', async () => {
+    const { owner } = await signedInWithDevice('phone', 'web')
+    await endAllSessions(env.DB, Number(owner.slice(1)), 'removed').run()
+    expect(await told(owner)).toEqual([])
+  })
+})
+
+describe('signing in again in the same browser', () => {
+  it.each([
+    ['while the old session is live', DAY],
+    ['after it ran out', 20 * DAY],
+  ])('%s, the device goes on without being saved again, for as long as the new one', async (_when, ms) => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    at(ms)
+    await signIn(browser)
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(tables().devices).toMatchObject([{ id }])
+    expect(await listed(browser)).toEqual(['laptop'])
+    at(ms + COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('after the server had already been asked, and had deleted the row of the old one', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    at(20 * DAY)
+    expect(await open(browser)).toBe(401)
+    await signIn(browser)
+    expect(await told(owner)).toEqual(['laptop'])
+  })
+
+  it('on a phone used every month, when the year a session may last is up', async () => {
+    const { browser, owner } = await signedInWithDevice('phone', 'web')
+    for (let day = 30; day < 365; day += 30) {
+      at(day * DAY)
+      expect(await open(browser)).toBe(200)
+      expect(await told(owner)).toEqual(['phone'])
+    }
+    at(SESSION_LIFETIME_MS)
+    expect(await told(owner)).toEqual([])
+    await signIn(browser, ANA, 'web')
+    expect(await told(owner)).toEqual(['phone'])
+  })
+
+  it('as someone else, tells the first person nothing more there, and leaves their phone alone', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    await signedInWithDevice('phone', 'web')
+    const ben = await signIn(browser, BEN)
+    expect(ben).not.toBe(owner)
+    expect(await told(owner)).toEqual(['phone'])
+    expect(await told(ben)).toEqual([])
+    await saveDevice(browser)
+    expect(await told(ben)).toEqual(['laptop'])
+  })
+
+  it('without the old cookie, the device is off in the list until it is saved again', async () => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT)
+    delete browser.token
+    await signIn(browser)
+    expect(await told(owner)).toEqual([])
+    expect(await listed(browser)).toEqual([])
+    expect(await saveDevice(browser)).toBe(id)
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(await listed(browser)).toEqual(['laptop'])
+  })
+
+  describe('when the answer to the last sign-in never arrived', () => {
+    /** The server makes the session and the browser hears nothing, so it still holds the cookie it had. */
+    async function signInUnheard(
+      browser: Browser,
+      surface: Surface,
+    ): Promise<void> {
+      const { token } = browser
+      await signIn(browser, ANA, surface)
+      browser.token = token as string
+    }
+
+    it('trying again takes up the device, and a phone used every day never goes quiet', async () => {
+      const { browser, owner, id } = await signedInWithDevice('phone', 'web')
+      at(10 * DAY)
+      await signInUnheard(browser, 'web')
+      await signInUnheard(browser, 'web')
+      await signIn(browser, ANA, 'web')
+      for (let day = 10; day <= 80; day++) {
+        at(day * DAY)
+        expect(await open(browser)).toBe(200)
+        expect(await told(owner), `day ${day}`).toEqual(['phone'])
+      }
+      expect(tables().devices).toMatchObject([{ id }])
+    })
+
+    it('after the old session ran out and its row is gone, trying again takes up the device too', async () => {
+      const { browser, owner } = await signedInWithDevice('laptop')
+      at(20 * DAY)
+      expect(await open(browser)).toBe(401)
+      await signInUnheard(browser, 'computer')
+      await signIn(browser)
+      at(26 * DAY)
+      expect(await open(browser)).toBe(200)
+      at(30 * DAY)
+      expect(await told(owner)).toEqual(['laptop'])
+    })
+
+    it('and someone else signs in next, the first person is told nothing more there', async () => {
+      const { browser, owner } = await signedInWithDevice('laptop')
+      await signedInWithDevice('phone', 'web')
+      at(DAY)
+      await signInUnheard(browser, 'computer')
+      const ben = await signIn(browser, BEN)
+      expect(await told(owner)).toEqual(['phone'])
+      expect(await told(ben)).toEqual([])
+    })
+  })
+
+  it('works when the devices cannot be carried over', async () => {
+    const { browser } = await signedInWithDevice('laptop')
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    sqlite.exec('DROP INDEX idx_push_subscriptions_session')
+    sqlite.exec('ALTER TABLE push_subscriptions DROP COLUMN session_hash')
+    await signIn(browser)
+    expect(await open(browser)).toBe(200)
+    expect(said).toHaveBeenCalledOnce()
+    expect(JSON.stringify(said.mock.calls)).not.toMatch(/ana|[0-9a-f]{64}/)
+  })
+})
+
+describe('the most devices a person may have', () => {
+  it('makes room by dropping those signed out, and only then', async () => {
+    const { owner } = await signedInWithDevice('old-laptop')
+    const phone = await signedInWithDevice('phone', 'web')
+    at(COMPUTER_LIMIT)
+    for (let i = 2; i < MAX_PUSH_DEVICES; i++) await saveDevice(phone.browser, `d${i}`)
+    // Full, and the signed-out computer is still kept for its next sign-in.
+    expect(tables().devices).toHaveLength(MAX_PUSH_DEVICES)
+    await saveDevice(phone.browser, 'd2')
+    expect(tables().devices).toHaveLength(MAX_PUSH_DEVICES)
+    await saveDevice(phone.browser, 'one-more')
+    const kept = await told(owner)
+    expect(kept).toHaveLength(MAX_PUSH_DEVICES)
+    expect(kept).toContain('one-more')
+    expect(kept).not.toContain('old-laptop')
+    const refused = await ask(phone.browser, save, '/api/push-subscriptions', 'PUT', device('too-many'))
+    expect(refused.status).toBe(409)
+    expect(await told(owner)).toEqual(kept)
+  })
+})
+
+describe('making room for one person', () => {
+  it('leaves the signed-out devices of everyone else', async () => {
+    await signedInWithDevice('bens-laptop', 'computer', BEN)
+    const phone = await signedInWithDevice('phone', 'web')
+    at(COMPUTER_LIMIT)
+    for (let i = 1; i < MAX_PUSH_DEVICES; i++) await saveDevice(phone.browser, `d${i}`)
+    expect((await ask(phone.browser, save, '/api/push-subscriptions', 'PUT', device('more'))).status).toBe(409)
+    expect(tables().devices).toHaveLength(MAX_PUSH_DEVICES + 1)
+  })
+})
+
+describe('a device saved in no session', () => {
+  const atOldAddress = (
+    body: unknown,
+    token = '',
+  ) =>
+    invokeExpenseApiRoute({
+      handler: save,
+      repo: createD1ExpenseRepository(env),
+      env,
+      // Not in SESSION_HOSTS, so Access decides there.
+      url: 'http://127.0.0.1/api/push-subscriptions',
+      method: 'PUT',
+      email: OWNER,
+      host: 'as-given',
+      extraHeaders: { cookie: `__Host-keel_session=${token}; keel_session=${token}` },
+      body,
+    })
+
+  it('at the old address is told things for ever, whatever cookie it sends and whatever sessions end', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    expect((await atOldAddress(device('old-address'), browser.token)).status).toBe(200)
+    expect(sqlite.prepare('SELECT session_hash FROM push_subscriptions WHERE owner = ?').all(OWNER)).toEqual([
+      { session_hash: null },
+    ])
+    await ask(browser, everywhereRoute, '/api/auth/sign-out-everywhere', 'POST')
+    at(3 * 365 * DAY)
+    expect(await told(owner)).toEqual([])
+    expect(await told(OWNER)).toEqual(['old-address'])
+  })
+
+  it('is never dropped to make room', async () => {
+    for (let i = 0; i < MAX_PUSH_DEVICES; i++) expect((await atOldAddress(device(`d${i}`))).status).toBe(200)
+    const before = tables()
+    expect((await atOldAddress(device('more'))).status).toBe(409)
+    expect(tables()).toEqual(before)
+  })
+})

@@ -1,5 +1,6 @@
 import {
   DEFAULT_PUSH_MODE,
+  type NewPushSubscription,
   type PushDevice,
   type PushMode,
   type PushRepository,
@@ -58,13 +59,13 @@ export function validateSettings(body: unknown): { mode: PushMode; timeZone: str
 }
 
 /**
- * Stores a device's subscription for the person, refreshing the row its endpoint already has. A person's first
- * device also gives them the default choice, a daily summary in the zone that device reported; a later device leaves
- * the choice alone. `limit` when they already hold the most devices allowed, and nothing was stored.
+ * Stores a device's subscription for the person, in the session they are using, refreshing the row its endpoint already
+ * has. A person's first device also gives them the default choice, a daily summary in the zone that device reported; a
+ * later device leaves the choice alone. `limit` when they already hold the most devices allowed, and nothing was stored.
  */
 export async function savePushDevice(
   repo: PushRepository,
-  owner: string,
+  { owner, sessionHash }: Pick<NewPushSubscription, 'owner' | 'sessionHash'>,
   body: unknown,
   now: Date,
   newId: () => string,
@@ -78,6 +79,7 @@ export async function savePushDevice(
     auth: sub.auth,
     label: sub.label,
     createdAt: now.toISOString(),
+    sessionHash,
   })
   if (id === null) return 'limit'
   await repo.saveSettings(owner, { mode: DEFAULT_PUSH_MODE, timeZone: sub.timeZone }, true)
@@ -87,8 +89,9 @@ export async function savePushDevice(
 export async function listPushDevices(
   repo: PushRepository,
   owner: string,
+  now: Date,
 ): Promise<{ devices: PushDevice[]; settings: Omit<PushSettings, 'lastSummaryAt'> | null }> {
-  const [devices, settings] = await Promise.all([repo.listDevices(owner), repo.getSettings(owner)])
+  const [devices, settings] = await Promise.all([repo.listDevices(owner, now.toISOString()), repo.getSettings(owner)])
   return { devices, settings: settings ? { mode: settings.mode, timeZone: settings.timeZone } : null }
 }
 

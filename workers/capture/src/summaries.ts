@@ -146,7 +146,7 @@ async function summarize(
   if (state !== 'due') return
   const summary = await deps.captures.summarizeOpen(person.owner, now)
   if (summary.count === 0) return skipped('nothing-waiting')
-  const targets = await deps.push.listTargets(person.owner)
+  const targets = await deps.push.listTargets(person.owner, now.toISOString())
   if (targets.length === 0) return skipped('no-devices')
   if (!(await deps.push.claimSummary(person.owner, person.lastSummaryAt, now.toISOString()))) {
     return skipped('already-sent', targets.length)
