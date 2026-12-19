@@ -81,8 +81,9 @@ Who a purchase belongs to is decided by `bindingFor` in `bindSubscription.ts`, f
 statement in one batch with the person's clock, and the row is read back: anything but the caller is a 409, so two
 claims at once cannot both win. Apple's full answer (Get All Subscription Statuses) is then stored through
 `writeAppleAnswer`; if Apple cannot give it, the row keeps what the claimed transaction said. A purchase just bound
-is then stamped at Apple with the caller's newest tag (Set App Account Token), so it names them from then on; a
-failed stamp is logged and changes nothing.
+is then stamped at Apple with the caller's newest tag (Set App Account Token), so it names them from then on. The stamp
+lands on the subscription's latest purchase, so it is sent only when Apple's full answer about that one was taken as the
+caller's; a failed stamp is logged and changes nothing.
 
 Apple's pages do not say whether subscribing again after a lapse keeps the original transaction id. If it does, the
 row moves from the sign-in where it lapsed to the one that paid, but only for a purchase that carries the caller's own

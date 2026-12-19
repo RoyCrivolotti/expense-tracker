@@ -147,6 +147,30 @@ describe('a purchase another sign-in has yet to claim', () => {
     await expectBensAlone()
   })
 
+  it.each(['timeout', 'not_found', 'rejected'] as const)(
+    'nor when Apple’s full answer cannot be had (%s), so whose the latest purchase is was never asked',
+    async (kind) => {
+      anasRow({ holder: null })
+      const tag = await s.tagOf(ben.token)
+      const bought = buy(tag)
+      const real = s.apple
+      const old = { ...buyerOf(ENDED), transactionId: OLD_PURCHASE }
+      s.appleFor = {
+        ...callsOf(real),
+        getTransactionInfo: (
+          id,
+          options,
+        ) => (id === OLD_PURCHASE ? Promise.resolve(old) : real.getTransactionInfo(id, options)),
+      }
+      real.failNext('getAllSubscriptionStatuses', kind)
+      expect((await s.claim(ana.token, OLD_PURCHASE)).status).toBe(200)
+      expect(bought.transaction.appAccountToken).toBe(tag)
+      s.now = new Date(NOW + 1000)
+      expect((await s.claim(ben.token, NEW_PURCHASE)).status).toBe(200)
+      await expectBensAlone()
+    },
+  )
+
   it('Ben never claims: neither is let in, and Ana’s 90 days run on from her own end', async () => {
     anasRow()
     buy(await s.tagOf(ben.token))

@@ -143,8 +143,10 @@ async function storeLatest(
 
 /**
  * Stamps the purchase at Apple with the caller's newest tag, so from now on it names them even if it was bought
- * untagged. Sent only once the bind read back as the caller's. The stamp lands on the subscription's latest purchase, so
- * one another person has yet to claim is left their tag. A failure changes nothing: the binding in Keel decides.
+ * untagged. Sent only once the bind read back as the caller's. The stamp lands on the subscription's latest purchase,
+ * which may be one another person has yet to claim, so it is sent only when Apple's full answer about that purchase was
+ * taken as the caller's. Without it the purchase keeps the tag it has. A failure changes nothing: the binding in Keel
+ * decides.
  */
 async function stamp(
   db: D1Database,
@@ -154,7 +156,7 @@ async function stamp(
   latest: Recheck,
   now: Date,
 ): Promise<void> {
-  if (latest.outcome === 'left-for-buyer') return
+  if (latest.entitlement === null) return
   const tag = await newestStoreToken(db, caller, now)
   if (transaction.appAccountToken?.toLowerCase() === tag) return
   try {
