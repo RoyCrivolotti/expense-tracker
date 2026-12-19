@@ -10,7 +10,7 @@ const MAX_BODY_BYTES = 2048
 /** The signed-in person's devices, without endpoints or keys, and how they chose to be told. */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   try {
-    return json(await listPushDevices(createD1PushRepository(context.env), context.data.owner))
+    return json(await listPushDevices(createD1PushRepository(context.env), context.data.owner, new Date()))
   } catch (error) {
     mapAppError(error)
   }
@@ -23,8 +23,10 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (con
  */
 export const onRequestPut: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const body = await readJson<unknown>(context.request, MAX_BODY_BYTES)
+  const { owner, identity } = context.data
+  const who = { owner, sessionHash: identity?.sessionHash ?? null }
   try {
-    const saved = await savePushDevice(createD1PushRepository(context.env), context.data.owner, body, new Date(), () =>
+    const saved = await savePushDevice(createD1PushRepository(context.env), who, body, new Date(), () =>
       crypto.randomUUID(),
     )
     if (saved === 'limit') throw new HttpError(409, 'You already have the most devices allowed. Remove one first.')

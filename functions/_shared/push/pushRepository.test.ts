@@ -21,6 +21,7 @@ const sub = (over: Partial<NewPushSubscription> = {}): NewPushSubscription => ({
   auth: 'a'.repeat(22),
   label: 'iPhone',
   createdAt: T0,
+  sessionHash: null,
   ...over,
 })
 
@@ -28,7 +29,7 @@ describe('a device’s subscription', () => {
   it('is stored once per endpoint: saving it again keeps the id and takes the new label and keys', async () => {
     expect(await repo.saveSubscription(sub())).toBe('id-1')
     expect(await repo.saveSubscription(sub({ id: 'id-2', label: 'My iPhone', auth: 'b'.repeat(22) }))).toBe('id-1')
-    expect(await repo.listDevices(ALICE)).toEqual([
+    expect(await repo.listDevices(ALICE, T0)).toEqual([
       { id: 'id-1', label: 'My iPhone', createdAt: T0, lastSentAt: null, lastStatus: null },
     ])
   })
@@ -36,8 +37,8 @@ describe('a device’s subscription', () => {
   it('moves to whoever is signed in on the device', async () => {
     await repo.saveSubscription(sub())
     expect(await repo.saveSubscription(sub({ id: 'id-2', owner: BOB }))).toBe('id-1')
-    expect(await repo.listDevices(ALICE)).toEqual([])
-    expect((await repo.listDevices(BOB)).map((d) => d.id)).toEqual(['id-1'])
+    expect(await repo.listDevices(ALICE, T0)).toEqual([])
+    expect((await repo.listDevices(BOB, T0)).map((d) => d.id)).toEqual(['id-1'])
   })
 
   it('is capped per person inside the insert, and a refresh never counts against the cap', async () => {
@@ -53,7 +54,7 @@ describe('a device’s subscription', () => {
     expect(await repo.saveSubscription(sub({ id: 'id-b', owner: BOB, endpoint: 'https://web.push.apple.com/b' }))).toBe(
       'id-b',
     )
-    expect(await repo.listDevices(ALICE)).toHaveLength(MAX_PUSH_DEVICES)
+    expect(await repo.listDevices(ALICE, T0)).toHaveLength(MAX_PUSH_DEVICES)
   })
 
   it('is deleted by its owner alone', async () => {
@@ -61,7 +62,7 @@ describe('a device’s subscription', () => {
     expect(await repo.deleteSubscription(BOB, 'id-1')).toBe(false)
     expect(await repo.deleteSubscription(ALICE, 'id-1')).toBe(true)
     expect(await repo.deleteSubscription(ALICE, 'id-1')).toBe(false)
-    expect(await repo.listDevices(ALICE)).toEqual([])
+    expect(await repo.listDevices(ALICE, T0)).toEqual([])
   })
 
   it('lists newest first', async () => {
@@ -71,7 +72,7 @@ describe('a device’s subscription', () => {
     await repo.saveSubscription(
       sub({ id: 'new', endpoint: 'https://web.push.apple.com/new', createdAt: '2026-11-02T00:00:00.000Z' }),
     )
-    expect((await repo.listDevices(ALICE)).map((d) => d.id)).toEqual(['new', 'old'])
+    expect((await repo.listDevices(ALICE, T0)).map((d) => d.id)).toEqual(['new', 'old'])
   })
 })
 
@@ -84,7 +85,7 @@ describe('what a send needs', () => {
       sub({ id: 'a', endpoint: 'https://web.push.apple.com/a', createdAt: '2026-11-01T00:00:00.000Z' }),
     )
     await repo.saveSubscription(sub({ id: 'c', owner: BOB, endpoint: 'https://web.push.apple.com/c' }))
-    const targets = await repo.listTargets(ALICE)
+    const targets = await repo.listTargets(ALICE, T0)
     expect(targets.map((t) => t.id)).toEqual(['a', 'b'])
     expect(targets[0]).toEqual({
       id: 'a',
@@ -97,9 +98,9 @@ describe('what a send needs', () => {
   it('notes the push service’s answer on the person’s own device only', async () => {
     await repo.saveSubscription(sub())
     await repo.recordSend(BOB, 'id-1', 500, T0)
-    expect((await repo.listDevices(ALICE))[0]).toMatchObject({ lastSentAt: null, lastStatus: null })
+    expect((await repo.listDevices(ALICE, T0))[0]).toMatchObject({ lastSentAt: null, lastStatus: null })
     await repo.recordSend(ALICE, 'id-1', 201, T0)
-    expect((await repo.listDevices(ALICE))[0]).toMatchObject({ lastSentAt: T0, lastStatus: 201 })
+    expect((await repo.listDevices(ALICE, T0))[0]).toMatchObject({ lastSentAt: T0, lastStatus: 201 })
   })
 })
 
