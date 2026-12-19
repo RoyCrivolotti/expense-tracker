@@ -5,8 +5,6 @@ interface MonthPickerProps {
   months: string[]
   value: string
   onChange: (month: string) => void
-  /** compact: inline pill (header). bar: full-width strip for section toolbars. */
-  layout?: 'compact' | 'bar'
   /**
    * Set while the current tab is selecting rows. Changing month would change the list under
    * the selection, which every other control on that list already refuses to do. The buttons
@@ -29,15 +27,7 @@ function SavedMark({ saved }: { saved: boolean }) {
   )
 }
 
-export function MonthPicker({
-  months,
-  value,
-  onChange,
-  layout = 'compact',
-  locked = false,
-  onLockedPress,
-  saved,
-}: MonthPickerProps) {
+export function MonthPicker({ months, value, onChange, locked = false, onLockedPress, saved }: MonthPickerProps) {
   const index = months.indexOf(value)
   const latestMonth = months[months.length - 1]
   const showLatest = latestMonth !== undefined && value !== latestMonth
@@ -51,9 +41,8 @@ export function MonthPicker({
     else action()
   }
   const lockedState = locked ? ({ 'aria-disabled': true } as const) : {}
-  const rootClass = layout === 'bar' ? `${styles.picker} ${styles.pickerBar}` : styles.picker
   return (
-    <div className={rootClass}>
+    <div className={styles.picker}>
       <button
         type="button"
         onClick={press(() => go(-1))}
