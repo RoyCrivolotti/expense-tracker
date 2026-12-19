@@ -1,9 +1,8 @@
 # Web push
 
-For a contributor changing how the app tells a phone that a captured payment is waiting. It covers what a device's
-subscription is, where it and the person's choice are kept, the routes, the Settings card that turns a device on, and
-how the capture Worker sends one, and what the service worker does with a push and a tap. The payments themselves are in [CAPTURE.md](CAPTURE.md), and the
-card that reviews them in [CAPTURE-REVIEW.md](CAPTURE-REVIEW.md).
+For a contributor changing how the app tells a phone that a captured payment is waiting. It covers what is stored, the
+routes, the Settings card, what the service worker does, and how the capture Worker sends one. The payments themselves
+are in [CAPTURE.md](CAPTURE.md), and the card that reviews them in [CAPTURE-REVIEW.md](CAPTURE-REVIEW.md).
 
 ## What a subscription is
 
@@ -20,18 +19,20 @@ endpoint or the keys.
 
 ## What is stored
 
-[Migration 0044](../migrations/0044_push_subscriptions.sql). Every row carries its owner; there are no foreign keys.
+Migrations [0044](../migrations/0044_push_subscriptions.sql) and [0051](../migrations/0051_push_session.sql).
 
 - **`push_subscriptions`**, one row per device: id, owner, endpoint, the two keys, a label the device gave itself
-  ("iPhone"), when it was saved, and the last send's time and the push service's status. The endpoint is kept as the sender will
-  address it (the URL parser's spelling) and is unique, so a device saved again (a new sign-in, a refreshed subscription)
-  refreshes its row, keeps its id and forgets the last status, and a device another person signs in on becomes theirs:
-  holding the endpoint is the proof of holding the device. A person holds at most 10 devices, checked inside the
-  insert; a refresh never counts against it.
+  ("iPhone"), when it was saved, and the last send's time and the push service's status. The endpoint is kept as the
+  sender will address it (the URL parser's spelling) and is unique, so a device saved again (a new sign-in, a refreshed
+  subscription) refreshes its row, keeps its id and forgets the last status, and a device another person signs in on
+  becomes theirs: holding the endpoint is the proof of holding the device. A person holds at most 10 devices, checked
+  inside the insert; a refresh never counts against it. `session_hash` is the [session](SIGN-IN.md#sessions) it was
+  saved in: it is sent to, and listed, only while that session is live, and a send is no use of it. NULL, a device
+  saved behind Cloudflare Access, is always sent to. Signed-out devices go first at the cap.
 - **`push_settings`**, one row per person: `mode` (`each`: a push per payment as it arrives; `daily` or `weekly`: one
-  summary at a set hour), the `time_zone` the browser reported when the choice was saved (a name `Intl` accepts, which is what browsers
-  report), and when the last summary went out. A person's first device writes the default, `daily` in that device's zone; a later device leaves a choice
-  alone. Nothing in code names a country: the zone is whatever the browser says.
+  summary at a set hour), the `time_zone` the browser reported when the choice was saved (a name `Intl` accepts, which
+  is what browsers report), and when the last summary went out. A person's first device writes the default, `daily` in
+  that device's zone; a later device leaves a choice alone.
 
 ## Routes
 
@@ -193,13 +194,12 @@ keys: it captures exactly as before.
 
 - **Message.** The payload above, encrypted to the device's keys with a fresh salt and sender key each time (RFC 8291,
   `aes128gcm`), POSTed to the stored endpoint. It says what the payment would be saved as when the Worker can read it
-  from the list ("What the notification says"). The test reproduces the RFC's Appendix A message byte for byte, and
-  decrypts what the Worker sends the way a browser does. The merchant is in the payload only when the template knows
-  where it sits in the wording, so the whole bank text never goes.
-- **Headers.** `TTL: 86400`, `Urgency: high`, `Topic` the recommendation id without its dashes (32 characters, so a
-  device that was off gets one notification per payment), `Content-Encoding: aes128gcm`, and
-  `Authorization: vapid t=<jwt>, k=<public key>`. The JWT (ES256, RFC 8292) is minted per push service and reused for an
-  hour, as Apple asks.
+  from the list ("What the notification says"). The merchant is in the payload only when the template knows where it
+  sits in the wording, so the whole bank text never goes.
+- **Headers.** `TTL: 86400`, `Urgency: high`,
+  `Topic` the recommendation id without its dashes (32 characters, so a device that was off gets one notification per
+  payment), `Content-Encoding: aes128gcm`, and `Authorization: vapid t=<jwt>, k=<public key>`. The JWT (ES256, RFC
+  8292) is minted per push service and reused for an hour, as Apple asks.
 - **Answers.** 2xx is recorded on the device row (`last_sent_at`, `last_status`, which Settings shows). 404 and 410 mean
   the push service no longer knows the device, so its row is deleted. Anything else, or a failed request, is logged and
   not retried: the next payment is the retry. A push service that has not answered in 10 seconds is given up on and
@@ -226,14 +226,13 @@ time it is in their stored zone, which the platform's own `Intl` rules answer.
   runs at once only one gets a changed row and sends; the other logs `already-sent`. The send is not retried if it then
   fails: the next evening is the retry, as the next payment is for a push per payment.
 - **Nothing is sent, and nothing is claimed,** when the person has nothing open (`nothing-waiting`) or no device
-  (`no-devices`), so iOS never sees a push with nothing to show, and a payment that arrives later the same evening
-  still gets its summary.
+  (`no-devices`), so iOS never sees a push with nothing to show, and a payment that arrives later the same evening still
+  gets its summary.
 - **Message.** `{ v: 1, kind: "summary", url, count, totalCents, currency, open }`, with the split when the Worker
   could work it out ("What the notification says"). The total is there only when every open payment has an amount and
-  they share one currency. `url` is
-  `/` for several payments and `/?review=<id>` for exactly one, so a tap opens its form as for a push per payment.
-  Headers are the same as for one payment except `Topic: review-summary`, so a phone that was off for days gets the
-  latest summary only.
+  they share one currency. `url` is `/` for several payments and `/?review=<id>` for exactly one, so a tap opens its
+  form as for a push per payment. Headers are the same as for one payment except `Topic: review-summary`, so a phone
+  that was off for days gets the latest summary only.
 - **Log.** The same `event: 'push'` line per device, plus one line per person who was skipped and why. With no VAPID
   secrets the cron logs `not-configured` once for the run, not once per person. A failure for one person or device
   stops no one else, and a 404 or 410 deletes that device's row.

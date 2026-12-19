@@ -167,7 +167,7 @@ export async function notifyPayment(
     const settings = await deps.push.getSettings(payment.owner)
     if (!settings) return skipped('no-devices')
     if (settings.mode !== 'each') return skipped('summary-mode')
-    const targets = await deps.push.listTargets(payment.owner)
+    const targets = await deps.push.listTargets(payment.owner, deps.now().toISOString())
     if (targets.length === 0) return skipped('no-devices')
     const [open, notice] = await Promise.all([deps.countOpen(payment.owner), noticeOf(payment, deps.notices)])
     const body = paymentPayload(payment, open, notice)

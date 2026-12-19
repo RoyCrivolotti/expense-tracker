@@ -19,6 +19,8 @@ export interface NewPushSubscription {
   auth: string
   label: string
   createdAt: string
+  /** The session it is saved in, which it is told things for as long as. Null where Cloudflare Access signs people in. */
+  sessionHash: string | null
 }
 
 /** A device as the person sees it in Settings: never the endpoint or the keys. */
@@ -56,17 +58,25 @@ export interface PushRepository {
   /**
    * Stores a device's subscription for its owner. An endpoint already stored is refreshed in place, whoever it
    * belonged to: the subscription serves the person signed in on that device now. Null, and nothing written, when
-   * the owner already holds the most devices allowed, decided inside the insert. Answers the row's id.
+   * the owner already holds the most devices allowed, decided inside the insert; those whose session is over give up
+   * their place first. Answers the row's id.
    */
   saveSubscription(subscription: NewPushSubscription): Promise<string | null>
-  listDevices(owner: string): Promise<PushDevice[]>
+  /** The person's devices, newest first, without those whose session is over at `at`. */
+  listDevices(
+    owner: string,
+    at: string,
+  ): Promise<PushDevice[]>
   /** False when the id is not this person's. */
   deleteSubscription(
     owner: string,
     id: string,
   ): Promise<boolean>
-  /** The person's devices with what a send needs, oldest first. */
-  listTargets(owner: string): Promise<PushTarget[]>
+  /** The same devices with what a send needs, oldest first. Reading them is no use of their sessions. */
+  listTargets(
+    owner: string,
+    at: string,
+  ): Promise<PushTarget[]>
   /** Notes the push service's answer to a send to one of the person's devices. */
   recordSend(
     owner: string,

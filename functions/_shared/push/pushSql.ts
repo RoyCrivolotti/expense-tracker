@@ -5,26 +5,43 @@ import {
   type PushSettings,
   type PushTarget,
 } from '#src/domain/ports/pushRepository.ts'
+import { liveSessionSql } from '../auth/liveSession'
+
+/**
+ * Whether the device `p` may still be told things at `at`: it was saved in no session (Cloudflare Access), or the
+ * session it was saved in is live. A session that ran out may have been deleted, so one that is missing is over.
+ */
+const signedIn = (at: string): string =>
+  `(p.session_hash IS NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = p.session_hash AND ${liveSessionSql(at)}))`
+
+/**
+ * Makes room for a device when the owner holds the most allowed: those whose session is over go, since the list does
+ * not show them and the person could not remove one. Until then they are kept, for their next sign-in to take up again.
+ */
+export const DROP_SIGNED_OUT_IF_FULL_SQL = `DELETE FROM push_subscriptions WHERE id IN (
+  SELECT p.id FROM push_subscriptions p WHERE p.owner = ?1 AND p.endpoint <> ?2 AND NOT ${signedIn('?3')})
+AND (SELECT COUNT(*) FROM push_subscriptions WHERE owner = ?1 AND endpoint <> ?2) >= ${MAX_PUSH_DEVICES}`
 
 /**
  * The cap is checked inside the insert, so two devices saved at once cannot both pass it, and it counts the owner's
  * other endpoints only, so refreshing a stored device never hits it. The endpoint is unique: saving one already stored
- * refreshes that row for whoever is signed in on the device, keeps its id and its first save and last send times, and
+ * refreshes that row for whoever is signed in on the device, in the session they are using, keeps its id and its first save and last send times, and
  * forgets the last send's status, which was about keys that may have changed.
  */
-export const SAVE_SUBSCRIPTION_SQL = `INSERT INTO push_subscriptions (id, owner, endpoint, p256dh, auth, label, created_at)
-SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+export const SAVE_SUBSCRIPTION_SQL = `INSERT INTO push_subscriptions (id, owner, endpoint, p256dh, auth, label, created_at, session_hash)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
 WHERE (SELECT COUNT(*) FROM push_subscriptions WHERE owner = ?2 AND endpoint <> ?3) < ${MAX_PUSH_DEVICES}
 ON CONFLICT(endpoint) DO UPDATE SET owner = excluded.owner, p256dh = excluded.p256dh, auth = excluded.auth,
-  label = excluded.label, last_status = NULL`
+  label = excluded.label, session_hash = excluded.session_hash, last_status = NULL`
 
 export const ID_OF_ENDPOINT_SQL = 'SELECT id FROM push_subscriptions WHERE endpoint = ?1'
 
-export const LIST_DEVICES_SQL = `SELECT id, label, created_at, last_sent_at, last_status FROM push_subscriptions
-WHERE owner = ?1 ORDER BY created_at DESC, id DESC`
+/** Without the devices whose session is over, so the card never says "on" for one that is told nothing. */
+export const LIST_DEVICES_SQL = `SELECT id, label, created_at, last_sent_at, last_status FROM push_subscriptions p
+WHERE owner = ?1 AND ${signedIn('?2')} ORDER BY created_at DESC, id DESC`
 
-export const LIST_TARGETS_SQL =
-  'SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE owner = ?1 ORDER BY created_at, id'
+export const LIST_TARGETS_SQL = `SELECT id, endpoint, p256dh, auth FROM push_subscriptions p
+WHERE owner = ?1 AND ${signedIn('?2')} ORDER BY created_at, id`
 
 export const RECORD_SEND_SQL =
   'UPDATE push_subscriptions SET last_sent_at = ?3, last_status = ?4 WHERE owner = ?1 AND id = ?2'
@@ -49,8 +66,8 @@ WHERE mode IN ('daily', 'weekly') ORDER BY owner`
 export const CLAIM_SUMMARY_SQL = `UPDATE push_settings SET last_summary_at = ?3
 WHERE owner = ?1 AND last_summary_at IS ?2 AND mode IN ('daily', 'weekly')`
 
-export function subscriptionParams(s: NewPushSubscription): [string, string, string, string, string, string, string] {
-  return [s.id, s.owner, s.endpoint, s.p256dh, s.auth, s.label, s.createdAt]
+export function subscriptionParams(s: NewPushSubscription): Array<string | null> {
+  return [s.id, s.owner, s.endpoint, s.p256dh, s.auth, s.label, s.createdAt, s.sessionHash]
 }
 
 export interface DeviceRow {
