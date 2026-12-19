@@ -51,6 +51,13 @@ export const DELETE_SUBSCRIPTION_SQL = 'DELETE FROM push_subscriptions WHERE own
 /** Every device of the person: signing out everywhere stops every phone announcing their payments. */
 export const DELETE_ALL_SUBSCRIPTIONS_SQL = 'DELETE FROM push_subscriptions WHERE owner = ?1'
 
+/** A new sign-in in a browser takes up the devices saved in the session it replaces: ?1 the old, ?2 the new. */
+export const CARRY_SUBSCRIPTIONS_SQL =
+  'UPDATE push_subscriptions SET session_hash = ?2 WHERE session_hash = ?1 AND owner = ?3'
+
+/** The same browser, now someone else's: the person before them is not announced on it any more. */
+export const DROP_REPLACED_SUBSCRIPTIONS_SQL = 'DELETE FROM push_subscriptions WHERE session_hash = ?1 AND owner <> ?2'
+
 export const GET_SETTINGS_SQL = 'SELECT mode, time_zone, last_summary_at FROM push_settings WHERE owner = ?1'
 
 export const SAVE_SETTINGS_SQL = `INSERT INTO push_settings (owner, mode, time_zone) VALUES (?1, ?2, ?3)
