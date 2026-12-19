@@ -32,8 +32,12 @@ import {
   visit,
 } from '#src/testing/gateHarness.tsx'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
+import { CANT_REACH } from '#src/boot/startMessages.ts'
+import { PART_WAIT_MS } from '../components/ChunkBoundary'
 import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
+import { LeaveGuardProvider } from '../nav/LeaveGuardProvider'
+import { useUnsavedWork, type UnsavedWork } from '../nav/leaveGuardContext'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
 import { signInAgainSheet } from './signInAgainChunk'
 import { arrivalShown, takeSignInArrival } from './signInArrival'
@@ -94,6 +98,14 @@ function OpenForm() {
       <button type="button">In the form</button>
     </div>
   )
+}
+
+const EDITS: UnsavedWork = { name: 'Path A', detached: false, canSave: true, saving: false }
+
+/** Stands for Goals with edits that are not saved, which no form holds. */
+function GoalsEdits() {
+  useUnsavedWork(EDITS)
+  return null
 }
 
 /** The clock of the timers and the one the marks are written by, moved together. */
@@ -242,6 +254,18 @@ describe('a sign-in whose tab was closed before it had heard', () => {
     })
     form.unmount()
   })
+
+  it('leaves unsaved edits in Goals as they are in another tab too, where no form is open', async () => {
+    await visit(server, ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    await pass()
+    const goals = render(<GoalsEdits />, { wrapper: LeaveGuardProvider })
+    otherTab(cutOff)
+    server.status = ranOut
+    await later(SIGN_IN_ANSWER_MS + 1000)
+    expect(canAdd()).toBe(true)
+    goals.unmount()
+  })
 })
 
 describe('the same person signs in again from another tab', () => {
@@ -385,6 +409,26 @@ describe('the sheet', () => {
     expect(shows(ENDED)).toBe(true)
     broken.mockRestore()
     quiet.mockRestore()
+  })
+
+  it('whose file does not come, with no failure, says so after a while, and is asked for anew with each press', async () => {
+    await onCopy()
+    const never = new Promise(() => undefined)
+    const waiting = vi.spyOn(signInAgainSheet, 'Component').mockImplementation(() => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- how a part on its way tells React to wait
+      throw never
+    })
+    fireEvent.click(again()!)
+    await pass(PART_WAIT_MS - 100)
+    expect(shows(CANT_REACH)).toBe(false)
+    await pass(200)
+    expect(shows(CANT_REACH)).toBe(true)
+    expect(sheet()).toBeNull()
+    expect(again()).not.toBeNull()
+    waiting.mockRestore()
+    fireEvent.click(again()!)
+    await pass(500)
+    expect(sheet()).not.toBeNull()
   })
 })
 

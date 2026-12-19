@@ -1,3 +1,5 @@
+import { loadPart } from '#src/boot/loadPart.ts'
+import { CANT_REACH } from '#src/boot/startMessages.ts'
 import type { NamedReceipt } from '../domain/engine/receiptFiles'
 import { send } from './apiClient'
 
@@ -79,7 +81,13 @@ export async function deliverReceipts(
     return 'shared'
   }
 
-  const { zipSync } = await import('fflate')
+  // Only what is used is named inside the load, or the bundler keeps the whole library.
+  const { zipSync } = await loadPart(async () => {
+    const { zipSync } = await import('fflate')
+    return { zipSync }
+  }).catch(() => {
+    throw new Error(CANT_REACH)
+  })
   const entries: Record<string, Uint8Array> = {}
   for (const [i, file] of files.entries()) {
     entries[`${packName}/${receipts[i]!.filename}`] = new Uint8Array(await file.arrayBuffer())

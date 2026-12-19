@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Card, SectionTitle } from '../components/primitives'
 import { ConfirmSheet } from '../components/ConfirmSheet'
+import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { shortDayLabel } from '../format'
 import tabStyles from '../tabs/tabs.module.css'
 import type { CaptureKeyInfo } from '#src/data/captureKeysApi.ts'
@@ -33,6 +34,8 @@ function CopyKey({ value }: { value: string }) {
 }
 
 function FreshKey({ value, onDone }: { value: string; onDone: () => void }) {
+  // A reload would lose it for good.
+  useHoldUpdateReload()
   return (
     <div className={styles.fresh} role="status">
       <p className={styles.freshTitle}>Your new key. It will not be shown again.</p>
@@ -49,6 +52,7 @@ function FreshKey({ value, onDone }: { value: string; onDone: () => void }) {
 
 function MakeKeyForm({ busy, onMake }: { busy: boolean; onMake: (label: string) => Promise<boolean> }) {
   const [label, setLabel] = useState('')
+  useHoldUpdateReload(label !== '')
   return (
     <form
       className={styles.make}

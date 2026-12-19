@@ -1,3 +1,4 @@
+import { loadPart } from '#src/boot/loadPart.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
@@ -5,7 +6,7 @@ import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
 /** The server said the person may not read what this device kept (not allowed, or not into Expenses), so none of it stays for the next time the network is out. */
 export function dropSavedCopies(): void {
-  void import('#src/data/savedCopy.ts').then(
+  void loadPart(() => import('#src/data/savedCopy.ts')).then(
     (copy) => copy.forgetSavedCopies(),
     () => undefined,
   )
@@ -15,7 +16,7 @@ export function dropSavedCopies(): void {
 export function dropEverything(): void {
   // Said first and at once: a tab that is slower, or a save that is on its way, finds that nothing is to be kept.
   noteAccountHere('')
-  void import('./forgetPerson').then(
+  void loadPart(() => import('./forgetPerson')).then(
     (person) => person.forgetPerson(),
     () => undefined,
   )

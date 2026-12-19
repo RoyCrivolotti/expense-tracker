@@ -5,10 +5,7 @@ import { draftFromDataset } from './goalsDefaults'
 import { SecondaryCharts } from './SecondaryCharts'
 
 const preload = vi.hoisted(() => vi.fn())
-vi.mock('./charts/spreadChartLoader', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  preloadSpreadChart: preload,
-}))
+vi.mock('./charts/spreadChartChunk', () => ({ spreadChart: { Component: () => null, prefetch: preload } }))
 
 describe('the spread card ahead of its chip', () => {
   beforeEach(() => {

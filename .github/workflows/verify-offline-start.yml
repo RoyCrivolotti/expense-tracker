@@ -7,6 +7,8 @@ name: Verify the offline start in a browser
 # the shell was precached lands and cannot strand anyone, and that a launch still reaches Cloudflare Access when the
 # session has ended (`scripts/verify-offline-start.mjs`). It asks the same of a host of the app's own sign-in, against
 # its real routes: what each way for a session to end leaves on the device, and that no one sees another person's copy.
+# `scripts/verify-load-failures.mjs` then makes every file of the same build fail in turn and opens every screen: nobody
+# may be left on a blank page or a screen with nothing to press. It shares the job, since a Mac is what runs wait for.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -47,7 +49,22 @@ on:
       - 'src/ui/hooks/ConnectivityProvider.tsx'
       - 'src/ui/hooks/accountOwner.ts'
       - 'src/ui/hooks/PwaUpdatePrompt.tsx'
-      - 'src/ui/hooks/reloadOnChunkError.ts'
+      - 'src/boot/**'
+      - 'src/ui/hooks/recoverPage.ts'
+      - 'src/ui/hooks/updateReloadHold.ts'
+      - 'src/ui/hooks/useReload.ts'
+      - 'src/ui/nav/LeaveGuardProvider.tsx'
+      - 'src/ui/components/Chunk*'
+      - 'src/ui/components/chunked.ts'
+      - 'src/ui/components/seedParts.ts'
+      - 'src/ui/**/*Chunk.ts'
+      - 'src/ui/tabChunks.ts'
+      - 'src/ui/ExpensesTabView.tsx'
+      - 'src/ui/settings/CaptureView.tsx'
+      - 'src/ui/capture/ReviewCardSlot.tsx'
+      - 'src/ui/guide/GuideHost.tsx'
+      - 'scripts/verify-load-failures.mjs'
+      - 'vite.startGuard.ts'
       - '.github/workflows/verify-offline-start.yml'
   push:
     branches: [main]
@@ -56,6 +73,9 @@ on:
       - 'scripts/serviceWorkerGuard.mjs'
       - 'scripts/offlineStart/**'
       - 'scripts/verify-offline-start.mjs'
+      - 'scripts/verify-load-failures.mjs'
+      - 'src/boot/**'
+      - 'vite.startGuard.ts'
       - 'vite.config.*'
       - 'package-lock.json'
   workflow_dispatch:
@@ -69,7 +89,7 @@ jobs:
     name: offline-start (${{ matrix.engine }})
     # WebKit is only Safari's engine on macOS, which is where the installed app on a phone gets its worker from.
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -102,6 +122,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-offline-start.mjs
+
+      - name: Open the built app without each of its files in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-load-failures.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.

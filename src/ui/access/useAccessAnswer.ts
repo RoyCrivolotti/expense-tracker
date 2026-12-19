@@ -12,7 +12,7 @@ import {
 } from '#src/data/apiClient.ts'
 import { noteEndedWhy, type EndedWhy } from '#src/data/endedWhy.ts'
 import { reason } from '#src/data/reason.ts'
-import { isAnythingOpen } from '../hooks/updateReloadHold'
+import { isReloadHeld } from '../hooks/updateReloadHold'
 import { useAskWhenSignInLeft } from './askWhen'
 import { useLoadedAgain } from './changedHands'
 import { dropEverything, dropSavedCopies, heard } from './dropKept'
@@ -222,8 +222,8 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
       tell(false)
       if (isAccessDenied(err)) dropSavedCopies()
       if (isSignInWanted(err)) settleSigningIn(false)
-      // Asked behind the person's back, it does not take a form from under them: their own Save says it.
-      const spared = unasked.current && isSignInWanted(err) && isAnythingOpen()
+      // Asked behind the person's back, it does not take a form or edits from under them: their own Save says it.
+      const spared = unasked.current && isSignInWanted(err) && isReloadHeld()
       unasked.current = false
       if (!spared) setGate(afterFailure(err))
     },

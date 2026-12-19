@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { loadPart } from '#src/boot/loadPart.ts'
 import { type Lookalike, lookalikesOf } from '#src/domain/capture/seriesLookalike.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
@@ -39,7 +40,7 @@ function usePushModule(wanted: boolean) {
   useEffect(() => {
     if (!wanted || loaded) return
     let current = true
-    import('../capture/recurringMarks').then(
+    loadPart(() => import('../capture/recurringMarks')).then(
       (module) => {
         fetched = { module }
         if (current) setLoaded(fetched)

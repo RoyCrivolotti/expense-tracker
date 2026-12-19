@@ -1,13 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { ChunkBoundary } from '#src/ui/components/ChunkBoundary.tsx'
+import { RetryButton } from '#src/ui/components/ChunkFallbacks.tsx'
 import { ChartShell } from './ChartShell'
 import type { SpreadChartProps } from './SpreadChart'
-import { loadSpreadChart } from './spreadChartLoader'
+import { spreadChart } from './spreadChartChunk'
 import styles from '../goals.module.css'
-
-// Its own chunk: the replay and its draws are only needed when the card is on the page, and the page opens
-// without waiting for them.
-const SpreadChart = lazy(() => loadSpreadChart().then((m) => ({ default: m.SpreadChart })))
 
 /**
  * The spread card, loaded when it is first near the screen. If its code does not load, only the card says so: it
@@ -27,21 +24,20 @@ export function LazySpreadChart(props: SpreadChartProps) {
   if (!seen) return waiting
   return (
     <ChunkBoundary
-      fallback={
+      loading={waiting}
+      fallback={(retry) => (
         <ChartShell embedded={embedded}>
           <h3 className={styles.chartTitle}>How far luck could move the plan</h3>
           <p role="status" className={styles.chartHint}>
             This card could not be shown. Reload the page to try again.
           </p>
-          <button type="button" className={styles.matrixToggle} onClick={() => window.location.reload()}>
+          <RetryButton retry={retry} className={styles.matrixToggle}>
             Reload
-          </button>
+          </RetryButton>
         </ChartShell>
-      }
+      )}
     >
-      <Suspense fallback={waiting}>
-        <SpreadChart {...props} />
-      </Suspense>
+      <spreadChart.Component {...props} />
     </ChunkBoundary>
   )
 }

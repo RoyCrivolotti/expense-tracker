@@ -80,6 +80,20 @@ const FUNCTION_LINE_CAPS = {
   'src/ui/tabs/goals/useStarredLevers.ts': 77,
 }
 
+// Wherever a module path can be written, one that climbs two folders or more.
+const CLIMBING_IMPORTS = [
+  'ImportDeclaration > Literal.source',
+  'ExportNamedDeclaration > Literal.source',
+  'ExportAllDeclaration > Literal.source',
+  'ImportExpression > Literal.source',
+  'TSImportType Literal',
+  "CallExpression[callee.object.name='vi'] > Literal.arguments:first-child",
+  'CallExpression[callee.name=/^(tsImport|require)$/] > Literal.arguments:first-child',
+].map((node) => ({
+  selector: `${node}[value=/^\\.\\.\\/\\.\\.\\//]`,
+  message: 'Name the file from a root instead of climbing two folders: \'#src/…/file.ts\' (package.json "imports").',
+}))
+
 export default defineConfig([
   globalIgnores(['dist', 'content', 'coverage', 'workers/**/.wrangler/**']),
   {
@@ -175,21 +189,22 @@ export default defineConfig([
     // fine. CSS is not linted; scripts/eslintImportRoots.test.ts checks its `composes ... from`.
     files: ['**/*.{ts,tsx,js,mjs,cjs}'],
     rules: {
+      'no-restricted-syntax': ['error', ...CLIMBING_IMPORTS],
+    },
+  },
+  {
+    // An import under `src/` that happens later goes through `loadPart` or `chunked`, which answer for a file that does not
+    // come. A bare one left to itself is a blank page for somebody on a bad connection.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/testing/**', 'src/data/resolveSource.ts'],
+    rules: {
       'no-restricted-syntax': [
         'error',
-        ...[
-          'ImportDeclaration > Literal.source',
-          'ExportNamedDeclaration > Literal.source',
-          'ExportAllDeclaration > Literal.source',
-          'ImportExpression > Literal.source',
-          'TSImportType Literal',
-          "CallExpression[callee.object.name='vi'] > Literal.arguments:first-child",
-          'CallExpression[callee.name=/^(tsImport|require)$/] > Literal.arguments:first-child',
-        ].map((node) => ({
-          selector: `${node}[value=/^\\.\\.\\/\\.\\.\\//]`,
-          message:
-            'Name the file from a root instead of climbing two folders: \'#src/…/file.ts\' (package.json "imports").',
-        })),
+        ...CLIMBING_IMPORTS,
+        {
+          selector: 'ImportExpression:not(CallExpression[callee.name=/^(loadPart|chunked)$/] ImportExpression)',
+          message: 'Load it with loadPart (a module) or chunked (a component), which handle a file that does not load.',
+        },
       ],
     },
   },

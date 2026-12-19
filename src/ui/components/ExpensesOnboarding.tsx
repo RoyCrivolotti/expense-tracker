@@ -1,10 +1,11 @@
-import { Suspense } from 'react'
 import type { ExpenseDataSource } from '#src/data/dataSource.ts'
 import type { ExpenseDataset } from '#src/types.ts'
 import { useAccountOwner } from '../hooks/accountOwner'
 import { EXIT_MS } from '../hooks/motion'
 import { patchAfterSettings } from '../referencePatches'
 import { skipOnboarding } from '../onboarding/onboardingStorage'
+import { ChunkBoundary } from './ChunkBoundary'
+import { SheetUnavailable } from './ChunkFallbacks'
 import { Presence } from './Presence'
 import { ChunkedOnboardingWizard } from './onboardingChunk'
 
@@ -41,8 +42,10 @@ export function ExpensesOnboarding({ open, source, dataset, firstRun, applyPatch
   const owner = useAccountOwner()
   return (
     <Presence show={open} exitMs={EXIT_MS.sheet}>
-      {/* No fallback: the box (and its scrim) mounts when the chunk arrives, so it still enters with its own motion. */}
-      <Suspense fallback={null}>
+      {/* Nothing while it loads: the box (and its scrim) mounts when the chunk arrives, so it still enters with its own motion. */}
+      <ChunkBoundary
+        fallback={(retry) => <SheetUnavailable title="Couldn't load this screen" retry={retry} onClose={onClose} />}
+      >
         <ChunkedOnboardingWizard
           source={source}
           dataset={dataset}
@@ -60,7 +63,7 @@ export function ExpensesOnboarding({ open, source, dataset, firstRun, applyPatch
             onClose()
           }}
         />
-      </Suspense>
+      </ChunkBoundary>
     </Presence>
   )
 }

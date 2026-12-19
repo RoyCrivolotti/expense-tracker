@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useHoldUpdateReload } from '#src/ui/hooks/updateReloadHold.ts'
 import type { GoalScenario } from '#src/types.ts'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
@@ -55,6 +56,7 @@ function DraftSave({ name, onSave }: { name: string; onSave: (name: string) => v
 function SaveAsNewRow({ name, onSaveDraft }: { name: string; onSaveDraft: (name: string) => void }) {
   const [saveAsNewOpen, setSaveAsNewOpen] = useState(false)
   const [copyName, setCopyName] = useState(saveAsNewName(name))
+  useHoldUpdateReload(saveAsNewOpen)
   const openSaveAsNew = () => {
     setCopyName(`${name} copy`)
     setSaveAsNewOpen(true)

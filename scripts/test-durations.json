@@ -555,7 +555,6 @@
   "src/ui/hooks/cardPlacement.test.ts": 1,
   "src/ui/hooks/cardScale.test.ts": 1,
   "src/ui/hooks/motion.test.ts": 0.9,
-  "src/ui/hooks/reloadOnChunkError.test.ts": 1,
   "src/ui/hooks/reloadWhenWorkerReplaced.test.ts": 1,
   "src/ui/hooks/rowHeights.test.ts": 1,
   "src/ui/hooks/scrollPadding.test.ts": 0.9,

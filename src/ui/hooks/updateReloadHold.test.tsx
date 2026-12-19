@@ -156,18 +156,31 @@ describe('typing focus', () => {
 })
 
 describe('reloadPageWhenNothingOpen', () => {
+  const reload = vi.fn()
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('location', { reload })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    reload.mockClear()
+    document.body.inert = false
+  })
+
   it('reloads the page through the hold, so the worker-replaced path cannot skip a form', () => {
-    const reload = vi.fn()
-    const location = window.location
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...location, reload } })
-    try {
-      const release = holdUpdateReload()
-      reloadPageWhenNothingOpen()
-      expect(reload).not.toHaveBeenCalled()
-      release()
-      expect(reload).toHaveBeenCalledTimes(1)
-    } finally {
-      Object.defineProperty(window, 'location', { configurable: true, value: location })
-    }
+    const release = holdUpdateReload()
+    reloadPageWhenNothingOpen()
+    expect(reload).not.toHaveBeenCalled()
+    release()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes no input while the new version is on its way, which would be lost when it comes', () => {
+    const release = holdUpdateReload()
+    reloadPageWhenNothingOpen()
+    expect(document.body.inert).toBeFalsy()
+    release()
+    expect(document.body.inert).toBe(true)
   })
 })

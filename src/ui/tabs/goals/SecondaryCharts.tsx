@@ -7,7 +7,7 @@ import { MilestoneMatrix } from './charts/MilestoneMatrix'
 import { FireChart } from './charts/FireChart'
 import { RentVsOwnChart } from './charts/RentVsOwnChart'
 import { LazySpreadChart } from './charts/LazySpreadChart'
-import { preloadSpreadChart } from './charts/spreadChartLoader'
+import { spreadChart } from './charts/spreadChartChunk'
 import { SavingsRateChart } from './charts/SavingsRateChart'
 import type { MonthlyFlow, PlanFromToday } from '#src/engine/index.ts'
 import { TabbedChart, type SecondaryView } from './SecondaryTabs'
@@ -110,7 +110,7 @@ export function SecondaryCharts({
   const includeDraft = activeId === null || dirty
   // After the page has settled, so it does not compete with what the reader is looking at.
   useEffect(() => {
-    const timer = setTimeout(preloadSpreadChart, PRELOAD_DELAY_MS)
+    const timer = setTimeout(spreadChart.prefetch, PRELOAD_DELAY_MS)
     return () => clearTimeout(timer)
   }, [])
 

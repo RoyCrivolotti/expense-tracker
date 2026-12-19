@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { personOfCopy } from '#src/data/accessApi.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { OwnerAccessAdminScreen } from './OwnerAccessAdminScreen'
@@ -9,27 +9,20 @@ import { OFFLINE_GROUPS, useSavedCopyOwner } from './useSavedCopyOwner'
 import { SignInMark } from './SignInMark'
 import { SessionOf } from './SessionOf'
 import { SignInAgain } from './SignInAgain'
+import { signInScreen } from './signInScreenChunk'
 import { SignInEndedContext } from './signInEnded'
-import { SIGNING_IN, arrivalShown, signInArrived } from './signInArrival'
-import type { SignInOutcome } from './signInFlow'
+import { NOT_LOADED, SIGNING_IN, arrivalShown, signInArrived, type Arrival } from './signInArrival'
 import type { SignInProblem } from './signInWords'
+import { ChunkBoundary } from '../components/ChunkBoundary'
+import { AppUnavailable } from '../components/ChunkFallbacks'
 import { AppLoadingScreen } from '../components/AppLoadingScreen'
-import { appFontSettled } from '../hooks/appFont'
 import { useConnectivity } from '../hooks/useConnectivity'
+import { useReload } from '../hooks/useReload'
 import { useToast } from '../hooks/useToast'
 import { useAskWhenAccountChanges, useAskWhenBackOnline, useAskWhenSignedInElsewhere } from './askWhen'
 import { CHANGED_HANDS, takeChangedHands } from './changedHands'
 import { type Failure, type Gate, isAdminPath, useAccessAnswer } from './useAccessAnswer'
 import { useSignInAgain } from './useSignInAgain'
-
-/**
- * A chunk of its own: no start runs it but one that shows it, at a host of the app's own sign-in. It also waits a moment for
- * the app's font, since the screen keeps the font it opens in.
- */
-const SignInScreen = lazy(async () => {
-  const [screen] = await Promise.all([import('./SignInScreen'), appFontSettled()])
-  return screen
-})
 
 /**
  * No word from the server on the person: the network failed, or Access asked for a sign-in, which is no refusal of
@@ -46,9 +39,9 @@ const isOwn = (failure: Failure | null): boolean => failure?.own === true
  * The outcome of the sign-in this page load came back from, once it is known; undefined while the hand-over is being
  * redeemed. Nobody is asked who is signed in before then: the answer would be about the session before it.
  */
-function useSignInReturn(): SignInOutcome | undefined {
+function useSignInReturn(): Arrival | undefined {
   const [finishing] = useState(signInArrived)
-  const [outcome, setOutcome] = useState<SignInOutcome | undefined>(finishing === null ? { problem: null } : undefined)
+  const [outcome, setOutcome] = useState<Arrival | undefined>(finishing === null ? { problem: null } : undefined)
   useEffect(() => {
     let active = true
     void finishing?.then((found) => {
@@ -86,11 +79,14 @@ function useProblemUntilNamed(
 
 /**
  * Finishes a sign-in this page load came back from, if any, and then hands over to the gate. While it does, the Keel
- * mark stays up, and a screen reader hears that the person is being signed in.
+ * mark stays up, and a screen reader hears that the person is being signed in. If the code that finishes it did not load
+ * the person is told, and nobody is asked who is signed in: trying again finishes the sign-in they came back from.
  */
 export function AccessGate({ source }: { source: LedgerSource }) {
   const returned = useSignInReturn()
+  const reload = useReload()
   if (returned === undefined) return <AppLoadingScreen label={SIGNING_IN} />
+  if (returned === NOT_LOADED) return <AppUnavailable retry={reload} />
   return <AskingGate source={source} problem={returned.problem} />
 }
 
@@ -200,9 +196,12 @@ function GateView({
   if (failure && !(unreachable && copyOwner === undefined)) {
     if (failure.own) {
       return (
-        <Suspense fallback={<AppLoadingScreen label="Checking access" />}>
-          <SignInScreen mark={<SignInMark />} ended={!failure.signIn} problem={problem} />
-        </Suspense>
+        <ChunkBoundary
+          loading={<AppLoadingScreen label="Checking access" />}
+          fallback={(retry) => <AppUnavailable retry={retry} />}
+        >
+          <signInScreen.Component mark={<SignInMark />} ended={!failure.signIn} problem={problem} />
+        </ChunkBoundary>
       )
     }
     return <AccessConnectionError error={failure.message} onRetry={startOver} />

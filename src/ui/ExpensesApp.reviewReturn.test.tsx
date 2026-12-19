@@ -134,7 +134,9 @@ async function openFromList(
   const sheet = await screen.findByRole('dialog', { name: `To review (${n})` })
   // The sheet itself is what scrolls.
   sheet.scrollTop = 240
-  fireEvent.click(within(sheet).getByRole('button', { name: new RegExp(`^Review ${NAMES[row]!} PLACE,`, 'i') }))
+  const payment = within(sheet).getByRole('button', { name: new RegExp(`^Review ${NAMES[row]!} PLACE,`, 'i') })
+  // Awaited, because the form waits for its parts as it is drawn.
+  await act(() => Promise.resolve(fireEvent.click(payment)))
   await waitFor(() => expect(form()).toBeInTheDocument())
   return { sheet }
 }

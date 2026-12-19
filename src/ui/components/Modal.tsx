@@ -26,6 +26,8 @@ interface ModalProps {
   headerExtra?: ReactNode
   /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
   overAll?: boolean
+  /** False for a sheet that only says a part did not load: nothing in it can be lost (see `updateReloadHold`). */
+  holdsReload?: boolean | undefined
 }
 
 /**
@@ -111,6 +113,7 @@ export function Modal({
   revealFields = false,
   headerExtra,
   overAll = false,
+  holdsReload,
 }: ModalProps) {
   // Told by the owner's `Presence` that it has let go, whichever way it did: the Close
   // button, a swipe, Save, or anything else that clears the state this modal hangs on.
@@ -127,7 +130,7 @@ export function Modal({
   const sheetRef = useRef<HTMLDivElement>(null)
   const { release, requestClose } = useSheetExit(sheetRef, onClose, leaving)
   useTrapOverAll(sheetRef, overAll && !leaving)
-  useFocusTrap(sheetRef, requestClose, trapPaused || leaving)
+  useFocusTrap(sheetRef, requestClose, trapPaused || leaving, holdsReload)
   const { offset, isDragging, progress } = useSwipeDismiss(sheetRef, requestClose, !trapPaused && !leaving)
   useFieldReveal(sheetRef, revealFields && !leaving)
 

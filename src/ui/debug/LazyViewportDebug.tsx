@@ -1,13 +1,17 @@
-import { Suspense, lazy } from 'react'
+import { ChunkBoundary } from '../components/ChunkBoundary'
+import { chunked } from '../components/chunked'
 import { viewportDebugRequested } from './viewportProbe'
 
-const ViewportDebugLazy = lazy(() => import('./ViewportDebug').then((m) => ({ default: m.ViewportDebug })))
+const viewportDebug = chunked(
+  () => import('./ViewportDebug'),
+  (m) => m.ViewportDebug,
+)
 
 export function LazyViewportDebug() {
   if (!viewportDebugRequested()) return null
   return (
-    <Suspense>
-      <ViewportDebugLazy />
-    </Suspense>
+    <ChunkBoundary fallback={() => null}>
+      <viewportDebug.Component />
+    </ChunkBoundary>
   )
 }

@@ -24,6 +24,9 @@ worker keeps no response outside its precache.
   ([Access](../ACCESS.md#with-no-network)).
 - The shell and its assets are installed or kept together. An update whose files cannot all be fetched leaves the worker
   that is installed in place.
+- A file that is answered with the app's page (what Pages does for one it does not have, as while a deploy is still
+  arriving) counts as not fetched (`src/sw/precacheAnswer.ts`). Kept, it would be served in the file's place until the
+  next deploy, with a network too.
 - A navigation to `/index.html` itself, which Pages redirects to `/`, is answered from the precache.
 - A server that answers with an error status is not a failed request: the browser shows what it got.
 - A launch whose session has ended, on a connection too slow to answer in four seconds, gets the shell and not the

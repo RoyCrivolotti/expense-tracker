@@ -1,26 +1,38 @@
-import { Suspense, lazy } from 'react'
 import type { ExpenseModel } from '../useExpenseData'
 import { ChunkBoundary } from '../components/ChunkBoundary'
+import { chunked } from '../components/chunked'
+import { ScreenUnavailable } from '../components/ChunkFallbacks'
 
 // Their own chunks, fetched when the Capture view opens: nothing else in Settings talks to the capture routes, and the
 // budget check measures them apart from the rest of the app.
-const CaptureSetupSetting = lazy(() =>
-  import('./CaptureSetupSetting').then((m) => ({ default: m.CaptureSetupSetting })),
+const captureSetupSetting = chunked(
+  () => import('./CaptureSetupSetting'),
+  (m) => m.CaptureSetupSetting,
 )
-const CaptureKeySetting = lazy(() => import('./CaptureKeySetting').then((m) => ({ default: m.CaptureKeySetting })))
-const CaptureCardsSetting = lazy(() =>
-  import('./CaptureCardsSetting').then((m) => ({ default: m.CaptureCardsSetting })),
+const captureKeySetting = chunked(
+  () => import('./CaptureKeySetting'),
+  (m) => m.CaptureKeySetting,
 )
-const CaptureMutedSetting = lazy(() =>
-  import('./CaptureMutedSetting').then((m) => ({ default: m.CaptureMutedSetting })),
+const captureCardsSetting = chunked(
+  () => import('./CaptureCardsSetting'),
+  (m) => m.CaptureCardsSetting,
 )
-const CaptureCardBillsSetting = lazy(() =>
-  import('./CaptureCardBillsSetting').then((m) => ({ default: m.CaptureCardBillsSetting })),
+const captureMutedSetting = chunked(
+  () => import('./CaptureMutedSetting'),
+  (m) => m.CaptureMutedSetting,
 )
-const CaptureDiagnosticsSetting = lazy(() =>
-  import('./CaptureDiagnosticsSetting').then((m) => ({ default: m.CaptureDiagnosticsSetting })),
+const captureCardBillsSetting = chunked(
+  () => import('./CaptureCardBillsSetting'),
+  (m) => m.CaptureCardBillsSetting,
 )
-const PushSetting = lazy(() => import('./PushSetting').then((m) => ({ default: m.PushSetting })))
+const captureDiagnosticsSetting = chunked(
+  () => import('./CaptureDiagnosticsSetting'),
+  (m) => m.CaptureDiagnosticsSetting,
+)
+const pushSetting = chunked(
+  () => import('./PushSetting'),
+  (m) => m.PushSetting,
+)
 
 /**
  * Everything about capturing payments from a bank app's notifications, in the order a person meets it: what to do
@@ -28,16 +40,14 @@ const PushSetting = lazy(() => import('./PushSetting').then((m) => ({ default: m
  */
 export function CaptureView({ model }: { model: ExpenseModel }) {
   return (
-    <ChunkBoundary fallback={null}>
-      <Suspense fallback={null}>
-        <CaptureSetupSetting />
-        <CaptureKeySetting />
-        <PushSetting />
-        <CaptureCardsSetting model={model} />
-        <CaptureMutedSetting />
-        <CaptureCardBillsSetting />
-        <CaptureDiagnosticsSetting />
-      </Suspense>
+    <ChunkBoundary fallback={(retry) => <ScreenUnavailable retry={retry} />}>
+      <captureSetupSetting.Component />
+      <captureKeySetting.Component />
+      <pushSetting.Component />
+      <captureCardsSetting.Component model={model} />
+      <captureMutedSetting.Component />
+      <captureCardBillsSetting.Component />
+      <captureDiagnosticsSetting.Component />
     </ChunkBoundary>
   )
 }

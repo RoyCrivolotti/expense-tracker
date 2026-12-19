@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useHoldUpdateReload } from '#src/ui/hooks/updateReloadHold.ts'
 
 /**
  * The forms on the Plan page that are open to add or edit something that is not in the draft yet: a monthly change, a
@@ -23,7 +24,8 @@ export function openFormCount(): number {
   return open
 }
 
-/** Counts the component that uses it as an open form for as long as it is mounted. */
+/** Counts the component that uses it as an open form for as long as it is mounted, and holds a reload of the app back. */
 export function useRegisterOpenForm(): void {
+  useHoldUpdateReload()
   useEffect(() => registerOpenForm(), [])
 }

@@ -1,18 +1,23 @@
-import { Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
+import { CANT_REACH } from '#src/boot/startMessages.ts'
 import { ChunkBoundary } from '../components/ChunkBoundary'
+import { forgetFailedParts } from '../components/chunked'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
 import { useToast } from '../hooks/useToast'
 import { signInAgainSheet } from './signInAgainChunk'
 import type { SignInProblem } from './signInWords'
 
-/** For a sheet whose file could not be had: what it says itself of a server that does not answer (`signInWords.ts`). */
-const SHEET_UNREACHABLE = 'Can’t reach Keel. Check your connection and try again.'
-
+/**
+ * Stands in for a sheet whose file could not be had, or takes too long. It says so in a toast and goes, and the notice that
+ * opened it is back with its button, which then asks for the file anew. It offers no reload, unlike other parts: the sheet
+ * is asked for over a form that could not be saved, and a reload would throw that away.
+ */
 function SheetUnreachable({ onClose }: { onClose: () => void }) {
   const { showToast } = useToast()
   useEffect(() => {
-    showToast(SHEET_UNREACHABLE, 'warning')
+    forgetFailedParts()
+    showToast(CANT_REACH, 'warning')
     onClose()
   }, [showToast, onClose])
   return null
@@ -30,10 +35,8 @@ export function SignInAgain({ asked, problem, close }: AskedSheet) {
   return (
     <PresenceValue value={asked} exitMs={EXIT_MS.sheet}>
       {({ formOpen, onCopy }) => (
-        <ChunkBoundary fallback={<SheetUnreachable onClose={close} />}>
-          <Suspense>
-            <signInAgainSheet.Component formOpen={formOpen} onCopy={onCopy} problem={problem} onClose={close} />
-          </Suspense>
+        <ChunkBoundary fallback={() => <SheetUnreachable onClose={close} />}>
+          <signInAgainSheet.Component formOpen={formOpen} onCopy={onCopy} problem={problem} onClose={close} />
         </ChunkBoundary>
       )}
     </PresenceValue>

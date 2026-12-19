@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { StagingFrame } from 'folio-shell'
+import { watchPageLeaving } from './boot/pageLeaving'
 import 'folio-shell/theme/tokens.css'
 import './ui/theme.css'
 import { initExpenseTheme } from './ui/hooks/expenseThemeInit'
@@ -8,7 +9,6 @@ import { ToastProvider } from './ui/hooks/ToastProvider'
 import { PwaUpdatePrompt } from './ui/hooks/PwaUpdatePrompt'
 import { reloadWhenWorkerReplaced } from './ui/hooks/reloadWhenWorkerReplaced'
 import { reloadPageWhenNothingOpen } from './ui/hooks/reloadPage'
-import { reloadOnChunkError } from './ui/hooks/reloadOnChunkError'
 import { trackTypingFocus } from './ui/hooks/updateReloadHold'
 import { resolveSource } from './data/resolveSource'
 import { ExpensesApp } from './ui/ExpensesApp'
@@ -19,6 +19,9 @@ import { OwnerAccessAdminScreen } from './ui/access/OwnerAccessAdminScreen'
 import { allGroupsGranted } from './domain/accessGroups'
 import { stagingProductionUrl } from './config/staging'
 import { LazyViewportDebug } from './ui/debug/LazyViewportDebug'
+import { ChunkBoundary } from './ui/components/ChunkBoundary'
+import { AppUnavailable } from './ui/components/ChunkFallbacks'
+import { WENT_WRONG } from './boot/startMessages'
 import { OpeningScreen } from './ui/components/OpeningScreen'
 import { markOpeningCoverUp } from './ui/hooks/openingCover'
 
@@ -36,14 +39,7 @@ takeSignInArrival()
 if (import.meta.env.PROD) {
   reloadWhenWorkerReplaced(navigator.serviceWorker, reloadPageWhenNothingOpen)
   trackTypingFocus()
-  reloadOnChunkError(
-    window,
-    window.sessionStorage,
-    import.meta.env.VITE_BUILD_ID ?? 'unknown',
-    reloadPageWhenNothingOpen,
-    // Not there in every browser the app runs in, whatever its type says: the listener is added only when it is.
-    window.navigation,
-  )
+  watchPageLeaving(window, window.navigation)
 }
 
 function renderApp(node: ReactNode) {
@@ -53,9 +49,11 @@ function renderApp(node: ReactNode) {
     <StrictMode>
       <StagingFrame productionUrl={stagingProductionUrl}>
         <ToastProvider>
-          <PwaUpdatePrompt />
-          {node}
-          <OpeningScreen />
+          <ChunkBoundary fallback={(retry) => <AppUnavailable message={WENT_WRONG} retry={retry} />}>
+            <PwaUpdatePrompt />
+            {node}
+            <OpeningScreen />
+          </ChunkBoundary>
           <LazyViewportDebug />
         </ToastProvider>
       </StagingFrame>

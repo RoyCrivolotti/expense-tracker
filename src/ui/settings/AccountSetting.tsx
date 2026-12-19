@@ -1,3 +1,4 @@
+import { loadPart } from '#src/boot/loadPart.ts'
 import { cloudflareAccessLogoutUrl } from 'folio-shell'
 import { showOnAppBadge } from '../capture/useAppBadge'
 import { Card, SectionTitle } from '../components/primitives'
@@ -12,7 +13,7 @@ const FORGET_WAIT_MS = 1000
  * just left. Then goes where the link goes, whatever became of the clean-up.
  */
 async function signOut(href: string): Promise<void> {
-  const forget = import('#src/data/savedCopy.ts').then((copy) => copy.forgetSavedCopies())
+  const forget = loadPart(() => import('#src/data/savedCopy.ts')).then((copy) => copy.forgetSavedCopies())
   const wait = new Promise((resolve) => setTimeout(resolve, FORGET_WAIT_MS))
   await Promise.race([Promise.all([forget.catch(() => undefined), showOnAppBadge(globalThis.navigator, 0)]), wait])
   window.location.assign(href)
