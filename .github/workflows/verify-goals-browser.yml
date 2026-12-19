@@ -20,6 +20,7 @@ on:
       - 'src/domain/**'
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
+      - 'scripts/verify-app-header.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
@@ -33,6 +34,7 @@ on:
       - 'src/domain/**'
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
+      - 'scripts/verify-app-header.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
@@ -92,6 +94,15 @@ jobs:
           ENGINES: ${{ matrix.engine }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node scripts/verify-goals-desktop.mjs
+
+      # Here because this job has a browser and runs for every change of the screens. Once, in Chromium: both engines
+      # gave the same boxes when it was written, so a Mac would add nothing but the wait for one.
+      - name: Measure the app's header on a phone in ${{ matrix.engine }}
+        if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.shard == 1 }}
+        env:
+          CAPTURE_PORT: '5174'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-app-header.mjs
 
   # The one job to require once this workflow is trusted. A matrix job that failed, was
   # cancelled or never started is not `success`, and without `always()` this job would be

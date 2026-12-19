@@ -75,6 +75,7 @@
     "verify:load-failures": "node scripts/verify-load-failures.mjs",
     "verify:opening": "node scripts/verify-opening.mjs",
     "verify:logo-press": "node scripts/verify-logo-press.mjs",
+    "verify:app-header": "node scripts/verify-app-header.mjs",
     "format": "prettier --write \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\"",
     "format:check": "prettier --check \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\""
   },

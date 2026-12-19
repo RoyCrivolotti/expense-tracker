@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/**
+ * Playwright check of the app's header on phones, in Chromium and WebKit, on the demo instance: the app's name is shown
+ * whole beside the month, whatever the month.
+ *
+ * For every width it writes each month of the year into the month control, for the latest month and for an earlier one
+ * (which adds the "latest" button), with and without the mark of a saved month, under the app's name and under one of
+ * six letters, so the layout does not lean on how short the name is. Each time the name and the month must be whole,
+ * nothing may leave the header or lie over its neighbour, the mark may cover no letter and no arrow's sign, the arrows
+ * must be at least 24px wide and far enough apart that a press a little off one does not land on the next, the month a
+ * screen reader reads must lie over the one shown, and the header must be as tall as --exp-header says, which is what
+ * sticks under it goes by. In Chromium it does the same with the browser's text size turned up (WebKit has no switch
+ * for it).
+ *
+ * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
+ * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
+ * Exits 1 and says what was measured if anything fails.
+ *
+ * ENGINES=chromium,webkit (default).
+ */
+import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium, webkit } from 'playwright'
+import { openingGone } from './openingGone.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const PORT = process.env.CAPTURE_PORT ?? '5173'
+const BASE = `http://127.0.0.1:${PORT}`
+const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
+const LAUNCH = { chromium, webkit }
+
+const WIDTHS = [320, 352, 353, 360, 375, 390, 402, 416, 417, 430, 480, 481, 767]
+const TEXT_SIZES = [20, 24, 32]
+const SIX_LETTERS = 'Keddan'
+/** How far from the middle of an arrow a finger may come down and still not be on the next one. */
+const PRESS_REACH = 14
+
+const failures = []
+
+function startDev() {
+  return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], {
+    cwd: ROOT,
+    env: { ...process.env, DOCS_CAPTURE: '1' },
+    stdio: 'ignore',
+    detached: true,
+  })
+}
+
+async function answers() {
+  try {
+    return (await fetch(BASE)).ok
+  } catch {
+    return false
+  }
+}
+
+async function waitForServer(ms = 30000) {
+  const start = Date.now()
+  while (Date.now() - start < ms) {
+    if (await answers()) return
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  throw new Error('Dev server did not start')
+}
+
+/** Runs in the page: writes each case into the header as it stands and returns what is wrong, and the least room left. */
+async function measureHeader({ sixLetters, reach }) {
+  const { default: styles } = await import('/src/ui/components/MonthPicker.module.css')
+  const { fullMonthLabel, shortMonthFullYearLabel } = await import('/src/engine/dates.ts')
+  const header = document.querySelector('header')
+  const name = header.querySelector('h1 > span')
+  const label = header.querySelector(`.${styles.label}`)
+  const picker = label.parentElement
+  const ownName = name.textContent
+  const wrong = []
+  let spare = Infinity
+
+  const textBox = (element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect()
+  }
+  const apart = (
+    a,
+    b,
+  ) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5
+
+  // The box a line of text has is taller than its letters, so what the mark must stay off is the letters as drawn.
+  const pen = document.createElement('canvas').getContext('2d')
+  const inkBoxes = (element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    const lines = [...range.getClientRects()]
+    const text = element.textContent.trim()
+    const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(element)
+    pen.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`
+    return (lines.length > 1 ? text.split(' ') : [text]).map((words, i) => {
+      const drawn = pen.measureText(words)
+      const baseline = lines[i].top + drawn.fontBoundingBoxAscent
+      return {
+        left: lines[i].left,
+        right: lines[i].right,
+        top: baseline - drawn.actualBoundingBoxAscent,
+        bottom: baseline + drawn.actualBoundingBoxDescent,
+      }
+    })
+  }
+
+  const look = (
+    what,
+    mark,
+  ) => {
+    const bar = header.getBoundingClientRect()
+    const shown = [...label.children].find((part) => getComputedStyle(part).position !== 'absolute' && part.offsetWidth)
+    const month = textBox(shown)
+    const boxes = {
+      name: textBox(name),
+      month,
+      ...Object.fromEntries(
+        [...header.querySelectorAll('button')]
+          .filter((button) => button.offsetWidth)
+          .map((button) => [button.getAttribute('aria-label'), button.getBoundingClientRect()]),
+      ),
+    }
+    const entries = Object.entries(boxes)
+    const say = (problem) => wrong.push(`${what}: ${problem}`)
+    entries.forEach(([id, box], i) => {
+      if (box.left < bar.left + 8 || box.right > bar.right - 8) say(`${id} reaches ${box.left} to ${box.right}`)
+      if (box.top < bar.top || box.bottom > bar.bottom) say(`${id} is taller than the header`)
+      for (const [other, otherBox] of entries.slice(i + 1)) if (!apart(box, otherBox)) say(`${id} lies over ${other}`)
+    })
+    for (const element of [name, name.parentElement, shown, label]) {
+      const { overflow } = getComputedStyle(element)
+      if (overflow !== 'visible' && element.scrollWidth > element.clientWidth) say(`${element.textContent} is cut`)
+    }
+    const arrows = [...picker.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+    const arrow = Math.min(...arrows.map((box) => box.width))
+    if (arrow < 23.9) say(`an arrow is ${arrow}px wide`)
+    arrows.slice(1).forEach((box, i) => {
+      const before = arrows[i]
+      const away = Math.min(box.left - (before.left + before.right) / 2, (box.left + box.right) / 2 - before.right)
+      if (away < reach) say(`an arrow starts ${away}px from the middle of the next`)
+    })
+    if (mark) {
+      const spot = mark.getBoundingClientRect()
+      const signs = [...picker.querySelectorAll('button')].flatMap(inkBoxes)
+      if (!inkBoxes(shown).every((ink) => apart(ink, spot))) say('the saved mark lies over the month')
+      if (!signs.every((ink) => apart(ink, spot))) say('the saved mark lies over the sign of an arrow')
+    }
+    const read = label.querySelector(`.${styles.full}`).getBoundingClientRect()
+    const room = label.getBoundingClientRect()
+    if (read.width < room.width - 1 || read.height < room.height - 1 || apart(read, month))
+      say(`the month a screen reader reads is ${read.width} by ${read.height}px, not over the one shown`)
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;height:var(--exp-header)'
+    document.body.append(probe)
+    const told = probe.offsetHeight
+    probe.remove()
+    if (Math.abs(header.offsetHeight - told) > 1) say(`the header is ${header.offsetHeight}px, --exp-header ${told}px`)
+    const title = name.parentElement.getBoundingClientRect()
+    spare = Math.min(spare, title.right - boxes.name.right)
+  }
+
+  const before = [...label.children].map((part) => part.textContent)
+  for (const shownName of [ownName, sixLetters]) {
+    name.textContent = shownName
+    for (const saved of [false, true]) {
+      const mark = document.createElement('span')
+      mark.className = styles.saved
+      if (saved) label.after(mark)
+      for (let month = 1; month <= 12; month += 1) {
+        const value = `2024-${String(month).padStart(2, '0')}`
+        const [full, short] = label.children
+        full.textContent = fullMonthLabel(value)
+        if (short) short.textContent = shortMonthFullYearLabel(value)
+        look(`${shownName}, ${fullMonthLabel(value)}${saved ? ', saved mark' : ''}`, saved && mark)
+      }
+      mark.remove()
+    }
+  }
+  name.textContent = ownName
+  ;[...label.children].forEach((part, i) => (part.textContent = before[i]))
+  return { wrong, spare: Math.round(spare * 10) / 10 }
+}
+
+async function checkEngine(
+  engine,
+  widths,
+  textSize,
+) {
+  const args = textSize ? [`--blink-settings=defaultFontSize=${textSize}`] : []
+  const browser = await LAUNCH[engine].launch({ args })
+  try {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true })
+    const page = await context.newPage()
+    page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+    await page.goto(`${BASE}/`)
+    await page.waitForSelector('text=Recent activity', { timeout: 30000 })
+    await openingGone(page)
+    await page.evaluate(() => document.fonts.ready)
+    // In a fallback font every width below is another one, and the machine's fonts would decide the answer.
+    const ownFont = await page.evaluate(() =>
+      [...document.fonts].some((f) => /Manrope/.test(f.family) && f.status === 'loaded'),
+    )
+    if (!ownFont) failures.push(`${engine}: the app's own font did not load`)
+    // The name slides in when the app opens, and a name on its way is not where it will be.
+    await page.waitForFunction(() => !document.querySelector('header').getAnimations({ subtree: true }).length)
+    if (textSize) {
+      const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+      if (root !== textSize) failures.push(`${engine}: text size ${textSize} was not applied (${root})`)
+    }
+    for (const past of [false, true]) {
+      if (past) await page.click('button[aria-label="Previous month"]')
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 812 })
+        const { wrong, spare } = await page.evaluate(measureHeader, { sixLetters: SIX_LETTERS, reach: PRESS_REACH })
+        const where = `${engine} ${width}px${textSize ? `, ${textSize}px text` : ''}, ${past ? 'earlier' : 'latest'} month`
+        console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: at least ${spare}px beside the name`)
+        for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
+        failures.push(...wrong.map((problem) => `${where}: ${problem}`))
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+if (await answers()) {
+  console.error(`Something already answers on ${BASE}. Set CAPTURE_PORT to a free port.`)
+  process.exit(1)
+}
+const dev = startDev()
+try {
+  await waitForServer()
+  for (const engine of ENGINES) await checkEngine(engine, WIDTHS)
+  if (ENGINES.includes('chromium')) {
+    for (const size of TEXT_SIZES) await checkEngine('chromium', [320, 375, 390, 430], size)
+  }
+} finally {
+  try {
+    process.kill(-dev.pid, 'SIGTERM')
+  } catch {
+    /* already exited */
+  }
+}
+console.log(failures.length ? `\n${failures.length} failed` : '\nAll good')
+process.exit(failures.length ? 1 : 0)
