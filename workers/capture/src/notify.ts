@@ -3,6 +3,7 @@ import type { PaymentNotice } from '#src/domain/capture/notice.ts'
 import type { CaptureEnv } from './env'
 import { paymentFacts } from './notices'
 import type { ReadNotices } from './notices'
+import { storedTimeMs } from '#functions/_shared/storedTime.ts'
 import { consolePushLogger } from './pushLog'
 import type { PushLogLine, PushLogger } from './pushLog'
 import { PushTimeoutError, sendWebPush } from './webpush'
@@ -79,6 +80,19 @@ async function noticeOf(
   }
 }
 
+/**
+ * How long the push service may hold the message for a device that is off. Never past the end of the device's session, or
+ * a computer asleep when that came would show the payment on waking, to whoever opened it.
+ */
+function ttlFor(
+  target: PushTarget,
+  now: Date,
+): number {
+  if (target.signedInUntil === null) return TTL_SECONDS
+  const left = Math.floor((storedTimeMs(target.signedInUntil) - now.getTime()) / 1000)
+  return Math.max(0, Math.min(TTL_SECONDS, left))
+}
+
 export interface Attempt {
   outcome: PushLogLine['outcome']
   reason: PushLogLine['reason']
@@ -96,7 +110,8 @@ async function sendTo(
   const now = deps.now()
   let status: number
   try {
-    status = (await sendWebPush(target, body, keys, { ttl: TTL_SECONDS, topic }, deps.fetcher, now.getTime())).status
+    status = (await sendWebPush(target, body, keys, { ttl: ttlFor(target, now), topic }, deps.fetcher, now.getTime()))
+      .status
   } catch (error) {
     return {
       outcome: 'failed',

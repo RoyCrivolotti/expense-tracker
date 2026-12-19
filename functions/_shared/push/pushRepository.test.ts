@@ -92,6 +92,7 @@ describe('what a send needs', () => {
       endpoint: 'https://web.push.apple.com/a',
       p256dh: sub().p256dh,
       auth: sub().auth,
+      signedInUntil: null,
     })
   })
 

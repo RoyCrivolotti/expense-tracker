@@ -39,6 +39,8 @@ export interface PushTarget {
   endpoint: string
   p256dh: string
   auth: string
+  /** When the device's session ends if it is not used again. Null for a device saved in no session. */
+  signedInUntil: string | null
 }
 
 export interface PushSettings {

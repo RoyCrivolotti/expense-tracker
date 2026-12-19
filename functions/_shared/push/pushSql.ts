@@ -40,7 +40,8 @@ export const ID_OF_ENDPOINT_SQL = 'SELECT id FROM push_subscriptions WHERE endpo
 export const LIST_DEVICES_SQL = `SELECT id, label, created_at, last_sent_at, last_status FROM push_subscriptions p
 WHERE owner = ?1 AND ${signedIn('?2')} ORDER BY created_at DESC, id DESC`
 
-export const LIST_TARGETS_SQL = `SELECT id, endpoint, p256dh, auth FROM push_subscriptions p
+export const LIST_TARGETS_SQL = `SELECT id, endpoint, p256dh, auth, (SELECT min(s.idle_expires_at, s.expires_at)
+  FROM sessions s WHERE s.token_hash = p.session_hash) AS signedInUntil FROM push_subscriptions p
 WHERE owner = ?1 AND ${signedIn('?2')} ORDER BY created_at, id`
 
 export const RECORD_SEND_SQL =

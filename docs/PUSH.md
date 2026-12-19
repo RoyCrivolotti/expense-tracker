@@ -197,9 +197,10 @@ keys: it captures exactly as before.
   `aes128gcm`), POSTed to the stored endpoint. It says what the payment would be saved as when the Worker can read it
   from the list ("What the notification says"). The merchant is in the payload only when the template knows where it
   sits in the wording, so the whole bank text never goes.
-- **Headers.** `TTL: 86400`, `Urgency: high`, `Topic` the recommendation id without its dashes (32 characters, so a
-  device that was off gets one notification per payment), `Content-Encoding: aes128gcm`, and `Authorization: vapid
-  t=<jwt>, k=<public key>`. The JWT (ES256, RFC 8292) is minted per push service and reused for an hour, as Apple asks.
+- **Headers.** `TTL: 86400` (less when the device's session ends sooner), `Urgency: high`, `Topic` the recommendation id
+  without its dashes (32 characters, so a device that was off gets one notification per payment), `Content-Encoding:
+  aes128gcm`, and `Authorization: vapid t=<jwt>, k=<public key>`. The JWT (ES256, RFC 8292) is minted per push service
+  and reused for an hour, as Apple asks.
 - **Answers.** 2xx is recorded on the device row (`last_sent_at`, `last_status`, which Settings shows). 404 and 410 mean
   the push service no longer knows the device, so its row is deleted. Anything else, or a failed request, is logged and
   not retried: the next payment is the retry. A push service that has not answered in 10 seconds is given up on and
