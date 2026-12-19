@@ -86,9 +86,10 @@ failed stamp is logged and changes nothing.
 
 Apple's pages do not say whether subscribing again after a lapse keeps the original transaction id. If it does, the
 row moves from the sign-in where it lapsed to the one that paid, but only for a purchase that carries the caller's own
-tag, made after the row's expiry, while the row is still not entitled and unchanged since it was read; in the same
-batch the first sign-in's clock starts at that row's end if it was not running. A purchase in
-the sandbox on staging will tell which case production sees; record it here when it has been tried.
+tag, made after the row ended (its expiry, or its refund when that came first), while the row is still not entitled and
+unchanged since it was read; in the same batch the first sign-in's clock starts at that row's end if it was not
+running. A purchase in the sandbox on staging will tell which case production sees; record it here when it has been
+tried.
 
 ### Subscribing again from another sign-in
 

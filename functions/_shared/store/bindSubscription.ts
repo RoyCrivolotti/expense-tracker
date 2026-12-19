@@ -10,7 +10,8 @@
  * - a row already the caller's: nothing to bind;
  * - a row whose person is NULL or gone: bound to the caller;
  * - another existing person's row that is not entitled, claimed by a purchase carrying the caller's own tag and made
- *   after that row's expiry: moved to the caller (the same Apple account subscribing again from another sign-in);
+ *   after that row ended, by its expiry or by a refund before it: moved to the caller (the same Apple account
+ *   subscribing again from another sign-in);
  * - any other row of another existing person: not the caller's.
  *
  * The bind is one statement, so two claims at once cannot both win, and it runs in one batch with the caller's clock.
@@ -103,10 +104,18 @@ export function bindingFor(input: {
   if (stored.holder === null || !stored.holderExists) return { kind: 'bind', over: stored }
   const lapsed = !decideEntitlement({ free: null, notEntitledSince: null, subscriptions: [stored.subscription] }, now)
     .entitled
-  // An expiry that cannot be read is NaN, and no purchase date is after it.
-  const boughtAfterItEnded = transaction.purchaseDate > instantMs(stored.subscription.expiresAt)
-  if (tagPerson === caller && lapsed && boughtAfterItEnded) return { kind: 'move', from: stored }
+  if (tagPerson === caller && lapsed && transaction.purchaseDate > endedAt(stored.subscription)) {
+    return { kind: 'move', from: stored }
+  }
   return { kind: 'elsewhere' }
+}
+
+/**
+ * When what was paid for ended: at the expiry, or at the refund when that came first (a period already over can be
+ * refunded too). A date that cannot be read is NaN, and no purchase date is after it.
+ */
+function endedAt({ expiresAt, revokedAt }: StoredSubscription): number {
+  return Math.min(instantMs(expiresAt), revokedAt === null ? Infinity : instantMs(revokedAt))
 }
 
 /**
