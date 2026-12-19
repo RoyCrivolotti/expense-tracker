@@ -197,7 +197,7 @@ keys: it captures exactly as before.
   `aes128gcm`), POSTed to the stored endpoint. It says what the payment would be saved as when the Worker can read it
   from the list ("What the notification says"). The merchant is in the payload only when the template knows where it
   sits in the wording, so the whole bank text never goes.
-- **Headers.** `TTL: 86400`, `Urgency: high`,
+- **Headers.** `TTL: 86400` (less when the device's session ends sooner, so none is shown after it), `Urgency: high`,
   `Topic` the recommendation id without its dashes (32 characters, so a device that was off gets one notification per
   payment), `Content-Encoding: aes128gcm`, and `Authorization: vapid t=<jwt>, k=<public key>`. The JWT (ES256, RFC
   8292) is minted per push service and reused for an hour, as Apple asks.

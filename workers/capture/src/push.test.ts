@@ -413,6 +413,7 @@ describe('notifyPayment', () => {
   describe('to a device saved in a session', () => {
     const SECONDS = 1000
     const HOURS = 3600 * SECONDS
+    const ttlOf = (url: string) => (calls.find((c) => c.url === url)?.init.headers as Record<string, string>).TTL
     const sessions = () => db.prepare('SELECT * FROM sessions ORDER BY token_hash').all()
     /** A computer whose session has `left` to go at NOW. */
     const computerWith = async (left: number) => {
@@ -430,7 +431,15 @@ describe('notifyPayment', () => {
       const before = sessions()
       await notifyPayment(payment, env, deps())
       expect(calls.map((c) => c.url).sort()).toEqual([ENDPOINT, ENDPOINT_TWO])
+      expect(ttlOf(ENDPOINT)).toBe('86400')
       expect(sessions()).toEqual(before)
+    })
+
+    it('is not held for the device past the end of its session', async () => {
+      await computerWith(2 * HOURS + 999)
+      await notifyPayment(payment, env, deps())
+      expect(ttlOf(ENDPOINT)).toBe('7200')
+      expect(ttlOf(ENDPOINT_TWO)).toBe('86400')
     })
 
     it('sends nothing there once it is over, and goes on sending to the phone', async () => {
