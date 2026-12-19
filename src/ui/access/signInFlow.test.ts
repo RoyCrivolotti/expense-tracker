@@ -115,7 +115,7 @@ describe('starting', () => {
     const [call] = sent('/api/auth/start')
     const body = bodyOf(call!)
     expect(Object.keys(body).sort()).toEqual(['challenge', 'provider', 'surface'])
-    expect(body).toMatchObject({ provider: 'apple', surface: 'web' })
+    expect(body).toMatchObject({ provider: 'apple', surface: 'computer' })
     const kept = JSON.parse(stores.tab.getItem('keel:sign-in')!) as { verifier: string }
     expect(body.challenge).toBe(await challengeOf(kept.verifier))
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain(kept.verifier)

@@ -75,7 +75,9 @@ why from the ended answer, kept as `keel:ended-why` so the tabs that close with 
 out when the note still names an account. What went wrong with a sign-in comes before that, until the server has named
 someone. The buttons are only those `GET /api/auth/ways` offers, or both when it has not said within 4 seconds.
 
-A button makes a secret of 32 random bytes and sends the start only its SHA-256, with `surface: "web"`. The secret,
+A button makes a secret of 32 random bytes and sends the start only its SHA-256, with the `surface` the page takes
+itself to be on: a phone or tablet, or a computer (`surfaceHere`, whose comment has the rule). The server keeps it with
+the trip and the session, and nothing the page sends later changes it. The secret,
 the provider, the time and the path the person was at are kept for this tab in `sessionStorage` (`keel:sign-in`) and in
 a list in `localStorage` (`keel:sign-in-trips`), for an installed app that comes back in a new tab. A trip is used
 once; after ten minutes its secret is removed, and what is left only says that it took too long.
