@@ -14,9 +14,11 @@ interface AnswerOnBoth {
   pendingCount?: number
   requestedAt?: string
   groups?: GroupGrants
-  /** How many sessions the person has, this one included. Only the app's own sign-in says so, and the next. */
+  /** How many sessions the person has, this one included. Only the app's own sign-in says so, and the next two. */
   sessions?: number
   signIns?: SignIn[]
+  /** How many days this session may go unused: 7 on a computer, 60 on a phone. */
+  idleDays?: number
 }
 
 /** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */
@@ -100,10 +102,13 @@ export function personOfCopy(account: string): AccessStatusResponse {
  *
  * On a host of the app's own sign-in it is asked past the browser's cache. Chromium keeps a request waiting while the
  * same one is out, from any tab, so someone who has just signed in would wait for the answer about the person before.
+ *
+ * Being asked is a use of the app for a computer's session, and starts its 7 days again, unless it is `unattended`.
  */
-export async function fetchAccessStatus(): Promise<AccessStatusResponse> {
+export async function fetchAccessStatus(unattended = false): Promise<AccessStatusResponse> {
   const fresh: RequestInit = accountHere() === null ? {} : { cache: 'no-store' }
-  return readStatus(await req<SentStatus>('/api/access/status', { redirect: 'manual', ...fresh }))
+  const path = unattended ? '/api/access/status?unattended' : '/api/access/status'
+  return readStatus(await req<SentStatus>(path, { redirect: 'manual', ...fresh }))
 }
 
 export function fetchAccessGroups(): Promise<{ groups: AccessGroupMeta[] }> {

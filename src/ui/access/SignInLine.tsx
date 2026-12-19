@@ -3,7 +3,7 @@ import { Notice } from '../components/Notice'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
 import { OfflineCloudIcon } from '../icons'
-import { OFFLINE, OFFLINE_SENTENCES, linesThatCanCome } from './signInWords'
+import { HIDDEN_SENTENCES, OFFLINE_SENTENCES, linesThatCanCome, type ReasonRoom } from './signInWords'
 import styles from './SignInScreen.module.css'
 
 /**
@@ -19,9 +19,11 @@ function useSpoken(line: string | null): string | null {
   return there ? line : null
 }
 
-/** `words` as the box says them: that there is no network in two sentences, with its icon. */
-const noticeOf = (words: string) =>
-  words === OFFLINE ? { lines: OFFLINE_SENTENCES, icon: <OfflineCloudIcon /> } : { lines: [words] as const, icon: null }
+/** `words` as the box says them: what a network is needed for in two sentences, with its icon. */
+function noticeOf(words: string) {
+  const sentences = [OFFLINE_SENTENCES, HIDDEN_SENTENCES].find((each) => each.join(' ') === words)
+  return sentences ? { lines: sentences, icon: <OfflineCloudIcon /> } : { lines: [words] as const, icon: null }
+}
 
 /**
  * The line, in a box that comes and goes as the app's banner does, and in a region that is there before it, so that a
@@ -38,8 +40,8 @@ export function SignInLine({
   line: string | null
   /** The line it opens with after a sign-in that came back, which may be one that cannot come later. */
   first: string | null
-  /** Whether it can say why the person is here. */
-  reasons: boolean
+  /** Which lines it can say of why the person is here. */
+  reasons: ReasonRoom
 }) {
   const room = first === null ? linesThatCanCome(reasons) : [...linesThatCanCome(reasons), first]
   return (

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { NOT_SAVED } from '#src/data/apiClient.ts'
 import * as account from '../settings/sessionWords'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
-import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE } from './signInWords'
+import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE, reasonLine } from './signInWords'
 
 describe('the approved lines', () => {
   it.each([
@@ -18,6 +18,19 @@ describe('the approved lines', () => {
     [NOT_SAVED, 'Not saved: your sign-in has ended.'],
     [OFFLINE, "You're offline. Connect to the internet to sign in."],
   ])('signing in again: %s', (shown, approved) => {
+    expect(shown.replaceAll('’', "'")).toBe(approved)
+  })
+
+  it.each([
+    [
+      reasonLine('unused'),
+      "Keel wasn't opened on this computer for 7 days, so you were signed out. Everything you saved is still in your account.",
+    ],
+    [
+      reasonLine('copy-hidden'),
+      "Keel wasn't opened on this computer for 7 days, so the copy saved here is hidden. Connect to the internet to continue.",
+    ],
+  ])('after 7 days on a computer: %s', (shown, approved) => {
     expect(shown.replaceAll('’', "'")).toBe(approved)
   })
 

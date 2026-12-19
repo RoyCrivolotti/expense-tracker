@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAccessStatus, personOfCopy, readStatus } from './accessApi'
-import { noteAccountHere } from './accountHere'
+import { noteAccountHere, openPageFor } from './accountHere'
 
 beforeEach(() => localStorage.clear())
 
@@ -73,6 +73,14 @@ describe('asking who is signed in', () => {
       headers: { accept: 'application/json' },
       redirect: 'manual',
     })
+  })
+
+  it('says so when nobody is there, and a page that has changed hands may ask that too', async () => {
+    noteAccountHere('u1041')
+    openPageFor('u1042')
+    await fetchAccessStatus(true)
+    expect(asked).toHaveBeenCalledWith('/api/access/status?unattended', expect.objectContaining({ cache: 'no-store' }))
+    openPageFor(null)
   })
 
   it.each(['u1041', ''])(

@@ -2,8 +2,12 @@ import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEff
 import { fetchAccessStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
 import { accountHere, isSigningIn, openPageFor, settleSigningIn } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS } from '#src/data/answerLimits.ts'
-import { isAccessDenied, isSignInWanted, onSessionEnded, onWriteBarred } from '#src/data/apiClient.ts'
+import { ApiError, isAccessDenied, isSignInWanted, onSessionEnded, onWriteBarred } from '#src/data/apiClient.ts'
 import { noteEndedWhy, type EndedWhy } from '#src/data/endedWhy.ts'
+import { isUnused, noteUsedUnasked, takeNobodyHere } from '#src/data/unusedDays.ts'
+import { isReloadHeld } from '../hooks/updateReloadHold'
+import { useAskWhenSignInLeft } from './askWhen'
+import { useLoadedAgain } from './changedHands'
 import {
   CHANGED_HANDS,
   SIGNED_OUT,
@@ -14,10 +18,8 @@ import {
   afterWord,
   type Gate,
 } from './gateState'
-import { isReloadHeld } from '../hooks/updateReloadHold'
-import { useAskWhenSignInLeft } from './askWhen'
-import { useLoadedAgain } from './changedHands'
 import { dropEverything, dropSavedCopies, heard } from './dropKept'
+import { useAskingBehind, type Asks } from './useAskingBehind'
 
 export function isAdminPath(): boolean {
   return window.location.pathname.startsWith('/access/admin')
@@ -26,6 +28,8 @@ export function isAdminPath(): boolean {
 /** The question on its way to the server, with the account the browser was signed in to when it was sent. */
 interface Question {
   note: string | null
+  /** Asked with nobody there: the answer is no use of the app, for the server or for the page. */
+  unattended: boolean
 }
 
 /**
@@ -33,9 +37,14 @@ interface Question {
  * since the question was sent, and the answer is then about the person before, unless it names the one there now.
  */
 const isCurrent = (
-  { note }: Question,
+  { note }: Pick<Question, 'note'>,
   account?: string,
 ): boolean => accountHere() === note || accountHere() === account
+
+/** With no word from the server, an app that is open in front of someone is being used all the same. */
+function usedUnasked(unattended: boolean): void {
+  if (!unattended && document.visibilityState === 'visible') noteUsedUnasked()
+}
 
 /**
  * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
@@ -67,42 +76,49 @@ function useWordOfAnyAnswer(
 /** What follows from each way a question can end. The same object for as long as the gate is there. */
 interface Outcomes {
   /** No answer within `ACCESS_ANSWER_MS`. The request is not ended, and what it says later still counts. */
-  limit: () => void
-  said: (status: AccessStatusResponse) => void
-  failed: (err: unknown) => void
+  limit: (unattended: boolean) => void
+  said: (
+    status: AccessStatusResponse,
+    unattended: boolean,
+  ) => void
+  failed: (
+    err: unknown,
+    unattended: boolean,
+  ) => void
 }
 
 /**
  * Asks the server who is signed in, at the start and again on the `ask` it returns. One request is out at a time: asking
  * while it is on its way waits for it again, since its answer is the soonest there is and a second request would only
  * come later. Not so once another tab has changed who is signed in. The one on its way is then about the person before,
- * so it is asked anew, and the older answer is not believed (`isCurrent`), however late it comes.
+ * so it is asked anew, and the older answer is not believed (`isCurrent`), however late it comes. Nor once somebody is
+ * there, when the one on its way was asked with nobody: that one starts no days again.
  */
-function useQuestion({ limit, said, failed }: Outcomes): () => void {
+function useQuestion({ limit, said, failed }: Outcomes): Asks {
   const out = useRef<Question | null>(null)
   const mounted = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const ask = useCallback(
-    function ask() {
+  const put = useCallback(
+    function put(unattended: boolean) {
       clearTimeout(timer.current)
-      timer.current = setTimeout(limit, ACCESS_ANSWER_MS)
-      const question = { note: accountHere() }
-      if (out.current?.note === question.note) return
+      timer.current = setTimeout(() => limit(unattended), ACCESS_ANSWER_MS)
+      const question = { note: accountHere(), unattended }
+      if (out.current?.note === question.note && (unattended || !out.current.unattended)) return
       out.current = question
       const believes = (account?: string): boolean => {
         if (out.current !== question) return false
         out.current = null
         if (!mounted.current) return false
         if (!isCurrent(question, account)) {
-          ask()
+          put(unattended)
           return false
         }
         clearTimeout(timer.current)
         return true
       }
-      fetchAccessStatus().then(
-        (status) => believes(status.account) && said(status),
-        (err: unknown) => believes() && failed(err),
+      fetchAccessStatus(unattended).then(
+        (status) => believes(status.account) && said(status, unattended),
+        (err: unknown) => believes() && failed(err, unattended),
       )
     },
     [limit, said, failed],
@@ -110,14 +126,30 @@ function useQuestion({ limit, said, failed }: Outcomes): () => void {
   useEffect(() => {
     if (isAdminPath()) return
     mounted.current = true
-    ask()
+    put(takeNobodyHere())
     return () => {
       mounted.current = false
       openPageFor(null)
       clearTimeout(timer.current)
     }
-  }, [ask])
-  return ask
+  }, [put])
+  return { ask: useCallback(() => put(false), [put]), askNobodyThere: useCallback(() => put(true), [put]) }
+}
+
+/** The refresh that waits to hear whether the server names the person, and the call that tells it. */
+function useConfirmation(): [tell: (confirmed: boolean) => void, wait: () => Promise<boolean>] {
+  const asking = useRef<((confirmed: boolean) => void) | null>(null)
+  const tell = useCallback((confirmed: boolean) => {
+    asking.current?.(confirmed)
+    asking.current = null
+  }, [])
+  const wait = useCallback(() => {
+    tell(false)
+    return new Promise<boolean>((resolve) => {
+      asking.current = resolve
+    })
+  }, [tell])
+  return [tell, wait]
 }
 
 /**
@@ -129,19 +161,19 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const [gate, setGate] = useState<Gate>(UNASKED)
   const [aside, setAside] = useState(false)
   const unasked = useRef(false)
-  const asking = useRef<((confirmed: boolean) => void) | null>(null)
-  const tell = useCallback((confirmed: boolean) => {
-    asking.current?.(confirmed)
-    asking.current = null
-  }, [])
-  const limit = useCallback(() => {
-    tell(false)
-    setGate(afterLimit)
-  }, [tell])
+  const [tell, wait] = useConfirmation()
+  const limit = useCallback(
+    (unattended: boolean) => {
+      tell(false)
+      setGate(afterLimit(isUnused(shownFor.current)))
+      usedUnasked(unattended)
+    },
+    [shownFor, tell],
+  )
   const said = useCallback(
-    (status: AccessStatusResponse) => {
+    (status: AccessStatusResponse, unattended: boolean) => {
       unasked.current = false
-      const opens = heard(status)
+      const opens = heard(status, unattended)
       // Another tab may be about to change whose session it is: nothing opens on this answer, and it is asked again.
       setAside(isSigningIn())
       if (isSigningIn()) return
@@ -151,29 +183,32 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     [shownFor, tell],
   )
   const failed = useCallback(
-    (err: unknown) => {
+    (err: unknown, unattended: boolean) => {
       tell(false)
       if (isAccessDenied(err)) dropSavedCopies()
       if (isSignInWanted(err)) settleSigningIn(false)
-      // Asked behind the person's back, it does not take a form or edits from under them: their own Save says it.
-      const spared = unasked.current && isSignInWanted(err) && isReloadHeld()
+      const unused = isUnused(shownFor.current)
+      // Asked behind the person's back, it does not take a form or edits from under them: their own Save says it. One
+      // that nobody has touched for 7 days is not being typed in, and may be in front of somebody else.
+      const spared = unasked.current && isSignInWanted(err) && isReloadHeld() && !unused
       unasked.current = false
-      if (!spared) setGate(afterFailure(err))
+      if (!(err instanceof ApiError || isSignInWanted(err))) usedUnasked(unattended)
+      if (!spared) setGate(afterFailure(err, unused))
     },
-    [tell],
+    [shownFor, tell],
   )
-  const ask = useQuestion({ limit, said, failed })
+  const asks = useQuestion({ limit, said, failed })
+  const { ask } = asks
+  const behind = useAskingBehind(asks, unasked, setGate)
   useAskWhenSignInLeft(aside, ask, unasked)
   useLoadedAgain(gate === CHANGED_HANDS)
   const signedOut = useWordOfAnyAnswer(tell, setGate)
 
   const confirm = useCallback(() => {
-    tell(false)
-    return new Promise<boolean>((resolve) => {
-      asking.current = resolve
-      ask()
-    })
-  }, [ask, tell])
+    const confirmed = wait()
+    ask()
+    return confirmed
+  }, [ask, wait])
   /** Try again, from the screen that says the server did not answer: the wait shows again. */
   const startOver = useCallback(() => {
     setGate(UNASKED)
@@ -185,5 +220,5 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
     setGate(SIGNED_OUT)
     ask()
   }, [ask, tell])
-  return { ...gate, askAgain: ask, confirm, startOver, close, signedOut }
+  return { ...gate, askAgain: ask, ...behind, confirm, startOver, close, signedOut }
 }

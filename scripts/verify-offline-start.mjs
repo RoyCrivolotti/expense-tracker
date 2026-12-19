@@ -16,7 +16,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium, webkit } from 'playwright'
+import { chromium, devices, webkit } from 'playwright'
 import { tsImport } from 'tsx/esm/api'
 import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
@@ -3316,6 +3316,410 @@ async function ownSignInReadOnly(
   }
 }
 
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
+/** The first words of the two lines for a computer that went unused for 7 days (`src/ui/access/signInWords.ts`). */
+const COPY_HIDDEN = 'so the copy saved here is hidden.'
+const UNUSED = 'for 7 days, so you were signed out.'
+
+/** A phone as each engine plays one, which the page has to take for a phone, and a window on a computer as narrow as one. */
+const phoneOf = (engine) => {
+  const { userAgent, viewport, hasTouch, isMobile } = devices[engine === 'webkit' ? 'iPhone 15' : 'Pixel 7']
+  return { userAgent, viewport, hasTouch, isMobile }
+}
+const NARROW = { viewport: { width: 375, height: 812 } }
+
+/**
+ * Someone signs in through the provider on `device`, and the app keeps their copy. `pass` lets time go by for the
+ * browser's clock and for the server's sessions alike, with nobody there. With `timers` the page's own run too, for a
+ * test that moves the clock itself (`clock.fastForward`).
+ */
+async function signedInOn(
+  browser,
+  own,
+  device,
+  timers = false,
+) {
+  const context = await browser.newContext(device)
+  if (timers) await context.clock.install()
+  await context.addInitScript((row) => {
+    window.rowSeen = false
+    const look = () => (window.rowSeen ||= document.body?.innerText.includes(row) ?? false)
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+  }, rowOf(ANA))
+  const page = await context.newPage()
+  await page.goto(`${own.site.origin}/`)
+  await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+  await signInWithGoogle(own, page, ANA)
+  await controlled(page)
+  await until(() => says(page, rowOf(ANA)), 10_000)
+  await until(async () => (await savedKeys(page)).length === 1, 5_000)
+  let ahead = 0
+  return {
+    context,
+    page,
+    async pass(
+      ms,
+      server = true,
+    ) {
+      ahead += ms
+      await context.clock.setSystemTime(Date.now() + ahead)
+      if (server) own.signIn.letPass(ms)
+    },
+  }
+}
+
+const surfaceOf = ({ signIn }) =>
+  signIn.db.prepare('SELECT surface FROM sessions ORDER BY created_at DESC LIMIT 1').get()?.surface
+const lastUsed = (page) => page.evaluate(() => localStorage.getItem('keel:last-used'))
+
+/**
+ * A computer that nobody opens Keel on for 7 days: the session is over and the copy goes. On each side of the limit, and
+ * with a network, without one, and with a clock that was only moved.
+ */
+async function ownSignInUnusedDays(
+  browser,
+  engine,
+) {
+  for (const [label, ms, unused] of [
+    ['just under 7 days', 7 * DAY_MS - HOUR_MS, false],
+    ['just over 7 days', 7 * DAY_MS + HOUR_MS + 60_000, true],
+  ]) {
+    const where = `${engine}, a computer unused for ${label}`
+    const own = await startOwnSignIn()
+    const { site } = own
+    const { context, page, pass } = await signedInOn(browser, own, NARROW)
+    const body = () => page.locator('body').innerText()
+    try {
+      check(where, 'a narrow window is still a computer', surfaceOf(own) === 'computer', surfaceOf(own))
+      await page.goto('about:blank')
+      await pass(ms)
+      await goOffline(site, context, engine)
+      await visit(page, site.origin, '/')
+      check(
+        where,
+        unused ? 'with no network, the copy is hidden and the page says so' : 'with no network, the copy opens',
+        await until(() => says(page, unused ? COPY_HIDDEN : rowOf(ANA)), 10_000),
+        await body(),
+      )
+      if (unused) {
+        check(where, 'her row was never on the page', !(await page.evaluate(() => window.rowSeen)))
+        check(where, 'and nothing is removed while only the clock says so', (await savedKeys(page)).length === 1)
+        const buttons = page.locator('[data-provider]')
+        check(
+          where,
+          'with both ways to sign in there',
+          (await buttons.count()) === 2,
+          `${await buttons.count()}; ${await body()}`,
+        )
+      }
+      await page.goto('about:blank')
+      await comeBack(site, context, engine)
+      await page.goto(`${site.origin}/`)
+      if (unused) {
+        check(
+          where,
+          'with a network, it says that she was signed out',
+          await until(() => says(page, UNUSED), 10_000),
+          await body(),
+        )
+        check(
+          where,
+          'the copy is gone from the browser',
+          await until(async () => (await savedKeys(page)).length === 0, 5_000),
+          (await savedKeys(page)).join(),
+        )
+        check(where, 'and her row was never on the page', !(await page.evaluate(() => window.rowSeen)))
+        await page.reload()
+        check(where, 'loaded again, it says the same', await until(() => says(page, UNUSED), 10_000), await body())
+        await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+        await signInWithGoogle(own, page, ANA)
+        check(where, 'signing in again opens the app', await until(() => canAdd(page), 15_000), await body())
+        check(
+          where,
+          'and keeps a copy anew',
+          await until(async () => (await savedKeys(page)).length === 1, 5_000),
+          (await savedKeys(page)).join(),
+        )
+      } else {
+        check(where, 'with a network, the app is live', await until(() => canAdd(page), 10_000), await body())
+      }
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+
+  const where = `${engine}, a computer whose clock is moved`
+  const own = await startOwnSignIn()
+  const { site } = own
+  const { context, page, pass } = await signedInOn(browser, own, {})
+  try {
+    await page.goto('about:blank')
+    await pass(30 * DAY_MS, false)
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(where, 'ahead a month, hides the copy', await until(() => says(page, COPY_HIDDEN), 10_000))
+    await page.goto('about:blank')
+    await comeBack(site, context, engine)
+    await page.goto(`${site.origin}/`)
+    check(
+      where,
+      'and it opens again once the server says that the session is live',
+      (await until(() => canAdd(page), 10_000)) && (await savedKeys(page)).length === 1,
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** Two tabs left open on a computer for over 7 days, one with a form: the first touch of either takes the app away. */
+async function ownSignInLeftOpen(
+  browser,
+  engine,
+) {
+  const where = `${engine}, two tabs left open on a computer`
+  const own = await startOwnSignIn()
+  const { context, page, pass } = await signedInOn(browser, own, {})
+  try {
+    const form = await context.newPage()
+    await form.goto(`${own.site.origin}/`)
+    await until(() => canAdd(form), 10_000)
+    await openingGone(form)
+    await form.getByRole('button', { name: 'Add transaction' }).first().click()
+    const amount = form.locator('input[inputmode="decimal"]:visible').first()
+    await amount.fill('12')
+
+    // Only the clock moves: the server is asked, and what is typed stays.
+    await pass(30 * DAY_MS, false)
+    const asked = () => own.site.state.requests.filter(({ path }) => path === '/api/access/status').length
+    const before = asked()
+    const noted = await lastUsed(form)
+    await amount.press('End')
+    check(
+      where,
+      'a clock that is moved has the server asked, and the form stays as it was',
+      (await until(async () => asked() > before && (await lastUsed(form)) !== noted, 10_000)) &&
+        (await amount.inputValue()) === '12',
+      await lastUsed(form),
+    )
+
+    await pass(7 * DAY_MS + HOUR_MS + 60_000)
+    await page.mouse.click(5, 5)
+    check(
+      where,
+      'after 7 days the one that is touched closes and says why',
+      (await until(() => says(page, UNUSED), 10_000)) && !(await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    await form.mouse.click(5, 5)
+    check(
+      where,
+      'and so does the one with a form nobody has typed in since',
+      (await until(() => says(form, UNUSED), 10_000)) && (await form.getByRole('dialog').count()) === 0,
+      await form.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and the copy is gone',
+      await until(async () => (await savedKeys(page)).length === 0, 5_000),
+      (await savedKeys(page)).join(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
+ * A tab left open on a computer for a week, with the page's own timers running and the real session code behind it. What
+ * it asks for by itself must not start the 7 days again: the payments to review at each midnight and after a push, and
+ * its own look at whether the session is over, which comes a little early here.
+ */
+async function ownSignInNobodyThere(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a tab left open on a computer with nobody there`
+  const own = await startOwnSignIn()
+  const { context, page } = await signedInOn(browser, own, {}, true)
+  const requested = (path) => own.site.state.requests.filter((request) => request.path === path).length
+  const limit = () => own.signIn.db.prepare('SELECT idle_expires_at FROM sessions').get()?.idle_expires_at
+  const left = () => Math.round((Date.parse(limit()) - Date.now()) / HOUR_MS)
+  const shown = async () => (await canAdd(page)) && (await says(page, rowOf(ANA)))
+  /** Does something to the page, and waits until the server has answered what the page asks for because of it. */
+  const asksFor = async (
+    path,
+    does,
+  ) => {
+    const answered = page.waitForResponse((response) => new URL(response.url()).pathname === path, { timeout: 10_000 })
+    await does()
+    return answered.then(
+      () => true,
+      () => false,
+    )
+  }
+  const LIST = '/api/recommendations'
+  const STATUS = '/api/access/status'
+  try {
+    const noted = await lastUsed(page)
+    const status = requested(STATUS)
+    let midnights = 0
+    for (let day = 1; day <= 7; day++) {
+      own.signIn.letPass(DAY_MS)
+      if (await asksFor(LIST, () => page.clock.fastForward(DAY_MS))) midnights += 1
+    }
+    check(where, 'it reads the payments to review at every midnight', midnights === 7, `${midnights}`)
+    check(where, 'which leaves the session an hour of its 7 days', left() === 1, `${left()} h`)
+    const push = () =>
+      page.evaluate(() =>
+        navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'review-changed' } })),
+      )
+    check(where, 'it reads them again when a payment is announced', await asksFor(LIST, push))
+    check(where, 'which leaves it the same', left() === 1, `${left()} h`)
+    check(
+      where,
+      'all that while it stays open and asks for nothing else of the person',
+      (await shown()) && requested(STATUS) === status && (await lastUsed(page)) === noted,
+      `${requested(STATUS) - status}`,
+    )
+
+    const before = limit()
+    check(
+      where,
+      'an hour later it asks whether the session is over',
+      await asksFor(STATUS, () => page.clock.fastForward(HOUR_MS + 60_000)),
+    )
+    check(
+      where,
+      'and a session the server still holds live is not started again by that',
+      limit() === before && (await lastUsed(page)) === noted && (await shown()),
+      `${before} ${limit()}`,
+    )
+    own.signIn.letPass(HOUR_MS)
+    await page.clock.fastForward(11 * 60_000)
+    check(
+      where,
+      'once the server ends it the app goes by itself and says why',
+      (await until(() => says(page, UNUSED), 10_000)) && !(await says(page, rowOf(ANA))),
+      await page.locator('body').innerText(),
+    )
+    check(
+      where,
+      'and the copy is gone',
+      await until(async () => (await savedKeys(page)).length === 0, 5_000),
+      (await savedKeys(page)).join(),
+    )
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/** A phone, and today's address: no days are counted, nothing is written down for them, and the copy opens as it did. */
+async function noDaysCounted(
+  browser,
+  engine,
+) {
+  {
+    const where = `${engine}, a phone unused for 59 days`
+    const own = await startOwnSignIn()
+    const { context, page, pass } = await signedInOn(browser, own, phoneOf(engine))
+    try {
+      check(where, 'is a phone to the server', surfaceOf(own) === 'web', surfaceOf(own))
+      check(where, 'no days are counted on it', (await lastUsed(page)) === null, await lastUsed(page))
+      await page.goto('about:blank')
+      await pass(59 * DAY_MS)
+      await goOffline(own.site, context, engine)
+      await visit(page, own.site.origin, '/')
+      check(where, 'with no network, the copy opens', await until(() => says(page, rowOf(ANA)), 10_000))
+      await page.goto('about:blank')
+      await comeBack(own.site, context, engine)
+      await page.goto(`${own.site.origin}/`)
+      check(where, 'with one, the app is live', await until(() => canAdd(page), 10_000))
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+  const where = `${engine}, today's address after a year`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  const context = await browser.newContext()
+  await context.addInitScript(() => {
+    window.touched = []
+    for (const method of ['getItem', 'setItem', 'removeItem']) {
+      const real = Storage.prototype[method]
+      Storage.prototype[method] = function (
+        key,
+        ...rest
+      ) {
+        window.touched.push(key)
+        return real.call(this, key, ...rest)
+      }
+    }
+  })
+  const page = await context.newPage()
+  const untouched = async () => {
+    const keys = await page.evaluate(() => window.touched)
+    return keys.length > 0 && !keys.includes('keel:last-used') && !keys.includes('keel:nobody-here')
+  }
+  try {
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    await until(() => canAdd(page), 10_000)
+    await until(async () => (await savedKeys(page)).includes(`ledger:${OWNER}`), 5_000)
+    check(where, 'the note of the last use is neither read nor written', await untouched())
+    const record = await page.evaluate(
+      (key) =>
+        new Promise((resolve) => {
+          const open = indexedDB.open('expense-tracker-offline', 1)
+          open.onsuccess = () => {
+            const get = open.result.transaction('snapshots').objectStore('snapshots').get(key)
+            get.onsuccess = () => resolve(Object.keys(get.result).sort().join())
+          }
+        }),
+      `ledger:${OWNER}`,
+    )
+    check(
+      where,
+      'and the copy has nothing new in it',
+      record === 'format,key,ledger,owner,savedAt,version,viewed',
+      record,
+    )
+    // Left open, and then opened with no network.
+    await context.clock.setSystemTime(Date.now() + 365 * DAY_MS)
+    const asked = page
+      .waitForRequest((request) => request.url().includes('/api/access/status'), { timeout: 2_000 })
+      .then(
+        () => true,
+        () => false,
+      )
+    await page.keyboard.press('Shift')
+    check(
+      where,
+      'an app left open stays, and asks nothing',
+      !(await asked) && (await canAdd(page)) && (await untouched()),
+    )
+    await page.goto('about:blank')
+    await goOffline(site, context, engine)
+    await visit(page, site.origin, '/')
+    check(
+      where,
+      'with no network, the copy opens and stays',
+      (await until(() => says(page, NEWEST_DESCRIPTION), 10_000)) &&
+        (await savedKeys(page)).join() === `ledger:${OWNER}` &&
+        (await untouched()),
+      await page.locator('body').innerText(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 /**
  * What an earlier build of the app saved on the device, with that build's own worker, opens with this one: with no
  * network, with one that says nothing, and with one that works, where the app is as editable as it was. Every request
@@ -3482,6 +3886,10 @@ const SCENARIOS = [
   ownSignInTwoPeople,
   ownSignInLateAnswer,
   ownSignInReadOnly,
+  ownSignInUnusedDays,
+  ownSignInLeftOpen,
+  ownSignInNobodyThere,
+  noDaysCounted,
   copyOfEarlierBuild,
 ]
 
