@@ -18,13 +18,14 @@ const STYLE =
   'padding:32px;text-align:center;font:16px/1.5 system-ui,sans-serif;background:#f7f7f5;color:#1a1a1a}' +
   'p{margin:0;max-width:24rem}button{font:inherit;font-weight:600;padding:8px 20px;min-height:44px;border-radius:999px;' +
   'border:1px solid currentColor;background:none;color:inherit;cursor:pointer}button[aria-disabled=true]{opacity:.6}' +
+  'svg{position:absolute}' +
   '@media(prefers-color-scheme:dark){:host{background:#0f1115;color:#eef1f5}}'
 
 /**
  * Nothing to see, and what makes the message seen. While a file is still on its way WebKit paints nothing until the page
  * holds enough to be worth it, which is some 200 letters or a drawing larger than an icon, and the message is neither.
  */
-const PAINT_NOW = '<svg aria-hidden="true" width="64" height="64" style="position:absolute"></svg>'
+const PAINT_NOW = '<svg aria-hidden="true" width="64" height="64"></svg>'
 
 const started = (): boolean => Boolean(document.getElementById('root')?.childElementCount)
 
@@ -46,7 +47,11 @@ function say(
   const host = document.createElement('div')
   host.id = MESSAGE_ID
   const inside = host.attachShadow({ mode: 'open' })
-  inside.innerHTML = `<style>${STYLE}</style><p role="alert"></p><button type="button">${TRY_AGAIN}</button>${PAINT_NOW}`
+  // A sheet and not a `<style>`, which the page's Content-Security-Policy would not apply.
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(STYLE)
+  inside.adoptedStyleSheets = [sheet]
+  inside.innerHTML = `<p role="alert"></p><button type="button">${TRY_AGAIN}</button>${PAINT_NOW}`
   inside.querySelector('p')!.textContent = message
   const button = inside.querySelector('button')!
   button.onclick = async () => {
