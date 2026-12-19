@@ -24,7 +24,7 @@ export async function cf(
   const data = await res.json()
   if (!data.success) {
     const msg = data.errors?.map((e) => e.message).join('; ') ?? res.statusText
-    throw new Error(`${path}: ${msg}`)
+    throw Object.assign(new Error(`${path}: ${msg}`), { status: res.status })
   }
   return data.result
 }

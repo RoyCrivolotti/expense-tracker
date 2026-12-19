@@ -93,9 +93,32 @@ function fakeApi(
   return fetchFake
 }
 
-async function check(env: Record<string, string> = { GITHUB_SHA: SHIPPED }) {
+/** A clock that only moves when the check sleeps, so waiting costs the test nothing. */
+function virtualClock() {
+  let time = 0
+  const naps: number[] = []
+  return {
+    naps,
+    timing: {
+      now: () => time,
+      sleep: (ms: number) => {
+        naps.push(ms)
+        time += ms
+        return Promise.resolve()
+      },
+    },
+  }
+}
+
+const STILL = ' (gave up after 120 s)'
+
+async function check(
+  env: Record<string, string> = { GITHUB_SHA: SHIPPED },
+  clock = virtualClock(),
+) {
   const lines: string[] = []
   const code = await main({
+    timing: clock.timing,
     env: { CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ...env },
     token: () => 'not-a-token',
     git: () => SHIPPED,
@@ -149,7 +172,226 @@ describe('check-capture-deployed.mjs', () => {
     const result = await check()
 
     expect(result.code).toBe(1)
-    expect(result.errors).toEqual([`::error::${behind} is running a version of ${OLDER}, not ${SHIPPED}`])
+    expect(result.errors).toEqual([`::error::${behind} is running a version of ${OLDER}, not ${SHIPPED}${STILL}`])
+  })
+
+  describe('waiting for the upload to show', () => {
+    /** Production answers with these in turn, one per read of its deployment list; staging is always right. */
+    function fakeSequence(steps: (FakeWorker | 'network error')[]) {
+      let current: FakeWorker | 'network error' = steps[0]
+      let index = 0
+      const fetchFake = vi.fn(
+        (url: string, _init: RequestInit) =>
+          new Promise<Response>((done, fail) => {
+            if (url.includes('/d1/database?')) return done(ok(DATABASES))
+            const match = new RegExp(`/workers/scripts/([^/]+)/(.+)$`).exec(url)!
+            if (match[1] === STAGING) return done(answer(STAGING, running(SHIPPED), match[2]))
+            if (match[2] === 'deployments') {
+              current = steps[Math.min(index++, steps.length - 1)]
+            }
+            if (current === 'network error') return fail(new TypeError('fetch failed'))
+            done(answer(PROD, current, match[2]))
+          }),
+      )
+      vi.stubGlobal('fetch', fetchFake)
+      return fetchFake
+    }
+
+    it('passes at once, without sleeping, when the new version is already there', async () => {
+      fakeSequence([running(SHIPPED)])
+      const clock = virtualClock()
+
+      expect((await check({ GITHUB_SHA: SHIPPED }, clock)).code).toBe(0)
+      expect(clock.naps).toEqual([])
+    })
+
+    it('waits out the previous version, then passes on the new one', async () => {
+      fakeSequence([running(OLDER), running(OLDER), running(SHIPPED)])
+      const clock = virtualClock()
+
+      const result = await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      expect(result.code).toBe(0)
+      expect(result.errors).toEqual([])
+      expect(clock.naps).toEqual([10_000, 10_000])
+    })
+
+    it('waits out a rollout that is still split between two versions', async () => {
+      const split: FakeWorker = {
+        deployments: [
+          {
+            versions: [
+              { version_id: 'version-1', percentage: 50 },
+              { version_id: 'old', percentage: 50 },
+            ],
+          },
+        ],
+        messages: { 'version-1': SHIPPED, old: OLDER },
+      }
+      fakeSequence([split, running(SHIPPED)])
+
+      expect((await check()).code).toBe(0)
+    })
+
+    it('never passes on a version that stays old, and says which it saw and which it wanted', async () => {
+      fakeSequence([running(OLDER)])
+      const clock = virtualClock()
+
+      const result = await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      expect(result.code).toBe(1)
+      expect(result.errors).toEqual([`::error::${PROD} is running a version of ${OLDER}, not ${SHIPPED}${STILL}`])
+      expect(clock.naps.reduce((total, ms) => total + ms, 0)).toBeLessThanOrEqual(120_000)
+      expect(clock.naps.length).toBeGreaterThan(0)
+    })
+
+    it('does not run past its time limit however the reads go', async () => {
+      const fetchFake = fakeSequence([running(OLDER)])
+      const clock = virtualClock()
+
+      await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      // 120 s in 10 s steps: at most thirteen looks at the deployment list for production.
+      const looks = fetchFake.mock.calls.filter(([url]) => url.includes(`${PROD}/deployments`)).length
+      expect(looks).toBeLessThanOrEqual(13)
+    })
+
+    it('keeps going after a network error and passes when the new version arrives', async () => {
+      fakeSequence([running(OLDER), 'network error', running(SHIPPED)])
+
+      const result = await check()
+
+      expect(result.code).toBe(0)
+    })
+
+    it('fails with the network error if it is all it ever sees', async () => {
+      fakeSequence(['network error'])
+
+      const result = await check()
+
+      expect(result.code).toBe(1)
+      expect(result.errors).toEqual([`::error::${PROD} could not be checked: fetch failed${STILL}`])
+    })
+
+    it('says how long it really waited, when each pause ends a little late', async () => {
+      fakeSequence([running(OLDER)])
+      let time = 0
+      const late = {
+        now: () => time,
+        sleep: (ms: number) => {
+          time += ms + 5
+          return Promise.resolve()
+        },
+      }
+      const lines: string[] = []
+
+      const code = await main({
+        env: { CLOUDFLARE_ACCOUNT_ID: ACCOUNT, GITHUB_SHA: SHIPPED },
+        token: () => 'not-a-token',
+        git: () => SHIPPED,
+        log: (line: string) => lines.push(line),
+        timing: late,
+      })
+
+      expect(code).toBe(1)
+      // The twelfth pause ends at 110.06 s, where another would pass the limit, so it gives up there and says so.
+      expect(lines.filter((line) => line.startsWith('::error::'))).toEqual([
+        `::error::${PROD} is running a version of ${OLDER}, not ${SHIPPED} (gave up after 110 s)`,
+      ])
+    })
+
+    it('keeps the version it saw when the last read fails', async () => {
+      const olds = Array.from({ length: 12 }, () => running(OLDER))
+      fakeSequence([...olds, 'network error'])
+
+      const result = await check()
+
+      expect(result.errors).toEqual([
+        `::error::${PROD} could not be checked: fetch failed; before that, ${PROD} is running a version of ${OLDER}, not ${SHIPPED}${STILL}`,
+      ])
+    })
+
+    it.each([401, 403, 404])('gives up at once on a %i, which waiting cannot change', async (status) => {
+      const clock = virtualClock()
+      const fetchFake = fakeApi({
+        [STAGING]: running(SHIPPED),
+        [PROD]: () => refused(status, 10000, 'Not for you'),
+      })
+
+      const result = await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      expect(result.code).toBe(1)
+      expect(result.errors).toEqual([
+        `::error::${PROD} could not be checked: /accounts/${ACCOUNT}/workers/scripts/${PROD}/deployments: Not for you`,
+      ])
+      expect(clock.naps).toEqual([])
+      expect(fetchFake.mock.calls.filter(([url]) => url.includes(`${PROD}/`))).toHaveLength(1)
+    })
+
+    it('still retries a rate limit', async () => {
+      const clock = virtualClock()
+      fakeApi({ [STAGING]: running(SHIPPED), [PROD]: () => refused(429, 971, 'Slow down') })
+
+      const result = await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      expect(result.code).toBe(1)
+      expect(clock.naps).toHaveLength(12)
+    })
+
+    it('waits for a Worker with no deployment yet, then passes', async () => {
+      fakeSequence([{ deployments: [], messages: {} }, running(SHIPPED)])
+
+      expect((await check()).code).toBe(0)
+    })
+
+    it('says so once for each wait, and not when it passes first time', async () => {
+      fakeSequence([running(OLDER), running(SHIPPED)])
+
+      const waited = (await check()).lines.filter((line) => line.includes('reading again in 10 s'))
+
+      expect(waited).toEqual([
+        `${PROD} is not there yet (${PROD} is running a version of ${OLDER}, not ${SHIPPED}); reading again in 10 s`,
+      ])
+    })
+
+    it('uses the real clock and pause when none are given, and stops at its limit', async () => {
+      vi.useFakeTimers()
+      try {
+        const fetchFake = fakeSequence([running(OLDER)])
+        const lines: string[] = []
+        const done = main({
+          env: { CLOUDFLARE_ACCOUNT_ID: ACCOUNT, GITHUB_SHA: SHIPPED },
+          token: () => 'not-a-token',
+          git: () => SHIPPED,
+          log: (line: string) => lines.push(line),
+        })
+        await vi.advanceTimersByTimeAsync(300_000)
+
+        expect(await done).toBe(1)
+        expect(lines.some((line) => line.includes('(gave up after 120 s)'))).toBe(true)
+        expect(fetchFake.mock.calls.filter(([url]) => url.includes(`${PROD}/deployments`)).length).toBe(13)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('does not wait on a wrong binding, which a later read cannot clear', async () => {
+      fakeSequence([{ ...running(SHIPPED), bindings: [] }])
+      const clock = virtualClock()
+
+      const result = await check({ GITHUB_SHA: SHIPPED }, clock)
+
+      expect(result.code).toBe(1)
+      expect(clock.naps).toEqual([])
+    })
+
+    it('prints no token', async () => {
+      fakeSequence([running(OLDER)])
+
+      const result = await check()
+
+      expect(result.lines.join('\n')).not.toContain('not-a-token')
+    })
   })
 
   it('reports both Workers when both are wrong', async () => {
@@ -159,8 +401,8 @@ describe('check-capture-deployed.mjs', () => {
 
     expect(result.code).toBe(1)
     expect(result.errors).toEqual([
-      `::error::${STAGING} is running a version of ${OLDER}, not ${SHIPPED}`,
-      `::error::${PROD} is running a version that names no commit, not ${SHIPPED}`,
+      `::error::${STAGING} is running a version of ${OLDER}, not ${SHIPPED}${STILL}`,
+      `::error::${PROD} is running a version that names no commit, not ${SHIPPED}${STILL}`,
     ])
   })
 
