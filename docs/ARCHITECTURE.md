@@ -72,8 +72,8 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   Access cookie, which a page on another site can make a browser send, so `assertWriteIsSameOriginJson` refuses a write
   from another origin (a sibling subdomain included) or whose body is not JSON, and `withDefaultResponseHeaders` marks
   every answer that does not choose otherwise `private, no-store` (both in `functions/api/_middleware.ts`; [API.md](./API.md)). `public/_headers` gives
-  the static files `nosniff`, no framing and a same-origin referrer policy. There is no Content-Security-Policy: it
-  has not been soaked with the service worker.
+  the static files `nosniff`, no framing, a same-origin referrer policy and the Content-Security-Policy
+  ([CONTENT-POLICY.md](./CONTENT-POLICY.md)).
 - **The person is the one the signed token names.** `resolveVerifiedEmail`
   (`functions/_shared/access/accessIdentity.ts`) takes the email header only if `Cf-Access-Jwt-Assertion` verifies with
   WebCrypto and names the same address. The RS256 check and the cache of published keys live in

@@ -33,6 +33,7 @@ jobs:
       - run: npm run build
       - run: node scripts/check-bundle-budget.mjs
       - run: node scripts/check-service-worker.mjs
+      - run: node scripts/check-content-policy.mjs
 
   test:
     name: test (${{ matrix.shard }}/4)

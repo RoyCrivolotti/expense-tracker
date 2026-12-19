@@ -46,7 +46,8 @@ one left open on a device where that Google or Apple account is not signed in.
   no `login_hint`), but it is the page that goes to the address the server gives it. A script in the page can edit that
   address to `prompt=none`, which Google documents as showing no screen to someone who is signed in and has agreed to
   the app before, and the answer that comes back does not say what was shown. So the server still grants the proof.
-  Only keeping scripts out of the page prevents this, and the app has no Content-Security-Policy yet.
+  Only keeping scripts out of the page prevents this, which is what its Content-Security-Policy is for
+  ([CONTENT-POLICY.md](./CONTENT-POLICY.md)).
 - **Someone holding a device where the first sign-in's account is signed in.** With Google, choosing it is one tap.
 - **A copied session cookie while a proof counts.** It is the same session, so whoever holds the copy can use the
   owner's proof within its ten minutes.

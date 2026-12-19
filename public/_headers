@@ -1,6 +1,8 @@
 # Headers Cloudflare Pages adds to the static files. The API sets its own (functions/api/_middleware.ts).
-# Deliberately no Content-Security-Policy: the app and its service worker have not been soaked under one.
+# What each part of the policy is for: docs/CONTENT-POLICY.md. The build puts the hash of the one script written in the
+# page where it says {start-guard} (vite.startGuard.ts), and scripts/check-content-policy.mjs holds the result.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: same-origin
+  Content-Security-Policy: default-src 'none'; script-src 'self' '{start-guard}'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
