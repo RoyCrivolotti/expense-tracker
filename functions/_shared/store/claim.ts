@@ -3,8 +3,9 @@
  * ties it to the person who asked if the rule in `bindSubscription.ts` allows, and answers their entitlement.
  *
  * In order: the store is on; the request is counted (20 a minute per person); the body is exactly a transaction id;
- * Apple confirms the transaction; it is one Keel sells; the bind; Apple's full answer is stored; the purchase is
- * stamped at Apple with the caller's newest tag. Every refusal before the bind stores nothing.
+ * Apple confirms the transaction; it is one Keel sells; whose it is, for which Apple may be asked about another person's
+ * period, and a refund of it stored for them; the bind; Apple's full answer is stored; the purchase is stamped at Apple
+ * with the caller's newest tag. Every refusal before the bind stores nothing for the caller.
  */
 import {
   AppleApiError,
@@ -17,8 +18,8 @@ import type { AppleStoreSettings } from '../apple/appleStore'
 import { getEntitlement } from '../entitlement/entitlement'
 import { NotThisPersonsSubscription } from '../entitlement/writeAppleAnswer'
 import { HttpError, json, readJson } from '../http'
-import { bindToCaller, bindingFor, storedForBinding } from './bindSubscription'
-import { recheckWithApple, type Recheck } from './recheck'
+import { bindToCaller, bindingFor, storedForBinding, type Binding } from './bindSubscription'
+import { bindingOfTagged, recheckWithApple, type Recheck } from './recheck'
 import { answerFromTransaction, foreignField } from './storeAnswers'
 import {
   countStoreRequest,
@@ -73,14 +74,12 @@ export function claimRoute(deps: StoreDeps): StoreHandler {
     if (foreign !== null) return refusal(422, foreign, 'This purchase is not one Keel sells')
 
     const db = env.DB
-    const { originalTransactionId } = transaction
-    const binding = bindingFor({
-      caller,
-      tagPerson: await personOfTag(db, transaction.appAccountToken),
-      stored: await storedForBinding(db, originalTransactionId),
-      transaction,
-      now,
-    })
+    let binding: Binding
+    try {
+      binding = await bindingOf(db, apple, caller, transaction, settings, now)
+    } catch (e) {
+      return historyFailed(appleFailureOf(e), caller)
+    }
     if (binding.kind === 'elsewhere') return boundElsewhere()
     if (binding.kind !== 'held') {
       const bound = await bindToCaller(db, caller, answerFromTransaction(transaction, now), binding, now)
@@ -97,6 +96,21 @@ export function claimRoute(deps: StoreDeps): StoreHandler {
     if (binding.kind !== 'held') await stamp(db, apple, caller, transaction, latest, now)
     return json({ entitlement: latest.entitlement ?? (await getEntitlement(db, caller, now)) })
   }
+}
+
+/** Whose the purchase is. Without the caller's own tag it moves nothing, so the stored row alone decides. */
+async function bindingOf(
+  db: D1Database,
+  apple: AppleStoreApi,
+  caller: number,
+  transaction: AppleTransaction,
+  settings: AppleStoreSettings,
+  now: Date,
+): Promise<Binding> {
+  const tagPerson = await personOfTag(db, transaction.appAccountToken)
+  if (tagPerson === caller) return bindingOfTagged(db, apple, caller, transaction, settings, now)
+  const stored = await storedForBinding(db, transaction.originalTransactionId)
+  return bindingFor({ caller, tagPerson, stored, transaction, now })
 }
 
 /**
@@ -149,6 +163,14 @@ async function stamp(
     const kind = e instanceof AppleApiError ? e.kind : 'error'
     console.warn(`store: stamping person ${caller}'s purchase at Apple failed (${kind}); the binding stands`)
   }
+}
+
+/** Always "try again": a "not found" is about the history here, not the purchase, which Apple has just confirmed. */
+function historyFailed(
+  failure: ReturnType<typeof appleFailureOf>,
+  caller: number,
+): Response {
+  return appleRefused(failure === 'not_found' ? 'try_again' : failure, caller, 'history')
 }
 
 /** The answer to a failed Apple call: 404 for "not found", 503 for anything else, with a log line for a refusal. */

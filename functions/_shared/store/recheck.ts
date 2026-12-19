@@ -8,14 +8,19 @@
  * the subscription's id, Apple's answer is then about the new purchase while the row is still the first sign-in's.
  * Stored there, it would make that row active, an active row never moves, and the one who paid would be refused for
  * good. So it is left: the buyer's claim asks Apple itself, and moves the row.
+ *
+ * A refund lets the same Apple account subscribe again at once, and the new purchase can reach Keel before any word of
+ * the refund does. Apple's answer is about the new purchase by then and no longer tells of the refund, so whose a purchase
+ * made inside another person's period is, is decided from that period as Apple tells it now (`bindingOfTagged`).
  */
 import type { AppleStoreSettings } from '../apple/appleStore'
-import type { AppleEnvironment, AppleStoreApi } from '../apple/appleStoreApi'
+import type { AppleEnvironment, AppleStoreApi, AppleTransaction } from '../apple/appleStoreApi'
 import type { Entitlement } from '../entitlement/entitlement'
-import { writeAppleAnswer, type AppleAnswer } from '../entitlement/writeAppleAnswer'
-import { bindingFor, storedForBinding } from './bindSubscription'
-import { latestAnswer } from './storeAnswers'
-import { personOfTag } from './storeTokens'
+import { instantMs } from '../entitlement/instant'
+import { NotThisPersonsSubscription, writeAppleAnswer } from '../entitlement/writeAppleAnswer'
+import { bindingFor, storedForBinding, type Binding, type StoredForBinding } from './bindSubscription'
+import { holdersLastPeriod, latestAnswer, refundAnswer } from './storeAnswers'
+import { personOfTag, tagsOf } from './storeTokens'
 
 export interface HeldSubscription {
   originalTransactionId: string
@@ -41,7 +46,9 @@ export async function recheckWithApple(
 ): Promise<Recheck> {
   const answer = await latestAnswer(apple, held.originalTransactionId, held.environment, settings)
   if (answer === null) return { outcome: 'not-held', entitlement: null }
-  if (await isForAnotherBuyer(db, held.holder, answer, now)) return { outcome: 'left-for-buyer', entitlement: null }
+  if (await isForAnotherBuyer(db, apple, held.holder, answer.transaction, settings, now)) {
+    return { outcome: 'left-for-buyer', entitlement: null }
+  }
   const { stored, entitlement } = await writeAppleAnswer(db, held.holder, answer, now)
   return { outcome: stored ? 'stored' : 'already-newer', entitlement }
 }
@@ -53,13 +60,66 @@ export async function recheckWithApple(
  */
 async function isForAnotherBuyer(
   db: D1Database,
+  apple: AppleStoreApi,
   holder: number,
-  answer: AppleAnswer,
+  transaction: AppleTransaction,
+  settings: AppleStoreSettings,
   now: Date,
 ): Promise<boolean> {
-  const { transaction } = answer
   const buyer = await personOfTag(db, transaction.appAccountToken)
   if (buyer === null || buyer === holder) return false
-  const stored = await storedForBinding(db, answer.originalTransactionId)
-  return bindingFor({ caller: buyer, tagPerson: buyer, stored, transaction, now }).kind === 'move'
+  return (await bindingOfTagged(db, apple, buyer, transaction, settings, now)).kind === 'move'
+}
+
+/**
+ * Whose `purchase` is, when it carries `buyer`'s tag, by the claim's rule. Made while Keel takes another person's period
+ * as running, or before it would have ended, it is either a new purchase after a refund or a change of plan, and the row
+ * can be behind either way, so Apple is asked how the holder's last period stands. A refund Keel has not heard of is stored for the
+ * holder first, whose access it ended. Without one the purchase is the holder's, even when the row says refunded: Apple
+ * took that back. Apple's failures are thrown, and nothing is decided then: the wrong answer could not be undone.
+ */
+export async function bindingOfTagged(
+  db: D1Database,
+  apple: AppleStoreApi,
+  buyer: number,
+  purchase: AppleTransaction,
+  settings: AppleStoreSettings,
+  now: Date,
+): Promise<Binding> {
+  const byTheRule = (stored: StoredForBinding | null) =>
+    bindingFor({ caller: buyer, tagPerson: buyer, stored, transaction: purchase, now })
+  const stored = await storedForBinding(db, purchase.originalTransactionId)
+  const asStored = byTheRule(stored)
+  if (!isAnothersAndOlder(stored, buyer, purchase)) return asStored
+  const { expiresAt, revokedAt } = stored.subscription
+  if (asStored.kind === 'move' && purchase.purchaseDate >= instantMs(expiresAt)) return asStored
+
+  const holder = { expiresAt, tags: await tagsOf(db, stored.holder) }
+  const period = await holdersLastPeriod(apple, holder, purchase, settings)
+  if (period === null) return asStored
+  const { refunded } = period
+  if (refunded === null) return { kind: 'elsewhere' }
+  if (refunded.revocationDate === instantMs(revokedAt)) return asStored
+  try {
+    await writeAppleAnswer(db, stored.holder, refundAnswer(refunded, purchase, now), now)
+  } catch (e) {
+    // It left its holder while Apple was asked: the row read next says whose it is.
+    if (!(e instanceof NotThisPersonsSubscription)) throw e
+  }
+  return byTheRule(await storedForBinding(db, purchase.originalTransactionId))
+}
+
+/** Whether the row is another existing person's and Apple's answer in it is from before `purchase` was made. */
+function isAnothersAndOlder(
+  stored: StoredForBinding | null,
+  buyer: number,
+  { purchaseDate }: AppleTransaction,
+): stored is StoredForBinding & { holder: number } {
+  return (
+    stored !== null &&
+    stored.holder !== null &&
+    stored.holderExists &&
+    stored.holder !== buyer &&
+    purchaseDate > instantMs(stored.appleSignedAt)
+  )
 }

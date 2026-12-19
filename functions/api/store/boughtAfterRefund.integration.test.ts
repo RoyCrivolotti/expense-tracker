@@ -5,6 +5,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
+import { notificationsRoute } from '#functions/_shared/store/notifications.ts'
+import { TEST_APPLE, signedLikeApple, testTransactionPayload } from '#functions/_shared/testing/appleTesting.ts'
+import { invokeAsSession } from '#functions/_shared/testing/invokeAsSession.ts'
 import { createStoreWorld, type StoreWorld } from '#functions/_shared/testing/storeWorld.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
@@ -27,8 +30,10 @@ let ben: Person
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.spyOn(console, 'log').mockImplementation(() => undefined)
   const sqlite = migratedDatabase()
   s = createStoreWorld({ sqlite, d1: sqliteD1(sqlite, newStats()) }, new Date(NOW))
+  s.env = { ...s.env, SIGN_IN_RATE_KEY: ['rate', 'key', 'for', 'tests'].join('-') }
   const person = async (): Promise<Person> => {
     const id = s.addUser()
     return { id, token: await s.signIn(id) }
@@ -44,6 +49,7 @@ interface Row {
   revoked?: number | null
   autoRenew?: number
   inIntroOffer?: number
+  signed?: number
 }
 
 /** Ana's row as Keel holds it: a year refunded 20 days ago with 300 days left, unless the test says otherwise. */
@@ -64,8 +70,8 @@ function anasRow(row: Row = {}) {
       revoked === null ? null : iso(revoked),
       row.autoRenew ?? 0,
       row.inIntroOffer ?? 0,
-      iso(NOW - 19 * DAY),
-      iso(NOW - 19 * DAY),
+      iso(row.signed ?? NOW - 19 * DAY),
+      iso(row.signed ?? NOW - 19 * DAY),
     )
 }
 
@@ -224,5 +230,370 @@ describe('a family share', () => {
     await refresh(ana)
     expect(s.rows()).toEqual([{ ...before, checked_at: s.now.toISOString() }])
     expect([await stateOf(ana), await stateOf(ben)]).toEqual(['refunded', 'lapsed'])
+  })
+})
+
+describe('bought again before Keel hears of the refund', () => {
+  const END = NOW + 300 * DAY
+  const REFUNDED = NOW - 3 * DAY
+  /** Ana's row still reads as paid for: Apple's last answer is from before the refund. */
+  const stillPaying = (row: Row = {}) => anasRow({ status: 1, autoRenew: 1, revoked: null, expires: END, ...row })
+
+  /** Ana's period as Apple's history tells it whenever it is asked: refunded three days ago unless the test says otherwise. */
+  function anasPeriod(fields: Fields = {}) {
+    const { transaction } = s.apple.purchases.get(ID) as Awaited<ReturnType<typeof buys>>
+    const period = {
+      ...transaction,
+      transactionId: '2000000000000002',
+      productId: 'test_yearly',
+      appAccountToken: null,
+      purchaseDate: END - 365 * DAY,
+      expiresDate: END,
+      revocationDate: REFUNDED,
+      ...fields,
+    }
+    s.apple.earlier.push(period)
+    return period
+  }
+
+  /** Apple posts a notice about the subscription, signed now. */
+  async function notice(type: string): Promise<number> {
+    const signedPayload = await signedLikeApple({
+      notificationType: type,
+      notificationUUID: ['00000000', '0000', '4000', '8000', '0000000000ab'].join('-'),
+      signedDate: s.now.getTime(),
+      data: {
+        bundleId: TEST_APPLE.bundleId,
+        environment: 'Production',
+        signedTransactionInfo: await signedLikeApple(testTransactionPayload({ originalTransactionId: ID })),
+      },
+    })
+    const handler = notificationsRoute({ apple: () => Promise.resolve(s.appleFor), now: () => s.now })
+    const response = await invokeAsSession(handler, s.env, {
+      path: '/api/store/apple/notifications',
+      method: 'POST',
+      body: { signedPayload },
+      headers: { 'cf-connecting-ip': '203.0.113.7' },
+    })
+    s.now = new Date(s.now.getTime() + 1000)
+    return response.status
+  }
+  const historyAsked = () => s.apple.calls.filter((c) => c.call === 'getTransactionHistory').length
+
+  const steps = {
+    claim: async () => expect(await claims(ben)).toBe(200),
+    'the notice of the new purchase': async () => expect(await notice('SUBSCRIBED')).toBe(200),
+    'the notice of the refund': async () => expect(await notice('REFUND')).toBe(200),
+    'Ana’s refresh': () => refresh(ana),
+  }
+  type Step = keyof typeof steps
+
+  it.each<{ order: Step[] }>([
+    { order: ['claim', 'the notice of the new purchase', 'the notice of the refund'] },
+    { order: ['claim', 'the notice of the refund', 'the notice of the refund', 'Ana’s refresh'] },
+    { order: ['the notice of the new purchase', 'claim', 'the notice of the refund'] },
+    {
+      order: ['the notice of the new purchase', 'the notice of the new purchase', 'the notice of the refund', 'claim'],
+    },
+    { order: ['the notice of the refund', 'the notice of the new purchase', 'claim', 'the notice of the refund'] },
+    { order: ['Ana’s refresh', 'the notice of the refund', 'claim', 'Ana’s refresh'] },
+  ])('$order: Ben has what he paid for, and Ana’s access ends at her refund', async ({ order }) => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    for (const step of order) {
+      await steps[step]()
+      // From the first time Keel asks, Ana is out, and at no point do both have it.
+      expect([await stateOf(ana), s.rows().length], step).toEqual([
+        s.holderOf(ID) === ana.id ? 'refunded' : 'lapsed',
+        1,
+      ])
+    }
+    expect([s.holderOf(ID), await stateOf(ben)]).toEqual([ben.id, 'paying'])
+    expect((await entitlementOf(ben)).until).toBe(iso(NOW + 30 * DAY))
+    expect([s.clockOf(ben.id), s.clockOf(ana.id)]).toEqual([null, iso(REFUNDED)])
+  })
+
+  it('until Ben claims, nobody is in, and Ana’s 90 days run from the refund', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    await refresh(ana)
+    expect(s.rows()[0]).toMatchObject({ user_id: ana.id, status: 5, revoked_at: iso(REFUNDED), expires_at: iso(END) })
+    expect([await stateOf(ana), await stateOf(ben)]).toEqual(['refunded', 'lapsed'])
+    expect((await entitlementOf(ana)).removeAfter).toBe(iso(REFUNDED + 90 * DAY))
+  })
+
+  it('a refund Keel holds already is not written again: Ana’s row waits for Ben’s claim as it was', async () => {
+    anasRow()
+    await buys(ben)
+    anasPeriod({ revocationDate: NOW - 20 * DAY })
+    const before = s.rows()
+    await refresh(ana)
+    expect(historyAsked()).toBe(1)
+    expect(s.rows()).toEqual([{ ...before[0], checked_at: s.now.toISOString() }])
+    expect(await claims(ben)).toBe(200)
+  })
+
+  it('the refund’s notice comes a minute after the purchase’s: Apple is not waited for, and it changes nothing', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    expect(await notice('SUBSCRIBED')).toBe(200)
+    expect([await stateOf(ana), s.holderOf(ID)]).toEqual(['refunded', ana.id])
+    s.now = new Date(NOW + 60_000)
+    expect(await notice('REFUND')).toBe(200)
+    expect(await claims(ben)).toBe(200)
+    expect([s.holderOf(ID), await stateOf(ben), await stateOf(ana)]).toEqual([ben.id, 'paying', 'lapsed'])
+  })
+
+  it('Apple’s full answer fails after the claim: Ben still has what he bought, not the refund read just before', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    // Apple signs each answer when asked, so its history is signed after its answer about the purchase.
+    const asked = vi.spyOn(s.apple, 'getTransactionHistory')
+    asked.mockImplementation(() => {
+      s.now = new Date(s.now.getTime() + 1000)
+      return Promise.resolve(s.apple.earlier.map((t) => ({ ...t, signedDate: s.now.getTime() })))
+    })
+    s.apple.failNext('getAllSubscriptionStatuses', 'timeout')
+    expect(await claims(ben)).toBe(200)
+    expect([s.holderOf(ID), await stateOf(ben)]).toEqual([ben.id, 'paying'])
+  })
+
+  it('Ben claims at the very moment he buys: the purchase is still the newer of the two', async () => {
+    stillPaying()
+    await buys(ben, { purchaseDate: NOW })
+    anasPeriod()
+    expect(await claims(ben)).toBe(200)
+    expect([s.holderOf(ID), await stateOf(ben), await stateOf(ana)]).toEqual([ben.id, 'paying', 'lapsed'])
+  })
+
+  it('Ben’s purchase renews before he or any notice of it reaches Keel: it is still his', async () => {
+    for (const row of [{}, { status: 5, autoRenew: 0, revoked: REFUNDED, signed: REFUNDED + 1000 }]) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      s.apple.earlier.length = 0
+      stillPaying(row)
+      await buys(ben)
+      anasPeriod()
+      anasPeriod({
+        transactionId: '2000000000000004',
+        appAccountToken: await s.tagOf(ben.token),
+        purchaseDate: REFUNDED + DAY,
+        expiresDate: NOW - 1000,
+        revocationDate: null,
+      })
+      await refresh(ana)
+      expect([await stateOf(ana), s.holderOf(ID)]).toEqual(['refunded', ana.id])
+      expect(await claims(ben)).toBe(200)
+    }
+  })
+
+  it('bought in the day Keel still waits for a renewal: a refund counts, and without one it is taken for the renewal', async () => {
+    for (const [revocationDate, status] of [
+      [NOW - 2 * DAY, 200],
+      [null, 409],
+    ] as const) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      s.apple.earlier.length = 0
+      stillPaying({ expires: NOW - DAY / 2 })
+      expect(await stateOf(ana)).toBe('renewing')
+      await buys(ben)
+      anasPeriod({ expiresDate: NOW - DAY / 2, revocationDate })
+      expect(await claims(ben)).toBe(status)
+    }
+  })
+
+  const replaced = (fields: Fields = {}): Fields => ({ isUpgraded: true, revocationDate: NOW - 10 * DAY, ...fields })
+  const NEXT = { transactionId: '2000000000000005', purchaseDate: NOW - 10 * DAY, expiresDate: NOW + 20 * DAY }
+  const RENEWED = {
+    transactionId: '2000000000000006',
+    purchaseDate: NOW - 4 * DAY,
+    expiresDate: NOW - 1000,
+    revocationDate: null,
+  }
+
+  it.each<{ name: string; periods: Fields[] }>([
+    { name: 'the period was not refunded', periods: [{ revocationDate: null }] },
+    { name: 'Apple’s history does not hold the period', periods: [] },
+    {
+      name: 'only an older period was refunded',
+      periods: [{ expiresDate: END - 365 * DAY }, { revocationDate: null }],
+    },
+    { name: 'the refund came after the purchase', periods: [{ revocationDate: NOW - 500 }] },
+    { name: 'the refund came at the moment of the purchase', periods: [{ revocationDate: NOW - 1000 }] },
+    { name: 'it was a family share', periods: [{ inAppOwnershipType: 'FAMILY_SHARED' }] },
+    {
+      name: 'another subscription of the customer’s was refunded',
+      periods: [{ originalTransactionId: '2000000000000009' }],
+    },
+    { name: 'the purchase is Ben’s sign-in changing the plan', periods: [replaced({ revocationDate: NOW - 1001 })] },
+    {
+      name: 'the plan changed before, and the period that came of it was not refunded',
+      periods: [replaced(), { ...NEXT, revocationDate: null }],
+    },
+    {
+      name: 'the plan changed twice',
+      periods: [replaced(), { ...NEXT, ...replaced({ revocationDate: NOW - 1001 }) }],
+    },
+    {
+      name: 'the plan changed before, and the refund was for a period that had already renewed',
+      periods: [replaced(), { ...NEXT, expiresDate: RENEWED.purchaseDate }, RENEWED],
+    },
+    {
+      name: 'the plan changed before, and the refund came at the moment of the renewal',
+      periods: [
+        replaced(),
+        { ...NEXT, expiresDate: RENEWED.purchaseDate, revocationDate: RENEWED.purchaseDate },
+        RENEWED,
+      ],
+    },
+  ])('$name: the row is still Ana’s, by claim and by refresh', async ({ periods }) => {
+    stillPaying()
+    await buys(ben)
+    for (const fields of periods) anasPeriod(fields)
+    const before = s.rows()
+    expect(await claims(ben)).toBe(409)
+    expect(s.rows()).toEqual(before)
+    await refresh(ana)
+    expect([s.holderOf(ID), await stateOf(ana), await stateOf(ben)]).toEqual([ana.id, 'paying', 'lapsed'])
+  })
+
+  it('the refunded period is one Keel never heard of, after a change of plan: it counts, as that period', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod({ ...NEXT, productId: 'test_monthly' })
+    anasPeriod(replaced())
+    await refresh(ana)
+    expect(s.rows()[0]).toMatchObject({
+      user_id: ana.id,
+      product_id: 'test_monthly',
+      expires_at: iso(NEXT.expiresDate),
+      revoked_at: iso(REFUNDED),
+    })
+    expect(await claims(ben)).toBe(200)
+    expect([s.holderOf(ID), await stateOf(ben), await stateOf(ana)]).toEqual([ben.id, 'paying', 'lapsed'])
+  })
+
+  it('Ana bought again herself without Keel hearing, then Ben’s sign-in changes the plan: it is hers until that is refunded', async () => {
+    for (const revocationDate of [null, NOW - 5000]) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      s.apple.earlier.length = 0
+      anasRow()
+      await buys(ben)
+      anasPeriod({ revocationDate: NOW - 20 * DAY })
+      const again = { ...NEXT, appAccountToken: (await s.tagOf(ana.token)).toUpperCase() }
+      anasPeriod({
+        ...again,
+        ...(revocationDate === null ? replaced({ revocationDate: NOW - 1001 }) : { revocationDate }),
+      })
+      expect(await claims(ben)).toBe(revocationDate === null ? 409 : 200)
+      await refresh(ana)
+      expect([await stateOf(ana), await stateOf(ben)]).toEqual(
+        revocationDate === null ? ['paying', 'lapsed'] : ['lapsed', 'paying'],
+      )
+      if (revocationDate !== null) expect(s.clockOf(ana.id)).not.toBeNull()
+    }
+  })
+
+  it('a refund Apple took back without Keel hearing: Ben’s change of plan leaves Ana what she pays for', async () => {
+    for (const fields of [{ revocationDate: null }, replaced({ revocationDate: NOW - 1001 })]) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      s.apple.earlier.length = 0
+      anasRow()
+      await buys(ben)
+      anasPeriod(fields)
+      const before = s.rows()
+      expect(await claims(ben)).toBe(409)
+      expect(s.rows()).toEqual(before)
+      await refresh(ana)
+      expect([s.holderOf(ID), await stateOf(ana), await stateOf(ben)]).toEqual([ana.id, 'paying', 'lapsed'])
+    }
+  })
+
+  it('a period that changed while Apple’s pages were read counts as it was signed last', async () => {
+    stillPaying()
+    await buys(ben)
+    const refunded = anasPeriod()
+    const stale = { ...refunded, revocationDate: null, signedDate: NOW - 2000 }
+    vi.spyOn(s.apple, 'getTransactionHistory').mockResolvedValue([{ ...refunded, signedDate: NOW - 1000 }, stale])
+    expect(await claims(ben)).toBe(200)
+  })
+
+  it.each(['unavailable', 'not_found', 'rejected'] as const)(
+    'when Apple’s history fails (%s) nothing is decided: the claim and the notice are wanted again, then work',
+    async (kind) => {
+      stillPaying()
+      await buys(ben)
+      anasPeriod()
+      const before = s.rows()
+      s.apple.failNext('getTransactionHistory', kind)
+      expect(await claims(ben)).toBe(503)
+      s.apple.failNext('getTransactionHistory', kind)
+      expect(await notice('SUBSCRIBED')).toBe(503)
+      expect(s.rows()).toEqual(before)
+      s.apple.failNext('getTransactionHistory', kind)
+      await refresh(ana)
+      expect(s.rows()).toEqual([{ ...before[0], checked_at: s.now.toISOString() }])
+      expect(await claims(ben)).toBe(200)
+      expect([s.holderOf(ID), await stateOf(ben), await stateOf(ana)]).toEqual([ben.id, 'paying', 'lapsed'])
+    },
+  )
+
+  it('two claims at once: one purchase, one holder, and both are told it is Ben’s', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    expect(await Promise.all([claims(ben), claims(ben), claims(ana)])).toEqual([200, 200, 409])
+    expect([s.rows().length, s.holderOf(ID), await stateOf(ana)]).toEqual([1, ben.id, 'lapsed'])
+  })
+
+  it('the row leaves Ana while Apple is asked: the claim goes by whose it is then', async () => {
+    stillPaying()
+    await buys(ben)
+    anasPeriod()
+    const real = s.apple
+    const history = real.getTransactionHistory.bind(real)
+    vi.spyOn(real, 'getTransactionHistory').mockImplementation((...call) => {
+      s.sqlite.prepare('UPDATE apple_subscriptions SET user_id = ?').run(ben.id)
+      return history(...call)
+    })
+    expect(await claims(ben)).toBe(200)
+    expect([s.holderOf(ID), await stateOf(ben)]).toEqual([ben.id, 'paying'])
+  })
+
+  it('asks only for its own buyer, about a purchase newer than the row, unless the row had ended by itself', async () => {
+    const carl = { id: s.addUser(), token: '' }
+    carl.token = await s.signIn(carl.id)
+    stillPaying()
+    await buys(ben)
+    expect(await claims(carl)).toBe(409)
+    expect(await claims(ana)).toBe(409)
+    await buys(ana)
+    expect(await claims(ana)).toBe(200)
+    for (const [row, status] of [
+      [{ signed: NOW - 1000 }, 409],
+      [{ status: 2, autoRenew: 0, expires: NOW - 2000 }, 200],
+    ] as const) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      stillPaying(row)
+      await buys(ben)
+      expect(await claims(ben)).toBe(status)
+    }
+    expect(historyAsked()).toBe(0)
+  })
+
+  it('asks in the purchase’s own environment, for what was bought before it', async () => {
+    s.env = { ...s.env, APPLE_ACCEPT_SANDBOX: '1' }
+    const asked = vi.spyOn(s.apple, 'getTransactionHistory')
+    for (const environment of ['Production', 'Sandbox'] as const) {
+      s.sqlite.exec('DELETE FROM apple_subscriptions')
+      stillPaying()
+      s.sqlite.prepare('UPDATE apple_subscriptions SET environment = ?').run(environment)
+      await buys(ben, { environment })
+      await claims(ben)
+      expect(asked).toHaveBeenLastCalledWith({ transactionId: ID, purchasedBefore: NOW - 1000 }, { environment })
+    }
   })
 })

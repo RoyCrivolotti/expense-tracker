@@ -73,7 +73,7 @@ A claim and a refresh are counted first, 20 a minute per person in the `store-cl
 | 404 | `not_found` | Apple does not know the transaction (with the sandbox off, a sandbox purchase ends here) | nothing |
 | 422 | `other_app`, `other_product`, `sandbox_off`, `not_purchased` | Another app's purchase, a product Keel does not sell, a Sandbox answer while the sandbox is off, a Family Sharing purchase | nothing |
 | 409 | `bound_elsewhere` | The purchase belongs to another Keel person; the page says to sign in with the account it was first bought with, or ask Apple for a refund | nothing |
-| 503 | `try_again` | Apple failed, timed out, was busy or gave an answer that cannot be trusted | nothing |
+| 503 | `try_again` | Apple failed (its [history](#subscribing-again-from-another-sign-in) included), timed out, was busy or gave an answer that cannot be trusted | nothing |
 | 200 | | Bound to the caller, or already theirs | the binding, Apple's answer, the clock |
 
 Who a purchase belongs to is decided by `bindingFor` in `bindSubscription.ts`, from the tag Apple's answer carries
@@ -104,9 +104,35 @@ running, and Ben has no subscription yet. That is seconds when the app claims at
 never opens the app again. If his account is removed, the purchase is nobody else's and the next answer is stored for
 Ana. A row still active stays its holder's whatever tag its purchase carries.
 
-One case falls on the wrong side. Ben's sign-in changes the plan of Ana's active subscription, so its purchases carry his
-tag; later the card fails past its grace, then recovers. That looks the same as Ben subscribing again, so it waits for
-his claim, and a claim from Ana is told the purchase belongs to the other sign-in, where it does open.
+A refund lets the same Apple account buy again at once, and that purchase can reach Keel before any word of the refund.
+Ana's row then still reads as paid for, and Apple's statuses, which hold only the latest purchase, no longer tell of the
+refund. A notice cannot be waited for either, since it may come days later. So before a purchase with Ben's tag, newer
+than Apple's last answer, is taken as Ana's or moved to Ben, Keel reads Apple's transaction history (Get Transaction
+History), which tells every period as it stands now (`bindingOfTagged`, `holdersLastPeriod`). It is not asked when the row
+had already ended by its own expiry.
+
+What counts is Ana's last period before that purchase: the one Keel holds, or a later one with a tag of hers. If a change
+of plan replaced it, the next one counts instead; Apple pays back the rest of a replaced period, and that is not a refund.
+
+- **Refunded before the purchase, and before any later period began:** the refund is stored for Ana first, which ends her
+  access and starts her 90 days at its date, and Ben's claim moves the row.
+- **Not refunded, or only after it had renewed:** the purchase is a change of plan from Ben's sign-in, so it stays Ana's.
+  That holds even when her row says refunded, because Apple took the refund back.
+- **The history cannot be had:** nothing is decided, and the claim and the notice answer 503 and are sent again.
+
+Five cases fall on the wrong side. In the first two, Ben's sign-in changed the plan of Ana's active subscription, so its
+purchases carry his tag:
+
+1. The card fails past its grace, then recovers. That looks the same as Ben subscribing again, so it waits for his claim,
+   and a claim from Ana is told the purchase belongs to the other sign-in, where it does open.
+2. Keel does not hear of a renewal for over a day. Ana's row reads as ended, and a claim from Ben takes the subscription
+   she still pays for.
+3. Ana's subscription ends by itself, Keel has not heard, and Ben buys within a day. Keel takes it for the renewal it was
+   waiting for, so it goes to Ana, and Ben is refused for good.
+4. Ben's sign-in changed the plan, the new period renewed and that one was refunded, and Keel heard of none of it. The
+   refunded period has no tag of Ana's to find it by, so Ben, buying again, is refused for good.
+5. Ben buys, and before he claims, Ana's sign-in changes the plan. The latest purchase then carries her tag, so it is
+   stored for her and Ben is refused for good, even when every notice arrives.
 
 ## Notices from the App Store
 

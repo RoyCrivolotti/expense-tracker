@@ -50,6 +50,7 @@ interface Sent {
 function standInApple(purchases: WirePurchase[]) {
   const sent: Sent[] = []
   const answered: string[] = []
+  const history: string[] = []
   const answer = (
     value: unknown,
     status = 200,
@@ -62,7 +63,10 @@ function standInApple(purchases: WirePurchase[]) {
     const environment = (Object.keys(APPLE_HOSTS) as AppleEnvironment[]).find((e) => APPLE_HOSTS[e] === url.origin)
     if (environment === undefined) throw new Error('the stand-in answers only Apple’s hosts')
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
-    sent.push({ host: environment, method: init?.method ?? 'GET', path: url.pathname, body })
+    sent.push({ host: environment, method: init?.method ?? 'GET', path: url.pathname + url.search, body })
+    if (url.pathname.startsWith('/inApps/v2/history/')) {
+      return answer({ environment, bundleId: TEST_APPLE.bundleId, signedTransactions: history, hasMore: false })
+    }
     const [, kind, id, stamp] = /^\/inApps\/v1\/(transactions|subscriptions)\/(\d+)(\/appAccountToken)?$/.exec(
       url.pathname,
     ) ?? [null, null, null, null]
@@ -108,7 +112,7 @@ function standInApple(purchases: WirePurchase[]) {
       ],
     })
   }
-  return { fetch, sent, answered }
+  return { fetch, sent, answered, history }
 }
 
 let s: StoreWorld
@@ -293,6 +297,36 @@ describe('Apple’s tag, through the real client', () => {
       path: `/inApps/v1/transactions/${bought.transaction.originalTransactionId}/appAccountToken`,
       body: { appAccountToken: await tagOf(caller.token) },
     })
+  })
+})
+
+describe('a refund Keel has not heard of, through the real client', () => {
+  it('is read from Apple’s transaction history, and the purchase made after it goes to its buyer', async () => {
+    const first = await signedIn()
+    const buyer = await signedIn()
+    const bought = purchase('Production', { purchaseDate: NOW - 10 * DAY, expiresDate: NOW + 355 * DAY })
+    const id = bought.transaction.originalTransactionId
+    expect((await claimOf(first.token, bought.transaction.transactionId)).status).toBe(200)
+    vi.setSystemTime(NOW + 2 * DAY)
+    const refunded = { ...bought.transaction, revocationDate: NOW + DAY, signedDate: NOW + 2 * DAY }
+    apple.history.push(await signedLikeApple(testTransactionPayload(refunded)))
+    bought.transaction = {
+      ...bought.transaction,
+      transactionId: '3000000000000002',
+      appAccountToken: await tagOf(buyer.token),
+      purchaseDate: NOW + 2 * DAY - 1000,
+      expiresDate: NOW + 32 * DAY,
+    }
+    apple.sent.length = 0
+    expect((await claimOf(buyer.token, '3000000000000002')).status).toBe(200)
+    expect(s.rows()).toHaveLength(1)
+    expect(s.holderOf(id)).toBe(buyer.id)
+    expect(s.clockOf(first.id)).toBe(new Date(NOW + DAY).toISOString())
+    expect(apple.sent.map((r) => `${r.method} ${r.host} ${r.path}`)).toEqual([
+      'GET Production /inApps/v1/transactions/3000000000000002',
+      `GET Production /inApps/v2/history/${id}?productType=AUTO_RENEWABLE&endDate=${NOW + 2 * DAY - 1000}`,
+      `GET Production /inApps/v1/subscriptions/${id}`,
+    ])
   })
 })
 
