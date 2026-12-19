@@ -28,6 +28,8 @@ export type SessionIdleDays = 7 | 60
 
 interface IdleRule {
   idleDays: SessionIdleDays
+  /** Only a request that says somebody is using the app is a use. Otherwise every request is one. */
+  usesOnly: boolean
   /** The last use is written at most this often, so one request in many costs a write. */
   touchAfterMs: number
   /** How long after the last use that was written the session ends. */
@@ -37,9 +39,12 @@ interface IdleRule {
 /**
  * Each limit has the touch interval on top because a use that soon after the last one written is not written: without
  * it a session could end up to a day (or an hour, on a computer) short of its days from the real last use.
+ *
+ * A tab left open goes on asking for things with nobody there: the payments to review at midnight and after each push.
+ * On a computer that would keep the session for ever, so there only a use moves the limit (`isUse`).
  */
-const LONG: IdleRule = { idleDays: 60, touchAfterMs: DAY_MS, limitMs: 60 * DAY_MS + DAY_MS }
-const SHORT: IdleRule = { idleDays: 7, touchAfterMs: HOUR_MS, limitMs: 7 * DAY_MS + HOUR_MS }
+const LONG: IdleRule = { idleDays: 60, usesOnly: false, touchAfterMs: DAY_MS, limitMs: 60 * DAY_MS + DAY_MS }
+const SHORT: IdleRule = { idleDays: 7, usesOnly: true, touchAfterMs: HOUR_MS, limitMs: 7 * DAY_MS + HOUR_MS }
 
 const IDLE_RULES: Record<Surface, IdleRule> = { web: LONG, ios: LONG, computer: SHORT }
 
@@ -132,10 +137,31 @@ function passed(
   return Number.isNaN(at) || now >= at
 }
 
+/** Writes a use and moves the idle limit with it, unless the last one written is too recent, or this request is none. */
+async function noteUse(
+  db: D1Database,
+  tokenHash: string,
+  { surface, last_seen_at }: SessionRow,
+  now: Date,
+  isUse: boolean,
+): Promise<void> {
+  const { usesOnly, touchAfterMs, limitMs } = idleRuleOf(surface)
+  if (usesOnly && !isUse) return
+  if (now.getTime() - storedTimeMs(last_seen_at) < touchAfterMs) return
+  await db
+    .prepare(
+      `UPDATE sessions SET last_seen_at = ?, idle_expires_at = ?
+       WHERE token_hash = ? AND last_seen_at = ? AND ended_at IS NULL`,
+    )
+    .bind(now.toISOString(), new Date(now.getTime() + limitMs).toISOString(), tokenHash, last_seen_at)
+    .run()
+}
+
 /**
  * The session `token` names, read in one statement by primary key together with its person. A year-old row is deleted
  * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last written
  * use is old enough has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ * `isUse` says whether the request stands for somebody using the app; on a computer one that does not moves nothing.
  *
  * Both writes name the value they were decided on. Of two requests at the moment of renewal one writes, and a request
  * that found the limit passed cannot delete a session another has just renewed.
@@ -144,6 +170,7 @@ export async function readSession(
   db: D1Database,
   token: string,
   now: Date = new Date(),
+  isUse = true,
 ): Promise<SessionRead> {
   const tokenHash = await hashSessionToken(token)
   const row = await db
@@ -174,18 +201,8 @@ export async function readSession(
       .run()
     return { kind: 'unknown' }
   }
-  const rule = idleRuleOf(row.surface)
-  const lastSeen = storedTimeMs(row.last_seen_at)
-  if (Number.isNaN(lastSeen) || at - lastSeen >= rule.touchAfterMs) {
-    await db
-      .prepare(
-        `UPDATE sessions SET last_seen_at = ?, idle_expires_at = ?
-         WHERE token_hash = ? AND last_seen_at = ? AND ended_at IS NULL`,
-      )
-      .bind(now.toISOString(), new Date(at + rule.limitMs).toISOString(), tokenHash, row.last_seen_at)
-      .run()
-  }
-  return { kind: 'live', tokenHash, user, idleDays: rule.idleDays }
+  await noteUse(db, tokenHash, row, now, isUse)
+  return { kind: 'live', tokenHash, user, idleDays: idleRuleOf(row.surface).idleDays }
 }
 
 /** Ends one session on purpose. A statement, so a route can put it in the batch that does the rest of its work. */

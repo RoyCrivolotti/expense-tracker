@@ -280,6 +280,29 @@ describe('the same person signs in again from another tab', () => {
     expect(loadedAgain()).toBe(0)
   })
 
+  it('and never says meanwhile that the server could not be reached, however long its data takes', async () => {
+    const source = await onCopy()
+    const read = source.readReferencePart.bind(source)
+    let arrive = () => undefined as void
+    const held = new Promise<void>((resolve) => (arrive = resolve))
+    source.readReferencePart = (...args) => held.then(() => read(...args))
+    const said: string[] = []
+    const looks = new MutationObserver(() => {
+      if (shows(/Couldn't reach the server/)) said.push(document.body.textContent)
+    })
+    looks.observe(document.body, { childList: true, subtree: true, characterData: true })
+    server.status = sessionAnswer(ANA)
+    otherTab(() => noteSignInOver(true))
+    await pass(1000)
+    expect(shows(ENDED)).toBe(false)
+    expect(canAdd()).toBe(false)
+    arrive()
+    await pass(1000)
+    looks.disconnect()
+    expect(canAdd()).toBe(true)
+    expect(said).toEqual([])
+  })
+
   it('one that was asleep does when it is looked at', async () => {
     await onCopy()
     server.status = sessionAnswer(ANA)

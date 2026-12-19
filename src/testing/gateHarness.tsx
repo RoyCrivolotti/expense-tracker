@@ -95,6 +95,9 @@ export function slow() {
   return { ask: () => held.then((next) => next()), answer }
 }
 
+/** The question of who is signed in, asked with somebody there or with nobody (`?unattended`). */
+export const isStatus = (url: unknown): boolean => String(url).split('?')[0] === '/api/access/status'
+
 export interface Server {
   /** What the server says of the person, each time it is asked. */
   status: () => Promise<Response>
@@ -133,7 +136,7 @@ export function installServer(): Server {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
-        if (url === '/api/access/status') return server.status()
+        if (isStatus(url)) return server.status()
         const route = /^\/api\/auth\/(.+)$/.exec(url)?.[1]
         const answer = route === undefined ? undefined : server.auth[route]
         return answer ? answer(init) : server.other()

@@ -16,6 +16,7 @@ import type { Transaction, TransactionAttachment } from '../domain/types'
 import { mayHoldCopyOf } from './accountHere'
 import type { HeldLedger } from './ledgerHold'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
+import { UNUSED_DAYS, countsDays } from './unusedDays'
 
 /** Moves whenever the shape of `StoredLedger` does. */
 export const LEDGER_SNAPSHOT_FORMAT = 3
@@ -47,6 +48,8 @@ interface LedgerSnapshotRecord {
   savedAt: string
   viewed: string
   ledger: StoredLedger
+  /** On a computer, the days after which the copy is no longer shown (`unusedDays.ts`). Left out everywhere else. */
+  unusedDays?: number
 }
 
 export interface LedgerSnapshot {
@@ -144,6 +147,7 @@ export async function saveLedgerSnapshot(
     savedAt: new Date().toISOString(),
     viewed,
     ledger: storedOf(held, series),
+    ...(countsDays(owner) ? { unusedDays: UNUSED_DAYS } : {}),
   }
   try {
     await withStore('readwrite', async (store) => {

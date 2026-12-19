@@ -6,7 +6,8 @@ import { SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
 /**
  * While the server has not said who the person is, asks it once more when the browser reports the connection back, so
  * that an app opened with no network learns what it would at a launch (the person, or that their sign-in has ended)
- * without a refresh. It is the browser's event and not a timer: nothing is asked while nothing changes.
+ * without a refresh. It is the browser's event and not a timer: nothing is asked while nothing changes. On a computer it
+ * also comes when the machine wakes with nobody there, so the question is no use unless somebody has just used the app.
  */
 export function useAskWhenBackOnline(
   waiting: boolean,

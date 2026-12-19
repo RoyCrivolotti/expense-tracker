@@ -263,6 +263,19 @@ describe('a session on a computer', () => {
     expect(row(tokenHash)).toMatchObject(written)
   })
 
+  it('is not kept by requests that are no use of it, however many, and a phone’s is by any', async () => {
+    const { token, tokenHash } = await onComputer()
+    const phone = await open(ana)
+    const limit = row(tokenHash)?.idle_expires_at
+    for (let hour = 1; hour <= 7 * 24; hour++) {
+      expect((await readSession(db, token, later(hour * HOUR), false)).kind).toBe('live')
+      await readSession(db, phone.token, later(hour * HOUR), false)
+    }
+    expect(row(tokenHash)).toMatchObject({ last_seen_at: START.toISOString(), idle_expires_at: limit })
+    expect(await readSession(db, token, later(7 * DAY + HOUR), false)).toEqual({ kind: 'unknown' })
+    expect(row(phone.tokenHash)?.last_seen_at).toBe(later(7 * DAY).toISOString())
+  })
+
   it('ends at its year however often it is used', async () => {
     const { token, tokenHash } = await onComputer()
     for (let day = 5; day < 365; day += 5) expect(await kindAt(token, day * DAY), String(day)).toBe('live')

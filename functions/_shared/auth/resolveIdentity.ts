@@ -68,6 +68,16 @@ const RAN_OUT = { 'WWW-Authenticate': 'Keel-Session' }
  */
 const ENDED = { 'WWW-Authenticate': 'Keel-Session-Ended' }
 
+/**
+ * Whether a request stands for somebody using the app, as far as it can be told: the page asks who is signed in when it
+ * is opened and about once an hour while it is used, and adds `unattended` when it asks with nobody there. Any other
+ * request may be one the page makes by itself. It decides only how long a computer's session lasts (`readSession`).
+ */
+function isUse(request: Request): boolean {
+  const { pathname, searchParams } = new URL(request.url)
+  return pathname === '/api/access/status' && !searchParams.has('unattended')
+}
+
 async function identityFromSession(
   request: Request,
   env: Env,
@@ -75,7 +85,7 @@ async function identityFromSession(
   // No cookie, or one that is not a token's shape, is refused before the database is asked anything.
   const token = readSessionToken(request)
   if (token === null) throw new HttpError(401, 'Not signed in', RAN_OUT)
-  const session = await readSession(env.DB, token)
+  const session = await readSession(env.DB, token, new Date(), isUse(request))
   if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
   if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED, session.why ?? undefined)
   return {

@@ -3,7 +3,9 @@ import { defaultExpenseSettings } from '../engine'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import type { ExpenseDataset } from '../types'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
-import { forgetSavedCopies, savedCopyOwner } from './savedCopy'
+import { noteAccountHere, noteSigningIn } from './accountHere'
+import { forgetSavedCopies, forgetUnusedCopy, savedCopyHere } from './savedCopy'
+import { noteNamed } from './unusedDays'
 
 const ALICE = 'alice@example.com'
 const BOB = 'bob@example.com'
@@ -56,6 +58,9 @@ const keys = () => [...(fake.stores.get('snapshots')?.keys() ?? [])]
 
 /** The copy a build that loaded the whole dataset kept, under the one key it had. */
 const putDatasetCopy = (owner: string) => put({ key: 'latest', version: SNAPSHOT_VERSION, owner, dataset: dataset() })
+
+/** Whose copy the app would open on. */
+const savedCopyOwner = async () => (await savedCopyHere())?.owner ?? null
 
 describe('whose copy this device keeps', () => {
   it('is no one’s when nothing was saved', async () => {
@@ -156,5 +161,72 @@ describe('forgetting the copies', () => {
 
     vi.stubGlobal('indexedDB', undefined)
     await expect(forgetSavedCopies()).resolves.toBeUndefined()
+  })
+})
+
+describe('a computer’s copy after 7 unused days', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const ago = (ms: number) => Date.now() - ms
+  beforeEach(() => {
+    const items = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (
+        key: string,
+        value: string,
+      ) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    })
+    noteAccountHere(ALICE)
+  })
+
+  it.each([
+    ['just under', 7 * DAY - 60_000, false],
+    ['just over', 7 * DAY, true],
+  ])('%s the limit: says whether it may be shown, and removes it only then', async (_, unusedFor, unused) => {
+    noteNamed(ALICE, 7, ago(unusedFor))
+    await putLedgerCopy(ALICE)
+    expect(await savedCopyHere()).toEqual({ owner: ALICE, unused })
+    expect(keys()).toHaveLength(1)
+    await forgetUnusedCopy()
+    expect(keys()).toHaveLength(unused ? 0 : 1)
+  })
+
+  it('a phone’s is never removed for being unused', async () => {
+    noteNamed(ALICE, 60, ago(59 * DAY))
+    await putLedgerCopy(ALICE)
+    await forgetUnusedCopy()
+    expect(await savedCopyHere()).toEqual({ owner: ALICE, unused: false })
+  })
+
+  it.each<[string, () => void]>([
+    ['someone else has signed in since', () => noteAccountHere(BOB)],
+    ['the same person has', () => noteNamed(ALICE, 7)],
+    ['someone is just signing in', () => noteSigningIn()],
+  ])('stays when %s', async (_, since) => {
+    vi.stubGlobal('sessionStorage', localStorage)
+    noteNamed(ALICE, 7, ago(8 * DAY))
+    await putLedgerCopy(ALICE)
+    since()
+    await forgetUnusedCopy()
+    expect(keys()).toEqual([`${LEDGER_KEY_PREFIX}${ALICE}`])
+  })
+
+  it('leaves another person’s copy, and what names nobody', async () => {
+    noteNamed(ALICE, 7, ago(8 * DAY))
+    await putLedgerCopy(ALICE)
+    await put({ ...{ version: SNAPSHOT_VERSION, owner: BOB, unusedDays: 7 }, key: `${LEDGER_KEY_PREFIX}${BOB}` })
+    await put({ key: 'latest' })
+    await forgetUnusedCopy()
+    expect(keys()).toEqual([`${LEDGER_KEY_PREFIX}${BOB}`, 'latest'])
+  })
+
+  it('never throws, with no database or one that fails', async () => {
+    noteNamed(ALICE, 7, ago(8 * DAY))
+    await putLedgerCopy(ALICE)
+    fake.failNext('get')
+    await expect(forgetUnusedCopy()).resolves.toBeUndefined()
+    vi.stubGlobal('indexedDB', undefined)
+    await expect(forgetUnusedCopy()).resolves.toBeUndefined()
   })
 })

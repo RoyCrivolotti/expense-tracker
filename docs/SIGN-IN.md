@@ -211,7 +211,7 @@ days and an hour on a computer, never sooner. A stored `surface` the code does n
 | No cookie, or a value that is not 43 base64url characters | 401 `WWW-Authenticate: Keel-Session`, before the database is asked anything |
 | A session never issued, unused for longer than it may be, or a year old | 401 `Keel-Session`: the page keeps its saved copy read-only |
 | A session ended on purpose, or whose person is gone | 401 `Keel-Session-Ended`, with the word of why as `code` when one was recorded: the page drops what it kept |
-| A live session | the route runs as that person |
+| A live session | the route runs as that person. On a phone every request is a use; on a computer only the status question is, and not with `?unattended`, which the page adds when nobody is there. A tab left open reads the payments to review by itself, at midnight and after a push, and that would keep the session for ever |
 
 | Route | What it does |
 | --- | --- |

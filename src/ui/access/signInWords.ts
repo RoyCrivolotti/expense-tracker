@@ -29,8 +29,20 @@ export const AGAIN_WHY = 'You’re looking at data saved on this device. Sign in
 export const AGAIN_LOSES_FORM = 'Signing in reloads Keel, and what you typed in the open form will be lost.'
 export const NOT_NOW = 'Not now'
 
-/** Why the person is on the screen, when a session of theirs has ended. `ran-out` is one that ended by itself. */
-export type SignInReason = EndedWhy | 'ran-out'
+/** A saved copy that went unused for 7 days on a computer: not shown while the server has not been asked, then removed. */
+export type UnusedCopy = 'hidden' | 'removed'
+
+/**
+ * Why the person is on the screen, when a session of theirs has ended. `ran-out` is one that ended by itself, and `unused`
+ * one that did after the 7 days of a computer. `copy-hidden` is all that a computer with no network can say after them.
+ */
+export type SignInReason = EndedWhy | 'ran-out' | 'unused' | 'copy-hidden'
+
+/** Said in a box as the offline line is, which it takes the place of. */
+export const HIDDEN_SENTENCES = [
+  'Keel wasn’t opened on this computer for 7 days, so the copy saved here is hidden.',
+  'Connect to the internet to continue.',
+] as const
 
 const REASONS: Record<SignInReason, string> = {
   'signed-out': 'You’re signed out.',
@@ -39,9 +51,23 @@ const REASONS: Record<SignInReason, string> = {
   connected: 'This sign-in now opens your other Keel account. Sign in again to go there.',
   'ran-out': 'Your sign-in has ended. Sign in to continue.',
   unsaid: 'You’ve been signed out. Sign in to continue.',
+  unused:
+    'Keel wasn’t opened on this computer for 7 days, so you were signed out. Everything you saved is still in your account.',
+  'copy-hidden': HIDDEN_SENTENCES.join(' '),
 }
 
 export const reasonLine = (reason: SignInReason): string => REASONS[reason]
+
+/** The two after 7 days on a computer, which no other reason turns into, and which turn into each other. */
+const isAfterUnusedDays = (reason: SignInReason): boolean => reason === 'unused' || reason === 'copy-hidden'
+
+/** Which reasons the line keeps room for: none where what is around it says why, and those two only where one is there. */
+export type ReasonRoom = 'none' | 'usual' | 'unused'
+
+export function roomFor(reason: SignInReason | null | undefined): ReasonRoom {
+  if (reason === undefined) return 'none'
+  return reason !== null && isAfterUnusedDays(reason) ? 'unused' : 'usual'
+}
 
 /** What went wrong with a sign-in the person started. `provider-down` names the provider. */
 export type SignInProblem =
@@ -79,12 +105,14 @@ const ONLY_ON_RETURN = ['different-account', 'needs-help'] satisfies SignInProbl
  * Every line that can come while the screen is open, which it keeps room for so that no line moves the buttons. The two
  * longest are not among them: they are there when the screen opens, or never.
  */
-export function linesThatCanCome(reasons = true): string[] {
+export function linesThatCanCome(reasons: ReasonRoom = 'usual'): string[] {
   const problems = Object.entries(PROBLEMS).filter(([line]) => !(ONLY_ON_RETURN as string[]).includes(line))
   return [
     OFFLINE,
     NO_WAYS,
-    ...(reasons ? Object.values(REASONS) : []),
+    ...(Object.keys(REASONS) as SignInReason[])
+      .filter((reason) => reasons === 'unused' || (reasons === 'usual' && !isAfterUnusedDays(reason)))
+      .map(reasonLine),
     ...problems.map(([, words]) => words),
     ...PROVIDERS.map((provider) => problemLine({ line: 'provider-down', provider })),
   ]

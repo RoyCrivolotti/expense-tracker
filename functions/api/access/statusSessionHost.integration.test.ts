@@ -7,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Env } from '#functions/_shared/env.ts'
 import type * as EntitlementModule from '#functions/_shared/entitlement/entitlement.ts'
-import { createSession, endSession } from '#functions/_shared/auth/sessions.ts'
+import { createSession, endSession, type Surface } from '#functions/_shared/auth/sessions.ts'
 import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
 import { createExpenseWorld } from '#functions/_shared/testing/expenseWorld.ts'
 import { invokeAsSession, withSessionHost } from '#functions/_shared/testing/invokeAsSession.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { onRequestGet as getRecommendations } from '#functions/api/recommendations/index.ts'
 import { onRequestGet as getStatus } from './status'
 
 vi.mock('#functions/_shared/entitlement/entitlement.ts', async (importOriginal) => {
@@ -207,5 +208,37 @@ describe('GET /api/access/status on a session host', () => {
     expect(status).toBe(200)
     expect(body).not.toHaveProperty('entitlement')
     expect(body).toMatchObject({ via: 'session', isNew: true })
+  })
+})
+
+/** Which of the requests a page makes start a session's days again, through the middleware every request passes. */
+describe('what counts as a use of a session', () => {
+  const STATUS = '/api/access/status'
+  const LIST = '/api/recommendations?limit=50'
+
+  async function limitAfter(
+    surface: Surface,
+    path: string,
+  ) {
+    const userId = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const { token, tokenHash } = await createSession(env.DB, { userId, provider: 'google', surface })
+    vi.setSystemTime(new Date(NOW.getTime() + 3 * DAY))
+    const handler = path === LIST ? getRecommendations : getStatus
+    expect((await invokeAsSession(handler, env, { path, token })).status).toBe(200)
+    const { idle_expires_at } = sqlite
+      .prepare('SELECT idle_expires_at FROM sessions WHERE token_hash = ?')
+      .get(tokenHash) as { idle_expires_at: string }
+    return Math.floor((Date.parse(idle_expires_at) - Date.now()) / DAY)
+  }
+
+  it.each<[Surface, string, number]>([
+    ['computer', STATUS, 7],
+    ['computer', `${STATUS}?unattended`, 4],
+    ['computer', LIST, 4],
+    ['web', `${STATUS}?unattended`, 61],
+    ['web', LIST, 61],
+    ['ios', LIST, 61],
+  ])('on the third day of a %s session, %s leaves it %i days', async (surface, path, days) => {
+    expect(await limitAfter(surface, path)).toBe(days)
   })
 })

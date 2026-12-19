@@ -58,6 +58,8 @@ export class LedgerStart {
   private limit: ReturnType<typeof setTimeout> | undefined
   /** True once the start has shown what it can without the server and waits to be told it may read. */
   private waited = false
+  /** True while the copy has never said that the server could not be reached: something else said why it was shown. */
+  private quiet = false
   private readonly session: LedgerSession
   private readonly owner: string | undefined
   private readonly onRefused: () => void
@@ -77,11 +79,18 @@ export class LedgerStart {
     void this.begin()
   }
 
-  /** The server has said the owner is the person signed in: the ledger is read, behind the copy if one is shown. */
-  confirmed = (): void => {
-    if (!this.waitingForServer) return
+  /**
+   * The server has said the owner is the person signed in: the ledger is read, behind the copy if one is shown. `quiet`
+   * says that the copy was shown because their sign-in had ended, so the read behind it is like the one at a start.
+   */
+  confirmed = (quiet = false): void => {
+    const reads = this.waitingForServer && this.live && this.waited && !this.out && isOnline()
     this.waitingForServer = false
-    if (!this.live || !this.waited || this.out || !isOnline()) return
+    if (!reads) {
+      if (quiet && !this.out) this.state.setCatchingUp(false)
+      return
+    }
+    this.quiet = quiet
     if (!this.onCopy) this.wait()
     void this.read()
   }
@@ -154,7 +163,8 @@ export class LedgerStart {
     const copy = this.onCopy
     const before = session.getState()
     // A copy that has been waiting already says the server could not be reached, and says so until it answers.
-    state.setCatchingUp(copy && !this.waited)
+    state.setCatchingUp(copy && (!this.waited || this.quiet))
+    this.quiet = false
     this.arm(copy)
     try {
       await (copy ? session.refresh() : session.open())

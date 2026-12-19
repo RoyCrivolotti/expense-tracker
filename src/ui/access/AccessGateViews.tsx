@@ -1,6 +1,7 @@
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { ExpensesApp } from '../ExpensesApp'
+import type { StandIn } from '../useLedgerOpen'
 import { NoExpenseAccessScreen } from './NoExpenseAccessScreen'
 import { RequestAccessScreen } from './RequestAccessScreen'
 import { ToastsOf } from './ToastsOf'
@@ -11,7 +12,7 @@ interface AllowedProps {
   access: AccessStatusResponse
   source: LedgerSource
   /** Set while `access` is what a saved copy says and not the server (`ExpensesAppProps.standIn`). */
-  standIn?: { confirm: () => Promise<boolean> }
+  standIn?: StandIn
   /** Set where a refresh asks who is signed in first (`ExpensesAppProps.confirm`). */
   confirm?: (() => Promise<boolean>) | undefined
   onRefused?: () => void
