@@ -23,6 +23,11 @@ export interface AppleTransaction {
   /** Set when Apple refunded or revoked it. */
   revocationDate: number | null
   /**
+   * True once the customer changed to another plan of the group before this one's end. Apple pays back the rest of it, so
+   * it may carry a `revocationDate` too, but the next transaction replaced it: nobody asked for their money back.
+   */
+  isUpgraded: boolean
+  /**
    * Apple's `offerType` when the transaction was bought with an offer: 1 an introductory offer (the free month), 2 a
    * promotional offer, 3 an offer code, 4 a win-back offer. Null when it was bought at the full price.
    */
@@ -86,6 +91,13 @@ export interface AppleNotificationHistory {
   truncated: boolean
 }
 
+export interface AppleTransactionHistoryQuery {
+  /** Any transaction of the customer's: Apple answers all they bought in the app, not only that one's subscription. */
+  transactionId: string
+  /** UNIX milliseconds: only what was bought before it. */
+  purchasedBefore: number
+}
+
 /** Which of Apple's hosts to ask. Left out, a transaction lookup tries production and then, on "not found", the sandbox. */
 export interface AppleCallOptions {
   environment?: AppleEnvironment
@@ -100,6 +112,14 @@ export interface AppleStoreApi {
     transactionId: string,
     options?: AppleCallOptions,
   ): Promise<AppleSubscriptionStatuses>
+  /**
+   * The customer's subscription transactions, renewals included, each as it stands now: refunded and ended ones too, with
+   * no notice of it needed. In no promised order, and all of them or an error.
+   */
+  getTransactionHistory(
+    query: AppleTransactionHistoryQuery,
+    options?: AppleCallOptions,
+  ): Promise<AppleTransaction[]>
   getNotificationHistory(
     query: AppleNotificationHistoryQuery,
     options?: AppleCallOptions,

@@ -318,6 +318,7 @@ describe('apple client: requests', () => {
       inAppOwnershipType: 'PURCHASED',
       appAccountToken: '00000000-0000-4000-8000-000000000001',
       revocationDate: null,
+      isUpgraded: false,
       offerType: null,
       signedDate: TEST_NOW,
     })
@@ -407,6 +408,59 @@ describe('apple client: requests', () => {
     const sandbox = await harness(() => json(sandboxBody))
     const fromSandbox = await sandbox.api.getAllSubscriptionStatuses('2000000000000001', { environment: 'Sandbox' })
     expect([fromSandbox.environment, fromSandbox.appAppleId]).toEqual(['Sandbox', null])
+  })
+
+  it('walks every page of the transaction history with the same filters, refunded and replaced periods included', async () => {
+    const page = async (
+      fields: Parameters<typeof testTransactionPayload>[0][],
+      more: object,
+    ) => ({
+      environment: 'Production',
+      bundleId: TEST_APPLE.bundleId,
+      signedTransactions: await Promise.all(fields.map((f) => signedLikeApple(testTransactionPayload(f)))),
+      ...more,
+    })
+    const pages = [
+      await page([{ transactionId: '1' }, { transactionId: '2', revocationDate: TEST_NOW - 5 }], {
+        hasMore: true,
+        revision: 'r+1/a',
+      }),
+      await page([{ transactionId: '3', revocationDate: TEST_NOW - 4, isUpgraded: true }], {
+        hasMore: false,
+        revision: 'r2',
+      }),
+    ]
+    let n = 0
+    const { api, sent } = await harness(() => json(pages[n++]))
+    const query = { transactionId: '2000000000000001', purchasedBefore: TEST_NOW }
+    const history = await api.getTransactionHistory(query)
+    expect(history.map((t) => [t.transactionId, t.revocationDate, t.isUpgraded])).toEqual([
+      ['1', null, false],
+      ['2', TEST_NOW - 5, false],
+      ['3', TEST_NOW - 4, true],
+    ])
+    const path = `/inApps/v2/history/2000000000000001?productType=AUTO_RENEWABLE&endDate=${TEST_NOW}`
+    expect(sent.map((s) => [s.method, s.url.replace(APPLE_HOSTS.Production, '')])).toEqual([
+      ['GET', path],
+      ['GET', `${path}&revision=r%2B1%2Fa`],
+    ])
+  })
+
+  it('a transaction history cut short, from elsewhere or of another shape is an error, never a short answer', async () => {
+    const top = { environment: 'Sandbox', bundleId: TEST_APPLE.bundleId, signedTransactions: [], hasMore: false }
+    for (const [fields, kind, calls] of [
+      [{ hasMore: true, revision: 'r' }, 'malformed', 3],
+      [{ hasMore: true }, 'malformed', 1],
+      [{ signedTransactions: undefined }, 'malformed', 1],
+      [{ environment: 'Production' }, 'mismatch', 1],
+      [{ bundleId: 'com.example.other' }, 'mismatch', 1],
+    ] as const) {
+      const { api, sent } = await harness(() => json({ ...top, ...fields }), { maxHistoryPages: 3 })
+      const query = { transactionId: '2000000000000001', purchasedBefore: TEST_NOW }
+      const error = await caught(api.getTransactionHistory(query, { environment: 'Sandbox' }))
+      expect([error.kind, sent.length], JSON.stringify(fields)).toEqual([kind, calls])
+      expect(sent[0]?.url.startsWith(APPLE_HOSTS.Sandbox)).toBe(true)
+    }
   })
 
   it('walks every page of the notification history with the same body, and stops at the page limit', async () => {
@@ -574,6 +628,7 @@ describe('apple client: requests', () => {
       await expect(api.setAppAccountToken(id, '00000000-0000-4000-8000-000000000002', 'Production')).rejects.toThrow(
         TypeError,
       )
+      await expect(api.getTransactionHistory({ transactionId: id, purchasedBefore: 1 })).rejects.toThrow(TypeError)
       await expect(api.getNotificationHistory({ startDate: 1, endDate: 2, transactionId: id })).rejects.toThrow(
         TypeError,
       )

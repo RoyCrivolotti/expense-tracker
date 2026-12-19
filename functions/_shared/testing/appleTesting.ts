@@ -61,6 +61,7 @@ export interface TestTransactionFields {
   inAppOwnershipType?: string
   appAccountToken?: string
   revocationDate?: number
+  isUpgraded?: boolean
   offerType?: number
   signedDate?: number
 }

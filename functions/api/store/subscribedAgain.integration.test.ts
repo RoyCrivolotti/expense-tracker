@@ -216,6 +216,7 @@ function callsOf(real: StoreWorld['apple']): NonNullable<StoreWorld['appleFor']>
   return {
     getTransactionInfo: (...call) => real.getTransactionInfo(...call),
     getAllSubscriptionStatuses: (...call) => real.getAllSubscriptionStatuses(...call),
+    getTransactionHistory: (...call) => real.getTransactionHistory(...call),
     getNotificationHistory: (...call) => real.getNotificationHistory(...call),
     requestTestNotification: (...call) => real.requestTestNotification(...call),
     setAppAccountToken: (...call) => real.setAppAccountToken(...call),

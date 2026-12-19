@@ -205,6 +205,9 @@ describe('the sandbox is asked only while the setting allows it', () => {
     const sandbox = { environment: 'Sandbox' } as const
     await expect(api.getTransactionInfo('2000000000000002', sandbox)).rejects.toThrow(/sandbox/)
     await expect(api.getAllSubscriptionStatuses('2000000000000002', sandbox)).rejects.toThrow(/sandbox/)
+    await expect(
+      api.getTransactionHistory({ transactionId: '2000000000000002', purchasedBefore: 1 }, sandbox),
+    ).rejects.toThrow(/sandbox/)
     await expect(api.getNotificationHistory({ startDate: 1, endDate: 2 }, sandbox)).rejects.toThrow(/sandbox/)
     await expect(api.requestTestNotification(sandbox)).rejects.toThrow(/sandbox/)
     await expect(

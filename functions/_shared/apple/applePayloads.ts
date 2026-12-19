@@ -117,6 +117,7 @@ function transaction(
     inAppOwnershipType: text(p.inAppOwnershipType),
     appAccountToken: optionalText(p.appAccountToken),
     revocationDate: optionalTime(p.revocationDate),
+    isUpgraded: p.isUpgraded === true,
     offerType: optionalOfferType(p.offerType),
     signedDate: time(p.signedDate),
   }
@@ -183,6 +184,20 @@ export function subscriptionStatusesFromAppleAnswer(
         lastTransactions: list(group.lastTransactions).map((entry) => lastTransaction(entry, from)),
       }
     }),
+  }
+}
+
+/** One page of Get Transaction History's answer. */
+export function transactionHistoryPageFromAppleAnswer(
+  answer: unknown,
+  from: AppleAnswerSource,
+): { transactions: AppleTransaction[]; nextPage: string | null } {
+  const body = object(answer)
+  sameEnvironment(body.environment, from)
+  sameBundle(body.bundleId, from)
+  return {
+    transactions: list(body.signedTransactions).map((jws) => transaction(jws, from)),
+    nextPage: body.hasMore === true ? text(body.revision) : null,
   }
 }
 
