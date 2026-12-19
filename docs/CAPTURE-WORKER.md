@@ -86,7 +86,9 @@ on the Worker survive a deploy. The Worker's address is private and the Actions 
 addresses, and the account details wrangler adds to a refused token, out of wrangler's output.
 [`check-capture-deployed.mjs`](../scripts/check-capture-deployed.mjs) then asks Cloudflare what each Worker is running,
 and fails the job unless it is one version, taking all the traffic, named after that commit, with its environment's
-database and `CAPTURE_REPLAY_SECRET` bound. A token that lacks a permission fails the job too.
+database and `CAPTURE_REPLAY_SECRET` bound. Cloudflare can still answer with the previous version for a moment after an
+upload, so a Worker that is not yet on the commit, or that could not be read, is read again every 10 seconds for up to two minutes before the job
+fails. A token that lacks a permission, or a Worker that is not there, fails the job at once.
 
 ### When the deploy or its check fails
 

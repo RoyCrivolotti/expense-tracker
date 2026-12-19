@@ -9,6 +9,10 @@
  * also be bound to its environment's database, as `DB`, and to the secret without which it refuses every push. Anything
  * it cannot read is a failure. An upload made another way names no commit and fails too.
  *
+ * Cloudflare can keep answering with the previous version for a short while after an upload, so a Worker that is not yet
+ * on the commit is read again every WAIT_STEP_MS, for at most WAIT_LIMIT_MS, and fails only if it never gets there. A
+ * wrong binding is not waited on: it belongs to the version, and the version is the right one.
+ *
  * Needs CLOUDFLARE_API_TOKEN with Workers Scripts and D1, or a current `wrangler login`.
  */
 import { pathToFileURL } from 'node:url'
@@ -22,6 +26,13 @@ import {
   runGit,
   shippedCommit,
 } from './deploy-capture.mjs'
+
+/** How long a Worker has to reach the commit, and how often it is asked meanwhile. */
+export const WAIT_LIMIT_MS = 120_000
+export const WAIT_STEP_MS = 10_000
+
+/** A problem that a later read can clear: the right version is not serving yet. */
+class NotYetThere extends Error {}
 
 /**
  * What a version of the right commit can still have wrong: a database that is another environment's, or no replay secret
@@ -48,13 +59,15 @@ function bindingProblems(
 }
 
 /**
+ * One look. Throws NotYetThere when the Worker is not serving the commit, and any other error when it could not be read;
+ * returns what is wrong with a version of the right commit, or null.
  * @param {string} token
  * @param {string} accountId
  * @param {{ worker: string, database: string }} target
  * @param {string} commit
- * @returns {Promise<string | null>} what is wrong, or null when the Worker runs the commit as it should
+ * @returns {Promise<string | null>}
  */
-export async function findProblem(
+async function lookOnce(
   token,
   accountId,
   target,
@@ -66,22 +79,76 @@ export async function findProblem(
 
   // Cloudflare lists the deployment now serving first.
   const current = (await read(`${script}/deployments`))?.deployments?.[0]
-  if (!current) return `${worker} has no deployment`
+  if (!current) throw new NotYetThere(`${worker} has no deployment`)
 
   const versions = current.versions ?? []
   if (versions.length !== 1 || versions[0].percentage !== 100) {
     const shares = versions.map((v) => `${String(v.version_id).slice(0, 8)} at ${v.percentage}%`).join(', ')
-    return `${worker} is not running one version alone (${shares || 'no version listed'})`
+    throw new NotYetThere(`${worker} is not running one version alone (${shares || 'no version listed'})`)
   }
 
   const version = await read(`${script}/versions/${versions[0].version_id}`)
   const message = version?.annotations?.['workers/message']
   if (message !== commit) {
     const running = message ? `a version of ${message}` : 'a version that names no commit'
-    return `${worker} is running ${running}, not ${commit}`
+    throw new NotYetThere(`${worker} is running ${running}, not ${commit}`)
   }
   const databaseId = await findDatabaseId(token, accountId, target.database)
   return bindingProblems(version.resources?.bindings ?? [], target, databaseId).join('; ') || null
+}
+
+/** Answers that a later read will not change: the token is refused, or the thing asked about is not there. */
+const CANNOT_HEAL = new Set([401, 403, 404])
+
+/**
+ * Looks until the Worker runs the commit, or the time is up. A read that fails (a network error, a rate limit) is tried
+ * again like a stale one, since either can clear; a refused token or a missing Worker is not. What was last seen is what
+ * is reported, with the time really spent, which runs a little under the limit since the last pause is not taken when it
+ * would end past it.
+ * @param {string} token
+ * @param {string} accountId
+ * @param {{ worker: string, database: string }} target
+ * @param {string} commit
+ * @param {{
+ *   sleep?: (ms: number) => Promise<void>,
+ *   now?: () => number,
+ *   limitMs?: number,
+ *   stepMs?: number,
+ *   onWait?: (line: string) => void,
+ * }} [timing]
+ * @returns {Promise<string | null>} what is wrong, or null when the Worker runs the commit as it should
+ */
+export async function findProblem(
+  token,
+  accountId,
+  target,
+  commit,
+  {
+    sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
+    now = Date.now,
+    limitMs = WAIT_LIMIT_MS,
+    stepMs = WAIT_STEP_MS,
+    onWait = () => {},
+  } = {},
+) {
+  const start = now()
+  const deadline = start + limitMs
+  // The last answer that was a version still on its way, kept when a later read fails outright.
+  let behind = ''
+  for (;;) {
+    let seen
+    try {
+      return await lookOnce(token, accountId, target, commit)
+    } catch (error) {
+      if (CANNOT_HEAL.has(error?.status)) throw error
+      seen = error instanceof Error ? error.message : String(error)
+      if (error instanceof NotYetThere) behind = seen
+      else seen = `${target.worker} could not be checked: ${seen}${behind && `; before that, ${behind}`}`
+    }
+    if (now() + stepMs > deadline) return `${seen} (gave up after ${Math.round((now() - start) / 1000)} s)`
+    onWait(`${target.worker} is not there yet (${seen}); reading again in ${Math.round(stepMs / 1000)} s`)
+    await sleep(stepMs)
+  }
 }
 
 /**
@@ -90,11 +157,12 @@ export async function findProblem(
  *   token?: () => string | null,
  *   git?: (args: string[]) => string,
  *   log?: (line: string) => void,
+ *   timing?: Parameters<typeof findProblem>[4],
  * }} [deps]
  * @returns {Promise<number>} the exit code
  */
 export async function main(deps = {}) {
-  const { env = process.env, token = resolveCloudflareToken, git = runGit, log = console.log } = deps
+  const { env = process.env, token = resolveCloudflareToken, git = runGit, log = console.log, timing } = deps
   const fail = (text) => log(`::error::${text}`)
   // In the ship job this runs after everything it could report on.
   const sayWhereThingsStand = () => {
@@ -123,7 +191,7 @@ export async function main(deps = {}) {
     try {
       const target = captureTarget(environment, env)
       worker = target.worker
-      problem = await findProblem(apiToken, accountId, target, commit)
+      problem = await findProblem(apiToken, accountId, target, commit, { onWait: log, ...timing })
     } catch (error) {
       problem = `${worker} could not be checked: ${error instanceof Error ? error.message : String(error)}`
     }
