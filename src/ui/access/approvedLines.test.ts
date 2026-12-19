@@ -46,6 +46,10 @@ describe('the approved lines', () => {
     [account.OFFLINE_SIGN_OUT.join(' '), "You're offline. Connect to the internet to sign out."],
     [account.signedInOn(3), "You're signed in on 3 devices or browsers, this one included."],
     [account.signedInOn(1), "You're signed in only here."],
+    [
+      account.LAST_DAYS,
+      'On a computer, Keel signs you out after 7 days without opening it and removes the copy saved here. Opening Keel starts the 7 days again.',
+    ],
     [account.SIGN_OUT_EVERYWHERE, 'Sign out everywhere'],
     [account.EVERYWHERE_TITLE, 'Sign out everywhere?'],
     [
