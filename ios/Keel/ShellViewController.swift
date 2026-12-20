@@ -6,11 +6,13 @@ import WebKit
 /// (`viewport-fit=cover` and `env(safe-area-inset-*)`), so the web view is not inset.
 final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private let address: URL
-    private var webView: WKWebView!
+    private(set) var webView: WKWebView!
     private lazy var downloads = Downloads(presenter: self)
     private let opening = OpeningView()
     private let unreachable = UnreachableView()
     private let touches = TouchRecorder()
+    private let sheet: (any SignInSeam)?
+    private lazy var signIn = SignIn(keel: address, sheet: sheet) { [weak self] in self }
     /// Whether Keel has drawn since the app started, from the network or from its saved copy.
     private var draw = FirstDraw()
     private var hasDrawn: Bool { draw.hasDrawn }
@@ -28,8 +30,13 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     /// The drawing check runs in a world of its own: the page's scripts and its frames cannot see its handler at all.
     private static let shellWorld = WKContentWorld.world(name: "keel-shell")
 
-    init(address: URL) {
+    /// `sheet` is nil for the system's own.
+    init(
+        address: URL,
+        sheet: (any SignInSeam)? = nil
+    ) {
         self.address = address
+        self.sheet = sheet
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -63,7 +70,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
             WKUserScript(source: Printing.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
         )
         configuration.userContentController.add(WeakMessageHandler(self), contentWorld: .page, name: Printing.message)
-        Channel.register(in: configuration.userContentController, keel: address)
+        Channel.register(in: configuration.userContentController, keel: address, signIn: signIn)
 
         // No addresses, phone numbers or dates turned into links the system acts on.
         configuration.dataDetectorTypes = []
@@ -304,6 +311,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     ) {
         switch Leaving.decide(
             hasDrawn: hasDrawn,
+            isSigningIn: signIn.isRunning,
             secondsSinceTouch: touches.secondsSinceLastTouch,
             secondsSinceStay: stayedAt.map { Date().timeIntervalSince($0) }
         ) {
@@ -398,6 +406,14 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
 
     // MARK: Reaching Keel
 
+    /// Another page, or the same one anew, has taken the place of the one that was there.
+    func webView(
+        _ webView: WKWebView,
+        didCommit navigation: WKNavigation!
+    ) {
+        signIn.pageLeft()
+    }
+
     func webView(
         _ webView: WKWebView,
         didFinish navigation: WKNavigation!
@@ -426,6 +442,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
 
     /// The page's process was stopped, by the system to free memory or by a crash: what was on screen is gone.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        signIn.pageLeft()
         // Back where the person was, if that was Keel's own page.
         let current = webView.url.flatMap { Routing.isKeel($0, keel: address) ? $0 : nil }
         draw = FirstDraw()

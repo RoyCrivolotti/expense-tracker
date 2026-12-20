@@ -23,7 +23,9 @@ MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 
 // Signed on this Mac with no team, which is all the simulator needs. A build for a phone sets, in Local.xcconfig,
-// CODE_SIGN_STYLE = Automatic, CODE_SIGN_IDENTITY = Apple Development and DEVELOPMENT_TEAM = <its team id>.
+// CODE_SIGN_STYLE = Automatic, CODE_SIGN_IDENTITY = Apple Development and DEVELOPMENT_TEAM = <its team id>, and
+// CODE_SIGN_ENTITLEMENTS = Keel.entitlements, which only a team's signature may carry: it claims KEEL_HOST, where a
+// sign-in comes back to.
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 
