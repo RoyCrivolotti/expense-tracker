@@ -83,3 +83,8 @@ export function deviceMarkCookie(
 ): string {
   return `${deviceMarkName(hostname)}=${mark}; ${attributesFor(hostname)}; Max-Age=${DEVICE_MARK_MAX_AGE_SECONDS}`
 }
+
+/** The `Set-Cookie` value that makes the browser drop it: the person it names is gone. */
+export function clearedDeviceMarkCookie(hostname: string): string {
+  return `${deviceMarkName(hostname)}=; ${attributesFor(hostname)}; Max-Age=0`
+}

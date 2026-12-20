@@ -48,25 +48,40 @@ export interface StillRenewing {
   status: number
 }
 
-/**
- * The rows of `apple_subscriptions` Apple may still take money for: Production, auto-renew on, and active, in billing
- * retry or in grace. Sandbox rows carry no real money.
- */
-export const MAY_STILL_CHARGE = "environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)"
+/** The rows of `apple_subscriptions` that Apple renews: auto-renew on, and active, in billing retry or in grace. */
+const RENEWS = 'auto_renew = 1 AND status IN (1, 3, 4)'
+
+/** Those of them Apple may still take money for: Production. Sandbox rows carry no real money. */
+export const MAY_STILL_CHARGE = `environment = 'Production' AND ${RENEWS}`
 
 /**
  * The person's subscriptions that may still be charged (`MAY_STILL_CHARGE`). It reads what is stored and never
  * asks Apple, so a cancellation not yet heard of can only make it list one too many, which is the safe side for
  * a caller deciding whether to remove someone.
  */
-export async function stillRenewing(
+export const stillRenewing = (
   db: D1Database,
   userId: number,
+): Promise<StillRenewing[]> => renewingWhere(db, userId, MAY_STILL_CHARGE)
+
+/**
+ * The same with test purchases, for the person themselves: Apple's reviewer buys with one, and has to be told before
+ * deleting the account, as anybody else is.
+ */
+export const renewingWithTests = (
+  db: D1Database,
+  userId: number,
+): Promise<StillRenewing[]> => renewingWhere(db, userId, RENEWS)
+
+async function renewingWhere(
+  db: D1Database,
+  userId: number,
+  rule: string,
 ): Promise<StillRenewing[]> {
   const { results } = await db
     .prepare(
       `SELECT product_id, expires_at, status FROM apple_subscriptions
-       WHERE user_id = ? AND ${MAY_STILL_CHARGE}
+       WHERE user_id = ? AND ${rule}
        ORDER BY original_transaction_id`,
     )
     .bind(userId)

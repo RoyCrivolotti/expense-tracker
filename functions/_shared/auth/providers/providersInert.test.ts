@@ -21,7 +21,7 @@ const importsOf = (file: string) =>
   )
 
 describe('the sign-in providers', () => {
-  it('are used only by the sign-in routes, which exist on a session host alone', () => {
+  it('are used only by the sign-in and account routes, which exist on a session host alone', () => {
     const users = ['functions', 'workers', 'src']
       .flatMap(sourceFiles)
       // A stand-in provider for tests is not built into anything.
@@ -29,6 +29,7 @@ describe('the sign-in providers', () => {
       .filter((file) => importsOf(file).some((from) => from.includes('providers/')))
 
     expect(users.sort()).toEqual([
+      'functions/_shared/auth/appleGoodbye.ts',
       'functions/_shared/auth/providerAnswer.ts',
       'functions/_shared/auth/startTrip.ts',
       'functions/api/auth/ways.ts',

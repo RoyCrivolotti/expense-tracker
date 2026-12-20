@@ -10,7 +10,7 @@ import { HttpError } from '../http'
 import { resolveVerifiedEmail } from '../access/accessIdentity'
 import { isSessionHost } from './sessionHosts'
 import { readSessionToken } from './sessionCookie'
-import { readSession, type SessionIdleDays } from './sessions'
+import { readSession, type EndedWhy, type SessionIdleDays } from './sessions'
 
 export interface Identity {
   /** The key every data table and receipt prefix uses: an address for a carried-over ledger, `u<id>` for anyone else. */
@@ -71,6 +71,8 @@ const RAN_OUT = { 'WWW-Authenticate': 'Keel-Session' }
  */
 const ENDED = { 'WWW-Authenticate': 'Keel-Session-Ended' }
 
+export const signedOut = (why: EndedWhy | null) => new HttpError(401, 'Signed out', ENDED, why ?? undefined)
+
 /**
  * Whether a request stands for somebody using the app, as far as it can be told: the page asks who is signed in when it
  * is opened and about once an hour while it is used, and adds `unattended` when it asks with nobody there. Any other
@@ -90,7 +92,7 @@ async function identityFromSession(
   if (token === null) throw new HttpError(401, 'Not signed in', RAN_OUT)
   const session = await readSession(env.DB, token, new Date(), isUse(request))
   if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
-  if (session.kind === 'ended') throw new HttpError(401, 'Signed out', ENDED, session.why ?? undefined)
+  if (session.kind === 'ended') throw signedOut(session.why)
   return {
     owner: ownerOf(session.user),
     userId: session.user.id,

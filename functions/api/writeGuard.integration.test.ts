@@ -199,6 +199,7 @@ describe('on a session host, a person who is not entitled', () => {
     const allowed = writes.filter((r) => isAllowedWrite(r.method, r.path))
 
     expect(allowed.map((r) => r.key).sort()).toEqual([
+      'DELETE /api/account',
       'DELETE /api/capture-keys/1',
       'DELETE /api/push-subscriptions/1',
       'POST /api/account/sign-ins/finish',

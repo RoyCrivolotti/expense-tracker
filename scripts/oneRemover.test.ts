@@ -29,13 +29,13 @@ const TABLE_FROM_A_VARIABLE = new Map([
   ['scripts/scaling/cleanup.ts', 'ledger tables, for the owner a measurement made up'],
 ])
 
-/** Who may call the two ways in. A route that deletes an account joins the list when it is built. */
+/** Who may call the two ways in. */
 const CALLERS = new Map([
   [
     'removeAtOldAddress',
     ['functions/_shared/access/accessGroupService.ts', 'functions/_shared/access/accessService.ts'],
   ],
-  ['removeUser', ['scripts/remove-user.ts']],
+  ['removeUser', ['functions/api/account/index.ts', 'scripts/remove-user.ts']],
 ])
 
 function sourceFiles(dir: string): string[] {
