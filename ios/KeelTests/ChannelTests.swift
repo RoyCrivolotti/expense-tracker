@@ -5,13 +5,18 @@ import WebKit
 @testable import Keel
 
 /// The answers the `keel` channel gives, without a web view.
+@MainActor
 struct ChannelAnswerTests {
     /// Every op that reached native code, so a test can say none did.
+    @MainActor
     final class Recorder {
         var ops: [Channel.Op] = []
-        func perform(_ op: Channel.Op) -> [String: Any] {
+        func perform(
+            _ op: Channel.Op,
+            _ fields: [String: Any]
+        ) async throws(Channel.OpError) -> [String: Any] {
             ops.append(op)
-            return Channel.perform(op)
+            return try await Channel.perform(op, fields, signIn: SignIn(keel: KeelAddress.fromBundle()) { nil })
         }
     }
 
@@ -19,32 +24,32 @@ struct ChannelAnswerTests {
         _ body: Any,
         accepts: Bool,
         recorder: Recorder
-    ) -> [String: Any] {
-        Channel.answer(to: body, accepts: accepts, perform: recorder.perform)
+    ) async -> [String: Any] {
+        await Channel.answer(to: body, accepts: accepts, perform: recorder.perform)
     }
 
-    @Test func helloAnswersTheVersion() {
+    @Test func helloAnswersTheVersion() async {
         let recorder = Recorder()
-        let reply = answer(["op": "hello"], accepts: true, recorder: recorder)
+        let reply = await answer(["op": "hello"], accepts: true, recorder: recorder)
         #expect(reply["ok"] as? Bool == true)
         #expect(reply["version"] as? Int == Channel.version)
         #expect(Channel.version == 1)
         #expect(recorder.ops == [.hello])
     }
 
-    @Test func aMessageTheOriginRuleRefusesReachesNoNativeCode() {
+    @Test func aMessageTheOriginRuleRefusesReachesNoNativeCode() async {
         let recorder = Recorder()
-        let reply = answer(["op": "hello"], accepts: false, recorder: recorder)
+        let reply = await answer(["op": "hello"], accepts: false, recorder: recorder)
         #expect(reply["ok"] as? Bool == false)
         #expect(reply["error"] as? String == Channel.Failure.refused.rawValue)
         #expect(reply["version"] == nil)
         #expect(recorder.ops.isEmpty)
     }
 
-    @Test func anUnknownOpOrNoOpReachesNoNativeCode() {
+    @Test func anUnknownOpOrNoOpReachesNoNativeCode() async {
         let recorder = Recorder()
         let bodies: [Any] = [
-            ["op": "signIn"],
+            ["op": "SignIn"],
             ["op": "HELLO"],
             ["op": " hello"],
             ["op": 1],
@@ -55,30 +60,30 @@ struct ChannelAnswerTests {
             NSNull(),
         ]
         for body in bodies {
-            let reply = answer(body, accepts: true, recorder: recorder)
+            let reply = await answer(body, accepts: true, recorder: recorder)
             #expect(reply["ok"] as? Bool == false)
             #expect(reply["error"] as? String == Channel.Failure.unknownOp.rawValue)
         }
         #expect(recorder.ops.isEmpty)
     }
 
-    @Test func aRefusedMessagesBodyIsNeverRead() {
+    @Test func aRefusedMessagesBodyIsNeverRead() async {
         var read = false
         func body() -> Any {
             read = true
             return ["op": "hello"]
         }
-        let reply = Channel.answer(to: body(), accepts: false, perform: Recorder().perform)
+        let reply = await Channel.answer(to: body(), accepts: false, perform: Recorder().perform)
         #expect(reply["error"] as? String == Channel.Failure.refused.rawValue)
         #expect(!read)
-        _ = Channel.answer(to: body(), accepts: true, perform: Recorder().perform)
+        _ = await Channel.answer(to: body(), accepts: true, perform: Recorder().perform)
         #expect(read)
     }
 
-    @Test func anOriginRefusalWinsOverAnUnknownOp() {
+    @Test func anOriginRefusalWinsOverAnUnknownOp() async {
         // Another origin learns nothing about which ops exist.
         let recorder = Recorder()
-        let reply = answer(["op": "nothing"], accepts: false, recorder: recorder)
+        let reply = await answer(["op": "nothing"], accepts: false, recorder: recorder)
         #expect(reply["error"] as? String == Channel.Failure.refused.rawValue)
     }
 }
@@ -117,7 +122,7 @@ struct ChannelWebViewTests {
 
     @Test func anUnknownOpFromKeelsOwnPageIsAnError() async throws {
         let script = """
-            window.answer = window.webkit.messageHandlers.keel.postMessage({ op: 'signIn' })
+            window.answer = window.webkit.messageHandlers.keel.postMessage({ op: 'signOut' })
               .then((value) => ({ resolved: value }), (error) => ({ rejected: String(error && error.message) }))
             """
         let result = try await post(from: page(script: script), at: keel)
@@ -175,11 +180,16 @@ struct ChannelWebViewTests {
     /// what the page put in `window.answer`.
     func post(
         from html: String,
-        at address: URL
+        at address: URL,
+        signIn: SignIn? = nil
     ) async throws -> NSDictionary? {
         let configuration = WKWebViewConfiguration()
         configuration.limitsNavigationsToAppBoundDomains = true
-        Channel.register(in: configuration.userContentController, keel: keel)
+        Channel.register(
+            in: configuration.userContentController,
+            keel: keel,
+            signIn: signIn ?? SignIn(keel: keel) { nil }
+        )
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
         let loaded = LoadWaiter()
         webView.navigationDelegate = loaded

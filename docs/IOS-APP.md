@@ -18,8 +18,9 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
    npm ci && npm run build && npm run serve:demo-build
    ```
 
-   It answers at `http://localhost:8790`, which is the app's default address. It is the production build, so the
-   service worker, the saved copy and the offline start are all there; `npm run dev` has none of them.
+   It answers at `http://localhost:8790`, the app's default address. It is the production build, so the service worker,
+   the saved copy and the offline start are all there; `npm run dev` has none of them. With `SIGN_IN=1` nobody is signed
+   in, and a page stands in for Apple and Google in the system's sign-in sheet.
 
 2. Open `ios/Keel.xcodeproj` in Xcode, pick an iPhone simulator and press Run. From a terminal instead:
 
@@ -30,8 +31,8 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
    then install `ios/build/Build/Products/Debug-iphonesimulator/Keel.app` with `xcrun simctl install booted <path>` and
    start it with `xcrun simctl launch booted app.nulldev.keel`.
 
-3. The tests: the unit tests (where each address goes, when the app shows its own "can't be reached" screen, the purchase
-   against Xcode's local store) and the UI tests, which tap through the purchase screen:
+3. The tests: the unit tests, and the UI tests, which tap through the purchase screen and the sign-in. Those of the
+   sign-in are skipped unless step 1 is running with `SIGN_IN=1`:
 
    ```bash
    xcodebuild -project ios/Keel.xcodeproj -scheme Keel -destination 'platform=iOS Simulator,name=iPhone 17' -collect-test-diagnostics never test
@@ -59,8 +60,6 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
 
 To try losing the network, `curl localhost:8791/down` makes every connection to the local Keel fail and
 `curl localhost:8791/up` brings it back. The simulator uses the Mac's network, so this stands in for airplane mode.
-
-`ios/build/`, Xcode's per-user files and `ios/Local.xcconfig` are ignored by git.
 
 ## Settings
 
@@ -139,6 +138,7 @@ server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invent
   - After the person answers Stay, a request with no touch behind it is dropped for 30 seconds, and every request after
     that is asked about, touch or not, until the app is next opened. A page that asks in a loop cannot wear the person
     down or catch their next touch, and the person's own tap on a link still gets the question.
+  - While the sign-in sheet is up, a request is dropped.
   - Before Keel has drawn (its address redirected to another site at launch), nothing leaves by itself. The app
     shows "Another page wants to open first" with Try again and a button that opens that page in Safari, so coming
     back to the app tries Keel again and never throws the person out a second time.
@@ -163,13 +163,12 @@ server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invent
   (`Channel` in `ios/Keel/Channel.swift`). The page posts `{ op, … }` and gets a promise of `{ ok: true, … }` or
   `{ ok: false, error }`; it never rejects. Nothing reaches an op, and the app does not even read the message, unless
   `Routing.acceptsMessage` accepts it: another origin gets `refused`, and so does a frame that posts through its own
-  `window.webkit`. An op the app does not know gets `unknown-op`. The one op so far:
+  `window.webkit`. An op the app does not know gets `unknown-op`. The ops:
 
   | op | The app does | Answers |
   | --- | --- | --- |
   | `hello` | nothing | `{ ok: true, version: 1 }` |
-
-  The next is `signIn`, whose contract the page keeps already ([SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md#the-page-and-the-app)).
+  | `signIn` | opens Apple's or Google's page in the system's sign-in sheet | [how it ended](./SIGN-IN-IPHONE.md#the-page-and-the-app) |
 
   The page is inside the app when `window.webkit.messageHandlers.keel` exists, and uses it when `hello` answers. What
   WebKit does here, seen in the iOS 27 simulator: a handler's error string rejects the page's promise with an `Error`
@@ -250,9 +249,9 @@ no native controls on top of the page.
 
 ## Not built yet
 
-Signing in, notifications and the number on the icon, and the page's side of the purchase. Today a sign-in page elsewhere is another site
-like any other. Any of them that takes messages from the page adds an op to the `keel` channel rather than a handler
-of its own, so the one rule (`Routing.acceptsMessage`) stands in front of it.
+Notifications and the number on the icon, and the page's side of the purchase. Any of them that takes messages from the
+page adds an op to the `keel` channel rather than a handler of its own, so the one rule (`Routing.acceptsMessage`) stands
+in front of it.
 
 ## Known limits
 
@@ -282,8 +281,9 @@ text-selection menu, a drag, printing the expense report, a blank page by script
 return to the app, print from a frame and in a loop, the `keel` channel from Keel's page, from a frame inside it (through its own handler and its parent's) and from
 another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form. The purchase ran
 against Xcode's local store: buying, with the free month available, used and not set up, backing out, a failed and an
-interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund,
-Restore, and the app killed before a purchase was acknowledged.
+interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund, Restore, and
+the app killed before a purchase was acknowledged. The sign-in ran against the stand-in: with each provider, over a
+saved copy, cancelled in each place, failed, and with the page's process killed under the sheet.
 
 What only a signed build on a phone can settle:
 

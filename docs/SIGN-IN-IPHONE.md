@@ -9,7 +9,8 @@ sign-in sheet (`ASWebAuthenticationSession`) over it. The sheet shares nothing w
 the same one-time hand-over a browser gets in its address, and the page in the web view redeems it, so the session cookie
 is set there and the app never holds the page's secret or the session.
 
-**The app's half is not built yet.** Its channel answers `hello` and knows no `signIn`.
+The app's side is `ios/Keel/SignIn/`. It has been run in the simulator only, against the stand-in on this machine: the
+https return needs a signed build ([below](#what-a-signed-build-needs)).
 
 ## Setting it up
 
@@ -63,17 +64,37 @@ with `surface: 'ios'` and sends one message:
 
 | op | The app does | Answers, beside `ok: true` |
 | --- | --- | --- |
-| `signIn` with `{ authorizeUrl }` | Opens the address in the sheet and waits for it to close. It must accept only an https address of exactly `accounts.google.com` or `appleid.apple.com`, or the local stand-in on a build for this machine | `{ outcome: 'returned', handover }`: the `h` of the return, when it is 43 base64url characters |
+| `signIn` with `{ authorizeUrl }` | Opens the address in the sheet and waits for it to close. Only an https address of exactly `accounts.google.com` or `appleid.apple.com` opens, or the local stand-in on a debug build for this machine | `{ outcome: 'returned', handover }`: the `h` of the return, when it is 43 base64url characters |
 | | | `{ outcome: 'refused', why }`: the `error` of the return |
 | | | `{ outcome: 'cancelled' }`: the person closed the sheet |
 
 Anything else the app could not do is `{ ok: false, error }`, which the page shows as a sign-in that did not work. The page
-sets no limit on the answer, since the person may take minutes.
+sets no limit on the answer, since the person may take minutes. The errors are words for whoever is looking into one:
+
+| `error` | Why |
+| --- | --- |
+| `bad-address` | The address is not one of those above. No sheet opened |
+| `busy` | A sign-in, or another sheet or question of the app's, is on screen. There are never two sheets, and the one that is up goes on |
+| `no-sheet` | iOS did not show the sheet. A build the host does not name ends here: iOS reports it as a cancel with a reason, and the app does not pass it off as one |
+| `bad-return` | The sheet came back to an address that is not the return to the letter, with one `h` or one `error` |
 
 With a hand-over, the page keeps it for the next load in this tab, as it does a return whose code did not load
 ([the sign-in screen](./SIGN-IN-BROWSER.md#the-sign-in-screen)), and loads itself again where the person was. From there
 it is the sign-in of a browser: the redeem comes first, and nothing of whoever was signed in before goes on under the new
 session. Without one, the person stays on the screen with the line that says why.
+
+## What the app holds to
+
+- Both addresses, the one to open and the one that came back, are compared as they are written and not as a parser reads
+  them, so a port, a user name, capitals, a dot after the host or a letter that only looks like another is refused. Only
+  a fragment is left out of the return: a browser carries one over from the provider's page.
+- A return is taken from the app's own sheet and from nowhere else. The app takes no addresses from outside, so a link to
+  the return address does nothing in it.
+- The app sees the hand-over and passes it on. It never has the page's secret or the session, runs no script in the page,
+  and writes neither address to a log or to disk.
+- While the sheet is up the page can go nowhere else: a request to leave Keel is dropped.
+- A page that goes while its sheet is up, because it loaded again or iOS stopped its process, takes the sheet with it.
+  Nobody is left to finish that sign-in.
 
 ## What a signed build needs
 
@@ -108,5 +129,9 @@ What to look at on the phone:
 ## Trying it
 
 `SIGN_IN=1 npm run serve:demo-build` ([IOS-APP.md](./IOS-APP.md)) has the routes, an invented app id and a page that
-stands in for Google and Apple, and ends at the development scheme. The https return cannot be tried without a signed
-build and a host that serves the association file.
+stands in for Google and Apple, and ends at the development scheme, `keel-dev`. The scheme and the stand-in's address are
+in debug builds only, and work only when the app's address is this machine. iOS 27 logs that it will stop opening http
+pages in this sheet, and the stand-in is one, so this can end with a later iOS.
+
+The UI tests (`ios/KeelUITests/SignInSheetTests.swift`) go through it all: each provider, a relaunch, signing in again over
+a saved copy, a cancel at the question, in the sheet and at the provider, and an address from outside.

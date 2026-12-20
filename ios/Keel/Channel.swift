@@ -9,6 +9,7 @@ import WebKit
 /// whose `window.webkit` was used, so a frame of Keel's own origin that posts through `parent.webkit` counts as the
 /// main frame; it could run script in the page anyway. An op that script on Keel's origin must not drive needs a guard
 /// of its own, such as a recent touch or a system sheet the person confirms.
+@MainActor
 enum Channel {
     static let name = "keel"
     /// What `hello` answers. The page knows it is inside the app when the handler exists and `hello` answers this.
@@ -16,6 +17,7 @@ enum Channel {
 
     enum Op: String {
         case hello
+        case signIn
     }
 
     enum Failure: String {
@@ -25,11 +27,24 @@ enum Channel {
         case unknownOp = "unknown-op"
     }
 
+    /// An op that could not be done: the page gets `error` as it stands.
+    struct OpError: Error {
+        let error: String
+    }
+
+    /// The native side of the ops: what each is given is the message's own fields, and what it returns goes beside
+    /// `ok: true`.
+    typealias Perform = (Op, _ fields: [String: Any]) async throws(OpError) -> [String: Any]
+
     static func register(
         in controller: WKUserContentController,
-        keel: URL
+        keel: URL,
+        signIn: SignIn
     ) {
-        controller.addScriptMessageHandler(Handler(keel: keel), contentWorld: .page, name: name)
+        let handler = Handler(keel: keel) { op, fields async throws(OpError) in
+            try await perform(op, fields, signIn: signIn)
+        }
+        controller.addScriptMessageHandler(handler, contentWorld: .page, name: name)
     }
 
     /// The answer to one message. The body is read only once the origin is accepted. `perform` is the native side of
@@ -37,32 +52,46 @@ enum Channel {
     static func answer(
         to body: @autoclosure () -> Any,
         accepts: Bool,
-        perform: (Op) -> [String: Any] = perform
-    ) -> [String: Any] {
-        guard accepts else { return failure(.refused) }
-        guard let name = (body() as? [String: Any])?["op"] as? String, let op = Op(rawValue: name) else {
-            return failure(.unknownOp)
+        perform: Perform
+    ) async -> [String: Any] {
+        guard accepts else { return failure(Failure.refused.rawValue) }
+        guard let fields = body() as? [String: Any], let name = fields["op"] as? String, let op = Op(rawValue: name)
+        else { return failure(Failure.unknownOp.rawValue) }
+        do {
+            return ["ok": true].merging(try await perform(op, fields)) { kept, _ in kept }
+        } catch {
+            return failure(error.error)
         }
-        return ["ok": true].merging(perform(op)) { kept, _ in kept }
     }
 
-    static func perform(_ op: Op) -> [String: Any] {
+    static func perform(
+        _ op: Op,
+        _ fields: [String: Any],
+        signIn: SignIn
+    ) async throws(OpError) -> [String: Any] {
         switch op {
         case .hello:
             return ["version": version]
+        case .signIn:
+            return try await signIn.answer(fields)
         }
     }
 
-    private static func failure(_ failure: Failure) -> [String: Any] {
-        ["ok": false, "error": failure.rawValue]
+    private static func failure(_ error: String) -> [String: Any] {
+        ["ok": false, "error": error]
     }
 
-    /// The content controller keeps its handlers alive, so this holds nothing but the address it answers.
+    /// The content controller keeps its handlers alive, so what this holds must not hold the web view.
     private final class Handler: NSObject, WKScriptMessageHandlerWithReply {
         let keel: URL
+        let perform: Perform
 
-        init(keel: URL) {
+        init(
+            keel: URL,
+            perform: @escaping Perform
+        ) {
             self.keel = keel
+            self.perform = perform
         }
 
         func userContentController(
@@ -79,7 +108,7 @@ enum Channel {
             )
             // Always a value, never the error string: WebKit turns that into a rejected promise, and the page reads
             // every answer, refusals included, the same way.
-            return (answer(to: message.body, accepts: accepts), nil)
+            return (await answer(to: message.body, accepts: accepts, perform: perform), nil)
         }
     }
 }
