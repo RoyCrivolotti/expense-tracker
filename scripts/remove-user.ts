@@ -23,24 +23,16 @@ import type { Env } from '#functions/_shared/env.ts'
 import { isCarriedOver } from '#src/domain/users.ts'
 import { wranglerSaid } from './check-schema-drift.mjs'
 import { readOwner } from './demo/cli'
-import { remoteD1, type Exec } from './freeMark/remoteD1'
+import { remoteD1 } from './freeMark/remoteD1'
 import { parseArgs, type Request } from './removeUser/args'
 import { find, type Found } from './removeUser/found'
-import { photoList, type PhotoList } from './removeUser/photoList'
-import { holdsAnyOf, remoteBucket } from './removeUser/remoteBucket'
+import { assertBucketHolds, finishPhotos, photosDone } from './removeUser/leftPhotos'
+import { photoList } from './removeUser/photoList'
+import { remoteBucket } from './removeUser/remoteBucket'
+import { Stopped, type Options, type Run } from './removeUser/run'
 import { refusal, TELL_THEM } from './removeUser/says'
 
 const ROOT = join(import.meta.dirname, '..')
-
-interface Options {
-  exec?: Exec
-  log?: (line: string) => void
-  fail?: (line: string) => void
-  /** The operator's address, or undefined when it is not set up here. */
-  operator?: () => string | undefined
-  /** Where the names of the photos are kept while they are being deleted. */
-  lists?: string
-}
 
 /** Enough for the names of any ledger's photos, which is far over Node's own limit of 1 MiB. */
 const MAX_OUTPUT = 256 * 1024 * 1024
@@ -68,87 +60,27 @@ const DEFAULTS: Required<Options> = {
   lists: join(ROOT, '.tmp'),
 }
 
-/** Stops a run just before its batch, with every rule of `removeUser` passed. */
-class Stopped extends Error {
-  readonly code: 1 | 2
-  constructor(
-    code: 1 | 2,
-    message: string,
-  ) {
-    super(message)
-    this.code = code
-  }
-}
-
-/** What one run works with. */
-interface Run {
-  using: Required<Options>
-  request: Request
-  env: Env
-  list: PhotoList
-}
-
-const notThere = (bucket: string) => `Refused: none of their photos that were looked for is in ${bucket}.`
-
-/** Whether the photos are all gone, and if not, what to do about it. Answers the exit code. */
-function photosDone({ using: { fail }, list }: Run): number {
-  const left = list.read()
-  if (left === null) return 0
-  fail(
-    `${left.length} photo(s) were not deleted. Run the same command again to finish: it has their names in ${list.path}.`,
-  )
-  return 2
-}
-
-/** Deletes the photos an earlier run left. The person is gone, so they are in no database, only on the list. */
-async function finishPhotos(
-  run: Run,
-  keys: string[],
-): Promise<number> {
-  const { env, list } = run
-  const { exec, log, fail } = run.using
-  const { database, userId, receipts, apply } = run.request
-  log(`Person ${userId} is gone from ${database}. ${keys.length} of their photo file(s) may still be in the bucket.`)
-  if (receipts === null || !env.RECEIPTS) {
-    fail('Name the bucket with --receipts <bucket>.')
-    return 2
-  }
-  if (!holdsAnyOf(exec, receipts, keys)) {
-    fail(`${notThere(receipts)} If it is the right bucket they are gone already: delete ${list.path}.`)
-    return 2
-  }
-  if (!apply) {
-    log('Nothing deleted. Run again with --apply to delete them.')
-    return 1
-  }
-  await env.RECEIPTS.delete(keys)
-  const code = photosDone(run)
-  if (code === 0) log('Their photos are deleted.')
-  return code
-}
-
 /** The batch, after the script's own checks. They are in here so that `removeUser`'s rules have their say first. */
 const runBatch =
   (
-    { using: { exec }, request: { receipts, evenIfCarriedOver, apply }, env, list }: Run,
+    run: Run,
     { user, photos, samePhotos }: Found,
   ): RunBatch =>
   async (statements) => {
+    const { evenIfCarriedOver, apply } = run.request
     if (isCarriedOver(user) && !evenIfCarriedOver) {
       throw new Stopped(
         2,
         'Refused: such a ledger can never be started again. Add --even-if-carried-over if that is meant.',
       )
     }
-    if (photos.length > 0 && receipts !== null && !holdsAnyOf(exec, receipts, photos)) {
-      throw new Stopped(2, `${notThere(receipts)} Name the bucket they are in.`)
-    }
+    assertBucketHolds(run, photos)
     if (!apply) {
       const only = 'Only a backup brings a ledger back, without photos.'
       throw new Stopped(1, `Nothing removed. Run again with --apply to remove them. ${only}`)
     }
-    list.write(photos)
-    await env.DB.batch([samePhotos, ...statements])
+    run.list.write(photos)
+    await run.env.DB.batch([samePhotos, ...statements])
   }
 
 /** Says why nobody was removed, and answers the exit code. */
