@@ -30,6 +30,17 @@ describe('the navigations the service worker answers', () => {
     }
   })
 
+  it('are not the public pages, at any of the addresses Pages gives one', () => {
+    for (const name of ['privacy', 'terms', 'support']) {
+      for (const path of [`/${name}`, `/${name}/`, `/${name}.html`, `/${name.toUpperCase()}`]) {
+        expect(navigate(path), path).toBe(false)
+        const signIn = { request: { mode: 'navigate' }, url: { pathname: path, search: '?sign-in=1' } }
+        expect(isSignInNavigation(signIn), path).toBe(false)
+      }
+    }
+    for (const path of ['/privacy-x', '/terms/old', '/settings/support']) expect(navigate(path), path).toBe(true)
+  })
+
   it('are not requests for scripts, images or data, whatever the path', () => {
     expect(isShellNavigation({ request: { mode: 'cors' }, url: { pathname: '/' } })).toBe(false)
     expect(isShellNavigation({ request: { mode: 'no-cors' }, url: { pathname: '/assets/index.js' } })).toBe(false)

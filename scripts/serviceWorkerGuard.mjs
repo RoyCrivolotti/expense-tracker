@@ -233,6 +233,9 @@ export async function problemsOfWorker(dist) {
       'the shell (index.html) is not precached with a revision, so the worker cannot answer a navigation when the network fails',
     )
   }
+  for (const { url } of entries)
+    if (/^(?:(?:privacy|terms|support)\.html|pages\/)/.test(url))
+      problems.push(`${url} is precached, so a public page would be answered from an old copy`)
   const network = { state: 'up' }
   const worker = load(dist, entries, network)
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -296,6 +299,11 @@ export async function problemsOfWorker(dist) {
         ],
       ],
     ),
+    // The public pages. The app in the place of one would say that there is no privacy policy.
+    ...['/privacy', '/terms', '/support'].flatMap((path) => [
+      [`the page ${path} while the network answers`, () => navigation(path), 'up', null],
+      [`the page ${path} while the network fails`, () => navigation(path), 'down', null],
+    ]),
     [
       'a request of the app for its data while the network answers',
       () => subresource('/api/access/status'),
