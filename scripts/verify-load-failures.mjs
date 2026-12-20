@@ -1363,6 +1363,61 @@ async function signInAgainOverACopy(
 }
 
 /**
+ * The logos are fetched once, ahead of time, and a failure then must not be the last word. Only a browser can tell: WebKit
+ * does not ask again for a picture that failed when the same one is given its address again.
+ */
+async function logosThatFailedOnce(
+  browser,
+  engine,
+) {
+  const files = readdirSync(join(DIST, 'assets'))
+    .filter((file) => /^(apple-logo|google-g)-/.test(file))
+    .map((file) => `/assets/${file}`)
+  await Promise.all(
+    [503, 'cut', 'page'].map(async (how) => {
+      const where = `${engine}, the sign-in logos after they failed (${how})`
+      const own = await startOwnSignIn()
+      const { page, context } = await signedIn(browser, own, ANA)
+      const logos = againSheet(page).locator('[data-provider] img')
+      const drawn = () => logos.evaluateAll((all) => all.filter((img) => img.naturalWidth > 0).length)
+      try {
+        own.site.state.requests.length = 0
+        files.forEach((file) => own.site.state.failing.set(file, how))
+        await page.goto(own.site.origin)
+        await sees(page, rowOf(ANA))
+        await startTyping(page)
+        const form = page.getByRole('dialog')
+        await form.locator('input[inputmode="decimal"]:visible').first().fill('12')
+        own.signIn.loseSessions()
+        await form.getByRole('button', { name: 'Add transaction' }).click()
+        await signInAgain(page).click()
+        await until(() => logos.evaluateAll((all) => all.length === 2 && all.every((img) => img.complete)))
+        const asked = files.every((file) => own.site.state.requests.some(({ path }) => path === file))
+        check(
+          where,
+          'they are missing while their files fail',
+          asked && (await drawn()) === 0,
+          `${await drawn()} drawn`,
+        )
+        await againSheet(page).getByRole('button', { name: 'Not now' }).click()
+        await until(async () => !(await againSheet(page).isVisible()))
+        own.site.state.failing.clear()
+        await signInAgain(page).click()
+        check(
+          where,
+          'and both are there the next time the sheet is opened',
+          await until(async () => (await drawn()) === 2),
+          `${await drawn()} drawn`,
+        )
+      } finally {
+        await context.close()
+        await own.close()
+      }
+    }),
+  )
+}
+
+/**
  * Another tab was closed while it signed somebody in, so nothing opens for up to 10 seconds (`useAskWhenSignInLeft`). That
  * is a wait and not a failure: no message comes over it, and one about a file that is missing comes after it.
  */
@@ -1439,6 +1494,7 @@ const SCENARIOS = [
   settingsAccount,
   notSavedForm,
   signInAgainOverACopy,
+  logosThatFailedOnce,
   signInLeftElsewhere,
 ]
 

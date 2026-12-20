@@ -402,6 +402,31 @@ describe('the sheet', () => {
     expect(isOff(provider('Google'))).toBe(false)
   })
 
+  it('draws a logo that did not come from a new picture, and one that did from the same', async () => {
+    const natural = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(40)
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    const reopened = async () => {
+      fireEvent.click(screen.getByRole('button', { name: NOT_NOW }))
+      await pass(1000)
+      await openSheet()
+      return logos()
+    }
+    const logos = () => [...sheet()!.querySelectorAll<HTMLImageElement>('[data-provider] img')]
+    await onCopy()
+    await openSheet()
+    const first = logos()
+    expect(first).toHaveLength(2)
+    const again = await reopened()
+    again.forEach((logo, i) => expect(logo).toBe(first[i]))
+    natural.mockReturnValue(0)
+    const anew = await reopened()
+    expect(anew).toHaveLength(2)
+    anew.forEach((logo, i) => {
+      expect(logo).not.toBe(first[i])
+      expect([logo.src, logo.className, logo.alt]).toEqual([first[i]!.src, first[i]!.className, ''])
+    })
+  })
+
   it('lets a button go when the person chose to stay on a page that asked', async () => {
     await onCopy()
     await openSheet()
