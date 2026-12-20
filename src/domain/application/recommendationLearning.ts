@@ -3,7 +3,7 @@ import { learnFromAccept, outcomeOf, pushHadDigits, storedSlots } from '../captu
 import type { SavedRow, ShownRecommendation } from '../capture/learn'
 import { merchantKeyOf, merchantVotes, type SavedForMerchant } from '../capture/merchants'
 import { bankMerchantName } from '../capture/merchantKey'
-import type { Slot } from '../capture/slots'
+import type { StoredSlot } from '../capture/slots'
 import { suggestFor, type MerchantMemory, type Suggestion } from '../capture/suggestion'
 import { cleanText } from '../capture/text'
 import type { CaptureRepository } from '../ports/captureRepository'
@@ -33,7 +33,7 @@ export function savedRow(
 export function suggestionAgain(
   rec: Recommendation,
   event: RecommendationEvent,
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
   merchants: MerchantMemory,
 ): Suggestion {
   const input = { amountCents: rec.amountCents, accountId: rec.accountId, suggestedType: rec.suggestedType }
@@ -49,7 +49,7 @@ export function suggestionAgain(
 function shownOf(
   rec: Recommendation,
   event: RecommendationEvent,
-  slots: Slot[],
+  slots: readonly StoredSlot[],
   merchants: MerchantMemory,
 ): ShownRecommendation {
   const s = suggestionAgain(rec, event, slots, merchants)

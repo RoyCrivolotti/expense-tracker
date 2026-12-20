@@ -14,7 +14,7 @@ import {
   RECORD_RECOMMENDATION_SQL,
   eventParams,
 } from '../capture/captureEventsSql'
-import { BLANK_DECIDED_TEXT_SQL, DECIDE_SQL } from '../capture/captureRecommendationsSql'
+import { BLANK_DECIDED_TEXT_SQL, DECIDE_SQL, FORGET_DECIDED_MESSAGE_SQL } from '../capture/captureRecommendationsSql'
 import { IGNORE_SQL, SEEN_IGNORED_SQL, templateIdOf, templateStatements } from '../capture/captureTemplatesSql'
 import {
   EVICT_MERCHANTS_SQL,
@@ -49,6 +49,7 @@ export async function decide(
   const results = await db.batch([
     ...before,
     db.prepare(DECIDE_SQL).bind(owner, id, d.state, d.state === 'submitted' ? d.txnId : null, d.at),
+    db.prepare(FORGET_DECIDED_MESSAGE_SQL).bind(owner, id),
     db.prepare(BLANK_DECIDED_TEXT_SQL).bind(owner, id),
   ])
   return (results[before.length]?.meta?.changes ?? 0) > 0

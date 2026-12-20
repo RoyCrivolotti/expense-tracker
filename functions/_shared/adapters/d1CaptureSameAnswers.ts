@@ -10,6 +10,7 @@ import {
   JOIN_DECIDED_SQL,
   JOIN_WAITING_SQL,
   SAME_BLANK_SQL,
+  SAME_FORGET_MESSAGE_SQL,
   SAME_NAME_SQL,
 } from '../capture/captureSameSql'
 import { withCardBills } from './d1CaptureCardBills'
@@ -24,15 +25,16 @@ function yesStatements(
   { other, name, at }: AnsweredSame,
 ): D1PreparedStatement[] {
   const close = (entry: number | null) => db.prepare(CLOSE_SAME_SQL).bind(...pair, entry, at)
+  const forget = db.prepare(SAME_FORGET_MESSAGE_SQL).bind(...pair)
   if ('payment' in other) {
     const { id } = other.payment
     const named = name === null ? [] : [db.prepare(SAME_NAME_SQL).bind(...pair, id, name)]
-    return [...named, db.prepare(JOIN_WAITING_SQL).bind(...pair, id), close(null)]
+    return [...named, forget, db.prepare(JOIN_WAITING_SQL).bind(...pair, id), close(null)]
   }
   const { id, answeredBy } = other.entry
   return answeredBy === null
-    ? [db.prepare(SAME_BLANK_SQL).bind(...pair), close(id)]
-    : [db.prepare(JOIN_DECIDED_SQL).bind(...pair, answeredBy), close(null)]
+    ? [forget, db.prepare(SAME_BLANK_SQL).bind(...pair), close(id)]
+    : [forget, db.prepare(JOIN_DECIDED_SQL).bind(...pair, answeredBy), close(null)]
 }
 
 /** The answer first, guarded by both items being as they were read, then what a yes changes. */

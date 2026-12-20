@@ -86,11 +86,33 @@ describe('deciding a recommendation', () => {
   it.each([
     ['submitting', { state: 'submitted', txnId: 7, at: at(DAY) }],
     ['dismissing', { state: 'dismissed', at: at(DAY) }],
-  ] as const)('blanks the text of its push on %s, and only of that push', async (_name, decision) => {
+  ] as const)(
+    'blanks the text of its push and its copy of the message on %s, and only of that one',
+    async (_name, decision) => {
+      await store('e1', DAY)
+      await store('e2', DAY)
+      expect(await repo.decideRecommendation(ALICE, 'rec-e1', decision)).toBe(true)
+      expect(bodies()).toEqual({ e1: null, e2: BODY })
+      expect(descriptions()).toEqual([null, BODY])
+    },
+  )
+
+  it.each([
+    ['a merchant the template found', 'Example Cafe', 'Example Cafe'],
+    ['a message cut at 200 characters', `${'Long words '.repeat(30)}12,50 EUR`.slice(0, 200), null],
+    ['a text no push of it holds', 'Renamed earlier', 'Renamed earlier'],
+  ])('keeps only a name: %s', async (_name, description, kept) => {
+    const long = `${'Long words '.repeat(30)}12,50 EUR`
+    await store('e1', DAY, { body: long })
+    db.prepare("UPDATE recommendations SET merchant_raw = ? WHERE id = 'rec-e1'").run(description)
+    await repo.decideRecommendation(ALICE, 'rec-e1', { state: 'dismissed', at: at(DAY) })
+    expect(descriptions()).toEqual([kept])
+  })
+
+  it('leaves another person’s payment and a payment still open alone', async () => {
     await store('e1', DAY)
     await store('e2', DAY)
-    expect(await repo.decideRecommendation(ALICE, 'rec-e1', decision)).toBe(true)
-    expect(bodies()).toEqual({ e1: null, e2: BODY })
+    expect(await repo.decideRecommendation(BOB, 'rec-e1', { state: 'dismissed', at: at(DAY) })).toBe(false)
     expect(descriptions()).toEqual([BODY, BODY])
   })
 

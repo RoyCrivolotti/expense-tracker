@@ -15,6 +15,7 @@ import {
   CARD_BILL_ACCOUNTS_SQL,
   CARD_BILL_ANSWERS_SQL,
   CARD_BILL_BLANK_SQL,
+  CARD_BILL_FORGET_MESSAGE_SQL,
   CARD_BILL_OUTCOME_SQL,
   DECIDE_CARD_BILL_SQL,
   MARK_STATEMENT_PAID_SQL,
@@ -170,6 +171,7 @@ async function markCardBill(
       : [db.prepare(MARK_STATEMENT_PAID_SQL).bind(...guard, m.statement.yearMonth, m.statement.paidOn)]),
     ...m.keys.map((key) => db.prepare(REMEMBER_YES_SQL).bind(...guard, key, m.at)),
     db.prepare(CARD_BILL_OUTCOME_SQL).bind(...guard),
+    db.prepare(CARD_BILL_FORGET_MESSAGE_SQL).bind(...guard),
     db.prepare(CARD_BILL_BLANK_SQL).bind(...guard),
     db.prepare(DECIDE_CARD_BILL_SQL).bind(...guard, m.at),
   ])

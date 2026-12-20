@@ -47,7 +47,7 @@ export { readNumber } from './readNumber'
 export type { Candidate } from './readNumber'
 export { currencyAmount, readPushSlots, readSlots } from './slots'
 export { signedDirection } from './sign'
-export type { CodeSlot, DateSlot, MaskedDigitsSlot, NumberSlot, Slot } from './slots'
+export type { CodeSlot, DateSlot, MaskedDigitsSlot, NumberSlot, Slot, StoredSlot } from './slots'
 export {
   MAX_SIBLING_RUN,
   MIN_SHARED_WORDS,
