@@ -71,6 +71,28 @@
 .centred .iconWrap + .text {
   margin-inline: calc(var(--icon-left) + 1.35rem + 0.5rem - 0.85rem);
 }
+/* Every box in the one cell, so it is as tall as the tallest; the one that is seen is in the middle of it. */
+.room {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+.room > div {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.unseen {
+  visibility: hidden;
+}
+/* At its full size from the start: only the box that is seen folds in. */
+.unseen > div {
+  animation: none;
+}
+.unseen [data-unsaid]::before {
+  content: attr(data-unsaid);
+}
 @keyframes bannerIn {
   from {
     grid-template-rows: 0fr;

@@ -13,33 +13,19 @@ import { OfflineCloudIcon } from '../icons'
 import { SignOutEverywhereQuestion } from './SignOutEverywhereQuestion'
 import { signOut, signOutEverywhere, type SignOutOutcome } from './endSession'
 import {
-  APPLE_HIDES,
   LAST_DAYS,
   OFFLINE_SIGN_OUT,
-  SIGNED_IN,
-  SIGNED_IN_AS,
   SIGNING_OUT,
   SIGN_OUT,
   SIGN_OUT_EVERYWHERE,
   STILL_SIGNED_IN,
   signedInOn,
-  signedInWith,
 } from './sessionWords'
+import { whoIs } from './whoIs'
 import account from './AccountSetting.module.css'
 import styles from './SessionSetting.module.css'
 
 const STILL_SIGNED_IN_LINES = [STILL_SIGNED_IN] as const
-
-/** Who is signed in, in two lines: with what, where there is one way and it is known, and the address, where there is one. */
-function whoIs(
-  { signIns }: Session,
-  email: string | null,
-): { label: string; detail: string | null } {
-  const [only, another] = signIns ?? []
-  const label = only && !another ? signedInWith(only.provider) : null
-  if (!only || label === null) return { label: email ? SIGNED_IN_AS : SIGNED_IN, detail: email }
-  return { label, detail: only.email ?? email ?? (only.provider === 'apple' ? APPLE_HIDES : null) }
-}
 
 /**
  * False once the server has said that no Shortcut sends the person's payments, asked when the section opens. Until it has,
