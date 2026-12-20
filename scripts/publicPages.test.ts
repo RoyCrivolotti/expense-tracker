@@ -1,0 +1,163 @@
+// @vitest-environment node
+// The pages that open with no sign-in: `public/privacy.html`, `terms.html` and `support.html` (docs/PUBLIC-PAGES.md). What
+// browsers and the service worker make of them is in `verify-public-pages.mjs`.
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = join(import.meta.dirname, '..')
+const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
+
+const NAMES = ['privacy', 'terms', 'support'] as const
+const pages = NAMES.map((name) => ({ name, html: read(`public/${name}.html`) }))
+const css = read('public/pages/page.css')
+
+/** What is still to be settled or built, as each page shows it. */
+const marksOf = (html: string) =>
+  [...html.matchAll(/<mark>([\s\S]*?)<\/mark>/g)].map(([, text]) => text.replace(/\s+/g, ' '))
+
+const CONTACT = '[To fill in: the contact address]'
+const DATE = '[To fill in: the date this text takes effect]'
+const DELETING = '[Not true yet: waits for deleting an account to be built]'
+const ON_REQUEST = '[Not true yet: waits for a way for us to delete an account when asked]'
+const BUYING = '[Not true yet: waits for buying in the iPhone app to be built]'
+const NOTICE = '[Not true yet: waits for a way to show a notice in Keel]'
+
+describe('what a page still leaves open', () => {
+  // None may be left when a host of the app's own sign-in goes live. One that is settled or built goes from the page and
+  // from here in the same change, so that a promise the app does not keep is never published unmarked by accident.
+  it.each([
+    [
+      'privacy',
+      [
+        DATE,
+        '[Not true yet: waits for the iPhone app and this address to be open to the public]',
+        '[To fill in: the name and postal address of the person or company that runs Keel]',
+        DELETING,
+        BUYING,
+        '[To confirm in the Cloudflare account: what these notes hold, and for how long]',
+        '[To confirm in the Cloudflare account: the 14 and the 30 days]',
+        '[Not true yet: waits for the automatic deletion to be built]',
+        DELETING,
+        ON_REQUEST,
+        ON_REQUEST,
+        NOTICE,
+        CONTACT,
+      ],
+    ],
+    [
+      'terms',
+      [
+        DATE,
+        '[Not true yet: waits for the iPhone app and this address to be open to the public, and for the screen where a new person accepts these terms]',
+        '[To fill in: the name and postal address of the person or company that sells Keel]',
+        '[Not true yet: this part, Cancelling and Refunds wait for buying in the iPhone app to be built]',
+        '[Not true yet: waits for the grace period to be set up with Apple]',
+        BUYING,
+        '[Not true yet: waits for the automatic deletion and the screen that shows its date]',
+        DELETING,
+        '[Not true yet: waits for a way for us to close an account, and to show a notice in Keel]',
+        NOTICE,
+        '[To fill in: the law that applies and the courts that decide]',
+        CONTACT,
+      ],
+    ],
+    ['support', [CONTACT, '[Not true yet: waits for the subscription screen]', DELETING]],
+  ])('on /%s is marked, and is all of this', (name, expected) => {
+    expect(marksOf(pages.find((page) => page.name === name)!.html)).toEqual(expected)
+  })
+})
+
+describe.each(pages)('/$name', ({ html }) => {
+  it('has no script, and only the stylesheet and pictures of its own', () => {
+    expect(html).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i)
+    const loaded = [...html.matchAll(/<link [^>]*href="([^"]+)"/g)].map(([, href]) => href)
+    expect(loaded).toEqual(['/favicon-32.png', '/favicon.svg', '/pages/page.css'])
+    for (const file of loaded) expect(existsSync(join(ROOT, 'public', file)), file).toBe(true)
+  })
+
+  it('links to the other pages and the app, and out of Keel only over https', () => {
+    const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
+    expect(links).toEqual(expect.arrayContaining(['/', '/privacy', '/terms', '/support']))
+    const own = new Set(['/', '/privacy', '/terms', '/support', '#contact'])
+    for (const link of links.filter((href) => !own.has(href))) expect(link).toMatch(/^https:\/\//)
+  })
+
+  it('has something in #root, without which the iPhone app takes it for a page that failed', () => {
+    expect(html).toMatch(/<div id="root">\s*<header>/)
+  })
+
+  it('says where to write between the marks that keep Cloudflare from hiding the address behind a script', () => {
+    expect(html).toMatch(/<!--email_off-->.+<!--\/email_off-->/)
+  })
+})
+
+describe('where the pages answer', () => {
+  it('is in front of no function, so nobody is asked to sign in', () => {
+    const atRoot = readdirSync(join(ROOT, 'functions')).filter((name) => name !== '_shared')
+    expect(atRoot.sort()).toEqual(['.well-known', 'api'])
+  })
+
+  it('is not covered by a redirect to the app', () => {
+    const from = read('public/_redirects')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split(/\s+/)[0])
+    expect(from).toEqual(['/access/*'])
+  })
+})
+
+/** The colour variables set in a block of a stylesheet. */
+const colours = (block: string) =>
+  Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, name, value]) => [name, value]))
+const [lightBlock, darkBlock] = css.split('@media screen and (prefers-color-scheme: dark)')
+const light = colours(lightBlock)
+const dark = colours(darkBlock)
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const c = parseInt(hex.slice(at, at + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+function contrast(
+  a: string,
+  b: string,
+): number {
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+  return (high + 0.05) / (low + 0.05)
+}
+
+describe('how the pages look', () => {
+  it('is in the font of the app, from a copy that is the same file', () => {
+    const original = join(ROOT, 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
+    expect(readFileSync(join(ROOT, 'public/pages/manrope-latin.woff2')).equals(readFileSync(original))).toBe(true)
+  })
+
+  it('is in the colours of the app, light and dark', () => {
+    const tokens = read('node_modules/folio-shell/src/theme/tokens.css')
+    const [appLight, appDark] = tokens.split('@media (prefers-color-scheme: dark)').map(colours)
+    for (const [page, app] of [
+      [light, appLight],
+      [dark, appDark],
+    ] as const) {
+      expect([page['--bg'], page['--text'], page['--muted'], page['--border'], page['--accent']]).toEqual([
+        app['--color-bg'],
+        app['--color-text'],
+        app['--color-text-muted'],
+        app['--color-border'],
+        app['--color-accent'],
+      ])
+    }
+  })
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('can be read in %s', (_, theme) => {
+    for (const ink of ['--text', '--muted', '--accent'])
+      expect(contrast(theme[ink], theme['--bg']), ink).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme['--text'], theme['--open'])).toBeGreaterThanOrEqual(4.5)
+  })
+})

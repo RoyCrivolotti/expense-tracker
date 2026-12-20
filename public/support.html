@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Support · Keel</title>
+    <meta name="description" content="How to reach Keel, and answers to common questions." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/pages/page.css" />
+  </head>
+  <body>
+    <!-- The iPhone app takes a page of Keel's with nothing in #root for a failed one, and loads Keel again over it. -->
+    <div id="root">
+      <header>
+        <p class="name">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path class="egg" d="M50 16 C63 16 71 34 71 46 C71 59 62 67 50 67 C38 67 29 59 29 46 C29 34 37 16 50 16 Z" />
+            <path class="gap" d="M15 56 A35 28 0 0 0 85 56" />
+            <path class="nest" d="M15 56 A35 28 0 0 0 85 56" />
+          </svg>
+          Keel
+        </p>
+        <a href="/">Open Keel</a>
+      </header>
+      <main>
+        <h1>Support</h1>
+        <!-- Without email_off, Cloudflare can hide an address behind a script. -->
+        <p>
+          Write to
+          <!--email_off--><mark>[To fill in: the contact address]</mark><!--/email_off-->.
+          Say what you were doing and what you saw. Please do not send passwords, card numbers or bank notifications.
+        </p>
+
+        <h2>My ledger is empty after I signed in</h2>
+        <p>
+          You probably used the other button. Apple and Google each open their own Keel account, even with the same email address.
+          Under Settings, Account, sign out, then sign in with the one you used before.
+        </p>
+
+        <h2>I subscribed, and Keel is still read-only</h2>
+        <p>
+          Open the Keel app on your iPhone, signed in to Keel the same way as when you bought it. On the subscription screen, tap
+          Restore Purchases. <mark>[Not true yet: waits for the subscription screen]</mark>
+        </p>
+
+        <h2>How do I cancel, or get a refund?</h2>
+        <p>
+          Apple does both. To cancel, open Settings on your iPhone, your name, Subscriptions, or go to
+          <a href="https://apps.apple.com/account/subscriptions">your Apple subscriptions</a>. For a refund, go to
+          <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.
+        </p>
+
+        <h2>How do I take my data out?</h2>
+        <p>
+          Under Settings, Data, press Export all transactions to CSV. It works without a subscription too. The file has your
+          payments, not your goals or receipts. For a copy of those, write to us.
+        </p>
+
+        <h2>How do I delete my account?</h2>
+        <p>
+          Under Settings, Account. Cancel your subscription with Apple as well, because deleting your account does not.
+          <mark>[Not true yet: waits for deleting an account to be built]</mark>
+        </p>
+
+        <h2>My bank’s notifications do not reach Keel</h2>
+        <p>
+          Under Settings, Capture, the steps to set it up end with a check that says what has arrived. A notification that shows no
+          amount is never suggested.
+        </p>
+
+        <h2>Why can I only look, and not change anything?</h2>
+        <p>
+          There are three reasons, and Keel shows a line for each: you are offline and see the copy on your device, your sign-in
+          has ended, or no subscription is running. For the last one the line says “Keel is read-only for this account”.
+        </p>
+
+        <h2>Can you change how I sign in?</h2>
+        <p>
+          No. We cannot tell from a message that it is really you, so we never add, change or swap a sign-in because someone wrote
+          to us.
+        </p>
+      </main>
+      <footer>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms of use</a>
+        <a href="/support">Support</a>
+      </footer>
+    </div>
+  </body>
+</html>
