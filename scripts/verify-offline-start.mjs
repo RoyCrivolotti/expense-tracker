@@ -1585,8 +1585,8 @@ const rowOf = (who) => `Only for ${who.sub}`
  * A host of the app's own sign-in (`offlineStart/signIn.mjs`), where everyone may write until told otherwise. `as` gives
  * the browser a session of `who` and the site their ledger, as signing in and out would, and returns their account.
  */
-async function startOwnSignIn() {
-  const signIn = await startSignIn()
+async function startOwnSignIn(options) {
+  const signIn = await startSignIn(options)
   signIn.setFree(true)
   const site = await startSite({ root: DIST, signIn })
   const accountOf = ({ email }) => `u${signIn.db.prepare('SELECT id FROM users WHERE email = ?').get(email).id}`
@@ -3024,6 +3024,12 @@ async function ownSignInAgainCancelled(
   }
 }
 
+async function toAccount(page) {
+  await openingGone(page)
+  await page.getByRole('button', { name: 'Settings' }).first().click()
+  await page.getByRole('tab', { name: 'Account' }).click()
+}
+
 /**
  * Signing out, here and everywhere, against the real routes: the page says it is over once the server has ended the
  * session and not before, and another device drops its copy the next time it connects.
@@ -3036,11 +3042,6 @@ async function ownSignInSignOut(
   const own = await startOwnSignIn()
   const { site, signIn } = own
   const live = () => signIn.db.prepare('SELECT count(*) AS n FROM sessions WHERE ended_at IS NULL').get().n
-  const toAccount = async (page) => {
-    await openingGone(page)
-    await page.getByRole('button', { name: 'Settings' }).first().click()
-    await page.getByRole('tab', { name: 'Account' }).click()
-  }
   const context = await browser.newContext()
   const otherDevice = await browser.newContext()
   try {
@@ -3482,6 +3483,198 @@ async function ownSignInUnusedDays(
   }
 }
 
+/** A picture of one pixel, which the server takes for a receipt and a page can show. */
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+/** Writes a ledger of one row and one receipt with the app's own routes, as the person signed in on `page`. Returns the receipt's path. */
+const writeLedger = (
+  page,
+  description,
+) =>
+  page.evaluate(
+    async ([description, pixel]) => {
+      const post = async (
+        path,
+        body,
+      ) => {
+        const sent =
+          body instanceof FormData
+            ? { body }
+            : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }
+        const response = await fetch(`/api/expenses/${path}`, { method: 'POST', ...sent })
+        if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`)
+        return (await response.json()).id
+      }
+      const named = { name: 'Everyday', active: true }
+      const accountId = await post('accounts', { ...named, kind: 'debit', settlement: 'immediate' })
+      const categoryId = await post('categories', { ...named, monthlyBudgetCents: 30_000, sortOrder: 0 })
+      const today = new Date()
+      const budgetMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+      const row = { accountId, categoryId, budgetMonth, date: `${budgetMonth}-01`, type: 'expense', amountCents: 450 }
+      const transactionId = await post('transactions', { ...row, description, cancelled: false })
+      const form = new FormData()
+      form.set('transactionId', String(transactionId))
+      const bytes = Uint8Array.from(atob(pixel), (char) => char.charCodeAt(0))
+      form.set('file', new Blob([bytes], { type: 'image/png' }), 'receipt.png')
+      return `/api/expenses/attachments/${await post('attachments', form)}`
+    },
+    [description, PIXEL],
+  )
+
+/** Loads `path` as a picture on the page, and says whether it came. */
+const showsPicture = (
+  page,
+  path,
+) =>
+  page.evaluate(
+    (src) =>
+      new Promise((resolve) => {
+        const picture = new Image()
+        picture.onload = () => resolve(true)
+        picture.onerror = () => resolve(false)
+        picture.src = src
+      }),
+    path,
+  )
+
+/** What the browser's own cache answers for each of `paths`, as a line in the developer tools would read it. */
+const readFromCache = (
+  page,
+  paths,
+) =>
+  page.evaluate(async (wanted) => {
+    const found = await Promise.all(
+      wanted.map((path) =>
+        fetch(path, { cache: 'only-if-cached', mode: 'same-origin' }).then(
+          (response) => (response.ok ? path : null),
+          () => null,
+        ),
+      ),
+    )
+    return found.filter((path) => path !== null)
+  }, paths)
+
+/**
+ * Ana signs in on `device` and uses her ledger, with the real routes behind it, so every answer has the server's own
+ * headers. `paths` is everything of hers the page read.
+ */
+async function anaWithHerLedger(
+  browser,
+  device,
+) {
+  const own = await startOwnSignIn({ ledger: true })
+  const context = await browser.newContext(device)
+  const page = await context.newPage()
+  const paths = new Set()
+  page.on('request', (request) => {
+    const { origin, pathname, search } = new URL(request.url())
+    if (origin === own.site.origin && pathname.startsWith('/api/expenses') && request.method() === 'GET')
+      paths.add(pathname + search)
+  })
+  await page.goto(`${own.site.origin}/`)
+  await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
+  await signInWithGoogle(own, page, ANA)
+  await until(() => canAdd(page), 10_000)
+  const receipt = await writeLedger(page, rowOf(ANA))
+  await page.goto(`${own.site.origin}/`)
+  await controlled(page)
+  await until(() => says(page, rowOf(ANA)), 10_000)
+  await until(async () => (await savedKeys(page)).length === 1, 5_000)
+  // The parts the first screen does not ask for, each twice, since a browser may keep only what is asked for again.
+  const more = ['series', 'usage', 'attachments'].map((part) => `/api/expenses/${part}`)
+  for (let i = 0; i < 2; i += 1)
+    await page.evaluate(
+      (asked) => Promise.all(asked.map((path) => fetch(path).then((response) => response.arrayBuffer()))),
+      [...more, ...paths],
+    )
+  const shown = await showsPicture(page, receipt)
+  return { own, context, page, paths: [...paths], receipt, shown }
+}
+
+/**
+ * What the browser itself keeps of the server's answers, which the app cannot remove. On a computer it is nothing: not
+ * after signing out, here or everywhere, not after 7 days, with or without a network, and not once someone else has
+ * signed in.
+ */
+async function ownSignInBrowserCache(
+  browser,
+  engine,
+) {
+  // Playwright's WebKit keeps no answer of any site, so only Chromium can be asked what it has. That the server tells
+  // every browser to keep nothing is in `functions/api/browserKeeps.integration.test.ts`.
+  if (engine !== 'chromium') return
+  const nothingLeft = async (
+    where,
+    { page, paths, receipt },
+  ) => {
+    const left = await readFromCache(page, paths)
+    check(where, 'with no network, the browser has nothing of hers to read', left.length === 0, left.join(', '))
+    check(where, 'and her receipt is not shown', !(await showsPicture(page, receipt)))
+  }
+
+  const phone = await anaWithHerLedger(browser, phoneOf(engine))
+  try {
+    const where = `${engine}, the browser's own cache on a phone`
+    const kept = await readFromCache(phone.page, phone.paths)
+    const parts = ['reference', 'transactions/months', 'cube', 'series', 'usage', 'attachments']
+    const expected = [...parts.map((part) => `/api/expenses/${part}`), phone.receipt]
+    const missing = expected.filter((path) => !kept.some((found) => found.split('?')[0] === path))
+    check(where, 'her ledger and her receipt are kept, so the read finds what is there', missing.length === 0, missing)
+  } finally {
+    await phone.context.close()
+    await phone.own.close()
+  }
+
+  const endings = {
+    'signing out': async ({ page }) => {
+      await toAccount(page)
+      await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+      return until(() => says(page, 'You’re signed out.'), 10_000)
+    },
+    'signing out everywhere': async ({ page }) => {
+      await toAccount(page)
+      await page.getByRole('button', { name: 'Sign out everywhere' }).click()
+      const question = page.getByRole('alertdialog', { name: 'Sign out everywhere?' })
+      await question.getByRole('button', { name: 'Sign out everywhere' }).click()
+      return until(() => says(page, 'You were signed out on all your devices.'), 10_000)
+    },
+    '7 days unused': async (ana) => {
+      const { own, context, page } = ana
+      await page.goto('about:blank')
+      await context.clock.setSystemTime(Date.now() + 7 * DAY_MS + HOUR_MS + 60_000)
+      own.signIn.letPass(7 * DAY_MS + HOUR_MS + 60_000)
+      await goOffline(own.site, context, engine)
+      await visit(page, own.site.origin, '/')
+      const hidden = await until(() => says(page, COPY_HIDDEN), 10_000)
+      await nothingLeft(`${engine}, the browser's own cache after 7 days unused, before any answer`, ana)
+      await page.goto('about:blank')
+      await comeBack(own.site, context, engine)
+      await page.goto(`${own.site.origin}/`)
+      return hidden && (await until(() => says(page, UNUSED), 10_000))
+    },
+    'someone else signing in': async ({ own, page }) => {
+      own.signIn.loseSessions()
+      await page.goto(`${own.site.origin}/`)
+      await openSheet(page)
+      await signInWithGoogle(own, page, BEN)
+      return until(async () => (await canAdd(page)) && !(await says(page, rowOf(ANA))), 15_000)
+    },
+  }
+  for (const [ending, end] of Object.entries(endings)) {
+    const where = `${engine}, the browser's own cache after ${ending}`
+    const ana = await anaWithHerLedger(browser, NARROW)
+    try {
+      check(where, 'her receipt was shown before', ana.shown && ana.paths.includes(ana.receipt), ana.paths.join(', '))
+      check(where, 'the session has ended', await end(ana), await ana.page.locator('body').innerText())
+      await goOffline(ana.own.site, ana.context, engine)
+      await nothingLeft(where, ana)
+    } finally {
+      await ana.context.close()
+      await ana.own.close()
+    }
+  }
+}
+
 /** Two tabs left open on a computer for over 7 days, one with a form: the first touch of either takes the app away. */
 async function ownSignInLeftOpen(
   browser,
@@ -3894,6 +4087,7 @@ const SCENARIOS = [
   ownSignInLateAnswer,
   ownSignInReadOnly,
   ownSignInUnusedDays,
+  ownSignInBrowserCache,
   ownSignInLeftOpen,
   ownSignInNobodyThere,
   noDaysCounted,
