@@ -11,7 +11,16 @@ import { SYSTEM_OWNER, manifestKey, systemTablesKey } from './backupKeys'
  * never because a table has it: one added later stays out until someone decides, and a test fails until they do.
  */
 export const SYSTEM_COLUMNS = {
-  users: ['id', 'legacy_owner', 'email', 'free_reason', 'not_entitled_since', 'welcomed_at', 'created_at'],
+  users: [
+    'id',
+    'legacy_owner',
+    'email',
+    'free_reason',
+    'not_entitled_since',
+    'welcomed_at',
+    'created_at',
+    'terms_version',
+  ],
   user_identities: [
     'provider',
     'subject',
