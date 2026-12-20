@@ -151,43 +151,43 @@ struct RoutingTests {
 
 struct LeavingTests {
     @Test func aRealTouchJustBeforeLeavesAtOnce() {
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: 0.2) == .go)
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: Leaving.touchWindow) == .go)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: 0.2) == .go)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: Leaving.touchWindow) == .go)
     }
 
     @Test func withoutATouchThePersonIsAsked() {
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: nil) == .ask)
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: 3) == .ask)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: nil) == .ask)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: 3) == .ask)
     }
 
     @Test func beforeKeelHasDrawnNothingLeavesByItself() {
         // A network's sign-in page or a sign-in redirect at launch: the app says so and waits for the person.
-        #expect(Leaving.decide(hasDrawn: false, isSigningIn: false, secondsSinceTouch: nil) == .hold)
-        #expect(Leaving.decide(hasDrawn: false, isSigningIn: false, secondsSinceTouch: 0.1) == .hold)
+        #expect(Leaving.decide(hasDrawn: false, isSheetUp: false, secondsSinceTouch: nil) == .hold)
+        #expect(Leaving.decide(hasDrawn: false, isSheetUp: false, secondsSinceTouch: 0.1) == .hold)
     }
 
-    @Test func whileTheSignInSheetIsUpThePageGoesNowhere() {
-        // The tap on the sign-in button is a touch like any other, so it must not let the page leave under the sheet.
+    @Test func whileASheetIsUpThePageGoesNowhere() {
+        // The tap that asked for the sheet is a touch like any other, so it must not let the page leave under it.
         for touch in [nil, 0.1, 3] as [TimeInterval?] {
-            #expect(Leaving.decide(hasDrawn: true, isSigningIn: true, secondsSinceTouch: touch) == .drop)
+            #expect(Leaving.decide(hasDrawn: true, isSheetUp: true, secondsSinceTouch: touch) == .drop)
         }
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: true, secondsSinceTouch: 0.1, secondsSinceStay: 60) == .drop)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: true, secondsSinceTouch: 0.1, secondsSinceStay: 60) == .drop)
     }
 }
 
 struct StayTests {
     @Test func afterStayThePageCannotAskAgainForAWhile() {
         // A page that asks to leave in a loop: Stay must buy the person time to use Keel, touches included.
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: nil, secondsSinceStay: 1) == .drop)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: nil, secondsSinceStay: 1) == .drop)
         // The person's own tap is never silenced: it gets the question.
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: 0.2, secondsSinceStay: 5) == .ask)
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: nil, secondsSinceStay: Leaving.quietAfterStay - 1) == .drop)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: 0.2, secondsSinceStay: 5) == .ask)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: nil, secondsSinceStay: Leaving.quietAfterStay - 1) == .drop)
     }
 
     @Test func afterAStayATouchNoLongerProvesAnything() {
         // Once a page has been told to stay, a touch the page may have waited for is not trusted again.
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: 0.2, secondsSinceStay: Leaving.quietAfterStay + 1) == .ask)
-        #expect(Leaving.decide(hasDrawn: true, isSigningIn: false, secondsSinceTouch: nil, secondsSinceStay: Leaving.quietAfterStay + 1) == .ask)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: 0.2, secondsSinceStay: Leaving.quietAfterStay + 1) == .ask)
+        #expect(Leaving.decide(hasDrawn: true, isSheetUp: false, secondsSinceTouch: nil, secondsSinceStay: Leaving.quietAfterStay + 1) == .ask)
     }
 }
 

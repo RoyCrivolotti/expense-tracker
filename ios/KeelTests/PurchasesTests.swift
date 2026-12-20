@@ -112,6 +112,11 @@ import UIKit
         giveUp.cancel()
     }
 
+    private static func idBought(_ outcome: Purchases.Outcome) -> String? {
+        guard case .purchased(let id) = outcome else { return nil }
+        return id
+    }
+
     private func held() async -> [Transaction] {
         var held: [Transaction] = []
         for await transaction in Transaction.unfinished { held.append(transaction.unsafePayloadValue) }
@@ -147,6 +152,69 @@ import UIKit
         }
     }
 
+    /// Xcode's local store drops a purchase from its list within the minute, and has it back when the app starts again.
+    @Test func aPurchaseTheStoreNoLongerListsIsStillHeldUntilItIsAcknowledged() async throws {
+        async let outcome = purchases.open(tag: tag, over: presenter)
+        defer { takeAway() }
+        try await until("the screen is up") { purchases.visit != nil }
+        try await buy(on: try #require(purchases.visit))
+        let bought = try #require(Self.idBought(try await outcome))
+        store.clearTransactions()
+        try await until("the store lists nothing") { await held().isEmpty }
+        #expect(await purchases.unfinished() == [bought])
+        try await purchases.acknowledge(bought)
+        #expect(await purchases.unfinished().isEmpty)
+        await #expect(throws: Purchases.Failure.notHeld) { try await purchases.acknowledge(bought) }
+    }
+
+    @Test func soIsOneThatCameFromElsewhere() async throws {
+        purchases.listen()
+        let elsewhere = String(try await store.buyProduct(identifier: "test_yearly").id)
+        try await until("the listener has heard of it") { purchases.handed[elsewhere] != nil }
+        store.clearTransactions()
+        try await until("the store lists nothing") { await held().isEmpty }
+        #expect(await purchases.unfinished() == [elsewhere])
+    }
+
+    // MARK: A page that goes
+
+    @Test func closingWhileThePlansLoadOpensNothing() async throws {
+        let (never, hold) = AsyncStream.makeStream(of: Void.self)
+        defer { hold.finish() }
+        loader.gate = { for await _ in never { return } }
+        async let outcome = purchases.open(tag: tag, over: presenter)
+        try await until("the plans are loading") { loader.calls == 1 }
+        purchases.close()
+        do {
+            _ = try await outcome
+            Issue.record("It opened")
+        } catch { #expect(error as? Purchases.Failure == .cancelled) }
+        #expect(presenter.presentedViewController == nil)
+    }
+
+    @Test func closingTakesTheScreenAwayUnlessAppleHasAPurchaseInHand() async throws {
+        purchases.close()
+        async let idle = purchases.open(tag: tag, over: presenter)
+        defer { takeAway() }
+        try await until("the screen is up") { purchases.visit != nil }
+        purchases.close()
+        #expect(try await idle == .cancelled)
+        #expect(presenter.presentedViewController == nil)
+
+        async let buying = purchases.open(tag: tag, over: presenter)
+        defer { takeAway() }
+        try await until("the screen is up") { purchases.visit != nil }
+        let visit = try #require(purchases.visit)
+        visit.purchaseStarted()
+        purchases.close()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(presenter.presentedViewController is PurchaseScreen)
+        visit.purchaseEnded(.success(try await visit.plans[0].purchase(options: visit.options)))
+        let bought = try #require(Self.idBought(try await buying))
+        #expect(await purchases.unfinished() == [bought])
+        #expect(presenter.presentedViewController == nil)
+    }
+
     @Test func backingOutKeepsTheScreenAndCanStillBuyTheOther() async throws {
         let visit = try await visit()
         for backedOut: Result<Product.PurchaseResult, any Error> in [
@@ -170,6 +238,44 @@ import UIKit
         #expect(visit.notice == .purchaseFailed)
         #expect(visit.outcome == nil)
         #expect(!visit.isWorking)
+    }
+
+    /// The errors are given by hand: Xcode's local store makes every one it is told to simulate for a purchase "unknown".
+    @Test func eachFailureIsKeptByNameUntilTheNextTry() async throws {
+        let failures: [(any Error, Purchases.Failure)] = [
+            (StoreKitError.networkError(URLError(.notConnectedToInternet)), .offline),
+            (URLError(.timedOut), .offline),
+            (StoreKitError.notAvailableInStorefront, .notSoldHere),
+            (Product.PurchaseError.purchaseNotAllowed, .notAllowed),
+            (Product.PurchaseError.productUnavailable, .unavailable),
+            (StoreKitError.unknown, .unavailable),
+        ]
+        let visit = try await visit()
+        for (error, why) in failures {
+            visit.purchaseStarted()
+            #expect(visit.failure == nil)
+            visit.purchaseEnded(.failure(error))
+            #expect(visit.failure == why)
+            #expect(visit.notice == .purchaseFailed)
+        }
+        visit.purchaseStarted()
+        visit.purchaseEnded(.success(.userCancelled))
+        #expect(visit.failure == nil)
+    }
+
+    @Test func closingTheScreenAfterAFailureSaysWhichItWas() async throws {
+        async let outcome = purchases.open(tag: tag, over: presenter)
+        defer { takeAway() }
+        try await until("the screen is up") {
+            (presenter.presentedViewController as? PurchaseScreen)?.isBeingPresented == false
+        }
+        let visit = try #require(purchases.visit)
+        visit.purchaseStarted()
+        visit.purchaseEnded(.failure(StoreKitError.networkError(URLError(.notConnectedToInternet))))
+        let screen = try #require(presenter.presentedViewController)
+        try await until("the alert is up") { screen.presentedViewController?.isBeingPresented == false }
+        presenter.dismiss(animated: false)
+        #expect(try await outcome == .failed(.offline))
     }
 
     @Test func askToBuyAwaitsApprovalAndTheApprovedPurchaseIsHeld() async throws {
@@ -330,15 +436,33 @@ import UIKit
     @Test func storeKitFailingOrKnowingNoPlansIsUnknownAndOpensNothing() async throws {
         let strangers = Purchases(productIDs: ["test_absent"])
         #expect(await strangers.freeMonth() == .unknown)
-        await #expect(throws: Purchases.Failure.unavailable) {
+        await #expect(throws: Purchases.Failure.notSoldHere) {
             try await strangers.open(tag: tag, over: presenter)
         }
+        try await store.setSimulatedError(.generic(.notAvailableInStorefront), forAPI: .loadProducts)
+        await #expect(throws: Purchases.Failure.notSoldHere) { try await purchases.open(tag: tag, over: presenter) }
         let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
         try await store.setSimulatedError(.generic(offline), forAPI: .loadProducts)
         #expect(await purchases.freeMonth() == .unknown)
         await #expect(throws: Purchases.Failure.unavailable) { try await purchases.open(tag: tag, over: presenter) }
         #expect(presenter.presentedViewController == nil)
         try await store.setSimulatedError(nil, forAPI: .loadProducts)
+    }
+
+    /// StoreKit sets no limit, and the page shows nothing but that it waits.
+    @Test func plansThatNeverLoadAreGivenUpAndTheNextTryOpens() async throws {
+        let loader = Loader()
+        let impatient = Purchases(productIDs: Self.ids, loadLimit: .milliseconds(300), load: loader.load)
+        let (never, hold) = AsyncStream.makeStream(of: Void.self)
+        loader.gate = { for await _ in never { return } }
+        await #expect(throws: Purchases.Failure.offline) { try await impatient.open(tag: tag, over: presenter) }
+        loader.gate = nil
+        hold.finish()
+        async let again = impatient.open(tag: tag, over: presenter)
+        defer { takeAway() }
+        try await until("it opens") { presenter.presentedViewController is PurchaseScreen }
+        presenter.dismiss(animated: false)
+        #expect(try await again == .cancelled)
     }
 
     private static func configuration(withoutOffers ids: [String]) throws -> URL {
@@ -428,8 +552,10 @@ import UIKit
         let bought = try await store.buyProduct(identifier: "test_yearly")
         await bought.finish()
         #expect(try await Purchases.restore() == [String(bought.id)])
+        #expect(await purchases.running() == [String(bought.id)])
         try store.refundTransaction(identifier: UInt(bought.id))
         try await until("the refund arrives") { try await Purchases.restore().isEmpty }
+        #expect(await purchases.running().isEmpty)
     }
 
     @Test func restoreTellsABackedOutSignInFromAFailure() async throws {

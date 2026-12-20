@@ -74,7 +74,7 @@ sets no limit on the answer, since the person may take minutes. The errors are w
 | `error` | Why |
 | --- | --- |
 | `bad-address` | The address is not one of those above. No sheet opened |
-| `busy` | A sign-in, or another sheet or question of the app's, is on screen. There are never two sheets, and the one that is up goes on |
+| `busy` | A sign-in, the purchase, or another sheet or question of the app's, is on screen. There are never two sheets, and the one that is up goes on |
 | `no-sheet` | iOS did not show the sheet. A build the host does not name ends here: iOS reports it as a cancel with a reason, and the app does not pass it off as one |
 | `bad-return` | The sheet came back to an address that is not the return to the letter, with one `h` or one `error` |
 
@@ -105,7 +105,7 @@ for the operator.
 2. In `ios/Local.xcconfig`, which git ignores, beside the team's lines ([IOS-APP.md](./IOS-APP.md#settings)): the https
    address of the host, and `CODE_SIGN_ENTITLEMENTS = Keel.entitlements`. That file claims `webcredentials:` for
    `KEEL_HOST` and names no team. A Release build also needs the real plans in `KEEL_PRODUCT_IDS`, and stops without
-   either.
+   either. The server has to know the same plans ([the purchase](./IOS-PURCHASE.md#what-a-signed-build-needs)).
 3. Read the app id off the signed build: `codesign -d --entitlements - <path to Keel.app>`, the value of
    `application-identifier`.
 4. The host's own sign-in has to work in a browser first: the host in `SESSION_HOSTS`, the settings of Google and Apple,

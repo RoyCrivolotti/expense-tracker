@@ -122,7 +122,7 @@ final class PurchaseScreen: UIHostingController<PurchaseView> {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard isBeingDismissed else { return }
-        gone?.resume(returning: visit.outcome ?? .cancelled)
+        gone?.resume(returning: visit.outcome ?? visit.failure.map { .failed($0) } ?? .cancelled)
         gone = nil
     }
 }

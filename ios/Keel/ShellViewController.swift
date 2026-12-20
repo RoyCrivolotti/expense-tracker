@@ -11,8 +11,16 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     private let opening = OpeningView()
     private let unreachable = UnreachableView()
     private let touches = TouchRecorder()
+    /// When a person last clicked something on the page, by `reportClicks`.
+    private var lastClick: Date?
     private let sheet: (any SignInSeam)?
     private lazy var signIn = SignIn(keel: address, sheet: sheet) { [weak self] in self }
+    private let purchases: any StoreSeam
+    private lazy var store = StoreOps(
+        store: purchases,
+        personAsked: { [weak self] in self?.personAsked() ?? false },
+        presenter: { [weak self] in self }
+    )
     /// Whether Keel has drawn since the app started, from the network or from its saved copy.
     private var draw = FirstDraw()
     private var hasDrawn: Bool { draw.hasDrawn }
@@ -28,15 +36,17 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     private var heldLeave: (route: Route, url: URL)?
 
     /// The drawing check runs in a world of its own: the page's scripts and its frames cannot see its handler at all.
-    private static let shellWorld = WKContentWorld.world(name: "keel-shell")
+    static let shellWorld = WKContentWorld.world(name: "keel-shell")
 
-    /// `sheet` is nil for the system's own.
+    /// `sheet` is nil for the system's own, and `purchases` for StoreKit.
     init(
         address: URL,
-        sheet: (any SignInSeam)? = nil
+        sheet: (any SignInSeam)? = nil,
+        purchases: (any StoreSeam)? = nil
     ) {
         self.address = address
         self.sheet = sheet
+        self.purchases = purchases ?? Purchases.shared
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -65,12 +75,25 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
             contentWorld: Self.shellWorld,
             name: Self.drawnMessage
         )
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: Self.reportClicks,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true,
+                in: Self.shellWorld
+            )
+        )
+        configuration.userContentController.add(
+            WeakMessageHandler(self),
+            contentWorld: Self.shellWorld,
+            name: Self.clickedMessage
+        )
         // Printing has to be reachable from the page's own script, so it lives in the page's world.
         configuration.userContentController.addUserScript(
             WKUserScript(source: Printing.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
         )
         configuration.userContentController.add(WeakMessageHandler(self), contentWorld: .page, name: Printing.message)
-        Channel.register(in: configuration.userContentController, keel: address, signIn: signIn)
+        Channel.register(in: configuration.userContentController, keel: address, signIn: signIn, store: store)
 
         // No addresses, phone numbers or dates turned into links the system acts on.
         configuration.dataDetectorTypes = []
@@ -116,6 +139,16 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     }
 
     private static let drawnMessage = "drawn"
+    static let clickedMessage = "clicked"
+
+    /// Tells the app of each click a person made, by touch, keyboard or VoiceOver. A click the page's own script makes is
+    /// not trusted, and no script of the page's can say otherwise in this world. The app cannot ask WebKit whether a
+    /// person is active instead: a script the app runs counts as one.
+    private static let reportClicks = """
+        window.addEventListener('click', (click) => {
+          if (click.isTrusted) window.webkit.messageHandlers.\(clickedMessage).postMessage(1)
+        }, true)
+        """
 
     /// Tells the app once the page has put something in its root element and that has been on screen for a frame.
     private static let reportFirstDrawing = """
@@ -151,6 +184,8 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         switch message.name {
         case Self.drawnMessage where accepts:
             reveal()
+        case Self.clickedMessage where accepts:
+            lastClick = Date()
         case Printing.message:
             if Printing.allowed(acceptsMessage: accepts, secondsSinceTouch: touches.secondsSinceLastTouch) {
                 printPage()
@@ -158,6 +193,12 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         default:
             break
         }
+    }
+
+    /// Whether a person's click on the page is behind what it asks for now. One click speaks once.
+    private func personAsked() -> Bool {
+        defer { lastClick = nil }
+        return lastClick.map { Date().timeIntervalSince($0) <= StoreOps.clickWindow } ?? false
     }
 
     /// The system's print sheet for the page as it is, with the page's own print styles. It also saves a PDF.
@@ -311,7 +352,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
     ) {
         switch Leaving.decide(
             hasDrawn: hasDrawn,
-            isSigningIn: signIn.isRunning,
+            isSheetUp: signIn.isRunning || store.isRunning,
             secondsSinceTouch: touches.secondsSinceLastTouch,
             secondsSinceStay: stayedAt.map { Date().timeIntervalSince($0) }
         ) {
@@ -411,7 +452,14 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         _ webView: WKWebView,
         didCommit navigation: WKNavigation!
     ) {
+        pageLeft()
+    }
+
+    /// What the page asked of the system has nobody left to answer, and a click on it says nothing of the next one.
+    private func pageLeft() {
+        lastClick = nil
         signIn.pageLeft()
+        store.pageLeft()
     }
 
     func webView(
@@ -442,7 +490,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
 
     /// The page's process was stopped, by the system to free memory or by a crash: what was on screen is gone.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        signIn.pageLeft()
+        pageLeft()
         // Back where the person was, if that was Keel's own page.
         let current = webView.url.flatMap { Routing.isKeel($0, keel: address) ? $0 : nil }
         draw = FirstDraw()
