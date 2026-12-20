@@ -67,7 +67,7 @@ yet. `how` says who is asking, and the rules are checked in the function, whatev
 | `how` | For | Refused for |
 | --- | --- | --- |
 | `asked` | the person, deleting their own account | a ledger carried over from the old address, which could never be started again |
-| `operator` | the old address's Revoke and Expenses switch, and [`npm run auth:remove-user`](./OPS.md#removing-a-person) | someone Apple may still charge (`stillRenewing`), unless the caller says `evenIfRenewing` |
+| `operator` | the old address's Revoke and Expenses switch, and [`npm run auth:remove-user`](#removing-somebody-by-hand) | someone Apple may still charge (`stillRenewing`), unless the caller says `evenIfRenewing` |
 
 Either is refused for a number nobody has, for the operator's own ledger (`OWNER_EMAIL`; with that unset, for every ledger
 from the old address), and for someone with photos while the `RECEIPTS` bucket is not bound. The old address has no such
@@ -93,3 +93,33 @@ Nothing looks for those yet. Apple is not told that the sign-in ended.
 
 The size of a ledger is no obstacle. D1 gives a whole batch 30 seconds. On one laptop 50,000 transactions, with the
 triggers that keep the totals, went in about one second and 100,000 in two.
+
+### Removing somebody by hand
+
+For removing an account for abuse, and nothing else: never because somebody wrote asking for it
+([the operator's rules](./SIGN-IN.md#what-the-operator-may-do-and-what-he-never-does)). Someone who uses the old address
+is revoked on its own screen instead, which also ends their access there. `<userId>` is their number, `users.id`:
+
+```bash
+cd <your checkout> && npm run auth:remove-user -- <database> <userId> --receipts <bucket>
+```
+
+It says who that is, by date and by how much they have saved, and writes nothing (exit 1). Add `--apply` to remove them.
+It prints no address. `--receipts` is the bucket that database's photos are in, and is needed when they have any. A bucket
+that has none of them is refused, but one check it cannot make: a staging database that an older `seed:dev`
+copied from production names production's own photos, and with production's bucket they would be deleted there.
+
+It refuses (exit 2), each time changing nothing:
+
+- **someone Apple still charges.** Keel cannot cancel that for them, and they could no longer open the app. It lists what
+  renews and when. `--even-if-renewing` removes them all the same, and prints what they must be told, for you to send.
+- **a ledger carried over from the old address**, which could never be started again, unless `--even-if-carried-over`.
+- **the operator**, whatever the flags. It reads who that is from `config/access.json`, and without it refuses every ledger
+  from the old address.
+- someone with a photo saved or deleted while it ran. Run it again.
+- a number nobody has, such as that of someone already removed.
+
+If photos are left, it says so and exits 2, and the same command again deletes them. It keeps their names in `.tmp/` until
+the last one is gone, since nothing else has them by then, so run it again from the same checkout. If anything else
+fails, run it again without `--apply` to see whether they are still there. Only a
+[backup](./OPS.md#bringing-a-removed-ledger-back) brings a ledger back, without its photos.

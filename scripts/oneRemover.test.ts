@@ -35,7 +35,7 @@ const CALLERS = new Map([
     'removeAtOldAddress',
     ['functions/_shared/access/accessGroupService.ts', 'functions/_shared/access/accessService.ts'],
   ],
-  ['removeUser', []],
+  ['removeUser', ['scripts/remove-user.ts']],
 ])
 
 function sourceFiles(dir: string): string[] {

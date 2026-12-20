@@ -45,6 +45,7 @@
     "migrate:dev": "node scripts/migrate.mjs \"${DEV_D1_NAME:-roy-expenses-dev}\" --apply",
     "check:schema": "node scripts/check-schema-drift.mjs",
     "auth:check-legacy": "node scripts/auth-check-legacy.mjs",
+    "auth:remove-user": "tsx scripts/remove-user.ts",
     "entitlement:free": "tsx scripts/entitlement-free.ts",
     "seed:dev": "tsx scripts/seed-dev.ts",
     "seed:dev-from-prod": "tsx scripts/seed-dev.ts",

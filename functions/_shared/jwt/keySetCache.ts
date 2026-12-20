@@ -53,9 +53,10 @@ async function fetchKeys(
     headers: { accept: 'application/json' },
   })
   if (!response.ok) throw new Error(`certs answered ${response.status}`)
-  const body = await response.json<{ keys?: Jwk[] }>()
+  const body: unknown = await response.json()
+  const published = (body as { keys?: Jwk[] }).keys
   const keys = new Map<string, CryptoKey>()
-  for (const jwk of Array.isArray(body.keys) ? body.keys : []) {
+  for (const jwk of Array.isArray(published) ? published : []) {
     const key = typeof jwk.kid === 'string' ? await importKey(jwk) : null
     if (key && typeof jwk.kid === 'string') keys.set(jwk.kid, key)
   }

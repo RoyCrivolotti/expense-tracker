@@ -1,0 +1,294 @@
+// @vitest-environment node
+// The operator's command that removes a person, against a database built from the real migrations. Wrangler is played by
+// a function that runs the statements it is handed and keeps a bucket, so no test needs Cloudflare. Everyone is made up.
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { everything, rowsNamed, seedPerson, seedSubscription } from '#functions/_shared/testing/peopleKit.ts'
+import { photoBucket, type PhotoBucket } from '#functions/_shared/testing/peopleLedger.ts'
+import { migratedDatabase } from '#src/testing/sqliteD1.ts'
+import { main } from './remove-user'
+
+const DB = 'some-db'
+const PHOTOS = '--receipts some-photos'
+const OPERATOR = { id: 2, legacyOwner: 'owner@example.com', free: 'founding' }
+const ANA = { id: 3, legacyOwner: 'ana@example.com', email: 'ana@example.com', free: 'founding' }
+
+let sqlite: DatabaseSync
+let photos: PhotoBucket
+/** The commands wrangler was asked for that change something, and everything printed. */
+let writes: string[]
+let said: string
+/** Runs just before a write reaches the database: something else getting there first. */
+let beforeWrite: () => void
+/** Whether deleting this photo fails. */
+let failPhoto: (key: string) => boolean
+/** Whether the next write is committed and its reply lost. */
+let loseReply: boolean
+let operator: string | undefined
+let lists: string
+
+beforeEach(() => {
+  sqlite = migratedDatabase()
+  sqlite.exec('DELETE FROM settings; DELETE FROM users')
+  photos = photoBucket()
+  seedPerson(sqlite, photos, OPERATOR, 2)
+  seedPerson(sqlite, photos, ANA, 3)
+  seedPerson(sqlite, photos, { id: 7 }, 4)
+  seedPerson(sqlite, photos, { id: 70, free: 'family' }, 5)
+  beforeWrite = () => undefined
+  failPhoto = () => false
+  loseReply = false
+  operator = OPERATOR.legacyOwner
+  lists = mkdtempSync(join(tmpdir(), 'removed-photos-'))
+})
+
+afterEach(() => rmSync(lists, { recursive: true }))
+
+/** As R2 and wrangler do: reading a file that is not there fails, and deleting one does not. Only `some-photos` has any. */
+function photo(
+  verb: string | undefined,
+  path = '',
+): string {
+  const key = path.replace('some-photos/', '')
+  if (verb === 'get') {
+    if (!photos.keys.has(key)) throw new Error('The specified key does not exist.')
+    return ''
+  }
+  expect(verb).toBe('delete')
+  writes.push(path)
+  if (failPhoto(key)) throw new Error('R2 is down')
+  photos.keys.delete(key)
+  return ''
+}
+
+function exec(
+  command: string,
+  args: string[],
+): string {
+  const what = args.slice(0, -1).join(' ')
+  if (what.startsWith('wrangler r2 object ')) {
+    expect(args).toContain('--remote')
+    return photo(args[3], args[4])
+  }
+  expect(`${command} ${what}`).toBe('npx wrangler d1 execute some-db --remote --json --command')
+  const sql = args[args.length - 1]
+  if (!sql.includes(';')) return JSON.stringify([{ results: sqlite.prepare(sql).all() }])
+  beforeWrite()
+  writes.push(sql)
+  sqlite.exec('BEGIN')
+  try {
+    sqlite.exec(sql)
+    sqlite.exec('COMMIT')
+  } catch (error) {
+    sqlite.exec('ROLLBACK')
+    const text = `${(error as Error).message}: SQLITE_ERROR`
+    throw Object.assign(new Error(`Command failed: ${sql}`), { stdout: JSON.stringify({ error: { text } }) })
+  }
+  if (loseReply) throw Object.assign(new Error('Command failed'), { stderr: 'connection lost' })
+  return JSON.stringify([{ results: [] }])
+}
+
+async function run(
+  args: string,
+  using: typeof exec = exec,
+): Promise<number> {
+  writes = []
+  const lines: string[] = []
+  const add = (line: string) => lines.push(line)
+  const code = await main(args.split(' ').filter(Boolean), {
+    ...{ exec: using, log: add, fail: add },
+    ...{ operator: () => operator, lists },
+  })
+  said = lines.join('\n')
+  return code
+}
+
+const state = () => ({ rows: everything(sqlite), photos: [...photos.keys].sort() })
+const isGone = (userId: number) => rowsNamed(sqlite, { userId, owner: `u${userId}` }).users === 0
+
+/** Exit 2, nothing sent to be written, and everything as it was. */
+async function refused(args: string): Promise<void> {
+  const before = state()
+  expect(await run(args)).toBe(2)
+  expect(writes).toEqual([])
+  expect(state()).toEqual(before)
+}
+
+describe('npm run auth:remove-user', () => {
+  it('without --apply says what would go and writes nothing', async () => {
+    const before = state()
+    expect(await run(`${DB} 7 ${PHOTOS}`)).toBe(1)
+    expect(said).toContain('Person 7 in some-db')
+    expect(said).toContain('4 transactions, 1 accounts, 1 categories, 6 photo file(s)')
+    expect(said).toContain('Nothing removed')
+    expect(writes).toEqual([])
+    expect(state()).toEqual(before)
+  })
+
+  it('with --apply removes that person alone, in one command, and then their photos', async () => {
+    const others = [...photos.keys].filter((key) => !key.startsWith('u7/'))
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(said).toContain('Removed person 7')
+    expect(writes[0]).toContain('DELETE FROM users WHERE id = 7')
+    expect(writes.slice(1).every((path) => path.startsWith('some-photos/u7/'))).toBe(true)
+    expect(writes).toHaveLength(1 + 6)
+    expect([isGone(7), isGone(70), isGone(3)]).toEqual([true, false, false])
+    expect([...photos.keys]).toEqual(others)
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('there is no person 7')
+  })
+
+  it('refuses somebody Apple still charges, lists what for, and with the flag prints what to tell them', async () => {
+    seedSubscription(sqlite, 7, '9000000000000001', { expires: '2027-07-08T09:10:11.000Z' })
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('test_monthly, next charge 2027-07-08T09:10:11.000Z')
+    expect(await run(`${DB} 7 ${PHOTOS} --even-if-renewing --apply`)).toBe(0)
+    expect(said).toContain('Apple will keep charging your subscription until you cancel it')
+    expect(isGone(7)).toBe(true)
+  })
+
+  it('refuses a ledger from the old address without its own flag, and never prints the address', async () => {
+    await refused(`${DB} 3 ${PHOTOS} --apply`)
+    expect(said).not.toContain('@')
+    failPhoto = () => true
+    expect(await run(`${DB} 3 ${PHOTOS} --even-if-carried-over --apply`)).toBe(2)
+    expect(said).toContain('5 photo(s) were not deleted')
+    expect(said).not.toContain('@')
+  })
+
+  it('refuses somebody with photos until the bucket is named', async () => {
+    await refused(`${DB} 7 --apply`)
+    expect(said).toContain('--receipts <bucket>')
+  })
+
+  it.each(['', '--apply'])('refuses a bucket that has none of their photos, and names it (%s)', async (apply) => {
+    await refused(`${DB} 7 --receipts other-photos --even-if-renewing ${apply}`)
+    expect(said).toContain('none of their photos that were looked for is in other-photos')
+    expect(said).not.toContain('Removed')
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+  })
+
+  it('photos that were not deleted are said, and the same command again finishes them, in the right bucket', async () => {
+    failPhoto = (key) => key.includes('/4002/')
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
+    expect(said).toContain('Removed person 7')
+    expect(said).toContain('2 photo(s) were not deleted. Run the same command again')
+    const left = [...photos.keys].filter((key) => key.startsWith('u7/'))
+    expect(left).toHaveLength(2)
+
+    failPhoto = () => false
+    await refused(`${DB} 7 --receipts other-photos --apply`)
+    await refused(`${DB} 7 --apply`)
+    expect(said).toContain('--receipts <bucket>')
+    expect(await run(`${DB} 7 ${PHOTOS}`)).toBe(1)
+    expect([writes, said]).toEqual([[], expect.stringContaining('2 of their photo file(s) may still be')])
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(writes).toEqual(left.map((key) => `some-photos/${key}`))
+    expect(said).toContain('Their photos are deleted')
+    expect([[...photos.keys].filter((key) => key.startsWith('u7/')), readdirSync(lists)]).toEqual([[], []])
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('there is no person 7')
+  })
+
+  it('a run stopped between the batch and the photos can be finished by the next', async () => {
+    const stopped = (
+      command: string,
+      args: string[],
+    ) => {
+      if (!isGone(7)) return exec(command, args)
+      throw new Error('stopped')
+    }
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`, stopped)).toBe(2)
+    expect(isGone(7)).toBe(true)
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect([...photos.keys].filter((key) => key.startsWith('u7/'))).toEqual([])
+    vi.restoreAllMocks()
+  })
+
+  it('a reply that is lost after the write is no failure: they are gone, and so are their photos', async () => {
+    loseReply = true
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(said).toContain('They are gone, though this came back: the write failed: connection lost')
+    expect([isGone(7), readdirSync(lists)]).toEqual([true, []])
+    expect([...photos.keys].filter((key) => key.startsWith('u7/'))).toEqual([])
+  })
+
+  it.each([
+    [
+      'saved',
+      "INSERT INTO transaction_attachments (owner, transaction_id, object_key, content_type, byte_size) VALUES ('u7', 4000, 'u7/4000/new.jpg', 'image/jpeg', 9)",
+    ],
+    ['replaced', 'UPDATE transaction_attachments SET id = 99999 WHERE id = 4000'],
+  ])('a photo %s after the names were read stops it, and the next run has its name', async (_what, sql) => {
+    beforeWrite = () => {
+      sqlite.exec(sql)
+      photos.keys.add('u7/4000/new.jpg')
+      beforeWrite = () => undefined
+    }
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
+    expect(said).toContain('a photo of theirs was saved or deleted while this ran')
+    expect([isGone(7), readdirSync(lists)]).toEqual([false, []])
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(isGone(7)).toBe(true)
+  })
+
+  it('never removes the operator, whatever flags are given, and says that it is them', async () => {
+    for (const flags of ['', '--even-if-carried-over', '--even-if-carried-over --even-if-renewing --apply']) {
+      await refused(`${DB} 2 ${PHOTOS} ${flags}`)
+      expect(said).toContain('person 2 is the operator')
+      expect(said).not.toContain('@')
+    }
+    operator = undefined
+    await refused(`${DB} 3 ${PHOTOS} --even-if-carried-over --apply`)
+    expect(said).toContain('config/access.json')
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+  })
+
+  it('a purchase claimed after the read stops it, and nothing is removed', async () => {
+    beforeWrite = () => seedSubscription(sqlite, 7, '9000000000000001')
+    const kept = [...photos.keys]
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
+    expect(said).toContain('Apple still charges person 7')
+    expect([isGone(7), [...photos.keys]]).toEqual([false, kept])
+  })
+
+  it('a write that fails says what wrangler said, without the statements, and leaves the photos', async () => {
+    beforeWrite = () => {
+      throw Object.assign(new Error("DELETE ... 'ana@example.com'"), { stderr: 'connection lost' })
+    }
+    const before = state()
+    expect(await run(`${DB} 3 ${PHOTOS} --even-if-carried-over --apply`)).toBe(2)
+    expect(said).toContain('connection lost')
+    expect(said).toContain('Run this again without --apply')
+    expect(said).not.toContain('@')
+    expect(state()).toEqual(before)
+  })
+
+  it('says when the database cannot be read', async () => {
+    const down = () => {
+      throw Object.assign(new Error('Command failed'), { stderr: 'no such database' })
+    }
+    expect(await run(`${DB} 7 --apply`, down)).toBe(2)
+    expect(said).toBe('Could not read some-db: no such database')
+  })
+
+  it.each([
+    ['nobody', `${DB} --apply`],
+    ['a third name', `${DB} 7 8 --apply`],
+    ['the key of a ledger', `${DB} u7 --apply`],
+    ['an address', `${DB} ana@example.com --apply`],
+    ['a number with a zero in front', `${DB} 07 --apply`],
+    ['zero', `${DB} 0 --apply`],
+    ['a misspelt flag', `${DB} 7 --aply`],
+    ['a flag where the bucket goes', `${DB} 7 --receipts --apply`],
+    ['two buckets', `${DB} 7 --receipts one-b --receipts two-b --apply`],
+  ])('refuses %s before reading anything', async (_what, args) => {
+    const never = () => expect.unreachable()
+    expect(await run(args, never)).toBe(2)
+    expect(said).toContain('Usage: npm run auth:remove-user')
+  })
+})
