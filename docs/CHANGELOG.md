@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Reading Actual vs plan)
 
 - **The months under "Actual vs plan" no longer run into each other on a phone.** Up to three are shown there, evenly spaced, and up to five on a wider screen. "Net worth over time" spaces its months the same way.
+- **An amount of a million or more has two decimals on every Goals screen and on the Dashboard's Goals card** (1,04M €, not 1,0M €), so a plan of 1.040.000 and a balance of 1.000.000 no longer read the same. The scale at the side of a chart keeps the fewest decimals that tell its lines apart.
 
 ## December 2026 (An import that stops part way)
 

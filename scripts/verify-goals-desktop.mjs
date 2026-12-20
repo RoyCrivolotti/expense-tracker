@@ -16,7 +16,8 @@
  * the spread card, across the page under the columns and with a table that fits at 200% text on a phone (`ONLY=spread-card`),
  * the comparison table with one start day and with a path that starts later (`ONLY=compare-table`),
  * four layout faults of the later cards (`ONLY=layout-faults`),
- * and the months under the two check-in charts on a phone (`ONLY=month-labels`).
+ * the months under the two check-in charts on a phone (`ONLY=month-labels`),
+ * and the amounts in the check-in history on a phone (`ONLY=history-rows`).
  *
  * What it measures:
  *
@@ -146,6 +147,9 @@
  *
  * The months under "Net worth over time" and "Actual vs plan" keep clear of each other and inside the chart at 320px,
  * 375px and 390px in every window, in the app's font and in Verdana, which is wider than any the app falls back to.
+ *
+ * No amount in the check-in history is broken onto two lines, out of its row or over the text beside it at 320px and
+ * 375px, with a long currency sign, a six-figure gap and a long account name, in both fonts and at 130% text.
  *
  * The plan's from-today line has one chip of its own, with a dotted edge, at a year after its check-in.
  *
@@ -3368,7 +3372,7 @@ async function checkMilestonePhone(
       // mouse position over whatever has come to lie under it, and that would read another cell.
       await page.mouse.move(1, 1)
       const before = (await matrixCard(page).boundingBox()).height
-      const tapped = page.getByRole('gridcell', { name: /^Path B reaches 1,0M/ })
+      const tapped = page.getByRole('gridcell', { name: /^Path B reaches 1,00M/ })
       await tapped.tap()
       await page.waitForTimeout(150)
       const text = await page.locator('[class*="matrixReadout"]').textContent()
@@ -6205,6 +6209,91 @@ async function checkMonthLabels(
   }
 }
 
+/** The check-in that needs the most room: a long sign after the amount, a six-figure gap and a long account name. */
+const WIDEST_CHECKIN = { total: '10,04M CHF', gap: '-190k CHF', account: 'Long-term index fund portfolio' }
+
+/**
+ * The amounts in the check-in history on a phone (check group history-rows). Each row is read with the demo's own
+ * amounts and then with the widest ones written over them, since the demo is in euros and close to its plan.
+ */
+async function checkHistoryRows(
+  browser,
+  engine,
+) {
+  for (const width of [320, 375]) {
+    const { page, context } = await openChartTab(browser, { width, height: 812 })
+    try {
+      await page.getByRole('tab', { name: 'Progress', exact: true }).tap()
+      await page.locator('[class*="checkinHeader"]').first().waitFor()
+      const style = await page.addStyleTag({ content: 'i{}' })
+      for (const amounts of ['the demo', 'the widest']) {
+        if (amounts === 'the widest') {
+          await page.evaluate(({ total, gap, account }) => {
+            const write = (
+              selector,
+              text,
+            ) => {
+              for (const el of document.querySelectorAll(selector)) el.textContent = text
+            }
+            write('[class*="checkinTotal"], [class*="checkinEntryValue"]', total)
+            write('[class*="checkinDelta"]', gap)
+            write('[class*="checkinEntry"] > span:first-child', account)
+          }, WIDEST_CHECKIN)
+        }
+        for (const [look, css] of [
+          ['the app font', 'i{}'],
+          ['Verdana', '*{font-family:Verdana !important}'],
+          ['text at 130%', 'html{font-size:130%}'],
+          ['Verdana at 130%', '*{font-family:Verdana !important} html{font-size:130%}'],
+        ]) {
+          await style.evaluate((el, text) => {
+            el.textContent = text
+          }, css)
+          await settled(page)
+          const seen = await page.evaluate(() => {
+            const bad = []
+            const rows = [...document.querySelectorAll('[class*="checkinHeader"], [class*="checkinEntry_"]')]
+            for (const row of rows) {
+              const box = row.getBoundingClientRect()
+              const name = row.firstElementChild.getBoundingClientRect()
+              const amounts = '[class*="checkinTotal"], [class*="checkinDelta"], [class*="checkinEntryValue"]'
+              for (const el of row.querySelectorAll(amounts)) {
+                const text = document.createRange()
+                text.selectNodeContents(el)
+                const lines = new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size
+                const own = el.getBoundingClientRect()
+                if (lines > 1) bad.push(`${el.textContent} on ${lines} lines`)
+                if (own.left < box.left - 0.5 || own.right > box.right + 0.5)
+                  bad.push(`${el.textContent} out of its row`)
+                if (own.left < name.right && own.top < name.bottom - 1)
+                  bad.push(`${el.textContent} over the text beside it`)
+              }
+            }
+            const { scrollWidth, clientWidth } = document.documentElement
+            if (scrollWidth > clientWidth) bad.push(`the page is ${scrollWidth}px wide`)
+            return { rows: rows.length, bad }
+          })
+          check(
+            `${engine} phone ${width}px, ${amounts} amounts, ${look}`,
+            '(hr) every amount in the check-in history is whole, on one line and in its row',
+            seen.rows > 0 && seen.bad.length === 0,
+            seen.bad.join('; ') || `${seen.rows} rows read`,
+          )
+        }
+      }
+    } catch (e) {
+      check(
+        `${engine} phone ${width}px`,
+        '(hr) the section ran',
+        false,
+        String(e instanceof Error ? e.message : e).split('\n')[0],
+      )
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 /**
  * Every section of the default run, in the order it runs. Each opens its own browser contexts,
  * so any subset can run alone, which `SHARD` relies on. A new section goes in this list or it
@@ -6811,6 +6900,7 @@ const SECTIONS = [
   { name: 'SpreadCard', weight: 13, run: checkSpreadCard },
   { name: 'LayoutFaults', weight: 32, run: checkLayoutFaults },
   { name: 'MonthLabels', weight: 8, run: checkMonthLabels },
+  { name: 'HistoryRows', weight: 5, run: checkHistoryRows },
 ]
 
 async function main() {
@@ -6889,6 +6979,10 @@ async function main() {
         }
         if (process.env.ONLY === 'month-labels') {
           await checkMonthLabels(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'history-rows') {
+          await checkHistoryRows(browser, engine)
           continue
         }
         if (process.env.ONLY === 'spread-card') {

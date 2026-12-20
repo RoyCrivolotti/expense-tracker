@@ -16,14 +16,28 @@ function withMark(
   return fixed.replace('.', format.decimalSeparator)
 }
 
+const THOUSAND_CENTS = 1_000_00
+const MILLION_CENTS = 1_000_000_00
+
 /**
- * Compact money for dense chart axes/tooltips, e.g. 1.2M / 340k in the owner's currency. Millions
- * have `millionDecimals` places (one, unless a reading wants more precision: 1.24M).
+ * `abs` in a unit, to `decimals` places. Rounded while still a count of the last place shown: 1,005,000 is
+ * "1.01M", and `toFixed` on 1.005, which a float holds as slightly less, would write "1.00M".
  */
-export function formatMoneyShort(
+function inUnit(
+  abs: number,
+  unitCents: number,
+  decimals: number,
+): number {
+  const scale = 10 ** decimals
+  return Math.round((abs * scale) / unitCents) / scale
+}
+
+/** An amount as "340k" or "1.24M" in the owner's currency, with the places asked for, or in full below a thousand. */
+function compact(
   cents: number,
   format: MoneyFormat,
-  millionDecimals = 1,
+  thousandDecimals: number,
+  millionDecimals: number,
 ): string {
   // Infinity is larger than the millions threshold, so without this it took the
   // compact branch and rendered "InfinityM". formatCents already has the answer for
@@ -33,12 +47,28 @@ export function formatMoneyShort(
   // By size, not by sign: a negative amount used to skip the compact forms and print in full,
   // which is wider than the axis' margin, so a tick such as -5M lost the start of its label.
   const abs = Math.abs(cents)
-  // 999,600 is "1.0M", not "1000k": the thousands round up into the next unit before they are printed.
-  if (abs >= 1_000_000_00 || Math.round(abs / 1_000_00) >= 1000) {
-    return withSign(cents, applySymbol(`${withMark((abs / 1_000_000_00).toFixed(millionDecimals), format)}M`, format))
-  }
-  if (abs >= 1_000_00) return withSign(cents, applySymbol(`${Math.round(abs / 1_000_00)}k`, format))
-  return formatCents(cents, format)
+  if (abs < THOUSAND_CENTS) return formatCents(cents, format)
+  const thousands = inUnit(abs, THOUSAND_CENTS, thousandDecimals)
+  // 999,600 is "1.00M", not "1000k": the thousands round up into the next unit before they are printed.
+  const body =
+    thousands >= 1000
+      ? `${inUnit(abs, MILLION_CENTS, millionDecimals).toFixed(millionDecimals)}M`
+      : `${thousands.toFixed(thousandDecimals)}k`
+  return withSign(cents, applySymbol(withMark(body, format), format))
+}
+
+/** Places in an amount of a million or more. With one, 1,040,000 and 1,000,000 are both "1.0M". */
+const MILLION_DECIMALS = 2
+
+/**
+ * An amount to be read, short: 1.24M / 340k. Millions have two decimals on every screen, so an amount is never
+ * more than 5,000 from what it says. An axis uses {@link formatMoneyAxis}, whose precision follows its ticks.
+ */
+export function formatMoneyShort(
+  cents: number,
+  format: MoneyFormat,
+): string {
+  return compact(cents, format, 0, MILLION_DECIMALS)
 }
 
 /**
@@ -51,26 +81,12 @@ export function formatMoneyAxis(
   format: MoneyFormat,
   stepCents: number,
 ): string {
-  if (!Number.isFinite(cents)) return formatCents(cents, format)
   const decimalsFor = (
     unit: number,
     floor: number,
     cap: number,
   ) => Math.min(cap, Math.max(floor, Math.ceil(-Math.log10(Math.max(stepCents, 1) / unit))))
-  const abs = Math.abs(cents)
-  if (abs >= 1_000_000_00) {
-    return withSign(
-      cents,
-      applySymbol(`${withMark((abs / 1_000_000_00).toFixed(decimalsFor(1_000_000_00, 1, 3)), format)}M`, format),
-    )
-  }
-  if (abs >= 1_000_00) {
-    return withSign(
-      cents,
-      applySymbol(`${withMark((abs / 1_000_00).toFixed(decimalsFor(1_000_00, 0, 2)), format)}k`, format),
-    )
-  }
-  return formatCents(cents, format)
+  return compact(cents, format, decimalsFor(THOUSAND_CENTS, 0, 2), decimalsFor(MILLION_CENTS, 1, 3))
 }
 
 export function formatSignedMoneyShort(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EU_MONEY_FORMAT, type MoneyFormat } from '#src/engine/index.ts'
+import { EU_MONEY_FORMAT, resolveMoneyFormat, type MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyAxis, formatMoneyShort, formatSignedMoneyShort } from './chartTheme'
 
 describe('formatMoneyAxis', () => {
@@ -18,24 +18,21 @@ describe('formatMoneyAxis', () => {
 })
 
 describe('formatMoneyShort', () => {
-  it('uses the decimal mark of the money format, so 8,2M sits beside 8.179.020 € and not 8.2M, which there reads as thousands', () => {
-    expect(formatMoneyShort(8_200_000_00, EU_MONEY_FORMAT)).toBe('8,2M €')
-    expect(formatMoneyShort(8_237_000_00, EU_MONEY_FORMAT, 2)).toBe('8,24M €')
-    // Only millions take the extra place; thousands are whole either way.
-    expect(formatMoneyShort(736_400_00, EU_MONEY_FORMAT, 2)).toBe('736k €')
+  it('uses the decimal mark of the money format, so 8,20M sits beside 8.195.020 € and not 8.20M, which there reads as thousands', () => {
+    expect(formatMoneyShort(8_200_000_00, EU_MONEY_FORMAT)).toBe('8,20M €')
     expect(formatMoneyShort(8_200_000_00, { ...EU_MONEY_FORMAT, locale: 'en-US', decimalSeparator: '.' })).toBe(
-      '8.2M €',
+      '8.20M €',
     )
   })
 
   it('rolls thousands that round up into the next unit instead of printing 1000k', () => {
-    expect(formatMoneyShort(999_600_00, EU_MONEY_FORMAT)).toBe('1,0M €')
+    expect(formatMoneyShort(999_600_00, EU_MONEY_FORMAT)).toBe('1,00M €')
     expect(formatMoneyShort(999_400_00, EU_MONEY_FORMAT)).toBe('999k €')
-    expect(formatMoneyShort(-999_600_00, EU_MONEY_FORMAT)).toBe('-1,0M €')
+    expect(formatMoneyShort(-999_600_00, EU_MONEY_FORMAT)).toBe('-1,00M €')
   })
 
   it('compacts millions and thousands', () => {
-    expect(formatMoneyShort(1_200_000_00, EU_MONEY_FORMAT)).toBe('1,2M €')
+    expect(formatMoneyShort(1_200_000_00, EU_MONEY_FORMAT)).toBe('1,20M €')
     expect(formatMoneyShort(340_000_00, EU_MONEY_FORMAT)).toBe('340k €')
   })
 
@@ -55,11 +52,57 @@ describe('formatMoneyShort', () => {
   })
 })
 
+describe('what a short amount says in millions', () => {
+  // Whole units, each side of a rounding edge, and how each reads with a point for the decimal mark.
+  const edges: [number, string][] = [
+    [999_499, '999k'],
+    [999_500, '1.00M'],
+    [1_004_999, '1.00M'],
+    // 1.005 is held as slightly less, so rounding it as a float would leave it at 1.00.
+    [1_005_000, '1.01M'],
+    [1_040_000, '1.04M'],
+    [1_049_999, '1.05M'],
+    [9_994_999, '9.99M'],
+    [9_995_000, '10.00M'],
+    [10_400_000, '10.40M'],
+  ]
+  const formats = [
+    ['EUR', 'de-DE', (n: string) => `${n} €`],
+    ['USD', 'en-US', (n: string) => `$${n}`],
+    ['GBP', 'en-GB', (n: string) => `£${n}`],
+    ['EUR', 'fr-FR', (n: string) => `${n} €`],
+  ] as const
+
+  it.each(formats)('rounds to the nearest 10,000 at every edge, either sign (%s, %s)', (code, locale, written) => {
+    const format = resolveMoneyFormat(code, locale)
+    for (const [units, text] of edges) {
+      const expected = written(text.replace('.', format.decimalSeparator))
+      expect(formatMoneyShort(units * 100, format)).toBe(expected)
+      expect(formatMoneyShort(-units * 100, format)).toBe(`-${expected}`)
+      expect(formatSignedMoneyShort(-units * 100, format)).toBe(`−${expected}`)
+    }
+  })
+
+  it('never reads the same for two amounts more than 10,000 apart', () => {
+    for (let units = 985_000; units < 12_000_000; units += 4_999) {
+      for (const apart of [10_001, 40_000]) {
+        const texts = [units, units + apart].map((u) => formatMoneyShort(u * 100, EU_MONEY_FORMAT))
+        expect(texts[0]).not.toBe(texts[1])
+      }
+    }
+  })
+
+  it('writes an axis tick at an edge as it rounds, and rolls thousands into millions too', () => {
+    expect(formatMoneyAxis(1_005_000_00, EU_MONEY_FORMAT, 10_000_00)).toBe('1,01M €')
+    expect(formatMoneyAxis(999_999_00, EU_MONEY_FORMAT, 200_000_00)).toBe('1,0M €')
+  })
+})
+
 describe('negative amounts', () => {
   // The Composition chart plots the mortgage below zero, so its lowest tick is negative. In full
   // ("-5.000.000,00 €") it was wider than the axis' margin and lost the start of its label.
   it('compact by size, with the minus in front', () => {
-    expect(formatMoneyShort(-5_000_000_00, EU_MONEY_FORMAT)).toBe('-5,0M €')
+    expect(formatMoneyShort(-5_000_000_00, EU_MONEY_FORMAT)).toBe('-5,00M €')
     expect(formatMoneyShort(-340_000_00, EU_MONEY_FORMAT)).toBe('-340k €')
     expect(formatMoneyAxis(-1_020_000_00, EU_MONEY_FORMAT, 20_000_00)).toBe('-1,02M €')
     expect(formatMoneyAxis(-117_500_00, EU_MONEY_FORMAT, 500_00)).toBe('-117,5k €')
@@ -74,12 +117,12 @@ describe('negative amounts', () => {
 
   it('puts the minus before a prefix symbol, as formatCents does', () => {
     const usd: MoneyFormat = { ...EU_MONEY_FORMAT, symbol: '$', symbolPosition: 'prefix', decimalSeparator: '.' }
-    expect(formatMoneyShort(-5_000_000_00, usd)).toBe('-$5.0M')
-    expect(formatMoneyShort(5_000_000_00, usd)).toBe('$5.0M')
+    expect(formatMoneyShort(-5_000_000_00, usd)).toBe('-$5.00M')
+    expect(formatMoneyShort(5_000_000_00, usd)).toBe('$5.00M')
   })
 
   it('leaves the signed form alone, which already took the absolute value', () => {
-    expect(formatSignedMoneyShort(-5_000_000_00, EU_MONEY_FORMAT)).toBe('−5,0M €')
-    expect(formatSignedMoneyShort(5_000_000_00, EU_MONEY_FORMAT)).toBe('+5,0M €')
+    expect(formatSignedMoneyShort(-5_000_000_00, EU_MONEY_FORMAT)).toBe('−5,00M €')
+    expect(formatSignedMoneyShort(5_000_000_00, EU_MONEY_FORMAT)).toBe('+5,00M €')
   })
 })

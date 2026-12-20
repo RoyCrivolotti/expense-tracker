@@ -162,7 +162,7 @@ describe('years from now and calendar year', () => {
 
     expect(cell('Path B', 2)).toHaveTextContent('28+')
     expect(cell('Path B', 2).getAttribute('aria-label')).toBe(
-      'Path B does not reach 2,0M € within its horizon (the next 28 years).',
+      'Path B does not reach 2,00M € within its horizon (the next 28 years).',
     )
     expect(screen.getByText(/Darker: further away \(the darkest is 30 years\)/)).toBeInTheDocument()
   })

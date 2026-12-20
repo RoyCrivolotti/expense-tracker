@@ -218,7 +218,7 @@ export function useValueTags(
     () =>
       on
         ? {
-            format: (cents: number) => formatMoneyShort(cents, format, 2),
+            format: (cents: number) => formatMoneyShort(cents, format),
             textOn: inkOn,
             bandLabels: {
               lo: formatPercent(Math.max(0, expectedRealReturn - RETURN_BAND_SPREAD), format),

@@ -133,7 +133,7 @@ describe('the timeline', () => {
     expect(screen.getByRole('button', { name: "Path A already has 100k € (reached by May '26)." })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: "Path B already has 100k € (reached by May '26)." })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Path B does not reach 2,0M € within its horizon (the next 30 years).' }),
+      screen.getByRole('button', { name: 'Path B does not reach 2,00M € within its horizon (the next 30 years).' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Path A does not reach/ })).toBeNull()
   })
@@ -215,7 +215,7 @@ describe('the timeline', () => {
 
     expect(document.querySelectorAll('[class*="tlHatch"]')).toHaveLength(1)
     expect(
-      screen.getByRole('button', { name: 'Path D does not reach 2,0M € within its horizon (the next 20 years).' }),
+      screen.getByRole('button', { name: 'Path D does not reach 2,00M € within its horizon (the next 20 years).' }),
     ).toBeInTheDocument()
   })
 
@@ -331,7 +331,7 @@ describe('following one milestone', () => {
     await openTimeline()
 
     const chips = within(screen.getByRole('group', { name: /Follow one milestone/ })).getAllByRole('button')
-    expect(chips.map((c) => c.textContent)).toEqual(['200k', '2,0M'])
+    expect(chips.map((c) => c.textContent)).toEqual(['200k', '2,00M'])
   })
 
   it('has a chip for each when every milestone has been reached', async () => {
@@ -339,7 +339,7 @@ describe('following one milestone', () => {
     await openTimeline()
 
     const chips = within(screen.getByRole('group', { name: /Follow one milestone/ })).getAllByRole('button')
-    expect(chips.map((c) => c.textContent)).toEqual(['100k', '200k', '2,0M'])
+    expect(chips.map((c) => c.textContent)).toEqual(['100k', '200k', '2,00M'])
   })
 
   it('marks the dot of the chosen milestone on each path, dims the rest and labels the year', async () => {
@@ -378,7 +378,7 @@ describe('following one milestone', () => {
     renderMatrix()
     await openTimeline()
 
-    await userEvent.click(screen.getByRole('button', { name: '2,0M' }))
+    await userEvent.click(screen.getByRole('button', { name: '2,00M' }))
 
     expect(document.querySelector('svg polyline')).toBeNull()
   })

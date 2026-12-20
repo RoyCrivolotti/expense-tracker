@@ -77,7 +77,7 @@ describe('the table on a phone, paged by width', () => {
 
     // 100k is on every path from the start: a line, not a column. Eight left, four to a page.
     expect(heads()).toEqual(['150k €', '200k €', '300k €', '400k €'])
-    expect(chips('Milestones shown').map((c) => c.textContent)).toEqual(['150k €–400k €', '500k €–2,0M €'])
+    expect(chips('Milestones shown').map((c) => c.textContent)).toEqual(['150k €–400k €', '500k €–2,00M €'])
     expect(screen.getByText(/Already there on every path: 100k €/)).toBeInTheDocument()
   })
 
@@ -102,7 +102,7 @@ describe('the table on a phone, paged by width', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: /^500k/ }))
 
-    expect(heads()).toEqual(['500k €', '750k €', '1,0M €', '2,0M €'])
+    expect(heads()).toEqual(['500k €', '750k €', '1,00M €', '2,00M €'])
     expect(names()).toEqual(before)
     expect(screen.getByRole('radio', { name: /^500k/ })).toBeChecked()
   })
@@ -272,8 +272,8 @@ describe('reading by goal', () => {
       '400k €',
       '500k €',
       '750k €',
-      '1,0M €',
-      '2,0M €',
+      '1,00M €',
+      '2,00M €',
     ])
     expect(screen.getByText('1 of 8')).toBeInTheDocument()
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
@@ -291,7 +291,7 @@ describe('reading by goal', () => {
   it('says a path that never gets there, last, as the end of its horizon', async () => {
     await byGoal()
 
-    await userEvent.click(screen.getByRole('radio', { name: '2,0M €' }))
+    await userEvent.click(screen.getByRole('radio', { name: '2,00M €' }))
 
     const last = items().at(-1) as HTMLElement
     expect(last).toHaveTextContent(/A path with quite a long name.*30\+/)
@@ -307,7 +307,7 @@ describe('reading by goal', () => {
     expect(screen.getByText('2 of 8')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '200k €' })).toBeChecked()
 
-    await userEvent.click(screen.getByRole('radio', { name: '2,0M €' }))
+    await userEvent.click(screen.getByRole('radio', { name: '2,00M €' }))
     expect(next).toBeDisabled()
     await userEvent.click(previous)
     expect(screen.getByText('7 of 8')).toBeInTheDocument()
