@@ -408,6 +408,7 @@ describe('ending sessions', () => {
     const signedOut = await open(ana)
     await endSession(db, signedOut.tokenHash, 'signed-out', START).run()
     const live = await open(ana)
+    sqlite.exec("UPDATE sessions SET proved_at = 'a', proved_provider = 'google', proved_subject = 's-ana'")
     sqlite
       .prepare(
         "INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at) VALUES ('google', 's-ana', ?, 'h-ana', 1, '2027-01-01', '2027-01-01')",
@@ -426,6 +427,9 @@ describe('ending sessions', () => {
       ended_why: 'removed',
     })
     expect(row(signedOut.tokenHash)).toMatchObject({ user_id: null, ended_why: 'signed-out' })
+    for (const { tokenHash } of [live, signedOut]) {
+      expect(row(tokenHash)).toMatchObject({ proved_at: null, proved_provider: null, proved_subject: null })
+    }
     expect(await readSession(db, live.token, later(DAY))).toEqual({ kind: 'ended', why: 'removed' })
   })
 
