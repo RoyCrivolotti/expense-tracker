@@ -21,6 +21,7 @@ import {
   resolveChunkedBackup,
 } from './chunkedBackupSettings'
 import type { Env } from './env'
+import { backupBucket } from './testing/backupBucket'
 
 const OWNER = 'a@b.com'
 const policy: BackupPolicy = {
@@ -156,27 +157,6 @@ describe('createBackupDeps', () => {
 })
 
 describe('the cron worker', () => {
-  /** A bucket in memory with the surface the backup uses. */
-  function bucket() {
-    const memory = memoryBackupStore()
-    const fake = {
-      put: (
-        key: string,
-        body: string,
-      ) => memory.put(key, body),
-      get: async (key: string) => {
-        const text = await memory.get(key)
-        return text === null ? null : { text: () => Promise.resolve(text) }
-      },
-      list: async () => ({
-        objects: (await memory.list()).map((o) => ({ key: o.key, size: o.size })),
-        truncated: false,
-      }),
-      delete: (keys: string | string[]) => memory.deleteMany!(Array.isArray(keys) ? keys : [keys]),
-    }
-    return { memory, binding: fake as unknown as R2Bucket }
-  }
-
   const run = (env: Env) => worker.scheduled({} as ScheduledController, env, {} as ExecutionContext)
 
   function database(): D1Database {
@@ -192,12 +172,12 @@ describe('the cron worker', () => {
     await run({ DB: database() })
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('BACKUPS binding not configured'))
-    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining('ended sign-ins: 0 push'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ended sign-ins: 0 push'))
   })
 
   it('writes the daily snapshot file by default', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { memory, binding } = bucket()
+    const { memory, binding } = backupBucket()
 
     await run({ DB: database(), BACKUPS: binding })
 
@@ -211,7 +191,7 @@ describe('the cron worker', () => {
 
   it('writes the chunked backup once BACKUP_MODE is set to chunked', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { memory, binding } = bucket()
+    const { memory, binding } = backupBucket()
 
     await run({ DB: database(), BACKUPS: binding, BACKUP_MODE: 'chunked' })
 

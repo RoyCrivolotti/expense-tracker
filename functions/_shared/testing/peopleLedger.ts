@@ -41,14 +41,25 @@ export function photoBucket(): PhotoBucket {
         for (const key of all) keys.delete(key)
         return Promise.resolve()
       },
-      list: ({ prefix = '', cursor = '' }: { prefix?: string; cursor?: string } = {}) => {
+      list: ({
+        prefix = '',
+        cursor = '',
+        delimiter,
+      }: { prefix?: string; cursor?: string; delimiter?: string } = {}) => {
         const failed = self.fail ?? self.failList
         if (failed) return Promise.reject(failed)
-        const rest = [...keys].sort().filter((key) => key.startsWith(prefix) && key > cursor)
+        // With a delimiter, as R2 does: every key that has it after the prefix is given as the part up to it, once.
+        const folderOf = (key: string) => {
+          const at = delimiter === undefined ? -1 : key.indexOf(delimiter, prefix.length)
+          return at < 0 ? null : key.slice(0, at + 1)
+        }
+        const names = new Set([...keys].filter((key) => key.startsWith(prefix)).map((key) => folderOf(key) ?? key))
+        const rest = [...names].sort().filter((name) => name > cursor)
         const page = rest.slice(0, PAGE)
         const truncated = rest.length > PAGE
-        const objects = page.map((key) => ({ key }))
-        return Promise.resolve(truncated ? { objects, truncated, cursor: page[PAGE - 1] } : { objects, truncated })
+        const objects = page.filter((name) => keys.has(name)).map((key) => ({ key }))
+        const found = { objects, delimitedPrefixes: page.filter((name) => !keys.has(name)), truncated }
+        return Promise.resolve(truncated ? { ...found, cursor: page[PAGE - 1] } : found)
       },
     } as unknown as R2Bucket,
   }

@@ -24,15 +24,28 @@ export function createR2ReceiptStore(bucket: R2Bucket): ReceiptStore {
         await bucket.delete(keys.slice(i, i + R2_DELETE_LIMIT))
       }
     },
-    keysUnder: async (prefix) => {
-      const keys: string[] = []
-      let cursor: string | undefined
-      do {
-        const page = await bucket.list(cursor === undefined ? { prefix } : { prefix, cursor })
-        keys.push(...page.objects.map((object) => object.key))
-        cursor = page.truncated ? page.cursor : undefined
-      } while (cursor !== undefined)
-      return keys
-    },
+    keysUnder: async (prefix) =>
+      (await pagesOf(bucket, { prefix })).flatMap(({ objects }) => objects.map(({ key }) => key)),
+    owners: async (prefix) =>
+      (await pagesOf(bucket, { prefix, delimiter: '/' })).flatMap((page) =>
+        page.delimitedPrefixes.map((folder) => folder.slice(0, -1)),
+      ),
   }
+}
+
+type Page = Awaited<ReturnType<R2Bucket['list']>>
+
+/** Every page of a listing: R2 gives at most 1,000 names at a time. */
+async function pagesOf(
+  bucket: R2Bucket,
+  options: { prefix: string; delimiter?: string },
+): Promise<Page[]> {
+  const pages: Page[] = []
+  let cursor: string | undefined
+  do {
+    const page = await bucket.list(cursor === undefined ? options : { ...options, cursor })
+    pages.push(page)
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor !== undefined)
+  return pages
 }

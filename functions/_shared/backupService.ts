@@ -83,20 +83,37 @@ export async function runAllBackups(deps: BackupDeps): Promise<BackupRunResult> 
   }
 }
 
+/** What one invocation of the backup did, and whether every owner has today's backup now. */
+export interface ScheduledBackup {
+  line: string
+  whole: boolean
+}
+
 /**
  * What the cron worker runs: the daily single-file snapshot, unless `BACKUP_MODE=chunked` is set on the worker,
  * in which case one invocation's share of the resumable backup. Returns the line to log.
  */
 export async function runScheduledBackup(deps: BackupDeps & { store: BackupStore }): Promise<string> {
+  return (await scheduledBackup(deps)).line
+}
+
+/** The same, saying too whether the day's backup is whole. A backup that fails for some owner throws. */
+export async function scheduledBackup(deps: BackupDeps & { store: BackupStore }): Promise<ScheduledBackup> {
   if (deps.chunked?.enabled) {
     const result = await runChunkedBackups({ ...deps, store: deps.store, chunked: deps.chunked })
     const state = result.complete ? 'complete' : 'continues in the next invocation'
     const failed =
       result.failed > 0 ? `; ${result.failed} owner(s) have no backup today because the ledger kept changing` : ''
-    return `backup (chunked): ${result.owners} owner(s) for ${result.dateKey}, ${state}${failed}; pruned ${result.pruned}; ${result.usedBytes} bytes stored`
+    return {
+      line: `backup (chunked): ${result.owners} owner(s) for ${result.dateKey}, ${state}${failed}; pruned ${result.pruned}; ${result.usedBytes} bytes stored`,
+      whole: result.complete,
+    }
   }
   const result = await runAllBackups(deps)
-  return `backup: wrote ${result.owners} owner(s) for ${result.dateKey}; pruned ${result.pruned}; ${result.usedBytes} bytes stored`
+  return {
+    line: `backup: wrote ${result.owners} owner(s) for ${result.dateKey}; pruned ${result.pruned}; ${result.usedBytes} bytes stored`,
+    whole: true,
+  }
 }
 
 /** Wire Cloudflare adapters from Pages/Worker env bindings. */

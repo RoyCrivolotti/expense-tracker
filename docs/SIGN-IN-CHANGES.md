@@ -122,8 +122,8 @@ route can pass one that puts the statements inside `changeWithProof`.
 
 What stays: the ended sessions until their year is up, with no person on them; who may enter the old address
 (`allowed_users` and its groups); backups until they age out; and anything written by a request that had been let in
-before the batch and wrote after it, a photo included, since no rule in the database ties an owner's rows to a person.
-Nothing looks for those yet. Apple is told that a
+before the batch and wrote after it, a photo included, since no rule in the database ties an owner's rows to a person:
+[the daily check](./BACKUPS.md#what-a-removed-person-left-behind) deletes that. Apple is told that a
 sign-in ended only when the person deleted the account themselves.
 
 The size of a ledger is no obstacle. D1 gives a whole batch 30 seconds. On one laptop 50,000 transactions, with the

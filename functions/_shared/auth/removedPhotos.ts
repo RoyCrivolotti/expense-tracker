@@ -20,7 +20,7 @@ export async function photosOf(
  * What the bucket holds under the owner. An address may have a slash in it, so `u7/` is also the start of every key of
  * `u7/x@example.com`: only `<owner>/<transaction>/<file>` is the owner's own.
  */
-async function photosInBucket(
+export async function photosInBucket(
   store: ReceiptStore,
   owner: string,
 ): Promise<string[]> {
