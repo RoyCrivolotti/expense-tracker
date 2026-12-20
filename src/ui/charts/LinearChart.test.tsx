@@ -46,6 +46,21 @@ describe('LinearChart', () => {
     expect(screen.getByText('Loan paid off')).toBeInTheDocument()
   })
 
+  it('tells the tick labels how far apart the ticks are', () => {
+    const seen: [number, number][] = []
+    const formatValue = (
+      value: number,
+      step: number,
+    ) => {
+      seen.push([value, step])
+      return String(value)
+    }
+    render(<LinearChart {...defaultProps} formatValue={formatValue} fitDomain series={[makeLine('s1', [100, 140])]} />)
+    const ticks = seen.map(([value]) => value)
+    expect(ticks.length).toBeGreaterThan(1)
+    for (const [, step] of seen) expect(step).toBe(ticks[1]! - ticks[0]!)
+  })
+
   it('draws no turning points when it is given none', () => {
     const { container } = render(<LinearChart {...defaultProps} series={[makeLine('s1', [10, 20, 30])]} />)
     expect(container.querySelector(`.${chartStyles.markerLabel}`)).toBeNull()

@@ -10,7 +10,7 @@ interface PlotLayersProps {
   series: ChartSeries[]
   geo: ChartGeometry
   width: number
-  formatValue: (v: number) => string
+  formatValue: LinearChartProps['formatValue']
   plotClipId: string
   refCurves: ChartRefCurve[] | undefined
   refHighlight: RefHighlight
@@ -28,7 +28,14 @@ export function ChartPlotLayers({
 }: PlotLayersProps) {
   return (
     <>
-      <ChartGrid ticks={geo.ticks} scaleY={geo.scaleY} x0={PAD.left} x1={width - PAD.right} formatValue={formatValue} />
+      <ChartGrid
+        ticks={geo.ticks}
+        step={geo.tickStep}
+        scaleY={geo.scaleY}
+        x0={PAD.left}
+        x1={width - PAD.right}
+        formatValue={formatValue}
+      />
       {geo.areaSeries.map((s, ai) => {
         const band = geo.stackedBands[ai]
         if (!band) return null

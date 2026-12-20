@@ -67,7 +67,7 @@ function axisAt(
   for (let i = 0, v = niceMin; v <= top + slack; i++, v = niceMin + i * step) {
     if (v >= bottom - slack) ticks.add(Math.round(v))
   }
-  return { min: bottom, max: top, ticks: [...ticks] }
+  return { min: bottom, max: top, ticks: [...ticks], step }
 }
 
 /**
@@ -76,14 +76,14 @@ function axisAt(
  * axis stops at the data plus the margin, so a value just over a gridline does not leave a
  * chart half empty above its lines. `maxTicks` is what the height can label: past it the step
  * goes up the ladder until the ticks fit, so a short chart is not left with labels on top of
- * each other.
+ * each other. `step` is the distance between ticks, which says how precisely they have to be written.
  */
 export function niceScale(
   min: number,
   max: number,
   count = 5,
   maxTicks = 7,
-): { min: number; max: number; ticks: number[] } {
+): { min: number; max: number; ticks: number[]; step: number } {
   const hi = min === max ? min + 1 : max
   let step = niceNum((hi - min) / Math.max(1, count - 1), true) || 1
   let scale = axisAt(min, hi, step)

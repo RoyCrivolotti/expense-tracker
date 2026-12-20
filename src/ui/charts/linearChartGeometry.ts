@@ -55,7 +55,18 @@ export function useGeometry(
     const nice = niceScale(...domainTuple({ min: domain.min, max: effectiveMax }), 5, maxTicksFor(innerH))
     const scaleY = makeScale(nice.min, nice.max, padTop + innerH, padTop)
     const xForIndex = (i: number) => (n <= 1 ? PAD.left + innerW / 2 : PAD.left + (i / (n - 1)) * innerW)
-    return { n, padTop, innerH, innerW, stackedBands, areaSeries, ticks: nice.ticks, scaleY, xForIndex }
+    return {
+      n,
+      padTop,
+      innerH,
+      innerW,
+      stackedBands,
+      areaSeries,
+      ticks: nice.ticks,
+      tickStep: nice.step,
+      scaleY,
+      xForIndex,
+    }
   }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places])
 }
 

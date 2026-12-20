@@ -76,7 +76,11 @@ export interface LinearChartProps {
   padTop?: number
   series: ChartSeries[]
   xLabels: string[]
-  formatValue: (v: number) => string
+  /** A tick's label. `step` is the distance between ticks, so a label can be as precise as telling them apart takes. */
+  formatValue: (
+    v: number,
+    step: number,
+  ) => string
   ariaLabel: string
   tooltip: (index: number) => { title: string; lines: TooltipLine[] }
   refLines?: number[]

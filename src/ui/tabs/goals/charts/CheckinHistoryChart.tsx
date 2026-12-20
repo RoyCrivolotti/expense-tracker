@@ -51,10 +51,7 @@ function planVsActual(
   const scatter = readings.map(({ xIndex, value, label }) => ({ xIndex, value, label }))
   const stops = planStops(series.values.length, readings)
   const todayIndex = elapsedYears >= 0 && elapsedYears <= windowYears ? elapsedYears / series.stepYears : undefined
-  // Roughly one tick's worth of the fitted axis, so the labels get enough decimals.
-  const shown = [...series.values, ...scatter.map((p) => p.value)]
-  const tickStep = (Math.max(...shown) - Math.min(...shown)) / 5
-  return { series, scatter, stops, places: stops.map(placeOfStop), line: planLineOf(points), todayIndex, tickStep }
+  return { series, scatter, stops, places: stops.map(placeOfStop), line: planLineOf(points), todayIndex }
 }
 
 /** The tooltip at stop `i`: a step of the axis as before, or a check-in on its own day (`planStops`). */
@@ -160,7 +157,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
         markerYears={[]}
         fitDomain
         {...(model.todayIndex !== undefined ? { todayIndex: model.todayIndex } : {})}
-        formatValue={(c) => formatMoneyAxis(c, format, model.tickStep)}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="Actual wealth vs plan projection"
         tooltip={tooltip}
         stops={model.places}

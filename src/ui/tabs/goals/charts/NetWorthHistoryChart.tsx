@@ -111,11 +111,9 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
     // The chart lays its x axis out from a line series, so an unseen one carries the calendar.
     // It holds the nearest net worth at each step, which keeps the fitted y axis unchanged.
     const carrier = nearestByStep(netWorth, axis.steps)
-    const shown = [...netWorth, ...invested, ...assets].map((p) => p.value)
-    const tickStep = shown.length > 0 ? (Math.max(...shown) - Math.min(...shown)) / 5 : 0
     // The tooltip stops on each check-in, on its own day: the axis' steps hold no reading of their own.
     const stops = placed.map(({ x }) => x)
-    return { axis, netWorth, invested, assets, carrier, tickStep, stops }
+    return { axis, netWorth, invested, assets, carrier, stops }
   }, [window, earliest, today, sorted, accounts, narrow])
 
   // Stop `i` is the `i`th check-in in view, which is the `i`th point of each line.
@@ -174,7 +172,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             refLines={[]}
             markerYears={[]}
             fitDomain
-            formatValue={(c) => formatMoneyAxis(c, format, model.tickStep)}
+            formatValue={(c, step) => formatMoneyAxis(c, format, step)}
             ariaLabel={ariaLabel}
             tooltip={tooltip}
             stops={model.stops}

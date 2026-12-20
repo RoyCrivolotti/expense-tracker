@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import type { LegendItem } from '#src/ui/charts/ChartLegend.tsx'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis } from '../chartTheme'
 import type { useHeroReadings } from './heroReadings'
 import { startMarksOf } from './heroMarks'
 import { fiMarker, projectionLabel, todayProp } from './netWorthChartProps'
@@ -40,7 +40,7 @@ export function useChartMarks(
     () => [...(displayBand ? [displayBand] : []), ...displaySeries, ...displayRealPoints, ...displayExtraSeries],
     [displayBand, displaySeries, displayRealPoints, displayExtraSeries],
   )
-  const formatValue = useCallback((cents: number) => formatMoneyShort(cents, format), [format])
+  const formatValue = useCallback((cents: number, step: number) => formatMoneyAxis(cents, format, step), [format])
   const valueTags = useValueTags(legendStore !== undefined && isHero && !narrow, draft.expectedRealReturn, format)
   const names = full.names
   const staticLegend: LegendItem[] = useMemo(

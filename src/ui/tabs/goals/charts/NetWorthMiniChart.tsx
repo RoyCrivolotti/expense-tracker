@@ -3,7 +3,7 @@ import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { lineValues, projectNetWorth, projectNetWorthBand, scenarioToParams } from '#src/engine/index.ts'
 import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMediaQuery } from '#src/ui/hooks/useMediaQuery.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { chartMoneyLabel } from '../planMoneyLabel'
@@ -79,7 +79,7 @@ function NetWorthMiniChartImpl({ draft }: { draft: NewGoalScenario }) {
         padTop={MINI_PAD_TOP}
         series={series}
         xLabels={labels}
-        formatValue={(c) => formatMoneyShort(c, format)}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel={readout ? `${LABEL}, ${money}, ending at ${readout.money} in year ${readout.year}` : LABEL}
         tooltip={tooltip}
         tooltipMode="hidden"
