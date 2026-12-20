@@ -14,6 +14,9 @@ shape the answer:
   does not ask the server again. Only a request that goes past its cache replaces what it kept.
 - While a file of the start is on its way, WebKit paints nothing until the page holds about 200 letters or a drawing. A
   short message put there is in the page and not on the screen.
+- WebKit runs the app without waiting for its stylesheets, and Chromium does once the first ask for one has failed. The
+  failure can then come after the app is drawn. While a stylesheet is on its way neither paints anything, WebKit not even
+  during a second ask.
 - React unmounts the whole app when a part throws and nothing catches it, which is a blank page.
 
 **Decision.**
@@ -32,15 +35,20 @@ shape the answer:
   at the press: neither kind of reload goes over an open dialog, a form in the page or a field being typed in
   (`updateReloadHold.ts`). The message stays, to be pressed again. Unsaved edits in Goals stop the automatic one, and the
   button asks about them. From then until the new page comes the old one takes no input (`reloadPage`), and if none comes
-  in 10 seconds the reload is called off.
+  in 10 seconds the reload is called off. At the start the message is there then, with its button.
 - The sheet that signs in again (`SignInAgain.tsx`) is the one part whose message has no button to reload: it is asked for
   over a form that could not be saved. A toast says it, and the notice that opened the sheet is back with its own button.
 - The 15 seconds are for a file. The up to 10 that the app waits when a sign-in was left unfinished in another tab
   ([SIGN-IN-BROWSER.md](../SIGN-IN-BROWSER.md)) are a wait for the server with the mark on the screen, and no message comes
   over it.
 - A script written into `index.html` (`src/boot/startGuard.ts`, put there by `vite.startGuard.ts`) does the same when the
-  app's first files are what is missing. It minds only the app's own files: a browser extension's script, or one the host
-  adds, may fail. An app whose stylesheet is missing is still drawn, so there the message covers it and stays.
+  app's first files are what is missing. It minds only the app's own files: a browser extension's script or stylesheet, or
+  one the host adds, may fail or never come.
+- The start is over when the app is drawn and has its stylesheets, so one that fails or never answers is told also once the
+  app is drawn. The message covers the app until they are there, and the pending ones are made `print` meanwhile, which
+  lets it be painted. If the person has pressed or typed anything in the app without its styles, it does not reload by
+  itself. A press on the button gets the stylesheets in the page first, which loses nothing: it asks again for one that has
+  failed, leaves one that is on its way to come, and reloads if they are not there after 20 seconds.
 - A form is opened only once every part it can come to need is there (`useSeedParts`), so no file can fail under
   something half typed.
 

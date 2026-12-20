@@ -1,15 +1,22 @@
 /**
  * Written into `index.html` itself (`vite.startGuard.ts`), so it runs when no other file of the app has loaded. It is what
  * stands between a person and a blank page: when a file the start needs fails, it reloads once, and then says so with a
- * button; when the start is only slow it says the same and goes when the app arrives.
+ * button; when the start is only slow it says the same and goes when the app arrives. The start is over when the app is
+ * drawn and its styles are there.
  */
 import { CANT_REACH, TRY_AGAIN, WENT_WRONG } from './startMessages'
-import { reloadOnce, reloadPage, reloadWouldHelp } from './pageReload'
+import { isPageLeaving, watchPageLeaving } from './pageLeaving'
+import { GOING_MS, reloadOnce, reloadPage, reloadWouldHelp } from './pageReload'
 
 /** A start with nothing on the screen for this long is told to the person. The files go on loading under it. */
 export const START_WAIT_MS = 15_000
 /** An error while the app starts is only told if nothing is on the screen a moment later. */
 const ERROR_WAIT_MS = 1000
+/**
+ * How long a press on the button waits for a stylesheet before it goes on to a reload, which starts a slow one over and
+ * loses what is typed under the message.
+ */
+const STYLES_WAIT_MS = 20_000
 
 const MESSAGE_ID = 'start-message'
 
@@ -27,7 +34,8 @@ const STYLE =
  */
 const PAINT_NOW = '<svg aria-hidden="true" width="64" height="64"></svg>'
 
-const started = (): boolean => Boolean(document.getElementById('root')?.childElementCount)
+const root = () => document.getElementById('root')
+const started = (): boolean => Boolean(root()?.childElementCount)
 
 /**
  * Whether an address is one of the app's own files. A browser extension, or the host, can add a script of its own to the
@@ -35,13 +43,26 @@ const started = (): boolean => Boolean(document.getElementById('root')?.childEle
  */
 const isOurs = (address: string): boolean => address.startsWith(new URL('/assets/', window.location.href).href)
 
+/** What a message asks of the guard that shows it. */
+interface Start {
+  /** Whether the app can be used, so the message may go. */
+  ready: () => boolean
+  /** Gets what it can of what is missing in the page, which loses nothing of what is under the message. */
+  repair: () => Promise<void>
+}
+
+const setInert = (inert: boolean) => {
+  const app = root()
+  if (app) app.inert = inert
+}
+
 /**
- * In a shadow root: the app's own styles may be what failed, and whatever of them did load must not bend it. With
- * `untilStarted` it goes when the app is drawn; otherwise it stays over an app that is drawn without its styles.
+ * In a shadow root: the app's own styles may be what failed, and whatever of them did load must not bend it. It goes by
+ * itself when the app can be used after all.
  */
 function say(
   message: string,
-  untilStarted: boolean,
+  { ready, repair }: Start,
 ): void {
   document.getElementById(MESSAGE_ID)?.remove()
   const host = document.createElement('div')
@@ -54,66 +75,177 @@ function say(
   inside.innerHTML = `<p role="alert"></p><button type="button">${TRY_AGAIN}</button>${PAINT_NOW}`
   inside.querySelector('p')!.textContent = message
   const button = inside.querySelector('button')!
+  const arrival = new MutationObserver(goWhenReady)
+  function goWhenReady() {
+    if (!ready()) {
+      // An app that cannot be used yet is not for using from the keyboard either: what is typed would go with a reload.
+      if (started()) setInert(true)
+      return
+    }
+    arrival.disconnect()
+    document.removeEventListener('load', goWhenReady, true)
+    host.remove()
+    setInert(false)
+  }
   button.onclick = async () => {
     if (button.ariaDisabled === 'true') return
     button.ariaDisabled = 'true'
-    const helps = await reloadWouldHelp()
+    await repair()
+    const helps = host.isConnected && (await reloadWouldHelp())
     // The message went meanwhile: the app is there, and in use.
     if (!host.isConnected) return
-    if (helps) reloadPage()
-    else button.ariaDisabled = 'false'
+    if (helps) {
+      reloadPage()
+      // Past it the reload brought nothing and has been called off.
+      await new Promise((resolve) => setTimeout(resolve, GOING_MS))
+    }
+    button.ariaDisabled = 'false'
   }
   document.body.append(host)
-  if (!untilStarted) return
-  const root = document.getElementById('root')!
-  const arrival = new MutationObserver(() => {
-    if (!started()) return
-    arrival.disconnect()
-    host.remove()
-  })
-  arrival.observe(root, { childList: true })
+  arrival.observe(root()!, { childList: true })
+  // A stylesheet tells only its own element, and the window does not hear of one that loads.
+  document.addEventListener('load', goWhenReady, true)
+  goWhenReady()
 }
 
+/** The app's own stylesheets of the start that are not there, each with whether it has failed or is still on its way. */
+type Missing = Map<HTMLLinkElement, 'failed' | 'coming'>
+
+const SECOND_ASK = 'retry'
+
 /** A stylesheet, unlike a module, can be asked for again in the same page. */
-function askForStylesAgain(
+function askForStyleAgain(
   link: HTMLLinkElement,
-  failed: () => void,
+  missing: Missing,
 ): void {
   const again = link.cloneNode() as HTMLLinkElement
   const address = new URL(link.href)
-  address.searchParams.set('retry', String(Date.now()))
+  address.searchParams.set(SECOND_ASK, String(Date.now()))
   again.href = address.href
-  again.onerror = failed
+  missing.delete(link)
+  missing.set(again, 'coming')
   link.replaceWith(again)
+}
+
+/**
+ * Keeps count of the start's stylesheets, whether or not the app is drawn by then: WebKit draws it without waiting for
+ * them. One that fails is asked for once more, and `onFailed` is called when that fails too. All that `index.html` names are
+ * there once it has been read, which is before any of the app runs. One that comes later is a part's, and `loadPart` answers
+ * for it.
+ */
+function watchStyles(onFailed: () => void): Missing {
+  const missing: Missing = new Map()
+  let named: HTMLLinkElement[] | null = null
+  document.addEventListener('readystatechange', () => {
+    if (named) return
+    named = [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].filter(({ href }) => isOurs(href))
+    // One that has just failed has a sheet too, and its error is still to come.
+    for (const link of named) if (!link.sheet && !missing.has(link)) missing.set(link, 'coming')
+  })
+  // The window does not hear of a file that loads.
+  document.addEventListener(
+    'load',
+    ({ target }) => {
+      const link = target as HTMLLinkElement
+      // What `letPaint` did, undone on the sheet: for a change of the attribute WebKit would fetch the file again.
+      if (missing.delete(link) && link.media) link.sheet!.media.mediaText = 'all'
+    },
+    true,
+  )
+  window.addEventListener(
+    'error',
+    ({ target }) => {
+      if (!(target instanceof HTMLLinkElement) || target.rel !== 'stylesheet' || !isOurs(target.href)) return
+      if (!new URL(target.href).searchParams.has(SECOND_ASK)) {
+        if (named?.includes(target) ?? true) askForStyleAgain(target, missing)
+      } else if (missing.has(target)) {
+        missing.set(target, 'failed')
+        onFailed()
+      }
+    },
+    true,
+  )
+  return missing
+}
+
+/** Browsers show nothing of a page while a stylesheet it needs is on its way, and a message would not be seen either. */
+function letPaint(missing: Missing): void {
+  for (const link of missing.keys()) link.media = 'print'
+}
+
+/** Resolves when no stylesheet is on its way any more, or after `STYLES_WAIT_MS`. */
+const stylesSettled = (missing: Missing): Promise<void> =>
+  new Promise((resolve) => {
+    const look = () => {
+      if ([...missing.values()].includes('coming')) return
+      for (const type of ['load', 'error']) document.removeEventListener(type, look, true)
+      resolve()
+    }
+    for (const type of ['load', 'error']) document.addEventListener(type, look, true)
+    setTimeout(resolve, STYLES_WAIT_MS)
+    look()
+  })
+
+/**
+ * Whether the person has pressed or typed anything in the app. Chromium shows it without its styles while it asks for them
+ * again, so there can be something a reload would throw away.
+ */
+function watchUse(): () => boolean {
+  let used = false
+  for (const sign of ['click', 'input']) window.addEventListener(sign, () => (used ||= started()), true)
+  return () => used
 }
 
 export function guardStart(build: string): void {
   let failing = false
+  let scriptFailed = false
+  const inUse = watchUse()
+  watchPageLeaving(window, window.navigation)
+
   const fail = () => {
     if (failing) return
     failing = true
-    // Without its styles the app is still drawn, and is not for using: what is typed in it would go with the reload.
-    const root = document.getElementById('root')
-    if (root) root.inert = true
-    void reloadOnce(build).then((reloading) => {
-      if (!reloading) say(CANT_REACH, false)
+    setInert(true)
+    void reloadOnce(build, inUse).then((reloading) => {
+      // One that brought no page has been called off by then, and what is left here cannot be used.
+      if (reloading) setTimeout(() => show(CANT_REACH), GOING_MS)
+      else show(CANT_REACH)
     })
   }
+  const failStyle = () => {
+    // Leaving a page ends its requests, and a reload would take the place of where the person is going.
+    if (isPageLeaving()) setTimeout(failStyle, GOING_MS)
+    else fail()
+  }
+  const missing = watchStyles(failStyle)
+  const start: Start = {
+    ready: () => started() && missing.size === 0,
+    repair: async () => {
+      if (scriptFailed) return
+      // What fails from now on is for the press to act on.
+      failing = true
+      // One still on its way is left to come: asked for again it would start over.
+      for (const [link, state] of [...missing]) if (state === 'failed') askForStyleAgain(link, missing)
+      await stylesSettled(missing)
+    },
+  }
+  const show = (message: string) => {
+    letPaint(missing)
+    say(message, start)
+  }
   const sayIfBlank = (message: string) => {
-    if (!started() && !failing) say(message, true)
+    // Without its styles an app that is drawn counts as blank: WebKit shows nothing of it until they have come or failed.
+    if (!failing && (!started() || missing.size > 0)) show(message)
   }
   const onError = (event: Event) => {
     if (started()) return
     const { target } = event
     if (target instanceof HTMLScriptElement) {
-      if (isOurs(target.src)) fail()
-    }
-    // Only the start's own: a part's stylesheet comes after the app is drawn, and `loadPart` answers for it.
-    else if (target instanceof HTMLLinkElement) {
-      if (target.rel === 'stylesheet' && isOurs(target.href) && !target.href.includes('retry='))
-        askForStylesAgain(target, fail)
+      if (!isOurs(target.src)) return
+      scriptFailed = true
+      fail()
     } else if (event instanceof ErrorEvent && isOurs(event.filename))
-      setTimeout(() => sayIfBlank(WENT_WRONG), ERROR_WAIT_MS)
+      setTimeout(() => started() || sayIfBlank(WENT_WRONG), ERROR_WAIT_MS)
   }
   // A file that does not load tells only its own element, so the window hears of it on the way down.
   window.addEventListener('error', onError, true)

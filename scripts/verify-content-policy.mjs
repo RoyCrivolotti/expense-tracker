@@ -521,8 +521,8 @@ async function receiptsAndFiles(
 
     await goTo(page, 'Transactions')
     await page.getByRole('button', { name: 'Filters' }).waitFor()
-    // The flagged card above the list names the payment too.
-    await page.getByText('Corner cafe, saved copy').last().click()
+    // The flagged card above the list names the payment too, folded away, and can be drawn before the list has its rows.
+    await page.getByText('Corner cafe, saved copy').filter({ visible: true }).click()
     const edit = page.getByRole('dialog').last()
     const [thumb] = await widths(edit.locator('img[src*="variant=thumb"]'))
     check(engine, 'a kept receipt shows small', thumb === 1600, `${thumb}px wide`)
