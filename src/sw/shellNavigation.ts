@@ -1,3 +1,5 @@
+import publicPages from '#config/public-pages.json'
+
 /** The page every route of the app is. It is precached with the assets it names, and is only ever the fallback. */
 export const SHELL_URL = '/index.html'
 
@@ -11,9 +13,13 @@ export const NAVIGATION_ANSWER_SECONDS = 4
 
 /**
  * What the address of a navigation made in order to sign in carries (`src/ui/access/signInAddress.ts`). The two rules
- * below spell it out again, since each must stand alone: a build tool may write a rule into a worker as its own text.
+ * below spell it out again: `generateSW`, which the tests of the worker's check use, writes a rule into a worker as its
+ * own text.
  */
 export const SIGN_IN_PARAM = 'sign-in'
+
+/** The public pages (docs/PUBLIC-PAGES.md), at each of the addresses Pages gives one. */
+export const PUBLIC_PAGE = new RegExp(`^/(${publicPages.map((page) => page.name).join('|')})(\\.html|/)?$`, 'i')
 
 interface Navigation {
   request: { mode: string }
@@ -34,7 +40,7 @@ interface Navigation {
 export const isShellNavigation = ({ request, url }: Navigation): boolean =>
   request.mode === 'navigate' &&
   !/^\/(api|cdn-cgi|\.well-known)\//.test(url.pathname) &&
-  !/^\/(privacy|terms|support)(\.html|\/)?$/i.test(url.pathname) &&
+  !PUBLIC_PAGE.test(url.pathname) &&
   !/[?&]sign-in(=|&|$)/.test(url.search ?? '')
 
 /**
@@ -46,5 +52,5 @@ export const isShellNavigation = ({ request, url }: Navigation): boolean =>
 export const isSignInNavigation = ({ request, url }: Navigation): boolean =>
   request.mode === 'navigate' &&
   !/^\/(api|cdn-cgi|\.well-known)\//.test(url.pathname) &&
-  !/^\/(privacy|terms|support)(\.html|\/)?$/i.test(url.pathname) &&
+  !PUBLIC_PAGE.test(url.pathname) &&
   /[?&]sign-in(=|&|$)/.test(url.search ?? '')

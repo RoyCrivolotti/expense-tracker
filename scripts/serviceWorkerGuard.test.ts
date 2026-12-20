@@ -7,7 +7,13 @@ import { generateSW, type GenerateSWOptions } from 'workbox-build'
 import { afterAll, describe, expect, it } from 'vitest'
 import { precachedEntries } from './serviceWorkerGuard.mjs'
 import { PREVIOUS_OPTIONS } from './offlineStart/previousWorker.mjs'
-import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation, isSignInNavigation } from '../src/sw/shellNavigation'
+import {
+  NAVIGATION_ANSWER_SECONDS,
+  PUBLIC_PAGE,
+  SHELL_URL,
+  isShellNavigation,
+  isSignInNavigation,
+} from '../src/sw/shellNavigation'
 
 // `check-service-worker.mjs` runs the built worker in a VM, and a worker that fails while it loads leaves an unhandled
 // rejection, which vitest would report as a failure of the run. So each worker is checked by the script, as a process.
@@ -77,11 +83,13 @@ async function site(
   let seen = 0
   writeFileSync(
     join(dir, 'sw.js'),
-    worker.replace(route, (found: string) => {
-      seen += 1
-      const wait = seen === routes ? waitSeconds : seen === routes - 1 ? signInWaitSeconds : null
-      return wait === null ? found : `${found}networkTimeoutSeconds:${wait},`
-    }),
+    // The rules are written into it as their own text, so what they read has to be there as well.
+    `const PUBLIC_PAGE=${String(PUBLIC_PAGE)};` +
+      worker.replace(route, (found: string) => {
+        seen += 1
+        const wait = seen === routes ? waitSeconds : seen === routes - 1 ? signInWaitSeconds : null
+        return wait === null ? found : `${found}networkTimeoutSeconds:${wait},`
+      }),
   )
   return dir
 }

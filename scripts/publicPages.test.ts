@@ -4,17 +4,13 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { PUBLIC_PAGES, isItsOwnPage, marksOf } from './publicPageMarks.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
 
-const NAMES = ['privacy', 'terms', 'support'] as const
-const pages = NAMES.map((name) => ({ name, html: read(`public/${name}.html`) }))
+const pages = PUBLIC_PAGES.map((page) => ({ ...page, name: page.path.slice(1), html: read(`public/${page.file}`) }))
 const css = read('public/pages/page.css')
-
-/** What is still to be settled or built, as each page shows it. */
-const marksOf = (html: string) =>
-  [...html.matchAll(/<mark>([\s\S]*?)<\/mark>/g)].map(([, text]) => text.replace(/\s+/g, ' '))
 
 const CONTACT = '[To fill in: the contact address]'
 const DATE = '[To fill in: the date this text takes effect]'
@@ -23,47 +19,62 @@ const ON_REQUEST = '[Not true yet: waits for a way for us to delete an account w
 const BUYING = '[Not true yet: waits for buying in the iPhone app to be built]'
 const NOTICE = '[Not true yet: waits for a way to show a notice in Keel]'
 
+/** Every mark of every page, in order. */
+const OPEN: Record<string, string[]> = {
+  privacy: [
+    DATE,
+    '[Not true yet: waits for the iPhone app and this address to be open to the public]',
+    '[To fill in: the name and postal address of the person or company that runs Keel]',
+    DELETING,
+    BUYING,
+    '[To confirm in the Cloudflare account: what these notes hold, and for how long]',
+    '[To confirm in the Cloudflare account: the 14 and the 30 days]',
+    '[Not true yet: waits for the automatic deletion to be built]',
+    DELETING,
+    ON_REQUEST,
+    ON_REQUEST,
+    NOTICE,
+    CONTACT,
+  ],
+  terms: [
+    DATE,
+    '[Not true yet: waits for the iPhone app and this address to be open to the public, and for the screen where a new person accepts these terms]',
+    '[To fill in: the name and postal address of the person or company that sells Keel]',
+    '[Not true yet: this part, Cancelling and Refunds wait for buying in the iPhone app to be built]',
+    '[Not true yet: waits for the grace period to be set up with Apple]',
+    BUYING,
+    '[Not true yet: waits for the automatic deletion and the screen that shows its date]',
+    DELETING,
+    '[Not true yet: waits for a way for us to close an account, and to show a notice in Keel]',
+    NOTICE,
+    '[To fill in: the law that applies and the courts that decide]',
+    CONTACT,
+  ],
+  support: [CONTACT, '[Not true yet: waits for the subscription screen]', DELETING],
+}
+
+describe('the list of the pages', () => {
+  it('has every page there is, so that none is served unchecked or from an old copy', () => {
+    const files = readdirSync(join(ROOT, 'public'), { recursive: true }).map(String)
+    expect(files.filter((file) => /\.html?$/i.test(file)).sort()).toEqual(pages.map(({ file }) => file).sort())
+  })
+
+  it('tells each by its own heading', () => {
+    for (const { html, path, heading } of pages) {
+      expect(isItsOwnPage({ heading }, html), path).toBe(true)
+      for (const other of pages) if (other.path !== path) expect(isItsOwnPage(other, html), path).toBe(false)
+    }
+  })
+})
+
 describe('what a page still leaves open', () => {
+  it('is listed below for every page', () => {
+    expect(pages.map(({ name }) => name)).toEqual(Object.keys(OPEN))
+  })
+
   // None may be left when a host of the app's own sign-in goes live. One that is settled or built goes from the page and
   // from here in the same change, so that a promise the app does not keep is never published unmarked by accident.
-  it.each([
-    [
-      'privacy',
-      [
-        DATE,
-        '[Not true yet: waits for the iPhone app and this address to be open to the public]',
-        '[To fill in: the name and postal address of the person or company that runs Keel]',
-        DELETING,
-        BUYING,
-        '[To confirm in the Cloudflare account: what these notes hold, and for how long]',
-        '[To confirm in the Cloudflare account: the 14 and the 30 days]',
-        '[Not true yet: waits for the automatic deletion to be built]',
-        DELETING,
-        ON_REQUEST,
-        ON_REQUEST,
-        NOTICE,
-        CONTACT,
-      ],
-    ],
-    [
-      'terms',
-      [
-        DATE,
-        '[Not true yet: waits for the iPhone app and this address to be open to the public, and for the screen where a new person accepts these terms]',
-        '[To fill in: the name and postal address of the person or company that sells Keel]',
-        '[Not true yet: this part, Cancelling and Refunds wait for buying in the iPhone app to be built]',
-        '[Not true yet: waits for the grace period to be set up with Apple]',
-        BUYING,
-        '[Not true yet: waits for the automatic deletion and the screen that shows its date]',
-        DELETING,
-        '[Not true yet: waits for a way for us to close an account, and to show a notice in Keel]',
-        NOTICE,
-        '[To fill in: the law that applies and the courts that decide]',
-        CONTACT,
-      ],
-    ],
-    ['support', [CONTACT, '[Not true yet: waits for the subscription screen]', DELETING]],
-  ])('on /%s is marked, and is all of this', (name, expected) => {
+  it.each(Object.entries(OPEN))('on /%s is marked, and is all of this', (name, expected) => {
     expect(marksOf(pages.find((page) => page.name === name)!.html)).toEqual(expected)
   })
 })
@@ -78,8 +89,9 @@ describe.each(pages)('/$name', ({ html }) => {
 
   it('links to the other pages and the app, and out of Keel only over https', () => {
     const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
-    expect(links).toEqual(expect.arrayContaining(['/', '/privacy', '/terms', '/support']))
-    const own = new Set(['/', '/privacy', '/terms', '/support', '#contact'])
+    const paths = PUBLIC_PAGES.map(({ path }) => path)
+    expect(links).toEqual(expect.arrayContaining(['/', ...paths]))
+    const own = new Set(['/', ...paths, '#contact'])
     for (const link of links.filter((href) => !own.has(href))) expect(link).toMatch(/^https:\/\//)
   })
 

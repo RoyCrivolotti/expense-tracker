@@ -13,6 +13,7 @@
  */
 import type { DevConfig } from '#scripts/scaling/guard.ts'
 import { buildDemoLedger, type DemoLedger } from './ledger'
+import { countGoing, forgetStatements } from './forgetPeople'
 import type { Wrangler } from './wrangler'
 import {
   assertMigrated,
@@ -44,10 +45,16 @@ export interface ResetOptions {
   log: (line: string) => void
   /**
    * Keeps the R2 keys of the receipt rows about to be deleted, which are the only list of those files, and says
-   * where. Called before the first write, only when there are any.
+   * where. Called before the first write, only when there are any. Absent: no list is kept.
    */
-  saveReceiptKeys: (keys: string[]) => string
-  /** Swappable for tests; the real one is `buildDemoLedger`. */
+  saveReceiptKeys?: (keys: string[]) => string
+  /** The addresses of the only people who stay among those who may sign in. Absent: everyone does. */
+  keepOnly?: readonly string[]
+  /** What goes into the emptied tables, in words; absent, the demo ledger. */
+  filling?: string
+  /** Set when an owner the target's allow-list lacks is worth a line and not a refusal. */
+  ownerMayBeNew?: boolean
+  /** What makes those rows; absent, `buildDemoLedger`. */
   build?: (
     owner: string,
     today: string,
@@ -64,7 +71,7 @@ export interface ResetResult {
 
 /** The arguments `npm run reset:staging-demo` takes. Anything else is refused, so a typo cannot fall to a default. */
 export const RESET_ARGS = {
-  values: ['database', 'local', 'config', 'today'],
+  values: ['database', 'local', 'config', 'today', 'forget-everyone-except'],
   flags: ['replace-all-data'],
 } as const
 
@@ -79,6 +86,20 @@ function describe(
   for (const t of KEPT_TABLES) if (t in before) log(line(t))
 }
 
+/** The people who go, as rows of each table. Names none of them. */
+function describeGoing(
+  wrangler: Wrangler,
+  options: ResetOptions,
+  tables: readonly string[],
+  keep: readonly string[],
+): void {
+  const [going = {}] = query(wrangler, options, countGoing(tables, keep))
+  options.log(
+    `Except in these, where everyone but the ${keep.length} people to keep goes too, and their access with them:`,
+  )
+  for (const [table, n] of Object.entries(going)) options.log(`  ${table.padEnd(26)} ${String(n).padStart(8)}`)
+}
+
 function takeBookmark(
   wrangler: Wrangler,
   options: ResetOptions,
@@ -91,12 +112,37 @@ function takeBookmark(
   return info.bookmark
 }
 
-export function runReset(
+/** What becomes of the receipt files whose rows go, said before anything is written. */
+function describeReceipts(
+  { log, saveReceiptKeys }: ResetOptions,
+  receipts: number,
+): void {
+  if (receipts === 0) return
+  log(`${receipts} receipt row(s) go, and the files they name stay in R2.`)
+  log(
+    saveReceiptKeys
+      ? 'Their keys are saved before the first write: see docs/OPS.md, "Receipt files left behind".'
+      : 'No list of them is written here, since each name starts with an address: see docs/OPS.md, "Receipt files left behind".',
+  )
+}
+
+function saveReceipts(
   wrangler: Wrangler,
   options: ResetOptions,
-): ResetResult {
-  const { log } = options
-  const id = checkTarget(wrangler, options)
+  receipts: number,
+): void {
+  if (receipts === 0 || !options.saveReceiptKeys) return
+  const keys = query(wrangler, options, 'SELECT object_key, thumb_key FROM transaction_attachments')
+    .flatMap((r) => [r.object_key, r.thumb_key])
+    .filter((k): k is string => typeof k === 'string' && k.length > 0)
+  options.log(`Receipt keys saved to ${options.saveReceiptKeys(keys)}`)
+}
+
+/** Every check of the target, all of them reads. Returns the tables it has. */
+function checkedTables(
+  wrangler: Wrangler,
+  options: ResetOptions,
+): string[] {
   const tables = tablesOf(wrangler, options)
   const unknown = unclassifiedTables(tables)
   if (unknown.length > 0) {
@@ -106,40 +152,50 @@ export function runReset(
   }
   assertMigrated(wrangler, options, tables)
   assertOwnerAllowed(wrangler, options)
+  return tables
+}
+
+/** The statements of the whole reset, in the order they run. */
+function statementsOf(
+  { build, owner, today, keepOnly }: ResetOptions,
+  tables: readonly string[],
+): string[] {
+  const ledger = build ? build(owner, today) : buildDemoLedger({ owner, today })
+  return [
+    ...deleteStatements(tables),
+    ...seedStatements(ledger),
+    ...(keepOnly ? forgetStatements(tables, keepOnly) : []),
+  ]
+}
+
+export function runReset(
+  wrangler: Wrangler,
+  options: ResetOptions,
+): ResetResult {
+  const { log } = options
+  const id = checkTarget(wrangler, options)
+  const tables = checkedTables(wrangler, options)
   const before = counts(wrangler, options, tables)
   log(`Database: ${options.database}${id ? `, id ${id} as Cloudflare reports it` : ' (local)'}`)
   describe(log, before)
   const receipts = before.transaction_attachments ?? 0
-  if (receipts > 0) {
-    log(`${receipts} receipt row(s) go, and the files they name stay in R2.`)
-    log('Their keys are saved before the first write: see docs/OPS.md, "Receipt files left behind".')
-  }
+  describeReceipts(options, receipts)
+  if (options.keepOnly) describeGoing(wrangler, options, tables, options.keepOnly)
 
   if (!options.replace) {
-    log('Nothing written. Add --replace-all-data to replace the emptied tables with the demo ledger.')
+    const filling = options.filling ?? 'the demo ledger'
+    log(`Nothing written. Add --replace-all-data to replace the emptied tables with ${filling}.`)
     return { before }
   }
 
-  const build =
-    options.build ??
-    ((
-      owner: string,
-      today: string,
-    ) => buildDemoLedger({ owner, today }))
-  const ledger = build(options.owner, options.today)
+  const statements = statementsOf(options, tables)
   const bookmark = takeBookmark(wrangler, options)
-  if (receipts > 0) {
-    const keys = query(wrangler, options, 'SELECT object_key, thumb_key FROM transaction_attachments')
-      .flatMap((r) => [r.object_key, r.thumb_key])
-      .filter((k): k is string => typeof k === 'string' && k.length > 0)
-    log(`Receipt keys saved to ${options.saveReceiptKeys(keys)}`)
-  }
+  saveReceipts(wrangler, options, receipts)
   if (bookmark) {
     log(`Restore point: ${bookmark}`)
     log(`To undo: npx wrangler d1 time-travel restore ${options.database} --bookmark=${bookmark}`)
   }
 
-  const statements = [...deleteStatements(tables), ...seedStatements(ledger)]
   const groups = batches(statements)
   groups.forEach((group, i) => {
     wrangler(['d1', 'execute', options.database, ...where(options), '--json', '--command', group.join(';\n')])

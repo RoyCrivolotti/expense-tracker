@@ -62,8 +62,15 @@ export function readOwner(
 ): string {
   const fromEnv = env.DEMO_OWNER?.trim()
   if (fromEnv) return fromEnv.toLowerCase()
+  if (!existsSync(join(root, 'config/access.json')))
+    throw new Error('Set DEMO_OWNER, or copy config/access.example.json to config/access.json')
+  return configuredOwner(root)
+}
+
+/** The operator: `ownerEmail` from the gitignored `config/access.json`, whatever the environment says. */
+export function configuredOwner(root = ROOT): string {
   const path = join(root, 'config/access.json')
-  if (!existsSync(path)) throw new Error('Set DEMO_OWNER, or copy config/access.example.json to config/access.json')
+  if (!existsSync(path)) throw new Error('Copy config/access.example.json to config/access.json')
   const owner = (JSON.parse(readFileSync(path, 'utf8')) as { ownerEmail?: string }).ownerEmail?.trim()
   if (!owner || !owner.includes('@')) throw new Error('config/access.json has no ownerEmail')
   return owner.toLowerCase()

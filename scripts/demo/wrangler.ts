@@ -8,11 +8,12 @@ export type Wrangler = (args: string[]) => string
 
 /**
  * Runs the repository's wrangler. A local run gets no Cloudflare credentials at all, so it cannot reach an account
- * by mistake. Anything wrangler prints on failure is passed on with `secret` replaced, since a failed insert can
+ * by mistake. Wrangler's own log file is off: it would keep the rows read and the statements sent on this computer for
+ * a month. Anything wrangler prints on failure is passed on with `secret` replaced, since a failed insert can
  * quote its statement.
  */
 export function wranglerRunner(options: { local: boolean; secret: string }): Wrangler {
-  const env: NodeJS.ProcessEnv = { ...process.env, WRANGLER_SEND_METRICS: 'false' }
+  const env: NodeJS.ProcessEnv = { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_WRITE_LOGS: 'false' }
   if (options.local) for (const key of Object.keys(env)) if (/^(CLOUDFLARE_|CF_)/.test(key)) delete env[key]
   const hide = (text: string): string => text.split(options.secret).join('<owner>')
   return (args) => {

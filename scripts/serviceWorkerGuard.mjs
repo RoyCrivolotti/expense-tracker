@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import vm from 'node:vm'
+import { PUBLIC_PAGES } from './publicPageMarks.mjs'
 
 const ORIGIN = 'https://app.example'
 
@@ -234,7 +235,7 @@ export async function problemsOfWorker(dist) {
     )
   }
   for (const { url } of entries)
-    if (/^(?:(?:privacy|terms|support)\.html|pages\/)/.test(url))
+    if (url.startsWith('pages/') || PUBLIC_PAGES.some(({ file }) => file === url))
       problems.push(`${url} is precached, so a public page would be answered from an old copy`)
   const network = { state: 'up' }
   const worker = load(dist, entries, network)
@@ -300,7 +301,7 @@ export async function problemsOfWorker(dist) {
       ],
     ),
     // The public pages. The app in the place of one would say that there is no privacy policy.
-    ...['/privacy', '/terms', '/support'].flatMap((path) => [
+    ...PUBLIC_PAGES.flatMap(({ path }) => [
       [`the page ${path} while the network answers`, () => navigation(path), 'up', null],
       [`the page ${path} while the network fails`, () => navigation(path), 'down', null],
     ]),

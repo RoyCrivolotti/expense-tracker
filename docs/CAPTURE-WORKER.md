@@ -73,7 +73,23 @@ in [`log.ts`](../workers/capture/src/log.ts), the `status` the phone got, the `s
 A second line, `event: 'push'`, says what became of each announcement (`outcome`, `reason`, `status`, `devices`, `ms`).
 Nothing from the push goes in: no title, body, merchant, amount, digits or email, and an error is logged by its class
 only. A phone
-whose request never shows up here never reached the Worker, which points at the Shortcut rather than the app.
+whose request never shows up here most likely never reached the Worker, which points at the Shortcut rather than the app.
+A request that was cut off before the Worker wrote its line leaves only a count on the Worker's Metrics page.
+
+Cloudflare's own line per request is off (`invocation_logs = false`): it holds the request's headers, the phone's
+internet address among them, and is kept for up to 7 days. What goes with it is the processor time, the country and the
+headers of each call, and a line for an hourly run that had nothing to send; the Worker's Metrics page still counts every
+run and every error. The live view of `wrangler tail` is not documented to follow the setting, and stores nothing.
+
+The setting reaches a Worker with its next deploy. To read what Cloudflare has, for `expense-capture` and then for
+`expense-capture-stg` (the answer wanted has `"invocation_logs": false`):
+
+```bash
+curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/expense-capture/script-settings" | jq .result.observability.logs
+```
+
+Cloudflare does not say whether it attaches request details to a line the Worker wrote itself, so after the first deploy
+open one such line under the Worker's Logs and look for `cf-connecting-ip`.
 
 ## Deploying it
 

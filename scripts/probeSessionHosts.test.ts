@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { main, sessionHostsOf } from './probe-session-hosts.mjs'
+import { PUBLIC_PAGES } from './publicPageMarks.mjs'
 
 const API_TOKEN = ['deploy', 'token', 'for', 'tests'].join('-')
 const HOST = 'keel.example'
@@ -25,28 +26,45 @@ const project = (
   value?: string,
   type = 'plain_text',
 ) => ({
+  success: true,
   result: {
     subdomain: 'project.pages.dev',
     deployment_configs: { production: { env_vars: value === undefined ? {} : { SESSION_HOSTS: { type, value } } } },
   },
 })
 
+/** Cloudflare's answer with `production` as that part of the settings. */
+const withProduction = (production: unknown) => ({
+  success: true,
+  result: { deployment_configs: { preview: { env_vars: {} }, production } },
+})
+
 const NOT_THERE = { status: 404 }
 
+/** Each public page as it is once nothing on it is left open. */
+const SETTLED: Record<string, Reply[]> = Object.fromEntries(
+  PUBLIC_PAGES.map(({ path, heading }) => [path, [{ status: 200, body: `<h1>${heading}</h1><p>Settled.</p>` }]]),
+)
+
 /**
- * Runs the probe with the API answering `settings`, and the hosts answering the status question with `replies` and the
- * test sign-in with `devReplies`, in order, the last one repeated.
+ * Runs the probe with the API answering `settings`, and the hosts answering the status question with `replies`, the
+ * test sign-in with `devReplies` and the public pages with `pages`, in order, the last one repeated.
  */
 async function probe(
   settings: unknown,
   replies: Reply[] = [REFUSED],
   projects = ['the-project'],
   devReplies: Reply[] = [NOT_THERE],
+  pages: Record<string, Reply[]> = {},
 ) {
   const asked: Array<{ host: string; url: string; method: string; body: string; headers: IncomingMessage['headers'] }> =
     []
   const waited: number[] = []
-  const left: Record<string, Reply[]> = { '/api/access/status': [...replies], '/api/auth/dev': [...devReplies] }
+  const left: Record<string, Reply[]> = {
+    '/api/access/status': [...replies],
+    '/api/auth/dev': [...devReplies],
+    ...Object.fromEntries(Object.entries({ ...SETTLED, ...pages }).map(([path, queue]) => [path, [...queue]])),
+  }
   server = createServer((req: IncomingMessage, res: ServerResponse) => {
     void answer(req, res)
   })
@@ -96,6 +114,8 @@ async function probe(
     hosts: asked.filter((request) => request.url === '/api/access/status'),
     /** The test sign-in. */
     dev: asked.filter((request) => request.url === '/api/auth/dev'),
+    /** The public pages. */
+    pages: asked.filter((request) => request.url in SETTLED),
     api: asked.filter((request) => request.host === 'api.cloudflare.com'),
   }
 }
@@ -104,7 +124,6 @@ describe('a project with no session host', () => {
   it.each([
     ['the variable unset, as production and staging have it', project()],
     ['the variable empty', project('')],
-    ['no settings at all', { result: { subdomain: 'x' } }],
   ])('passes and asks nothing: %s', async (_, settings) => {
     const result = await probe(settings)
 
@@ -122,6 +141,9 @@ describe('a session host', () => {
     expect(result.output.split('\n')).toEqual([
       'the-project, session host 1 of 1: a made-up session was refused (401).',
       'the-project, session host 1 of 1: the test sign-in is not there (404).',
+      'the-project, session host 1 of 1: /privacy is open and has no mark left.',
+      'the-project, session host 1 of 1: /terms is open and has no mark left.',
+      'the-project, session host 1 of 1: /support is open and has no mark left.',
     ])
     expect(result.waited).toEqual([])
   })
@@ -201,6 +223,7 @@ describe('a session host', () => {
     expect(result.code).toBe(1)
     expect(result.output).toContain('session host 1 of 1 did not answer.')
     expect(result.output).toContain('session host 1 of 1 did not answer for the test sign-in.')
+    for (const { path } of PUBLIC_PAGES) expect(result.output).toContain(`1 of 1 did not answer for ${path}.`)
   })
 
   it('wrong among others fails the run, and the others are still asked', async () => {
@@ -259,6 +282,89 @@ describe('the test sign-in on a session host', () => {
   })
 })
 
+describe('the public pages of a session host', () => {
+  const asking = (pages: Record<string, Reply[]>) =>
+    probe(project(HOST), [REFUSED], ['the-project'], [NOT_THERE], pages)
+  const page = (
+    path: string,
+    body: string,
+  ): Reply => ({ status: 200, body: `${SETTLED[path][0].body}${body}` })
+
+  it.each([
+    ['the app in its place, which has no mark', { status: 200, body: '<div id="root"></div>' }, 'is not its own'],
+    ['no page', { status: 404 }, 'answered 404 for /terms, expected 200'],
+  ])('fail a staging host as well that answers /terms with %s', async (_, reply: Reply, problem) => {
+    const result = await probe(project(HOST), [REFUSED], ['live', '--staging', 'stg'], [NOT_THERE], {
+      '/terms': [reply],
+    })
+
+    expect(result.code).toBe(1)
+    expect(result.output).toMatch(new RegExp(`::error::stg, session host 1 of 1 .*${problem}`))
+  })
+
+  it('with a mark are a warning on staging, at once, and a failure on the others', async () => {
+    const marked = { '/terms': [page('/terms', '<mark>[To fill in: who]</mark>')] }
+    const staging = await probe(project(HOST), [REFUSED], ['--staging', 'stg'], [NOT_THERE], marked)
+
+    expect(staging.code).toBe(0)
+    expect(staging.waited).toEqual([])
+    expect(staging.output.match(/::.*/g)).toEqual([
+      '::warning::stg, session host 1 of 1 answered for /terms with a page that still has 1 mark of something not settled or not built.',
+    ])
+
+    await new Promise<void>((done) => server!.close(() => done()))
+    const both = await probe(project(HOST), [REFUSED], ['live', '--staging', 'stg'], [NOT_THERE], marked)
+    expect(both.code).toBe(1)
+    expect(both.output.match(/::error::\w+/g)).toEqual(['::error::live'])
+  })
+
+  it('with a mark on staging never turn a session that was believed there into a warning', async () => {
+    const marked = { '/terms': [page('/terms', '<mark>[To fill in: who]</mark>')] }
+    const result = await probe(project(HOST), [{ status: 200 }], ['--staging', 'stg'], [NOT_THERE], marked)
+
+    expect(result.code).toBe(1)
+    expect(result.output.match(/::error::.*/g)).toEqual([
+      '::error::stg, session host 1 of 1 answered 200: a made-up session was believed.',
+    ])
+  })
+
+  it.each(PUBLIC_PAGES.map(({ path }) => path))('fail the run when %s alone has a mark left', async (path) => {
+    const result = await asking({ [path]: [page(path, '<mark>[To fill in: who]</mark><mark>[Not true yet]</mark>')] })
+
+    expect(result.code).toBe(1)
+    expect(result.output.match(/::error::.*/g)).toEqual([
+      `::error::the-project, session host 1 of 1 answered for ${path} with a page that still has 2 marks of something not settled or not built.`,
+    ])
+    expect(result.pages).toHaveLength(5 + PUBLIC_PAGES.length - 1)
+  })
+
+  it('are read by someone who is not signed in', async () => {
+    const { pages } = await asking({})
+
+    expect(pages.map(({ method, url }) => `${method} ${url}`)).toEqual(PUBLIC_PAGES.map(({ path }) => `GET ${path}`))
+    for (const { headers } of pages) expect([headers.cookie, headers.authorization]).toEqual([undefined, undefined])
+  })
+
+  it.each([
+    ['the app in its place, which has no mark', { status: 200, body: '<div id="root"></div>' }, 'is not its own.'],
+    ['another of the pages', SETTLED['/support'][0], 'is not its own.'],
+    ['the sign-in of Cloudflare Access', { status: 302, headers: { location: '/login' } }, 'answered 302 for /terms'],
+    ['no page', { status: 404 }, 'answered 404 for /terms, expected 200'],
+  ])('fail when /terms answers with %s', async (_, reply: Reply, problem) => {
+    const result = await asking({ '/terms': [reply] })
+
+    expect(result.code).toBe(1)
+    expect(result.output).toContain(problem)
+  })
+
+  it('pass when only the version before this deploy had the mark', async () => {
+    const result = await asking({ '/privacy': [page('/privacy', '<mark>[To fill in]</mark>'), SETTLED['/privacy'][0]] })
+
+    expect(result.code).toBe(0)
+    expect(result.waited).toEqual([2_000])
+  })
+})
+
 it('asks Cloudflare’s API again after an error, and not after a refusal', async () => {
   expect((await probe(503)).api).toHaveLength(5)
   await new Promise<void>((done) => server!.close(() => done()))
@@ -269,6 +375,17 @@ describe('settings that cannot be read', () => {
   it.each([
     ['the API refuses', 403, 'Cloudflare answered 403'],
     ['the API sends something else', '<html>keel.example</html>', 'Cloudflare sent no project'],
+    ['the API says it failed, with a project', { ...project(), success: false }, 'Cloudflare sent no project'],
+    ['the answer has no settings', { success: true, result: { subdomain: 'x' } }, 'lacks the project’s production'],
+    ['the answer is an empty list', { success: true, result: [] }, 'lacks the project’s production'],
+    ['the answer has the previews’ settings alone', withProduction(undefined), 'lacks the project’s production'],
+    ['the production part is empty', withProduction({}), 'lacks the project’s production'],
+    ['the production part has no variables', withProduction({ env_vars: null }), 'lacks the project’s production'],
+    [
+      'the variable has no value',
+      withProduction({ env_vars: { SESSION_HOSTS: { type: 'plain_text' } } }),
+      'lacks the value',
+    ],
     ['the variable is a secret', project('', 'secret_text'), 'not a plain variable'],
     ['an entry is not a public hostname', project('https://keel.example'), '1 of the entries'],
     ['a deployed project lists localhost', project('localhost'), '1 of the entries'],
@@ -308,6 +425,18 @@ describe('the log, which is public', () => {
       await new Promise<void>((done) => server!.close(() => done()))
     }
   })
+})
+
+it.each([
+  ['no staging project after the word', ['live', '--staging']],
+  ['two', ['live', '--staging', 'a', 'b']],
+  ['a word it does not know', ['live', '--stagin', 'stg']],
+])('fails on %s, and asks nothing', async (_, argv) => {
+  const result = await probe(project(HOST), [REFUSED], argv)
+
+  expect(result.code).toBe(1)
+  expect(result.output).toContain('Usage')
+  expect(result.api).toEqual([])
 })
 
 it('fails when run with no project, so a mistyped step cannot pass', () => {

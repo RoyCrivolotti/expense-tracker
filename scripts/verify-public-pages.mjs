@@ -13,15 +13,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { startSite } from './offlineStart/site.mjs'
+import { PUBLIC_PAGES } from './publicPageMarks.mjs'
 
 const DIST = process.env.DIST ?? join(import.meta.dirname, '..', 'dist')
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
 const SHOTS = process.env.SHOTS
-const PAGES = [
-  ['/privacy', 'Privacy policy'],
-  ['/terms', 'Terms of use'],
-  ['/support', 'Support'],
-]
+const PAGES = PUBLIC_PAGES.map(({ path, heading }) => [path, heading])
 /** Longer than the worker waits for the network before it answers with the app (`NAVIGATION_ANSWER_SECONDS`). */
 const SLOW_MS = 5_000
 
@@ -90,7 +87,7 @@ async function openBesideTheWorker(
       const requests = (await Promise.all(caches.map((cache) => cache.keys()))).flat()
       return requests.map((request) => new URL(request.url).pathname)
     })
-    const pages = kept.filter((path) => /^\/(privacy|terms|support|pages\/)/.test(path))
+    const pages = kept.filter((path) => path.startsWith('/pages/') || PAGES.some(([page]) => path.startsWith(page)))
     check(engine, 'the worker keeps the app', kept.includes('/index.html'), kept.join(', '))
     check(engine, 'and no copy of a public page', pages.length === 0, pages.join(', '))
     for (const [path, title] of PAGES) {

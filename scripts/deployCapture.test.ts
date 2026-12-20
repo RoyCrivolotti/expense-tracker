@@ -141,6 +141,12 @@ describe('filledConfig', () => {
     expect(filled).not.toContain('"<')
   })
 
+  it('keeps Cloudflare’s own line per request off, which holds the phone’s address, and the Worker’s own line on', () => {
+    const [, logs = ''] = /^\[observability\.logs\]\n((?:.+\n)*)/m.exec(filledConfig(TEMPLATE, values)) ?? []
+
+    expect(logs.split('\n').filter(Boolean)).toEqual(['enabled = true', 'invocation_logs = false'])
+  })
+
   it.each(['name', 'database_name', 'database_id'])('refuses a config without exactly one %s line', (key) => {
     const line = new RegExp(`^${key} = .*$`, 'm')
 

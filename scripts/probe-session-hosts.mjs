@@ -1,24 +1,28 @@
 #!/usr/bin/env node
 /**
- * After a deploy: ask every host of the app's own sign-in whether it refuses a made-up session, and whether the test
- * sign-in is a 404 there. Writes nothing.
+ * After a deploy: ask every host of the app's own sign-in whether it refuses a made-up session, whether the test
+ * sign-in is a 404 there, and whether its public pages have a mark left. Writes nothing.
  *
- *   node scripts/probe-session-hosts.mjs <pages-project>...
+ *   node scripts/probe-session-hosts.mjs <pages-project>... [--staging <pages-project>]
  *
  * The hosts are the project's own `SESSION_HOSTS`, read from its production settings, so this needs no list of them
- * here. A project without the setting has none, and passes. Each host gets two requests:
+ * here. A project without the setting has none, and passes. Each host gets two requests, and one for each public page:
  *
  * - its status, with a session cookie made up on the spot, must be the 401 that says the session is not known
  *   (`WWW-Authenticate: Keel-Session`). A 401 without that header means another check answered;
- * - `POST /api/auth/dev` with an empty object must be a 404. Were the route there, that body is a 400 and signs in nobody.
+ * - `POST /api/auth/dev` with an empty object must be a 404. Were the route there, that body is a 400 and signs in nobody;
+ * - each public page (docs/PUBLIC-PAGES.md) must answer as itself to someone who is not signed in, and with nothing
+ *   marked as not settled or not built. On a staging project a mark is a warning: the sign-in is tried there before the
+ *   pages are done, and a run that always ends red would hide a session that was believed.
  *
  * Cloudflare can serve the version before this one for a moment after a deploy, so a wrong answer is asked for again,
- * over about 30 seconds, and the last one counts. A success is the one answer that fails at once.
+ * over about 30 seconds, and the last one counts. Only a made-up session or a test sign-in that succeeds fails at once.
  *
  * The Actions log of this repo is public, so a host is named by its place in the setting, and nothing an answer held is
  * printed. Needs CLOUDFLARE_API_TOKEN with Pages read, and CLOUDFLARE_ACCOUNT_ID.
  */
 import { pathToFileURL } from 'node:url'
+import { PUBLIC_PAGES, isItsOwnPage, openMarks } from './publicPageMarks.mjs'
 
 const API = 'https://api.cloudflare.com/client/v4'
 const TIMEOUT_MS = 20_000
@@ -28,15 +32,24 @@ const WAITS_MS = [2_000, 4_000, 8_000, 16_000]
 const BARE_HOSTNAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
 
 /**
- * The session hosts a Pages project is deployed with, and how many entries of the setting are not hostnames.
+ * The session hosts a Pages project is deployed with, and how many entries of the setting are not hostnames. Throws when
+ * the answer does not hold what it takes to say so.
  * @param {unknown} project the `result` of Cloudflare's answer for the project
  * @returns {{ hosts: string[], unusable: number }}
  */
 export function sessionHostsOf(project) {
-  const setting = /** @type {any} */ (project)?.deployment_configs?.production?.env_vars?.SESSION_HOSTS
+  const variables = /** @type {any} */ (project)?.deployment_configs?.production?.env_vars
+  // Both projects have variables there, so an answer without any is not one that says there is no host.
+  if (variables === null || typeof variables !== 'object' || Array.isArray(variables)) {
+    throw new Error(
+      'Cloudflare’s answer lacks the project’s production variables (deployment_configs.production.env_vars)',
+    )
+  }
+  const setting = variables.SESSION_HOSTS
   if (setting === undefined || setting === null) return { hosts: [], unusable: 0 }
   if (setting.type !== 'plain_text') throw new Error('SESSION_HOSTS is not a plain variable, so it cannot be read')
-  const entries = String(setting.value ?? '')
+  if (typeof setting.value !== 'string') throw new Error('Cloudflare’s answer lacks the value of SESSION_HOSTS')
+  const entries = setting.value
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter((entry) => entry !== '')
@@ -82,7 +95,7 @@ async function askUntil(
     } catch {
       // Unreachable, or too slow: tried again below.
     }
-    if (attempt === WAITS_MS.length || isSettled(response)) return response
+    if ((await isSettled(response)) || attempt === WAITS_MS.length) return response
     await wait(WAITS_MS[attempt])
   }
 }
@@ -91,7 +104,10 @@ async function askUntil(
 const apiHasAnswered = (response) =>
   response !== null && response.status !== 408 && response.status !== 429 && response.status < 500
 
-/** What each host is asked: the request, what is wrong with an answer (null when it is right), and the line for a right one. */
+/**
+ * What each host is asked: the request, what is wrong with an answer (null when it is right), the line for a right one,
+ * and whether an answer is too bad to ask again.
+ */
 const QUESTIONS = [
   {
     path: '/api/access/status',
@@ -104,6 +120,7 @@ const QUESTIONS = [
       return isMarked ? null : 'answered 401 without the mark of a session that is not known'
     },
     right: 'a made-up session was refused (401)',
+    isFinal: (response) => Boolean(response?.ok),
   },
   {
     path: '/api/auth/dev',
@@ -113,41 +130,113 @@ const QUESTIONS = [
       return response.status === 404 ? null : `answered ${response.status} for the test sign-in, expected 404`
     },
     right: 'the test sign-in is not there (404)',
+    isFinal: (response) => Boolean(response?.ok),
   },
+  ...PUBLIC_PAGES.map((page) => ({
+    path: page.path,
+    request: () => ({}),
+    async problemWith(response) {
+      if (response === null) return `did not answer for ${page.path}`
+      if (response.status !== 200) return `answered ${response.status} for ${page.path}, expected 200`
+      const html = await response.text().catch(() => '')
+      if (!isItsOwnPage(page, html)) return `answered for ${page.path} with a page that is not its own`
+      const marks = openMarks(html)
+      return marks && { open: `answered for ${page.path} with a page that ${marks}` }
+    },
+    right: `${page.path} is open and has no mark left`,
+  })),
 ]
 
 /**
- * @param {string[]} projects
+ * The session hosts of a Pages project, as Cloudflare has them now. Throws when they cannot be read.
+ * @param {string} project
+ * @param {Parameters<typeof withDefaults>[0]} [given]
+ */
+export async function readSessionHosts(
+  project,
+  given,
+) {
+  const deps = withDefaults(given)
+  const answer = await askUntil(
+    apiHasAnswered,
+    deps,
+    `${API}/accounts/${deps.env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/${project}`,
+    { headers: { authorization: `Bearer ${deps.env.CLOUDFLARE_API_TOKEN}` } },
+  )
+  if (answer?.status !== 200) throw new Error(`Cloudflare answered ${answer?.status ?? 'nothing'}`)
+  // Not the parser's own error, which quotes what it could not read.
+  const body = await answer.json().catch(() => null)
+  if (body?.success !== true || !body.result) throw new Error('Cloudflare sent no project')
+  return sessionHostsOf(body.result)
+}
+
+/**
+ * What is wrong with a host's answer to a question, once it is right, not worth asking again, or the last. Null when
+ * right, and `{ open }` for a page that is right but for its marks.
+ * @returns {Promise<string | { open: string } | null>}
+ */
+async function problemOn(
+  host,
+  question,
+  mayHaveMarks,
+  deps,
+) {
+  let problem = null
+  await askUntil(
+    async (response) => {
+      problem = await question.problemWith(response)
+      return problem === null || Boolean(question.isFinal?.(response)) || (mayHaveMarks && Boolean(problem.open))
+    },
+    deps,
+    `https://${host}${question.path}`,
+    question.request(),
+  )
+  return problem
+}
+
+/**
+ * `<project>... [--staging <project>]`, or null when that is not what it is.
+ * @param {string[]} argv
+ * @returns {{ project: string, isStaging: boolean }[] | null}
+ */
+function projectsOf(argv) {
+  const at = argv.indexOf('--staging')
+  const live = at === -1 ? argv : argv.slice(0, at)
+  const staging = at === -1 ? [] : argv.slice(at + 1)
+  const isWrong = argv.length === 0 || (at !== -1 && staging.length !== 1)
+  if (isWrong || [...live, ...staging].some((name) => name.startsWith('-'))) return null
+  return [
+    ...live.map((project) => ({ project, isStaging: false })),
+    ...staging.map((project) => ({ project, isStaging: true })),
+  ]
+}
+
+/**
+ * @param {string[]} argv
  * @param {Parameters<typeof withDefaults>[0]} [given]
  * @returns {Promise<number>} the exit code
  */
 export async function main(
-  projects,
+  argv,
   given,
 ) {
   const deps = withDefaults(given)
-  const { env, log } = deps
-  let failed = projects.length === 0 ? 1 : 0
-  if (failed) log('::error::Usage: node scripts/probe-session-hosts.mjs <pages-project>...')
+  const { log } = deps
+  const projects = projectsOf(argv)
+  if (!projects) {
+    log('::error::Usage: node scripts/probe-session-hosts.mjs <pages-project>... [--staging <pages-project>]')
+    return 1
+  }
+  let failed = 0
   const fail = (text) => {
     failed = 1
     log(`::error::${text}`)
   }
-  for (const project of projects) {
+  for (const { project, isStaging } of projects) {
     let hosts
     let unusable
     try {
-      const answer = await askUntil(
-        apiHasAnswered,
-        deps,
-        `${API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/${project}`,
-        { headers: { authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` } },
-      )
-      if (answer?.status !== 200) throw new Error(`Cloudflare answered ${answer?.status ?? 'nothing'}`)
-      // Not the parser's own error, which quotes what it could not read.
-      const body = await answer.json().catch(() => null)
-      if (!body?.result) throw new Error('Cloudflare sent no project')
-      ;({ hosts, unusable } = sessionHostsOf(body.result))
+      ;({ hosts, unusable } = await readSessionHosts(project, deps))
     } catch (error) {
       fail(`${project}: its session hosts could not be read. ${error instanceof Error ? error.message : ''}`)
       continue
@@ -156,11 +245,11 @@ export async function main(
     if (hosts.length === 0 && unusable === 0) log(`${project}: no session host is set, so there is nothing to ask.`)
     for (const [i, host] of hosts.entries()) {
       const name = `${project}, session host ${i + 1} of ${hosts.length}`
-      for (const { path, request, problemWith, right } of QUESTIONS) {
-        const isSettled = (response) => Boolean(response?.ok) || problemWith(response) === null
-        const problem = problemWith(await askUntil(isSettled, deps, `https://${host}${path}`, request()))
-        if (problem) fail(`${name} ${problem}.`)
-        else log(`${name}: ${right}.`)
+      for (const question of QUESTIONS) {
+        const problem = await problemOn(host, question, isStaging, deps)
+        if (problem === null) log(`${name}: ${question.right}.`)
+        else if (isStaging && problem.open) log(`::warning::${name} ${problem.open}.`)
+        else fail(`${name} ${problem.open ?? problem}.`)
       }
     }
   }

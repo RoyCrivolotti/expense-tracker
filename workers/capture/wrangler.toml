@@ -20,6 +20,12 @@ preview_urls = false
 [observability]
 enabled = true
 
+# Cloudflare's own line per request is off: it keeps the request's headers for days, the phone's internet address among
+# them. The Worker's own line, above, has neither.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 # Hourly, to send the daily and weekly summaries (docs/PUSH.md, "Daily and weekly summaries"). Cloudflare's cron runs in
 # UTC and knows nothing of a person's evening or of summer time, so every run asks each person what hour it is for them.
 [triggers]
