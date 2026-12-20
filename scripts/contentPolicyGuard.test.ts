@@ -92,6 +92,11 @@ describe('problemsOfPolicy', () => {
     expect(problemsOfPolicy(build({ 'index.html': PAGE.replace('<body>', `<body>${tag}`) })).join()).toContain(said)
   })
 
+  it('lets a page link to another site, since going there is a choice of the person', () => {
+    const page = '<a class="out" href="https://other.example/">There</a>'
+    expect(problemsOfPolicy(build({ 'help.html': page }))).toEqual([])
+  })
+
   it.each([
     ['assets/a.js', 'x=eval("1")', 'makes code out of text'],
     ['assets/a.js', 'x=new Function("1")', 'makes code out of text'],

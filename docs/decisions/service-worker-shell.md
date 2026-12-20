@@ -20,7 +20,8 @@ worker keeps no response outside its precache.
 
 So is everything under `/.well-known/`, which the server answers for others to read: the list of iPhone apps that may
 claim the host's addresses is there ([SIGN-IN-IPHONE.md](../SIGN-IN-IPHONE.md)), since Apple fixes its address. The shell
-in its place would say there is none. Both ends of a sign-in are under `/api/`, so they need no rule of their own.
+in its place would say there is none. So are the [public pages](../PUBLIC-PAGES.md), which are files of their own and not
+precached either: a copy in the worker would be an old policy, and the shell in their place would say there is none. Both ends of a sign-in are under `/api/`, so they need no rule of their own.
 
 **Consequences.**
 - A launch with no network opens the app. The access check cannot answer, so the app opens on the saved copy of the data

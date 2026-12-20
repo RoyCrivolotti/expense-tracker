@@ -31,8 +31,10 @@ export default defineConfig({
       filename: 'sw.ts',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
-        // The drawings the icon PNGs are made from. Nothing loads them at run time.
-        globIgnores: ['icons/app-icon*.svg'],
+        // The drawings the icon PNGs are made from, which nothing loads at run time, and the public pages with their files
+        // (docs/PUBLIC-PAGES.md), which are always the server's: kept here they would be an old policy, and a download for
+        // everyone who opens the app.
+        globIgnores: ['icons/app-icon*.svg', 'privacy.html', 'terms.html', 'support.html', 'pages/**'],
         rollupFormat: 'iife',
       },
       devOptions: { enabled: false },

@@ -27,12 +27,14 @@ interface Navigation {
  * A page is a navigation, and so is an API URL opened in a tab (a receipt, an export), and the Access endpoints are
  * navigations too. Those are left to the browser: an offline receipt is an error and not the shell, and Access must
  * answer for itself. So is anything under `/.well-known/`, which the server answers for others to read (which iPhone
- * apps may claim Keel's addresses), never with a page of the app. A navigation made to sign in is not one of these
- * either (`isSignInNavigation`).
+ * apps may claim Keel's addresses), never with a page of the app. So are the privacy policy, the terms and the support
+ * page, which are files of their own: the app in their place, on a slow connection, would read as if they did not exist. A
+ * navigation made to sign in is not one of these either (`isSignInNavigation`).
  */
 export const isShellNavigation = ({ request, url }: Navigation): boolean =>
   request.mode === 'navigate' &&
   !/^\/(api|cdn-cgi|\.well-known)\//.test(url.pathname) &&
+  !/^\/(privacy|terms|support)(\.html|\/)?$/i.test(url.pathname) &&
   !/[?&]sign-in(=|&|$)/.test(url.search ?? '')
 
 /**
@@ -44,4 +46,5 @@ export const isShellNavigation = ({ request, url }: Navigation): boolean =>
 export const isSignInNavigation = ({ request, url }: Navigation): boolean =>
   request.mode === 'navigate' &&
   !/^\/(api|cdn-cgi|\.well-known)\//.test(url.pathname) &&
+  !/^\/(privacy|terms|support)(\.html|\/)?$/i.test(url.pathname) &&
   /[?&]sign-in(=|&|$)/.test(url.search ?? '')

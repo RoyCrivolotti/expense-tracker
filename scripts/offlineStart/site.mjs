@@ -3,6 +3,7 @@
  * person to. What matters to a service worker is how they differ from a plain file server:
  *
  * - `/index.html` is a redirect to `/`.
+ * - `/privacy.html` is a redirect to `/privacy`, which is answered with that file. So for every page but the app's.
  * - A project without a 404 page is a single page app: a path that is not a file, whatever it ends in, is `index.html`.
  * - Behind Access, a request without a session is a redirect to another origin, not an error.
  */
@@ -168,7 +169,13 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       res.writeHead(body.status, Object.fromEntries(body.headers))
       return res.end(Buffer.from(await body.arrayBuffer()))
     }
-    let file = normalize(join(state.root, url.pathname === '/' ? 'index.html' : url.pathname))
+    const named = normalize(join(state.root, url.pathname))
+    if (named.startsWith(state.root) && named.endsWith('.html') && existsSync(named)) {
+      res.writeHead(308, { location: url.pathname.slice(0, -'.html'.length) })
+      return res.end()
+    }
+    let file = url.pathname === '/' ? join(state.root, 'index.html') : named
+    if (file.startsWith(state.root) && existsSync(`${file}.html`)) file = `${file}.html`
     if (!file.startsWith(state.root) || !existsSync(file) || statSync(file).isDirectory())
       file = join(state.root, 'index.html')
     return send(200, readFileSync(file), TYPES[extname(file)] ?? 'application/octet-stream')
