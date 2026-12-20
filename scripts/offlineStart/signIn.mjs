@@ -18,6 +18,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 /** The routes that answer with the address of a provider's page. */
 const STARTS = new Set(['/api/auth/start', '/api/account/sign-ins/start'])
 const SERVED = ['functions/api/auth', 'functions/api/account', 'functions/api/access/status.ts']
+/** The person's ledger and receipts, for a test that needs the real answers and not only their shapes (`ledger`). */
+const LEDGER = ['functions/api/expenses']
 
 // One loader for every file, so they share their modules as on Cloudflare. Loaded one by one, each gets a copy of its own,
 // and the middleware does not know a route's `HttpError`: it answers without the error's code and headers.
@@ -31,20 +33,21 @@ const { createStandInApple } = await load('functions/_shared/testing/standInAppl
 const { createStandInGoogle, STAND_IN_GOOGLE_CLIENT, STAND_IN_GOOGLE_SECRET } = await load(
   'functions/_shared/testing/standInGoogle.ts',
 )
+const { fakeBucket } = await load('functions/_shared/testing/fakeBucket.ts')
 const { migratedDatabase, newStats, sqliteD1 } = await load('src/testing/sqliteD1.ts')
 
 const google = await createStandInGoogle(() => new Date())
 const apple = await createStandInApple(() => new Date())
 
-/** Every route file under `SERVED`, as Pages maps it to a path; `[id]` stands for one segment. */
-async function readRoutes() {
+/** Every route file under `served`, as Pages maps it to a path; `[id]` stands for one segment. */
+async function readRoutes(served) {
   const files = (path) => {
     if (!existsSync(join(ROOT, path))) return []
     if (!statSync(join(ROOT, path)).isDirectory()) return /(?<!\.test)\.ts$/.test(path) ? [path] : []
     return readdirSync(join(ROOT, path)).flatMap((name) => files(`${path}/${name}`))
   }
   const routes = await Promise.all(
-    SERVED.flatMap(files).map(async (file) => ({
+    served.flatMap(files).map(async (file) => ({
       segments: file
         .replace(/^functions/, '')
         .replace(/(\/index)?\.ts$/, '')
@@ -56,15 +59,16 @@ async function readRoutes() {
   const open = (route) => route.segments.filter((segment) => segment.startsWith('[')).length
   return routes.sort((a, b) => open(a) - open(b))
 }
-const ROUTES = await readRoutes()
+const ROUTES = await readRoutes(SERVED)
 
 /** The handler Pages would run for a request, and its params; null when no route has one. */
 function routeFor(
+  routes,
   method,
   pathname,
 ) {
   const asked = pathname.replace(/\/+$/, '').split('/')
-  for (const { segments, handlers } of ROUTES) {
+  for (const { segments, handlers } of routes) {
     if (segments.length !== asked.length) continue
     const params = {}
     const matches = segments.every((segment, i) => {
@@ -144,8 +148,11 @@ function providersFetch(
 /**
  * Starts the provider's page and an empty database. `env` adds to the server's settings or replaces them: an empty
  * `APPLE_KEY_ID` is a host without Apple, and the test sign-in's own variable (`devSignIn.ts`) turns that on.
+ * With `ledger` the routes of the person's ledger are the server's too, over the same database and receipts in memory;
+ * without it they are `rest`'s.
  */
-export async function startSignIn({ env: settings = {} } = {}) {
+export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
+  const routes = ledger ? [...ROUTES, ...(await readRoutes(LEDGER))] : ROUTES
   const db = migratedDatabase()
   const env = {
     DB: sqliteD1(db, newStats()),
@@ -154,6 +161,7 @@ export async function startSignIn({ env: settings = {} } = {}) {
     GOOGLE_CLIENT_SECRET: STAND_IN_GOOGLE_SECRET,
     ...apple.settings,
     SIGN_IN_RATE_KEY: crypto.randomUUID(),
+    ...(ledger ? { RECEIPTS: fakeBucket() } : {}),
     ...settings,
   }
   const signIn = { db, person: { sub: 'stand-in-person-1', email: 'test.person@example.com' } }
@@ -190,7 +198,7 @@ export async function startSignIn({ env: settings = {} } = {}) {
       const response = await middleware({
         ...context,
         next: async () => {
-          const route = routeFor(request.method, pathname)
+          const route = routeFor(routes, request.method, pathname)
           return route ? route.handler({ ...context, params: route.params, next: rest }) : rest()
         },
       })
