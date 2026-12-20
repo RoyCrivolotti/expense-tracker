@@ -77,17 +77,19 @@ KEEL_PORT =
 
 or pass them to `xcodebuild` (`KEEL_HOST=keel.example.com`). A build stops with a plain message if the parts cannot
 make an address. A build for a phone needs a signing team, which goes in the same local file and never in a tracked
-one:
+one. So does the claim on the host that a sign-in comes back to ([what it needs](./SIGN-IN-IPHONE.md#what-a-signed-build-needs)):
 
 ```
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
 DEVELOPMENT_TEAM = <your team id>
+CODE_SIGN_ENTITLEMENTS = Keel.entitlements
 ```
 
 `KEEL_PRODUCT_IDS` names the plans the app sells, in the order it shows them. The tracked ones are invented and exist
 only in `ios/Keel.storekit`; a build for the App Store sets its own in `ios/Local.xcconfig`, and they must match the
-server's `APPLE_PRODUCT_IDS`. A Release build for an `https` address stops if they are still the invented ones.
+server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invented ones, or if its address is not
+`https` on the usual port.
 
 ## What the app does itself
 
@@ -285,6 +287,7 @@ Restore, and the app killed before a purchase was acknowledged.
 
 What only a signed build on a phone can settle:
 
+- The sign-in's return to an https address, and all that hangs on it ([the list](./SIGN-IN-IPHONE.md#what-a-signed-build-needs)).
 - The purchase with Apple's sandbox or the App Store: the real plans and prices, Apple's payment sheet and sign-in,
   Restore on a second phone, and that the header's words agree with what Apple shows in other countries.
 - The offline start on an `https` address, with the phone in airplane mode.

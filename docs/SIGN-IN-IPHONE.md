@@ -28,7 +28,9 @@ on it.
 | `GET /api/auth/ios/return` | Where a sign-in of the app ends. A page with one line, "Go back to the Keel app.", the same for everyone. It reads nothing of the request and writes nothing |
 
 The file names the apps under `webcredentials` and `applinks`. Apple's page does not say which of the two the sheet goes
-by, and only a signed build on a phone can show it.
+by, but iOS 27 does: a build that is not associated is told that an https return "requires Associated Domains using the
+`webcredentials` service type". So the app claims that one alone, and `applinks` can leave the file once a signed build has
+signed in.
 
 ## How a trip ends
 
@@ -72,6 +74,36 @@ With a hand-over, the page keeps it for the next load in this tab, as it does a 
 ([the sign-in screen](./SIGN-IN-BROWSER.md#the-sign-in-screen)), and loads itself again where the person was. From there
 it is the sign-in of a browser: the redeem comes first, and nothing of whoever was signed in before goes on under the new
 session. Without one, the person stays on the screen with the line that says why.
+
+## What a signed build needs
+
+Nothing here can be tried in the simulator. Steps 1 to 3 are for whoever holds the Apple developer account, the rest
+for the operator.
+
+1. In the developer account, under Identifiers, the app's identifier needs the capability **Associated Domains**.
+2. In `ios/Local.xcconfig`, which git ignores, beside the team's lines ([IOS-APP.md](./IOS-APP.md#settings)): the https
+   address of the host, and `CODE_SIGN_ENTITLEMENTS = Keel.entitlements`. That file claims `webcredentials:` for
+   `KEEL_HOST` and names no team. A Release build also needs the real plans in `KEEL_PRODUCT_IDS`, and stops without
+   either.
+3. Read the app id off the signed build: `codesign -d --entitlements - <path to Keel.app>`, the value of
+   `application-identifier`.
+4. The host's own sign-in has to work in a browser first: the host in `SESSION_HOSTS`, the settings of Google and Apple,
+   and the host's two callback addresses registered with them ([SIGN-IN.md](./SIGN-IN.md#the-provider-settings)).
+5. Set `IOS_APP_IDS` to the app id on the Pages project and deploy. Cloudflare Access must not cover the host: Apple reads
+   the file with no credentials.
+6. `curl -si https://<host>/.well-known/apple-app-site-association` must answer 200 with the app id in it. Apple keeps a
+   copy of its own and phones ask that one, at `https://app-site-association.cdn-apple.com/a/v1/<host>`; it can be behind.
+   Then install the app: iOS reads the file when an app is installed or updated.
+
+What to look at on the phone:
+
+- A sign-in with Google and one with Apple end in Keel, signed in. It shows that the https return works at all, that the
+  `h` is in the address the app gets, and that Google shows its page in this sheet.
+- Apple's page in the sheet: whether it offers Face ID, or asks for a password.
+- Quit the app and open it again: still signed in. The same after restarting the phone, and after a week.
+- Cancel at the question, in the sheet, and at the provider: "Sign-in was cancelled."
+- A link to `https://<host>/api/auth/ios/return?h=<43 letters>` tapped in Notes: it must not sign anyone in, nor end a
+  sign-in whose sheet is open.
 
 ## Trying it
 
