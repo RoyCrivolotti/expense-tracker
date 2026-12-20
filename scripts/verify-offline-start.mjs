@@ -1598,6 +1598,8 @@ async function startOwnSignIn(options) {
       who,
     ) {
       const cookie = await signIn.sessionFor(who)
+      // One the server set stays beside an added one in WebKit, and is the one it then sends.
+      await context.clearCookies({ name: cookie.name })
       await context.addCookies([{ ...cookie, url: site.origin }])
       serveLedgerParts(site, ledgerOf(who), who.sub)
       return accountOf(who)
