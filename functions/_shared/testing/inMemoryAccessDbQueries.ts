@@ -9,6 +9,8 @@ export function queryFirst(
   if (sql.includes('COUNT(*)')) return countQuery(sql, state)
   if (sql.includes('SELECT 1')) return allowedUserExists(state, args)
   if (sql.includes('allowed_users')) return state.users.get(asEmail(args[0])) ?? null
+  // Nobody here has a person of the app's own sign-in.
+  if (sql.includes('FROM users')) return null
   return accessRequestQuery(sql, state, args)
 }
 
@@ -62,6 +64,7 @@ export function queryAll(
   state: AccessState,
   args: unknown[],
 ): unknown[] {
+  if (sql.includes('FROM transaction_attachments')) return []
   if (sql.includes('allowed_users') && sql.includes("status = 'active'")) {
     return activeUsers(state.users)
   }

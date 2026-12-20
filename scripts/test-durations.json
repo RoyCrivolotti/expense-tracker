@@ -86,7 +86,6 @@
   "functions/_shared/measure/records.test.ts": 0.2,
   "functions/_shared/measure/routeMatrix.integration.test.ts": 1.4,
   "functions/_shared/metaChangesUses.test.ts": 1.1,
-  "functions/_shared/ownerDataPurge.test.ts": 0.3,
   "functions/_shared/ownership.test.ts": 0.2,
   "functions/_shared/push/pushRepository.test.ts": 0.4,
   "functions/_shared/recentPlans.test.ts": 0.4,

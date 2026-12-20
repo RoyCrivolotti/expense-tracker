@@ -315,8 +315,8 @@ describe('the key', () => {
   })
 
   it('does not come back for an owner who is purged and approved again', async () => {
-    const { purgeOwnerData } = await import('#functions/_shared/ownerDataPurge.ts')
-    await purgeOwnerData(env, BOB)
+    const { removeAtOldAddress } = await import('#functions/_shared/auth/removeUser.ts')
+    await removeAtOldAddress(env, BOB)
     await repos().access.grantAccess(BOB, ALICE)
     await repos().access.grantGroup(BOB, 'expenses', ALICE)
     expect((await send(request({ key: bobKey.key }))).status).toBe(401)

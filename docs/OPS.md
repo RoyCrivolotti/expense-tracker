@@ -65,6 +65,7 @@ default. How the deploy applies migrations, and why a dev database ahead of `mai
 | `scripts/gen-demo-ledger.ts` | `demo:sql` | Write that demo ledger as SQL, touching no database |
 | `scripts/migrate.mjs` | `migrate`, `migrate:dev` | Check any database against `migrations/`, or apply what it lacks (`migrate:dev`: dev) |
 | `scripts/entitlement-free.ts` | `entitlement:free` | Give a person free access or take it back, on any database ([below](#giving-someone-free-access)) |
+| `scripts/remove-user.ts` | `auth:remove-user` | Remove a person and everything of theirs, on any database ([how](./SIGN-IN-CHANGES.md#removing-somebody-by-hand)) |
 | `scripts/measure-d1.mjs` | `measure:d1` | Measure rows billed per route on the dev D1 as a synthetic owner; see [MEASURING.md](./MEASURING.md) |
 | `scripts/deploy-dev.sh` | `deploy:dev` | Deploy to the staging project |
 | `scripts/prune-pages-deployments.mjs` | `prune:deployments` | Delete old deployments of a Pages project (dry run unless `--delete`) |

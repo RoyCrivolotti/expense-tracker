@@ -53,6 +53,14 @@ function deps(overrides: Partial<AccessRepository> = {}): AccessServiceDeps & { 
   }
 }
 
+/** Every read finds nothing: no person of the app's own sign-in, no photos. */
+const prepareEmpty = () =>
+  vi.fn(() => ({
+    bind: vi.fn().mockReturnThis(),
+    first: () => Promise.resolve(null),
+    all: () => Promise.resolve({ results: [] }),
+  }))
+
 const pendingRequest = {
   id: 'req-1',
   email: 'new@example.com',
@@ -162,7 +170,7 @@ describe('accessService', () => {
 
   it('revokes an active user, purges data, but not the owner', async () => {
     const batch = vi.fn().mockResolvedValue(undefined)
-    const prepare = vi.fn(() => ({ bind: vi.fn().mockReturnThis() }))
+    const prepare = prepareEmpty()
     const serviceDeps = deps({
       revokeAccess: vi.fn().mockResolvedValue(true),
     })
@@ -190,7 +198,7 @@ describe('accessService', () => {
 
     it('purges the data of a user who is already revoked, so the failed purge can be finished', async () => {
       const batch = vi.fn().mockRejectedValueOnce(new Error('D1 is down')).mockResolvedValue(undefined)
-      const prepare = vi.fn(() => ({ bind: vi.fn().mockReturnThis() }))
+      const prepare = prepareEmpty()
       const serviceDeps = deps({
         // The first request revokes; by the second the user is no longer active.
         revokeAccess: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
@@ -240,7 +248,7 @@ describe('accessService', () => {
 
   it('purges expense data when expenses group is removed', async () => {
     const batch = vi.fn().mockResolvedValue(undefined)
-    const prepare = vi.fn(() => ({ bind: vi.fn().mockReturnThis() }))
+    const prepare = prepareEmpty()
     const serviceDeps = deps({
       getAllowedUser: vi.fn().mockResolvedValue({
         email: 'guest@example.com',
@@ -279,7 +287,7 @@ describe('accessService', () => {
         listGroupGrants: vi.fn().mockResolvedValue([]),
       })
       serviceDeps.env.DB = {
-        prepare: vi.fn(() => ({ bind: vi.fn().mockReturnThis() })),
+        prepare: prepareEmpty(),
         batch,
       } as unknown as D1Database
 

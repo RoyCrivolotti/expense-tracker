@@ -227,7 +227,8 @@ export function endAllSessions(
  * Ends every session of a person who is about to be removed, and lets go of them: `user_id` becomes NULL and only the
  * ended mark is left until each row's year is up. It is the first statement of a removal, before the person's sign-ins
  * are moved or deleted and before their row goes: the sessions' foreign key refuses removing a person any session still
- * names. A session ended earlier keeps the word it was ended with.
+ * names. A session ended earlier keeps the word it was ended with. A proof goes from every one of them, ended or not: it
+ * holds the provider's own id for the person, and the row outlives them.
  */
 export function endSessionsOfRemovedPerson(
   db: D1Database,
@@ -237,7 +238,8 @@ export function endSessionsOfRemovedPerson(
 ): D1PreparedStatement {
   return db
     .prepare(
-      `UPDATE sessions SET user_id = NULL, ended_at = COALESCE(ended_at, ?), ended_why = COALESCE(ended_why, ?)
+      `UPDATE sessions SET user_id = NULL, ended_at = COALESCE(ended_at, ?), ended_why = COALESCE(ended_why, ?),
+         proved_at = NULL, proved_provider = NULL, proved_subject = NULL
        WHERE user_id = ?`,
     )
     .bind(now.toISOString(), why, userId)

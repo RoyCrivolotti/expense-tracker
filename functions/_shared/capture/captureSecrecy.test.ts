@@ -42,6 +42,8 @@ const MAY_NAME_THE_HASH = new Set([
   '/workers/capture/src/authenticate.ts',
   '/src/domain/capture/captureKey.ts',
   '/src/domain/application/captureKeyService.ts',
+  // Makes up people for the tests of removing one; it runs in tests alone.
+  '/functions/_shared/testing/peopleLedger.ts',
 ])
 
 describe('the hash of a capture key', () => {

@@ -18,7 +18,7 @@ import { onRequestPost as postBulkLabels } from '#functions/api/expenses/transac
 import { onRequestPatch as patchBulk } from '#functions/api/expenses/transactions/bulk.ts'
 import { loadDataset } from '../db'
 import { fillDescriptionNorm } from '../descriptionNormBackfill'
-import { purgeOwnerData } from '../ownerDataPurge'
+import { removeAtOldAddress } from '../auth/removeUser'
 import { restoreStatements, tablesOfDataset } from '../restoreSql'
 import { call, chance, idsOf, int, newAccount, newCategory, newFlag, pick, rows } from './rollupKit'
 import { someRows, type Step } from './rollupSteps'
@@ -205,7 +205,9 @@ export const purgeAndRestore: Step = async (
   owner,
 ) => {
   const tables = tablesOfDataset(await loadDataset(k.world.env, owner))
-  await purgeOwnerData(k.world.env, owner)
+  const env = { ...k.world.env }
+  env.OWNER_EMAIL = 'operator@example.com'
+  await removeAtOldAddress(env, owner)
   const gone = rows(k, 'SELECT COUNT(*) AS c FROM transactions WHERE owner = ?', owner)[0]!.c
   for (const statement of restoreStatements(owner, tables)) k.sqlite.exec(statement)
   return `purged (${String(gone)} left) and restored ${tables.transactions.length} rows`

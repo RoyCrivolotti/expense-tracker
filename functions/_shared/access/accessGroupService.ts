@@ -1,5 +1,5 @@
 import { HttpError } from '../http'
-import { purgeOwnerData } from '../ownerDataPurge'
+import { removeAtOldAddress } from '../auth/removeUser'
 import {
   allGroupsGranted,
   emptyGroupGrants,
@@ -78,7 +78,7 @@ export async function updateUserGroupGrants(
     await deps.repo.revokeGroup(email, rawId)
     // Not only when a grant was removed: a purge that failed leaves no grant to remove on the repeat, and nothing
     // else would ever purge the data. The purge is safe to repeat.
-    if (rawId === 'expenses') await purgeOwnerData(deps.env, email)
+    if (rawId === 'expenses') await removeAtOldAddress(deps.env, email)
   }
 
   return { email, groups: await resolveGroupGrants(deps, email) }

@@ -49,8 +49,13 @@ export interface StillRenewing {
 }
 
 /**
- * The person's subscriptions that may still be charged: Production, auto-renew on, and active, in billing retry or
- * in grace, since Apple may take money in each. Sandbox rows carry no real money. It reads what is stored and never
+ * The rows of `apple_subscriptions` Apple may still take money for: Production, auto-renew on, and active, in billing
+ * retry or in grace. Sandbox rows carry no real money.
+ */
+export const MAY_STILL_CHARGE = "environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)"
+
+/**
+ * The person's subscriptions that may still be charged (`MAY_STILL_CHARGE`). It reads what is stored and never
  * asks Apple, so a cancellation not yet heard of can only make it list one too many, which is the safe side for
  * a caller deciding whether to remove someone.
  */
@@ -61,7 +66,7 @@ export async function stillRenewing(
   const { results } = await db
     .prepare(
       `SELECT product_id, expires_at, status FROM apple_subscriptions
-       WHERE user_id = ? AND environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)
+       WHERE user_id = ? AND ${MAY_STILL_CHARGE}
        ORDER BY original_transaction_id`,
     )
     .bind(userId)
@@ -109,7 +114,8 @@ export function isNewerAnswer(
  * Stores `row` for `userId`: a subscription not held yet is bound to them, and a held one is updated only while it is
  * still theirs and only by a newer answer (`isNewerAnswer`, the same rule). A conflict never changes `user_id` or
  * `bound_at`, so a held subscription is never handed to someone else here. The notice columns keep the latest notice
- * when an answer comes without one. One statement, so a batch can carry it.
+ * when an answer comes without one. Nothing is inserted for a person who has no `users` row: Apple may have been asked
+ * just before they were removed, and their subscription must not come back. One statement, so a batch can carry it.
  */
 export function appleAnswerStatement(
   db: D1Database,
@@ -123,7 +129,7 @@ export function appleAnswerStatement(
       `INSERT INTO apple_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at,
          grace_expires_at, auto_renew, in_intro_offer, revoked_at, apple_signed_at, checked_at, last_notice_type,
          last_notice_subtype, last_notice_at, bound_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)
        ON CONFLICT (original_transaction_id) DO UPDATE SET
          environment = excluded.environment, product_id = excluded.product_id, status = excluded.status,
          expires_at = excluded.expires_at, grace_expires_at = excluded.grace_expires_at,
@@ -151,5 +157,6 @@ export function appleAnswerStatement(
       row.notice?.subtype ?? null,
       row.notice?.at ?? null,
       row.checkedAt,
+      userId,
     )
 }

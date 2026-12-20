@@ -30,13 +30,16 @@ const FIRST_BACKFILL = STATEMENTS.findLastIndex((s) => /^CREATE TRIGGER/i.test(s
 const SETUP = STATEMENTS.slice(0, FIRST_BACKFILL)
 const BACKFILLS = STATEMENTS.slice(FIRST_BACKFILL)
 
-/** Tables after 0039 that purging an owner deletes from. */
+/** Tables after 0039 that removing an owner reads or deletes from. */
 const LATER_TABLES = [
   '0040_capture.sql',
   '0041_capture_shapes.sql',
   '0042_capture_merchants.sql',
   '0044_push_subscriptions.sql',
   '0047_card_bills.sql',
+  '0048_same_answers.sql',
+  '0049_users_and_sessions.sql',
+  '0050_subscriptions.sql',
 ]
 
 async function kitFor(

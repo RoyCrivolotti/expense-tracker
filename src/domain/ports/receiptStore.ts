@@ -21,4 +21,6 @@ export interface ReceiptStore {
   get(key: string): Promise<ReceiptObject | null>
   /** Best-effort: R2 deletes cannot join a D1 batch, so callers delete rows first. */
   deleteMany(keys: string[]): Promise<void>
+  /** Every key that starts with `prefix`. */
+  keysUnder(prefix: string): Promise<string[]>
 }
