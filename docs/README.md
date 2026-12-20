@@ -22,6 +22,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [PUSH.md](./PUSH.md) | Contributor | Web push for captured payments: a device's subscription, the person's choice of a push per payment or a summary, and the routes |
 | [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md) | Contributor | Who is entitled to write: the subscription states, the one function that decides, and why an error never entitles |
 | [IOS-APP.md](./IOS-APP.md) | Contributor | The iPhone app: building it in the simulator, its settings, what it does itself and what the web app does |
+| [IOS-PURCHASE.md](./IOS-PURCHASE.md) | Contributor | The purchase in the iPhone app: the screen, restoring, and what keeps a purchase from being lost |
 | [BEHAVIOR.md](./BEHAVIOR.md) | Contributor | How import, instalment plans, recurring suggestions and budget months behave |
 | [TESTING.md](./TESTING.md) | Contributor | Test layers, coverage gates, local test tooling |
 | [GOALS-MODEL.md](./GOALS-MODEL.md) | Contributor | The Goals projection engine and its assumptions |
