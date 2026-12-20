@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isGuardFailure } from '#functions/_shared/batchGuard.ts'
+import { createD1UserRepository } from '#functions/_shared/adapters/d1UserRepository.ts'
 import { RemovalRefused } from '#functions/_shared/auth/removalRefused.ts'
 import { removeUser, type RunBatch } from '#functions/_shared/auth/removeUser.ts'
 import type { Env } from '#functions/_shared/env.ts'
@@ -162,6 +163,8 @@ export async function main(
   const run: Run = { using, request, env, list }
   let found: Found | null
   try {
+    // An address that is nobody's here, such as the example's, would let the real operator be removed.
+    if (operator !== undefined && !(await createD1UserRepository(env).findByOwner(operator))) delete env.OWNER_EMAIL
     found = await find(env, userId)
   } catch (error) {
     fail(`Could not read ${database}${wranglerSaid(error) || `: ${(error as Error).message}`}`)

@@ -385,9 +385,14 @@ describe('npm run auth:remove-user', () => {
       expect(said).toContain('person 2 is the operator')
       expect(said).not.toContain('@')
     }
-    operator = undefined
-    await refused(`${DB} 3 ${PHOTOS} --even-if-carried-over --apply`)
-    expect(said).toContain('config/access.json')
+    // Not set up, or set up with the example's address, which is nobody's: then it could be anybody's ledger.
+    for (const address of [undefined, 'you@example.com']) {
+      operator = address
+      for (const person of [2, 3]) {
+        await refused(`${DB} ${person} ${PHOTOS} --even-if-carried-over --apply`)
+        expect(said).toContain('config/access.json')
+      }
+    }
     expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
   })
 

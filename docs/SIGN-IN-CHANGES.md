@@ -150,8 +150,8 @@ It refuses (exit 2), each time changing nothing:
 - **someone Apple still charges.** Keel cannot cancel that for them, and they could no longer open the app. It lists what
   renews and when. `--even-if-renewing` removes them all the same, and prints what they must be told, for you to send.
 - **a ledger carried over from the old address**, which could never be started again, unless `--even-if-carried-over`.
-- **the operator**, whatever the flags. It reads who that is from `config/access.json`, and without it refuses every ledger
-  from the old address.
+- **the operator**, whatever the flags. It reads who that is from `config/access.json`. Without it, or with an
+  address that has no ledger in that database, such as the example's, it refuses every ledger from the old address.
 - someone with a photo saved or deleted while it ran. Run it again.
 - a number nobody has, such as that of someone already removed.
 
