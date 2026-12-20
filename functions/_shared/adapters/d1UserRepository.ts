@@ -1,6 +1,5 @@
 import type { UserRepository } from '#src/domain/ports/userRepository.ts'
 import { ownerOf, userKeyOf, type User } from '#src/domain/users.ts'
-import type { Env } from '../env'
 
 interface UserRow {
   id: number
@@ -41,7 +40,7 @@ function toUser(row: UserRow): User {
   }
 }
 
-export function createD1UserRepository(env: Pick<Env, 'DB'>): UserRepository {
+export function createD1UserRepository(env: { DB: D1Database }): UserRepository {
   const db = env.DB
   const one = async (
     where: string,
