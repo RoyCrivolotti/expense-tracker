@@ -1,10 +1,10 @@
 # Keel's own sign-in — expense-tracker
 
-For an operator of the app: which hosts use the app's own sign-in (Google and Apple, beside Cloudflare Access), the
-settings that let people sign in with each provider and what the server does while one is missing, the sign-in routes,
-what a session is, who may write, what the status route answers, and the rules the operator keeps. What it takes to
-change who can get into an account is in [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md). The invariants the code keeps are
-in [ARCHITECTURE.md](./ARCHITECTURE.md); Cloudflare Access at the old address is in [ACCESS.md](./ACCESS.md).
+For an operator of the app: which hosts use the app's own sign-in (Google and Apple, beside Cloudflare Access), each
+provider's settings and what the server does while one is missing, the sign-in routes, what a session is, who may write,
+what the status route answers, and the rules the operator keeps. Changing who can get into an account is in
+[SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md), the iPhone app in [SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md), the invariants
+in [ARCHITECTURE.md](./ARCHITECTURE.md) and Cloudflare Access in [ACCESS.md](./ACCESS.md).
 
 ## Which hosts use it
 
@@ -84,7 +84,7 @@ list is `functions/_shared/auth/publicRoutes.ts`.
 | Route | What it does |
 | --- | --- |
 | `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
-| `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface` is where the person is, as the page judges it: `web` (a phone or tablet browser, or a Home Screen app), `computer` (a browser on a computer) or `ios` (the iPhone app, a 503 until its return exists). It decides [how long the session may go unused](#sessions); the server never guesses it, and nothing after the start can change it |
+| `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface` is where the person is, as the page judges it: `web` (a phone or tablet browser, or a Home Screen app), `computer` (a browser on a computer) or `ios` (the iPhone app, a 503 until [its setting](./SIGN-IN-IPHONE.md#setting-it-up) is there). It decides [how long the session may go unused](#sessions); the server never guesses it, and nothing after the start can change it |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
 | `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account }`, with `account` as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. `pushDevices`, optional, lists the ids of the page's own push devices (at most 10), whose [notifications](./PUSH.md#what-is-stored) go on in the new session; an id that is not the person's changes nothing and is not mentioned. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
@@ -133,15 +133,15 @@ Run the second only if the first answers one row with `sign_ins` 0. The database
 first sign-in, or if that Google account is already someone's sign-in. He then signs in with Google, which finds the
 row by that `sub`.
 
-Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two
-minutes and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`,
-`unavailable` (the provider could not be reached or is not configured), `different-account` or `needs-help` (the two
-refusals above), or `not-first` ([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)). Nothing in the request chooses where the
-person goes. The log carries the provider, the outcome and the person's number, never a code, state, token or
-address. One thing the app does not control: Google sends the person back by redirect, so its code and state are in the
-callback's address, and Cloudflare's own request logs may record them. That is accepted because each works once, the
-trip is spent by the time the log is written, and the code is no use without the client's secret and the PKCE verifier,
-which never leave the server, and dies within minutes.
+Every callback ends in a 303 to the app on the same host: `/#signed-in=<code>`, a hand-over code that lives two minutes
+and is redeemed with the verifier the page kept (below), or `/#sign-in-error=` with `cancelled`, `failed`, `unavailable`
+(the provider could not be reached or is not configured), `different-account` or `needs-help` (the two refusals above),
+or `not-first` ([SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md)). A trip of the iPhone app ends at [an address the app
+takes](./SIGN-IN-IPHONE.md#how-a-trip-ends). Nothing in the request chooses where the person goes. The log carries the
+provider, the outcome and the person's number, never a code, state, token or address. Google's redirect puts its code
+and state in the callback's address, which Cloudflare's own request logs may record. That is accepted because each works
+once, the trip is spent by the time the log is written, and the code dies within minutes and is no use without the
+client's secret and the PKCE verifier, which never leave the server.
 
 **The hand-over.** Redeeming it is the only way a sign-in with a provider becomes a session. The trip's row is read
 and deleted by one statement, so a code works once whatever happens next: late (two minutes), a wrong verifier, or a

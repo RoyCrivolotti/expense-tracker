@@ -17,7 +17,14 @@ import { register } from 'tsx/esm/api'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 /** The routes that answer with the address of a provider's page. */
 const STARTS = new Set(['/api/auth/start', '/api/account/sign-ins/start'])
-const SERVED = ['functions/api/auth', 'functions/api/account', 'functions/api/access/status.ts']
+/** What iOS asks a host for, which no middleware runs before, since it is outside `/api/`. */
+export const ASSOCIATION_FILE = '/.well-known/apple-app-site-association'
+const SERVED = [
+  'functions/api/auth',
+  'functions/api/account',
+  'functions/api/access/status.ts',
+  `functions${ASSOCIATION_FILE}.ts`,
+]
 /** The person's ledger and receipts, for a test that needs the real answers and not only their shapes (`ledger`). */
 const LEDGER = ['functions/api/expenses']
 
@@ -38,6 +45,9 @@ const { migratedDatabase, newStats, sqliteD1 } = await load('src/testing/sqliteD
 
 const google = await createStandInGoogle(() => new Date())
 const apple = await createStandInApple(() => new Date())
+
+/** An invented app, so that a sign-in can start from the iPhone app. On this machine it ends at the app's own scheme. */
+export const STAND_IN_IOS_APP = 'STANDINAPP.com.example.keel'
 
 /** Every route file under `served`, as Pages maps it to a path; `[id]` stands for one segment. */
 async function readRoutes(served) {
@@ -147,7 +157,8 @@ function providersFetch(
 
 /**
  * Starts the provider's page and an empty database. `env` adds to the server's settings or replaces them: an empty
- * `APPLE_KEY_ID` is a host without Apple, and the test sign-in's own variable (`devSignIn.ts`) turns that on.
+ * `APPLE_KEY_ID` is a host without Apple, an empty `IOS_APP_IDS` one without the iPhone app, and the test sign-in's own
+ * variable (`devSignIn.ts`) turns that on.
  * With `ledger` the routes of the person's ledger are the server's too, over the same database and receipts in memory;
  * without it they are `rest`'s.
  */
@@ -161,6 +172,7 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
     GOOGLE_CLIENT_SECRET: STAND_IN_GOOGLE_SECRET,
     ...apple.settings,
     SIGN_IN_RATE_KEY: crypto.randomUUID(),
+    IOS_APP_IDS: STAND_IN_IOS_APP,
     ...(ledger ? { RECEIPTS: fakeBucket() } : {}),
     ...settings,
   }
@@ -186,7 +198,10 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
   globalThis.fetch = providersFetch
 
   return Object.assign(signIn, {
-    /** Answers a request under `/api/`. `rest` answers one that passed the middleware and has no route here. */
+    /**
+     * Answers a request under `/api/`, or for the association file. `rest` answers one that passed the middleware and has
+     * no route here.
+     */
     async serve(
       req,
       res,
@@ -195,13 +210,11 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
       const request = await toRequest(req)
       const { pathname } = new URL(request.url)
       const context = { request, env, params: {}, data: {}, functionPath: pathname, waitUntil: () => undefined }
-      const response = await middleware({
-        ...context,
-        next: async () => {
-          const route = routeFor(routes, request.method, pathname)
-          return route ? route.handler({ ...context, params: route.params, next: rest }) : rest()
-        },
-      })
+      const next = async () => {
+        const route = routeFor(routes, request.method, pathname)
+        return route ? route.handler({ ...context, params: route.params, next: rest }) : rest()
+      }
+      const response = await (pathname === ASSOCIATION_FILE ? next() : middleware({ ...context, next }))
       const started = STARTS.has(pathname.toLowerCase()) && response.status === 200
       await send(res, started ? await toStandIn(response) : response)
     },

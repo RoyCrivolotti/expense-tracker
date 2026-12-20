@@ -148,6 +148,7 @@ describe('on a session host, the routes that need no session', () => {
 
     expect(open.map((r) => r.key).sort()).toEqual([
       'GET /api/auth/google/callback',
+      'GET /api/auth/ios/return',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
       'POST /api/auth/dev',

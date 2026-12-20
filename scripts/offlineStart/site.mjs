@@ -145,7 +145,7 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       res.writeHead(308, { location: '/' })
       return res.end()
     }
-    if (signIn && url.pathname.startsWith('/api/')) {
+    if (signIn && (url.pathname.startsWith('/api/') || url.pathname === '/.well-known/apple-app-site-association')) {
       return signIn.serve(req, res, async () => {
         const answer = state.api.get(url.pathname)
         if (answer === undefined) return Response.json({ error: 'There is no API behind this server' }, { status: 404 })

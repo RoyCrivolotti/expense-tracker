@@ -1,4 +1,5 @@
-import { signInFailed, takeProviderAnswer } from '#functions/_shared/auth/providerAnswer.ts'
+import { takeProviderAnswer } from '#functions/_shared/auth/providerAnswer.ts'
+import { signInFailed } from '#functions/_shared/auth/tripReturn.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { readCappedText } from '#functions/_shared/http.ts'
 

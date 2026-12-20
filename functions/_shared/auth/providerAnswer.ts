@@ -9,9 +9,8 @@
  * the sign-in that was proven is written on the trip's row and decided about at the signed-in finish. What a trip is for
  * is read from its row, never from this request.
  *
- * Every answer is a 303 to a constant address on the request's own host: `/#signed-in=<code>`, or
- * `/#sign-in-error=<why>`. Nothing in the request chooses where the person goes, and a fragment never reaches a server
- * or a log. The log carries the provider, what happened and the person's number, never a code, state, token or address.
+ * Every answer is a 303 to a constant address on the request's own host (`tripReturn.ts`). The log carries the provider,
+ * what happened and the person's number, never a code, state, token or address.
  */
 import type { Env } from '../env'
 import { HttpError } from '../http'
@@ -20,9 +19,7 @@ import { firstSignIn } from './proof'
 import { exchangeAppleCode, exchangeGoogleCode } from './providers/providerCalls'
 import { appleSettings, type SignInProvider } from './providers/providerSettings'
 import { RANDOM_TOKEN, claimFlow, completeFlow, dropFlow, type ClaimedFlow } from './signInFlows'
-
-/** What the page is told went wrong, in the fragment: it never reaches a server. */
-export type SignInError = 'cancelled' | 'failed' | 'unavailable' | 'different-account' | 'needs-help' | 'not-first'
+import { signInFailed, tripOf, type SignInError, type Trip } from './tripReturn'
 
 /** The three fields of a provider's answer that are read. Anything else it sends (Apple's `id_token`, `user`) is not. */
 export interface ProviderAnswer {
@@ -43,18 +40,6 @@ export function callbackUri(
   provider: SignInProvider,
 ): string {
   return `${new URL(request.url).origin}/api/auth/${provider}/callback`
-}
-
-function backToApp(fragment: string): Response {
-  return new Response(null, {
-    status: 303,
-    headers: { Location: `/#${fragment}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
-  })
-}
-
-/** Back to the app with what went wrong. */
-export function signInFailed(why: SignInError): Response {
-  return backToApp(`sign-in-error=${why}`)
 }
 
 type Outcome =
@@ -127,14 +112,14 @@ async function vouchedSignIn(
 async function failClaimed(
   env: Env,
   provider: SignInProvider,
-  flow: ClaimedFlow,
+  flow: Trip,
   outcome: Outcome,
   why: SignInError,
   detail: Record<string, string | number> = {},
 ): Promise<Response> {
   await dropFlow(env.DB, flow.stateHash)
   logOutcome(provider, outcome, detail)
-  return signInFailed(why)
+  return flow.goBack({ error: why })
 }
 
 /**
@@ -163,7 +148,7 @@ function refusedBeforeExchange(
 /** Finds or creates the person, and sends the page back with the hand-over that becomes their session. */
 async function signIn(
   env: Env,
-  flow: ClaimedFlow,
+  flow: Trip,
   vouched: FromProvider,
   now: Date,
 ): Promise<Response> {
@@ -172,13 +157,13 @@ async function signIn(
   if (found.kind === 'refused') return failClaimed(env, provider, flow, found.why, found.why)
   const handover = await completeFlow(env.DB, flow.stateHash, { userId: found.userId }, now)
   logOutcome(provider, found.kind === 'found' ? 'signed-in' : found.kind, { user: found.userId })
-  return backToApp(`signed-in=${handover}`)
+  return flow.goBack({ handover })
 }
 
 /** Confirms it is the person: only the sign-in their account was made with does. Nothing but the trip's row is written. */
 async function prove(
   env: Env,
-  flow: ClaimedFlow,
+  flow: Trip,
   userId: number,
   vouched: FromProvider,
   now: Date,
@@ -190,20 +175,20 @@ async function prove(
   }
   const handover = await completeFlow(env.DB, flow.stateHash, { provedSubject: subject }, now)
   logOutcome(provider, 'proved', { user: userId })
-  return backToApp(`signed-in=${handover}`)
+  return flow.goBack({ handover })
 }
 
 /** Keeps the proven sign-in's id on the trip's row. Whose it is, and whether it may be added, is for the finish. */
 async function keepForLink(
   env: Env,
-  flow: ClaimedFlow,
+  flow: Trip,
   userId: number,
   vouched: FromProvider,
   now: Date,
 ): Promise<Response> {
   const handover = await completeFlow(env.DB, flow.stateHash, { provedSubject: vouched.subject }, now)
   logOutcome(vouched.provider, 'link-returned', { user: userId })
-  return backToApp(`signed-in=${handover}`)
+  return flow.goBack({ handover })
 }
 
 /** Exchanges the code and does with the sign-in it names what the trip was started for. */
@@ -211,7 +196,7 @@ async function takeCode(
   request: Request,
   env: Env,
   provider: SignInProvider,
-  flow: ClaimedFlow,
+  flow: Trip,
   code: string,
   now: Date,
 ): Promise<Response> {
@@ -229,7 +214,7 @@ async function takeCode(
     if (status === 500) console.error('sign-in: the callback failed', error instanceof Error ? error.name : 'unknown')
     await dropFlow(env.DB, flow.stateHash).catch(() => undefined)
     logOutcome(provider, status === 503 ? 'unavailable' : 'refused', { status })
-    return signInFailed(status === 503 ? 'unavailable' : 'failed')
+    return flow.goBack({ error: status === 503 ? 'unavailable' : 'failed' })
   }
 }
 
@@ -241,14 +226,15 @@ export async function takeProviderAnswer(
 ): Promise<Response> {
   const now = new Date()
   // A state that is not even a state's shape is not looked up.
-  const flow =
+  const claimed =
     answer.state !== null && RANDOM_TOKEN.test(answer.state)
       ? await claimFlow(env.DB, provider, answer.state, now)
       : null
-  if (flow === null) {
+  if (claimed === null) {
     logOutcome(provider, 'unknown-state')
     return signInFailed('failed')
   }
+  const flow = tripOf(request, claimed)
   const refused = refusedBeforeExchange(provider, flow, answer)
   if (refused !== null) return failClaimed(env, provider, flow, refused.outcome, refused.why, { check: refused.check })
   return takeCode(request, env, provider, flow, answer.code as string, now)

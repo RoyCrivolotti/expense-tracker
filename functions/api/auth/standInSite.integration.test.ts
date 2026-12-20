@@ -19,15 +19,17 @@ import {
   STAND_IN_GOOGLE_SECRET,
   createStandInGoogle,
 } from '#functions/_shared/testing/standInGoogle.ts'
-import { startSignIn } from '#scripts/offlineStart/signIn.mjs'
+import { ASSOCIATION_FILE, STAND_IN_IOS_APP, startSignIn } from '#scripts/offlineStart/signIn.mjs'
 import { startSite } from '#scripts/offlineStart/site.mjs'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { onRequest as associationFile } from '#functions/.well-known/apple-app-site-association.ts'
 import { onRequestGet as getStatus } from '../access/status'
 import { onRequestPost as postConfirmFinish } from '../account/sign-ins/finish'
 import { onRequestPost as postConfirmStart } from '../account/sign-ins/start'
 import { onRequestPost as appleCallback } from './apple/callback'
 import { onRequestPost as postDev } from './dev'
 import { onRequestGet as googleCallback } from './google/callback'
+import { onRequestGet as getIosReturn } from './ios/return'
 import { onRequestPost as postRedeem } from './redeem'
 import { onRequestPost as postSignOut } from './sign-out'
 import { onRequestPost as postEverywhere } from './sign-out-everywhere'
@@ -60,6 +62,7 @@ const HANDLERS: Record<string, Handler> = {
   'POST /api/auth/start': postStart,
   'GET /api/auth/google/callback': googleCallback,
   'POST /api/auth/apple/callback': appleCallback,
+  'GET /api/auth/ios/return': getIosReturn,
   'POST /api/auth/redeem': postRedeem,
   'POST /api/auth/dev': postDev,
   'POST /api/account/sign-ins/start': postConfirmStart,
@@ -101,12 +104,17 @@ async function realServer(settings: Partial<Env>): Promise<Server> {
     GOOGLE_CLIENT_SECRET: STAND_IN_GOOGLE_SECRET,
     ...apple.settings,
     SIGN_IN_RATE_KEY: crypto.randomUUID(),
+    IOS_APP_IDS: STAND_IN_IOS_APP,
     ...settings,
   }
   return {
-    ask(ask) {
+    async ask(ask) {
       const method = ask.method ?? 'GET'
       const { rawBody, headers } = bodyOf(ask)
+      if (ask.path === ASSOCIATION_FILE) {
+        const request = new Request(`http://127.0.0.1:8790${ask.path}`, { method, headers })
+        return associationFile({ request, env } as unknown as Parameters<typeof associationFile>[0])
+      }
       return invokeExpenseApiRoute({
         handler: HANDLERS[`${method} ${ask.path.split('?', 1)[0] as string}`] ?? behind,
         repo: createD1ExpenseRepository(env),
@@ -247,10 +255,11 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
   const trip = async (
     provider: 'google' | 'apple',
     from?: { purpose: 'prove' | 'link'; cookie: string },
+    surface: 'web' | 'ios' = 'web',
   ): Promise<{ handover: string; verifier: string }> => {
     const verifier = randomToken()
-    const what = from ? `${from.purpose}, ${provider}` : provider
-    const body = { provider, challenge: await pkceChallenge(verifier), surface: 'web' }
+    const what = `${from ? `${from.purpose}, ` : ''}${provider}${surface === 'ios' ? ', in the iPhone app' : ''}`
+    const body = { provider, challenge: await pkceChallenge(verifier), surface }
     const started = from
       ? await post(`start ${what}`, '/api/account/sign-ins/start', {
           body: { ...body, purpose: from.purpose },
@@ -270,7 +279,8 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
             form: fields,
             headers: { 'sec-fetch-site': 'cross-site' },
           })
-    return { handover: (back.headers.get('location') ?? '').replace('/#signed-in=', ''), verifier }
+    const handover = (back.headers.get('location') ?? '').replace(/^(\/#signed-in|keel-dev:\/signed-in\?h)=/, '')
+    return { handover, verifier }
   }
   const signedIn = async (provider: 'google' | 'apple'): Promise<string> =>
     cookieOf(await post(`redeem ${provider}`, '/api/auth/redeem', { body: await trip(provider) }))
@@ -287,7 +297,12 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
   await post('start, an extra field', '/api/auth/start', {
     body: { provider: 'google', challenge, surface: 'web', mode: 'link' },
   })
-  await post('start, in the iPhone app', '/api/auth/start', { body: { provider: 'google', challenge, surface: 'ios' } })
+  for (const provider of ['google', 'apple'] as const) {
+    const trodden = await trip(provider, undefined, 'ios')
+    await post(`redeem ${provider}, in the iPhone app`, '/api/auth/redeem', { body: trodden })
+  }
+  await ask('the iPhone return', { path: `/api/auth/ios/return?h=${randomToken()}` })
+  await ask('the association file', { path: ASSOCIATION_FILE })
   await post('start, as a form', '/api/auth/start', { form: { provider: 'google' } })
   await post('start, from another site', '/api/auth/start', { body: {}, headers: { 'sec-fetch-site': 'cross-site' } })
   await ask('back with a made-up state', { path: `/api/auth/google/callback?code=x&state=${randomToken()}` })
@@ -342,7 +357,7 @@ describe('the stand-in site', () => {
   it.each([
     ['as the browser checks start it', {}],
     ['with the test sign-in on', { AUTH_DEV_SIGN_IN: '1' }],
-    ['with no provider configured', { GOOGLE_CLIENT_ID: '', APPLE_KEY_ID: '' }],
+    ['with no provider configured', { GOOGLE_CLIENT_ID: '', APPLE_KEY_ID: '', IOS_APP_IDS: '' }],
   ])('answers every question as the real routes do, %s', async (_, settings: Partial<Env>) => {
     const real = await transcriptOrRefusals(await realServer(settings))
     vi.unstubAllGlobals()
@@ -364,6 +379,16 @@ describe('the stand-in site', () => {
     expect(header(said['back from google'], 'location')).toEqual(['/#signed-in=<code>'])
     expect(header(said['back from apple'], 'location')).toEqual(['/#signed-in=<code>'])
     expect(header(said['back, cancelled'], 'location')).toEqual(['/#sign-in-error=cancelled'])
+    for (const provider of ['google', 'apple']) {
+      const what = `${provider}, in the iPhone app`
+      expect(header(said[`back from ${what}`], 'location')).toEqual(['keel-dev:/signed-in?h=<code>'])
+      expect(said[`redeem ${what}`]?.status).toBe(200)
+    }
+    expect(said['the iPhone return']).toMatchObject({ status: 200 })
+    expect(said['the iPhone return']?.body).toContain('Go back to the Keel app.')
+    expect(JSON.parse(said['the association file']?.body ?? '')).toMatchObject({
+      webcredentials: { apps: [STAND_IN_IOS_APP] },
+    })
     expect(header(said['redeem google'], 'set-cookie')).toEqual([
       'keel_seen=<mark>; Path=/; HttpOnly; SameSite=Lax; Max-Age=34560000',
       'keel_session=<code>; Path=/; HttpOnly; SameSite=Lax; Max-Age=34560000',
@@ -408,6 +433,8 @@ async function transcriptOrRefusals(server: Server): Promise<Record<string, Answ
     form: { method: 'POST', path: '/api/auth/apple/callback', form: { code: 'x' } },
     google: { method: 'POST', path: '/api/auth/start', body: { provider: 'google', challenge, surface: 'web' } },
     apple: { method: 'POST', path: '/api/auth/start', body: { provider: 'apple', challenge, surface: 'web' } },
+    return: { path: '/api/auth/ios/return' },
+    association: { path: ASSOCIATION_FILE },
   }
   for (const [what, ask] of Object.entries(asks)) said[what] = await read(await server.ask(ask))
   return said

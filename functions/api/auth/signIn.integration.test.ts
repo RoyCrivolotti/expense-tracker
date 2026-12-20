@@ -774,6 +774,7 @@ describe('starting a sign-in', () => {
       body: { provider: 'google', challenge: await pkceChallenge(randomToken()), surface: 'ios' },
     })
     expect(fromPhone.status).toBe(503)
+    expect(JSON.stringify(fromPhone.body)).toContain('IOS_APP_IDS')
     expect(everything()).toMatchObject({ flows: [], attempts: [] })
   })
 
@@ -881,6 +882,7 @@ describe('the routes that need no session', () => {
   it('are the sign-in routes and the App Store’s notices alone: none acts on an account', () => {
     expect(PUBLIC_ROUTES.map((route) => `${route.method} ${route.path}`).sort()).toEqual([
       'GET /api/auth/google/callback',
+      'GET /api/auth/ios/return',
       'GET /api/auth/ways',
       'POST /api/auth/apple/callback',
       'POST /api/auth/dev',
