@@ -87,14 +87,14 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
 - **Entitlement is asked on session hosts only, and a write there is closed unless the person is entitled.** The guard
   (`functions/_shared/entitlement/writeGuard.ts`) has no switch, answers 402 `subscription_required`, and answers 503
   when the entitlement cannot be read. The Access branch of the middleware never calls it, so the old address cannot be
-  refused by it. Writes allowed without entitlement are one list, `allowedWrites.ts`.
+  refused by it. Writes allowed without entitlement are one list, `allowedWrites.ts`. Before either, somebody who has not
+  started a ledger is closed out of all but a few routes (`startedGuard.ts`, [SIGN-IN-NEW-LEDGER.md](./SIGN-IN-NEW-LEDGER.md)).
 - **On a session host, only the routes in `functions/_shared/auth/publicRoutes.ts` run without a session**: what it
   takes to sign in and the App Store's notices, by exact method and path, and nothing that acts on an account. A
   provider's answer is taken only from its token endpoint, never from what the browser posts, and every callback ends in
   a 303 to a constant address on the request's own host. Apple's two posts, its sign-in callback and its notices, are the
   only ones exempt from the same-origin JSON rule.
-- **A notice from the App Store is never believed.** It only makes Keel ask Apple about a subscription it already holds
-  ([SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md#notices-from-the-app-store)).
+- **A notice from the App Store is [never believed](./SUBSCRIPTIONS.md#notices-from-the-app-store).** It only makes Keel ask Apple about a subscription it already holds.
 - **A session is made only by redeeming a hand-over** (`functions/api/auth/redeem.ts`), the one place the session
   cookie is set. The hand-over is deleted by the statement that reads it, so every refusal after that spends it.
 - **A change to who can get into an account goes through `changeWithProof`** (`functions/_shared/auth/proof.ts`): it

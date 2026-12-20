@@ -1203,6 +1203,7 @@ function ledgerOf(who) {
 async function startOwnSignIn() {
   const signIn = await startSignIn()
   signIn.setFree(true)
+  signIn.setStarted(true)
   const site = await startSite({ root: DIST, signIn })
   const as = (who) => {
     signIn.person = who

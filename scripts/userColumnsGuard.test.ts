@@ -27,7 +27,10 @@ const MIGRATION = 'migrations/0049_users_and_sessions.sql'
 const MAY_NAME = new Map([
   [MIGRATION, 'creates the columns and seeds them'],
   ['src/domain/users.ts', 'the four functions of the row'],
-  ['functions/_shared/adapters/d1UserRepository.ts', 'reads the row and maps it to `User`'],
+  [
+    'functions/_shared/adapters/d1UserRepository.ts',
+    'reads the row and maps it to `User`, and writes `welcomed_at` when a person starts a ledger; nothing else does',
+  ],
   ['scripts/auth-check-legacy.mjs', 'the read-only count an operator runs before switching sign-in on'],
   ['functions/_shared/restoreReferences.ts', 'refuses a restore onto the number of a carried-over row'],
   ['functions/_shared/backupSystem.ts', 'names the columns the daily export keeps; decides nothing by them'],
@@ -38,6 +41,8 @@ const MAY_NAME = new Map([
   ['scripts/demo/forgetPeople.ts', 'tells whom to keep when staging forgets people; writes neither column'],
   ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
   ['functions/_shared/testing/peopleKit.ts', 'makes up people for the tests of removing one; runs in tests alone'],
+  ['functions/_shared/testing/storeWorld.ts', 'makes up people for the tests of the store; runs in tests alone'],
+  ['scripts/offlineStart/signIn.mjs', 'gives the people of the browser checks a ledger, in a database in memory'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i

@@ -4,7 +4,7 @@
  * read; anywhere else Cloudflare Access as before, and the cookie is never read. A request cannot pick its own check by
  * what it sends.
  */
-import { ownerOf } from '#src/domain/users.ts'
+import { hasStartedLedger, ownerOf } from '#src/domain/users.ts'
 import type { Env } from '../env'
 import { HttpError } from '../http'
 import { resolveVerifiedEmail } from '../access/accessIdentity'
@@ -24,6 +24,8 @@ export interface Identity {
   /** An address to show and to write to, never a key. Null if the provider gave none. */
   email: string | null
   via: 'access' | 'session'
+  /** Whether the person has a ledger. Always on the Access path, where being let in is all it takes. */
+  started: boolean
 }
 
 /**
@@ -60,7 +62,7 @@ async function identityFromAccess(
   env: Env,
 ): Promise<Identity> {
   const email = await resolveVerifiedEmail(request, env)
-  return { owner: email, userId: null, sessionHash: null, idleDays: null, email, via: 'access' }
+  return { owner: email, userId: null, sessionHash: null, idleDays: null, email, via: 'access', started: true }
 }
 
 /** A session that ran out, or was never known: the page keeps its saved copy read-only and offers to sign in again. */
@@ -100,5 +102,6 @@ async function identityFromSession(
     idleDays: session.idleDays,
     email: session.user.email,
     via: 'session',
+    started: hasStartedLedger(session.user),
   }
 }

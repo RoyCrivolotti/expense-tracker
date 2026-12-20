@@ -89,8 +89,8 @@ function storeTables(sqlite: StoreSqlite): StoreTables {
     addUser: ({ free, notEntitledSince } = {}) =>
       (
         one<{ id: number }>(
-          `INSERT INTO users (email, free_reason, not_entitled_since, created_at)
-         VALUES ('person@example.com', ?, ?, '2027-01-01T00:00:00.000Z') RETURNING id`,
+          `INSERT INTO users (email, free_reason, not_entitled_since, welcomed_at, created_at)
+         VALUES ('person@example.com', ?, ?, '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z') RETURNING id`,
           free ?? null,
           notEntitledSince ?? null,
         ) as { id: number }

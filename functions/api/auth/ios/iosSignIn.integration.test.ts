@@ -226,6 +226,7 @@ describe('a trip started in the iPhone app', () => {
     const handover = new URL(whereTo(await agree(trip))).searchParams.get('h') ?? ''
     expect((await redeem(handover, trip.verifier)).status).toBe(200)
     const { id } = sqlite.prepare('SELECT id FROM users WHERE email = ?').get(PERSON.email) as { id: number }
+    sqlite.prepare('UPDATE users SET welcomed_at = created_at WHERE id = ?').run(id)
     const { token } = await createSession(env.DB, { userId: id, provider: 'google', surface: 'ios' })
     const proven = await agree(await start({ prove: token }))
     expect(whereTo(proven)).toMatch(new RegExp(`^https://.*${RETURN}\\?h=${CODE}$`))

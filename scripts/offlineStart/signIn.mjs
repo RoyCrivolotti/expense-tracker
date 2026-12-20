@@ -263,6 +263,17 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
       db.exec(`CREATE TRIGGER stand_in_free AFTER INSERT ON users
                BEGIN UPDATE users SET free_reason = 'stand-in' WHERE id = NEW.id; END`)
     },
+    /**
+     * Whether people have a ledger already, those who sign in later included. A new database starts as the real one does:
+     * everyone who signs in for the first time is asked whether they want one.
+     */
+    setStarted(started) {
+      db.exec('DROP TRIGGER IF EXISTS stand_in_started')
+      db.prepare('UPDATE users SET welcomed_at = ?').run(started ? new Date().toISOString() : null)
+      if (!started) return
+      db.exec(`CREATE TRIGGER stand_in_started AFTER INSERT ON users
+               BEGIN UPDATE users SET welcomed_at = NEW.created_at WHERE id = NEW.id; END`)
+    },
     async close() {
       running -= 1
       if (running === 0) globalThis.fetch = realFetch

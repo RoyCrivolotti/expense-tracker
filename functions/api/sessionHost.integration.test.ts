@@ -42,7 +42,9 @@ beforeEach(() => {
   env = withSessionHost(world.env)
   person = (
     sqlite
-      .prepare("INSERT INTO users (email, free_reason, created_at) VALUES (?, 'gift', '2027-01-01') RETURNING id")
+      .prepare(
+        "INSERT INTO users (email, free_reason, welcomed_at, created_at) VALUES (?, 'gift', '2027-01-01', '2027-01-01') RETURNING id",
+      )
       .get(PERSON_EMAIL) as { id: number }
   ).id
 })

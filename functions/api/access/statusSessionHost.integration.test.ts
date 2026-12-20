@@ -220,7 +220,7 @@ describe('what counts as a use of a session', () => {
     surface: Surface,
     path: string,
   ) {
-    const userId = addUser('INSERT INTO users (created_at) VALUES (?)', ago(DAY))
+    const userId = addUser('INSERT INTO users (welcomed_at, created_at) VALUES (?, ?)', ago(DAY), ago(DAY))
     const { token, tokenHash } = await createSession(env.DB, { userId, provider: 'google', surface })
     vi.setSystemTime(new Date(NOW.getTime() + 3 * DAY))
     const handler = path === LIST ? getRecommendations : getStatus

@@ -32,6 +32,7 @@ let signIn = null
 if (process.env.SIGN_IN === '1') {
   signIn = await (await import('./offlineStart/signIn.mjs')).startSignIn()
   signIn.setFree(true)
+  signIn.setStarted(true)
 }
 const site = await startSite({ root: DIST, port: PORT, signIn })
 if (!signIn) site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
