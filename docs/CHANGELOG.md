@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (What Keel keeps of a bank notification)
+
+- **When you add or dismiss a payment from a bank notification, Keel deletes the message** and keeps the amount, the date and, when it recognised them, the shop's or person's name. The other numbers in the message and your card's digits go at the same time. They used to stay, and so did up to 200 characters of the message whenever Keel had not worked out the shop's name. What earlier notifications had left was cleared once.
+- **A payment you leave waiting in To review loses its message after 60 days**, checked every night, and stays there with its amount and date. The message used to go after 30 days, and only when another notification arrived.
+- **The privacy page says so**, and that a name inside the wording Keel remembers from your bank stays for as long as you have an account.
+
 ## December 2026 (Receipt photos)
 
 - **Keel removes what the camera wrote in a receipt photo before saving it**: where and when it was taken, the phone and its owner. The picture looks the same. PDFs are saved as they are, and so are the receipts you already have.
