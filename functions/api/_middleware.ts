@@ -87,7 +87,7 @@ const PREFIXES_LEAVING_DATASET_ALONE = [
  * make every cached copy of the person's ledger miss for no reason. Capture keys, card links, un-ignoring a capture
  * template, forgetting a card-bill answer, a device's push subscription or the person's choice of notifications,
  * signing out, confirming it is the person or changing which sign-ins they have, and the store's writes, which change
- * only who is entitled, are such writes.
+ * only who is entitled, are such writes. So is deleting the account, which takes the revision with everything else.
  * Submitting a recommendation is not one of them, since it adds an expense, and nor is marking one a card's bill,
  * which marks a statement paid.
  */
@@ -95,6 +95,8 @@ function leavesDatasetAlone(path: string): boolean {
   if (PREFIXES_LEAVING_DATASET_ALONE.some((prefix) => isUnder(path, prefix))) return true
   if (path === '/api/capture-cards' || path === '/api/capture-card-bills') return true
   if (path === '/api/auth/sign-out' || path === '/api/auth/sign-out-everywhere') return true
+  // A revision written after this one would be a row of somebody who is gone.
+  if (path === '/api/account') return true
   if (/^\/api\/capture-templates\/[^/]+\/unignore$/.test(path)) return true
   return /^\/api\/recommendations\/[^/]+\/(dismiss|link|not-card-bill|same|different)$/.test(path)
 }

@@ -755,8 +755,11 @@ describe('the two routes', () => {
     const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
       (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
     )
-    expect(files).toEqual(expect.arrayContaining([join('sign-ins', 'start.ts'), join('sign-ins', 'finish.ts')]))
-    for (const file of files) expect(readFileSync(join(root, file), 'utf8'), file).not.toMatch(/cookie|readSession/i)
+    expect(files).toEqual(
+      expect.arrayContaining(['index.ts', join('sign-ins', 'start.ts'), join('sign-ins', 'finish.ts')]),
+    )
+    for (const file of files)
+      expect(readFileSync(join(root, file), 'utf8'), file).not.toMatch(/['"]cookie['"]|readSession/i)
   })
 
   it('refuse a request from another origin', async () => {

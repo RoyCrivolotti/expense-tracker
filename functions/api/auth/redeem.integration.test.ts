@@ -534,6 +534,7 @@ describe('the session cookie', () => {
     expect(naming(/['"]set-cookie['"]/i)).toEqual([
       join('functions', '_shared', 'auth', 'answerWithSession.ts'),
       join('functions', 'api', '_middleware.ts'),
+      join('functions', 'api', 'account', 'index.ts'),
       join('functions', 'api', 'auth', 'sign-out-everywhere.ts'),
       join('functions', 'api', 'auth', 'sign-out.ts'),
     ])

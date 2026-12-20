@@ -31,7 +31,7 @@ export function refusal(
     case 'operator-unknown':
       return [
         'Refused: their ledger is from the old address, and nothing here says whether it is the operator’s own.',
-        'Put the operator’s address in config/access.json, as in config/access.example.json.',
+        `Put the operator’s address in config/access.json: the one their own ledger in ${database} is under.`,
       ]
     default:
       return [`Refused: ${error.message}.`]

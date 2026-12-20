@@ -100,7 +100,7 @@ routes.sort((a, b) => a.key.localeCompare(b.key))
  * The app's own sign-in, the person's account and the store, which exist on a session host only: here, at the old address, every one of them
  * is a 404.
  */
-const SIGN_IN_ONLY = (route: Route) => /^\/api\/(auth|account|store)\//.test(new URL(route.url).pathname)
+const SIGN_IN_ONLY = (route: Route) => /^\/api\/(auth|account|store)(\/|$)/.test(new URL(route.url).pathname)
 const signInRoutes = routes.filter(SIGN_IN_ONLY)
 routes.splice(0, routes.length, ...routes.filter((route) => !SIGN_IN_ONLY(route)))
 
@@ -154,6 +154,8 @@ describe('the sign-in and store routes', () => {
     expect(signInRoutes.length).toBeGreaterThanOrEqual(4)
     expect(signInRoutes.map((r) => r.key)).toEqual(
       expect.arrayContaining([
+        'GET /api/account',
+        'DELETE /api/account',
         'POST /api/account/sign-ins/start',
         'POST /api/account/sign-ins/finish',
         'POST /api/store/token',

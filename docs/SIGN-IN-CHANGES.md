@@ -1,13 +1,13 @@
 # Changing who can get into an account — expense-tracker
 
 For an operator of the app: what it takes to add a sign-in, remove one or delete an account on a host of the app's own
-sign-in, the two routes that confirm it is the person, what that confirmation does and does not protect against, and how a
-person is removed.
+sign-in, the two routes that confirm it is the person, what that confirmation does and does not protect against, how
+somebody deletes their account, and how a person is removed.
 Signing in itself is in [SIGN-IN.md](./SIGN-IN.md).
 
 Being signed in is not enough to change who can get into an account: a session can be borrowed or stolen. Such a change
 takes a **proof**, a fresh trip through the account's first sign-in (`user_identities.is_first`, never worked out from
-dates), made from the session that then makes the change. Nothing uses a proof yet.
+dates), made from the session that then makes the change. Deleting the account is the one change that uses a proof so far.
 
 ## The routes
 
@@ -58,15 +58,49 @@ tapped. Google [does not support](https://developers.google.com/identity/siwg/se
 sign-in. It can say when the person last signed in (`auth_time`), only for a published and verified app that turned it
 on. Nothing here relies on it.
 
+## Deleting one's own account
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/account` | What deleting would not stop: `{ renewing, captureKey }`. Needs no proof |
+| `DELETE /api/account` | Deletes the caller's account and everything in it, at once. Takes no body. Answers `{ ok: true, renewing, captureKey, photosLeft, appleTold }` and clears the session's cookie and the device mark |
+
+Both exist on a host of the app's own sign-in alone, and need no subscription. Both read what only the person can stop, the
+second just before the rows that say it are deleted:
+
+- `renewing`: each subscription of theirs that Apple goes on renewing, as `{ productId, renewsAt, status }`. Test purchases
+  are in it, since Apple's reviewer has to be told too, and so is one hidden by the free mark. It is what Keel has stored:
+  a cancellation Keel has not heard of yet still shows.
+- `captureKey`: whether a Shortcut on their phone may go on sending to Keel. True with a capture key that is not revoked, or
+  with a revoked one that was used; the daily clean-up forgets the use 30 days after a key is revoked.
+
+The proof is all that stands before the deletion. It is asked for before anything else, and used up by the batch that deletes
+(`changeWithProof`). A refusal with a `code` changed nothing, keeps the proof and can be sent again:
+
+| Answer | When |
+| --- | --- |
+| 409 `proof_required` | this session holds no proof that counts |
+| 409 `carried_over` | the ledger came from the old address: only [the operator's command](#removing-somebody-by-hand) removes one |
+| 503 `not_set_up` | they have photos and `RECEIPTS` is not bound, or an Apple sign-in and Apple's settings are missing or unreadable. The answer only says that deleting is not available; the log names the setting |
+| 500 `nothing_deleted` | anything else that failed, with the person seen to be still there |
+| 401 `removed` | they are already gone, by another request or an earlier try whose answer was lost. Read it as done |
+
+Any other error, one with no `code` or no answer at all, says nothing about what happened. Ask `GET /api/access/status`
+then: 401 `removed` means it was done.
+
+Once the person is gone nothing is an error. `photosLeft` is how many photos may have stayed, null when that cannot be said.
+`appleTold` is false when an Apple sign-in could not be ended at Apple, because Apple refused, did not answer within five
+seconds, or never gave a token for it; the person can end it in their Apple Account settings. Apple is asked once, since
+the tokens go with the sign-ins, and the log has each call that failed, without its token.
+
 ## Removing a person
 
 `removeUser(env, userId, how, run)` in `functions/_shared/auth/removeUser.ts` is the only code that does it, apart from
-[a reset of staging](./OPS.md#deleting-the-copies-an-older-version-made), which refuses production. There is no route for it
-yet. `how` says who is asking, and the rules are checked in the function, whatever its caller checked:
+[a reset of staging](./OPS.md#deleting-the-copies-an-older-version-made), which refuses production. `how` says who is asking, and the rules are checked in the function, whatever its caller checked:
 
 | `how` | For | Refused for |
 | --- | --- | --- |
-| `asked` | the person, deleting their own account | a ledger carried over from the old address, which could never be started again |
+| `asked` | [the person, deleting their own account](#deleting-ones-own-account) | a ledger carried over from the old address, which could never be started again |
 | `operator` | the old address's Revoke and Expenses switch, and [`npm run auth:remove-user`](#removing-somebody-by-hand) | someone Apple may still charge (`stillRenewing`), unless the caller says `evenIfRenewing` |
 
 Either is refused for a number nobody has, for the operator's own ledger (`OWNER_EMAIL`; with that unset, for every ledger
@@ -89,7 +123,8 @@ route can pass one that puts the statements inside `changeWithProof`.
 What stays: the ended sessions until their year is up, with no person on them; who may enter the old address
 (`allowed_users` and its groups); backups until they age out; and anything written by a request that had been let in
 before the batch and wrote after it, a photo included, since no rule in the database ties an owner's rows to a person.
-Nothing looks for those yet. Apple is not told that the sign-in ended.
+Nothing looks for those yet. Apple is told that a
+sign-in ended only when the person deleted the account themselves.
 
 The size of a ledger is no obstacle. D1 gives a whole batch 30 seconds. On one laptop 50,000 transactions, with the
 triggers that keep the totals, went in about one second and 100,000 in two.
@@ -106,7 +141,8 @@ cd <your checkout> && npm run auth:remove-user -- <database> <userId> --receipts
 
 It says who that is, by date and by how much they have saved, and writes nothing (exit 1). Add `--apply` to remove them.
 It prints no address. `--receipts` is the bucket that database's photos are in, and is needed when they have any. A bucket
-that has none of them is refused, but one check it cannot make: a staging database that an older `seed:dev`
+that has none of them is refused, and one that cannot be read stops it, before or after the removal, with the photos'
+names kept. One check it cannot make: a staging database that an older `seed:dev`
 copied from production names production's own photos, and with production's bucket they would be deleted there.
 
 It refuses (exit 2), each time changing nothing:
@@ -114,12 +150,14 @@ It refuses (exit 2), each time changing nothing:
 - **someone Apple still charges.** Keel cannot cancel that for them, and they could no longer open the app. It lists what
   renews and when. `--even-if-renewing` removes them all the same, and prints what they must be told, for you to send.
 - **a ledger carried over from the old address**, which could never be started again, unless `--even-if-carried-over`.
-- **the operator**, whatever the flags. It reads who that is from `config/access.json`, and without it refuses every ledger
-  from the old address.
+- **the operator**, whatever the flags. It reads who that is from `config/access.json`. Without it, or with an
+  address that has no ledger in that database, such as the example's, it refuses every ledger from the old address.
 - someone with a photo saved or deleted while it ran. Run it again.
 - a number nobody has, such as that of someone already removed.
 
 If photos are left, it says so and exits 2, and the same command again deletes them. It keeps their names in `.tmp/` until
-the last one is gone, since nothing else has them by then, so run it again from the same checkout. If anything else
-fails, run it again without `--apply` to see whether they are still there. Only a
+the last one is gone, since nothing else has them by then, so run it again from the same checkout. It deletes only the ones
+it finds in the bucket named, and says how many it did not: those were deleted already, or are in another bucket. A list
+that is damaged, or names somebody else's photos, is refused. If anything else fails, run it again without `--apply` to
+see whether they are still there. Only a
 [backup](./OPS.md#bringing-a-removed-ledger-back) brings a ledger back, without its photos.
