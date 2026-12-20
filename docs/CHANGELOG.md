@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Receipt photos)
+
+- **Keel removes what the camera wrote in a receipt photo before saving it**: where and when it was taken, the phone and its owner. The picture looks the same. PDFs are saved as they are, and so are the receipts you already have.
+
 ## December 2026 (Reading Actual vs plan)
 
 - **The months under "Actual vs plan" no longer run into each other on a phone.** Up to three are shown there, evenly spaced, and up to five on a wider screen. "Net worth over time" spaces its months the same way.

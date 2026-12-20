@@ -7,10 +7,12 @@ import {
   checkUpload,
   extensionFor,
   rejectionMessage,
+  sniffContentType,
   supportsThumbnail,
   type ReceiptContentType,
   type ReceiptLimits,
 } from '#src/domain/data/receiptRules.ts'
+import { cleanPhoto } from './photo/cleanPhoto'
 import { receiptKey, receiptThumbKey, sha256Hex } from './receiptKeys'
 import { HttpError } from './http'
 
@@ -26,6 +28,42 @@ export interface UploadRequest {
 }
 
 /**
+ * What may be stored of an upload: a photo without what was written beside the picture, a PDF as it came. A photo that
+ * cannot be cleaned is refused. This is the only place that holds it, whatever the browser did before sending: an old
+ * page or another client sends what it likes.
+ */
+async function withoutDetails(
+  bytes: Uint8Array<ArrayBuffer>,
+  type: ReceiptContentType | null,
+  limits: ReceiptLimits,
+): Promise<Uint8Array<ArrayBuffer>> {
+  if (type === 'application/pdf') return bytes
+  const clean = type && (await cleanPhoto(bytes, type))
+  if (!clean) throw new HttpError(400, rejectionMessage({ kind: 'unsupported-type' }))
+  // A rewritten profile can be longer than the one that came.
+  if (clean.length > limits.maxFileBytes) {
+    throw new HttpError(400, rejectionMessage({ kind: 'too-large', limit: limits.maxFileBytes }))
+  }
+  return clean
+}
+
+/**
+ * The thumbnail is client-supplied like the file, so it gets the same
+ * treatment: unchecked, a raw API call could store an arbitrarily large,
+ * unsniffed object that never counted against the quota.
+ */
+async function cleanThumb(
+  thumb: ArrayBuffer | undefined,
+  limits: ReceiptLimits,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!thumb) return null
+  const sent = new Uint8Array(thumb)
+  const check = checkThumb(sent, limits)
+  if (!check.ok) throw new HttpError(400, rejectionMessage(check.reason))
+  return withoutDetails(sent, sniffContentType(sent), limits)
+}
+
+/**
  * Store one receipt: validate, write the bytes, then record the metadata.
  *
  * Order matters. Bytes first means a failure between the two leaves an orphaned
@@ -33,27 +71,6 @@ export interface UploadRequest {
  * pointing at bytes that do not exist, which renders as a broken receipt the
  * user cannot fix.
  */
-/**
- * The thumbnail is client-supplied like the file, so it gets the same
- * treatment: unchecked, a raw API call could store an arbitrarily large,
- * unsniffed object that never counted against the quota.
- */
-function validatedThumb(
-  thumb: ArrayBuffer | undefined,
-  fileBytes: number,
-  ownerBytesUsed: number,
-  limits: ReceiptLimits,
-): Uint8Array | null {
-  if (!thumb) return null
-  const thumbBytes = new Uint8Array(thumb)
-  const check = checkThumb(thumbBytes, limits)
-  if (!check.ok) throw new HttpError(400, rejectionMessage(check.reason))
-  if (ownerBytesUsed + fileBytes + thumbBytes.length > limits.maxOwnerBytes) {
-    throw new HttpError(400, rejectionMessage({ kind: 'owner-quota', limit: limits.maxOwnerBytes }))
-  }
-  return thumbBytes
-}
-
 export async function storeReceipt(
   repo: ExpenseRepository,
   store: ReceiptStore,
@@ -78,19 +95,23 @@ export async function storeReceipt(
   })
   if (!check.ok) throw new HttpError(400, rejectionMessage(check.reason))
 
-  const thumbBytes = validatedThumb(request.thumb, bytes.length, ownerBytesUsed, limits)
+  const stored = await withoutDetails(bytes, check.contentType, limits)
+  const thumbBytes = await cleanThumb(request.thumb, limits)
+  if (ownerBytesUsed + stored.length + (thumbBytes?.length ?? 0) > limits.maxOwnerBytes) {
+    throw new HttpError(400, rejectionMessage({ kind: 'owner-quota', limit: limits.maxOwnerBytes }))
+  }
 
-  const hash = await sha256Hex(request.file)
+  const hash = await sha256Hex(stored.buffer)
   const objectKey = receiptKey(owner, transactionId, hash, extensionFor(check.contentType))
   const thumbKey =
     thumbBytes && supportsThumbnail(check.contentType) ? receiptThumbKey(owner, transactionId, hash) : undefined
 
-  await store.put(objectKey, request.file, check.contentType)
-  if (thumbKey && request.thumb) await store.put(thumbKey, request.thumb, 'image/jpeg')
+  await store.put(objectKey, stored.buffer, check.contentType)
+  if (thumbKey && thumbBytes) await store.put(thumbKey, thumbBytes.buffer, 'image/jpeg')
 
   return repo.createAttachment(
     owner,
-    attachmentRecord(request, objectKey, check.contentType, bytes.length, thumbKey, thumbBytes),
+    attachmentRecord(request, objectKey, check.contentType, stored.length, thumbKey, thumbBytes),
   )
 }
 
