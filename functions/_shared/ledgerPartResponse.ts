@@ -20,7 +20,8 @@ export interface ServePart<T extends object> {
 /**
  * One ledger part: `no-cache` lets the browser keep the body
  * but makes it ask first, and a matching `If-None-Match` is answered with a 304 after two rows are read.
- * The body carries the revision token it was read under, which a client compares across parts.
+ * The body carries the revision token it was read under, which a client compares across parts. For a session on a
+ * computer the middleware replaces `no-cache` with `no-store`, so there every read is a whole one.
  *
  * The tag is read before the data. After `beforeRead` it is read again, so a backfill that moved the
  * revision is not left behind a tag that the next request would already miss; that second read still

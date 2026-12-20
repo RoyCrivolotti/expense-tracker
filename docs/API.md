@@ -29,8 +29,8 @@ fit together is in [SCALING.md](./SCALING.md).
   returned. A cost below that says "rows returned" means this, plus any rows a filter rules out on the way.
 - **Conditional reads.** The reference, months, cube, series, usage and receipt list routes send a weak
   `ETag` and `Cache-Control: private, no-cache`. A matching `If-None-Match` gets a 304 after two rows are read, before
-  anything else runs. The tag is built from the owner's revision token, which every write request replaces
-  ([decision](./decisions/revision-token-and-etag.md)).
+  anything else runs. The tag is built from the owner's revision token, which every write replaces
+  ([decision](./decisions/revision-token-and-etag.md)). A computer's session gets [`no-store`](./SIGN-IN-BROWSER.md#what-the-browser-itself-keeps) from every route.
 - **Tags.** `W/"<token>-<budget month>-<part><PARTS_FORMAT>[-<from>..<to>]"` (one transaction's receipt list ends
   `-txn<id>`), so a tag held for one range never matches another. A change to a response's JSON shape moves the format number in
   [`datasetEtag.ts`](../functions/_shared/datasetEtag.ts).

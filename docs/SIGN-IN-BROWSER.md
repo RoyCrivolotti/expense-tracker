@@ -88,6 +88,22 @@ Once 7 days have passed:
 
 Nothing of this runs at the old address, where the note is neither read nor written.
 
+## What the browser itself keeps
+
+A browser may keep the server's answers for itself, beside what the app saves. The app cannot see or remove them, and
+they can be read with the developer tools after the session has ended and with no network. So every answer to a session
+on a computer says `private, no-store`, whatever its route says otherwise (`withNothingKept`, in
+`functions/api/_middleware.ts`), and the browser has nothing of the person's to give the next one.
+
+Two things cost more there for it. The app reads the parts of the ledger it opens with in full each time it is loaded,
+where a phone is told in a few bytes that they have not changed, and a receipt is fetched each time it is opened, so
+with no network it cannot be. On a phone, a tablet and in an app both are kept, and stay after signing out, as at the
+old address.
+
+`Clear-Site-Data: "cache"`, which tells a browser to drop what it kept, does not do instead: it comes with an answer, so
+a computer that is offline when the 7 days are up keeps everything; Chromium holds the answer back until it has gone
+through its whole cache, seconds when that is full; and WebKit has been seen to keep the answers all the same.
+
 ## What signing in has to do
 
 The note changes only when a status answer names someone, or a sign-in. Between a successful `POST /api/auth/redeem`
