@@ -21,12 +21,13 @@ interface AnswerOnBoth {
   idleDays?: number
 }
 
-/** The status answer as it is sent. The old address sends neither `via`, `account` nor `entitlement`. */
+/** The status answer as it is sent. The old address sends none of `via`, `account`, `entitlement` and `isNew`. */
 interface SentStatus extends AnswerOnBoth {
   via?: 'session'
   account?: string
   email: string | null
   entitlement?: { entitled?: boolean }
+  isNew?: boolean
 }
 
 /** One way the person signs in, as far as the page shows it. */
@@ -48,6 +49,8 @@ export interface AccessStatusResponse extends AnswerOnBoth {
    * sign-in only a plain yes is one: an answer without the entitlement is one whose server could not read it.
    */
   mayWrite: boolean
+  /** True until the person has started a ledger: until then nothing but that is open to them. Never at the old address. */
+  isNew: boolean
 }
 
 export interface AccessGroupMeta {
@@ -76,9 +79,16 @@ export interface ActiveAccessUser {
  * gives nothing to keep their data under, so it counts as no answer.
  */
 export function readStatus(sent: SentStatus): AccessStatusResponse {
-  if (sent.via === undefined) return { ...sent, via: 'access', account: sent.email as string, mayWrite: true }
+  if (sent.via === undefined)
+    return { ...sent, via: 'access', account: sent.email as string, mayWrite: true, isNew: false }
   if (!sent.account) throw new Error(NO_ANSWER)
-  return { ...sent, via: sent.via, account: sent.account, mayWrite: sent.entitlement?.entitled === true }
+  return {
+    ...sent,
+    via: sent.via,
+    account: sent.account,
+    mayWrite: sent.entitlement?.entitled === true,
+    isNew: sent.isNew === true,
+  }
 }
 
 /**
@@ -93,6 +103,8 @@ export function personOfCopy(account: string): AccessStatusResponse {
     email: account.includes('@') ? account : null,
     // Nothing is known of it, and nothing can be changed on a copy whoever it is for.
     mayWrite: true,
+    // Only somebody who has a ledger has a copy of it.
+    isNew: false,
   }
 }
 

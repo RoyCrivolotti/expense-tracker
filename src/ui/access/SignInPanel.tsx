@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { lastProvider } from '#src/data/lastProvider.ts'
 import { useConnectivity } from '../hooks/useConnectivity'
-import { lastProvider, startSignIn, sweepTrips } from './signInFlow'
+import { startSignIn, sweepTrips } from './signInFlow'
 import {
   FIRST_TIME,
   NO_WAYS,

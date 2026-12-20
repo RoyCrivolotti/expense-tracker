@@ -2,6 +2,7 @@ import { loadPart } from '#src/boot/loadPart.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteProviderOf } from '#src/data/lastProvider.ts'
 import { countsDays, forgetDays, noteNamed } from '#src/data/unusedDays.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
@@ -47,6 +48,7 @@ export function heard(
     noteNamed(status.account, status.idleDays)
   settleSigningIn(true)
   forgetEndedWhy()
+  if (status.via === 'session') noteProviderOf(status)
   const opens = mayOpen(status)
   if (!opens) dropSavedCopies()
   return opens

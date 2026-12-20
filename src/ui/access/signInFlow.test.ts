@@ -5,21 +5,13 @@
  */
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lastProvider, noteLastProvider } from '#src/data/lastProvider.ts'
 import { accountHere, lastSignedIn, mayHoldCopyOf, noteAccountHere } from '#src/data/accountHere.ts'
 import { SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
 import { endedWhy, noteEndedWhy } from '#src/data/endedWhy.ts'
 import { isUnused, noteNamed } from '#src/data/unusedDays.ts'
 import { installInstantDigest } from '#src/testing/instantDigest.ts'
-import {
-  TRIP_MS,
-  challengeOf,
-  finishTrip,
-  lastProvider,
-  makeVerifier,
-  startSignIn,
-  sweepTrips,
-  type TripStores,
-} from './signInFlow'
+import { TRIP_MS, challengeOf, finishTrip, makeVerifier, startSignIn, sweepTrips, type TripStores } from './signInFlow'
 
 /** The storage of one more tab. */
 class TabStorage implements Storage {
@@ -224,7 +216,21 @@ describe('coming back', () => {
     await finishTrip(`signed-in=${makeVerifier()}`, stores)
     expect(accountHere()).toBe('u7')
     expect(endedWhy()).toBeNull()
-    expect(lastProvider(stores)).toBe('apple')
+    expect(lastProvider(stores.shared)).toBe('apple')
+  })
+
+  it('remembers the button only when there is a ledger behind it, and leaves the one from before', async () => {
+    const stores = tabOf()
+    noteLastProvider('google', stores.shared)
+    for (const [isNew, remembered] of [
+      [true, 'google'],
+      [false, 'apple'],
+    ] as const) {
+      serve({ '/api/auth/redeem': () => Promise.resolve(json({ ok: true, account: 'u7', isNew })) })
+      await pressed(stores, 'apple')
+      await finishTrip(`signed-in=${makeVerifier()}`, stores)
+      expect(lastProvider(stores.shared)).toBe(remembered)
+    }
   })
 
   it('starts the days of a computer again for whoever signs in, before the status has said how many there are', async () => {
@@ -270,7 +276,7 @@ describe('coming back', () => {
     expect(await finishTrip(`signed-in=${makeVerifier()}`, stores)).toEqual({ problem: { line } })
     // With no answer the session may have been made, so whose it is is not known; a refusal changed nothing.
     expect(accountHere()).toBe(note)
-    expect(lastProvider(stores)).toBeNull()
+    expect(lastProvider(stores.shared)).toBeNull()
   })
 
   it.each([
@@ -341,7 +347,7 @@ describe('a server that takes a request and says nothing', () => {
     redeem.answer(json({ ok: true, account: 'u7' }))
     await vi.advanceTimersByTimeAsync(1000)
     expect(accountHere()).toBe('')
-    expect(lastProvider(stores)).toBeNull()
+    expect(lastProvider(stores.shared)).toBeNull()
   })
 })
 
