@@ -28,6 +28,13 @@ export function userFromJoinedRow(row: object): User | null {
   return typeof user.id === 'number' && typeof user.created_at === 'string' ? toUser(user as UserRow) : null
 }
 
+/**
+ * The owners (`ownerOf`) of everyone who has a sign-in of the app's own, as a subquery. The owner of a ledger that is
+ * reached through Cloudflare Access alone is not among them.
+ */
+export const OWNERS_WITH_A_SIGN_IN = `(SELECT COALESCE(u.legacy_owner, 'u' || u.id) FROM users u
+  WHERE EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = u.id))`
+
 function toUser(row: UserRow): User {
   return {
     id: row.id,

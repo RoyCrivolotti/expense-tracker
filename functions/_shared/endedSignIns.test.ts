@@ -2,7 +2,9 @@
 // The daily clean-up over the real migrations. Sessions, proofs and endings are made by the code that makes them.
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
+import { mintCaptureKey, secretMatches } from '#src/domain/capture/index.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { createD1CaptureRepository } from './adapters/d1CaptureRepository'
 import { createD1PushRepository } from './adapters/d1PushRepository'
 import { PROOF_LIFETIME_MS, requireProof, stampProof } from './auth/proof'
 import {
@@ -250,10 +252,106 @@ describe('a proof', () => {
   })
 })
 
+describe('a revoked capture key', () => {
+  const keys = () => createD1CaptureRepository({ DB: db })
+  const key = (id: string) => sqlite.prepare('SELECT * FROM capture_keys WHERE key_id = ?').get(id) as Row
+
+  async function addKey(
+    owner: string,
+    {
+      label = 'Her phone',
+      revokedAt = START,
+      usedAt = later(-HOUR),
+    }: { label?: string; revokedAt?: Date | null; usedAt?: Date | null } = {},
+  ): Promise<{ keyId: string; secret: string }> {
+    const minted = await mintCaptureKey()
+    const createdAt = later(-10 * DAY).toISOString()
+    await keys().createKey({ keyId: minted.keyId, owner, label, secretHash: minted.secretHash, createdAt })
+    if (usedAt) await keys().touchKey(minted.keyId, usedAt.toISOString())
+    if (revokedAt) await keys().revokeKey(owner, minted.keyId, revokedAt.toISOString())
+    return minted
+  }
+
+  it('is emptied 30 days after it was revoked, and keeps its owner and its dates', async () => {
+    const { keyId, secret } = await addKey(`u${ana}`)
+    const before = key(keyId)
+    await sweep(later(KEEP - 1))
+    expect(key(keyId)).toEqual(before)
+
+    expect(await sweep(later(KEEP))).toContain('1 revoked key(s) emptied')
+    expect(key(keyId)).toEqual({ ...before, label: '', secret_hash: '0'.repeat(64), last_used_at: null })
+    const found = await keys().findKey(keyId)
+    expect(found?.revokedAt).toBe(START.toISOString())
+    expect(await secretMatches(found?.secretHash ?? '', secret)).toBe(false)
+    expect(await sweep(later(KEEP + DAY))).toContain('0 revoked key(s) emptied')
+  })
+
+  it('is emptied of whatever one thing it still holds', async () => {
+    const empty = { label: '', secret_hash: '0'.repeat(64), last_used_at: null }
+    const left = [{ label: 'Phone' }, { secret_hash: 'ab'.repeat(32) }, { last_used_at: START.toISOString() }]
+    for (const one of left) {
+      const { keyId } = await addKey(`u${ana}`)
+      const row = { ...empty, ...one }
+      sqlite
+        .prepare('UPDATE capture_keys SET label = ?, secret_hash = ?, last_used_at = ? WHERE key_id = ?')
+        .run(row.label, row.secret_hash, row.last_used_at, keyId)
+    }
+    expect(await sweep(later(KEEP))).toContain('3 revoked key(s) emptied')
+    for (const row of all('capture_keys')) expect(row).toMatchObject(empty)
+  })
+
+  it('leaves the one made in its place, anyone’s live key and a key revoked since, as they were', async () => {
+    const old = await addKey(`u${ana}`)
+    const fresh = await addKey(`u${ana}`, { label: 'New phone', revokedAt: null })
+    const bens = await addKey(`u${ben}`, { label: 'Tablet', revokedAt: null, usedAt: null })
+    const since = await addKey(`u${ben}`, { label: 'Lost', revokedAt: later(DAY) })
+    const kept = [fresh, bens, since].map(({ keyId }) => key(keyId))
+    await sweep(later(KEEP))
+    expect(key(old.keyId).label).toBe('')
+    expect([fresh, bens, since].map(({ keyId }) => key(keyId))).toEqual(kept)
+    expect((await keys().listKeys(`u${ana}`)).map(({ label }) => label)).toEqual(['New phone'])
+  })
+
+  it('is left alone at the old address until its owner has a sign-in of the app’s own', async () => {
+    const owner = 'carried@example.com'
+    const { id } = sqlite
+      .prepare("INSERT INTO users (legacy_owner, email, created_at) VALUES (?, ?, '2027-01-01') RETURNING id")
+      .get(owner, owner) as { id: number }
+    const { keyId } = await addKey(owner)
+    // Approved by address after the people were carried over, so no person has this owner.
+    await addKey('approved@example.com')
+    // The number of a carried-over person is not their owner.
+    await addKey(`u${id}`)
+    const before = everything()
+    await sweep(later(3000 * DAY))
+    expect(everything()).toEqual(before)
+
+    sqlite
+      .prepare(
+        "INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at) VALUES ('apple', 'subject-carried', ?, 'handle-carried', 1, '2027-01-01', '2027-01-01')",
+      )
+      .run(id)
+    expect(await sweep(later(3000 * DAY))).toContain('1 revoked key(s) emptied')
+    expect(key(keyId).label).toBe('')
+  })
+})
+
 describe('a run', () => {
-  /** Three of each kind: sessions past their year, and devices and old proofs on computers long signed out. */
+  /** Three of each kind: sessions past their year, devices and old proofs on computers long signed out and revoked keys. */
   async function backlog() {
     for (let i = 0; i < 3; i++) await open(i === 0 ? ben : ana, 'web', later(i * HOUR))
+    const addKey = sqlite.prepare(
+      'INSERT INTO capture_keys (key_id, owner, label, secret_hash, created_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    for (let i = 0; i < 3; i++)
+      addKey.run(
+        `k${i}`,
+        `u${i === 0 ? ben : ana}`,
+        'Phone',
+        `h${i}`,
+        START.toISOString(),
+        later(i * DAY).toISOString(),
+      )
     for (let i = 0; i < 3; i++) {
       const at = later((300 + i) * DAY)
       const { tokenHash } = await open(ana, 'computer', at)
@@ -266,18 +364,20 @@ describe('a run', () => {
   it('says how much it did and names nobody', async () => {
     await backlog()
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared',
+      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared, 3 revoked key(s) emptied',
     )
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared',
+      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared, 0 revoked key(s) emptied',
     )
   })
 
   it('changes at most so many rows of each kind, says so, and the next ones finish', async () => {
     await backlog()
-    expect(await sweep(END, 2)).toMatch(/2 push.*2 session.*2 proof.*; more may be waiting for the next run$/)
+    expect(await sweep(END, 2)).toMatch(
+      /2 push.*2 session.*2 proof.*2 revoked.*; more may be waiting for the next run$/,
+    )
     expect([ids().length, hashes().length]).toEqual([1, 4])
-    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof\(s\) cleared$/)
+    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof.*1 revoked key\(s\) emptied$/)
     expect([ids().length, hashes().length]).toEqual([0, 3])
   })
 
@@ -289,6 +389,8 @@ describe('a run', () => {
      SELECT 's' || n, 'google', 'web', '2027-03-01', '2027-03-01', '2027-05-01', '2028-02-01' FROM rows`,
     `INSERT INTO sessions (token_hash, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at, proved_at)
      SELECT 'p' || n, 'google', 'web', '2028-02-01', '2028-02-01', '2029-01-01', '2029-01-01', '2028-02-01' FROM rows`,
+    `INSERT INTO capture_keys (key_id, owner, label, secret_hash, created_at, revoked_at)
+     SELECT 'k' || n, (SELECT 'u' || min(user_id) FROM user_identities), 'Phone', 'h', '2027-03-01', '2027-03-01' FROM rows`,
   ]
 
   it('changes 5,000 rows of each kind at most', async () => {
@@ -302,7 +404,7 @@ describe('a run', () => {
     expect(under.match(/\d+/g)).toEqual(counts(4_999))
     expect(under).not.toContain('waiting')
 
-    sqlite.exec('DELETE FROM sessions')
+    sqlite.exec('DELETE FROM sessions; DELETE FROM capture_keys')
     fill(5_001)
     const over = await sweep(END)
     expect(over.match(/\d+/g)).toEqual(counts(5_000))
@@ -321,6 +423,7 @@ describe('a run', () => {
     ['the subscriptions', 'DELETE ON push_subscriptions'],
     ['the sessions', 'DELETE ON sessions'],
     ['the proofs', 'UPDATE ON sessions'],
+    ['the keys', 'UPDATE ON capture_keys'],
   ])('cut off at %s changes nothing and fails, and the next does it all', async (_what, event) => {
     await backlog()
     const before = everything()
@@ -329,7 +432,7 @@ describe('a run', () => {
     expect(everything()).toEqual(before)
 
     sqlite.exec('DROP TRIGGER cut')
-    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof/)
+    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof.*3 revoked/)
   })
 
   it('that fails to read a table fails, and deletes nothing it could not check', async () => {

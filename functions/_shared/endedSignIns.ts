@@ -7,15 +7,17 @@
  * - A session's row goes when its year is up and no such subscription names it. Until then a device that still holds
  *   the cookie is told if the session is ended on purpose, however long ago it ran out.
  * - A proof, which holds the provider's id for the person, is cleared once it no longer counts.
+ * - A capture key is emptied of its name, last use and secret `KEEP_ENDED_DAYS` after it was revoked.
  *
  * All of it is one batch, so a run is done whole or not at all, and two at once run one after the other. Each statement
  * tests its rows as it writes them, so nothing read earlier is acted on. A run that was missed is made up by the next.
  */
 import { clearSpentProofs } from './auth/proof'
 import { deleteSessionsPastTheirYear } from './auth/sessions'
+import { EMPTY_REVOKED_KEYS_SQL } from './capture/captureKeysSql'
 import { DROP_FORGOTTEN_SUBSCRIPTIONS_SQL } from './push/pushSql'
 
-/** How long what belongs to an ended sign-in is kept for the person coming back. */
+/** How long what belongs to an ended sign-in, or a revoked key, is kept for the person coming back or asking. */
 export const KEEP_ENDED_DAYS = 30
 /** Rows of each kind one run may change. What is over it waits for the next run. */
 export const MAX_ROWS_PER_RUN = 5_000
@@ -34,6 +36,7 @@ export async function clearEndedSignIns(
     ['push subscription(s) deleted', db.prepare(DROP_FORGOTTEN_SUBSCRIPTIONS_SQL).bind(endedBy, maxRows)],
     ['session(s) deleted', deleteSessionsPastTheirYear(db, now, maxRows)],
     ['proof(s) cleared', clearSpentProofs(db, now, maxRows)],
+    ['revoked key(s) emptied', db.prepare(EMPTY_REVOKED_KEYS_SQL).bind(endedBy, maxRows)],
   ]
   const results = await db.batch(steps.map(([, statement]) => statement))
   const counts = results.map((result) => result.meta.changes)
