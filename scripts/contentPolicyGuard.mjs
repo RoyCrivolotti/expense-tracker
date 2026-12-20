@@ -88,6 +88,8 @@ function problemsOfText(
   return problems
 }
 
+const LOADED_FROM_ELSEWHERE = /\s(?:src|href)\s*=\s*["']?\s*(?:https?:|\/\/|data:|javascript:)/i
+
 /** What the policy would stop in a page, beside the one script it names. */
 function problemsOfPage(
   name,
@@ -107,8 +109,9 @@ function problemsOfPage(
     if (/\sstyle\s*=/i.test(tag)) problems.push(`${name} has a style attribute, which the policy stops: ${tag}`)
     if (/\son[a-z]+\s*=/i.test(tag))
       problems.push(`${name} has a handler in an attribute, which the policy stops: ${tag}`)
-    if (/\s(?:src|href)\s*=\s*["']?\s*(?:https?:|\/\/|data:|javascript:)/i.test(tag))
-      problems.push(`${name} loads from somewhere other than the app: ${tag}`)
+    // A link to another site is a way out that the person takes, which no policy stops; only a script in one is refused.
+    const refused = /^<a\s/i.test(tag) ? /\shref\s*=\s*["']?\s*(?:data:|javascript:)/i : LOADED_FROM_ELSEWHERE
+    if (refused.test(tag)) problems.push(`${name} loads from somewhere other than the app: ${tag}`)
   }
   return problems
 }
