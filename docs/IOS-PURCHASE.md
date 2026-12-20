@@ -4,7 +4,8 @@ For a contributor working on either side of the purchase: what the app does with
 to each other, and who is believed. Who may write, and the routes a purchase is claimed with, are in
 [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md); the app and its channel are in [IOS-APP.md](./IOS-APP.md).
 
-None of Keel's screens asks for any of it yet.
+None of Keel's screens asks for any of it yet. The page's half is there without them: `src/native/storeOps.ts` speaks to
+the app, and `src/native/purchase.ts` takes what it says to the server.
 
 ## Who is believed
 
@@ -53,7 +54,7 @@ Every op goes through the one `keel` channel, so only Keel's own page in the mai
 | `bad-tag` | The tag is not a UUID |
 | `not-held` | No unfinished transaction has that id |
 
-**What the page has to hold to:**
+**What the page has to hold to**, and `purchase.ts` does:
 
 - Claim what an answer names at once, before anything else. The app's own list may not hold it for long.
 - After every answer, a cancel included, ask `unfinished` and claim each id. An answer names one purchase at most.
@@ -66,8 +67,9 @@ Every op goes through the one `keel` channel, so only Keel's own page in the mai
   under way has ended.
 
 **Other versions.** `hello` answers version 1 for as long as pages speak it. An op that an app is too old for is
-`unknown-op`, and a `hello` that is late or of another version means that nothing is asked. The page has to
-say something for both, and wait for neither.
+`unknown-op`, and a `hello` that is late or of another version means that nothing is asked. `storeOps.ts` makes both
+`update-app`, an outcome like any other, so the page has something to say and waits for nothing. An outcome or an error
+that the page does not know is read as a failure.
 
 ## What the app holds to
 

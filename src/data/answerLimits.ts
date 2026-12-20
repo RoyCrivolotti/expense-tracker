@@ -19,6 +19,18 @@ export const ACCESS_ANSWER_MS = 4000
 export const SIGN_IN_ANSWER_MS = 10_000
 
 /**
+ * For the tag a purchase carries, between the tap on Subscribe and the plans. The iPhone app lets a click speak for the
+ * person for 15 seconds (`StoreOps.clickWindow`), so a longer wait here would end in the app saying no.
+ */
+export const STORE_TAG_MS = 10_000
+
+/**
+ * For the server's answer about one purchase, for which it asks Apple several things in turn. Nothing is lost when it
+ * passes: the app keeps the purchase, and it is claimed again.
+ */
+export const STORE_CLAIM_MS = 30_000
+
+/**
  * For the first read of the ledger: the reference, then the rows and the sums, three or four requests one after
  * another and the largest the app makes, so twice the wait for one.
  */
