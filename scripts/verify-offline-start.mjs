@@ -3856,6 +3856,145 @@ if (!existsSync(join(DIST, 'sw.js'))) {
   process.exit(1)
 }
 
+/**
+ * The line in Settings, Capture that says after how many unused days this device goes quiet, on the narrowest screen and
+ * with the widest letters. The days are the server's for the session, so a phone and a computer read different ones, and
+ * today's address, with the same card on, reads none. Only the browser's push is stood in for, since a browser run by a
+ * script has no push service.
+ */
+async function notificationsStopLine(
+  browser,
+  engine,
+) {
+  const LINE = 'notifications stop until you sign in again'
+  const devicesOn = {
+    // The same answer serves the device being saved, which reads its id.
+    id: 'device-1',
+    devices: [
+      { id: 'device-1', label: 'This one', createdAt: '2024-05-06T08:00:00.000Z', lastSentAt: null, lastStatus: null },
+    ],
+    settings: { mode: 'daily', timeZone: 'Europe/Madrid' },
+  }
+  const pushIsOn = () => {
+    const held = {
+      toJSON: () => ({ endpoint: 'https://push.example/device-1', keys: {} }),
+      unsubscribe: () => Promise.resolve(true),
+    }
+    window.PushManager ??= class {}
+    Object.defineProperty(window, 'Notification', { configurable: true, value: { permission: 'granted' } })
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', {
+      configurable: true,
+      get: () => ({ getSubscription: () => Promise.resolve(held) }),
+    })
+    // An iPhone gets notifications only in the app on its Home Screen, which says so here.
+    if (/iPhone/.test(navigator.userAgent)) Object.defineProperty(navigator, 'standalone', { value: true })
+  }
+  /** Opens the card, which says that this device is on. */
+  async function openCard(
+    page,
+    origin,
+  ) {
+    await page.goto(`${origin}/`)
+    await page.getByRole('button', { name: 'Settings' }).first().click()
+    await page.getByRole('tab', { name: 'Capture' }).click()
+    await page.getByText('This one (this device)').waitFor({ timeout: 15_000 })
+  }
+  const drawn = (line) =>
+    line.evaluate((el) => {
+      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const light = (color) => {
+        paint.fillStyle = color
+        paint.fillRect(0, 0, 1, 1)
+        const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data]
+          .slice(0, 3)
+          .map((c) => (c / 255 <= 0.03928 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      let behind = el
+      while (/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(behind).backgroundColor))
+        behind = behind.parentElement
+      const [over, under] = [getComputedStyle(el).color, getComputedStyle(behind).backgroundColor]
+        .map(light)
+        .sort((a, b) => b - a)
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const words = [...range.getClientRects()]
+      const card = behind.getBoundingClientRect()
+      const next = el.nextElementSibling.getBoundingClientRect()
+      return {
+        inside: words.every((w) => w.width > 0 && w.left >= card.left && w.right <= card.right) && words.length > 0,
+        onScreen: card.left >= 0 && card.right <= innerWidth,
+        wide: document.documentElement.scrollWidth > innerWidth,
+        clear: Math.max(...words.map((w) => w.bottom)) <= next.top,
+        contrast: Math.round(((over + 0.05) / (under + 0.05)) * 10) / 10,
+        ground: getComputedStyle(behind).backgroundColor,
+      }
+    })
+
+  for (const [name, device, days] of [
+    ['a phone', phoneOf(engine), 60],
+    ['a computer', NARROW, 7],
+  ]) {
+    const own = await startOwnSignIn()
+    own.site.state.api.set('/api/push-config', { publicKey: 'a-key' })
+    own.site.state.api.set('/api/push-subscriptions', devicesOn)
+    const viewport = { width: 320, height: 640 }
+    const { context, page } = await signedInOn(browser, own, { ...device, viewport })
+    try {
+      await context.addInitScript(pushIsOn)
+      await openCard(page, own.site.origin)
+      const line = page.getByText(LINE)
+      const where = `${engine}, the line on when notifications stop, on ${name} at 320px`
+      const said = await line.innerText({ timeout: 10_000 }).catch(() => 'no line')
+      check(where, `says ${days} days`, said.includes(`for ${days} days,`), said)
+      const grounds = []
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme })
+        for (const [letters, rules] of [
+          ['', ''],
+          [' in Verdana with larger text', 'html{font-size:125%!important}*{font-family:Verdana,sans-serif!important}'],
+        ]) {
+          await page.evaluate((css) => {
+            // A sheet, since the page's policy stops a `<style>`.
+            const style = new CSSStyleSheet()
+            style.replaceSync(css)
+            document.adoptedStyleSheets = [style]
+          }, rules)
+          await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+          const look = await drawn(line)
+          check(
+            where,
+            `${colorScheme}${letters}: whole, inside its card and readable`,
+            look.inside && look.onScreen && !look.wide && look.clear && look.contrast >= 4.5,
+            JSON.stringify(look),
+          )
+          grounds.push(look.ground)
+        }
+      }
+      check(where, 'light and dark were two looks', grounds[0] !== grounds[2], grounds.join(' / '))
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+
+  const where = `${engine}, the notifications card at today's address`
+  const site = await startSite({ root: DIST })
+  serveApi(site)
+  site.state.api.set('/api/push-config', { publicKey: 'a-key' })
+  site.state.api.set('/api/push-subscriptions', devicesOn)
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } })
+  await context.addInitScript(pushIsOn)
+  const page = await context.newPage()
+  try {
+    await openCard(page, site.origin)
+    check(where, 'is on and says nothing of stopping', (await page.getByText(/notifications stop/i).count()) === 0)
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 const SCENARIOS = [
   firstVisitThenNoNetwork,
   savedCopyWithNoNetwork,
@@ -3897,6 +4036,7 @@ const SCENARIOS = [
   ownSignInLeftOpen,
   ownSignInNobodyThere,
   noDaysCounted,
+  notificationsStopLine,
   copyOfEarlierBuild,
 ]
 

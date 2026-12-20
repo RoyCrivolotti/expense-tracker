@@ -100,8 +100,9 @@ interface Probe {
 
 /**
  * Where this device stands, from the browser and the server. A subscription the browser holds under no remembered row
- * (a fresh sign-in, a browser whose storage was cleared) is saved; one whose remembered row is gone was turned off from
- * another device, so the browser lets it go rather than bring it back.
+ * (a fresh sign-in, a browser whose storage was cleared) is saved. One whose remembered row is not in the list was turned
+ * off from another device, or was saved in a session that is over and that this sign-in did not take over. The two look
+ * the same from here, so the browser lets it go rather than bring back what the person turned off.
  */
 async function probe(memory: Memory): Promise<Probe> {
   const supported = support()

@@ -35,6 +35,8 @@ on:
       - 'src/ui/settings/SessionSetting*'
       - 'src/ui/settings/SignOutEverywhereQuestion.tsx'
       - 'src/ui/settings/endSession.ts'
+      - 'src/ui/settings/PushSetting*'
+      - 'src/ui/settings/pushWords.ts'
       - 'src/ui/components/Modal*'
       - 'src/ui/components/ConfirmSheet*'
       - 'src/ui/theme.css'

@@ -10,8 +10,9 @@ import { showOnAppBadge } from '../capture/useAppBadge'
 import { forgetEveryonesSettings } from '../hooks/accountOwner'
 
 /**
- * Ends what the browser is subscribed to. The server forgets its row for the device when it ends a session for the asking,
- * but it cannot be asked by one that had already run out, and would go on sending that person's payments here.
+ * Ends what the browser is subscribed to. The server sends nothing to a device whose session is over, but Settings takes a
+ * subscription the browser still holds for one to save (`usePushDevice`), and would turn notifications on for whoever
+ * signs in here next without asking them.
  */
 async function endPush(): Promise<void> {
   try {

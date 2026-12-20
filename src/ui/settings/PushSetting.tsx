@@ -1,9 +1,12 @@
+import { useContext } from 'react'
 import { PUSH_MODES, type PushMode } from '#src/domain/ports/pushRepository.ts'
 import type { PushDeviceInfo } from '#src/data/pushApi.ts'
+import { SessionContext } from '../access/sessionContext'
 import { Card, SectionTitle } from '../components/primitives'
 import { shortDayLabel } from '../format'
 import { usePushDevice, type PushDevice } from '../push/usePushDevice'
 import tabStyles from '../tabs/tabs.module.css'
+import { stopsUnused } from './pushWords'
 import styles from './PushSetting.module.css'
 
 const MODE_LABELS: Record<PushMode, string> = {
@@ -66,6 +69,17 @@ function Devices({ push }: { push: PushDevice }) {
       ))}
     </ul>
   )
+}
+
+/**
+ * When this device goes quiet by itself. Someone who only reads the summaries never opens the app, and silence would look
+ * like a day with nothing to review. Not said while notifications are off here: there is nothing to stop, and it comes up
+ * beside the device the moment they are turned on. The old address has no session to end, and says nothing.
+ */
+function StopsUnused({ push }: { push: PushDevice }) {
+  const days = useContext(SessionContext)?.idleDays
+  if (push.status !== 'on' || days === undefined) return null
+  return <p className={tabStyles.settingHint}>{stopsUnused(days)}</p>
 }
 
 function Choice({ push }: { push: PushDevice }) {
@@ -144,6 +158,7 @@ export function PushSetting() {
             </p>
           ) : null}
           <Devices push={push} />
+          <StopsUnused push={push} />
           <Choice push={push} />
         </div>
       </Card>

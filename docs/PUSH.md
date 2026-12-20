@@ -65,16 +65,16 @@ capture bundle budget). Each device is turned on from that device, and the card 
   subscription with the device's name (`src/config/device.ts`) and the browser's zone. The row's id is kept in the
   browser under the person's own key (`expense:push-device:<owner>`), so the card knows which device is this one.
 - **On**: every device with its name, when it was saved, when something was last sent and whether it was delivered, this
-  one marked; "Turn off" unsubscribes this device and forgets its row, or forgets another device's row; and the choice,
+  one marked; "Turn off" unsubscribes this device and forgets its row, or forgets another device's row; on the app's own
+  sign-in, after how many unused days this device goes quiet (the server's `idleDays` for the session); and the choice,
   three radio rows with the zone under them. Turning a device on does not choose "For every payment": a person's first
-  device saves the default, the daily summary at 20:00, so nothing arrives per payment until they pick that row. A line
-  under the rows says what the chosen mode gives and, for the summaries, where to ask for every payment.
+  device saves the default, the daily summary at 20:00. A line under the rows says what the chosen mode gives and, for
+  the summaries, where to ask for every payment.
 
 When the card opens holding a subscription the server does not know: with no row remembered in the browser (a fresh
-sign-in, cleared storage) it is saved; with a remembered row that is gone it was turned off from another device, so the
-browser lets the subscription go rather than bring it back, and the person turns it on again from there if they want it.
-A browser with no service worker that becomes ready within five seconds (a dev server, a failed registration) reads as
-unsupported.
+sign-in, cleared storage) it is saved; with a remembered row that is not listed, it was turned off from another device or
+its session is over, so the browser lets the subscription go, and the person turns it on again here if they want it. A
+browser with no service worker ready within five seconds (a dev server, a failed registration) reads as unsupported.
 
 ## What the service worker does
 
