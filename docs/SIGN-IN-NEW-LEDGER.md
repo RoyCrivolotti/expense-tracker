@@ -54,3 +54,5 @@ accept; nobody who accepted an earlier version is asked again.
 Otherwise somebody who pressed the wrong one and signed out here would be sent back to it. So a redeem answers `isNew`, and
 the page remembers the button then only when it is false, or once the status says that there is a ledger
 (`src/data/lastProvider.ts`).
+
+`npm run verify:new-ledger` tries all of this in Chromium and WebKit ([TESTING.md](./TESTING.md)).

@@ -43,6 +43,7 @@ const MAY_NAME = new Map([
   ['functions/_shared/testing/peopleKit.ts', 'makes up people for the tests of removing one; runs in tests alone'],
   ['functions/_shared/testing/storeWorld.ts', 'makes up people for the tests of the store; runs in tests alone'],
   ['scripts/offlineStart/signIn.mjs', 'gives the people of the browser checks a ledger, in a database in memory'],
+  ['scripts/verify-new-ledger.mjs', 'reads whether a ledger was started, in that same database in memory'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
