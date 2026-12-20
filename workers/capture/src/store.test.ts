@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { currencyAmount, learnFromAccept, readPushSlots, suggestFor } from '#src/domain/capture/index.ts'
 import type { Slot, StoredSlot, TemplateFacts } from '#src/domain/capture/index.ts'
-import { slotsJson, slotsToStore } from './store'
+import { firstCharacters, slotsJson, slotsToStore } from './store'
 
 const code = (index: number): Slot => ({ kind: 'code', index })
 
@@ -128,5 +128,20 @@ describe('an amount saved that only a number without a currency held', () => {
       false,
     )
     expect(suggestFor({ ...input, slots: slotsToStore(later) }, again, []).type).toBe('income')
+  })
+})
+
+describe('firstCharacters', () => {
+  it('counts a character outside the basic plane as one, as the database does', () => {
+    const text = `${'😀'.repeat(3)}${'a'.repeat(300)}`
+    const cut = firstCharacters(text, 200)
+    expect(Array.from(cut)).toHaveLength(200)
+    expect(cut.startsWith('😀😀😀a')).toBe(true)
+    expect(text.slice(0, 200)).not.toBe(cut)
+  })
+
+  it('leaves a short text as it is', () => {
+    expect(firstCharacters('Tienda Uno', 200)).toBe('Tienda Uno')
+    expect(firstCharacters('', 200)).toBe('')
   })
 })

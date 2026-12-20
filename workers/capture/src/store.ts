@@ -60,6 +60,18 @@ export function slotsToStore(slots: readonly Slot[]): StoredSlot[] {
   })
 }
 
+/**
+ * The first `n` characters as the database counts them: a character outside the basic plane, such as an emoji, is one,
+ * where `slice` counts two and can cut it in half. A first push's description must equal the start of its body as
+ * `substr` reads it, or a decision cannot tell that it is the bank's message.
+ */
+export function firstCharacters(
+  text: string,
+  n: number,
+): string {
+  return text.length <= n ? text : Array.from(text).slice(0, n).join('')
+}
+
 /** The amount a push makes a recommendation of: the first reading of its one currency-marked number, or null. */
 function amountOf(reading: PushReading): { cents: number; currency: string } | null {
   const slot = reading.currencyAmount
@@ -112,9 +124,9 @@ async function readForStore(
     ignoredTemplate: joined && mutes(joined, reading.skeleton) ? joined.templateId : null,
     shapeId: await shapeId(push.source, reading.skeleton),
     slots: slotsJson(slotsToStore(reading.slots)),
-    merchantRaw: text === '' ? null : text.slice(0, MAX_MERCHANT),
+    merchantRaw: text === '' ? null : firstCharacters(text, MAX_MERCHANT),
     merchantIsSpan: span !== '',
-    body: body === '' ? null : body.slice(0, MAX_BODY),
+    body: body === '' ? null : firstCharacters(body, MAX_BODY),
   }
 }
 
