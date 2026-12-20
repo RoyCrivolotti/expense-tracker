@@ -8,12 +8,15 @@
  *   the cookie is told if the session is ended on purpose, however long ago it ran out.
  * - A proof, which holds the provider's id for the person, is cleared once it no longer counts.
  * - A capture key is emptied of its name, last use and secret `KEEP_ENDED_DAYS` after it was revoked.
+ * - A trip to a provider that nobody finished (`sign_in_flows`) is deleted once its minutes are up. One made to confirm
+ *   who somebody is holds the provider's id for them.
  *
  * All of it is one batch, so a run is done whole or not at all, and two at once run one after the other. Each statement
  * tests its rows as it writes them, so nothing read earlier is acted on. A run that was missed is made up by the next.
  */
 import { clearSpentProofs } from './auth/proof'
 import { deleteSessionsPastTheirYear } from './auth/sessions'
+import { deleteExpiredFlows } from './auth/signInFlows'
 import { EMPTY_REVOKED_KEYS_SQL } from './capture/captureKeysSql'
 import { DROP_FORGOTTEN_SUBSCRIPTIONS_SQL } from './push/pushSql'
 
@@ -37,6 +40,7 @@ export async function clearEndedSignIns(
     ['session(s) deleted', deleteSessionsPastTheirYear(db, now, maxRows)],
     ['proof(s) cleared', clearSpentProofs(db, now, maxRows)],
     ['revoked key(s) emptied', db.prepare(EMPTY_REVOKED_KEYS_SQL).bind(endedBy, maxRows)],
+    ['unfinished sign-in(s) deleted', deleteExpiredFlows(db, now, maxRows)],
   ]
   const results = await db.batch(steps.map(([, statement]) => statement))
   const counts = results.map((result) => result.meta.changes)

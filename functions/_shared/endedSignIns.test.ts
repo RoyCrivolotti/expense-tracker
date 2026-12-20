@@ -16,6 +16,7 @@ import {
   readSession,
   type Surface,
 } from './auth/sessions'
+import { claimFlow, completeFlow, newFlow, takeHandover } from './auth/signInFlows'
 import { clearEndedSignIns } from './endedSignIns'
 
 const HOUR = 60 * 60 * 1000
@@ -336,8 +337,48 @@ describe('a revoked capture key', () => {
   })
 })
 
+/** A trip of Ana's to confirm who she is, started at `at`. Answers the state it was sent with. */
+async function startTrip(at: Date): Promise<string> {
+  const from = { mode: 'prove' as const, userId: ana, sessionHash: 'the-session-that-started-it' }
+  const trip = await newFlow(db, { provider: 'google', surface: 'web', challenge: 'c', from }, at)
+  // It is stored only right after a statement that changed a row: the count of starts, in a route.
+  await db.batch([db.prepare('UPDATE users SET email = email WHERE id = ?').bind(ana), trip.insert])
+  return trip.state
+}
+
+describe('a sign-in nobody finished', () => {
+  const MINUTE = 60 * 1000
+
+  it('goes when its 10 minutes are up, and can be finished to the last millisecond', async () => {
+    const state = await startTrip(START)
+    const before = all('sign_in_flows')
+    expect(before).toHaveLength(1)
+    await sweep(later(10 * MINUTE - 1))
+    expect(all('sign_in_flows')).toEqual(before)
+
+    await sweep(later(10 * MINUTE))
+    expect(all('sign_in_flows')).toEqual([])
+    expect(await claimFlow(db, 'google', state, later(10 * MINUTE))).toBeNull()
+  })
+
+  it('that came back with who somebody is goes 2 minutes after, and can be finished until then', async () => {
+    const back = async (at: Date) => {
+      const claimed = await claimFlow(db, 'google', await startTrip(at), later(5 * MINUTE))
+      return completeFlow(db, claimed?.stateHash ?? '', { provedSubject: 'subject-ana' }, later(5 * MINUTE))
+    }
+    const handover = await back(START)
+    await sweep(later(7 * MINUTE - 1))
+    expect(await takeHandover(db, handover)).toMatchObject({ provedSubject: 'subject-ana' })
+
+    await back(START)
+    expect(JSON.stringify(all('sign_in_flows'))).toContain('subject-ana')
+    await sweep(later(7 * MINUTE))
+    expect(all('sign_in_flows')).toEqual([])
+  })
+})
+
 describe('a run', () => {
-  /** Three of each kind: sessions past their year, devices and old proofs on computers long signed out and revoked keys. */
+  /** Three of each kind: sessions past their year, devices and old proofs on computers long signed out, revoked keys and unfinished sign-ins. */
   async function backlog() {
     for (let i = 0; i < 3; i++) await open(i === 0 ? ben : ana, 'web', later(i * HOUR))
     const addKey = sqlite.prepare(
@@ -358,26 +399,27 @@ describe('a run', () => {
       await addDevice(`d${i}`, tokenHash)
       expect(await stampProof(db, tokenHash, { provider: 'google', subject: 'subject-ana' }, at)).toBe(true)
     }
+    for (let i = 0; i < 3; i++) await startTrip(later(i * DAY))
   }
   const END = later(SESSION_LIFETIME_MS + DAY)
 
   it('says how much it did and names nobody', async () => {
     await backlog()
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared, 3 revoked key(s) emptied',
+      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared, 3 revoked key(s) emptied, 3 unfinished sign-in(s) deleted',
     )
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared, 0 revoked key(s) emptied',
+      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared, 0 revoked key(s) emptied, 0 unfinished sign-in(s) deleted',
     )
   })
 
   it('changes at most so many rows of each kind, says so, and the next ones finish', async () => {
     await backlog()
     expect(await sweep(END, 2)).toMatch(
-      /2 push.*2 session.*2 proof.*2 revoked.*; more may be waiting for the next run$/,
+      /2 push.*2 session.*2 proof.*2 revoked.*2 unfinished.*; more may be waiting for the next run$/,
     )
     expect([ids().length, hashes().length]).toEqual([1, 4])
-    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof.*1 revoked key\(s\) emptied$/)
+    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof.*1 revoked.*1 unfinished sign-in\(s\) deleted$/)
     expect([ids().length, hashes().length]).toEqual([0, 3])
   })
 
@@ -391,6 +433,8 @@ describe('a run', () => {
      SELECT 'p' || n, 'google', 'web', '2028-02-01', '2028-02-01', '2029-01-01', '2029-01-01', '2028-02-01' FROM rows`,
     `INSERT INTO capture_keys (key_id, owner, label, secret_hash, created_at, revoked_at)
      SELECT 'k' || n, (SELECT 'u' || min(user_id) FROM user_identities), 'Phone', 'h', '2027-03-01', '2027-03-01' FROM rows`,
+    `INSERT INTO sign_in_flows (state_hash, mode, provider, surface, phase, nonce, challenge, created_at, expires_at)
+     SELECT 'f' || n, 'prove', 'google', 'web', 'returned', 'n', 'c', '2027-03-01', '2027-03-01' FROM rows`,
   ]
 
   it('changes 5,000 rows of each kind at most', async () => {
@@ -424,6 +468,7 @@ describe('a run', () => {
     ['the sessions', 'DELETE ON sessions'],
     ['the proofs', 'UPDATE ON sessions'],
     ['the keys', 'UPDATE ON capture_keys'],
+    ['the unfinished sign-ins', 'DELETE ON sign_in_flows'],
   ])('cut off at %s changes nothing and fails, and the next does it all', async (_what, event) => {
     await backlog()
     const before = everything()
@@ -432,7 +477,7 @@ describe('a run', () => {
     expect(everything()).toEqual(before)
 
     sqlite.exec('DROP TRIGGER cut')
-    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof.*3 revoked/)
+    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof.*3 revoked.*3 unfinished/)
   })
 
   it('that fails to read a table fails, and deletes nothing it could not check', async () => {
