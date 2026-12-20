@@ -145,14 +145,16 @@
           </li>
           <li>
             <strong>Logs.</strong> For each bank notification, the server notes whether it worked, which app it was from and
-            which of your keys was used, never what it said or the amount. Cloudflare can also note the internet address it came
-            from and other technical details of the request. These notes are kept for up to 7 days.
+            which of your keys was used, never what it said, the amount or the internet address it came from. These notes are
+            kept for up to 7 days.
             <mark>[To confirm in the Cloudflare account: what these notes hold, and for how long]</mark>
           </li>
           <li>
             <strong>Backups.</strong> So that a fault loses nothing, Keel copies your ledger, your sign-in and your
             subscription details every day and keeps each copy for 14 days, and Cloudflare can put the whole database back as
-            it was at any time in the last 30 days. The files of your receipts are in neither, only their names.
+            it was at any time in the last 30 days. The files of your receipts are in neither, only their names. If the copy
+            of a ledger fails, does not finish, or is unusually large, Keel notes whose it was, by account number or, for
+            the oldest accounts, by email address, and emails that to us.
             <mark>[To confirm in the Cloudflare account: the 14 and the 30 days]</mark>
           </li>
           <li>
@@ -220,17 +222,20 @@
           </li>
           <li>
             <strong>From bank notifications:</strong> the suggested payments, with the numbers and the part of the text that
-            stay with them, what Keel learned, and how many it received, for as long as you have an account. The same goes for the name of each key
-            you made, when you made it and when it was last used, also after you revoke it.
+            stay with them, what Keel learned, and how many it received, for as long as you have an account. The same goes
+            for when you made each key and when you revoked it. Its name and when it was last used are deleted 30 days after
+            you revoke it.
           </li>
           <li>
             <strong>For notifications from Keel:</strong> the address and name of a device, until you turn them off there or
-            sign out. If your sign-in runs out instead, Keel sends nothing more to that device but keeps both. How often you
-            want to hear, and your time zone, stay for as long as you have an account.
+            sign out. If your sign-in ends any other way, for example it runs out, Keel sends nothing more to that device
+            and deletes both 30 days later. How often you want to hear, and your time zone, stay for as long as you have an
+            account.
           </li>
           <li>
             <strong>A sign-in</strong> stops working after 60 days without use, or 7 on a computer, and after a year at most.
-            The record that it existed can stay for as long as you have an account.
+            Keel deletes the record of it a year after you signed in, or up to 30 days later if that device had notifications
+            from Keel turned on.
           </li>
           <li>
             <strong>If your subscription ends,</strong> your account and everything in it can be deleted at any time from 90
