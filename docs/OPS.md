@@ -63,6 +63,7 @@ default. How the deploy applies migrations, and why a dev database ahead of `mai
 | `scripts/reset-staging-demo.ts` | `reset:staging-demo` | Replace all of the dev database's data with the made-up demo ledger (below) |
 | `scripts/gen-demo-ledger.ts` | `demo:sql` | Write that demo ledger as SQL, touching no database |
 | `scripts/migrate.mjs` | `migrate`, `migrate:dev` | Check any database against `migrations/`, or apply what it lacks (`migrate:dev`: dev, post-seed only) |
+| `scripts/entitlement-free.ts` | `entitlement:free` | Give a person free access or take it back, on any database ([below](#giving-someone-free-access)) |
 | `scripts/measure-d1.mjs` | `measure:d1` | Measure rows billed per route on the dev D1 as a synthetic owner; see [MEASURING.md](./MEASURING.md) |
 | `scripts/deploy-dev.sh` | `deploy:dev` | Deploy to the staging project |
 | `scripts/prune-pages-deployments.mjs` | `prune:deployments` | Delete old deployments of a Pages project (dry run unless `--delete`) |
@@ -176,6 +177,26 @@ are more matches than the summary counts.
 
 Someone whose account was removed can have their ledger loaded from the backups under their new number, within the
 retention period and only under the operator's rules: [BACKUPS.md](./BACKUPS.md#bringing-one-removed-person-back).
+
+## Giving someone free access
+
+The free mark (`users.free_reason`) lets a person write without a subscription. `<userId>` is their number, `users.id`,
+and the reason is one lowercase word:
+
+```bash
+cd <your checkout> && npm run entitlement:free -- <database> <userId> --reason family
+cd <your checkout> && npm run entitlement:free -- <database> <userId> --remove
+```
+
+Each prints how much the person has stored, what their row holds and what it would become, and writes nothing (exit 1:
+a change is waiting). Add `--apply` to write it; the last line is then the row as the database answered it.
+
+- Giving the mark clears `users.not_entitled_since`, the date the 90 days before removal count from. Taking it back sets
+  that date to now, or leaves it clear when a subscription still gives access.
+- It refuses (exit 2) to take the mark from a ledger carried over from before the app had its own sign-in, and to do
+  anything for a number with no `users` row, a removed person's included.
+- A row that changed between the read and the write is left alone: run the command again.
+- It does not stop a subscription. Someone who pays Apple and is given the mark goes on paying until they cancel.
 
 ## Pruning old deployments
 
