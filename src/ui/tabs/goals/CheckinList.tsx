@@ -66,7 +66,7 @@ export function CheckinList({ checkins, accounts, plan, canWrite, actions }: Pro
               <div key={c.id} className={styles.checkinItem}>
                 <div className={styles.checkinHeader}>
                   <span className={styles.checkinDate}>{formatCheckinDate(c.checkinDate)}</span>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}>
+                  <div className={styles.checkinAmounts}>
                     <span className={styles.checkinTotal}>{formatMoneyShort(netWorth, format)}</span>
                     {status ? (
                       <span

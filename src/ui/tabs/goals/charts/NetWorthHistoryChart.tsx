@@ -18,6 +18,7 @@ import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
+import { maxMonthLabels } from './checkinWindow'
 import { HISTORY_WINDOWS, defaultHistoryWindow, historyAxis, xIndexFor, type HistoryWindowKey } from './historyWindow'
 import goalStyles from '../goals.module.css'
 import progressStyles from '../progress.module.css'
@@ -95,8 +96,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
   const window = chosen ?? defaultHistoryWindow(earliest, today)
 
   const model = useMemo(() => {
-    // Five month labels run into each other on a phone; three fit.
-    const axis = historyAxis(window, earliest, today, narrow ? 3 : 5)
+    const axis = historyAxis(window, earliest, today, maxMonthLabels(narrow))
     const placed = sorted
       .map((c) => ({ x: xIndexFor(c.checkinDate, today, axis), c, label: shortDateLabel(c.checkinDate) }))
       .filter(({ x }) => x >= 0 && x <= axis.steps)
@@ -111,11 +111,9 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
     // The chart lays its x axis out from a line series, so an unseen one carries the calendar.
     // It holds the nearest net worth at each step, which keeps the fitted y axis unchanged.
     const carrier = nearestByStep(netWorth, axis.steps)
-    const shown = [...netWorth, ...invested, ...assets].map((p) => p.value)
-    const tickStep = shown.length > 0 ? (Math.max(...shown) - Math.min(...shown)) / 5 : 0
     // The tooltip stops on each check-in, on its own day: the axis' steps hold no reading of their own.
     const stops = placed.map(({ x }) => x)
-    return { axis, netWorth, invested, assets, carrier, tickStep, stops }
+    return { axis, netWorth, invested, assets, carrier, stops }
   }, [window, earliest, today, sorted, accounts, narrow])
 
   // Stop `i` is the `i`th check-in in view, which is the `i`th point of each line.
@@ -174,7 +172,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             refLines={[]}
             markerYears={[]}
             fitDomain
-            formatValue={(c) => formatMoneyAxis(c, format, model.tickStep)}
+            formatValue={(c, step) => formatMoneyAxis(c, format, step)}
             ariaLabel={ariaLabel}
             tooltip={tooltip}
             stops={model.stops}

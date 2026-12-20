@@ -8,7 +8,7 @@ import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { LiveLegend, type LiveLegendItem } from '#src/ui/charts/LiveLegend.tsx'
 import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { sparseLabels } from '#src/ui/charts/linearScale.ts'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { purchaseBreakdownTooltipLines } from '../purchaseTooltip'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
@@ -115,7 +115,7 @@ function CompositionChartImpl({
         height={height}
         series={series}
         xLabels={labels}
-        formatValue={(c) => formatMoneyShort(c, format)}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="Net worth composition by year"
         tooltip={tooltip}
         onActiveIndexChange={setActiveIndex}

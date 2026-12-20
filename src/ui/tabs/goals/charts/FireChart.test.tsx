@@ -44,7 +44,7 @@ describe('FireChart', () => {
     // 30.000 € a year.
     render(<FireChart draft={draftOf({ startInvestedCents: 1_000_000_00, annualSpendCents: 3_000_000 })} />)
     expect(
-      screen.getByText(/The same spending needs 750k € at 4,0%, 857k € at 3,5% or 1,0M € at 3,0%\./),
+      screen.getByText(/The same spending needs 750k € at 4,0%, 857k € at 3,5% or 1,00M € at 3,0%\./),
     ).toBeInTheDocument()
   })
 
@@ -133,7 +133,7 @@ describe('FireChart in both moneys', () => {
     )
     expect(
       screen.getByText(
-        `FI target 750k € in 2026 euros · not reached in the horizon (about ${short(onAccountCents(75_000_000, 10, 0.02))} on your account in 2036, when the plan ends), so there is no drawdown to show. The same spending needs 750k € at 4,0%, 857k € at 3,5% or 1,0M € at 3,0%.`,
+        `FI target 750k € in 2026 euros · not reached in the horizon (about ${short(onAccountCents(75_000_000, 10, 0.02))} on your account in 2036, when the plan ends), so there is no drawdown to show. The same spending needs 750k € at 4,0%, 857k € at 3,5% or 1,00M € at 3,0%.`,
       ),
     ).toBeInTheDocument()
   })

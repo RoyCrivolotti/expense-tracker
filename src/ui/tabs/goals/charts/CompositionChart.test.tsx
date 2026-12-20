@@ -29,6 +29,17 @@ describe('CompositionChart money', () => {
   })
 })
 
+describe('CompositionChart scale', () => {
+  it('writes a round million with the one decimal its lines need, not the two an amount that is read has', () => {
+    const { container } = render(<CompositionChart draft={{ ...draft, startInvestedCents: 1_500_000_00 }} />)
+    const ticks = [...container.querySelectorAll('svg text')].map((el) => el.textContent ?? '')
+    const millions = ticks.filter((tick) => tick.includes('M €'))
+
+    expect(millions.length).toBeGreaterThan(1)
+    for (const tick of millions) expect(tick).toMatch(/^-?\d+,\dM €$/)
+  })
+})
+
 describe('CompositionChart legend', () => {
   it('shows blank values until a point is focused', () => {
     const { container } = render(<CompositionChart draft={draft} />)

@@ -403,16 +403,16 @@ describe('NetWorthChart', () => {
     const yLabels = () =>
       [...container.querySelectorAll('text[text-anchor="end"]')].map((t) => t.textContent ?? '').join('|')
     // A 100M target over a plan that reaches a few million: it would set the axis if drawn.
-    expect(yLabels()).not.toMatch(/100,0M/)
-    expect(screen.getByText('FI 100,0M €')).toBeInTheDocument()
+    expect(yLabels()).not.toMatch(/100,0+M/)
+    expect(screen.getByText('FI 100,00M €')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '5Y' }))
-    expect(yLabels()).not.toMatch(/100,0M/)
-    expect(screen.getByText('FI 100,0M €')).toBeInTheDocument()
+    expect(yLabels()).not.toMatch(/100,0+M/)
+    expect(screen.getByText('FI 100,00M €')).toBeInTheDocument()
     // The marker's title is not read out of an image, so the chart's own name carries the target.
     expect(container.querySelector('title')?.textContent).toMatch(/is above the top of this chart/)
     expect(
       screen.getByRole('img', {
-        name: /Invested portfolio projection by year\. The FI target, 100,0M .*, is above the top of this chart\./,
+        name: /Invested portfolio projection by year\. The FI target, 100,00M .*, is above the top of this chart\./,
       }),
     ).toBeInTheDocument()
   })

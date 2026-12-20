@@ -68,6 +68,22 @@ describe('WealthSummaryCard', () => {
     expect(screen.getByText(/ahead of plan|behind plan/i)).toBeInTheDocument()
   })
 
+  it('tells net worth, investments and plan apart when they are tens of thousands apart in a million', () => {
+    const plan = makeScenario({
+      planStartDate: '2026-06-01',
+      startInvestedCents: 1_040_000_00,
+      monthlyContributionCents: 0,
+      horizonYears: 30,
+    })
+    const accounts = [makeAccount(1, 'investment'), makeAccount(2, 'cash')]
+    const entries = [
+      { accountId: 1, valueCents: 1_000_000_00 },
+      { accountId: 2, valueCents: 20_000_00 },
+    ]
+    render(<WealthSummaryCard checkins={[makeCheckin(1, '2026-06-01', entries)]} accounts={accounts} plan={plan} />)
+    for (const amount of ['1,02M €', '1,00M €', '1,04M €']) expect(screen.getByText(amount)).toBeInTheDocument()
+  })
+
   describe('the tiles', () => {
     // Started 1 January 2020, checked in 9 October 2026 with 180.000 on the account: at 2% that is about 158.000 in the
     // euros of 2020, which is the money the plan and its gap are in.

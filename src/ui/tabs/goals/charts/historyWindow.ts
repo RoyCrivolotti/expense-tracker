@@ -1,4 +1,5 @@
 import { DAY_MS, shiftBudgetMonth, shortMonthYearLabel, utcDateMs } from '#src/engine/index.ts'
+import { spreadLabels } from '#src/ui/charts/linearScale.ts'
 import { stepMonthsFor } from './checkinWindow'
 
 /**
@@ -71,10 +72,7 @@ export function historyAxis(
   for (let i = 0; i <= steps; i++) {
     titles.push(shortMonthYearLabel(shiftBudgetMonth(todayMonth, -(steps - i) * stepMonths)))
   }
-  // The last label always, as the plan chart does.
-  const every = Math.max(1, Math.ceil(steps / Math.max(1, maxLabels - 1)))
-  const labels = titles.map((t, i) => (i % every === 0 || i === steps ? t : ''))
-  return { stepMonths, steps, labels, titles }
+  return { stepMonths, steps, labels: spreadLabels(titles, maxLabels), titles }
 }
 
 /** Where a date falls on the axis: `steps` is today, and each step back is `stepMonths`. */

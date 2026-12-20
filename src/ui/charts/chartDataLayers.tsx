@@ -49,16 +49,22 @@ export function ChartFocusIndicator({
 /** Horizontal grid lines + Y tick labels, with the zero line drawn solid. */
 export function ChartGrid({
   ticks,
+  step,
   scaleY,
   x0,
   x1,
   formatValue,
 }: {
   ticks: number[]
+  /** The distance between ticks, which the label's precision follows. */
+  step: number
   scaleY: (v: number) => number
   x0: number
   x1: number
-  formatValue: (v: number) => string
+  formatValue: (
+    v: number,
+    step: number,
+  ) => string
 }) {
   return (
     <>
@@ -68,7 +74,7 @@ export function ChartGrid({
           <g key={t}>
             <line x1={x0} x2={x1} y1={y} y2={y} className={t === 0 ? styles.axisLine : styles.gridLine} />
             <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
-              {formatValue(t)}
+              {formatValue(t, step)}
             </text>
           </g>
         )

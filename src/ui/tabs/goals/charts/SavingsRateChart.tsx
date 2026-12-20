@@ -6,7 +6,7 @@ import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
 import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { sparseLabels } from '#src/ui/charts/linearScale.ts'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
 
@@ -114,7 +114,7 @@ function SavingsRateChartImpl({
         series={series}
         xLabels={labels}
         {...(planChanges ? {} : { refLines: [planFirst] })}
-        formatValue={(c) => formatMoneyShort(c, format)}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="Monthly investing versus planned contribution"
         tooltip={tooltip}
       />

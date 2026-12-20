@@ -7,7 +7,7 @@ import type { Milestone } from '#src/types.ts'
 import { formatCentsCompact, currencyWord } from '#src/engine/index.ts'
 import { LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import { sparseLabels } from '#src/ui/charts/linearScale.ts'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { Disclosure } from '../Disclosure'
 import { ChartShell } from './ChartShell'
@@ -89,7 +89,7 @@ function SpreadChartImpl({
         height={height}
         series={series}
         xLabels={labels}
-        formatValue={short}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="The plan against a spread of random market years"
         tooltip={tooltip}
       />

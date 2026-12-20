@@ -93,7 +93,7 @@ describe('the sheet with every milestone', () => {
 
     expect(heads(dialog())).toHaveLength(9)
     expect(heads(dialog())[0]).toBe('100k €')
-    expect(heads(dialog())[8]).toBe('2,0M €')
+    expect(heads(dialog())[8]).toBe('2,00M €')
   })
 
   it('keeps the currency sign in the heads, with room for it', async () => {

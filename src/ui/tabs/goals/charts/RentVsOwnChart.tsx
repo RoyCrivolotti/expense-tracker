@@ -12,7 +12,7 @@ import { ChartShell } from './ChartShell'
 import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { ChartLegend } from '#src/ui/charts/ChartLegend.tsx'
 import { sparseLabels } from '#src/ui/charts/linearScale.ts'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
 
@@ -85,7 +85,7 @@ function RentVsOwnChartImpl({
         height={height}
         series={series}
         xLabels={labels}
-        formatValue={short}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="Net worth from renting versus buying, by year after buying"
         tooltip={(i) => rentVsBuyTooltip(points, i, { format, rentColor: RENT_COLOR, buyColor: BUY_COLOR })}
         labeledMarkers={markers}

@@ -20,7 +20,7 @@ import { sparseLabels } from '#src/ui/charts/linearScale.ts'
 import { aboutOnAccount, bothMoneys } from '../bothMoneys'
 import { useMarketVolatility } from '#src/ui/hooks/marketVolatilityContext.ts'
 import { ODDS_RUNS, retirementOddsLine } from './retirementOddsLine'
-import { formatMoneyShort } from '../chartTheme'
+import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import styles from '../goals.module.css'
@@ -162,7 +162,7 @@ function FireChartImpl({
         series={series}
         xLabels={labels}
         refLines={[fiTarget]}
-        formatValue={(c) => formatMoneyShort(c, format)}
+        formatValue={(c, step) => formatMoneyAxis(c, format, step)}
         ariaLabel="FI drawdown projection by year"
         tooltip={tooltip}
       />
