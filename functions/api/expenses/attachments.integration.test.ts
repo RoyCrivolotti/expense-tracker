@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { TransactionAttachment } from '#src/domain/types.ts'
 import type { Env } from '#functions/_shared/env.ts'
 import { createInMemoryAccessDb } from '#functions/_shared/testing/inMemoryAccessDb.ts'
+import { plainJpeg } from '#functions/_shared/testing/seedBodies.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
 import { inMemoryExpenseRepository } from '#src/testing/inMemoryExpenseRepository.ts'
 import { onRequestPost as uploadAttachment } from './attachments/index'
@@ -19,14 +20,6 @@ import { onRequestDelete as bulkDeleteRoute } from './transactions/bulk'
 
 const OWNER = 'owner@example.com'
 const BASE = 'https://expenses.test/api/expenses'
-
-const JPEG_HEAD = [0xff, 0xd8, 0xff, 0xe0]
-
-function jpegBytes(size = 64): Uint8Array {
-  const bytes = new Uint8Array(size)
-  bytes.set(JPEG_HEAD)
-  return bytes
-}
 
 /** Minimal in-memory R2 stand-in with the surface the adapter uses. */
 function fakeBucket() {
@@ -118,7 +111,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes(), { thumb: jpegBytes(32) }),
+      rawBody: upload(plainJpeg(), { thumb: plainJpeg(32) }),
     })
 
     expect(response.status).toBe(201)
@@ -145,7 +138,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes(), { name: '../../etc/passwd' }),
+      rawBody: upload(plainJpeg(), { name: '../../etc/passwd' }),
     })
 
     const key = [...bucket.objects.keys()][0]!
@@ -159,7 +152,7 @@ describe('attachments API', () => {
     const form = new FormData()
     form.set('transactionId', '1')
     // Claims PNG, is actually a JPEG.
-    form.set('file', new Blob([jpegBytes()], { type: 'image/png' }), 'lie.png')
+    form.set('file', new Blob([plainJpeg()], { type: 'image/png' }), 'lie.png')
 
     const response = await invokeExpenseApiRoute({
       handler: uploadAttachment,
@@ -202,7 +195,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes(), { txnId: 999 }),
+      rawBody: upload(plainJpeg(), { txnId: 999 }),
     })
 
     expect(response.status).toBe(400)
@@ -219,7 +212,7 @@ describe('attachments API', () => {
         env,
         url: `${BASE}/attachments`,
         method: 'POST',
-        rawBody: upload(jpegBytes(64 + i)),
+        rawBody: upload(plainJpeg(64 + i)),
       })
     }
     const response = await invokeExpenseApiRoute({
@@ -228,7 +221,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes(100)),
+      rawBody: upload(plainJpeg(100)),
     })
 
     expect(response.status).toBe(400)
@@ -244,7 +237,7 @@ describe('attachments API', () => {
         env,
         url: `${BASE}/attachments`,
         method: 'POST',
-        rawBody: upload(jpegBytes()),
+        rawBody: upload(plainJpeg()),
       }),
     )
 
@@ -286,7 +279,7 @@ describe('attachments API', () => {
         env,
         url: `${BASE}/attachments`,
         method: 'POST',
-        rawBody: upload(jpegBytes()),
+        rawBody: upload(plainJpeg()),
       }),
     )
     const first = await invokeExpenseApiRoute({
@@ -319,7 +312,7 @@ describe('attachments API', () => {
         env,
         url: `${BASE}/attachments`,
         method: 'POST',
-        rawBody: upload(jpegBytes(), { thumb: jpegBytes(32) }),
+        rawBody: upload(plainJpeg(), { thumb: plainJpeg(32) }),
       }),
     )
     expect(bucket.objects.size).toBe(2)
@@ -346,7 +339,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes()),
+      rawBody: upload(plainJpeg()),
     })
 
     expect(response.status).toBe(503)
@@ -362,7 +355,7 @@ describe('attachments API', () => {
       url: `${BASE}/attachments`,
       method: 'POST',
       email: false,
-      rawBody: upload(jpegBytes()),
+      rawBody: upload(plainJpeg()),
     })
 
     expect(response.status).toBe(401)
@@ -378,7 +371,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes(), { thumb: jpegBytes(32) }),
+      rawBody: upload(plainJpeg(), { thumb: plainJpeg(32) }),
     })
     expect(bucket.objects.size).toBe(2)
 
@@ -405,7 +398,7 @@ describe('attachments API', () => {
       env,
       url: `${BASE}/attachments`,
       method: 'POST',
-      rawBody: upload(jpegBytes()),
+      rawBody: upload(plainJpeg()),
     })
     expect(bucket.objects.size).toBe(1)
 
@@ -443,8 +436,8 @@ describe('attachments API', () => {
     const { repo, env } = seeded()
     const form = new FormData()
     form.set('transactionId', '1')
-    form.set('file', new Blob([jpegBytes(64)], { type: 'image/jpeg' }), 'hotel.jpg')
-    form.set('thumb', new Blob([jpegBytes(16)], { type: 'image/jpeg' }), 'thumb.jpg')
+    form.set('file', new Blob([plainJpeg(64)], { type: 'image/jpeg' }), 'hotel.jpg')
+    form.set('thumb', new Blob([plainJpeg(16)], { type: 'image/jpeg' }), 'thumb.jpg')
 
     const created = await body<TransactionAttachment>(
       await invokeExpenseApiRoute({
@@ -465,7 +458,7 @@ describe('attachments API', () => {
     const { repo, env, bucket } = seeded()
     const form = new FormData()
     form.set('transactionId', '1')
-    form.set('file', new Blob([jpegBytes()], { type: 'image/jpeg' }), 'hotel.jpg')
+    form.set('file', new Blob([plainJpeg()], { type: 'image/jpeg' }), 'hotel.jpg')
     form.set('thumb', new Blob([new TextEncoder().encode('<svg/>')], { type: 'image/jpeg' }), 't.jpg')
 
     const response = await invokeExpenseApiRoute({
