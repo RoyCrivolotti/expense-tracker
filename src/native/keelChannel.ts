@@ -19,17 +19,27 @@ interface Handler {
 const handlerHere = (): Handler | undefined =>
   (window as { webkit?: { messageHandlers?: { keel?: Handler } } }).webkit?.messageHandlers?.keel
 
+/** What the app answered, or its word for why it did not do it, which is empty where there is no app or no answer. */
+export async function askApp(
+  op: string,
+  fields: Record<string, unknown> = {},
+): Promise<{ did: Record<string, unknown> } | { error: string }> {
+  try {
+    const answer = (await handlerHere()?.postMessage({ ...fields, op })) as Record<string, unknown> | null | undefined
+    if (answer?.ok === true) return { did: answer }
+    return { error: typeof answer?.error === 'string' ? answer.error : '' }
+  } catch {
+    return { error: '' }
+  }
+}
+
 /** What the app answered, or null where there is no app, it refused, or it failed. */
 async function ask(
   op: string,
-  fields: Record<string, unknown> = {},
+  fields?: Record<string, unknown>,
 ): Promise<Record<string, unknown> | null> {
-  try {
-    const answer = (await handlerHere()?.postMessage({ ...fields, op })) as Record<string, unknown> | null | undefined
-    return answer?.ok === true ? answer : null
-  } catch {
-    return null
-  }
+  const answer = await askApp(op, fields)
+  return 'did' in answer ? answer.did : null
 }
 
 /**

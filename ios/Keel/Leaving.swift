@@ -9,7 +9,7 @@ enum Leaving: Equatable {
     /// Ask the person first: nothing touched the screen, so a script may be sending them away.
     case ask
     /// Drop the request without a word: the person has just told this page to stay, and nothing touched the screen, or
-    /// they are signing in, in the system's sheet over it.
+    /// they are signing in or buying, in the system's sheet over it.
     case drop
     /// Keel has not drawn: the page was sent elsewhere at launch (a network's sign-in page, a sign-in redirect). The app
     /// says so on its own screen and leaves only when the person chooses to, so a return to the app never throws them
@@ -25,14 +25,14 @@ enum Leaving: Equatable {
 
     static func decide(
         hasDrawn: Bool,
-        isSigningIn: Bool,
+        isSheetUp: Bool,
         secondsSinceTouch: TimeInterval?,
         secondsSinceStay: TimeInterval? = nil
     ) -> Leaving {
         if !hasDrawn { return .hold }
-        // The tap that started the sign-in is still recent as its sheet comes up, and the page has nowhere to go: what
-        // it waits for is the sheet.
-        if isSigningIn { return .drop }
+        // The tap that asked for the sheet is still recent as it comes up, and the page has nowhere to go: what it waits
+        // for is the sheet.
+        if isSheetUp { return .drop }
         // Once told to stay, the page has shown it asks by itself, so a touch it may have waited for proves nothing: a
         // request with a touch behind it is asked about, one without is dropped for a while, then asked about.
         if let secondsSinceStay {

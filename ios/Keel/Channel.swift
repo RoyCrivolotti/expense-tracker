@@ -18,6 +18,19 @@ enum Channel {
     enum Op: String {
         case hello
         case signIn
+        case openStore
+        case restore
+        case manage
+        case unfinished
+        case ack
+
+        /// Whether it puts something of the system's on screen. There is one at a time, whoever's it is.
+        var opensSomething: Bool {
+            switch self {
+            case .signIn, .openStore, .restore, .manage: true
+            case .hello, .unfinished, .ack: false
+            }
+        }
     }
 
     enum Failure: String {
@@ -25,6 +38,7 @@ enum Channel {
         /// whether the op exists.
         case refused
         case unknownOp = "unknown-op"
+        case busy
     }
 
     /// An op that could not be done: the page gets `error` as it stands.
@@ -39,10 +53,11 @@ enum Channel {
     static func register(
         in controller: WKUserContentController,
         keel: URL,
-        signIn: SignIn
+        signIn: SignIn,
+        store: StoreOps
     ) {
         let handler = Handler(keel: keel) { op, fields async throws(OpError) in
-            try await perform(op, fields, signIn: signIn)
+            try await perform(op, fields, signIn: signIn, store: store)
         }
         controller.addScriptMessageHandler(handler, contentWorld: .page, name: name)
     }
@@ -67,13 +82,27 @@ enum Channel {
     static func perform(
         _ op: Op,
         _ fields: [String: Any],
-        signIn: SignIn
+        signIn: SignIn,
+        store: StoreOps
     ) async throws(OpError) -> [String: Any] {
+        // Neither can be seen on screen all the while it runs: iOS asks its question before the sign-in sheet, and the
+        // purchase screen waits for Apple's plans.
+        if op.opensSomething, signIn.isRunning || store.isRunning { throw OpError(error: Failure.busy.rawValue) }
         switch op {
         case .hello:
             return ["version": version]
         case .signIn:
             return try await signIn.answer(fields)
+        case .openStore:
+            return try await store.open(fields)
+        case .restore:
+            return try await store.restore()
+        case .manage:
+            return try await store.manage()
+        case .unfinished:
+            return await store.unfinished()
+        case .ack:
+            return try await store.acknowledge(fields)
         }
     }
 

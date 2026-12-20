@@ -50,13 +50,16 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
 
 4. To try the purchase by hand, run from Xcode with the launch argument `-StoreBench` (Product, Scheme, Edit Scheme,
    Arguments). A debug build then starts on a plain panel that opens the purchase screen, shows what came of it and lists
-   the transactions still waiting, since no page can open it yet. The scheme's Run uses `ios/Keel.storekit`, Xcode's own
+   the transactions still waiting. With `-StorePage` it starts on a plain page instead, at Keel's address, that asks over
+   the channel as Keel's own page will. The scheme's Run uses `ios/Keel.storekit`, Xcode's own
    local store, so nothing is charged and no Apple account is asked for. Started outside Xcode, with `simctl launch`,
    the app may ask Apple's sandbox instead, which knows no such plans, and the panel says `unavailable`.
 
-   Xcode's local store is not Apple in three ways seen here: it lists a failed renewal and a stopped purchase as if they
+   Xcode's local store is not Apple in a few ways seen here: it lists a failed renewal and a stopped purchase as if they
    had gone through, a transaction acknowledged a moment before the app is killed can be listed once more, and a plan
-   with no free month counts as not eligible. The app relies on none of them, since the server asks Apple itself.
+   with no free month counts as not eligible. It also drops a purchase from the unfinished ones within the minute until
+   the app starts again, and reports every purchase error it is told to simulate as "unknown". The app relies on none of
+   them, since the server asks Apple itself.
 
 To try losing the network, `curl localhost:8791/down` makes every connection to the local Keel fail and
 `curl localhost:8791/up` brings it back. The simulator uses the Mac's network, so this stands in for airplane mode.
@@ -138,7 +141,7 @@ server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invent
   - After the person answers Stay, a request with no touch behind it is dropped for 30 seconds, and every request after
     that is asked about, touch or not, until the app is next opened. A page that asks in a loop cannot wear the person
     down or catch their next touch, and the person's own tap on a link still gets the question.
-  - While the sign-in sheet is up, a request is dropped.
+  - While the sign-in sheet or the purchase is up, a request is dropped.
   - Before Keel has drawn (its address redirected to another site at launch), nothing leaves by itself. The app
     shows "Another page wants to open first" with Try again and a button that opens that page in Safari, so coming
     back to the app tries Keel again and never throws the person out a second time.
@@ -169,6 +172,10 @@ server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invent
   | --- | --- | --- |
   | `hello` | nothing | `{ ok: true, version: 1 }` |
   | `signIn` | opens Apple's or Google's page in the system's sign-in sheet | [how it ended](./SIGN-IN-IPHONE.md#the-page-and-the-app) |
+  | `openStore`, `restore`, `manage`, `unfinished`, `ack` | the purchase | [what came of it](./IOS-PURCHASE.md#the-page-and-the-app) |
+
+  What opens something of the system's does so one at a time, whichever op asked: a second one is `busy`. `hello` is
+  answered at once meanwhile.
 
   The page is inside the app when `window.webkit.messageHandlers.keel` exists, and uses it when `hello` answers. What
   WebKit does here, seen in the iOS 27 simulator: a handler's error string rejects the page's promise with an `Error`
@@ -201,45 +208,15 @@ server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invent
 - **Explains the camera.** `NSCameraUsageDescription` says why Keel asks for the camera (a photo of a receipt). The photo
   picker and file picker need no permission and no native code.
 
-## The purchase
-
-`Purchases` in `ios/Keel/Store/` is the one place that talks to StoreKit. Nothing in the web app reaches it yet: the ops
-on the `keel` channel come later and call it. It decides nothing about access. Keel's server does, by asking Apple about
-a transaction, so all the app hands out is transaction ids.
-
-| Call | What it does | Answers |
-| --- | --- | --- |
-| `freeMonth()` | Asks Apple about the plans each time, and keeps nothing | `available`, `used` or `unknown` |
-| `open(tag:over:)` | Shows the purchase screen; every purchase on it carries `tag`, a UUID | `purchased(id)`, `restored(ids)`, `awaitingApproval` or `cancelled` |
-| `restore()` | `AppStore.sync()`, which can show Apple's sign-in, so only for a person's tap | The ids of the subscriptions now running |
-| `unfinished()` | Lists what Apple has handed over and nobody has acknowledged | Ids |
-| `acknowledge(_:)` | Finishes that transaction | An error if it is not held |
-| `manage(in:)` | Apple's own sheet for changing or cancelling | |
-
-- **The screen is Apple's** `SubscriptionStoreView`: the plans, their prices in the buyer's currency, the free month and
-  the price after it, and the button. Above it are Keel's mark and Keel's own words (`PurchaseText`). They mention the
-  free month only when Apple says this account can have it **and** every plan on the screen gives one. Eligibility alone
-  is not enough: Apple documents that it can be true for a plan with no offer.
-- **Restore Purchases is the app's button**, not Apple's, which tells the app nothing about what it found.
-- **A purchase is not lost.** A transaction stays unfinished, on Apple's record, until it is acknowledged, so one bought
-  just before the app was killed is still listed at the next start. The app listens for transactions from launch, which
-  is how an approved Ask to Buy or a purchase finished in Settings arrives. If the screen is still open then, it closes
-  with that purchase, but only for a transaction with this visit's tag that is neither refunded nor expired.
-- **One screen at a time.** A second `open` while one loads or shows is `busy`, and so is one while any other sheet is up.
-- **One action at a time on it.** While Apple has a purchase or a restore in hand the screen cannot be closed and
-  Restore is off, and during a restore so are Apple's plans and their button. Should the two taps all but meet, nothing
-  ends the visit or asks anything until both are over, and then the purchase just paid for is the answer. A transaction
-  that arrives from outside meanwhile waits too. `open` names one purchase at most, so its caller asks `unfinished`
-  after every answer.
-- **Nothing is asked on a screen that is leaving**, and an alert already on its way in settles before the screen goes.
-  UIKit stops the app when an alert and the screen under it move at once, which a purchase arriving from outside can do.
-- A tag that is not a UUID is refused before StoreKit is asked. If the plans do not load, nothing opens: `unavailable`.
-- Terms of Service and Privacy Policy open `/terms` and `/privacy` on Keel's own address. Before this ships, neither page
-  may have a mark left, and Cloudflare Access must not cover that address ([PUBLIC-PAGES.md](./PUBLIC-PAGES.md)).
-
 The icon and the images of the mark in `ios/Keel/Assets.xcassets` are drawn by `npm run generate-icons` from
 `public/icons/` and `ios/art/`, with the web app's other icons. The colours in the asset catalogue copy the web app's
 background, text and brand colours in `src/ui/theme.css`.
+
+## The purchase
+
+The purchase screen, restoring and Apple's manage-subscription sheet are StoreKit's, in `ios/Keel/Store/`, and the page
+asks for them over the channel. What each does, what the page hears and who decides is in
+[IOS-PURCHASE.md](./IOS-PURCHASE.md).
 
 ## What the web app does
 
@@ -249,9 +226,9 @@ no native controls on top of the page.
 
 ## Not built yet
 
-Notifications and the number on the icon, and the page's side of the purchase. Any of them that takes messages from the
-page adds an op to the `keel` channel rather than a handler of its own, so the one rule (`Routing.acceptsMessage`) stands
-in front of it.
+Notifications and the number on the icon, and the page's screens for the purchase. What takes messages from the page adds
+an op to the `keel` channel rather than a handler of its own, so the one rule (`Routing.acceptsMessage`) stands in front of
+it.
 
 ## Known limits
 
@@ -281,15 +258,17 @@ text-selection menu, a drag, printing the expense report, a blank page by script
 return to the app, print from a frame and in a loop, the `keel` channel from Keel's page, from a frame inside it (through its own handler and its parent's) and from
 another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form. The purchase ran
 against Xcode's local store: buying, with the free month available, used and not set up, backing out, a failed and an
-interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund, Restore, and
-the app killed before a purchase was acknowledged. The sign-in ran against the stand-in: with each provider, over a
+interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund, Restore, the
+app killed before a purchase was acknowledged, and from a page: a purchase, a failed one, the app left and the page
+replaced with Apple's payment sheet up, and Apple's manage sheet. The sign-in ran against the stand-in: with each provider, over a
 saved copy, cancelled in each place, failed, and with the page's process killed under the sheet.
 
 What only a signed build on a phone can settle:
 
 - The sign-in's return to an https address, and all that hangs on it ([the list](./SIGN-IN-IPHONE.md#what-a-signed-build-needs)).
 - The purchase with Apple's sandbox or the App Store: the real plans and prices, Apple's payment sheet and sign-in,
-  Restore on a second phone, and that the header's words agree with what Apple shows in other countries.
+  Restore on a second phone, and that the header's words agree with what Apple shows in other countries. The rest is in
+  [IOS-PURCHASE.md](./IOS-PURCHASE.md#what-only-a-signed-build-can-show).
 - The offline start on an `https` address, with the phone in airplane mode.
 - That iOS keeps the saved copy when the phone is short of space, and across an App Store update.
 - The keyboard with the predictive bar, while scrolling.

@@ -15,9 +15,13 @@ final class PurchaseVisit {
     var isWorking: Bool { isBuying || isRestoring }
     var notice: PurchaseText.Notice?
     private(set) var outcome: Purchases.Outcome?
+    /// Why the last purchase tried on the screen failed, for whoever asks once the person has closed it.
+    private(set) var failure: Purchases.Failure?
 
     /// Takes the screen away once there is an outcome.
     @ObservationIgnored var onOutcome: () -> Void = {}
+    /// Told of every transaction bought here, before the visit ends with it.
+    @ObservationIgnored var onPurchase: (Transaction) -> Void = { _ in }
     @ObservationIgnored private let tag: UUID
     @ObservationIgnored private let askApple: RestoreCall
     /// What came in while Apple still had something in hand. It waits here: ending the visit then would take the screen
@@ -42,6 +46,7 @@ final class PurchaseVisit {
     var options: Set<Product.PurchaseOption> { [.appAccountToken(tag)] }
 
     func purchaseStarted() {
+        failure = nil
         isBuying = true
     }
 
@@ -49,6 +54,7 @@ final class PurchaseVisit {
         isBuying = false
         switch result {
         case .success(.success(let transaction)):
+            onPurchase(transaction.unsafePayloadValue)
             // Ahead of anything that came in meanwhile: it is what the person just paid for.
             waiting.outcome = .purchased(transaction.unsafePayloadValue.keelID)
             settle()
@@ -57,8 +63,10 @@ final class PurchaseVisit {
         case .success(.userCancelled), .failure(StoreKitError.userCancelled):
             // Back on the screen, where the other plan is still an option.
             settle()
-        case .success, .failure:
-            ask(.purchaseFailed)
+        case .success:
+            failed(.unavailable)
+        case .failure(let error):
+            failed(Purchases.Failure(error))
         }
     }
 
@@ -84,6 +92,16 @@ final class PurchaseVisit {
         case .failure(.cancelled): settle()
         case .failure: ask(.restoreFailed)
         }
+    }
+
+    /// Whoever opened the screen has gone, so it goes too, once Apple has nothing in hand.
+    func leave() {
+        end(.cancelled)
+    }
+
+    private func failed(_ why: Purchases.Failure) {
+        failure = why
+        ask(.purchaseFailed)
     }
 
     private func ask(_ notice: PurchaseText.Notice) {

@@ -16,7 +16,12 @@ struct ChannelAnswerTests {
             _ fields: [String: Any]
         ) async throws(Channel.OpError) -> [String: Any] {
             ops.append(op)
-            return try await Channel.perform(op, fields, signIn: SignIn(keel: KeelAddress.fromBundle()) { nil })
+            return try await Channel.perform(
+                op,
+                fields,
+                signIn: SignIn(keel: KeelAddress.fromBundle()) { nil },
+                store: StoreOps(store: RecordingStore(), personAsked: { false }, presenter: { nil })
+            )
         }
     }
 
@@ -181,14 +186,16 @@ struct ChannelWebViewTests {
     func post(
         from html: String,
         at address: URL,
-        signIn: SignIn? = nil
+        signIn: SignIn? = nil,
+        store: StoreOps? = nil
     ) async throws -> NSDictionary? {
         let configuration = WKWebViewConfiguration()
         configuration.limitsNavigationsToAppBoundDomains = true
         Channel.register(
             in: configuration.userContentController,
             keel: keel,
-            signIn: signIn ?? SignIn(keel: keel) { nil }
+            signIn: signIn ?? SignIn(keel: keel) { nil },
+            store: store ?? StoreOps(store: RecordingStore(), personAsked: { false }, presenter: { nil })
         )
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
         let loaded = LoadWaiter()

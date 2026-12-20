@@ -2,8 +2,8 @@
     import StoreKit
     import SwiftUI
 
-    /// A plain panel that drives `Purchases` by hand, since no page can reach it yet. Debug builds only, started with
-    /// the argument `-StoreBench`; the tests of the purchase screen use it too (docs/IOS-APP.md).
+    /// A plain panel that drives `Purchases` by hand, with no page and no channel. Debug builds only, started with the
+    /// argument `-StoreBench`; the tests of the purchase screen use it too (docs/IOS-PURCHASE.md).
     struct StoreBench: View {
         static let argument = "-StoreBench"
         /// Draws the app dark whatever the phone is set to: the simulator's setting does not reach a UI test's app.
@@ -17,6 +17,7 @@
 
         static func show(in window: UIWindow) {
             let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains(StorePage.argument) { return StorePage.show(in: window) }
             guard arguments.contains(argument) else { return }
             if arguments.contains(darkArgument) { window.overrideUserInterfaceStyle = .dark }
             weak var controller: UIViewController?
@@ -66,5 +67,56 @@
             held = lines.isEmpty ? "none" : lines.joined(separator: "\n")
             freeMonth = "\(await Purchases.shared.freeMonth())"
         }
+    }
+
+    /// A plain page that asks for the store ops over the channel, in the app's own screen and at Keel's address, since
+    /// none of Keel's pages does yet. Debug builds only, started with the argument `-StorePage`. It shows every answer as
+    /// it came, and asks what is unfinished as it starts, as Keel's page has to.
+    enum StorePage {
+        static let argument = "-StorePage"
+        /// Loads the page anew once Apple has a purchase in hand, as when iOS stops a page's process to free memory.
+        static let againArgument = "-StorePageAgain"
+
+        @MainActor static func show(in window: UIWindow) {
+            guard let shell = window.rootViewController as? ShellViewController else { return }
+            shell.loadViewIfNeeded()
+            let load = { _ = shell.webView.loadHTMLString(html, baseURL: KeelAddress.fromBundle()) }
+            load()
+            guard ProcessInfo.processInfo.arguments.contains(againArgument) else { return }
+            Task {
+                while Purchases.shared.visit?.isWorking != true { try? await Task.sleep(for: .milliseconds(100)) }
+                load()
+            }
+        }
+
+        @MainActor private static let html = """
+            <!doctype html><html><head><meta name="viewport" content="width=device-width">
+            <style>body { font: 17px system-ui; padding: 80px 20px } button { display: block; font: inherit; margin: 12px 0 }</style>
+            </head><body><div id="root"><div id="buttons"></div><p id="answer"></p><p id="held"></p></div><script>
+            const ask = (op, fields) => webkit.messageHandlers.keel.postMessage({ op, ...fields })
+            const say = (id, answer) => { document.getElementById(id).textContent = `${id}: ${JSON.stringify(answer)}` }
+            const ids = async () => (await ask('unfinished')).transactions.map((one) => one.transactionId)
+            const list = async () => say('held', await ids())
+            const button = (label, act) => {
+              const made = document.createElement('button')
+              made.textContent = label
+              made.onclick = act
+              document.getElementById('buttons').append(made)
+            }
+            const asks = (label, op, fields) => button(label, async () => {
+              say('answer', '')
+              say('answer', await ask(op, fields))
+              await list()
+            })
+            asks('Open the store', 'openStore', { token: '\(StoreBench.tag)' })
+            asks('Restore', 'restore')
+            asks('Manage', 'manage')
+            button('Acknowledge', async () => {
+              for (const transactionId of await ids()) await ask('ack', { transactionId })
+              await list()
+            })
+            list()
+            </script></body></html>
+            """
     }
 #endif
