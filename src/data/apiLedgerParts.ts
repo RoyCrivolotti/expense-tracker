@@ -63,7 +63,8 @@ const fetchPart = (
 /**
  * Parts carry `Cache-Control: private, no-cache` and an ETag, so the browser keeps the body and asks
  * before using it: an unchanged ledger is answered with a 304 that costs two rows read, and the page sees
- * the cached body. No validator is kept here, because a request that names one by hand skips the
+ * the cached body. On a computer with the app's own sign-in the server lets the browser keep nothing, and
+ * each read is a whole one. No validator is kept here, because a request that names one by hand skips the
  * browser's cache and the 304 would then have nothing to return. A 304 that reaches this code anyway
  * (something between the browser and the page answered a conditional request) has no body, so the part
  * is read again past every cache.

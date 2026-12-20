@@ -1,4 +1,4 @@
-import { checkFor, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
+import { checkFor, isOnComputer, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
 import { isPublicRoute } from '../_shared/auth/publicRoutes'
 import { clearedSessionCookie } from '../_shared/auth/sessionCookie'
 import { refuseUnentitledWrite } from '../_shared/entitlement/writeGuard'
@@ -10,7 +10,7 @@ import { createD1AccessRepository } from '../_shared/adapters/d1AccessRepository
 import { createD1ExpenseRepository } from '../_shared/adapters/d1ExpenseRepository'
 import { HttpError, error } from '../_shared/http'
 import { routePath } from '../_shared/routePath'
-import { withDefaultResponseHeaders } from '../_shared/defaultResponseHeaders'
+import { withDefaultResponseHeaders, withNothingKept } from '../_shared/defaultResponseHeaders'
 import { assertWriteIsSameOriginJson } from '../_shared/requestHygiene'
 import { toHttpError } from '../_shared/mapAppError'
 import { bumpRevision, bumpRevisionReadingPrevious } from '../_shared/dbRevision'
@@ -153,7 +153,10 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
     const identity = await identityOf(context.request, context.env, path)
     context.data.identity = identity
     context.data.repo = createD1ExpenseRepository(context.env)
-    if (identity.via === 'session') return await onSessionHost(context, identity, path)
+    if (identity.via === 'session') {
+      const response = await onSessionHost(context, identity, path)
+      return isOnComputer(identity) ? withNothingKept(response) : response
+    }
 
     const email = identity.owner
     const accessRepo = createD1AccessRepository(context.env)

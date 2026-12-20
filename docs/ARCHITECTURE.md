@@ -283,7 +283,7 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   does to what is kept is in [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md). What is the device's alone carries no description, amount or name from a ledger: the
   theme, which days are folded and the milestone toggle.
   A receipt already in the browser's cache is shown to whoever asks for its URL on that browser: `max-age` one year,
-  accepted, and said in `attachments/[id].ts`.
+  accepted. Not on a computer with the app's own sign-in ([SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md#what-the-browser-itself-keeps)).
 
 ## Size and complexity
 

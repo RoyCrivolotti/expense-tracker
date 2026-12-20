@@ -37,6 +37,9 @@ export function sessionCaller(identity: Identity | undefined): { userId: number;
   return { userId: identity.userId, sessionHash: identity.sessionHash }
 }
 
+/** Whether the request is from a session on a computer, which someone else may use next (`IDLE_RULES`). */
+export const isOnComputer = (identity: Pick<Identity, 'idleDays'>): boolean => identity.idleDays === 7
+
 /** Which check applies to `request`, from its hostname alone. */
 export function checkFor(
   request: Request,

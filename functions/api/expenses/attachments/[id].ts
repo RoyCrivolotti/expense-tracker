@@ -19,7 +19,8 @@ import { error, HttpError, json } from '#functions/_shared/http.ts'
  * for a year under the id URL (see `serveHeaders`), so on a browser shared with
  * another account a receipt already opened in it is served from there, without
  * this check. Attachment ids are one sequence for every owner, so anyone can try
- * every id.
+ * every id. A session on a computer is the exception: the middleware tells the
+ * browser to keep none of its answers.
  */
 export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const id = parseNumericId(context.params, 'id')
