@@ -132,6 +132,11 @@ async function remove(
   return photosDone(run)
 }
 
+/** Where the photos of somebody who is gone are, when no list names them. */
+const lookFor = (userId: number) =>
+  `Without its list, look for them in the bucket in Cloudflare’s dashboard, under u${userId}/ or, for a ledger from the ` +
+  'old address, under that address.'
+
 /** Does what `argv` asks and answers the exit code. */
 export async function main(
   argv: string[],
@@ -163,9 +168,17 @@ export async function main(
     return 2
   }
   if (found) return remove(run, found)
-  const keys = list.read()
-  if (keys) return finishPhotos(run, keys)
+  try {
+    const keys = list.read()
+    if (keys) return await finishPhotos(run, keys)
+  } catch (error) {
+    fail(`${(error as Error).message}. ${lookFor(userId)}`)
+    return 2
+  }
   fail(`Refused: there is no person ${userId} in ${database}. They were removed, or the number was never given out.`)
+  fail(
+    `If the run that removed them said that photos were left, run this again from the checkout it ran in. ${lookFor(userId)}`,
+  )
   return 2
 }
 

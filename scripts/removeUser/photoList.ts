@@ -8,10 +8,22 @@ import { dirname, join } from 'node:path'
 
 export interface PhotoList {
   path: string
-  /** The names still to be deleted, or null when there is no list. */
+  /** The names still to be deleted, or null when there is no list. Throws when the file is not a list this wrote. */
   read: () => string[] | null
   /** Keeps `keys`, or no file when there are none. */
   write: (keys: string[]) => void
+}
+
+/** A list is never written empty, so an empty one was damaged too. */
+function namesIn(path: string): string[] {
+  let names: unknown
+  try {
+    names = JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    names = null
+  }
+  if (Array.isArray(names) && names.length > 0 && names.every((name) => typeof name === 'string')) return names
+  throw new Error(`${path} is damaged, so it does not say which photos were left`)
 }
 
 export function photoList(
@@ -22,7 +34,7 @@ export function photoList(
   const path = join(directory, `photos-of-removed-${encodeURIComponent(database)}-${userId}.json`)
   return {
     path,
-    read: () => (existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as string[]) : null),
+    read: () => (existsSync(path) ? namesIn(path) : null),
     write: (keys) => {
       if (keys.length === 0) return rmSync(path, { force: true })
       mkdirSync(dirname(path), { recursive: true })

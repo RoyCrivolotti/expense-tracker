@@ -1,4 +1,5 @@
 /** The photos of somebody the command removes: whether the named bucket has them, and finishing those a run left. */
+import { createD1UserRepository } from '#functions/_shared/adapters/d1UserRepository.ts'
 import { heldOf, holdsAnyOf } from './remoteBucket'
 import { Stopped, type Run } from './run'
 
@@ -14,6 +15,31 @@ export function photosDone({ using: { fail }, list }: Run): number {
   return 2
 }
 
+/** Whose photos `keys` are, when they are all one owner's; every name is `<owner>/<transaction>/<file>`. */
+function ownerOfAll(keys: string[]): string | null {
+  const owners = new Set(keys.map((key) => /^(.+)\/\d+\/[^/]+$/.exec(key)?.[1] ?? null))
+  const [owner] = owners
+  return owners.size === 1 ? owner : null
+}
+
+/**
+ * Whether the photos are of nobody any more. A list that was renamed or edited may name somebody who is still there, or
+ * a ledger at the old address, which can have no `users` row and still be somebody's.
+ */
+async function areNobodys(
+  { env }: Run,
+  keys: string[],
+): Promise<boolean> {
+  const owner = ownerOfAll(keys)
+  if (owner === null || (await createD1UserRepository(env).findByOwner(owner)) !== null) return false
+  const ledger = await env.DB.prepare(
+    'SELECT 1 AS n FROM transaction_attachments WHERE owner = ? UNION ALL SELECT 1 FROM transactions WHERE owner = ? LIMIT 1',
+  )
+    .bind(owner, owner)
+    .first()
+  return ledger === null
+}
+
 /** Deletes the photos an earlier run left. The person is gone, so they are in no database, only on the list. */
 export async function finishPhotos(
   run: Run,
@@ -25,6 +51,10 @@ export async function finishPhotos(
   log(`Person ${userId} is gone from ${database}. ${keys.length} of their photo file(s) may still be in the bucket.`)
   if (receipts === null || !env.RECEIPTS) {
     fail('Name the bucket with --receipts <bucket>.')
+    return 2
+  }
+  if (!(await areNobodys(run, keys))) {
+    fail(`Refused: ${list.path} names photos that are not person ${userId}’s.`)
     return 2
   }
   let held: string[]

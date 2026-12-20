@@ -1,13 +1,13 @@
 // @vitest-environment node
 // The operator's command that removes a person, against a database built from the real migrations. Wrangler is played by
 // a function that runs the statements it is handed and keeps a bucket, so no test needs Cloudflare. Everyone is made up.
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { everything, rowsNamed, seedPerson, seedSubscription } from '#functions/_shared/testing/peopleKit.ts'
-import { photoBucket, type PhotoBucket } from '#functions/_shared/testing/peopleLedger.ts'
+import { photoBucket, seedLedgerOf, type PhotoBucket } from '#functions/_shared/testing/peopleLedger.ts'
 import { migratedDatabase } from '#src/testing/sqliteD1.ts'
 import { main } from './remove-user'
 
@@ -250,6 +250,64 @@ describe('npm run auth:remove-user', () => {
     expect(said).toContain('1 of the photo(s) in')
     expect(said).toContain('are not in copy-photos, and stay on it')
     expect(listed()).toEqual([other])
+  })
+
+  it('a list that names a ledger at the old address, which has no person, deletes none of it', async () => {
+    seedLedgerOf(sqlite, photos, 'eve@example.com', 6)
+    const eves = [...photos.keys].filter((key) => key.startsWith('eve@example.com/'))
+    expect(eves.length).toBeGreaterThan(0)
+    writeFileSync(join(lists, `photos-of-removed-${DB}-9.json`), JSON.stringify(eves))
+    await refused(`${DB} 9 ${PHOTOS} --apply`)
+    expect(said).toContain('names photos that are not person 9’s')
+    expect(said).not.toContain('@')
+    sqlite.exec("DELETE FROM transaction_attachments WHERE owner = 'eve@example.com'")
+    await refused(`${DB} 9 ${PHOTOS} --apply`)
+    expect(said).toContain('names photos that are not person 9’s')
+  })
+
+  it.each([
+    ['cut short', '["u7/4000/pho'],
+    ['empty', ''],
+    ['with no names', '[]'],
+    ['of something else', '{"a":1}'],
+    ['of numbers', '[7]'],
+  ])('a list of the photos that is %s is said to be damaged, and stays', async (_what, text) => {
+    failPhoto = () => true
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
+    const path = join(lists, readdirSync(lists)[0])
+    writeFileSync(path, text)
+    failPhoto = () => false
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('is damaged')
+    expect(said).toContain('under u7/')
+    expect(readFileSync(path, 'utf8')).toBe(text)
+  })
+
+  it('with the list deleted it says where photos that were left can still be found', async () => {
+    failPhoto = () => true
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
+    rmSync(join(lists, readdirSync(lists)[0]))
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('there is no person 7')
+    expect(said).toContain('from the checkout it ran in')
+    expect(said).toContain('under u7/')
+  })
+
+  it.each([
+    ['7', ['u70/5000/photo.jpg']],
+    ['7', ['u7/4000/photo.jpg', 'u70/5000/photo.jpg']],
+    ['7', ['ana@example.com/3000/photo.jpg']],
+    ['7', ['u7/ana@example.com/3000/photo.jpg', 'u7/4000/photo.jpg']],
+    ['7', ['some-file.jpg']],
+  ])('a list of person %s that names somebody else’s photos deletes none (%j)', async (who, names) => {
+    failPhoto = () => true
+    expect(await run(`${DB} ${who} ${PHOTOS} --apply`)).toBe(2)
+    writeFileSync(join(lists, readdirSync(lists)[0]), JSON.stringify(names))
+    for (const name of names) photos.keys.add(name)
+    failPhoto = () => false
+    await refused(`${DB} ${who} ${PHOTOS} --apply`)
+    expect(said).toContain('names photos that are not person 7’s')
+    expect(said).not.toContain('@')
   })
 
   it('photos that were not deleted are said, and the same command again finishes them, in the right bucket', async () => {
