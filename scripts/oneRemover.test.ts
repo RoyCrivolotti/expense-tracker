@@ -19,6 +19,7 @@ const REMOVES_NOBODY = new Map([
 /** Files that delete from a table named when they run, each with which tables those are. */
 const TABLE_FROM_A_VARIABLE = new Map([
   [REMOVER, 'the tables of a ledger, after the rules'],
+  ['functions/_shared/leftBehind.ts', 'rows of people already removed, never `users` or `user_identities`'],
   ['scripts/gen-seed-sql.ts', 'ledger tables, in a file of SQL that replaces one owner’s ledger'],
   ['scripts/gen-demo-seed-sql.ts', 'ledger tables, in a file of SQL that replaces the demo owner’s ledger'],
   ['scripts/demo/sql.ts', 'empties the staging database for the demo ledger, refusing production'],

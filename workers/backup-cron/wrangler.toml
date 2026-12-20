@@ -15,3 +15,9 @@ database_id = "3dcefc85-e172-4fd0-a623-f2f15120c9d9"
 [[r2_buckets]]
 binding = "BACKUPS"
 bucket_name = "roy-expenses-backups"
+
+# The bucket of this database's photos and no other's: the daily run deletes what it finds there of people this
+# database no longer has.
+[[r2_buckets]]
+binding = "RECEIPTS"
+bucket_name = "receipts"

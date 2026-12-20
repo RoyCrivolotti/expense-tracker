@@ -10,9 +10,10 @@
  * data written by a cron. Both PATCH `r2_buckets` with a spread, so running
  * either one leaves the other's binding intact.
  *
- * Unlike BACKUPS, this binds preview as well as production: the staging Pages
- * project is where receipt upload gets verified on a real phone, and the
- * headless browser cannot exercise a camera capture.
+ * Production alone: a preview deployment of this project reads the dev
+ * database, whose people have numbers of their own, and the daily check in the
+ * backup Worker deletes the photos in this bucket of any number production has
+ * no person for (docs/BACKUPS.md, "What a removed person left behind").
  */
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -24,6 +25,7 @@ const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID ?? '800abdfb2ec1687266f66fd
 const TOKEN = resolveCloudflareToken()
 const PAGES_PROJECT = 'expense-tracker'
 const BUCKET = 'receipts'
+const ENVIRONMENTS = ['production']
 
 async function cf(
   path,
@@ -72,7 +74,7 @@ async function syncReceiptsBinding() {
   const project = await cf(`/accounts/${ACCOUNT_ID}/pages/projects/${PAGES_PROJECT}`)
   const configs = project.deployment_configs ?? {}
   const patch = { deployment_configs: {} }
-  for (const env of ['production', 'preview']) {
+  for (const env of ENVIRONMENTS) {
     const base = configs[env] ?? {}
     patch.deployment_configs[env] = {
       ...base,
@@ -83,7 +85,7 @@ async function syncReceiptsBinding() {
     method: 'PATCH',
     body: JSON.stringify(patch),
   })
-  console.log(`Pages ${PAGES_PROJECT} RECEIPTS → ${BUCKET} (production + preview)`)
+  console.log(`Pages ${PAGES_PROJECT} RECEIPTS → ${BUCKET} (${ENVIRONMENTS.join(' + ')})`)
 }
 
 async function main() {

@@ -27,6 +27,24 @@ describe('createR2ReceiptStore.keysUnder', () => {
   })
 })
 
+describe('createR2ReceiptStore.owners', () => {
+  it('reads every page, and gives each owner once without the slash', async () => {
+    const pages = [
+      { objects: [], delimitedPrefixes: ['u7/', 'u70/'], truncated: true, cursor: 'next' },
+      { objects: [{ key: 'unfiled.jpg' }], delimitedPrefixes: ['ursula@example.com/'], truncated: false },
+    ]
+    const list = vi.fn(() => Promise.resolve(pages[list.mock.calls.length - 1]))
+
+    const owners = await createR2ReceiptStore({ list } as unknown as R2Bucket).owners('u')
+
+    expect(owners).toEqual(['u7', 'u70', 'ursula@example.com'])
+    expect(list.mock.calls).toEqual([
+      [{ prefix: 'u', delimiter: '/' }],
+      [{ prefix: 'u', delimiter: '/', cursor: 'next' }],
+    ])
+  })
+})
+
 describe('createR2ReceiptStore.deleteMany', () => {
   it('does not call R2 for an empty key list', async () => {
     const { bucket, calls } = bucketSpy()

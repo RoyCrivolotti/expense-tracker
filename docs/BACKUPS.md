@@ -103,6 +103,31 @@ short changes nothing, two at once do the work once, and the next run makes up f
 5,000 rows of each kind and says when more may be waiting. If it fails the cron run shows as failed, with the day's
 backup already written. A row whose date cannot be read is left alone.
 
+### What a removed person left behind
+
+Then it looks for what is nobody's (`functions/_shared/leftBehind.ts`): rows written by a request that had been let in just
+before [a removal](./SIGN-IN-CHANGES.md#removing-a-person) and wrote just after it, which would otherwise have an almost
+empty backup written for them every day, and photos a removal could not delete (the bucket failed, or the read that
+follows the batch did). It deletes them and logs whose they were, by number, and how many of each.
+
+- **Only under `u<number>`, for a number that was given to somebody who has no `users` row now.** Never under an address,
+  since a ledger at the old address may have no such row and be somebody's.
+- **Tables kept on purpose are left alone.** It reads the tables a removal empties (`auth/personTables.ts`), and a new table
+  fails a test until `testing/tablePlaces.ts` says where it belongs.
+- **Only after a whole backup.** A row deleted here comes back from that night's backup alone, so on a night the backup
+  failed, or a resumable one is not finished, it does not look.
+- **It stops, deleting nothing, rows or photos, at more than 5,000 rows or 20 people**, or with nobody in `users`. That is
+  no late request: a table of people that is missing some, or a ledger being loaded before its person. The photos are in
+  no backup, so they are counted with the rows and kept with them. Find out which first. If it really is what removals
+  left, raise `MAX_ROWS` or `MAX_PEOPLE` for one run.
+- **It deletes what it counted.** A row written for one of these people between the count and the delete undoes the
+  delete, and the next run counts again. A photo saved meanwhile is not among the names it deletes.
+- **The bucket must be this database's own.** In one shared with another database, that one's photos can look like nobody's.
+  Without `RECEIPTS` bound to the worker it looks for rows alone, and says so.
+
+Rows go first, then photos, so a delete that fails leaves the photos for the next run. A failure shows as a failed cron
+run and in the worker's log. Nobody is emailed, as for the rest of this clean-up: the alerts are for backups alone.
+
 ## Restoring
 
 Restoring only produces SQL. `scripts/restore-backup.ts` reads files, never a database or the bucket, so the statements

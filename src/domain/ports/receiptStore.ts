@@ -23,4 +23,6 @@ export interface ReceiptStore {
   deleteMany(keys: string[]): Promise<void>
   /** Every key that starts with `prefix`. */
   keysUnder(prefix: string): Promise<string[]>
+  /** Every owner that starts with `prefix` and has a file. An address with a slash in it gives the part before it. */
+  owners(prefix: string): Promise<string[]>
 }

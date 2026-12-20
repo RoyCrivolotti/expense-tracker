@@ -122,7 +122,7 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
 - **One function removes people, `removeUser`** (`functions/_shared/auth/removeUser.ts`), and every rule about who may be
   removed is inside it, never in a caller. `scripts/oneRemover.test.ts` fails if another file deletes a person, a
   sign-in or an owner's whole ledger. The order and the rules are in
-  [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md#removing-a-person). A new table fails `removeUser.test.ts` until listed there.
+  [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md#removing-a-person). A new table fails a test until `testing/tablePlaces.ts` has it.
 - **A purchase is what Apple answers this server, never what anyone sends it.** The client in
   `functions/_shared/apple/` reads Apple's signed payloads without checking their signature, which is safe only because
   they arrive in the answer to its own signed request to Apple's host. So the reader (`applePayloads.ts`) takes whole

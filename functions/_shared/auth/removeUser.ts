@@ -20,7 +20,7 @@ import { MAY_STILL_CHARGE, stillRenewing } from '../entitlement/subscriptionRepo
 import type { Env } from '../env'
 import { HttpError } from '../http'
 import { receiptStore } from '../receiptStoreFactory'
-import { personKey } from './rateCounter'
+import { LEDGER_TABLES, NUMBERED_TABLES } from './personTables'
 import { RemovalRefused } from './removalRefused'
 import { deletePhotos, photosOf, photosStay } from './removedPhotos'
 import { endSessionsOfRemovedPerson } from './sessions'
@@ -206,39 +206,6 @@ function guardFor(
   return db.prepare(guardSql(`${exists} AND ${nothingRenews}`)).bind(userId, userId)
 }
 
-/**
- * Everything stored under an owner's key. Two go by themselves: `wealth_checkin_entries` with `wealth_checkins` and
- * `transaction_labels` with `transactions` (ON DELETE CASCADE), and the totals are kept by triggers on `transactions`.
- * `transactions` goes before the accounts and categories it refers to, and that is the order of the list.
- */
-const LEDGER_TABLES = [
-  'transactions',
-  'account_statements',
-  'cash_actuals',
-  'transaction_attachments',
-  'flags',
-  'labels',
-  'categories',
-  'capture_keys',
-  'capture_cards',
-  'capture_events',
-  'capture_counters',
-  'capture_templates',
-  'capture_merchants',
-  'capture_card_bills',
-  'capture_same_answers',
-  'push_subscriptions',
-  'push_settings',
-  'recommendations',
-  'accounts',
-  'settings',
-  'goal_scenarios',
-  'installment_plans',
-  'wealth_checkins',
-  'wealth_accounts',
-  'owner_revision',
-] as const
-
 function ledgerStatements(
   db: D1Database,
   owner: string,
@@ -259,10 +226,9 @@ function accountStatements(
   userId: number,
 ): D1PreparedStatement[] {
   return [
-    db.prepare('DELETE FROM sign_in_flows WHERE user_id = ? OR resolved_user_id = ?').bind(userId, userId),
-    db.prepare('DELETE FROM sign_in_attempts WHERE who = ?').bind(personKey(userId)),
-    db.prepare('DELETE FROM store_tokens WHERE user_id = ?').bind(userId),
-    db.prepare('DELETE FROM apple_subscriptions WHERE user_id = ?').bind(userId),
+    ...NUMBERED_TABLES.map(({ table, column, holds }) =>
+      db.prepare(`DELETE FROM ${table} WHERE ${column} = ?`).bind(holds(userId)),
+    ),
     db.prepare('DELETE FROM user_identities WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
   ]
