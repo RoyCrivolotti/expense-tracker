@@ -12,6 +12,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [PUBLIC-PAGES.md](./PUBLIC-PAGES.md) | Contributor, operator | The privacy policy, the terms and the support page: where they are, what they may not use, and what has to be settled before anyone is sent to them |
 | [LEDGER-MODE.md](./LEDGER-MODE.md) | Contributor | How the browser holds and reads a ledger in parts: the start, the session, the lists in pages, the writes, and what a window asks the server |
 | [API.md](./API.md) | Contributor | Every read and bulk route: parameters, bounds, errors, caching, cost |
+| [RECEIPT-PHOTOS.md](./RECEIPT-PHOTOS.md) | Contributor | What is taken out of a receipt photo before it is stored, and what is left |
 | [CAPTURE.md](./CAPTURE.md) | Contributor | Bank-push capture: the capture key, its routes and what it may and may not do |
 | [CAPTURE-REVIEW.md](./CAPTURE-REVIEW.md) | Contributor | The Dashboard card that reviews captured payments: the fields, one tap, "Same payment?" |
 | [CAPTURE-SAME-PAYMENT.md](./CAPTURE-SAME-PAYMENT.md) | Contributor | When two captured payments may be the same one, and what each answer does |
