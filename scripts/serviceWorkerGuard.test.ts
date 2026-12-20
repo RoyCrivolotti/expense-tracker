@@ -149,6 +149,20 @@ describe('the check of the built service worker', () => {
       'an API URL opened in a tab while the network fails: expected no answer from the worker, got "SHELL"',
     ],
     [
+      'what iOS asks the host for is answered with the shell',
+      {
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }: { request: { mode: string }; url: { pathname: string } }) =>
+              request.mode === 'navigate' && !/^\/(api|cdn-cgi)\//.test(url.pathname),
+            handler: 'NetworkOnly' as const,
+            options: { precacheFallback: { fallbackURL: SHELL_URL } },
+          },
+        ],
+      },
+      'a navigation to /.well-known/apple-app-site-association while the network fails: expected no answer from the worker, got "SHELL"',
+    ],
+    [
       'the app’s own requests for its data are answered by the worker',
       {
         runtimeCaching: [

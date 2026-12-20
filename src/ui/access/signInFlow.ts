@@ -9,6 +9,8 @@ import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
+import { appHere, signInThroughApp } from '#src/native/keelChannel.ts'
+import { finishOnNextLoad } from './signInArrival'
 import {
   browserStores,
   dropTrip,
@@ -19,7 +21,7 @@ import {
   type TripStores,
 } from './signInTrips'
 import { pushDevicesHere } from './pushDevicesHere'
-import { surfaceHere } from './surfaceHere'
+import { surfaceHere, type SurfaceHere } from './surfaceHere'
 import type { Provider, SignInProblem } from './signInWords'
 
 export { TRIP_MS, lastProvider, sweepTrips, type TripStores } from './signInTrips'
@@ -99,17 +101,22 @@ function providerAddress(body: unknown): string | null {
 }
 
 /**
- * Starts a trip to `provider` and goes there in this tab. Resolves with what went wrong when it cannot, and then the
- * person is still on the screen and nothing is kept of the trip; it does not resolve once the page is on its way.
+ * Starts a trip to `provider` and goes there: in this tab, or in the iPhone app's sign-in sheet over it. Resolves with
+ * what went wrong when it cannot, and then the person is still on the screen and nothing is kept of the trip; it does not
+ * resolve once the page is on its way.
  */
 export async function startSignIn(
   provider: Provider,
   stores: TripStores = browserStores(),
   go: (address: string) => void = (address) => window.location.assign(address),
 ): Promise<SignInProblem> {
+  const app = await appHere()
+  if (app === 'unusable') return { line: 'failed' }
+  const inApp = app === 'ready'
   const trip: Trip = { verifier: makeVerifier(), provider, startedAt: Date.now(), where: here() }
   keepTrip(trip, stores)
-  const answer = await askToStart(trip)
+  const started = await askToStart(trip, inApp ? 'ios' : surfaceHere())
+  const answer = inApp && typeof started === 'string' ? await signInInSheet(started, trip) : started
   if (typeof answer !== 'string') {
     dropTrip(trip, stores)
     return answer
@@ -118,11 +125,31 @@ export async function startSignIn(
   return new Promise<never>(() => undefined)
 }
 
+/**
+ * The trip in the app's sheet. What it brings back is finished as it is in a browser, by the page loaded anew, so that
+ * nothing of whoever was here before goes on under the new session: the answer is then the address the person is at.
+ */
+async function signInInSheet(
+  address: string,
+  trip: Trip,
+): Promise<SignInProblem | string> {
+  const came = await signInThroughApp(address)
+  if (came.outcome === 'cancelled') return { line: 'cancelled' }
+  if (came.outcome === 'refused') return returnedWithout(came.why, trip)
+  if (came.outcome === 'failed') return { line: 'failed' }
+  finishOnNextLoad(`signed-in=${came.handover}`)
+  // With the origin: a path that starts with two slashes would name another site.
+  return `${window.location.origin}${trip.where}`
+}
+
 /** The provider's address, or what went wrong. */
-function askToStart({ provider, verifier }: Trip): Promise<SignInProblem | string> {
+function askToStart(
+  { provider, verifier }: Trip,
+  surface: SurfaceHere | 'ios',
+): Promise<SignInProblem | string> {
   return post<SignInProblem | string>(
     '/api/auth/start',
-    async () => ({ provider, challenge: await challengeOf(verifier), surface: surfaceHere() }),
+    async () => ({ provider, challenge: await challengeOf(verifier), surface }),
     async (res) => {
       if (!res.ok) return refusedStart(res.status, provider)
       return providerAddress(await res.json().catch(() => null)) ?? { line: 'keel-error' }

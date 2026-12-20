@@ -267,7 +267,7 @@ Each of these has a pure reference, and a parity test holds the SQL to it.
   the shell only when the network fails or has said nothing for a few seconds ([`src/sw/sw.ts`](../src/sw/sw.ts)). A
   shell that answered first would
   skip the sign-in Access asks for, and the home-screen app on iOS has a cookie jar of its own. The worker never answers
-  an API URL, an Access URL or a request of the app for its data, and keeps no response outside its precache
+  an API URL, an Access URL, `/.well-known/` or a request of the app for its data, and keeps nothing outside its precache
   ([the choice](./decisions/service-worker-shell.md)).
 - **What the browser keeps about a ledger is one person's, because a browser can be used by more than one.** The offline
   copy (`ledger:<owner>` in `ledgerSnapshot.ts`) names its owner and is shown to no one else. It is removed when a read

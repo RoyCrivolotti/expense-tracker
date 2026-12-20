@@ -14,6 +14,11 @@ export const PUBLIC_ROUTES: readonly { method: string; path: string; why: string
   { method: 'POST', path: '/api/auth/start', why: 'starting a sign-in; the only mode it takes is signing in' },
   { method: 'GET', path: '/api/auth/google/callback', why: "Google's answer, by redirect" },
   { method: 'POST', path: '/api/auth/apple/callback', why: "Apple's answer, a form posted from Apple's site" },
+  {
+    method: 'GET',
+    path: '/api/auth/ios/return',
+    why: 'where a sign-in of the iPhone app ends: a page that never varies',
+  },
   { method: 'POST', path: '/api/auth/redeem', why: 'turning the hand-over a sign-in ended with into a session' },
   { method: 'POST', path: '/api/auth/dev', why: 'the test sign-in, a 404 unless the host is local (devSignIn.ts)' },
   {

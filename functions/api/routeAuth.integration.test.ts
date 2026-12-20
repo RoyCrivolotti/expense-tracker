@@ -13,15 +13,27 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
 type Handler = PagesFunction<Env, string, ExpensesData>
 
+// `exhaustive` in both: without it a folder whose name starts with a dot is passed over, and Pages serves those too.
 const modules = import.meta.glob<Record<string, unknown>>(['./**/*.ts', '!./**/*.test.ts', '!./_middleware.ts'], {
   eager: true,
+  exhaustive: true,
 })
-/** Source of every file under functions/ that is not an API route, to check none of them is one. */
+/** Source of every file under functions/ that is not an API route, to check which of them is one. */
 const elsewhere = import.meta.glob<string>(['../**/*.ts', '!../api/**', '!../**/*.test.ts'], {
   query: '?raw',
   import: 'default',
   eager: true,
+  exhaustive: true,
 })
+
+/**
+ * The route files outside functions/api, which Pages serves with no middleware: no check of the host and none of who is
+ * asking. Reviewed by hand, each with why it is there and what it does instead.
+ */
+const OUTSIDE_THE_API = [
+  // Apple fixes its address. It checks the host itself, answers everyone the same, and reads no database.
+  '../.well-known/apple-app-site-association.ts',
+]
 
 /**
  * The routes that answer a person Access has signed in but nobody has approved, which is how they ask to be approved.
@@ -127,12 +139,12 @@ describe('the route list', () => {
     for (const key of OPEN_TO_UNAPPROVED) expect(keys.has(key), key).toBe(true)
   })
 
-  it('has no route file outside functions/api, where Pages would serve it with no middleware', () => {
+  it('has no route file outside functions/api, where Pages serves it with no middleware, but the reviewed one', () => {
     const served = Object.entries(elsewhere)
       .filter(([, source]) => /export\s+(const|async\s+function|function)\s+onRequest/.test(source))
       .map(([file]) => file)
 
-    expect(served).toEqual([])
+    expect(served).toEqual(OUTSIDE_THE_API)
     expect(Object.keys(elsewhere).length).toBeGreaterThan(10)
   })
 })

@@ -23,7 +23,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["functions/**/*.ts", "src/domain/**/*.ts", "workers/**/*.ts"],
+  "include": ["functions/**/*.ts", "functions/.well-known/*.ts", "src/domain/**/*.ts", "workers/**/*.ts"],
   "exclude": ["**/*.test.ts"],
   "files": [
     "functions/api/expenses/transactions/[id].ts",

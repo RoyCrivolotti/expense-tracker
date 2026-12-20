@@ -2031,6 +2031,101 @@ async function ownSignInScreen(
 }
 
 /**
+ * The iPhone app's sign-in, with the app stood in for by its message handler: the provider's page opens in a sheet that
+ * shares nothing with the web view, and the app hands the page what the address the sheet ended at carries
+ * (docs/SIGN-IN-IPHONE.md). The page never leaves the site, says so when the person cancels, and once they agree opens
+ * the app where they were, on a session of the app's.
+ */
+async function ownSignInInTheIPhoneApp(
+  browser,
+  engine,
+) {
+  const where = `${engine}, the app's own sign-in, in the iPhone app`
+  const own = await startOwnSignIn()
+  const { site, signIn } = own
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const ends = []
+  let choice = 'cancel'
+  let version = 2
+  /** The sheet: the person's choice on the provider's page, and the address the server then sends them to. */
+  const sheet = async (authorizeUrl) => {
+    const html = (await (await fetch(authorizeUrl)).text()).replaceAll('&#38;', '&')
+    const link = new RegExp(`<a id="${choice}" href="([^"]+)"`).exec(html)[1]
+    const end = (await fetch(link, { redirect: 'manual' })).headers.get('location')
+    ends.push(end)
+    const query = new URL(end).searchParams
+    if (query.has('h')) return { ok: true, outcome: 'returned', handover: query.get('h') }
+    return { ok: true, outcome: 'refused', why: query.get('error') }
+  }
+  try {
+    signIn.person = ANA
+    serveLedgerParts(site, ledgerOf(ANA), ANA.sub)
+    await context.exposeFunction('keelApp', ({ op, authorizeUrl }) =>
+      op === 'hello' ? { ok: true, version } : sheet(authorizeUrl),
+    )
+    await context.addInitScript(() => {
+      const keel = { postMessage: (message) => window.keelApp(message) }
+      Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { keel } } })
+    })
+    const visited = []
+    page.on('framenavigated', (frame) => visited.push(frame.url()))
+    await page.goto(`${site.origin}/transactions`)
+    await until(() => says(page, 'Sign in to Keel'), 10_000)
+    await controlled(page)
+    const google = page.getByRole('button', { name: 'Continue with Google' })
+    await until(async () => !(await google.isDisabled()), 5_000)
+    await page.evaluate(() => (window.sameLoad = true))
+    await google.click()
+    check(
+      where,
+      'an app of another version goes nowhere: the page says so, and both buttons can be pressed again',
+      (await until(() => says(page, 'Sign-in didn’t work. Try again.'), 5_000)) &&
+        !(await google.isDisabled()) &&
+        !(await page.getByRole('button', { name: 'Continue with Apple' }).isDisabled()) &&
+        ends.length === 0 &&
+        (await page.evaluate(() => window.sameLoad)),
+      await page.locator('body').innerText(),
+    )
+    version = 1
+    await google.click()
+    check(
+      where,
+      'cancelling at the provider closes the sheet over the same page, which says so',
+      (await until(() => says(page, 'Sign-in was cancelled.'), 10_000)) && (await page.evaluate(() => window.sameLoad)),
+      await page.locator('body').innerText(),
+    )
+    choice = 'agree'
+    await google.click()
+    check(
+      where,
+      'agreeing opens the app, live, where the person was',
+      (await until(() => canAdd(page), 15_000)) &&
+        (await says(page, rowOf(ANA))) &&
+        new URL(page.url()).pathname === '/transactions',
+      `${page.url()}; ${await page.locator('body').innerText()}`,
+    )
+    check(
+      where,
+      'both trips ended at the address only the app takes on this machine',
+      ends.length === 2 && ends.every((end) => end.startsWith('keel-dev:/signed-in?')),
+      `${ends.length} ended`,
+    )
+    check(
+      where,
+      'the page never left the site, nor had anything of a trip in its address',
+      visited.every((address) => address.startsWith(`${site.origin}/transactions`) && !address.includes('#')),
+      visited.join(', '),
+    )
+    const { surface } = signIn.db.prepare('SELECT surface FROM sessions').get() ?? {}
+    check(where, "the session is the iPhone app's", surface === 'ios', `${surface}`)
+  } finally {
+    await context.close()
+    await own.close()
+  }
+}
+
+/**
  * Ana signs out, and Ben signs in on the same browser while the answer to who is signed in is held. Nothing of Ana's is
  * shown at any moment, in this tab or in another left open on the screen, and the browser no longer names her before
  * anything asks.
@@ -4071,6 +4166,7 @@ const SCENARIOS = [
   ownSignInRanOut,
   ownSignInEnded,
   ownSignInScreen,
+  ownSignInInTheIPhoneApp,
   ownSignInOneAfterAnother,
   ownSignInMarkAndBox,
   ownSignInButtonsHoldStill,

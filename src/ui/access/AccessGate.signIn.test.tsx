@@ -7,6 +7,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountHere, noteAccountHere } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
+import { HELLO_MS } from '#src/native/keelChannel.ts'
 import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
@@ -412,6 +413,20 @@ describe('the sign-in screen', () => {
     expect(asked('/api/auth/start')).toBe(1)
     expect(shows(problemLine({ line: 'provider-down', provider: 'google' }))).toBe(true)
     expect(isOff(button('Continue with Google'))).toBe(false)
+  })
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['another version', () => Promise.resolve({ ok: true, version: 2 })],
+    ['nothing in time', () => new Promise(() => undefined)],
+  ])('in an iPhone app that answers with %s, says so and lets both buttons go', async (_, postMessage) => {
+    vi.stubGlobal('webkit', { messageHandlers: { keel: { postMessage } } })
+    await signedOutScreen()
+    fireEvent.click(button('Continue with Google'))
+    await pass(HELLO_MS + 100)
+    expect(shows(problemLine({ line: 'failed' }))).toBe(true)
+    expect(shows(opening('google'))).toBe(false)
+    expect(choices().some(isOff)).toBe(false)
+    expect(asked('/api/auth/start')).toBe(0)
   })
 
   it('pressed with the keyboard, keeps its place and says aloud what happens', async () => {

@@ -107,6 +107,11 @@ export interface Env {
    * address. A Pages secret. Unset, no sign-in can start (`functions/_shared/auth/rateCounter.ts`).
    */
   SIGN_IN_RATE_KEY?: string
+  /**
+   * The iPhone apps a sign-in may end in, `<team id>.<bundle id>`, comma-separated (`functions/_shared/auth/iosApp.ts`).
+   * Not a secret: Keel's host tells them to anyone who asks. Unset, no sign-in starts from the iPhone app.
+   */
+  IOS_APP_IDS?: string
 }
 
 /**

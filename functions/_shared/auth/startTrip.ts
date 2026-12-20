@@ -6,6 +6,7 @@
 import type { Env } from '../env'
 import { HttpError, json } from '../http'
 import { deviceMarkFor, readDeviceMark } from './deviceMark'
+import { iosAppIds } from './iosApp'
 import { authorizeUrl } from './providers/authorizeUrl'
 import { appleSettings, googleSettings, type SignInProvider } from './providers/providerSettings'
 import { addressKey, admitAndRun, markKey, type Lane } from './rateCounter'
@@ -56,7 +57,10 @@ export function rateKeyToStart(
 ): string {
   if (start.provider === 'google') googleSettings(env)
   else appleSettings(env)
-  if (start.surface === 'ios') throw new HttpError(503, 'Signing in from the iPhone app is not set up here')
+  if (start.surface === 'ios' && iosAppIds(env).length === 0) {
+    console.warn('sign-in: IOS_APP_IDS names no app, so no sign-in can start from the iPhone app')
+    throw new HttpError(503, 'Sign-in from the iPhone app is not configured: IOS_APP_IDS is not set')
+  }
   const key = (env.SIGN_IN_RATE_KEY ?? '').trim()
   if (key === '') {
     console.warn('sign-in: SIGN_IN_RATE_KEY is not set, so no sign-in can start')
