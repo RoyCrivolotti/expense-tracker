@@ -109,7 +109,8 @@ export function isNewerAnswer(
  * Stores `row` for `userId`: a subscription not held yet is bound to them, and a held one is updated only while it is
  * still theirs and only by a newer answer (`isNewerAnswer`, the same rule). A conflict never changes `user_id` or
  * `bound_at`, so a held subscription is never handed to someone else here. The notice columns keep the latest notice
- * when an answer comes without one. One statement, so a batch can carry it.
+ * when an answer comes without one. Nothing is inserted for a person who has no `users` row: Apple may have been asked
+ * just before they were removed, and their subscription must not come back. One statement, so a batch can carry it.
  */
 export function appleAnswerStatement(
   db: D1Database,
@@ -123,7 +124,7 @@ export function appleAnswerStatement(
       `INSERT INTO apple_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at,
          grace_expires_at, auto_renew, in_intro_offer, revoked_at, apple_signed_at, checked_at, last_notice_type,
          last_notice_subtype, last_notice_at, bound_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)
        ON CONFLICT (original_transaction_id) DO UPDATE SET
          environment = excluded.environment, product_id = excluded.product_id, status = excluded.status,
          expires_at = excluded.expires_at, grace_expires_at = excluded.grace_expires_at,
@@ -151,5 +152,6 @@ export function appleAnswerStatement(
       row.notice?.subtype ?? null,
       row.notice?.at ?? null,
       row.checkedAt,
+      userId,
     )
 }

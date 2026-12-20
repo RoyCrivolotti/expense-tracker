@@ -299,6 +299,15 @@ describe('writeAppleAnswer', () => {
     expect(clockOf(id)).toBeNull()
   })
 
+  it('stores nothing for a person removed between its read and its write', async () => {
+    const id = addUser()
+    const gone = () => Promise.resolve(sqlite.prepare('DELETE FROM users WHERE id = ?').run(id))
+    await expect(
+      writeAppleAnswer(racing(gone), id, answer({ signed: '2027-02-01T00:00:00.000Z' }), NOW),
+    ).rejects.toThrow(/has no row/)
+    expect(rowOf()).toBeUndefined()
+  })
+
   it('writes the subscription and the clock in one batch: both or neither', async () => {
     const id = addUser({ not_entitled_since: '2027-01-01T00:00:00.000Z' })
     const batch = vi.spyOn(db, 'batch')
