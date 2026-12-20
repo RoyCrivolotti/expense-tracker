@@ -20,6 +20,8 @@ export interface Trip {
   startedAt: number
   /** Where the person was, a path of this site, to go back to once signed in. */
   where: string
+  /** Set for a trip that confirms it is the person, signed in already, before they delete their account. */
+  purpose?: 'prove'
 }
 
 /** Where trips are kept: the tab's own storage, and the browser's for an installed app that comes back in a new one. */
@@ -61,7 +63,8 @@ const isTrip = (value: unknown): value is Trip =>
   typeof (value as Trip).verifier === 'string' &&
   ((value as Trip).provider === 'apple' || (value as Trip).provider === 'google') &&
   typeof (value as Trip).startedAt === 'number' &&
-  typeof (value as Trip).where === 'string'
+  typeof (value as Trip).where === 'string' &&
+  ((value as Trip).purpose === undefined || (value as Trip).purpose === 'prove')
 
 const tooOld = (
   trip: Trip,
