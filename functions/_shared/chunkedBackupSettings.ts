@@ -24,7 +24,8 @@ export const DEFAULT_STEP_ROWS = 3_000
 export const MIN_STEP_OPERATIONS = 12
 /**
  * Under the Free plan's 50 subrequests with room for the three calls that follow a finished day (listing the
- * bucket, one delete for what has expired, listing it again for its size).
+ * bucket, one delete for what has expired, listing it again for its size) and the one of the clean-up after the backup
+ * (`endedSignIns.ts`).
  */
 export const MAX_STEP_OPERATIONS = 46
 

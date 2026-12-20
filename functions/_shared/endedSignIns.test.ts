@@ -1,0 +1,347 @@
+// @vitest-environment node
+// The daily clean-up over the real migrations. Sessions, proofs and endings are made by the code that makes them.
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { DatabaseSync } from 'node:sqlite'
+import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { createD1PushRepository } from './adapters/d1PushRepository'
+import { PROOF_LIFETIME_MS, requireProof, stampProof } from './auth/proof'
+import {
+  SESSION_LIFETIME_MS,
+  createSession,
+  endAllSessions,
+  endSession,
+  endSessionsOfRemovedPerson,
+  readSession,
+  type Surface,
+} from './auth/sessions'
+import { clearEndedSignIns } from './endedSignIns'
+
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+/** Written out, not taken from the code: the privacy policy is to name it. */
+const KEEP = 30 * DAY
+const LIMIT: Record<Surface, number> = { web: 61 * DAY, ios: 61 * DAY, computer: 7 * DAY + HOUR }
+const START = new Date('2027-03-01T09:00:00.000Z')
+const later = (ms: number) => new Date(START.getTime() + ms)
+
+let sqlite: DatabaseSync
+let db: D1Database
+let ana: number
+let ben: number
+
+type Row = Record<string, string | number | null>
+const all = (table: string) => sqlite.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all() as Row[]
+const ids = () => all('push_subscriptions').map((row) => row.id)
+const hashes = () => all('sessions').map((row) => row.token_hash)
+const session = (hash: string) => sqlite.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(hash) as Row
+/** Every table's rows, to show that a run changed nothing at all. */
+const everything = () => {
+  const tables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>
+  return Object.fromEntries(tables.map(({ name }) => [name, sqlite.prepare(`SELECT * FROM "${name}"`).all()]))
+}
+
+function addPerson(name: string): number {
+  const { id } = sqlite
+    .prepare("INSERT INTO users (email, created_at) VALUES (?, '2027-01-01 00:00:00') RETURNING id")
+    .get(`${name}@example.com`) as { id: number }
+  sqlite
+    .prepare(
+      "INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at) VALUES ('google', ?, ?, ?, 1, '2027-01-01', '2027-01-01')",
+    )
+    .run(`subject-${name}`, id, `handle-${name}`)
+  return id
+}
+
+beforeEach(() => {
+  sqlite = migratedDatabase()
+  db = sqliteD1(sqlite)
+  ana = addPerson('ana')
+  ben = addPerson('ben')
+})
+
+const open = (
+  userId = ana,
+  surface: Surface = 'web',
+  at = START,
+) => createSession(db, { userId, provider: 'google', surface }, at)
+
+async function addDevice(
+  id: string,
+  sessionHash: string | null,
+  over: { owner?: string; createdAt?: Date; lastSentAt?: Date } = {},
+): Promise<void> {
+  const push = createD1PushRepository({ DB: db })
+  const owner = over.owner ?? `u${ana}`
+  const createdAt = (over.createdAt ?? START).toISOString()
+  const device = { id, owner, endpoint: `https://push.example/${id}`, p256dh: 'k', auth: 'a', label: id }
+  expect(await push.saveSubscription({ ...device, createdAt, sessionHash })).toBe(id)
+  if (over.lastSentAt) await push.recordSend(owner, id, 201, over.lastSentAt.toISOString())
+}
+
+const sweep = (
+  at: Date,
+  maxRows?: number,
+) => clearEndedSignIns(db, at, maxRows)
+
+describe('a session', () => {
+  it.each(['web', 'ios', 'computer'] as const)('on %s that ran out is kept until its year is up', async (surface) => {
+    const { token, tokenHash } = await open(ana, surface)
+    const before = session(tokenHash)
+    await sweep(later(LIMIT[surface]))
+    await sweep(later(SESSION_LIFETIME_MS - 1))
+    expect(session(tokenHash)).toEqual(before)
+
+    await sweep(later(SESSION_LIFETIME_MS))
+    expect(hashes()).toEqual([])
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
+  })
+
+  it('that ran out can still be ended, so the phone that comes back drops its copy', async () => {
+    const { token } = await open()
+    await sweep(later(200 * DAY))
+    await endAllSessions(db, ana, 'everywhere', later(200 * DAY)).run()
+    await sweep(later(300 * DAY))
+    expect(await readSession(db, token, later(300 * DAY))).toEqual({ kind: 'ended', why: 'everywhere' })
+  })
+
+  it('used a second before the run stays live, whatever was about to run out', async () => {
+    for (const surface of ['web', 'computer'] as const) {
+      const { token, tokenHash } = await open(ana, surface)
+      const used = later(LIMIT[surface] - 1000)
+      expect((await readSession(db, token, used)).kind, surface).toBe('live')
+      const before = session(tokenHash)
+      await sweep(new Date(used.getTime() + 1000))
+      expect(session(tokenHash), surface).toEqual(before)
+      expect((await readSession(db, token, new Date(used.getTime() + 2000))).kind, surface).toBe('live')
+    }
+  })
+
+  it('goes alone: the person’s other devices and other people stay signed in', async () => {
+    const old = await open(ana, 'web')
+    const phone = await open(ana, 'ios', later(330 * DAY))
+    const computer = await open(ana, 'computer', later(364 * DAY))
+    const bens = await open(ben, 'web', later(350 * DAY))
+    await sweep(later(SESSION_LIFETIME_MS))
+
+    expect(hashes()).not.toContain(old.tokenHash)
+    expect(hashes()).toHaveLength(3)
+    for (const { token } of [phone, computer, bens])
+      expect((await readSession(db, token, later(SESSION_LIFETIME_MS))).kind).toBe('live')
+  })
+
+  it('of a removed person answers its word for the rest of its year, and then goes', async () => {
+    const { token, tokenHash } = await open()
+    await endSessionsOfRemovedPerson(db, ana, 'removed', later(10 * DAY)).run()
+    await sweep(later(SESSION_LIFETIME_MS - 1))
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS - 1))).toEqual({ kind: 'ended', why: 'removed' })
+    await sweep(later(SESSION_LIFETIME_MS))
+    expect(session(tokenHash)).toBeUndefined()
+  })
+
+  it('with a date nobody can read is left, and one SQLite wrote is read as UTC', async () => {
+    const odd = await open()
+    const written = await open()
+    const set = sqlite.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?')
+    set.run('soon', odd.tokenHash)
+    set.run('2027-03-02 09:00:00', written.tokenHash)
+    await sweep(later(DAY - 1))
+    expect(hashes()).toHaveLength(2)
+    await sweep(later(DAY))
+    expect(hashes()).toEqual([odd.tokenHash])
+  })
+})
+
+describe('a device’s push subscription', () => {
+  it.each(['web', 'ios', 'computer'] as const)(
+    'goes 30 days after its session on %s ran out, and not a moment sooner',
+    async (surface) => {
+      const { tokenHash } = await open(ana, surface)
+      await addDevice('one', tokenHash)
+      await sweep(later(LIMIT[surface] + KEEP - 1))
+      expect(ids()).toEqual(['one'])
+      await sweep(later(LIMIT[surface] + KEEP))
+      expect(ids()).toEqual([])
+      expect(hashes()).toEqual([tokenHash])
+    },
+  )
+
+  it('goes 30 days after its session was ended on purpose', async () => {
+    const { tokenHash } = await open()
+    await addDevice('one', tokenHash)
+    await endSession(db, tokenHash, 'signed-out', later(5 * DAY)).run()
+    await sweep(later(5 * DAY + KEEP - 1))
+    expect(ids()).toEqual(['one'])
+    await sweep(later(5 * DAY + KEEP))
+    expect(ids()).toEqual([])
+  })
+
+  it('counts from when the session ran out, not from when it was ended after that', async () => {
+    const { tokenHash } = await open(ana, 'computer')
+    await addDevice('one', tokenHash)
+    await endSession(db, tokenHash, 'everywhere', later(LIMIT.computer + 20 * DAY)).run()
+    await sweep(later(LIMIT.computer + KEEP))
+    expect(ids()).toEqual([])
+  })
+
+  it('whose session was used to the end of its year has 30 days from there, and its session waits for it', async () => {
+    const { token, tokenHash } = await open()
+    await addDevice('one', tokenHash)
+    for (let day = 30; day < 365; day += 30) await readSession(db, token, later(day * DAY))
+    await sweep(later(SESSION_LIFETIME_MS + KEEP - 1))
+    expect([ids(), hashes()]).toEqual([['one'], [tokenHash]])
+    await sweep(later(SESSION_LIFETIME_MS + KEEP))
+    expect([ids(), hashes()]).toEqual([[], []])
+  })
+
+  it('saved in no session is never touched, however old', async () => {
+    await addDevice('access', null, { owner: 'owner@example.com', lastSentAt: later(DAY) })
+    const before = everything()
+    await sweep(later(3000 * DAY))
+    expect(everything()).toEqual(before)
+  })
+
+  it('in a live session is never touched, however long ago it was saved or sent anything', async () => {
+    const { token, tokenHash } = await open()
+    await addDevice('quiet', tokenHash)
+    for (let day = 30; day <= 330; day += 30) await readSession(db, token, later(day * DAY))
+    await sweep(later(340 * DAY))
+    expect(ids()).toEqual(['quiet'])
+  })
+
+  it('whose session has no row is kept for 30 days from its last sign of life', async () => {
+    await addDevice('sent', 'gone', { lastSentAt: later(40 * DAY) })
+    await addDevice('never-sent', 'gone', { createdAt: later(20 * DAY) })
+    await sweep(later(20 * DAY + KEEP - 1))
+    expect(ids()).toEqual(['never-sent', 'sent'])
+    await sweep(later(20 * DAY + KEEP))
+    expect(ids()).toEqual(['sent'])
+    await sweep(later(40 * DAY + KEEP))
+    expect(ids()).toEqual([])
+  })
+})
+
+describe('a proof', () => {
+  const google = { provider: 'google', subject: 'subject-ana' }
+
+  it('is cleared once it no longer counts, on a live session, which goes on as it was', async () => {
+    const { token, tokenHash } = await open()
+    const unproved = session(tokenHash)
+    expect(await stampProof(db, tokenHash, google, START)).toBe(true)
+    const proved = session(tokenHash)
+    await sweep(later(PROOF_LIFETIME_MS - 1))
+    expect(session(tokenHash)).toEqual(proved)
+    await expect(requireProof(db, tokenHash, later(PROOF_LIFETIME_MS - 1))).resolves.toBeUndefined()
+
+    await expect(requireProof(db, tokenHash, later(PROOF_LIFETIME_MS))).rejects.toThrow()
+    await sweep(later(PROOF_LIFETIME_MS))
+    expect(session(tokenHash)).toEqual(unproved)
+    expect((await readSession(db, token, later(PROOF_LIFETIME_MS))).kind).toBe('live')
+  })
+
+  it('is cleared on a session that has ended or run out as well', async () => {
+    const ended = await open()
+    const ranOut = await open(ana, 'computer')
+    for (const { tokenHash } of [ended, ranOut]) await stampProof(db, tokenHash, google, START)
+    await endSession(db, ended.tokenHash, 'signed-out', later(1000)).run()
+    await sweep(later(50 * DAY))
+    expect(all('sessions')).toHaveLength(2)
+    expect(JSON.stringify(all('sessions'))).not.toContain('subject-ana')
+    expect(session(ended.tokenHash)).toMatchObject({ ended_why: 'signed-out', proved_at: null, proved_provider: null })
+  })
+})
+
+describe('a run', () => {
+  /** Three of each kind: sessions past their year, and devices and old proofs on computers long signed out. */
+  async function backlog() {
+    for (let i = 0; i < 3; i++) await open(i === 0 ? ben : ana, 'web', later(i * HOUR))
+    for (let i = 0; i < 3; i++) {
+      const at = later((300 + i) * DAY)
+      const { tokenHash } = await open(ana, 'computer', at)
+      await addDevice(`d${i}`, tokenHash)
+      expect(await stampProof(db, tokenHash, { provider: 'google', subject: 'subject-ana' }, at)).toBe(true)
+    }
+  }
+  const END = later(SESSION_LIFETIME_MS + DAY)
+
+  it('says how much it did and names nobody', async () => {
+    await backlog()
+    expect(await sweep(END)).toBe(
+      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared',
+    )
+    expect(await sweep(END)).toBe(
+      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared',
+    )
+  })
+
+  it('changes at most so many rows of each kind, says so, and the next ones finish', async () => {
+    await backlog()
+    expect(await sweep(END, 2)).toMatch(/2 push.*2 session.*2 proof.*; more may be waiting for the next run$/)
+    expect([ids().length, hashes().length]).toEqual([1, 4])
+    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof\(s\) cleared$/)
+    expect([ids().length, hashes().length]).toEqual([0, 3])
+  })
+
+  /** Rows 1 to `n` of each kind, all of them due at `END`. */
+  const FILL = [
+    `INSERT INTO push_subscriptions (id, owner, endpoint, p256dh, auth, label, created_at, session_hash)
+     SELECT 'd' || n, 'u1', 'e' || n, 'k', 'a', 'Phone', '2027-03-01', 'gone' FROM rows`,
+    `INSERT INTO sessions (token_hash, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at)
+     SELECT 's' || n, 'google', 'web', '2027-03-01', '2027-03-01', '2027-05-01', '2028-02-01' FROM rows`,
+    `INSERT INTO sessions (token_hash, provider, surface, created_at, last_seen_at, idle_expires_at, expires_at, proved_at)
+     SELECT 'p' || n, 'google', 'web', '2028-02-01', '2028-02-01', '2029-01-01', '2029-01-01', '2028-02-01' FROM rows`,
+  ]
+
+  it('changes 5,000 rows of each kind at most', async () => {
+    const fill = (n: number) => {
+      for (const sql of FILL)
+        sqlite.exec(`WITH RECURSIVE rows(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM rows WHERE n < ${n}) ${sql}`)
+    }
+    const counts = (n: number) => FILL.map(() => String(n))
+    fill(4_999)
+    const under = await sweep(END)
+    expect(under.match(/\d+/g)).toEqual(counts(4_999))
+    expect(under).not.toContain('waiting')
+
+    sqlite.exec('DELETE FROM sessions')
+    fill(5_001)
+    const over = await sweep(END)
+    expect(over.match(/\d+/g)).toEqual(counts(5_000))
+    expect(over).toContain('waiting')
+    expect((await sweep(END)).match(/\d+/g)).toEqual(counts(1))
+  })
+
+  it('beside another at the same moment does the work once', async () => {
+    await backlog()
+    const lines = await Promise.all([sweep(END), sweep(END)])
+    expect(lines.map((line) => /(\d+) session/.exec(line)?.[1]).sort()).toEqual(['0', '3'])
+    expect([ids().length, hashes().length]).toEqual([0, 3])
+  })
+
+  it.each([
+    ['the subscriptions', 'DELETE ON push_subscriptions'],
+    ['the sessions', 'DELETE ON sessions'],
+    ['the proofs', 'UPDATE ON sessions'],
+  ])('cut off at %s changes nothing and fails, and the next does it all', async (_what, event) => {
+    await backlog()
+    const before = everything()
+    sqlite.exec(`CREATE TRIGGER cut AFTER ${event} BEGIN SELECT RAISE(ABORT, 'cut off'); END`)
+    await expect(sweep(END)).rejects.toThrow('cut off')
+    expect(everything()).toEqual(before)
+
+    sqlite.exec('DROP TRIGGER cut')
+    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof/)
+  })
+
+  it('that fails to read a table fails, and deletes nothing it could not check', async () => {
+    await addDevice('one', (await open()).tokenHash)
+    sqlite.exec('ALTER TABLE sessions RENAME TO sessions_elsewhere')
+    await expect(sweep(later(3000 * DAY))).rejects.toThrow(/no such table/)
+    expect(ids()).toEqual(['one'])
+  })
+
+  it('on a database nobody has used the app’s own sign-in in changes nothing', async () => {
+    const before = everything()
+    await sweep(later(3000 * DAY))
+    expect(everything()).toEqual(before)
+  })
+})

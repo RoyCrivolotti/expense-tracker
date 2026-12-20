@@ -9,7 +9,8 @@
  * next time it reaches the server and drops what it kept. A session whose person is gone answers the same.
  *
  * The row of one that ran out stays until its year is up too: signing out everywhere, or removing the person, ends it
- * like any other, so a phone that comes back afterwards still drops its copy. Reading a session deletes nothing.
+ * like any other, so a phone that comes back afterwards still drops its copy. Reading a session deletes nothing; the
+ * daily clean-up (`endedSignIns.ts`) is what deletes rows.
  */
 import type { User } from '#src/domain/users.ts'
 import { userColumnsOf, userFromJoinedRow } from '../adapters/d1UserRepository'
@@ -240,6 +241,25 @@ export function endSessionsOfRemovedPerson(
        WHERE user_id = ?`,
     )
     .bind(now.toISOString(), why, userId)
+}
+
+/**
+ * Deletes the rows of sessions whose year is up, which `readSession` already answers as never known. One that a push
+ * subscription still names waits for it: the row is the only record of when that device's sign-in ended.
+ */
+export function deleteSessionsPastTheirYear(
+  db: D1Database,
+  now: Date,
+  maxRows: number,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `DELETE FROM sessions WHERE token_hash IN (
+         SELECT s.token_hash FROM sessions s WHERE julianday(s.expires_at) <= julianday(?1)
+           AND NOT EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_hash = s.token_hash)
+         LIMIT ?2)`,
+    )
+    .bind(now.toISOString(), maxRows)
 }
 
 /** How many sessions of the person are live now: not ended, not past their idle limit, not a year old. */

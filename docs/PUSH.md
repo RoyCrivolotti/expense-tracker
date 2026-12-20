@@ -29,7 +29,7 @@ Migrations [0044](../migrations/0044_push_subscriptions.sql) and [0051](../migra
   against it. `session_hash` is the [session](SIGN-IN.md#sessions) it was saved in: it is sent to, and listed, only
   while that session is live, and a send is no use of it. NULL, a device saved behind Cloudflare Access, is always sent
   to. Signing in again moves the devices the page names, or else those the old cookie finds (`sessions.replaces` after a
-  lost answer), and deletes someone else's that it finds. Signed-out devices are kept for that, up to the cap.
+  lost answer), and deletes someone else's that it finds. The rest stay [30 days](BACKUPS.md#what-the-same-run-clears).
 - **`push_settings`**, one row per person: `mode` (`each`: a push per payment as it arrives; `daily` or `weekly`: one
   summary at a set hour), the `time_zone` the browser reported when the choice was saved (a name `Intl` accepts, which
   is what browsers report), and when the last summary went out. A person's first device writes the default, `daily` in
@@ -71,8 +71,8 @@ capture bundle budget). Each device is turned on from that device, and the card 
   under the rows says what the chosen mode gives and, for the summaries, where to ask for every payment.
 
 When the card opens holding a subscription the server does not know: with no row remembered in the browser (a fresh
-sign-in, cleared storage) it is saved; with a remembered row that is gone it was turned off from another device, so the
-browser lets the subscription go rather than bring it back, and the person turns it on again from there if they want it.
+sign-in, cleared storage) it is saved; with a remembered row that is gone it was turned off elsewhere, or signed out for
+over 30 days, so the browser lets the subscription go, and the person turns it on again from there if they want.
 A browser with no service worker that becomes ready within five seconds (a dev server, a failed registration) reads as
 unsupported.
 

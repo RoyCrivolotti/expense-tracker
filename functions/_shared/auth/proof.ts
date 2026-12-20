@@ -89,6 +89,23 @@ async function holdsProof(
   return row !== null
 }
 
+/**
+ * Clears proofs too old to count, on any session: what they hold is the provider's own id for the person. It finds
+ * exactly those `HOLDS_PROOF` refuses for their age, so one stamped while it runs is left.
+ */
+export function clearSpentProofs(
+  db: D1Database,
+  now: Date,
+  maxRows: number,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE sessions SET proved_at = NULL, proved_provider = NULL, proved_subject = NULL
+       WHERE token_hash IN (SELECT token_hash FROM sessions WHERE proved_at <= ?1 LIMIT ?2)`,
+    )
+    .bind(oldestThatCounts(now), maxRows)
+}
+
 /** A 409 and never a 401 or 403, which the page reads as "refused, drop your saved copies". */
 const proofRequired = () => new HttpError(409, 'Confirm it is you first', {}, 'proof_required')
 

@@ -5,11 +5,11 @@ import {
   type PushSettings,
   type PushTarget,
 } from '#src/domain/ports/pushRepository.ts'
-import { liveSessionSql } from '../auth/liveSession'
+import { liveSessionSql, overSinceSql } from '../auth/liveSession'
 
 /**
  * Whether the device `p` may still be told things at `at`: it was saved in no session (Cloudflare Access), or the
- * session it was saved in is live. A session that ran out may have been deleted, so one that is missing is over.
+ * session it was saved in is live. A session whose year is up is deleted, so one that is missing is over.
  */
 const signedIn = (at: string): string =>
   `(p.session_hash IS NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = p.session_hash AND ${liveSessionSql(at)}))`
@@ -71,6 +71,17 @@ WHERE owner = ?2 AND session_hash IS NOT NULL AND id IN (SELECT value FROM json_
  */
 export const CARRY_SUBSCRIPTIONS_SQL = `UPDATE push_subscriptions SET session_hash = ?2
 WHERE session_hash IN ${SESSIONS_OF_BROWSER} AND owner = ?3`
+
+/**
+ * The daily clean-up's: devices whose session was over by ?1, at most ?2 of them. Never one saved in no session, which
+ * goes on for ever (Cloudflare Access). When the session's row is missing nothing says when it ended, so the device
+ * counts as signed in until it was last sent something, or else saved.
+ */
+export const DROP_FORGOTTEN_SUBSCRIPTIONS_SQL = `DELETE FROM push_subscriptions WHERE id IN (
+  SELECT p.id FROM push_subscriptions p LEFT JOIN sessions s ON s.token_hash = p.session_hash
+  WHERE p.session_hash IS NOT NULL AND (${overSinceSql('?1')}
+    OR (s.token_hash IS NULL AND julianday(COALESCE(p.last_sent_at, p.created_at)) <= julianday(?1)))
+  LIMIT ?2)`
 
 /** The same browser, now someone else's: the person before them is not announced on it any more. */
 export const DROP_REPLACED_SUBSCRIPTIONS_SQL = `DELETE FROM push_subscriptions
