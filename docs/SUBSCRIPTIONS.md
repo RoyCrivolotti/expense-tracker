@@ -33,8 +33,9 @@ Apple's answers are stored through `writeAppleAnswer` alone, which only `recheck
 ([below](#subscribing-again-from-another-sign-in)) calls. It stores an answer only when Apple signed it later than
 the one held, never moves a subscription to another person, and in the same batch keeps `users.not_entitled_since`
 true: cleared while entitled, and set to the moment access ended when it stops. `refreshClock` sets the column the
-same way from what is already stored. `stillRenewing` lists the Production subscriptions Apple may still charge for,
-which removing a person checks first.
+same way from what is already stored. The free mark is given and taken back by hand with `npm run entitlement:free`,
+which moves the column with it ([OPS.md](./OPS.md#giving-someone-free-access)). `stillRenewing` lists the Production
+subscriptions Apple may still charge for, which removing a person checks first.
 
 Every date in `apple_subscriptions` is in one format, `toISOString()` (`2027-03-01T09:00:00.000Z`), so SQL can compare
 two as text. Apple's millisecond dates go in through `isoFromAppleMs` and come out through `instantMs`, both in
