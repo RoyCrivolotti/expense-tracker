@@ -24,6 +24,8 @@
 	<false/>
 	<key>KeelAddress</key>
 	<string>$(KEEL_ADDRESS)</string>
+	<key>KeelProductIDs</key>
+	<string>$(KEEL_PRODUCT_IDS)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>

@@ -30,14 +30,32 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
    then install `ios/build/Build/Products/Debug-iphonesimulator/Keel.app` with `xcrun simctl install booted <path>` and
    start it with `xcrun simctl launch booted app.nulldev.keel`.
 
-3. The unit tests, for where each address goes and when the app shows its own "can't be reached" screen:
+3. The tests: the unit tests (where each address goes, when the app shows its own "can't be reached" screen, the purchase
+   against Xcode's local store) and the UI tests, which tap through the purchase screen:
 
    ```bash
    xcodebuild -project ios/Keel.xcodeproj -scheme Keel -destination 'platform=iOS Simulator,name=iPhone 17' -collect-test-diagnostics never test
    ```
 
    Without `-collect-test-diagnostics never`, a run with a failing test prints its results and then waits up to ten
-   minutes while Xcode collects the simulator's diagnostics (`simctl diagnose`), which looks like a hang.
+   minutes while Xcode collects the simulator's diagnostics (`simctl diagnose`), which looks like a hang. Add
+   `-only-testing:KeelTests` to leave the UI tests out, and `-resultBundlePath <path>` to keep the pictures of the
+   purchase screen they take, which `xcrun xcresulttool export attachments` writes out.
+
+   Xcode's local store cannot be set up for an app the simulator has never run, and the app's first process then stays
+   with Apple's sandbox. The UI tests set it up again when that happens, and the scheme runs them first, so a full run
+   passes on a simulator just made. The unit tests run inside one process and cannot: alone on such a simulator, those of
+   the purchase fail once, with a message that says to run them again.
+
+4. To try the purchase by hand, run from Xcode with the launch argument `-StoreBench` (Product, Scheme, Edit Scheme,
+   Arguments). A debug build then starts on a plain panel that opens the purchase screen, shows what came of it and lists
+   the transactions still waiting, since no page can open it yet. The scheme's Run uses `ios/Keel.storekit`, Xcode's own
+   local store, so nothing is charged and no Apple account is asked for. Started outside Xcode, with `simctl launch`,
+   the app may ask Apple's sandbox instead, which knows no such plans, and the panel says `unavailable`.
+
+   Xcode's local store is not Apple in three ways seen here: it lists a failed renewal and a stopped purchase as if they
+   had gone through, a transaction acknowledged a moment before the app is killed can be listed once more, and a plan
+   with no free month counts as not eligible. The app relies on none of them, since the server asks Apple itself.
 
 To try losing the network, `curl localhost:8791/down` makes every connection to the local Keel fail and
 `curl localhost:8791/up` brings it back. The simulator uses the Mac's network, so this stands in for airplane mode.
@@ -66,6 +84,10 @@ CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
 DEVELOPMENT_TEAM = <your team id>
 ```
+
+`KEEL_PRODUCT_IDS` names the plans the app sells, in the order it shows them. The tracked ones are invented and exist
+only in `ios/Keel.storekit`; a build for the App Store sets its own in `ios/Local.xcconfig`, and they must match the
+server's `APPLE_PRODUCT_IDS`. A Release build for an `https` address stops if they are still the invented ones.
 
 ## What the app does itself
 
@@ -178,6 +200,42 @@ DEVELOPMENT_TEAM = <your team id>
 - **Explains the camera.** `NSCameraUsageDescription` says why Keel asks for the camera (a photo of a receipt). The photo
   picker and file picker need no permission and no native code.
 
+## The purchase
+
+`Purchases` in `ios/Keel/Store/` is the one place that talks to StoreKit. Nothing in the web app reaches it yet: the ops
+on the `keel` channel come later and call it. It decides nothing about access. Keel's server does, by asking Apple about
+a transaction, so all the app hands out is transaction ids.
+
+| Call | What it does | Answers |
+| --- | --- | --- |
+| `freeMonth()` | Asks Apple about the plans each time, and keeps nothing | `available`, `used` or `unknown` |
+| `open(tag:over:)` | Shows the purchase screen; every purchase on it carries `tag`, a UUID | `purchased(id)`, `restored(ids)`, `awaitingApproval` or `cancelled` |
+| `restore()` | `AppStore.sync()`, which can show Apple's sign-in, so only for a person's tap | The ids of the subscriptions now running |
+| `unfinished()` | Lists what Apple has handed over and nobody has acknowledged | Ids |
+| `acknowledge(_:)` | Finishes that transaction | An error if it is not held |
+| `manage(in:)` | Apple's own sheet for changing or cancelling | |
+
+- **The screen is Apple's** `SubscriptionStoreView`: the plans, their prices in the buyer's currency, the free month and
+  the price after it, and the button. Above it are Keel's mark and Keel's own words (`PurchaseText`). They mention the
+  free month only when Apple says this account can have it **and** every plan on the screen gives one. Eligibility alone
+  is not enough: Apple documents that it can be true for a plan with no offer.
+- **Restore Purchases is the app's button**, not Apple's, which tells the app nothing about what it found.
+- **A purchase is not lost.** A transaction stays unfinished, on Apple's record, until it is acknowledged, so one bought
+  just before the app was killed is still listed at the next start. The app listens for transactions from launch, which
+  is how an approved Ask to Buy or a purchase finished in Settings arrives. If the screen is still open then, it closes
+  with that purchase, but only for a transaction with this visit's tag that is neither refunded nor expired.
+- **One screen at a time.** A second `open` while one loads or shows is `busy`, and so is one while any other sheet is up.
+- **One action at a time on it.** While Apple has a purchase or a restore in hand the screen cannot be closed and
+  Restore is off, and during a restore so are Apple's plans and their button. Should the two taps all but meet, nothing
+  ends the visit or asks anything until both are over, and then the purchase just paid for is the answer. A transaction
+  that arrives from outside meanwhile waits too. `open` names one purchase at most, so its caller asks `unfinished`
+  after every answer.
+- **Nothing is asked on a screen that is leaving**, and an alert already on its way in settles before the screen goes.
+  UIKit stops the app when an alert and the screen under it move at once, which a purchase arriving from outside can do.
+- A tag that is not a UUID is refused before StoreKit is asked. If the plans do not load, nothing opens: `unavailable`.
+- Terms of Service and Privacy Policy open `/terms` and `/privacy` on Keel's own address. Before this ships, neither page
+  may have a mark left, and Cloudflare Access must not cover that address ([PUBLIC-PAGES.md](./PUBLIC-PAGES.md)).
+
 The icon and the images of the mark in `ios/Keel/Assets.xcassets` are drawn by `npm run generate-icons` from
 `public/icons/` and `ios/art/`, with the web app's other icons. The colours in the asset catalogue copy the web app's
 background, text and brand colours in `src/ui/theme.css`.
@@ -190,7 +248,7 @@ no native controls on top of the page.
 
 ## Not built yet
 
-Signing in, notifications and the number on the icon, and the purchase. Today a sign-in page elsewhere is another site
+Signing in, notifications and the number on the icon, and the page's side of the purchase. Today a sign-in page elsewhere is another site
 like any other. Any of them that takes messages from the page adds an op to the `keel` channel rather than a handler
 of its own, so the one rule (`Routing.acceptsMessage`) stands in front of it.
 
@@ -220,10 +278,15 @@ closed share sheet, a page whose scripts fail to load, an error page after Keel 
 loop, a timed refresh and a script-submitted form to another site, long presses on mail, phone and web links, the
 text-selection menu, a drag, printing the expense report, a blank page by script, a page emptied by script and a
 return to the app, print from a frame and in a loop, the `keel` channel from Keel's page, from a frame inside it (through its own handler and its parent's) and from
-another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form.
+another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form. The purchase ran
+against Xcode's local store: buying, with the free month available, used and not set up, backing out, a failed and an
+interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund,
+Restore, and the app killed before a purchase was acknowledged.
 
 What only a signed build on a phone can settle:
 
+- The purchase with Apple's sandbox or the App Store: the real plans and prices, Apple's payment sheet and sign-in,
+  Restore on a second phone, and that the header's words agree with what Apple shows in other countries.
 - The offline start on an `https` address, with the phone in airplane mode.
 - That iOS keeps the saved copy when the phone is short of space, and across an App Store update.
 - The keyboard with the predictive bar, while scrolling.

@@ -1,0 +1,120 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "00000001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_GB",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "ESP",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "00000002",
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "Keel",
+          "locale" : "en_GB"
+        }
+      ],
+      "name" : "Keel",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "00000003",
+          "introductoryOffer" : {
+            "displayPrice" : "",
+            "internalID" : "00000004",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1M"
+          },
+          "localizations" : [
+            {
+              "description" : "Everything in Keel, paid monthly",
+              "displayName" : "Keel monthly",
+              "locale" : "en_GB"
+            }
+          ],
+          "productID" : "test_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Keel monthly",
+          "subscriptionGroupID" : "00000002",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "15.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "00000005",
+          "introductoryOffer" : {
+            "displayPrice" : "",
+            "internalID" : "00000006",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1M"
+          },
+          "localizations" : [
+            {
+              "description" : "Everything in Keel, paid yearly",
+              "displayName" : "Keel yearly",
+              "locale" : "en_GB"
+            }
+          ],
+          "productID" : "test_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Keel yearly",
+          "subscriptionGroupID" : "00000002",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
