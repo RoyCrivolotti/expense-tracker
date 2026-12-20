@@ -20,13 +20,24 @@ describe('the navigations the service worker answers', () => {
     }
   })
 
+  it('are not either end of a sign-in, nor what iOS asks the host for', () => {
+    for (const path of [
+      '/api/auth/google/callback',
+      '/api/auth/ios/return',
+      '/.well-known/apple-app-site-association',
+    ]) {
+      expect(navigate(path), path).toBe(false)
+    }
+  })
+
   it('are not requests for scripts, images or data, whatever the path', () => {
     expect(isShellNavigation({ request: { mode: 'cors' }, url: { pathname: '/' } })).toBe(false)
     expect(isShellNavigation({ request: { mode: 'no-cors' }, url: { pathname: '/assets/index.js' } })).toBe(false)
   })
 
-  it('leave out only the paths under /api/ and /cdn-cgi/', () => {
-    for (const path of ['/apiary', '/cdn-cgix', '/goals/api/x', '/api']) expect(navigate(path), path).toBe(true)
+  it('leave out only the paths under /api/, /cdn-cgi/ and /.well-known/', () => {
+    for (const path of ['/apiary', '/cdn-cgix', '/goals/api/x', '/api', '/xwell-known/a', '/a/.well-known/b'])
+      expect(navigate(path), path).toBe(true)
   })
 })
 
@@ -60,6 +71,7 @@ describe('a navigation made in order to sign in', () => {
   it('is never an API or Access URL, nor a request that is not a navigation', () => {
     expect(isSignInNavigation(to('/api/expenses/export', marked))).toBe(false)
     expect(isSignInNavigation(to('/cdn-cgi/access/logout', marked))).toBe(false)
+    expect(isSignInNavigation(to('/.well-known/apple-app-site-association', marked))).toBe(false)
     expect(isSignInNavigation(to('/', marked, 'cors'))).toBe(false)
   })
 

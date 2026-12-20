@@ -18,6 +18,10 @@ with the shell, and the directory index that answers `/` with the precached `ind
 app launches at. An API URL, an Access URL and the app's own requests for its data are left to the browser, and the
 worker keeps no response outside its precache.
 
+So is everything under `/.well-known/`, which the server answers for others to read: the list of iPhone apps that may
+claim the host's addresses is there ([SIGN-IN-IPHONE.md](../SIGN-IN-IPHONE.md)), since Apple fixes its address. The shell
+in its place would say there is none. Both ends of a sign-in are under `/api/`, so they need no rule of their own.
+
 **Consequences.**
 - A launch with no network opens the app. The access check cannot answer, so the app opens on the saved copy of the data
   for the person it names, read-only, or says the person is offline when there is no copy

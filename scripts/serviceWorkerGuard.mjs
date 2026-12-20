@@ -283,6 +283,19 @@ export async function problemsOfWorker(dist) {
       null,
     ],
     ['an Access URL opened in a tab while the network fails', () => navigation('/cdn-cgi/access/logout'), 'down', null],
+    // Both ends of a sign-in, and what iOS asks the host for. The shell in their place would lose the sign-in, or tell
+    // the phone that no app may claim the host's addresses.
+    ...['/api/auth/google/callback', '/api/auth/ios/return', '/.well-known/apple-app-site-association'].flatMap(
+      (path) => [
+        [`a navigation to ${path} while the network fails`, () => navigation(path), 'down', null],
+        [
+          `a navigation to sign in at ${path} while the network fails`,
+          () => navigation(`${path}?sign-in=1`),
+          'down',
+          null,
+        ],
+      ],
+    ),
     [
       'a request of the app for its data while the network answers',
       () => subresource('/api/access/status'),
