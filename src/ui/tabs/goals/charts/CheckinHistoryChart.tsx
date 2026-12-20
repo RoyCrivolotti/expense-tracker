@@ -13,7 +13,14 @@ import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { buildCheckinTooltip, placeOfStop, planStops, readingTooltip, realCheckinReadings } from './checkinChartUtils'
-import { WINDOW_OPTIONS, defaultWindow, stepMonthsFor, windowSeries, type WindowKey } from './checkinWindow'
+import {
+  WINDOW_OPTIONS,
+  defaultWindow,
+  maxMonthLabels,
+  stepMonthsFor,
+  windowSeries,
+  type WindowKey,
+} from './checkinWindow'
 import goalStyles from '../goals.module.css'
 import progressStyles from '../progress.module.css'
 
@@ -34,11 +41,12 @@ function planVsActual(
   accounts: WealthAccount[],
   elapsedYears: number,
   inflationRate: number,
+  maxLabels: number,
 ) {
   const points = projectNetWorth(scenarioToParams(plan, inflationRate))
   const years = WINDOW_OPTIONS.find((o) => o.value === window)?.years ?? plan.horizonYears
   const windowYears = Math.min(years, plan.horizonYears)
-  const series = windowSeries(points, planStartDate, windowYears, stepMonthsFor(windowYears))
+  const series = windowSeries(points, planStartDate, windowYears, stepMonthsFor(windowYears), maxLabels)
   const readings = realCheckinReadings(checkins, accounts, planStartDate, windowYears, series.stepYears, inflationRate)
   const scatter = readings.map(({ xIndex, value, label }) => ({ xIndex, value, label }))
   const stops = planStops(series.values.length, readings)
@@ -85,9 +93,18 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
   const model = useMemo(
     () =>
       plan && planStartDate
-        ? planVsActual(plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate)
+        ? planVsActual(
+            plan,
+            planStartDate,
+            window,
+            checkins,
+            accounts,
+            elapsedYears,
+            inflationRate,
+            maxMonthLabels(narrow),
+          )
         : null,
-    [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate],
+    [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate, narrow],
   )
 
   const planColor = plan?.color

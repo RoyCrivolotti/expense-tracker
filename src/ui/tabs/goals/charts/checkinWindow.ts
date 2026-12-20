@@ -6,6 +6,7 @@ import {
   shortMonthYearLabel,
   type PlanPoint,
 } from '#src/engine/index.ts'
+import { spreadLabels } from '#src/ui/charts/linearScale.ts'
 
 /**
  * How much of the plan the Actual vs plan chart shows. A thirty-year projection
@@ -21,6 +22,14 @@ export const WINDOW_OPTIONS: { value: WindowKey; label: string; years: number | 
   { value: '10y', label: '10Y', years: 10 },
   { value: 'all', label: 'All', years: null },
 ]
+
+/**
+ * How many month labels ("Sep '26") the check-in charts' axes have room for. Five run into each other
+ * on a phone, where the plot is down to 180px wide; three leave more than a label's width between them.
+ */
+export function maxMonthLabels(narrow: boolean): number {
+  return narrow ? 3 : 5
+}
 
 /** The smallest window with a quarter's headroom past today, so the marker is not on the edge. */
 export function defaultWindow(elapsedYears: number): WindowKey {
@@ -56,12 +65,14 @@ export interface WindowSeries {
  * Resample the plan's line onto a window of `windowYears` from the plan start, one point every
  * `stepMonths`. The line rises through each year and steps on the anniversary of a house payment
  * or event; every `stepMonths` divides a year, so an anniversary is always a place on the axis.
+ * `maxLabels` is how many month labels the axis has room for.
  */
 export function windowSeries(
   points: readonly PlanPoint[],
   planStartDate: string,
   windowYears: number,
   stepMonths: number,
+  maxLabels = 5,
 ): WindowSeries {
   const startMonth = planStartDate.slice(0, 7)
   const steps = Math.round((windowYears * 12) / stepMonths)
@@ -76,10 +87,7 @@ export function windowSeries(
     before.push(planValueBefore(line, offset) ?? value)
     titles.push(shortMonthYearLabel(shiftBudgetMonth(startMonth, i * stepMonths)))
   }
-  // About five labels: the end ones are anchored to the plot's edges, and more than
-  // that on a phone runs them into each other.
-  const every = Math.max(1, Math.ceil(steps / 4))
-  const labels = titles.map((t, i) => (i % every === 0 || i === steps ? t : ''))
+  const labels = spreadLabels(titles, maxLabels)
   const stepped = before.some((v, i) => v !== values[i])
   return { values, ...(stepped ? { preStep: before } : {}), labels, titles, stepYears: stepMonths / 12 }
 }

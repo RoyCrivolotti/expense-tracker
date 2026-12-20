@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { collectDomain, linePath, makeScale, niceScale, sparseLabels, spacedRefLines, stackAreas } from './linearScale'
+import {
+  collectDomain,
+  linePath,
+  makeScale,
+  niceScale,
+  sparseLabels,
+  spacedRefLines,
+  spreadLabels,
+  stackAreas,
+} from './linearScale'
 
 describe('makeScale', () => {
   it('maps domain endpoints to range endpoints', () => {
@@ -145,6 +154,49 @@ describe('sparseLabels', () => {
     expect(labels[2]).toBe('2022')
     expect(labels[3]).toBe('')
     expect(labels[4]).toBe('2024')
+  })
+})
+
+describe('spreadLabels', () => {
+  const kept = (
+    steps: number,
+    max: number,
+  ) =>
+    spreadLabels(
+      Array.from({ length: steps + 1 }, (_, i) => `m${i}`),
+      max,
+    ).flatMap((label, i) => (label === '' ? [] : [i]))
+
+  it('keeps the ends and spaces the rest evenly, so the last is not left beside the one before it', () => {
+    expect(kept(12, 5)).toEqual([0, 3, 6, 9, 12])
+    expect(kept(12, 3)).toEqual([0, 6, 12])
+    // Every fourth label and the last would be 12 and 13, one step apart.
+    expect(kept(13, 5)).toEqual([0, 3, 7, 10, 13])
+    expect(kept(30, 5)).toEqual([0, 8, 15, 23, 30])
+  })
+
+  it('keeps fewer where the places do not divide into even gaps', () => {
+    expect(kept(3, 3)).toEqual([0, 3])
+    expect(kept(3, 5)).toEqual([0, 1, 2, 3])
+    expect(kept(5, 3)).toEqual([0, 5])
+  })
+
+  it('never leaves two labels closer than three quarters of an even share, whatever the length', () => {
+    for (const max of [3, 5]) {
+      for (let steps = 1; steps <= 80; steps++) {
+        const at = kept(steps, max)
+        const share = steps / (at.length - 1)
+        expect(at[0]).toBe(0)
+        expect(at.at(-1)).toBe(steps)
+        expect(at.length).toBeLessThanOrEqual(max)
+        for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(share * 0.75)
+      }
+    }
+  })
+
+  it('leaves an axis of one place or none as it is', () => {
+    expect(spreadLabels(['a'], 3)).toEqual(['a'])
+    expect(spreadLabels([], 3)).toEqual([])
   })
 })
 

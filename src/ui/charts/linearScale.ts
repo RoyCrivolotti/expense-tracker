@@ -151,6 +151,22 @@ export function sparseLabels(
 }
 
 /**
+ * At most `maxLabels` of the labels, the first and the last always among them, and the others as evenly
+ * between as the places allow; the rest blank. Fewer are kept where the places are too few to space
+ * them evenly, since a label a step closer to its neighbour than the others runs into it on a phone.
+ */
+export function spreadLabels(
+  labels: readonly string[],
+  maxLabels: number,
+): string[] {
+  const steps = labels.length - 1
+  let gaps = Math.max(1, Math.min(maxLabels - 1, steps))
+  while (gaps > 1 && steps % gaps !== 0 && steps < gaps * 3) gaps--
+  const kept = new Set(Array.from({ length: gaps + 1 }, (_, i) => Math.round((i * steps) / gaps)))
+  return labels.map((label, i) => (kept.has(i) ? label : ''))
+}
+
+/**
  * The reference lines that are far enough from one another to be told apart. Milestones sit
  * where the user put them, and on a plan that reaches the high ones they pile up along the
  * bottom as a dashed band no one can read; from the highest down, a line is kept only if it is

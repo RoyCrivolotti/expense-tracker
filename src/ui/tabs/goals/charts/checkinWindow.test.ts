@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultWindow, stepMonthsFor, windowSeries } from './checkinWindow'
+import { defaultWindow, maxMonthLabels, stepMonthsFor, windowSeries } from './checkinWindow'
 
 describe('defaultWindow', () => {
   it('starts at a year for a plan that just began', () => {
@@ -51,6 +51,20 @@ describe('windowSeries', () => {
     const shown = s.labels.filter((l) => l !== '')
     expect(shown.length).toBeLessThanOrEqual(5)
     expect(s.labels[s.labels.length - 1]).toBe("Jan '28")
+  })
+
+  it('keeps three labels on a phone and five on a wide screen, for every window of plans short and long', () => {
+    for (const horizonYears of [1, 2, 3, 5, 6, 7, 10, 11, 13, 29, 30, 40, 50]) {
+      const step = stepMonthsFor(horizonYears)
+      for (const narrow of [true, false]) {
+        const max = maxMonthLabels(narrow)
+        const { labels, titles } = windowSeries(points, '2026-05-31', horizonYears, step, max)
+        expect(labels.filter((l) => l !== '').length).toBeLessThanOrEqual(max)
+        expect(labels[0]).toBe("May '26")
+        expect(labels.at(-1)).toBe(titles.at(-1))
+      }
+    }
+    expect(maxMonthLabels(true)).toBe(3)
   })
 })
 

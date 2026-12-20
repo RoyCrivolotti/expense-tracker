@@ -18,6 +18,7 @@ import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
+import { maxMonthLabels } from './checkinWindow'
 import { HISTORY_WINDOWS, defaultHistoryWindow, historyAxis, xIndexFor, type HistoryWindowKey } from './historyWindow'
 import goalStyles from '../goals.module.css'
 import progressStyles from '../progress.module.css'
@@ -95,8 +96,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
   const window = chosen ?? defaultHistoryWindow(earliest, today)
 
   const model = useMemo(() => {
-    // Five month labels run into each other on a phone; three fit.
-    const axis = historyAxis(window, earliest, today, narrow ? 3 : 5)
+    const axis = historyAxis(window, earliest, today, maxMonthLabels(narrow))
     const placed = sorted
       .map((c) => ({ x: xIndexFor(c.checkinDate, today, axis), c, label: shortDateLabel(c.checkinDate) }))
       .filter(({ x }) => x >= 0 && x <= axis.steps)

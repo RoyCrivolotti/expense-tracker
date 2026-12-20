@@ -15,7 +15,8 @@
  * its readout floated over the chart and dragged about it (`ONLY=hero-sheet-float`),
  * the spread card, across the page under the columns and with a table that fits at 200% text on a phone (`ONLY=spread-card`),
  * the comparison table with one start day and with a path that starts later (`ONLY=compare-table`),
- * and four layout faults of the later cards (`ONLY=layout-faults`).
+ * four layout faults of the later cards (`ONLY=layout-faults`),
+ * and the months under the two check-in charts on a phone (`ONLY=month-labels`).
  *
  * What it measures:
  *
@@ -142,6 +143,9 @@
  * The month a change in the monthly investing starts in is not cut off at 1280 and 1024px, the amounts in the gap
  * split stay inside their box at 200% text on a 360px phone, the chip arrowed to on the Chart tab is wholly in view
  * at 360 and 375px, and the + under the spending does not move as the line above it gains a digit.
+ *
+ * The months under "Net worth over time" and "Actual vs plan" keep clear of each other and inside the chart at 320px,
+ * 375px and 390px in every window, in the app's font and in Verdana, which is wider than any the app falls back to.
  *
  * The plan's from-today line has one chip of its own, with a dotted edge, at a year after its check-in.
  *
@@ -6135,6 +6139,72 @@ async function checkLayoutFaults(
   }
 }
 
+/** The least air, in px, between two month labels: closer than this they read as one. */
+const MONTH_LABEL_GAP = 8
+
+/**
+ * The months under the check-in charts on a phone (check group month-labels), in every window: read as the boxes the
+ * browser drew, so a wider font or a longer month shows.
+ */
+async function checkMonthLabels(
+  browser,
+  engine,
+) {
+  for (const width of [320, 375, 390]) {
+    const { page, context } = await openChartTab(browser, { width, height: 812 })
+    try {
+      await page.getByRole('tab', { name: 'Progress', exact: true }).tap()
+      for (const font of ['the app font', 'Verdana']) {
+        if (font === 'Verdana') await page.addStyleTag({ content: '*{font-family:Verdana !important}' })
+        for (const group of ['History window', 'Time window']) {
+          const windows = page.getByRole('radiogroup', { name: group }).getByRole('radio')
+          const count = await windows.count()
+          const bad = []
+          let read = 0
+          for (let i = 0; i < count; i++) {
+            await windows.nth(i).click()
+            await settled(page)
+            const seen = await windows.nth(i).evaluate((button) => {
+              let card = button.parentElement
+              while (card && !card.querySelector('svg[role="img"]')) card = card.parentElement
+              const svg = card.querySelector('svg[role="img"]')
+              const plot = svg.getBoundingClientRect()
+              const boxes = [...svg.querySelectorAll('text')]
+                .filter((text) => /^[A-Z][a-z]{2} '\d\d$/.test(text.textContent))
+                .map((text) => text.getBoundingClientRect())
+                .sort((a, b) => a.left - b.left)
+              return {
+                count: boxes.length,
+                gap: Math.min(...boxes.slice(1).map((box, k) => box.left - boxes[k].right)),
+                inside: boxes.every((box) => box.left >= plot.left - 0.5 && box.right <= plot.right + 0.5),
+              }
+            })
+            read += seen.count
+            if (seen.count < 2 || seen.gap < MONTH_LABEL_GAP || !seen.inside) {
+              bad.push(`${await windows.nth(i).textContent()}: ${JSON.stringify(seen)}`)
+            }
+          }
+          check(
+            `${engine} phone ${width}px, ${font}`,
+            `(ml) the months under the "${group}" chart keep apart and are whole`,
+            count >= 5 && read > 0 && bad.length === 0,
+            bad.join('; ') || `${count} windows, ${read} labels read`,
+          )
+        }
+      }
+    } catch (e) {
+      check(
+        `${engine} phone ${width}px`,
+        '(ml) the section ran',
+        false,
+        String(e instanceof Error ? e.message : e).split('\n')[0],
+      )
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 /**
  * Every section of the default run, in the order it runs. Each opens its own browser contexts,
  * so any subset can run alone, which `SHARD` relies on. A new section goes in this list or it
@@ -6740,6 +6810,7 @@ const SECTIONS = [
   { name: 'HeroSheetFloat', weight: 26, run: checkHeroSheetFloat },
   { name: 'SpreadCard', weight: 13, run: checkSpreadCard },
   { name: 'LayoutFaults', weight: 32, run: checkLayoutFaults },
+  { name: 'MonthLabels', weight: 8, run: checkMonthLabels },
 ]
 
 async function main() {
@@ -6814,6 +6885,10 @@ async function main() {
         }
         if (process.env.ONLY === 'layout-faults') {
           await checkLayoutFaults(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'month-labels') {
+          await checkMonthLabels(browser, engine)
           continue
         }
         if (process.env.ONLY === 'spread-card') {
