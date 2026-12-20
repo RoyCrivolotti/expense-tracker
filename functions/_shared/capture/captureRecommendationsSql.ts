@@ -6,7 +6,7 @@ import type {
   Recommendation,
   RecommendationState,
 } from '#src/domain/ports/captureRecommendations.ts'
-import { EVENT_HAS_TEXT, EVENT_TEXT_SET } from './captureEventsSql'
+import { DESCRIPTION_IS_MESSAGE, EVENT_HAS_TEXT, EVENT_TEXT_SET } from './captureEventsSql'
 
 const COLUMNS = `id, owner, account_id, amount_cents, currency, occurred_at, local_date, merchant_raw,
 description_suggested, suggested_type, state, txn_id, created_at, decided_at`
@@ -44,6 +44,14 @@ FROM recommendations WHERE owner = ?1 AND state = 'open'`
 /** Only an open row moves, so a second tap or a retry finds nothing to change. */
 export const DECIDE_SQL = `UPDATE recommendations SET state = ?3, txn_id = ?4, decided_at = ?5
 WHERE owner = ?1 AND id = ?2 AND state = 'open'`
+
+/**
+ * Run after `DECIDE_SQL` and before `BLANK_DECIDED_TEXT_SQL`: a decided payment keeps no copy of the bank's message. A
+ * merchant the template found stays, since the person's name for it is found by it. Learning reads the recommendation as
+ * it was before the decision, so it does not need the copy.
+ */
+export const FORGET_DECIDED_MESSAGE_SQL = `UPDATE recommendations SET merchant_raw = NULL
+WHERE owner = ?1 AND id = ?2 AND state <> 'open' AND ${DESCRIPTION_IS_MESSAGE}`
 
 /**
  * Run with `DECIDE_SQL`: once the person has decided, the push's text has done its job. Harmless when the decide

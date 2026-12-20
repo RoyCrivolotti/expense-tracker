@@ -1,4 +1,4 @@
-import { EVENT_TEXT_SET } from './captureEventsSql'
+import { DESCRIPTION_IS_MESSAGE, EVENT_TEXT_SET } from './captureEventsSql'
 
 /*
  * What "Same payment?" reads on every list read, and what its two answers write. Every statement starts from the owner; a
@@ -73,6 +73,13 @@ AND EXISTS (SELECT 1 FROM recommendations WHERE owner = ?1 AND id = ?2 AND state
 /** The payment that stays takes the merchant of the one that goes. */
 export const SAME_NAME_SQL = `UPDATE recommendations SET merchant_raw = ?6
 WHERE owner = ?1 AND id = ?5 AND ${JUST_ANSWERED}`
+
+/**
+ * The copy of the bank's message on the payment that goes, before its pushes move or lose their text. On a yes between
+ * two waiting payments the text stays on those pushes, which now belong to the payment that stays.
+ */
+export const SAME_FORGET_MESSAGE_SQL = `UPDATE recommendations SET merchant_raw = NULL
+WHERE owner = ?1 AND id = ?2 AND ${JUST_ANSWERED} AND ${DESCRIPTION_IS_MESSAGE}`
 
 /** The pushes of the payment that goes join the waiting payment that stays, as a push joined on arrival does. */
 export const JOIN_WAITING_SQL = `UPDATE capture_events SET rec_id = ?5, grouped = 1

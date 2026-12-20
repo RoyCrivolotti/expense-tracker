@@ -123,6 +123,15 @@ function dayEitherSide(occurredAt: string): [string, string] {
 
 /** The event's copies of a push's text. The recommendation's description is the person's, and is not among them. */
 export const EVENT_TEXT_SET = 'body = NULL, body_excerpt = NULL, merchant_raw = NULL'
+/**
+ * Whether a recommendation's description is the bank's message rather than a merchant: the start of one of its pushes'
+ * bodies, as the Worker cut it, which a merchant the template found is not. It needs the pushes' text, so a statement
+ * that uses it runs before the one that blanks that text.
+ */
+export const DESCRIPTION_IS_MESSAGE = `EXISTS (SELECT 1 FROM capture_events m
+  WHERE m.owner = recommendations.owner AND m.rec_id = recommendations.id
+  AND m.body IS NOT NULL AND substr(m.body, 1, 200) = recommendations.merchant_raw)`
+
 /** Written exactly as the partial index `idx_capture_events_text` is, so the planner can use it. */
 export const EVENT_HAS_TEXT = '(body IS NOT NULL OR body_excerpt IS NOT NULL OR merchant_raw IS NOT NULL)'
 

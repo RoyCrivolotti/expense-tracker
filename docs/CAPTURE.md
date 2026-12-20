@@ -123,8 +123,8 @@ one rule. The cleaned body (`body`, at most 500 characters) is blanked when the 
 Only a push with a currency-marked amount is stored at all, so a push that holds nothing but a code keeps no text,
 without the app knowing what a code push says. A push that shows a code beside a currency amount is stored like any
 other, and its body, code included, stays until it is decided or for 30 days. The event's copy of the description (`merchant_raw`, which for a first push of a wording is the whole body)
-and the older `body_excerpt` column, no longer written, are blanked by the same rule. The recommendation's description
-is the person's and stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop, text older than 30 days stays until their next push.
+and the older `body_excerpt` column, no longer written, are blanked by the same rule. A decision also clears the
+recommendation's description when it is the whole message (the start of one of its pushes' bodies, compared before they are blanked); a merchant the template found stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop, text older than 30 days stays until their next push.
 
 Each stored push also keeps its shape (`shape_id`) and its slots (`slots`, JSON, at most 2,000 characters: only the numbers with a currency, and where a card's
 digits stood without them; the digits are in `last4`), and joins a template (`template_id`), a row of `capture_templates`, one per person and

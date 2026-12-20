@@ -1,4 +1,4 @@
-import { EVENT_HAS_TEXT, EVENT_TEXT_SET } from './captureEventsSql'
+import { DESCRIPTION_IS_MESSAGE, EVENT_HAS_TEXT, EVENT_TEXT_SET } from './captureEventsSql'
 
 /*
  * What the list of recommendations reads to say whether each payment may be a deferred card's bill (`cardBillFor`), and
@@ -71,6 +71,14 @@ ON CONFLICT(owner, key) DO UPDATE SET account_id = excluded.account_id, answer =
  */
 export const CARD_BILL_OUTCOME_SQL = `UPDATE capture_events SET outcome = 'card-bill'
 WHERE owner = ?1 AND rec_id IN (SELECT value FROM json_each(?3)) AND outcome IS NULL AND ${ALL_OPEN}`
+
+/**
+ * The payments' copies of the bank's message, while the pushes' text is still there to compare with. The owner is
+ * checked inside the list, so each payment is found by its id rather than among all of the owner's.
+ */
+export const CARD_BILL_FORGET_MESSAGE_SQL = `UPDATE recommendations SET merchant_raw = NULL
+WHERE id IN (SELECT r.id FROM json_each(?3) j CROSS JOIN recommendations r WHERE r.id = j.value AND r.owner = ?1)
+AND ${DESCRIPTION_IS_MESSAGE} AND ${ALL_OPEN}`
 
 /** The pushes' text, blanked as for any decision. */
 export const CARD_BILL_BLANK_SQL = `UPDATE capture_events SET ${EVENT_TEXT_SET}

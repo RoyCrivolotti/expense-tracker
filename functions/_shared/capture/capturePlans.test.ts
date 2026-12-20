@@ -39,6 +39,7 @@ import {
   AMOUNT_MINUS_SQL,
   CARD_BILL_ANSWERS_SQL,
   CARD_BILL_BLANK_SQL,
+  CARD_BILL_FORGET_MESSAGE_SQL,
   CARD_BILL_OUTCOME_SQL,
   DECIDE_CARD_BILL_SQL,
   MARK_STATEMENT_PAID_SQL,
@@ -56,6 +57,7 @@ import {
   JOIN_WAITING_SQL,
   SAME_ADDED_SQL,
   SAME_ANSWERS_SQL,
+  SAME_FORGET_MESSAGE_SQL,
   SAME_TYPED_SQL,
   SAME_WORDINGS_SQL,
 } from './captureSameSql'
@@ -77,6 +79,7 @@ import {
   BLANK_DECIDED_TEXT_SQL,
   CREATE_RECOMMENDATION_SQL,
   DECIDE_SQL,
+  FORGET_DECIDED_MESSAGE_SQL,
   GET_RECOMMENDATION_SQL,
   LIST_OPEN_AFTER_SQL,
   LIST_OPEN_FIRST_SQL,
@@ -323,6 +326,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     /SEARCH recommendations USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)[\s\S]*SEARCH f USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
   ],
   [
+    'forget a decided payment’s copy of the message',
+    FORGET_DECIDED_MESSAGE_SQL,
+    [OWNER, 'rec1-1'],
+    /SEARCH recommendations USING (INDEX sqlite_autoindex_recommendations_1|PRIMARY KEY) \(id=\?\)[\s\S]*SEARCH m USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
     'blank the text of a decided push',
     BLANK_DECIDED_TEXT_SQL,
     [OWNER, 'rec1-1'],
@@ -449,6 +458,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     /SEARCH capture_events USING (COVERING )?INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
   ]),
   [
+    'the payment that goes forgets its copy of the message',
+    SAME_FORGET_MESSAGE_SQL,
+    [OWNER, 'rec1-1', 'a', 'b'],
+    /SEARCH recommendations USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)[\s\S]*SEARCH m USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
     'a payment that was the same leaves the list',
     CLOSE_SAME_SQL,
     [OWNER, 'rec1-1', 'a', 'b', null, 't'],
@@ -471,6 +486,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     CARD_BILL_OUTCOME_SQL,
     [OWNER, 1, '["rec1-1","rec1-2"]', 2],
     /SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
+  ],
+  [
+    'forget a card bill’s copies of the message',
+    CARD_BILL_FORGET_MESSAGE_SQL,
+    [OWNER, 1, '["rec1-1","rec1-2"]', 2],
+    /SEARCH recommendations USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)[\s\S]*SEARCH m USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
   ],
   [
     'blank a card bill’s pushes',
