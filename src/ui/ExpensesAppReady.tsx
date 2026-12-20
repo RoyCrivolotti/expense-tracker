@@ -20,6 +20,8 @@ import { ExpensesShell } from './ExpensesShell'
 import { ModelTips } from './tips/ModelTips'
 import { clearOnboardingSkip, isOnboardingSkipped } from './onboarding/onboardingStorage'
 import { useConnectivityState } from './hooks/useConnectivityState'
+import { SessionContext } from './access/sessionContext'
+import { signInAgainSheet } from './access/signInAgainChunk'
 import { SignInEndedContext } from './access/signInEnded'
 import { useConnectivity } from './hooks/useConnectivity'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
@@ -155,6 +157,11 @@ export function ExpensesAppReady(props: ReadyProps) {
     prefetchTabs()
     prefetchTransactionModal()
   }, [])
+  // By the time a session ends, a release can have replaced the files this page is made of, or the network be gone.
+  const ownSignIn = useContext(SessionContext) !== null
+  useEffect(() => {
+    if (ownSignIn) signInAgainSheet.prefetch()
+  }, [ownSignIn])
 
   const activeMonth = shownMonth(months.month, months.selectionMonth, model.months)
   useViewMonth(viewMonth, activeMonth)

@@ -464,14 +464,15 @@ async function reloadsOnce(
 /** The same app under other file names, as the next deploy leaves it. */
 function nextDeploy(dir) {
   cpSync(DIST, dir, { recursive: true })
-  const renamed = new Map(built.map((file) => [file, file.replace(/-(.{8})\.(js|css)$/, '-next$1.$2')]))
+  const files = readdirSync(join(DIST, 'assets')).filter((name) => /\.(js|css|svg|png)$/.test(name))
+  const renamed = new Map(files.map((file) => [file, file.replace(/-(.{8})\.(\w+)$/, '-next$1.$2')]))
   const rewrite = (path) => {
     let text = readFileSync(path, 'utf8')
     for (const [from, to] of renamed) text = text.replaceAll(from, to)
     writeFileSync(path, text)
   }
   for (const [from, to] of renamed) {
-    rewrite(join(dir, 'assets', from))
+    if (/\.(js|css)$/.test(from)) rewrite(join(dir, 'assets', from))
     renameSync(join(dir, 'assets', from), join(dir, 'assets', to))
   }
   rewrite(join(dir, 'index.html'))
@@ -1325,6 +1326,131 @@ async function notSavedForm(
   }
 }
 
+const SHEET_PARTS = ['SignInAgainSheet-', 'SignInPanel-', 'signInFlow-', 'apple-logo-', 'google-g-']
+/** Which of what the sheet is made of this page has fetched, from the server or from its worker. */
+const sheetPartsHere = (page) =>
+  page.evaluate((parts) => {
+    const names = performance.getEntriesByType('resource').map(({ name }) => name.split('/').pop())
+    return parts.filter((part) => names.some((name) => name.startsWith(part)))
+  }, SHEET_PARTS)
+
+/**
+ * The same form when, by the time its save is refused, nothing more of the app can be fetched: the sheet that signs in
+ * again has to be there already. A worker has the files too, until a release replaces them under a tab that is open.
+ */
+async function sheetWithNothingToFetch(
+  browser,
+  engine,
+  tmp,
+) {
+  const all = readdirSync(join(DIST, 'assets')).map((file) => `/assets/${file}`)
+  const failAll = (
+    site,
+    how,
+  ) => all.forEach((file) => site.state.failing.set(file, how))
+  const cases = [
+    {
+      name: 'the network gone',
+      worker: false,
+      before: (site) => failAll(site, 'cut'),
+      after: (site) => site.takeDown(),
+    },
+    { name: 'a Wi-Fi that wants a sign-in', worker: false, before: (site) => failAll(site, 'away') },
+    { name: 'a release since', worker: false, release: true },
+    { name: 'a release since, with a worker', worker: true, release: true },
+  ]
+  await Promise.all(
+    cases.map(async ({ name, worker, release, before, after }, i) => {
+      const where = `${engine}, "Not saved" with ${name}`
+      const own = await startOwnSignIn()
+      const { page, context, loads } = await newPage(browser, { reloads: true, worker })
+      try {
+        await signInAs(own, page, ANA)
+        if (worker) {
+          await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+          // Only a page opened under a worker is one that a release replaces it under.
+          await page.goto(own.site.origin)
+          await sees(page, rowOf(ANA))
+        }
+        check(
+          where,
+          'the sheet is fetched once the app is open',
+          await until(async () => (await sheetPartsHere(page)).length === SHEET_PARTS.length),
+          (await sheetPartsHere(page)).join(),
+        )
+        await startTyping(page)
+        const form = page.getByRole('dialog')
+        await form.locator('input[inputmode="decimal"]:visible').first().fill('12')
+        if (release) own.site.state.root = nextDeploy(join(tmp, `sheet-${engine}-${i}`))
+        if (worker) {
+          await page.evaluate(async () => {
+            const taken = new Promise((resolve) =>
+              navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
+            )
+            await (await navigator.serviceWorker.getRegistration()).update()
+            await taken
+          })
+          // It deletes the files of the version before as it takes over.
+          const old = fileOf('SignInAgainSheet')
+          await until(() => page.evaluate(async (file) => !(await caches.match(file)), old))
+        }
+        before?.(own.site)
+        own.signIn.loseSessions()
+        const from = loads.count
+        await form.getByRole('button', { name: 'Add transaction' }).click()
+        check(where, 'says so', await sees(page, NOT_SAVED), await onScreen(page))
+        await after?.(own.site)
+        await signInAgain(page).click()
+        const logos = againSheet(page).locator('[data-provider] img')
+        check(
+          where,
+          'the sheet opens, with both logos',
+          (await until(() => againSheet(page).isVisible())) &&
+            (await until(() =>
+              logos.evaluateAll((all) => all.length === 2 && all.every((img) => img.naturalWidth > 0)),
+            )),
+          await onScreen(page),
+        )
+        check(
+          where,
+          'over the form as it was typed, with nothing reloaded',
+          loads.count === from && (await description(page).inputValue()) === 'Dinner with Ana',
+          `${loads.count - from} loads; ${await onScreen(page)}`,
+        )
+      } finally {
+        await context.close()
+        await own.close()
+      }
+    }),
+  )
+}
+
+/** Cloudflare Access signs people in at the old address, which has no use for the sheet. */
+async function oldAddressWithoutTheSheet(
+  browser,
+  engine,
+) {
+  const site = await newSite()
+  const { context, page } = await newPage(browser)
+  try {
+    await page.goto(site.origin)
+    await settled(page)
+    // The last of what the app fetches for later, and then whatever came with it.
+    await until(() => Promise.resolve(site.state.requests.some(({ path }) => path === fileOf('TransactionModalReady'))))
+    await page.waitForLoadState('networkidle')
+    const fetched = await sheetPartsHere(page)
+    check(
+      engine,
+      'the old address fetches nothing of the sheet that signs in again',
+      fetched.length === 0,
+      fetched.join(),
+    )
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
 /** The same sheet over the saved copy, where nothing can be lost: the page may help itself once. */
 async function signInAgainOverACopy(
   browser,
@@ -1334,12 +1460,13 @@ async function signInAgainOverACopy(
   const own = await startOwnSignIn()
   const { page, context, loads } = await newPage(browser, { reloads: true })
   try {
+    // Never there, or the first page would have it, and WebKit does not ask again for a file it has.
+    own.site.state.failing.set(fileOf('SignInAgainSheet'), 'page')
     await signInAs(own, page, ANA)
     await until(() =>
       page.evaluate(async () => (await indexedDB.databases()).some(({ name }) => /ledger|expense/i.test(name ?? ''))),
     )
     own.signIn.loseSessions()
-    own.site.state.failing.set(fileOf('SignInAgainSheet'), 'page')
     await page.goto(own.site.origin)
     check(where, 'the copy opens with its notice', await sees(page, ENDED), await onScreen(page))
     const from = loads.count
@@ -1493,6 +1620,8 @@ const SCENARIOS = [
   signInScreen,
   settingsAccount,
   notSavedForm,
+  sheetWithNothingToFetch,
+  oldAddressWithoutTheSheet,
   signInAgainOverACopy,
   logosThatFailedOnce,
   signInLeftElsewhere,

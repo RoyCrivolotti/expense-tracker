@@ -12,6 +12,8 @@ import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
   BEN,
+  OWNER,
+  accessAnswer,
   canAdd,
   down,
   installServer,
@@ -477,6 +479,27 @@ describe('the sheet', () => {
     fireEvent.click(again()!)
     await pass(500)
     expect(sheet()).not.toBeNull()
+  })
+})
+
+describe('the sheet is fetched before it is needed', () => {
+  it('once the app is open on a session that is live', async () => {
+    const fetched = vi.spyOn(signInAgainSheet, 'prefetch')
+    server.status = sessionAnswer(ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    expect(fetched).not.toHaveBeenCalled()
+    await pass()
+    expect(canAdd()).toBe(true)
+    expect(fetched).toHaveBeenCalledOnce()
+  })
+
+  it('and never at the old address', async () => {
+    const fetched = vi.spyOn(signInAgainSheet, 'prefetch')
+    server.status = accessAnswer(OWNER)
+    openGate(appSource(ledgerOf(OWNER)))
+    await pass()
+    expect(canAdd()).toBe(true)
+    expect(fetched).not.toHaveBeenCalled()
   })
 })
 
