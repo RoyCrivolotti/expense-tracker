@@ -1,9 +1,11 @@
 /**
- * The lines a person sees when they start a ledger, sign in again or sign out, written out as they were approved. The other tests compare
+ * The lines a person sees when they start a ledger, sign in again, sign out or delete their account, written out as they
+ * were approved. The other tests compare
  * with the same constants the app shows, so only this one fails when a word changes.
  */
 import { describe, expect, it } from 'vitest'
 import { NOT_SAVED } from '#src/data/apiClient.ts'
+import * as deleting from '../settings/deleteWords'
 import * as account from '../settings/sessionWords'
 import * as ledger from './newLedgerWords'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
@@ -63,7 +65,8 @@ describe('the approved lines', () => {
     [account.SIGN_OUT, 'Sign out'],
     [account.SIGNING_OUT, 'Signing out…'],
     [account.STILL_SIGNED_IN, "You're still signed in: Keel couldn't be reached. Try again."],
-    [account.OFFLINE_SIGN_OUT.join(' '), "You're offline. Connect to the internet to sign out."],
+    [account.OFFLINE_SIGN_OUT.join(' '), "You're offline. Connect to the internet to sign out or delete your account."],
+    [account.ENDED_ACCOUNT.join(' '), 'Your sign-in has ended. Sign in again to delete your account.'],
     [account.signedInOn(3), "You're signed in on 3 devices or browsers, this one included."],
     [account.signedInOn(1), "You're signed in only here."],
     [
@@ -86,5 +89,120 @@ describe('the approved lines', () => {
     [account.STILL_SIGNED_IN_EVERYWHERE, "You're still signed in everywhere: Keel couldn't be reached. Try again."],
   ])('signing out: %s', (shown, approved) => {
     expect(shown?.replaceAll('’', "'")).toBe(approved)
+  })
+
+  it.each([
+    [deleting.DELETE_ACCOUNT, 'Delete account'],
+    [deleting.DELETES, 'Deletes your account and everything you saved in Keel. First you see what that means.'],
+    [
+      deleting.DELETES_RENEWING,
+      "Deletes your account and everything you saved in Keel. It doesn't cancel your subscription: only you can, with Apple.",
+    ],
+    [deleting.CARRIED_OVER, "This account came from Keel's old address, so it can't be deleted here."],
+    [deleting.SUBSCRIPTION_TITLE, 'First, your subscription'],
+    [
+      deleting.renewsLine('2027-01-12T12:00:00.000Z'),
+      "Deleting your account doesn't cancel your subscription. Only you can, with Apple. If you don't, Apple charges you again on 12 January 2027.",
+    ],
+    [deleting.renewsLine(null), "Deleting your account doesn't cancel your subscription. Only you can, with Apple."],
+    [
+      deleting.PAYMENT_FAILED,
+      'Apple is still trying to take a payment for your subscription. Cancel it with Apple first, or you may still be charged.',
+    ],
+    [
+      deleting.CANT_CHECK,
+      "Keel can't check your subscription right now. If you have one, cancel it with Apple first: deleting your account doesn't cancel it.",
+    ],
+    [deleting.MANAGE, 'Manage subscription'],
+    [deleting.WITHOUT_CANCELLING, 'Continue without cancelling'],
+    [deleting.BACK_CANCELLED, "Your subscription is cancelled, so Apple won't charge you again."],
+    [
+      deleting.backStillRenews('2027-01-12T12:00:00.000Z'),
+      "As far as Keel knows, it still renews on 12 January 2027. If you've just cancelled it, go on: Keel can hear of it late.",
+    ],
+    [
+      deleting.backStillRenews(null),
+      "As far as Keel knows, it still renews. If you've just cancelled it, go on: Keel can hear of it late.",
+    ],
+    [deleting.CONTINUE, 'Continue'],
+    [deleting.CANCEL, 'Cancel'],
+    [deleting.MAIN_TITLE, 'Delete your Keel account?'],
+    [deleting.POINTS[0], "Everything you saved is deleted at once, receipt photos too. You can't undo this."],
+    [
+      deleting.POINTS[1],
+      "You're signed out everywhere, and notifications stop. Each device deletes its saved copy the next time it's online.",
+    ],
+    [deleting.POINTS[2], "Copies in Keel's backups go within 30 days."],
+    [
+      deleting.SHORTCUT_POINT,
+      "Your Shortcut's payments are no longer saved. Delete the Shortcut on your iPhone yourself.",
+    ],
+    [
+      deleting.alreadyCancelled('2027-01-12T12:00:00.000Z'),
+      "Your subscription is already cancelled, so Apple won't charge you again. It runs until 12 January 2027, but you need a Keel account to use it.",
+    ],
+    [deleting.EXPORT_TITLE, 'Export your transactions first'],
+    [deleting.EXPORT_DETAIL, 'A file without receipt photos or goals.'],
+    [deleting.EXPORT, 'Export'],
+    [
+      deleting.confirmWith('google', 'name@example.com'),
+      "Confirm it's you, with the Google account that opens Keel: name@example.com",
+    ],
+    [deleting.confirmWith('apple', null), "Confirm it's you, with the Apple account that opens Keel."],
+    [deleting.LAST_TITLE, 'Delete your account now?'],
+    [
+      deleting.LAST_TEXT,
+      "You've confirmed it's you. This deletes your account and everything in it, and you can't undo it.",
+    ],
+    [
+      deleting.STILL_RUNNING.join(' '),
+      'Your subscription is still running. Apple goes on charging until you cancel it.',
+    ],
+    [deleting.DELETING, 'Deleting your account…'],
+    [deleting.TRY_AGAIN, 'Try again'],
+    [deleting.problemLine('cancelled', 'google'), "You didn't confirm, so nothing was deleted."],
+    [
+      deleting.problemLine('different-account', 'google'),
+      "That's a different Google account, so nothing was deleted. Choose the one that opens this Keel account.",
+    ],
+    [deleting.problemLine('too-long', 'google'), "That took too long, so nothing was deleted. Confirm it's you again."],
+    [deleting.problemLine('failed', 'google'), "Keel couldn't confirm it's you, so nothing was deleted. Try again."],
+    [
+      deleting.problemLine('provider-down', 'apple'),
+      "Apple sign-in isn't working right now, so nothing was deleted. Try again in a few minutes.",
+    ],
+    [deleting.problemLine('unreachable', 'google'), "Can't reach Keel. Check your connection and try again."],
+    [deleting.problemLine('too-many', 'google'), 'Too many attempts. Wait a minute and try again.'],
+    [
+      deleting.problemLine('keel-error', 'google'),
+      'Something went wrong in Keel, and nothing was deleted. Try again in a few minutes.',
+    ],
+    [deleting.problemLine('checking', 'google'), "Keel didn't answer. Checking whether your account was deleted…"],
+    [
+      deleting.problemLine('unclear', 'google'),
+      "Can't reach Keel, so it isn't clear whether your account was deleted. Connect to the internet and try again.",
+    ],
+    [deleting.problemLine('not-deleted', 'google'), "Your account wasn't deleted. Try again."],
+    [deleting.DELETED_TITLE, 'Your account is deleted'],
+    [
+      deleting.DELETED_TEXT,
+      "Everything you saved is gone from the app. Copies in Keel's backups are deleted within 30 days.",
+    ],
+    [deleting.PHOTOS_LEFT, 'Some receipt photos are still being deleted. This takes up to a day.'],
+    [
+      deleting.DELETED_CANT_CHECK,
+      "If you have a subscription, cancel it with Apple: deleting your account didn't cancel it.",
+    ],
+    [
+      deleting.DELETED_SHORTCUT,
+      "You also set up a Shortcut that sends your bank's notifications to Keel. Delete it in the Shortcuts app.",
+    ],
+    [
+      deleting.APPLE_NOT_TOLD,
+      'One step is left. On your iPhone, open Settings, your name, Sign in with Apple, Keel, and tap Delete.',
+    ],
+    [deleting.DONE, 'Done'],
+  ])('deleting the account: %s', (shown, approved) => {
+    expect(shown.replaceAll('’', "'")).toBe(approved)
   })
 })

@@ -11,8 +11,13 @@ export const APPLE_HIDES = 'Apple didn’t share an email address.'
 export const SIGN_OUT = 'Sign out'
 export const SIGNING_OUT = 'Signing out…'
 export const STILL_SIGNED_IN = 'You’re still signed in: Keel couldn’t be reached. Try again.'
-/** Said in a box, the first sentence over the second, as on the sign-in screen. */
-export const OFFLINE_SIGN_OUT = ['You’re offline.', 'Connect to the internet to sign out.'] as const
+/** Said in a box, the first sentence over the second, as on the sign-in screen, once for every part of the Account view. */
+export const OFFLINE_SIGN_OUT = [
+  'You’re offline.',
+  'Connect to the internet to sign out or delete your account.',
+] as const
+/** The same, on a saved copy once the sign-in has ended. */
+export const ENDED_ACCOUNT = ['Your sign-in has ended.', 'Sign in again to delete your account.'] as const
 
 /** Under both rows, on a computer only. */
 export const LAST_DAYS =

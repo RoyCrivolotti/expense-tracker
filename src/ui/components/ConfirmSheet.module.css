@@ -44,6 +44,15 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* What scrolls is the first child, which must be able to shrink (`min-height`) and scroll itself. The sheet scrolls too
+   only where what stays is taller than the screen, as with the largest text. */
+.split .sheet {
+  display: flex;
+  flex-direction: column;
+}
+.split .sheet > :last-child {
+  flex: none;
+}
 /* One under the other where larger text leaves a word no room beside the other button. */
 .long .actions {
   flex-wrap: wrap;

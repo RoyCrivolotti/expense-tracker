@@ -19,6 +19,9 @@ interface Handler {
 const handlerHere = (): Handler | undefined =>
   (window as { webkit?: { messageHandlers?: { keel?: Handler } } }).webkit?.messageHandlers?.keel
 
+/** The page is in the iPhone app's web view, which may still be too old to answer (`appHere`). Known at once. */
+export const inTheApp = (): boolean => handlerHere() !== undefined
+
 /** What the app answered, or its word for why it did not do it, which is empty where there is no app or no answer. */
 export async function askApp(
   op: string,

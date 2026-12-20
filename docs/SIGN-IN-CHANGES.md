@@ -96,6 +96,18 @@ Once the person is gone nothing is an error. `photosLeft` is how many photos may
 seconds, or never gave a token for it; the person can end it in their Apple Account settings. Apple is asked once, since
 the tokens go with the sign-ins, and the log has each call that failed, without its token.
 
+### On the page
+
+Settings, Account has a part of its own for it, at a host of the app's own sign-in only (`DeleteAccountSetting`), and
+never on the screen of somebody who has not started a ledger. It reads `GET /api/account` to say whether a subscription
+goes on, then opens a window from its own chunk: the subscription first when Apple would charge or Keel can't tell, then
+what deleting means and the trip to the first sign-in (`startProof`), which leaves the page. The page loaded on the way
+back finishes the trip on the finish route, never the redeem, and opens Settings, Account on the last question
+(`noteProof`). Its red button waits until the sheet stands still. The deletion goes to `fetch` itself rather than through
+`send`, so that the answer that the person is gone does not close the app before the screen that says so is up; that
+screen then takes the place of everything the gate shows (`showDeleted`) until Done, and the browser drops everything it
+keeps of them as for an ended session. A reload loses it, and the sign-in screen says the account was deleted.
+
 ## Removing a person
 
 `removeUser(env, userId, how, run)` in `functions/_shared/auth/removeUser.ts` is the only code that does it, apart from

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { fetchCaptureKeys } from '#src/data/captureKeysApi.ts'
 import { ACCESS_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import type { EndedWhy } from '#src/data/endedWhy.ts'
 import type { Session } from '../access/sessionContext'
+import { SignInEndedContext } from '../access/signInEnded'
 import { useReviewCore } from '../capture/reviewContext'
 import { Notice } from '../components/Notice'
 import { PresenceValue } from '../components/Presence'
@@ -10,9 +11,12 @@ import { Card, SectionTitle } from '../components/primitives'
 import { EXIT_MS } from '../hooks/motion'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { OfflineCloudIcon } from '../icons'
+import type { ExpenseModel } from '../useExpenseData'
+import { DeleteAccountSetting } from './DeleteAccountSetting'
 import { SignOutEverywhereQuestion } from './SignOutEverywhereQuestion'
 import { signOut, signOutEverywhere, type SignOutOutcome } from './endSession'
 import {
+  ENDED_ACCOUNT,
   LAST_DAYS,
   OFFLINE_SIGN_OUT,
   SIGNING_OUT,
@@ -122,12 +126,32 @@ function EverywhereRow({
   )
 }
 
+/** The one line the Account card says for all three parts: offline, or with the sign-in ended on a saved copy. */
+function cardLine(
+  online: boolean,
+  ended: boolean,
+  failed: readonly [string] | null,
+): readonly [string, string?] | null {
+  if (!online) return OFFLINE_SIGN_OUT
+  return ended ? ENDED_ACCOUNT : failed
+}
+
 /**
- * Settings, Account at a host of the app's own sign-in: who is signed in, on how many devices, and the two ways out. The
- * page says a session is over only once the server has ended it. Offline both are off, since nothing here can end one.
+ * Settings, Account at a host of the app's own sign-in: who is signed in, on how many devices, the two ways out, and the
+ * way to delete the account. The page says a session is over only once the server has ended it. Offline all three are
+ * off, since nothing here can end one, and the card says so once for them all.
  */
-export function SessionSetting({ session, email }: { session: Session; email: string | null }) {
+export function SessionSetting({
+  session,
+  email,
+  model,
+}: {
+  session: Session
+  email: string | null
+  model?: ExpenseModel | undefined
+}) {
   const online = useConnectivity()
+  const ended = useContext(SignInEndedContext)
   const here = useSignOut(session)
   const everywhere = useSignOut(session)
   const { sessions, ask } = session
@@ -160,11 +184,12 @@ export function SessionSetting({ session, email }: { session: Session; email: st
         {session.onComputer ? <p className={styles.days}>{LAST_DAYS}</p> : null}
         {/* Under both rows, so that neither button moves when it comes. */}
         <div role="status" className={styles.line}>
-          <PresenceValue value={online ? failed : OFFLINE_SIGN_OUT} exitMs={EXIT_MS.fold}>
+          <PresenceValue value={cardLine(online, ended, failed)} exitMs={EXIT_MS.fold}>
             {(lines) => <Notice lines={lines} icon={lines === OFFLINE_SIGN_OUT ? <OfflineCloudIcon /> : null} />}
           </PresenceValue>
         </div>
       </Card>
+      <DeleteAccountSetting session={session} model={model} off={!online || ended || !live} />
     </>
   )
 }
