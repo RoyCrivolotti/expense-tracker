@@ -360,12 +360,35 @@ describe('redeeming the hand-over', () => {
       { handover: trip.handover, verifier: 42 },
       { ...trip, mode: 'sign-in' },
       { ...trip, surface: 'web' },
+      { ...trip, pushDevices: ['not-an-id'] },
+      { ...trip, pushDevices: Array.from({ length: 11 }, () => crypto.randomUUID()) },
       [trip.handover, trip.verifier],
     ]) {
       expect((await redeem(body)).status, JSON.stringify(body)).toBe(400)
     }
     expect(world.log).toEqual([])
     expect((await redeem(trip)).status).toBe(200)
+  })
+
+  it('moves the push devices the page names to the new session, and says nothing of any', async () => {
+    const browser = await signedIn()
+    const owner = `u${userIdOf(PERSON)}`
+    const named = Array.from({ length: 10 }, () => addPushDevice(owner))
+    const [own, inNoSession] = named as [string, string]
+    const unnamed = addPushDevice(owner)
+    sqlite
+      .prepare('UPDATE push_subscriptions SET session_hash = ? WHERE id <> ?')
+      .run(await hashSessionToken(browser.token), inNoSession)
+
+    const response = await redeem({ ...(await handOver()), pushDevices: named }, { browser })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true, account: owner })
+    const token = SESSION_COOKIE.exec(setCookies(response)[0] ?? '')?.[1] as string
+    const sessionOf = (id: string) =>
+      rows('SELECT session_hash FROM push_subscriptions WHERE id = ?', id)[0]?.session_hash
+    expect(sessionOf(own)).toBe(await hashSessionToken(token))
+    expect(sessionOf(inNoSession)).toBeNull()
+    expect(sessionOf(unnamed)).toBe(await hashSessionToken(browser.token))
   })
 
   it('refuses a trip started for anything but signing in, and burns its hand-over', async () => {

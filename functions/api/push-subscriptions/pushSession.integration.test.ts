@@ -33,12 +33,18 @@ const BEN = 'ben@example.com'
 interface Browser {
   name: string
   token?: string
+  /** The id of its device, which the page remembers and names when it signs in. */
+  remembers?: string
 }
+
+/** Whether the pages were loaded before they could name their devices, so the server has only the cookie to go by. */
+let older = false
 
 let sqlite: DatabaseSync
 let env: Env
 
 beforeEach(() => {
+  older = false
   vi.useFakeTimers({ toFake: ['Date'], now: START })
   vi.spyOn(console, 'log').mockImplementation(() => undefined)
   sqlite = migratedDatabase()
@@ -73,13 +79,20 @@ function ask(
   })
 }
 
+/** The devices a page names: the one it remembers, or that it has none. */
+const namedBy = ({ remembers }: Browser) => ({ pushDevices: remembers === undefined ? [] : [remembers] })
+
 /** Signs in and keeps the new cookie, sending the one it had, as a browser does. Answers the owner key. */
 async function signIn(
   browser: Browser,
   email = ANA,
   surface: Surface = 'computer',
 ): Promise<string> {
-  const response = await ask(browser, signInRoute, '/api/auth/dev', 'POST', { email, surface })
+  const response = await ask(browser, signInRoute, '/api/auth/dev', 'POST', {
+    email,
+    surface,
+    ...(older ? {} : namedBy(browser)),
+  })
   expect(response.status).toBe(200)
   browser.token = /keel_session=([^;]+)/.exec(response.headers.getSetCookie().join('\n'))?.[1] as string
   // Saving a device is a write, which takes a person who may write.
@@ -100,7 +113,9 @@ async function saveDevice(
 ): Promise<string> {
   const response = await ask(browser, save, '/api/push-subscriptions', 'PUT', device(name))
   expect(response.status).toBe(200)
-  return (await response.json<{ id: string }>()).id
+  const { id } = await response.json<{ id: string }>()
+  if (name === browser.name) browser.remembers = id
+  return id
 }
 
 async function signedInWithDevice(
@@ -240,7 +255,12 @@ describe('a session ended on purpose', () => {
   })
 })
 
-describe('signing in again in the same browser', () => {
+describe.each([
+  ['names its devices', false],
+  ['was loaded before it could name them', true],
+])('signing in again in the same browser, from a page that %s', (_page, isOlder) => {
+  beforeEach(() => void (older = isOlder))
+
   it.each([
     ['while the old session is live', DAY],
     ['after it ran out', 20 * DAY],
@@ -285,18 +305,6 @@ describe('signing in again in the same browser', () => {
     expect(await told(ben)).toEqual([])
     await saveDevice(browser)
     expect(await told(ben)).toEqual(['laptop'])
-  })
-
-  it('without the old cookie, the device is off in the list until it is saved again', async () => {
-    const { browser, owner, id } = await signedInWithDevice('laptop')
-    at(COMPUTER_LIMIT)
-    delete browser.token
-    await signIn(browser)
-    expect(await told(owner)).toEqual([])
-    expect(await listed(browser)).toEqual([])
-    expect(await saveDevice(browser)).toBe(id)
-    expect(await told(owner)).toEqual(['laptop'])
-    expect(await listed(browser)).toEqual(['laptop'])
   })
 
   describe('when the answer to the last sign-in never arrived', () => {
@@ -356,6 +364,142 @@ describe('signing in again in the same browser', () => {
     expect(await open(browser)).toBe(200)
     expect(said).toHaveBeenCalledOnce()
     expect(JSON.stringify(said.mock.calls)).not.toMatch(/ana|[0-9a-f]{64}/)
+  })
+})
+
+describe('signing in without the old cookie', () => {
+  it('takes up the device the page names', async () => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT)
+    delete browser.token
+    await signIn(browser)
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(tables().devices).toMatchObject([{ id }])
+  })
+
+  it('from an older page, the device is off in the list until it is saved again', async () => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT)
+    delete browser.token
+    older = true
+    await signIn(browser)
+    expect(await told(owner)).toEqual([])
+    expect(await listed(browser)).toEqual([])
+    expect(await saveDevice(browser)).toBe(id)
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(await listed(browser)).toEqual(['laptop'])
+  })
+})
+
+/** Safari on a Mac gives the app it adds to the Dock a copy of its cookies, and from then on the two are separate. */
+describe('two browsers that hold the same cookie', () => {
+  const MACS = (['computer', 'web'] as const).flatMap((surface) =>
+    (['dock', 'safari'] as const).flatMap((first) =>
+      [false, true].map((both) => ({ surface, first, both, devices: both ? 'both' : 'the Dock app' })),
+    ),
+  )
+
+  it.each(MACS)(
+    '$surface, notifications on in $devices: $first signs in first and neither quiets the other',
+    async ({ surface, first, both }) => {
+      const { browser: dock, owner } = await signedInWithDevice('dock', surface)
+      const safari: Browser = { name: 'safari', token: dock.token as string }
+      if (both) await saveDevice(safari)
+      const limit = surface === 'computer' ? COMPUTER_LIMIT : PHONE_LIMIT
+      const order = first === 'dock' ? [dock, safari] : [safari, dock]
+      for (const [i, browser] of order.entries()) {
+        at(limit + i * DAY)
+        await signIn(browser, ANA, surface)
+        expect(await open(browser)).toBe(200)
+      }
+      expect((await told(owner)).sort()).toEqual(both ? ['dock', 'safari'] : ['dock'])
+
+      // Only the Dock app is used from here on, until Safari's own sign-in has long run out.
+      for (let ms = limit + DAY; ms <= 2 * limit + 3 * DAY; ms += DAY / 2) {
+        at(ms)
+        expect(await open(dock)).toBe(200)
+        expect(await told(owner), `${ms / DAY} days`).toContain('dock')
+      }
+      expect(await told(owner)).toEqual(['dock'])
+      await signIn(safari, ANA, surface)
+      expect((await told(owner)).sort()).toEqual(both ? ['dock', 'safari'] : ['dock'])
+    },
+  )
+})
+
+describe('two sign-ins that finish at once in one browser', () => {
+  it.each([
+    ['computer', COMPUTER_LIMIT],
+    ['web', PHONE_LIMIT],
+  ] as const)('on %s, answered in the other order, are put right by the next sign-in', async (surface, limit) => {
+    const { browser, owner, id } = await signedInWithDevice('one', surface)
+    const [kept, dropped] = [{ ...browser }, { ...browser }]
+    await signIn(kept, ANA, surface)
+    await signIn(dropped, ANA, surface)
+    at(DAY)
+    await signIn(kept, ANA, surface)
+    for (let ms = DAY; ms <= DAY + 2 * limit; ms += DAY / 2) {
+      at(ms)
+      expect(await open(kept)).toBe(200)
+      expect(await told(owner), `${ms / DAY} days`).toEqual(['one'])
+    }
+    expect(tables().devices).toMatchObject([{ id }])
+  })
+})
+
+describe('a page that names a device it may not take up', () => {
+  /** Signs Ben in, naming `pushDevices`, and answers all he is told, his cookie aside. */
+  async function benNaming(pushDevices?: string[]) {
+    const ben: Browser = { name: 'ben' }
+    const body = { email: BEN, surface: 'computer', ...(pushDevices ? { pushDevices } : {}) }
+    const response = await ask(ben, signInRoute, '/api/auth/dev', 'POST', body)
+    const headers = [...response.headers]
+      .filter(([name]) => name !== 'server-timing')
+      .map(([name, value]) => [name, value.replace(/keel_session=[^;]+/, 'keel_session=…')])
+    return { status: response.status, headers, body: await response.text() }
+  }
+
+  it('changes nothing and is told nothing, whether the device is someone else’s or nobody’s', async () => {
+    const { owner, id } = await signedInWithDevice('laptop')
+    const none = await benNaming()
+    const { devices } = tables()
+    for (const named of [[], [id], [crypto.randomUUID()], [id, crypto.randomUUID()]]) {
+      expect(await benNaming(named)).toEqual(none)
+      expect(tables().devices).toEqual(devices)
+    }
+    expect(none.status).toBe(200)
+    expect(await told(owner)).toEqual(['laptop'])
+  })
+
+  it('takes up her own among those of everyone who used the browser', async () => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    const other = await signedInWithDevice('bens', 'computer', BEN)
+    at(COMPUTER_LIMIT)
+    const pushDevices = [crypto.randomUUID(), other.id, id]
+    expect((await ask(browser, signInRoute, '/api/auth/dev', 'POST', { email: ANA, pushDevices })).status).toBe(200)
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(await told(other.owner)).toEqual([])
+  })
+
+  it('leaves one saved in no session, which would otherwise end with this one', async () => {
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    sqlite.exec('UPDATE push_subscriptions SET session_hash = NULL')
+    await signIn(browser)
+    expect(tables().devices).toMatchObject([{ id, session_hash: null }])
+    at(3 * COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual(['laptop'])
+  })
+
+  it.each([
+    ['not a list', 'x'],
+    ['null', null],
+    ['not ids', ['x']],
+    ['a number', [7]],
+    ['too many', Array.from({ length: 11 }, () => crypto.randomUUID())],
+  ])('is refused when what it names is %s, and nobody is signed in', async (_what, pushDevices) => {
+    const body = { email: ANA, pushDevices }
+    expect((await ask({ name: 'x' }, signInRoute, '/api/auth/dev', 'POST', body)).status).toBe(400)
+    expect(tables()).toEqual({ sessions: [], devices: [] })
   })
 })
 

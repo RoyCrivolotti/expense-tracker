@@ -5,8 +5,9 @@ import { firstSignIn, stampProof } from '#functions/_shared/auth/proof.ts'
 import { isSurface, type Surface } from '#functions/_shared/auth/sessions.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { HttpError, readJson } from '#functions/_shared/http.ts'
+import { takeNamedDevices } from '#functions/_shared/push/namedDevices.ts'
 
-const MAX_BODY_BYTES = 512
+const MAX_BODY_BYTES = 1024
 const MAX_EMAIL_LENGTH = 254
 const EMAIL = /^[^\s@]+@[^\s@]+$/
 
@@ -40,11 +41,11 @@ const notFirst = () =>
   new HttpError(409, 'The test sign-in is not this person’s first sign-in', {}, 'not_first_sign_in')
 
 /**
- * `POST /api/auth/dev {email, proof?, surface?}`: signs a test person in with no provider, on a local development host
+ * `POST /api/auth/dev {email, proof?, surface?, pushDevices?}`: signs a test person in with no provider, on a local development host
  * only; a 404 anywhere else (`devSignIn.ts`), decided before anything the request carries is read. The same address is
  * the same person each time. It is a sign-in of its own kind (`test`), so it never opens the ledger of someone who
  * signs in with Google or Apple, nor a carried-over one, whatever address it is given. `surface` is a start's, `web`
- * when left out. Answers as a redeem does.
+ * when left out, and `pushDevices` a redeem's. Answers as a redeem does.
  *
  * With `proof`, the session it makes, and no other, also holds a fresh proof that it is the person (`proof.ts`), for
  * work on what needs one. The rule is the real one: only a first sign-in proves, so it is refused for anyone whose first
@@ -53,7 +54,8 @@ const notFirst = () =>
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env } = context
   if (!devSignInOn(request, env)) throw new HttpError(404, 'Not found')
-  const { email, proof, surface } = readDevSignIn(await readJson<unknown>(request, MAX_BODY_BYTES))
+  const { named, rest } = takeNamedDevices(await readJson<unknown>(request, MAX_BODY_BYTES))
+  const { email, proof, surface } = readDevSignIn(rest)
   const now = new Date()
   const found = await findOrCreateUser(
     env.DB,
@@ -75,7 +77,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   // Asked before the session is made, so a refusal leaves none behind.
   if (proof && (await firstSignIn(env.DB, userId))?.provider !== 'test') throw notFirst()
   const session = { userId, provider: 'test', surface }
-  const { response, sessionHash } = await answerWithSession(request, env, session, now)
+  const { response, sessionHash } = await answerWithSession(request, env, session, now, named)
   if (proof && !(await stampProof(env.DB, sessionHash, { provider: 'test', subject: email }, now))) throw notFirst()
   // eslint-disable-next-line no-console
   console.log({ event: 'sign-in-dev', user: userId })
