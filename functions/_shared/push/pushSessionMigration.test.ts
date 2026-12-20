@@ -2,7 +2,7 @@
 // The migration that says which session a push subscription was saved in, over a database that already holds devices.
 import { describe, expect, it } from 'vitest'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
-import { CARRY_SUBSCRIPTIONS_SQL, DROP_REPLACED_SUBSCRIPTIONS_SQL } from './pushSql'
+import { CARRY_NAMED_SUBSCRIPTIONS_SQL, CARRY_SUBSCRIPTIONS_SQL, DROP_REPLACED_SUBSCRIPTIONS_SQL } from './pushSql'
 import { applyMigration, migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
 describe('0051_push_session', () => {
@@ -26,5 +26,9 @@ describe('0051_push_session', () => {
     const plan = JSON.stringify(migratedDatabase().prepare(`EXPLAIN QUERY PLAN ${sql}`).all())
     expect(plan).toContain('idx_sessions_replaces')
     expect(plan).not.toMatch(/SCAN (push_subscriptions|sessions)/)
+  })
+  it('lets a sign-in take up the devices it names without reading a whole table', () => {
+    const plan = JSON.stringify(migratedDatabase().prepare(`EXPLAIN QUERY PLAN ${CARRY_NAMED_SUBSCRIPTIONS_SQL}`).all())
+    expect(plan).not.toMatch(/SCAN push_subscriptions/)
   })
 })

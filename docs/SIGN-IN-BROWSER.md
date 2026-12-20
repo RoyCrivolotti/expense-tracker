@@ -123,6 +123,13 @@ any other after the 10 seconds a redeem may take. Every tab asks for that word b
 (`useAskWhenSignInLeft`), so a sign-in whose tab was closed still lets the person in. An answer that comes sooner opens
 nothing and is asked for again. A form that is open meanwhile stays, even when nobody turns out to be signed in.
 
+**The redeem also names the push devices this browser remembers** (`pushDevicesHere`), so their notifications go on in the
+new session. The cookie cannot say it: Safari gives the app it adds to the Dock a copy of its cookies, and the server
+would take the Dock app's device for Safari's. All that the browser remembers are sent, whoever's, since nobody knows yet
+who is signing in, and the server takes up only those of the person it signs in. An empty list says that this browser has
+none. When it holds a subscription it does not remember, or will not say, nothing is sent and the server goes by the
+cookie.
+
 ## The sign-in screen
 
 A host of the app's own sign-in shows it when the status says no session is live (`Keel-Session`) and there is no copy

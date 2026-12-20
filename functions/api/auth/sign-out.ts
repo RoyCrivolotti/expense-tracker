@@ -3,9 +3,9 @@ import { endSession, hashSessionToken } from '#functions/_shared/auth/sessions.t
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { HttpError, json, readCappedText } from '#functions/_shared/http.ts'
 import { DELETE_SUBSCRIPTION_SQL } from '#functions/_shared/push/pushSql.ts'
+import { PUSH_DEVICE_ID } from '#src/domain/pushDeviceId.ts'
 
 const MAX_BODY_BYTES = 256
-const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** The id of this device's push subscription, when the page has one; no body at all is fine. */
 async function pushDeviceOf(request: Request): Promise<string | null> {
@@ -24,7 +24,7 @@ async function pushDeviceOf(request: Request): Promise<string | null> {
   const unknown = Object.keys(fields).find((name) => name !== 'pushDevice')
   if (unknown !== undefined) throw new HttpError(400, `Unknown field: ${unknown.slice(0, 40)}`)
   if (fields.pushDevice === undefined) return null
-  if (typeof fields.pushDevice !== 'string' || !DEVICE_ID.test(fields.pushDevice)) {
+  if (typeof fields.pushDevice !== 'string' || !PUSH_DEVICE_ID.test(fields.pushDevice)) {
     throw new HttpError(400, 'pushDevice must be a push subscription id')
   }
   return fields.pushDevice

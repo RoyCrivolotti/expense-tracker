@@ -1,8 +1,12 @@
 import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
-import { MAX_HANDOVER_BYTES, readHandover, spendHandover, type Spent } from '#functions/_shared/auth/handover.ts'
+import { readHandover, spendHandover, type Spent } from '#functions/_shared/auth/handover.ts'
 import { isSurface, signInSpent, type Surface } from '#functions/_shared/auth/sessions.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { readJson } from '#functions/_shared/http.ts'
+import { takeNamedDevices } from '#functions/_shared/push/namedDevices.ts'
+
+/** The hand-over, the verifier and the most push devices a page may name. */
+const MAX_BODY_BYTES = 1024
 
 type Checked =
   | { ok: true; userId: number; provider: string; surface: Surface }
@@ -19,16 +23,18 @@ function signsIn(spent: Spent): Checked {
 }
 
 /**
- * `POST /api/auth/redeem {handover, verifier}`: the only place a sign-in with a provider becomes a session. The
+ * `POST /api/auth/redeem {handover, verifier, pushDevices?}`: the only place a sign-in with a provider becomes a session. The
  * hand-over is read and deleted by one statement, so it works once whatever happens next; the verifier must be the one
  * whose hash the start was given, compared in constant time, so a hand-over copied out of an address is no use to
  * anyone but the page that started the trip. A same-origin JSON request, like the start. Answers whose account it is,
  * with the session cookie and the device mark that puts this browser's next start in the lane of those who have signed
- * in before, counted as this person. A refusal names nobody.
+ * in before, counted as this person. `pushDevices` are the page's own push devices, which go on in the new session
+ * (`namedDevices.ts`). A refusal names nobody.
  */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env } = context
-  const asked = readHandover(await readJson<unknown>(request, MAX_HANDOVER_BYTES))
+  const { named, rest } = takeNamedDevices(await readJson<unknown>(request, MAX_BODY_BYTES))
+  const asked = readHandover(rest)
   const now = new Date()
   const checked = signsIn(await spendHandover(env.DB, asked, ['sign-in'], now))
   if (!checked.ok) {
@@ -38,7 +44,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   }
   const { userId } = checked
   const session = { userId, provider: checked.provider, surface: checked.surface }
-  const { response } = await answerWithSession(request, env, session, now)
+  const { response } = await answerWithSession(request, env, session, now, named)
   // eslint-disable-next-line no-console
   console.log({ event: 'sign-in-redeem', outcome: 'signed-in', user: userId })
   return response

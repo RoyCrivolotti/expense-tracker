@@ -58,7 +58,17 @@ export const DELETE_ALL_SUBSCRIPTIONS_SQL = 'DELETE FROM push_subscriptions WHER
  */
 const SESSIONS_OF_BROWSER = '(SELECT ?1 UNION ALL SELECT token_hash FROM sessions WHERE replaces = ?1)'
 
-/** A new sign-in in a browser takes up the devices saved in the session it replaces: ?1 the old, ?2 the new. */
+/**
+ * A new sign-in takes up the devices its page names, whatever session each is in: ?1 the new one, ?3 the ids as a JSON
+ * list. Only the person's own, and never one saved in no session, which goes on for ever (Cloudflare Access).
+ */
+export const CARRY_NAMED_SUBSCRIPTIONS_SQL = `UPDATE push_subscriptions SET session_hash = ?1
+WHERE owner = ?2 AND session_hash IS NOT NULL AND id IN (SELECT value FROM json_each(?3))`
+
+/**
+ * The same for a page that does not say which are its own: those saved in the session it replaces, ?1 the old, ?2 the
+ * new. A browser that shares its cookie with another may take up the other's.
+ */
 export const CARRY_SUBSCRIPTIONS_SQL = `UPDATE push_subscriptions SET session_hash = ?2
 WHERE session_hash IN ${SESSIONS_OF_BROWSER} AND owner = ?3`
 

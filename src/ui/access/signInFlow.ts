@@ -18,6 +18,7 @@ import {
   type Trip,
   type TripStores,
 } from './signInTrips'
+import { pushDevicesHere } from './pushDevicesHere'
 import { surfaceHere } from './surfaceHere'
 import type { Provider, SignInProblem } from './signInWords'
 
@@ -137,7 +138,7 @@ function redeem(
 ): Promise<SignInProblem | string> {
   return post<SignInProblem | string>(
     '/api/auth/redeem',
-    () => Promise.resolve({ handover, verifier }),
+    async () => ({ handover, verifier, pushDevices: await pushDevicesHere() }),
     async (res) => {
       if (!res.ok) return { line: res.status >= 500 ? 'keel-error' : 'failed' }
       const account = ((await res.json().catch(() => null)) as { account?: unknown } | null)?.account
