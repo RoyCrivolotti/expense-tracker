@@ -151,7 +151,7 @@ function setCookies(response: Response): string[] {
   return response.headers.getSetCookie()
 }
 
-/** A browser that has signed in as `who`: its session cookie and device mark. */
+/** A browser that has signed in as `who`, who has a ledger: its session cookie and device mark. */
 async function signedIn(
   who = PERSON,
   browser: Browser = {},
@@ -159,6 +159,7 @@ async function signedIn(
   const { handover, verifier } = await handOver(who, browser)
   const response = await redeem({ handover, verifier }, { browser })
   expect(response.status).toBe(200)
+  sqlite.prepare('UPDATE users SET welcomed_at = created_at WHERE id = ?').run(userIdOf(who))
   const cookies = setCookies(response)
   const token = SESSION_COOKIE.exec(cookies.find((c) => c.startsWith('__Host-keel_session=')) ?? '')?.[1]
   const mark = MARK_COOKIE.exec(cookies.find((c) => c.startsWith('__Host-keel_seen=')) ?? '')?.[1]
@@ -258,7 +259,7 @@ describe('redeeming the hand-over', () => {
     const response = await redeem({ handover, verifier })
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(PERSON)}` })
+    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(PERSON)}`, isNew: true })
     const cookies = setCookies(response)
     expect(cookies).toHaveLength(2)
     const token = SESSION_COOKIE.exec(cookies[0] ?? '')?.[1] as string
@@ -382,7 +383,7 @@ describe('redeeming the hand-over', () => {
 
     const response = await redeem({ ...(await handOver()), pushDevices: named }, { browser })
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true, account: owner })
+    expect(await response.json()).toEqual({ ok: true, account: owner, isNew: false })
     const token = SESSION_COOKIE.exec(setCookies(response)[0] ?? '')?.[1] as string
     const sessionOf = (id: string) =>
       rows('SELECT session_hash FROM push_subscriptions WHERE id = ?', id)[0]?.session_hash
@@ -865,16 +866,17 @@ describe('whose account a redeem answers', () => {
     for (const who of [PERSON, OTHER, carried]) {
       const response = await redeem(await handOver(who))
       const token = SESSION_COOKIE.exec(setCookies(response)[0] ?? '')?.[1] as string
-      const { account } = await response.json<{ account: string }>()
+      const { account, isNew } = await response.json<{ account: string; isNew: boolean }>()
       expect(account).toBe(who === carried ? carried.email : `u${userIdOf(who)}`)
-      expect(await (await status({ token })).json()).toMatchObject({ account })
+      expect(isNew).toBe(who !== carried)
+      expect(await (await status({ token })).json()).toMatchObject({ account, isNew })
     }
   })
 
   it('is the person who signed in, not the one whose session the browser still holds', async () => {
     const before = await signedIn(PERSON)
     const response = await redeem(await handOver(OTHER, before), { browser: before })
-    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(OTHER)}` })
+    expect(await response.json()).toEqual({ ok: true, account: `u${userIdOf(OTHER)}`, isNew: true })
   })
 
   it('is never in a refusal, and every refusal reads the same', async () => {

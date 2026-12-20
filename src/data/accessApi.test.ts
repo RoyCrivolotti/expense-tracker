@@ -8,9 +8,10 @@ beforeEach(() => localStorage.clear())
 describe('reading the status answer', () => {
   it('takes one with no `via` as the old address’s: the account is the address, whatever else it says', () => {
     const sent = { status: 'allowed', email: 'owner@example.com', isOwner: true, pendingCount: 2 } as const
-    expect(readStatus(sent)).toEqual({ ...sent, via: 'access', account: 'owner@example.com', mayWrite: true })
-    const odd = { ...sent, account: 'u1', entitlement: { entitled: false } }
-    expect(readStatus(odd)).toMatchObject({ account: 'owner@example.com', mayWrite: true })
+    const read = { ...sent, via: 'access', account: 'owner@example.com', mayWrite: true, isNew: false }
+    expect(readStatus(sent)).toEqual(read)
+    const odd = { ...sent, account: 'u1', entitlement: { entitled: false }, isNew: true }
+    expect(readStatus(odd)).toMatchObject({ account: 'owner@example.com', mayWrite: true, isNew: false })
   })
 
   it.each([null, 'relay-x7@example.com'])('keeps the account and the address apart, with an address of %s', (email) => {

@@ -24,6 +24,8 @@ its saved copies:
   nothing.
 - `proof_required`: this session holds no proof that counts. A `link` needs one to start, and again at its finish.
 - `start_again`: the hand-over is unknown, late, spent, for a sign-in, from another session, or without its verifier.
+- `ledger_not_started`: a `link` from somebody who has not started a ledger ([SIGN-IN-NEW-LEDGER.md](./SIGN-IN-NEW-LEDGER.md)).
+  A `prove` is open to them, since deleting the account needs one.
 
 The trip is the same as a sign-in's, with the person and their session on its row from the start. Its callback finds,
 claims and creates nobody, and keeps only the provider's id of the sign-in that came back, which the finish deletes. For

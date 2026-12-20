@@ -93,7 +93,7 @@ function addUser(freeReason: string | null): number {
   return (
     sqlite
       .prepare(
-        "INSERT INTO users (email, free_reason, created_at) VALUES ('p@example.com', ?, '2027-01-01') RETURNING id",
+        "INSERT INTO users (email, free_reason, welcomed_at, created_at) VALUES ('p@example.com', ?, '2027-01-01', '2027-01-01') RETURNING id",
       )
       .get(freeReason) as { id: number }
   ).id
@@ -206,6 +206,7 @@ describe('on a session host, a person who is not entitled', () => {
       'POST /api/account/sign-ins/start',
       'POST /api/auth/sign-out',
       'POST /api/auth/sign-out-everywhere',
+      'POST /api/auth/welcome',
       'POST /api/store/apple/refresh',
       'POST /api/store/apple/transactions',
       'POST /api/store/token',

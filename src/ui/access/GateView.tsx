@@ -3,6 +3,7 @@ import type { LedgerSource } from '#src/data/dataSource.ts'
 import { AccessConnectionError } from './AccessConnectionError'
 import { AllowedAccessView, DeniedAccessView } from './AccessGateViews'
 import type { Gate } from './gateState'
+import { newLedgerScreen } from './newLedgerChunk'
 import { SignInEndedContext } from './signInEnded'
 import { SignInMark } from './SignInMark'
 import { signInScreen } from './signInScreenChunk'
@@ -40,6 +41,7 @@ export function GateView({
   startOver,
 }: GateViewProps) {
   if (access && access.status !== 'allowed') return <DeniedAccessView access={access} />
+  if (access?.isNew) return <NewLedgerView email={access.email} confirm={confirm} />
   if (access) {
     // Under the same provider as the copy below, so the app is not built again when the server confirms its owner.
     return (
@@ -69,6 +71,18 @@ export function GateView({
   }
   return (
     <NobodyView waiting={unreachable && copyOwner === undefined} {...{ failure, unusedCopy, problem, startOver }} />
+  )
+}
+
+/** Somebody is signed in and has no ledger yet, so there is no app to open. */
+function NewLedgerView({ email, confirm }: { email: string | null; confirm: () => Promise<boolean> }) {
+  return (
+    <ChunkBoundary
+      loading={<AppLoadingScreen label="Checking access" />}
+      fallback={(retry) => <AppUnavailable retry={retry} />}
+    >
+      <newLedgerScreen.Component mark={<SignInMark />} email={email} confirm={confirm} />
+    </ChunkBoundary>
   )
 }
 

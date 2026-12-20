@@ -8,23 +8,16 @@ import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accoun
 import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
 import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteLastProvider } from '#src/data/lastProvider.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
 import { appHere, signInThroughApp } from '#src/native/keelChannel.ts'
 import { finishOnNextLoad } from './signInArrival'
-import {
-  browserStores,
-  dropTrip,
-  keepTrip,
-  noteLastProvider,
-  takeTrip,
-  type Trip,
-  type TripStores,
-} from './signInTrips'
+import { browserStores, dropTrip, keepTrip, takeTrip, type Trip, type TripStores } from './signInTrips'
 import { pushDevicesHere } from './pushDevicesHere'
 import { surfaceHere, type SurfaceHere } from './surfaceHere'
 import type { Provider, SignInProblem } from './signInWords'
 
-export { TRIP_MS, lastProvider, sweepTrips, type TripStores } from './signInTrips'
+export { TRIP_MS, sweepTrips, type TripStores } from './signInTrips'
 
 export interface SignInOutcome {
   problem: SignInProblem | null
@@ -158,18 +151,25 @@ function askToStart(
   )
 }
 
-/** Whose session the redeem made, `''` when its answer names nobody, or what went wrong. */
+interface Redeemed {
+  /** Whose session the redeem made, `''` when its answer names nobody. */
+  account: string
+  /** They have not started a ledger yet. */
+  isNew: boolean
+}
+
+/** Whose session the redeem made, or what went wrong. */
 function redeem(
   handover: string,
   verifier: string,
-): Promise<SignInProblem | string> {
-  return post<SignInProblem | string>(
+): Promise<SignInProblem | Redeemed> {
+  return post<SignInProblem | Redeemed>(
     '/api/auth/redeem',
     async () => ({ handover, verifier, pushDevices: await pushDevicesHere() }),
     async (res) => {
       if (!res.ok) return { line: res.status >= 500 ? 'keel-error' : 'failed' }
-      const account = ((await res.json().catch(() => null)) as { account?: unknown } | null)?.account
-      return typeof account === 'string' ? account : ''
+      const sent = (await res.json().catch(() => null)) as { account?: unknown; isNew?: unknown } | null
+      return { account: typeof sent?.account === 'string' ? sent.account : '', isNew: sent?.isNew === true }
     },
     { line: 'unfinished' },
   )
@@ -214,16 +214,16 @@ export async function finishTrip(
   if (!HANDOVER.test(value)) return { problem: { line: 'failed' } }
   noteSigningIn()
   const answer = await redeem(value, trip.verifier)
-  if (typeof answer !== 'string') {
+  if ('line' in answer) {
     // The session may have been made and its answer lost: whose it is cannot be known until the server is asked.
     if (answer.line === 'unfinished') noteAccountHere('')
     noteSignInOver(false)
     return { problem: answer }
   }
-  noteAccountHere(answer)
-  noteSignedIn(answer)
+  noteAccountHere(answer.account)
+  noteSignedIn(answer.account)
   noteSignInOver(true)
   forgetEndedWhy()
-  noteLastProvider(trip.provider, stores)
+  if (!answer.isNew) noteLastProvider(trip.provider, stores.shared)
   return { problem: null }
 }

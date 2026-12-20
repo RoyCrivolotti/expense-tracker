@@ -21,6 +21,7 @@ import { OWNER, createExpenseWorld, type World } from '#functions/_shared/testin
 import { SESSION_HOST, invokeAsSession, withSessionHost } from '#functions/_shared/testing/invokeAsSession.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
 import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
+import { everything, rowsNamed } from '#functions/_shared/testing/peopleKit.ts'
 import { createStandInApple, type StandInApple } from '#functions/_shared/testing/standInApple.ts'
 import {
   STAND_IN_GOOGLE_CLIENT,
@@ -34,6 +35,7 @@ import { onRequestGet as googleCallback } from '#functions/api/auth/google/callb
 import { onRequestPost as publicRedeem } from '#functions/api/auth/redeem.ts'
 import { onRequestPost as publicStart } from '#functions/api/auth/start.ts'
 import { onRequestPost as signOutEverywhere } from '#functions/api/auth/sign-out-everywhere.ts'
+import { onRequestDelete as deleteAccount, onRequestGet as getAccount } from '../index'
 import { onRequestPost as postFinish } from './finish'
 import { onRequestPost as postStart } from './start'
 
@@ -106,15 +108,15 @@ afterEach(() => {
 type Provider = 'google' | 'apple'
 type Who = { sub: string; email: string }
 
-/** A person made with the sign-in `first`; not entitled to anything, as someone who has just signed up is. */
+/** A person made with the sign-in `first`, with a ledger and not entitled to anything, as someone new is. */
 function person(
   first: Who,
   provider = 'google',
 ): number {
   const userId = Number(
     sqlite
-      .prepare('INSERT INTO users (email, created_at) VALUES (?, ?) RETURNING id')
-      .get(first.email, NOW.toISOString())?.id,
+      .prepare('INSERT INTO users (email, welcomed_at, created_at) VALUES (?, ?, ?) RETURNING id')
+      .get(first.email, NOW.toISOString(), NOW.toISOString())?.id,
   )
   attach(userId, first, provider, true)
   return userId
@@ -664,6 +666,20 @@ describe('adding a sign-in, as far as it goes', () => {
     expect([flows(), attempts()]).toEqual([[], []])
   })
 
+  it('is refused to somebody who has not started a ledger, who may still prove it is them to delete the account', async () => {
+    const userId = person(ANA)
+    sqlite.prepare('UPDATE users SET welcomed_at = NULL WHERE id = ?').run(userId)
+    const token = await signIn(userId)
+    const before = whoGetsIn()
+    await prove(token)
+    const [flowsBefore, attemptsBefore] = [flows(), attempts()]
+    const trip = await start(token, { purpose: 'link' })
+    expect([trip.status, trip.body.code]).toEqual([409, 'ledger_not_started'])
+    expect([flows(), attempts()]).toEqual([flowsBefore, attemptsBefore])
+    expect(await holdsProof(token)).toBe(true)
+    expect(whoGetsIn()).toEqual(before)
+  })
+
   it('does not start on a proof made in another session, or eleven minutes old', async () => {
     const userId = person(ANA)
     const [token, elsewhere] = [await signIn(userId), await signIn(userId)]
@@ -734,6 +750,34 @@ describe('adding a sign-in, as far as it goes', () => {
     vi.setSystemTime(new Date(NOW.getTime() + 10 * MINUTE + 30_000))
     expect(await codeOf(await finish(token, expired))).toBe('proof_required')
     expect(whoGetsIn()).toEqual(before)
+  })
+})
+
+describe('somebody who never started a ledger', () => {
+  it('proves it is them and deletes their account, and nothing of theirs is left; without the proof they stay', async () => {
+    const userId = person(ANA)
+    sqlite.prepare('UPDATE users SET welcomed_at = NULL WHERE id = ?').run(userId)
+    const token = await signIn(userId)
+    const account = (method: 'GET' | 'DELETE') =>
+      invokeAsSession(method === 'GET' ? getAccount : deleteAccount, env, {
+        method,
+        path: '/api/account',
+        token,
+        headers: sameOrigin,
+      })
+    const theirs = () => Object.entries(rowsNamed(sqlite, { userId, owner: `u${userId}` })).filter(([, n]) => n > 0)
+    expect(theirs()).not.toEqual([])
+
+    expect((await account('GET')).status).toBe(200)
+    const before = everything(sqlite)
+    const refused = await account('DELETE')
+    expect([refused.status, await codeOf(refused)]).toEqual([409, 'proof_required'])
+    expect(everything(sqlite)).toEqual(before)
+
+    await prove(token)
+    expect((await account('DELETE')).status).toBe(200)
+    expect(theirs()).toEqual([])
+    expect((await account('GET')).headers.get('WWW-Authenticate')).toBe('Keel-Session-Ended')
   })
 })
 

@@ -4,6 +4,8 @@
  */
 .screen {
   --button-height: 44px;
+  --banner-gap: 0;
+  --banner-icon-left: calc(var(--button-height) / 2 + (39px - 1.35rem) / 2 - 1px);
   box-sizing: border-box;
   min-height: 100dvh;
   max-width: 24rem;
@@ -22,6 +24,8 @@
 /* The same parts in the sheet that signs in again, which has its own title, width and room at the edges. */
 .sheet {
   --button-height: 44px;
+  --banner-gap: 0;
+  --banner-icon-left: calc(var(--button-height) / 2 + (39px - 1.35rem) / 2 - 1px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,29 +72,8 @@
   color: var(--color-text);
 }
 
-/* Every box in the one cell, so it is as tall as the tallest; the one that is seen is in the middle of it. */
-.room {
-  --banner-gap: 0;
-  --banner-icon-left: calc(var(--button-height) / 2 + (39px - 1.35rem) / 2 - 1px);
-  display: grid;
-  align-items: center;
-  width: 100%;
-  color: var(--color-text);
-  line-height: 1.5;
-}
-
-.room > div {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
 .unseen {
   visibility: hidden;
-}
-
-/* At its full size from the start: only the box that is seen folds in. */
-.unseen > div {
-  animation: none;
 }
 
 .unseen [data-unsaid]::before {
@@ -162,8 +145,6 @@
   .screen,
   .sheet {
     --button-height: 40px;
-  }
-  .room {
     --banner-icon-left: 0.85rem;
   }
   .provider {

@@ -35,6 +35,7 @@ import { onRequestPost as postSignOut } from './sign-out'
 import { onRequestPost as postEverywhere } from './sign-out-everywhere'
 import { onRequestPost as postStart } from './start'
 import { onRequestGet as getWays } from './ways'
+import { onRequestPost as postWelcome } from './welcome'
 
 const PERSON = { sub: 'stand-in-person-1', email: 'test.person@example.com' }
 
@@ -69,6 +70,7 @@ const HANDLERS: Record<string, Handler> = {
   'POST /api/account/sign-ins/finish': postConfirmFinish,
   'POST /api/auth/sign-out': postSignOut,
   'POST /api/auth/sign-out-everywhere': postEverywhere,
+  'POST /api/auth/welcome': postWelcome,
 }
 /** What stands behind a route this test does not know: it answers only a request the middleware let through. */
 const behind: Handler = () =>
@@ -315,6 +317,11 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
 
   const cookie = await signedIn('google')
   const other = await signedIn('google')
+  await ask('status, no ledger yet', { path: '/api/access/status', cookie })
+  await ask('data, no ledger yet', { path: '/api/expenses/reference', cookie })
+  await post('start a ledger, nobody', '/api/auth/welcome', { body: {} })
+  await post('start a ledger', '/api/auth/welcome', { body: {}, cookie })
+  await post('start a ledger, again', '/api/auth/welcome', { cookie: other })
   await ask('status, signed in', { path: '/api/access/status', cookie })
   await ask('data, signed in', { path: '/api/expenses/reference', cookie })
   await post('a write, not entitled', '/api/expenses/transactions', { body: {}, cookie })
@@ -403,6 +410,12 @@ describe('the stand-in site', () => {
     expect(said['finish']).toMatchObject({ status: 200, body: '{"ok":true}' })
     expect(said['finish, again']?.body).toContain('"code":"start_again"')
     expect(said['finish, a link']).toMatchObject({ status: 501 })
+    expect(said['status, no ledger yet']?.body).toContain('"isNew":true')
+    expect(said['data, no ledger yet']).toMatchObject({ status: 409 })
+    expect(said['start a ledger, nobody']?.status).toBe(401)
+    expect(said['start a ledger']).toMatchObject({ status: 200, body: '{"ok":true}' })
+    expect(said['start a ledger, again']).toMatchObject({ status: 200, body: '{"ok":true}' })
+    expect(said['status, signed in']?.body).toContain('"isNew":false')
     expect(said['data, signed in']).toMatchObject({ status: 200, body: '{"behind":true}' })
   })
 
@@ -467,6 +480,7 @@ describe('what a page test does with the stand-in', () => {
   it('lets people write, or not, those who sign in later included', async () => {
     const server = await standIn()
     signIn.setFree(true)
+    signIn.setStarted(true)
     const { name, value } = await signIn.sessionFor()
     const write = () =>
       server.ask({ method: 'POST', path: '/api/expenses/reference', body: {}, cookie: `${name}=${value}` })

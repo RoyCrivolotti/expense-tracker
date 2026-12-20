@@ -1,4 +1,4 @@
-import { ownerOf } from '#src/domain/users.ts'
+import { hasStartedLedger, ownerOf } from '#src/domain/users.ts'
 import { createD1UserRepository } from '../adapters/d1UserRepository'
 import type { Env } from '../env'
 import { json } from '../http'
@@ -58,7 +58,8 @@ async function carryPushDevices(
  * page says are its own; what becomes of them is in no answer.
  *
  * The body names the `account`, the same value as in the status answer, so the page knows whose session it now has
- * before it asks for anything else. It is read before the session is made, so a person who is gone leaves none behind.
+ * before it asks for anything else, and `isNew` as there: the page remembers the button only of a sign-in with a ledger.
+ * Both are read before the session is made, so a person who is gone leaves none behind.
  */
 export async function answerWithSession(
   request: Request,
@@ -73,7 +74,7 @@ export async function answerWithSession(
   const owner = ownerOf(user)
   await carryPushDevices(request, env.DB, owner, tokenHash, named)
   const hostname = new URL(request.url).hostname
-  const response = json({ ok: true, account: owner })
+  const response = json({ ok: true, account: owner, isNew: !hasStartedLedger(user) })
   response.headers.set('Cache-Control', 'no-store')
   response.headers.append('Set-Cookie', sessionCookie(hostname, token))
   const mark = await markFor(env, session.userId)

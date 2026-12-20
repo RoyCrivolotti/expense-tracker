@@ -96,8 +96,8 @@ async function signIn(
   })
   expect(response.status).toBe(200)
   browser.token = /keel_session=([^;]+)/.exec(response.headers.getSetCookie().join('\n'))?.[1] as string
-  // Saving a device is a write, which takes a person who may write.
-  sqlite.exec("UPDATE users SET free_reason = 'founding'")
+  // Saving a device is a write, which takes a person who has a ledger and may write.
+  sqlite.exec("UPDATE users SET free_reason = 'founding', welcomed_at = created_at")
   return (await response.json<{ account: string }>()).account
 }
 

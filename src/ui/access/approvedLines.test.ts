@@ -1,10 +1,11 @@
 /**
- * The lines a person sees when they sign in again or sign out, written out as they were approved. The other tests compare
+ * The lines a person sees when they start a ledger, sign in again or sign out, written out as they were approved. The other tests compare
  * with the same constants the app shows, so only this one fails when a word changes.
  */
 import { describe, expect, it } from 'vitest'
 import { NOT_SAVED } from '#src/data/apiClient.ts'
 import * as account from '../settings/sessionWords'
+import * as ledger from './newLedgerWords'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
 import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE, reasonLine } from './signInWords'
 
@@ -18,6 +19,25 @@ describe('the approved lines', () => {
     [NOT_SAVED, 'Not saved: your sign-in has ended.'],
     [OFFLINE, "You're offline. Connect to the internet to sign in."],
   ])('signing in again: %s', (shown, approved) => {
+    expect(shown.replaceAll('’', "'")).toBe(approved)
+  })
+
+  it.each([
+    [ledger.NEW_LEDGER, 'A new ledger'],
+    [
+      `${ledger.OTHER_ACCOUNT} ${ledger.WAY_BACK}`,
+      'Already use Keel? This is a different account. Sign out, then sign in the way you did before.',
+    ],
+    [ledger.START, 'Start my ledger'],
+    [ledger.STARTING, 'Starting…'],
+    [
+      ledger.TERMS_SENTENCE[0] + ledger.TERMS + ledger.TERMS_SENTENCE[1] + ledger.PRIVACY + ledger.TERMS_SENTENCE[2],
+      'By starting, you accept the Terms of use and the Privacy policy.',
+    ],
+    [ledger.CANT_START, "Can't reach Keel. Check your connection and try again."],
+    [ledger.START_FAILED, 'Something went wrong in Keel. Try again in a few minutes.'],
+    [ledger.OFFLINE_START.join(' '), "You're offline. Connect to the internet to start your ledger or sign out."],
+  ])('starting a ledger: %s', (shown, approved) => {
     expect(shown.replaceAll('’', "'")).toBe(approved)
   })
 

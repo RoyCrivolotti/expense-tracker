@@ -64,5 +64,20 @@ export function createD1UserRepository(env: { DB: D1Database }): UserRepository 
       // A carried-over row's data is keyed by its address, never by its number.
       return user && ownerOf(user) === owner ? user : null
     },
+    startLedger: async (
+      id,
+      at,
+      termsVersion,
+    ) => {
+      // The condition is in the statement, so of two that arrive at once one writes and the first date stays.
+      const row = await db
+        .prepare(
+          'UPDATE users SET welcomed_at = ?, terms_version = ? WHERE id = ? AND welcomed_at IS NULL RETURNING id',
+        )
+        .bind(at.toISOString(), termsVersion, id)
+        .first()
+      if (row) return 'started'
+      return (await one('id', id)) ? 'already' : 'gone'
+    },
   }
 }

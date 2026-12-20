@@ -168,8 +168,8 @@ ledger is loaded under it. Do this only under the operator's rules in [SIGN-IN.m
 which allow it only onto the sign-in that was the removed account's first. Backups from before the removal are kept for
 the retention period, so it has to be asked for within it.
 
-1. Ask the person to sign in to Keel now, with that sign-in, and to go no further: the new ledger must stay empty. Then
-   run both checks. They only read. Download `_system/<date>/tables.json` of the day before the removal and find the
+1. Ask the person to sign in to Keel now, with that sign-in, and to stop at ["A new ledger"](./SIGN-IN-NEW-LEDGER.md): the
+   new ledger must stay empty. Then run both checks. They only read. Download `_system/<date>/tables.json` of the day before the removal and find the
    removed account's first sign-in, here by the address they wrote from:
 
    ```bash

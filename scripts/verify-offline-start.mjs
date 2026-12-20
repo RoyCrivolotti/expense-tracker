@@ -1588,6 +1588,7 @@ const rowOf = (who) => `Only for ${who.sub}`
 async function startOwnSignIn(options) {
   const signIn = await startSignIn(options)
   signIn.setFree(true)
+  signIn.setStarted(true)
   const site = await startSite({ root: DIST, signIn })
   const accountOf = ({ email }) => `u${signIn.db.prepare('SELECT id FROM users WHERE email = ?').get(email).id}`
   return {

@@ -87,7 +87,7 @@ list is `functions/_shared/auth/publicRoutes.ts`.
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface` is where the person is, as the page judges it: `web` (a phone or tablet browser, or a Home Screen app), `computer` (a browser on a computer) or `ios` (the iPhone app, a 503 until [its setting](./SIGN-IN-IPHONE.md#setting-it-up) is there). It decides [how long the session may go unused](#sessions); the server never guesses it, and nothing after the start can change it |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
-| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account }`, with `account` as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. `pushDevices`, optional, lists the ids of the page's own push devices (at most 10), whose [notifications](./PUSH.md#what-is-stored) go on in the new session; an id that is not the person's changes nothing and is not mentioned. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
+| `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account, isNew }`, with both as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. `pushDevices`, optional, lists the ids of the page's own push devices (at most 10), whose [notifications](./PUSH.md#what-is-stored) go on in the new session; an id that is not the person's changes nothing and is not mentioned. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
 | `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
@@ -113,7 +113,7 @@ it is never compared: Unicode lowercasing turns the Kelvin sign into `k`, and tr
 
 A refusal creates nothing, and there is no table or script for it. Apple never opens a ledger by its address: an Apple
 sign-in whose address is a carried-over ledger's is a new person like any other, and the page shows them the
-new-ledger screen, which tells someone who already uses Keel to sign out and use the sign-in they used before.
+[new-ledger screen](./SIGN-IN-NEW-LEDGER.md), which tells someone who already uses Keel to sign out and use the sign-in they used before.
 
 **If the operator's own claim is refused.** It cannot happen for a Gmail address, short of Google giving that address
 to a second account. If it does, the one hand edit these rules allow is to attach his own Google account to his own
@@ -192,7 +192,7 @@ curl -c jar -H 'Content-Type: application/json' -d '{"email":"test.person@exampl
 curl -b jar http://localhost:8788/api/access/status
 ```
 
-A new person is not entitled, so their writes are a 402 until they are ([below](#who-may-write)). The same server on
+A new person has to [start a ledger](./SIGN-IN-NEW-LEDGER.md) first, and their writes are a 402 until they are entitled ([below](#who-may-write)). The same server on
 `http://127.0.0.1:8788` is not a session host and answers as the old address does, by the Access header set by hand
 ([ACCESS.md](./ACCESS.md)).
 
@@ -261,7 +261,7 @@ entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.
 | `email` | an address to show, or null |
 | `groups` | Expenses only |
 | `entitlement` | `state`, `entitled`, `until`, `renews`, `productId`, `removeAfter`; left out when it could not be read, which the page treats as read-only |
-| `isNew` | true until the person has started a ledger; never for a carried-over one |
+| `isNew` | true until the person has [started a ledger](./SIGN-IN-NEW-LEDGER.md), and everything else is a 409 till then; never for a carried-over one |
 | `sessions` | how many live sessions the person has |
 | `idleDays` | how many days the session that asked may go unused, 7 or 60: how long the page may keep its saved copy without an answer |
 | `signIns` | each sign-in: `id` (a random handle, never the provider's own id for the person), `provider`, `email`, `addedAt`, `first` (true for exactly the stored first sign-in), `recent` (not the first, and added in the last 7 days) |

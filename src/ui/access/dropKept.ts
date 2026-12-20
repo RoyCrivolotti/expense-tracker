@@ -2,6 +2,7 @@ import { loadPart } from '#src/boot/loadPart.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { noteProviderOf } from '#src/data/lastProvider.ts'
 import { countsDays, forgetDays, noteNamed } from '#src/data/unusedDays.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
 
@@ -32,7 +33,8 @@ export function dropEverything(): void {
   )
 }
 
-const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
+const mayOpen = (access: AccessStatusResponse): boolean =>
+  access.status === 'allowed' && !access.isNew && !lacksExpenseAccess(access)
 
 /**
  * What the server's word on the person means for what this browser keeps, before anything of it is shown. True when they
@@ -47,6 +49,7 @@ export function heard(
     noteNamed(status.account, status.idleDays)
   settleSigningIn(true)
   forgetEndedWhy()
+  if (status.via === 'session') noteProviderOf(status)
   const opens = mayOpen(status)
   if (!opens) dropSavedCopies()
   return opens

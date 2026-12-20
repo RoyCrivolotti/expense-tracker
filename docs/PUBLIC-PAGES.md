@@ -17,6 +17,8 @@ answers `/privacy` with `privacy.html`, and any path it has no file for with the
   so one goes from the page and from the test together. A merge publishes the pages, marks included. **None may be left on
   a page once production has a host in `SESSION_HOSTS`** ([below](#going-live)), or when a link to them goes to Apple or
   Google. No page has another use for a square bracket: the checks take one for a mark whose `<mark>` was lost.
+- **The date on the terms page is the version people accept** ([SIGN-IN-NEW-LEDGER.md](./SIGN-IN-NEW-LEDGER.md)), so a new one
+  changes `TERMS_VERSION` in the same pull request.
 - **No script, no `<style>`, nothing from another site**, as the [Content-Security-Policy](./CONTENT-POLICY.md) asks. Links out
   are fine.
 - **Nothing of the app's bundle.** Colours are copied from the app's and the font is a copy under a fixed name, and the test

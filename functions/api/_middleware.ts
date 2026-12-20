@@ -1,6 +1,7 @@
 import { checkFor, isOnComputer, resolveIdentity, type Identity } from '../_shared/auth/resolveIdentity'
 import { isPublicRoute } from '../_shared/auth/publicRoutes'
 import { clearedSessionCookie } from '../_shared/auth/sessionCookie'
+import { START_PATH, refuseUntilStarted } from '../_shared/auth/startedGuard'
 import { refuseUnentitledWrite } from '../_shared/entitlement/writeGuard'
 import { requireAllowedEmail, requireExpensesGroupGrant, requireOwnerEmail } from '../_shared/access/accessAuthorizer'
 import { touchLastSeenIfNeeded } from '../_shared/access/accessService'
@@ -80,6 +81,8 @@ const PREFIXES_LEAVING_DATASET_ALONE = [
   '/api/push-settings',
   '/api/account/sign-ins',
   '/api/store',
+  // A ledger is as empty after it was started as before.
+  START_PATH,
 ]
 
 /**
@@ -193,9 +196,9 @@ const handle: PagesFunction<Env, string, ExpensesData> = async (context) => {
 }
 
 /**
- * A request on a session host, from a live session. Anyone signed in may use the app; the allow-list and its groups
- * are the old address's. A write must pass the entitlement guard first, which is asked here and nowhere on the Access
- * path, so the old address can never be refused by it.
+ * A request on a session host, from a live session. Anyone signed in may use the app, once they have started a ledger;
+ * the allow-list and its groups are the old address's. A write must then pass the entitlement guard. Both are asked here
+ * and nowhere on the Access path, so the old address can never be refused by either.
  */
 async function onSessionHost(
   context: Parameters<PagesFunction<Env, string, ExpensesData>>[0],
@@ -205,9 +208,12 @@ async function onSessionHost(
   context.data.owner = identity.owner
   context.data.authenticatedEmail = ''
   context.data.accessRepo = createD1AccessRepository(context.env)
-  const refused = await refuseUnentitledWrite(context.env.DB, identity.userId, context.request.method, path)
+  const { method } = context.request
+  const refused =
+    refuseUntilStarted(identity, method, path) ??
+    (await refuseUnentitledWrite(context.env.DB, identity.userId, method, path))
   if (refused) return refused
-  if (READ_ONLY_METHODS.has(context.request.method) || leavesDatasetAlone(path)) return await context.next()
+  if (READ_ONLY_METHODS.has(method) || leavesDatasetAlone(path)) return await context.next()
   return await aroundWrite(context.env.DB, identity.owner, context.data, () => context.next())
 }
 

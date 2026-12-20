@@ -1,5 +1,6 @@
 import { firstSignIn, requireProof } from '#functions/_shared/auth/proof.ts'
 import { sessionCaller } from '#functions/_shared/auth/resolveIdentity.ts'
+import { refuseToAddSignIn } from '#functions/_shared/auth/startedGuard.ts'
 import {
   MAX_START_BYTES,
   countedByPerson,
@@ -18,7 +19,7 @@ import { HttpError, readJson } from '#functions/_shared/http.ts'
  *
  * A confirmation starts only with the provider of the person's first sign-in, since no other can pass; which account
  * they then choose is checked when they come back. Adding a sign-in starts only on a proof, which it leaves in place for
- * the finish to use. A refused start writes nothing.
+ * the finish to use, and only once the ledger is started. A refused start writes nothing.
  */
 export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (context) => {
   const { request, env, data } = context
@@ -28,8 +29,10 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   if (purpose !== 'prove' && purpose !== 'link') throw new HttpError(400, 'Unknown purpose')
   const key = rateKeyToStart(env, start)
   const now = new Date()
-  if (purpose === 'link') await requireProof(env.DB, sessionHash, now)
-  else if ((await firstSignIn(env.DB, userId))?.provider !== start.provider) {
+  if (purpose === 'link') {
+    refuseToAddSignIn(data.identity)
+    await requireProof(env.DB, sessionHash, now)
+  } else if ((await firstSignIn(env.DB, userId))?.provider !== start.provider) {
     throw new HttpError(409, 'Use the sign-in this account was made with', {}, 'not_first_sign_in')
   }
   const flow: NewFlow = { ...start, from: { mode: purpose, userId, sessionHash } }

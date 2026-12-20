@@ -12,8 +12,6 @@ export const TRIP_MS = 10 * 60 * 1000
 const TRIPS_KEY = 'keel:sign-in-trips'
 /** The trip of this tab, which a return to this tab finishes. */
 const TAB_KEY = 'keel:sign-in'
-/** The provider of the last sign-in that worked in this browser, for the line under the buttons. */
-const LAST_KEY = 'keel:last-provider'
 
 export interface Trip {
   /** Empty once the trip is older than `TRIP_MS`: what is left only says that it took too long. */
@@ -128,17 +126,4 @@ export function takeTrip(
   dropTrip(trip, stores)
   write(stores.tab, TAB_KEY, null)
   return kept(trip, now)
-}
-
-/** The provider of the last sign-in that worked in this browser, if any. */
-export function lastProvider(stores: TripStores = browserStores()): Provider | null {
-  const last = read<unknown>(stores.shared, LAST_KEY)
-  return last === 'apple' || last === 'google' ? last : null
-}
-
-export function noteLastProvider(
-  provider: Provider,
-  stores: TripStores,
-): void {
-  write(stores.shared, LAST_KEY, provider)
 }

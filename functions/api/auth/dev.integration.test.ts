@@ -241,7 +241,7 @@ describe('the test sign-in on a local development host', () => {
     const response = await signIn(origin, { e })
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}` })
+    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}`, isNew: true })
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.getSetCookie()).toEqual([
       expect.stringMatching(/^keel_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=34560000$/),
@@ -399,7 +399,7 @@ describe('a proof from the test sign-in', () => {
 
     const response = await withProof()
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}` })
+    expect(await response.json()).toEqual({ ok: true, account: `u${String(people()[0]?.id)}`, isNew: true })
     const hash = await hashSessionToken(tokenOf(response))
     expect(proofs()).toEqual([{ token_hash: hash, provider: 'test', proved_provider: 'test', proved_subject: EMAIL }])
     await expect(requireProof(env.DB, hash)).resolves.toBeUndefined()

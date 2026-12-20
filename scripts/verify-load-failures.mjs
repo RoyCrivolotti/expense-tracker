@@ -305,6 +305,8 @@ const QUIET = {
   SignInAgainSheet: 'the scenarios of signing in again',
   SessionSetting: 'the scenario of Settings, Account',
   Notice: 'the same',
+  endSession: 'the same, and that of a new ledger',
+  NewLedgerScreen: 'the scenario of a new ledger',
 }
 
 async function tourWithout(
@@ -1203,6 +1205,7 @@ function ledgerOf(who) {
 async function startOwnSignIn() {
   const signIn = await startSignIn()
   signIn.setFree(true)
+  signIn.setStarted(true)
   const site = await startSite({ root: DIST, signIn })
   const as = (who) => {
     signIn.person = who
@@ -1352,6 +1355,37 @@ async function signInScreen(
   }
 }
 
+/** The screen somebody with no ledger gets in place of the app, so they have nothing else to press. */
+async function newLedgerScreen(
+  browser,
+  engine,
+) {
+  for (const name of ['NewLedgerScreen', 'endSession']) {
+    const where = `${engine}, the new ledger's screen without ${name}`
+    const own = await startOwnSignIn()
+    own.signIn.setStarted(false)
+    own.site.state.failing.set(fileOf(name), 'page')
+    const { page, context } = await newPage(browser)
+    try {
+      await page.goto(own.site.origin)
+      await page.getByRole('button', { name: 'Continue with Google' }).click()
+      await page.locator('#agree').click()
+      check(
+        where,
+        'says so, with a button',
+        await until(async () => (await told(page)) === UNREACHABLE),
+        await onScreen(page),
+      )
+      own.site.state.failing.clear()
+      await retryButton(page).click()
+      check(where, 'and the screen comes when asked again', await sees(page, 'A new ledger'), await onScreen(page))
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+}
+
 /** Signs `who` in by the screen's own button, as far as the app open on their ledger. */
 async function signInAs(
   own,
@@ -1384,7 +1418,7 @@ async function settingsAccount(
   engine,
 ) {
   // Its own file, and one it shares with other parts, which only a reload gets.
-  for (const name of ['SessionSetting', 'Notice']) await settingsAccountWithout(browser, engine, name)
+  for (const name of ['SessionSetting', 'Notice', 'endSession']) await settingsAccountWithout(browser, engine, name)
 }
 
 async function settingsAccountWithout(
@@ -1874,6 +1908,7 @@ const SCENARIOS = [
   signInReturnRecovers,
   signInReturnAfterSomeoneElse,
   signInScreen,
+  newLedgerScreen,
   settingsAccount,
   notSavedForm,
   sheetWithNothingToFetch,
