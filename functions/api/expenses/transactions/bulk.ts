@@ -13,7 +13,8 @@ import { mapAppError } from '#functions/_shared/mapAppError.ts'
 import { assertRevisionUnchanged } from '#functions/_shared/revisionPrecondition.ts'
 import { receiptStore } from '#functions/_shared/receiptStoreFactory.ts'
 import { deleteWithReceipts } from '#functions/_shared/receiptService.ts'
-import { BULK_CREATE_BODY_BYTES, json, readJson } from '#functions/_shared/http.ts'
+import { BULK_CREATE_BODY_BYTES, HttpError, json, readJson } from '#functions/_shared/http.ts'
+import { REQUEST_KEY_HEADER, readRequestKey } from '#src/domain/data/requestKey.ts'
 import { parseDeleteTransactionIds } from '#src/domain/data/transactionIds.ts'
 
 interface BulkDeleteBody {
@@ -28,7 +29,9 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   const body = await readJson<BulkCreateBody>(context.request, BULK_CREATE_BODY_BYTES)
   const { repo, owner } = context.data
   try {
-    return json(await bulkCreateTransactions(repo, owner, body.transactions), 201)
+    const key = readRequestKey(context.request.headers)
+    if (key === null) throw new HttpError(400, `Invalid ${REQUEST_KEY_HEADER}`)
+    return json(await bulkCreateTransactions(repo, owner, body.transactions, key), 201)
   } catch (error) {
     mapAppError(error)
   }

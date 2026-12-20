@@ -134,7 +134,7 @@ for the current handlers; the bulk routes that grow with the rows have their for
 | `GET /export`, transactions, next chunk (410 rows) | 2 | | 1,142 | | 0 |
 | `GET /transactions/:id` | 1 | 5 | 3 | none | 0 |
 | `POST /transactions`, one row | 9 | 10 | 12 | | 11 |
-| `POST /transactions/bulk`, 20 rows | 125 | 164 | 185 | | 182 |
+| `POST /transactions/bulk`, 20 rows, no key | 125 | 164 | 185 | | 182 |
 | `PATCH /transactions/bulk`, 50 ids (category) | 6 | 628 | 639 | | 102 |
 | `DELETE /transactions/bulk`, 20 rows | 7 | 264 | 265 | | 22 |
 | `DELETE /transactions/:id` | 7 | 6 | 7 | | 3 |

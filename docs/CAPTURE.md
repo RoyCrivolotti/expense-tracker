@@ -116,7 +116,7 @@ failed, the row just created is deleted again. Submit moves the dataset revision
 
 ## What is stored
 
-A stored push becomes one `capture_events` row and one open recommendation. What it keeps of the push's text follows
+A stored push becomes one `capture_events` row and one open recommendation. (Rows there with the source `-bulk-create` are no pushes: [why](decisions/bulk-create-request-key.md).) What it keeps of the push's text follows
 one rule. The cleaned body (`body`, at most 500 characters) is blanked when the person decides the recommendation
 (any decision, in the same batch) or 30 days after the push arrived (the arrival, not the Date it carries, so a late push keeps its text as long as any other), whichever comes first.
 Only a push with a currency-marked amount is stored at all, so a push that holds nothing but a code keeps no text,

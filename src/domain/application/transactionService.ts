@@ -8,9 +8,10 @@ export async function bulkCreateTransactions(
   repo: ExpenseRepository,
   owner: string,
   raw: unknown,
+  requestKey?: string,
 ) {
   const inputs = validateBulkTransactions(raw)
-  const created = await repo.bulkInsertTransactions(owner, inputs)
+  const created = await repo.bulkInsertTransactions(owner, inputs, requestKey)
   return { created: created.length, transactions: created }
 }
 

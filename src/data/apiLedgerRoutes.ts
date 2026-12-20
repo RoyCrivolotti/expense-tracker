@@ -5,6 +5,7 @@
 import type { AccountStatement, CashActual, Transaction, TransactionAttachment } from '../types'
 import type { BulkTransactionPatch, NewTransaction } from './dataSource'
 import { RECEIPT_CLIENT_POLICY } from './receiptClientPolicy'
+import { REQUEST_KEY_HEADER, newRequestKey } from '../domain/data/requestKey'
 import { downscaleImage, renderThumbnail } from './imageDownscale'
 import { req, reqMultipart } from './apiClient'
 import { BASE, type Routes } from './apiRoutes'
@@ -29,7 +30,7 @@ export const transactionRoutes: Routes<
   createTransactions: (inputs: NewTransaction[]) =>
     req<{ transactions: Transaction[] }>(`${BASE}/transactions/bulk`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', [REQUEST_KEY_HEADER]: newRequestKey() },
       body: JSON.stringify({ transactions: inputs }),
     }).then((r) => r.transactions),
   updateTransaction: (

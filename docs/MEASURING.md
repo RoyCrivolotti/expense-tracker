@@ -56,12 +56,14 @@ in the D1 dashboard: a large excess means something else wrote.
 ## The 50 queries per invocation
 
 The statements each bulk route issues are counted in [API.md](./API.md#bulk-transaction-routes), and Cloudflare
-documents a limit of 50 queries per invocation on the Free plan and 1,000 on Workers Paid
-([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). On the one Free-plan account where it was probed
-the limit was not enforced ([SCALING.md](./SCALING.md#observed-on-a-free-account)). If it is enforced, a create of more than
-6 rows would exceed it whichever way a batch counts, because the rows are inserted one at a time; an edit by id or a
-delete is a constant number of statements. That threshold rests on the access checks, an estimate of about five
-statements. The probe issued 60 queries, so the limit has not been seen to fail or to succeed above 50.
+documents a limit of 50 queries per invocation on the Free plan and 1,000 on Workers Paid, which the maintainer's
+deployment runs on ([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). On the one Free-plan account
+where it was probed the limit was not enforced ([SCALING.md](./SCALING.md#observed-on-a-free-account)). If it is
+enforced, a create with no key of more than 6 rows would exceed it whichever way a batch counts, because its rows are
+inserted one at a time. The app's creates carry a key and save the rows in one batch: they would exceed it at about 35
+rows if each statement counts, and at no size if a batch counts as one. An edit by id or a delete is a constant number
+of statements. Those thresholds rest on the access checks, an estimate of about five statements. The probe issued 60
+queries, so the limit has not been seen to fail or to succeed above 50.
 
 To check again, or on another account, a throwaway draft PR adds a route that runs 60 `SELECT 1` in one `batch()`
 (`?mode=batch`) or as 60 separate calls (`?mode=separate`). Batch passes while separate fails at the 51st: a batch counts
