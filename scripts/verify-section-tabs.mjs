@@ -34,6 +34,9 @@ const BARS = {
   Settings: { label: 'Settings section', sections: ['Preferences', 'Setup', 'Account', 'Data'] },
 }
 
+/** What shows that a tab without a section bar is open. */
+const LANDMARKS = { Transactions: '#txn-results' }
+
 const failures = []
 
 /** `detail` is only read when the check fails, and says what was measured instead. */
@@ -93,10 +96,16 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
-/** Resolves once the page has not scrolled for 200ms, so a measurement is of where it came to rest. */
-function settled(page) {
+/**
+ * Resolves once the page has drawn this many frames in a row without scrolling, so a measurement is of where it came to
+ * rest. Frames and not milliseconds, so a machine that draws slowly is waited for.
+ */
+function settled(
+  page,
+  frames = 12,
+) {
   return page.evaluate(
-    () =>
+    (enough) =>
       new Promise((resolve) => {
         let last = window.scrollY
         let still = 0
@@ -106,11 +115,12 @@ function settled(page) {
             still = 0
             last = window.scrollY
           }
-          if (still >= 12) resolve(window.scrollY)
+          if (still >= enough) resolve(window.scrollY)
           else requestAnimationFrame(poll)
         }
         requestAnimationFrame(poll)
       }),
+    frames,
   )
 }
 
@@ -144,10 +154,17 @@ async function openApp(
   await page.goto(`${BASE}/`)
   await page.waitForSelector('text=Recent activity', { timeout: 15000 })
   await openingGone(page)
+  // In a fallback font every label below has another width, and the machine's fonts would decide the answer.
+  await page.evaluate(() => document.fonts.ready)
   if (tabName) {
     // The Settings button carries a badge when there are pending access requests.
     await page.getByRole('button', { name: new RegExp(`^(\\d+ pending access requests )?${tabName}$`) }).click()
-    await page.waitForTimeout(400)
+    const open = BARS[tabName]
+      ? page.getByRole('tablist', { name: BARS[tabName].label })
+      : page.locator(LANDMARKS[tabName])
+    await open.waitFor({ timeout: 15000 })
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 })
+    await settled(page)
   }
   return { page, context }
 }
@@ -158,13 +175,32 @@ const tab = (
   name,
 ) => page.getByRole('tablist', { name: BARS[bar].label }).getByRole('tab', { name, exact: true })
 
+/** Waits for this section to be the selected one, and says whether it came to be. */
+const selectedTab = (
+  page,
+  bar,
+  name,
+) =>
+  page
+    .waitForFunction(
+      ({ label, wanted }) =>
+        document.querySelector(`[role="tablist"][aria-label="${label}"] [aria-selected="true"]`)?.textContent ===
+        wanted,
+      { label: BARS[bar].label, wanted: name },
+      { timeout: 5000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    )
+
 async function pick(
   page,
   bar,
   name,
 ) {
   await tab(page, bar, name).click()
-  await page.waitForTimeout(250)
+  await selectedTab(page, bar, name)
   await settled(page)
 }
 
@@ -280,7 +316,8 @@ async function checkTabKeys(
   await tab(page, tabName, first).focus()
   const y = await page.evaluate(() => window.scrollY)
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(250)
+  // A page that never moves is what the check below reports.
+  await page.waitForFunction((from) => window.scrollY > from, y, { timeout: 5000 }).catch(() => {})
   const moved = await settled(page)
   check(
     where,
@@ -289,8 +326,8 @@ async function checkTabKeys(
     `section ${await selected()}, scrolled from ${px(y)} to ${px(moved)}`,
   )
   await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(250)
-  check(where, `(f) ArrowRight moves to ${second}`, (await selected()) === second, `section ${await selected()}`)
+  const reached = await selectedTab(page, tabName, second)
+  check(where, `(f) ArrowRight moves to ${second}`, reached, `section ${await selected()}`)
   await context.close()
 }
 
@@ -413,7 +450,7 @@ async function walkFocus(
   const stops = []
   for (let i = 0; i < max; i++) {
     await page.keyboard.press(direction === 'back' ? 'Shift+Tab' : 'Tab')
-    await page.waitForTimeout(45)
+    await settled(page, 3)
     const stop = await coveredBy()
     if (stop.gone) break
     stops.push(stop)
