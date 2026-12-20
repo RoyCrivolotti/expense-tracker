@@ -50,6 +50,29 @@ On `localhost`, `127.0.0.1` and `[::1]` no app can be associated with the host, 
 An answer that names no trip (more than ten minutes old, or used already) says nothing of where it was started, so it
 goes to the page at `/`, inside the sheet. The person closes the sheet, which is a cancel.
 
+## The page and the app
+
+The page's side is `src/native/keelChannel.ts`. It is in the app when the `keel` handler is there and `hello` answers
+`{ ok: true, version: 1 }` within a second. Only no handler means a browser. With a handler that answers late, wrongly or
+with another version, a button starts nothing and says that the sign-in did not work: the app's web view opens no other
+site, so going on as in a browser would leave the person waiting. A new version of the channel therefore has to go on
+answering pages that speak the old one. Nothing goes by what the browser says it is. Otherwise a button starts the trip
+with `surface: 'ios'` and sends one message:
+
+| op | The app does | Answers, beside `ok: true` |
+| --- | --- | --- |
+| `signIn` with `{ authorizeUrl }` | Opens the address in the sheet and waits for it to close. It must accept only an https address of exactly `accounts.google.com` or `appleid.apple.com`, or the local stand-in on a build for this machine | `{ outcome: 'returned', handover }`: the `h` of the return, when it is 43 base64url characters |
+| | | `{ outcome: 'refused', why }`: the `error` of the return |
+| | | `{ outcome: 'cancelled' }`: the person closed the sheet |
+
+Anything else the app could not do is `{ ok: false, error }`, which the page shows as a sign-in that did not work. The page
+sets no limit on the answer, since the person may take minutes.
+
+With a hand-over, the page keeps it for the next load in this tab, as it does a return whose code did not load
+([the sign-in screen](./SIGN-IN-BROWSER.md#the-sign-in-screen)), and loads itself again where the person was. From there
+it is the sign-in of a browser: the redeem comes first, and nothing of whoever was signed in before goes on under the new
+session. Without one, the person stays on the screen with the line that says why.
+
 ## Trying it
 
 `SIGN_IN=1 npm run serve:demo-build` ([IOS-APP.md](./IOS-APP.md)) has the routes, an invented app id and a page that

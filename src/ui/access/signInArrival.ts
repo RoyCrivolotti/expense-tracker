@@ -59,19 +59,20 @@ async function finish(fragment: string): Promise<Arrival> {
     return flow.finishTrip(fragment).catch((): Arrival => ({ problem: started ? { line: 'unfinished' } : null }))
   // Not a return from a trip this browser started, so there is nothing to finish and nothing to say.
   if (!started) return { problem: null }
-  keepUnfinished(fragment)
+  finishOnNextLoad(fragment)
   if (failed) await recoverPage()
   return NOT_LOADED
 }
 
 /**
- * A return whose code did not load, kept in this tab for the page that is loaded next, which finishes it. It lies beside
- * the trip's secret for that long, is taken out before anything else runs, and is dropped if somebody else has signed in
- * to this browser since: the sign-in that came later is the one that counts.
+ * A return kept in this tab for the page that is loaded next, which finishes it: one whose code did not load, or one the
+ * iPhone app's sign-in sheet brought back to a page that never left. It lies beside the trip's secret for that long, is
+ * taken out before anything else runs, and is dropped if somebody else has signed in to this browser since: the sign-in
+ * that came later is the one that counts.
  */
 const UNFINISHED_KEY = 'keel:sign-in-return'
 
-function keepUnfinished(fragment: string): void {
+export function finishOnNextLoad(fragment: string): void {
   try {
     sessionStorage.setItem(UNFINISHED_KEY, JSON.stringify({ fragment, account: accountHere() }))
   } catch {

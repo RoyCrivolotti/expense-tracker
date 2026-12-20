@@ -151,7 +151,8 @@ this browser started no trip is ignored and sends nothing. Otherwise the gate sh
 answered, and only then asks who is signed in. If the code that finishes the trip does
 not load, the page says that Keel cannot be reached and asks nobody who is signed in. The return is kept for this tab
 (`keel:sign-in-return`) until the page is loaded again, which finishes the sign-in, or drops it if the account written
-down has changed since. The start and the redeem are each given 10 seconds (`SIGN_IN_ANSWER_MS`);
+down has changed since. The iPhone app's sign-in sheet ends the same way, over a page that never left
+([SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md#the-page-and-the-app)). The start and the redeem are each given 10 seconds (`SIGN_IN_ANSWER_MS`);
 the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked is kept
 (`keel:last-provider`) for the line under the buttons.
 

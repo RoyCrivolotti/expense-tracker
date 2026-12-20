@@ -145,7 +145,9 @@ DEVELOPMENT_TEAM = <your team id>
   | --- | --- | --- |
   | `hello` | nothing | `{ ok: true, version: 1 }` |
 
-  The page knows it is inside the app by one test: `window.webkit.messageHandlers.keel` exists and `hello` answers. What
+  The next is `signIn`, whose contract the page keeps already ([SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md#the-page-and-the-app)).
+
+  The page is inside the app when `window.webkit.messageHandlers.keel` exists, and uses it when `hello` answers. What
   WebKit does here, seen in the iOS 27 simulator: a handler's error string rejects the page's promise with an `Error`
   carrying that string, which is why the channel answers refusals as values; WebKit reports the frame whose
   `window.webkit` was used, not the frame whose script called it, so a frame of Keel's own origin is refused through its
