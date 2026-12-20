@@ -1,7 +1,7 @@
 # Backups — expense-tracker
 
-For an operator who runs the daily backup of a ledger, wants the resumable form for a ledger too big for one
-invocation, or has to restore. The schedule, bucket and retention policy are in
+For an operator who runs the daily backup of a ledger, wants the resumable form for a ledger too big for one invocation,
+has to restore, or wants to know what else the daily run does. The schedule, bucket and retention policy are in
 [DEPLOYMENT.md](./DEPLOYMENT.md#scheduled-backups-r2).
 
 ## Two forms
@@ -83,6 +83,25 @@ alert is raised on the size before pruning, since after it the bucket is under i
 always keeps the newest complete backup of each owner who still has data, however old and even when the bucket is over
 its cap, so a ledger that fails for weeks is not left with none. The backups of someone revoked and purged are not
 kept and age out with the rest.
+
+## What the same run clears
+
+After the backup, whether or not it worked, the run clears what an ended [sign-in](./SIGN-IN.md#sessions) leaves behind
+(`functions/_shared/endedSignIns.ts`). It is here because this is the one job that runs every day with the database. It
+ends no live session, and where only Cloudflare Access decides who gets in it finds nothing to change.
+
+| Row | What happens | When |
+| --- | --- | --- |
+| A device's push subscription | deleted | 30 days after its session ended, for whatever reason. Until then the next sign-in on that device takes it up again |
+| A session | deleted | when its year is up, or with the last push subscription that names it if that is later. Until then a device that holds the cookie can be told that the person signed out everywhere or was removed |
+| The proof on a session, with the provider's id for the person | emptied | once it is past the 10 minutes it counts for |
+| A revoked capture key | emptied of its name, last use and secret. Its owner and its dates stay, since captured payments name the key | 30 days after it was revoked, for an owner with a Google or Apple sign-in of Keel's own |
+| A sign-in that was started and never finished, which can hold the provider's id for the person | deleted | once its 10 minutes are up, or 2 after the provider answered. Starting any sign-in deletes these too |
+
+The log gets one line with the counts and nothing about anyone. All of it is one database batch, so a run that is cut
+short changes nothing, two at once do the work once, and the next run makes up for a missed one. A run changes at most
+5,000 rows of each kind and says when more may be waiting. If it fails the cron run shows as failed, with the day's
+backup already written. A row whose date cannot be read is left alone.
 
 ## Restoring
 

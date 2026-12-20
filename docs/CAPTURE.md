@@ -45,8 +45,9 @@ separator, and a fixed length so one pattern refuses anything else before any lo
   was made and when it was last used.
 - **Three at a time** per person, checked inside the insert so two requests made at once cannot make a fourth. A fourth
   is a 409. Replacing a key is making a new one, then revoking the old.
-- **Revoked, not deleted.** The row is kept, and the limit counts live keys only, so revoking frees a slot. Revoking takes effect on the next request the key makes. Another person's key, a revoked key
-  and an unknown id all answer 404, so ids cannot be probed.
+- **Revoked, not deleted.** The row is kept and [emptied](./BACKUPS.md#what-the-same-run-clears) after 30 days. The limit
+  counts live keys only, so revoking frees a slot. Revoking takes effect on the next request the key makes. Another
+  person's key, a revoked key and an unknown id all answer 404, so ids cannot be probed.
 - **Compared as digests.** The endpoint compares the SHA-256 of the secret it was sent with the stored one, using
   `crypto.subtle.timingSafeEqual` where the runtime has it and a loop over all 32 bytes where it does not.
 - **A key opens one door.** The management routes live under `/api` and need the sign-in, so a key sent to them is a 401

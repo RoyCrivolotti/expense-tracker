@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { createD1AccessRepository } from '#functions/_shared/adapters/d1AccessRepository.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
+import { clearEndedSignIns } from '#functions/_shared/endedSignIns.ts'
 import { MAX_SOURCES_PER_OWNER, mintCaptureKey } from '#src/domain/capture/index.ts'
 import type { MintedCaptureKey } from '#src/domain/capture/index.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
@@ -659,6 +660,32 @@ describe('the caps', () => {
     expect((await send(request())).status).toBe(429)
     expect(count('capture_events')).toBe(0)
     expect((await send(request({ key: bobKey.key }))).status).toBe(200)
+  })
+})
+
+describe('a revoked key that the daily clean-up has emptied', () => {
+  const later = new Date(NOW.getTime() + 31 * 24 * 60 * 60 * 1000)
+
+  it('gets the same answer, and its payments stay in To review and are not stored twice by the key made after it', async () => {
+    db.exec(`INSERT INTO users (id, legacy_owner, created_at) VALUES (900, '${ALICE}', '2026-11-01');
+      INSERT INTO user_identities (provider, subject, user_id, handle, is_first, added_at, last_used_at)
+      VALUES ('google', 'subject', 900, 'handle', 1, '2026-11-01', '2026-11-01')`)
+    expect((await send(request())).status).toBe(200)
+    await repos().captures.revokeKey(ALICE, minted.keyId, NOW.toISOString())
+    const refused = await shape(await send(request()))
+    const payments = rows('SELECT * FROM recommendations')
+    const events = rows('SELECT * FROM capture_events')
+    expect(events).toMatchObject([{ key_id: minted.keyId, owner: ALICE }])
+
+    expect(await clearEndedSignIns(env.DB, later)).toContain('1 revoked key(s) emptied')
+    expect(await shape(await send(request()))).toBe(refused)
+    expect(rows('SELECT * FROM recommendations')).toEqual(payments)
+    expect(rows('SELECT * FROM capture_events')).toEqual(events)
+    expect(await repos().captures.findKey(minted.keyId)).toMatchObject({ owner: ALICE, label: '' })
+
+    const next = await addKey(ALICE)
+    expect((await send(request({ key: next.key }))).status).toBe(200)
+    expect(count('capture_events')).toBe(1)
   })
 })
 

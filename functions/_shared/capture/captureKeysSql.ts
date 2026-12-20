@@ -1,5 +1,6 @@
 import type { CaptureKey, CaptureKeySummary, NewCaptureKey } from '#src/domain/ports/captureKeys.ts'
 import { MAX_ACTIVE_CAPTURE_KEYS } from '#src/domain/ports/captureKeys.ts'
+import { OWNERS_WITH_A_SIGN_IN } from '../adapters/d1UserRepository'
 
 /**
  * The cap is checked inside the insert, not read first, so two requests made at once cannot both pass it. The
@@ -17,6 +18,20 @@ WHERE owner = ?1 AND revoked_at IS NULL ORDER BY created_at DESC, key_id DESC`
 
 export const REVOKE_KEY_SQL =
   'UPDATE capture_keys SET revoked_at = ?3 WHERE key_id = ?2 AND owner = ?1 AND revoked_at IS NULL'
+
+/** What an emptied key holds in place of its secret's hash. No secret has it, and comparing with it takes as long. */
+const NO_SECRET = '0'.repeat(64)
+
+/**
+ * The daily clean-up's: takes the name, the last use and the secret's hash out of keys revoked by ?1, at most ?2 of
+ * them. The row stays, with its owner and when it was made and revoked, because each captured payment names its key.
+ * Only for owners with a sign-in of the app's own, so nothing changes for one who comes through Cloudflare Access.
+ */
+export const EMPTY_REVOKED_KEYS_SQL = `UPDATE capture_keys SET label = '', secret_hash = '${NO_SECRET}', last_used_at = NULL
+WHERE key_id IN (SELECT key_id FROM capture_keys WHERE julianday(revoked_at) <= julianday(?1)
+  AND (label <> '' OR secret_hash <> '${NO_SECRET}' OR last_used_at IS NOT NULL)
+  AND owner IN ${OWNERS_WITH_A_SIGN_IN}
+  LIMIT ?2)`
 
 /** A write per accepted push would make the busiest key the costliest, so a use is recorded once a minute. */
 export const TOUCH_KEY_SQL = `UPDATE capture_keys SET last_used_at = ?2

@@ -7,6 +7,10 @@
  * `Keel-Session`, and the page keeps its saved copy read-only. One ended on purpose keeps its row, with `ended_at` and
  * one word of why, until the year is up, so every device still holding the cookie is told `Keel-Session-Ended` the
  * next time it reaches the server and drops what it kept. A session whose person is gone answers the same.
+ *
+ * The row of one that ran out stays until its year is up too: signing out everywhere, or removing the person, ends it
+ * like any other, so a phone that comes back afterwards still drops its copy. Reading a session deletes nothing; the
+ * daily clean-up (`endedSignIns.ts`) is what deletes rows.
  */
 import type { User } from '#src/domain/users.ts'
 import { userColumnsOf, userFromJoinedRow } from '../adapters/d1UserRepository'
@@ -158,13 +162,12 @@ async function noteUse(
 }
 
 /**
- * The session `token` names, read in one statement by primary key together with its person. A year-old row is deleted
- * whatever it holds; an ended row is kept until then; an idle-expired one is deleted. A live session whose last written
- * use is old enough has `last_seen_at` and its idle limit moved, which is the whole of renewal: the token never rotates.
+ * The session `token` names, read in one statement by primary key together with its person. One that is a year old is
+ * unknown whatever its row holds. A live session whose last written use is old enough has `last_seen_at` and its idle
+ * limit moved, which is the whole of renewal: the token never rotates.
  * `isUse` says whether the request stands for somebody using the app; on a computer one that does not moves nothing.
  *
- * Both writes name the value they were decided on. Of two requests at the moment of renewal one writes, and a request
- * that found the limit passed cannot delete a session another has just renewed.
+ * The renewal names the value it was decided on, so of two requests at that moment one writes.
  */
 export async function readSession(
   db: D1Database,
@@ -185,22 +188,13 @@ export async function readSession(
     .first<SessionRow>()
   if (!row) return { kind: 'unknown' }
   const at = now.getTime()
-  if (passed(row.expires_at, at)) {
-    await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run()
-    return { kind: 'unknown' }
-  }
+  if (passed(row.expires_at, at)) return { kind: 'unknown' }
   const user = userFromJoinedRow(row)
   if (row.ended_at !== null || row.session_user_id === null || user === null) {
     const why = row.ended_why !== null && ENDED_WHY.includes(row.ended_why) ? (row.ended_why as EndedWhy) : null
     return { kind: 'ended', why }
   }
-  if (passed(row.idle_expires_at, at)) {
-    await db
-      .prepare('DELETE FROM sessions WHERE token_hash = ? AND idle_expires_at = ?')
-      .bind(tokenHash, row.idle_expires_at)
-      .run()
-    return { kind: 'unknown' }
-  }
+  if (passed(row.idle_expires_at, at)) return { kind: 'unknown' }
   await noteUse(db, tokenHash, row, now, isUse)
   return { kind: 'live', tokenHash, user, idleDays: idleRuleOf(row.surface).idleDays }
 }
@@ -247,6 +241,25 @@ export function endSessionsOfRemovedPerson(
        WHERE user_id = ?`,
     )
     .bind(now.toISOString(), why, userId)
+}
+
+/**
+ * Deletes the rows of sessions whose year is up, which `readSession` already answers as never known. One that a push
+ * subscription still names waits for it: the row is the only record of when that device's sign-in ended.
+ */
+export function deleteSessionsPastTheirYear(
+  db: D1Database,
+  now: Date,
+  maxRows: number,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `DELETE FROM sessions WHERE token_hash IN (
+         SELECT s.token_hash FROM sessions s WHERE julianday(s.expires_at) <= julianday(?1)
+           AND NOT EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_hash = s.token_hash)
+         LIMIT ?2)`,
+    )
+    .bind(now.toISOString(), maxRows)
 }
 
 /** How many sessions of the person are live now: not ended, not past their idle limit, not a year old. */

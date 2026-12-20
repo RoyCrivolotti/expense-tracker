@@ -222,9 +222,9 @@ days and 7 days and an hour on a computer, never sooner. A stored `surface` the 
 Both are signed-in routes: a request without a live session is refused before they run, with the cookie cleared all
 the same. They are POSTs, never links, and leave the ledger's revision alone.
 
-Ending a session on purpose (`functions/_shared/auth/sessions.ts`) marks the row with `ended_at` and one word of why
-(`signed-out`, `everywhere`, `removed`, `connected`) and keeps it until its year is up, so every device still holding
-the cookie is told the next time it reaches the server. A removal of a person runs in this order, in one batch:
+Ending a session on purpose (`functions/_shared/auth/sessions.ts`) marks its row with `ended_at` and one word of why
+(`signed-out`, `everywhere`, `removed`, `connected`). Every row, one that ran out included, stays its year at least, so
+a device that still holds the cookie is told when it next reaches the server. A person is removed in one batch:
 
 1. their sessions are ended and let go (`endSessionsOfRemovedPerson`: `user_id` set to NULL, with the ended mark and
    its word);

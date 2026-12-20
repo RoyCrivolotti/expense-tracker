@@ -9,7 +9,7 @@
  * A trip that signs in finds or creates a person, and its row then names them. One that confirms it is the person
  * (`prove`) or is to add a sign-in (`link`) was started from a live session, named on the row with its person; its row
  * then holds the provider's own id of the sign-in that came back, and no person, so it can sign nobody in. Its address
- * and Apple's token are not kept: nothing uses them, and a trip nobody finishes stays until a later start clears it.
+ * and Apple's token are not kept: nothing uses them, and a trip nobody finishes stays until a later start or the daily clean-up clears it.
  */
 import { base64urlEncode } from '../es256'
 import type { Surface } from './sessions'
@@ -98,12 +98,21 @@ export async function newFlow(
   return { state, nonce, pkceVerifier, insert }
 }
 
-/** Deletes every trip past its time, finished or not. Run by a start, at most once a minute. */
+/**
+ * Deletes trips past their time, finished or not: all of them, or at most `maxRows`. Run by a start, at most once a
+ * minute, and by the daily clean-up, so that a trip nobody finished does not wait for somebody to start another.
+ */
 export function deleteExpiredFlows(
   db: D1Database,
   now: Date,
+  maxRows = -1,
 ): D1PreparedStatement {
-  return db.prepare('DELETE FROM sign_in_flows WHERE expires_at <= ?').bind(now.toISOString())
+  return db
+    .prepare(
+      `DELETE FROM sign_in_flows
+       WHERE state_hash IN (SELECT state_hash FROM sign_in_flows WHERE expires_at <= ? LIMIT ?)`,
+    )
+    .bind(now.toISOString(), maxRows)
 }
 
 export interface ClaimedFlow {

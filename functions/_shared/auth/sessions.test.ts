@@ -119,14 +119,27 @@ describe('readSession', () => {
     expect(row(tokenHash)?.last_seen_at).toBe(later(DAY).toISOString())
   })
 
-  it('answers unknown for a session unused past its limit, and deletes it', async () => {
+  it('answers unknown for a session unused past its limit, and keeps its row', async () => {
     const { token, tokenHash } = await open(ana)
 
     expect((await readSession(db, token, later(PHONE_LIMIT - 1))).kind).toBe('live')
     const { token: idle, tokenHash: idleHash } = await open(ana)
     expect(await readSession(db, idle, later(PHONE_LIMIT))).toEqual({ kind: 'unknown' })
-    expect(row(idleHash)).toBeUndefined()
+    expect(row(idleHash)).toMatchObject({ user_id: ana, ended_at: null })
     expect(row(tokenHash)).toBeDefined()
+  })
+
+  it('lets signing out everywhere, or a removal, reach a session that had already been told it ran out', async () => {
+    const phone = await open(ana)
+    const tablet = await open(ben)
+    const back = later(PHONE_LIMIT + DAY)
+    expect(await readSession(db, phone.token, back)).toEqual({ kind: 'unknown' })
+    expect(await readSession(db, tablet.token, back)).toEqual({ kind: 'unknown' })
+    await endAllSessions(db, ana, 'everywhere', back).run()
+    await endSessionsOfRemovedPerson(db, ben, 'removed', back).run()
+
+    expect(await readSession(db, phone.token, back)).toEqual({ kind: 'ended', why: 'everywhere' })
+    expect(await readSession(db, tablet.token, back)).toEqual({ kind: 'ended', why: 'removed' })
   })
 
   it('answers unknown for a year-old session even if it was used every day', async () => {
@@ -134,7 +147,7 @@ describe('readSession', () => {
     for (let day = 30; day < 365; day += 30) await readSession(db, token, later(day * DAY))
 
     expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
-    expect(row(tokenHash)).toBeUndefined()
+    expect(row(tokenHash)?.ended_at).toBeNull()
   })
 
   it('answers ended, with its word, for a session ended on purpose, and keeps the row', async () => {
@@ -145,12 +158,12 @@ describe('readSession', () => {
     expect(row(tokenHash)).toMatchObject({ ended_at: later(DAY).toISOString(), ended_why: 'everywhere' })
   })
 
-  it('deletes an ended session once it is a year old', async () => {
+  it('answers unknown for an ended session once it is a year old', async () => {
     const { token, tokenHash } = await open(ana)
     await endSession(db, tokenHash, 'signed-out', START).run()
 
+    expect(await readSession(db, token, later(SESSION_LIFETIME_MS - 1))).toEqual({ kind: 'ended', why: 'signed-out' })
     expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
-    expect(row(tokenHash)).toBeUndefined()
   })
 
   it('answers ended for a session whose person is gone, word or no word', async () => {
@@ -239,15 +252,14 @@ describe('a session on a computer', () => {
     expect(await kindAt(token, unwritten + 7 * DAY)).toBe('live')
   })
 
-  it('unused for 7 days exactly is live, and an hour later has run out and is deleted', async () => {
+  it('unused for 7 days exactly is live, and an hour later has run out', async () => {
     const atSeven = await onComputer()
     const after = await onComputer()
 
     expect(await kindAt(atSeven.token, 7 * DAY)).toBe('live')
     expect(await kindAt(after.token, 7 * DAY + HOUR - 1)).toBe('live')
-    const { token, tokenHash } = await onComputer()
+    const { token } = await onComputer()
     expect(await readSession(db, token, later(7 * DAY + HOUR))).toEqual({ kind: 'unknown' })
-    expect(row(tokenHash)).toBeUndefined()
   })
 
   it('writes its last use at most once an hour, and moves the limit with it', async () => {
@@ -277,12 +289,11 @@ describe('a session on a computer', () => {
   })
 
   it('ends at its year however often it is used', async () => {
-    const { token, tokenHash } = await onComputer()
+    const { token } = await onComputer()
     for (let day = 5; day < 365; day += 5) expect(await kindAt(token, day * DAY), String(day)).toBe('live')
 
     expect(await kindAt(token, SESSION_LIFETIME_MS - 1)).toBe('live')
     expect(await readSession(db, token, later(SESSION_LIFETIME_MS))).toEqual({ kind: 'unknown' })
-    expect(row(tokenHash)).toBeUndefined()
   })
 
   it('leaves a phone’s session live at 59 days, with 61 more from there', async () => {
@@ -349,7 +360,7 @@ describe('two requests at once', () => {
     expect((await readSession(db, token, later(2 * DAY + 6))).kind).toBe('live')
   })
 
-  it('either side of the limit: the one that came too late does not delete what the other renewed', async () => {
+  it('either side of the limit: the one that came too late leaves what the other renewed', async () => {
     const { token, tokenHash } = await open(ana)
     const limit = PHONE_LIMIT
     const late = pausedAfterRead(() => readSession(db, token, later(limit - 1)))

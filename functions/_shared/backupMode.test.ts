@@ -76,7 +76,8 @@ describe('resolveChunkedBackup', () => {
   it('keeps the default within the bounds, so a default run can never ask for more than a Worker may make', () => {
     expect(DEFAULT_STEP_OPERATIONS).toBeGreaterThanOrEqual(MIN_STEP_OPERATIONS)
     expect(DEFAULT_STEP_OPERATIONS).toBeLessThanOrEqual(MAX_STEP_OPERATIONS)
-    expect(MAX_STEP_OPERATIONS + 3).toBeLessThan(50)
+    // The bucket listed and pruned after a finished day, and the clean-up's one batch.
+    expect(MAX_STEP_OPERATIONS + 3 + 1).toBeLessThanOrEqual(50)
   })
 })
 
@@ -191,6 +192,7 @@ describe('the cron worker', () => {
     await run({ DB: database() })
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('BACKUPS binding not configured'))
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining('ended sign-ins: 0 push'))
   })
 
   it('writes the daily snapshot file by default', async () => {

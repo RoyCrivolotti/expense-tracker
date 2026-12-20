@@ -652,6 +652,7 @@ describe('signing out', () => {
 
   it('with a session that has run out, or none, still clears the cookie, and changes nothing', async () => {
     const here = await signedIn()
+    const before = sessions()
     vi.setSystemTime(new Date(NOW.getTime() + 62 * 24 * 60 * 60_000))
     for (const [answer, why] of [
       [await signOut(here), 'Keel-Session'],
@@ -662,7 +663,8 @@ describe('signing out', () => {
       expect(answer.headers.get('WWW-Authenticate')).toBe(why)
       expect(setCookies(answer)).toEqual([CLEARED])
     }
-    expect(sessions()).toEqual([])
+    expect(before).toHaveLength(1)
+    expect(sessions()).toEqual(before)
   })
 
   it('any other route refused for want of a session clears nothing', async () => {

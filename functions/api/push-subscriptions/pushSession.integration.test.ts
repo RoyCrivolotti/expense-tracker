@@ -8,6 +8,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Env } from '#functions/_shared/env.ts'
 import { createD1PushRepository } from '#functions/_shared/adapters/d1PushRepository.ts'
 import { SESSION_LIFETIME_MS, endAllSessions, readSession, type Surface } from '#functions/_shared/auth/sessions.ts'
+import { clearEndedSignIns } from '#functions/_shared/endedSignIns.ts'
 import { OWNER, createExpenseWorld, type Handler } from '#functions/_shared/testing/expenseWorld.ts'
 import { invokeAsSession } from '#functions/_shared/testing/invokeAsSession.ts'
 import { invokeExpenseApiRoute } from '#functions/_shared/testing/invokeExpenseApiRoute.ts'
@@ -174,9 +175,14 @@ describe('a session that runs out', () => {
     expect((await readSession(env.DB, browser.token as string, new Date(START.getTime() + COMPUTER_LIMIT))).kind).toBe(
       'unknown',
     )
-    expect(untouched.sessions).toHaveLength(1)
-    // The read deleted the row: a device whose session is nowhere to be found is still over, not free of one.
-    expect(tables().sessions).toHaveLength(0)
+    expect(tables()).toEqual(untouched)
+    at(COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('leaves a device whose session is nowhere to be found over, not free of one', async () => {
+    const { owner } = await signedInWithDevice('laptop')
+    sqlite.prepare('DELETE FROM sessions').run()
     expect(await told(owner)).toEqual([])
   })
 
@@ -275,7 +281,7 @@ describe.each([
     expect(await told(owner)).toEqual([])
   })
 
-  it('after the server had already been asked, and had deleted the row of the old one', async () => {
+  it('after the server had already been asked, and had said that the old one ran out', async () => {
     const { browser, owner } = await signedInWithDevice('laptop')
     at(20 * DAY)
     expect(await open(browser)).toBe(401)
@@ -570,5 +576,74 @@ describe('a device saved in no session', () => {
     const before = tables()
     expect((await atOldAddress(device('more'))).status).toBe(409)
     expect(tables()).toEqual(before)
+  })
+})
+
+describe('the daily clean-up', () => {
+  const KEEP = 30 * DAY
+  const sweep = () => clearEndedSignIns(env.DB)
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  it.each([
+    ['that names its devices', false],
+    ['that cannot name them', true],
+  ])('leaves a device for a page %s to take up again until its 30 days are over', async (_what, isOlder) => {
+    older = isOlder
+    const { browser, owner, id } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT + KEEP - 1)
+    expect(await open(browser)).toBe(401)
+    await sweep()
+    await signIn(browser)
+    await sweep()
+    expect(await told(owner)).toEqual(['laptop'])
+    expect(tables().devices).toMatchObject([{ id }])
+  })
+
+  it('after the 30 days, leaves a page that names a device that is gone signed in, and able to save it again', async () => {
+    const { browser, owner } = await signedInWithDevice('laptop')
+    at(COMPUTER_LIMIT + KEEP)
+    await sweep()
+    expect(tables().devices).toEqual([])
+    await signIn(browser)
+    expect(await listed(browser)).toEqual([])
+    await saveDevice(browser)
+    await sweep()
+    expect(await told(owner)).toEqual(['laptop'])
+  })
+
+  it('deletes for a Dock app and Safari on one Mac only the one that did not come back', async () => {
+    const { browser: safari, owner } = await signedInWithDevice('safari')
+    // The Dock app starts with a copy of Safari's cookie and saves a device of its own in the same session.
+    const dock: Browser = { name: 'dock', ...(safari.token === undefined ? {} : { token: safari.token }) }
+    await saveDevice(dock)
+    at(COMPUTER_LIMIT + DAY)
+    await signIn(safari)
+    for (let day = 5; day <= 25; day += 5) {
+      at(COMPUTER_LIMIT + day * DAY)
+      expect(await open(safari)).toBe(200)
+      await sweep()
+    }
+    expect(tables().devices).toHaveLength(2)
+
+    at(COMPUTER_LIMIT + KEEP)
+    await sweep()
+    expect(tables().devices).toMatchObject([{ label: 'safari' }])
+    expect(await told(owner)).toEqual(['safari'])
+  })
+
+  it('keeps the session a lost answer left behind while its device can still be found by it', async () => {
+    older = true
+    const { browser, owner } = await signedInWithDevice('phone', 'web')
+    const old = browser.token as string
+    at(DAY)
+    await signIn(browser, ANA, 'web')
+    browser.token = old
+    at(DAY + PHONE_LIMIT + KEEP - 1)
+    await sweep()
+    await signIn(browser, ANA, 'web')
+    expect(await told(owner)).toEqual(['phone'])
   })
 })
