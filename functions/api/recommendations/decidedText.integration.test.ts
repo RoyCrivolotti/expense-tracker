@@ -425,8 +425,9 @@ describe('a waiting payment', () => {
     const ofOpen = events(built).filter((e) => open.has(e.rec_id as string))
     expect(ofOpen.every((e) => e.slots !== null)).toBe(true)
     expect(ofOpen.filter((e) => e.last4 !== null)).toHaveLength(3)
-    // The March announcement still waiting lost its text to the 30-day rule when May's pushes came, as it always has.
+    // The March announcement still waiting keeps its text too: only the daily clean-up takes it, 60 days on.
     expect(ofOpen.filter((e) => e.body !== null).map((e) => e.rec_id)).toEqual([
+      built.ids.water,
       built.ids.waiting,
       built.ids.waitingFirst,
     ])

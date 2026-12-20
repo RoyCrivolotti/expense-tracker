@@ -1,4 +1,3 @@
-import { BODY_KEEP_DAYS } from '#src/domain/ports/captureEvents.ts'
 import { MAX_CAPTURE_TEMPLATES } from '#src/domain/ports/captureTemplates.ts'
 import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '#src/domain/ports/captureEvents.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
@@ -6,7 +5,6 @@ import type { DecisionLearning } from '#src/domain/ports/captureLearning.ts'
 import type { NewRecommendation } from '#src/domain/ports/captureRecommendations.ts'
 import type { TemplateDecision } from '#src/domain/ports/captureTemplates.ts'
 import {
-  BLANK_OLD_TEXT_SQL,
   BUMP_COUNTER_SQL,
   EVENT_GROUPED_SQL,
   JOIN_MERCHANT_SQL,
@@ -29,13 +27,6 @@ import { MAX_CAPTURE_MERCHANTS } from '#src/domain/capture/index.ts'
 /*
  * The capture writes that are one D1 batch each, so what they change together commits together or not at all.
  */
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** Text that arrived before this is blanked. */
-function keepTextSince(receivedAt: string): string {
-  return new Date(Date.parse(receivedAt) - BODY_KEEP_DAYS * DAY_MS).toISOString()
-}
 
 type DecisionWrite = Parameters<CaptureRepository['decideRecommendation']>[2]
 
@@ -85,7 +76,6 @@ export async function recordCapture(
       db.prepare(sql).bind(...params),
     ),
     ...(span === null ? [] : [db.prepare(JOIN_MERCHANT_SQL).bind(event.id, span)]),
-    db.prepare(BLANK_OLD_TEXT_SQL).bind(event.keyId, keepTextSince(event.receivedAt)),
     db.prepare(EVENT_GROUPED_SQL).bind(event.id),
   ])
   if ((results[0]?.meta?.changes ?? 0) === 0) return false

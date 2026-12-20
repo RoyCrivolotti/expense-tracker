@@ -15,7 +15,6 @@ import {
 } from './captureCardsSql'
 import { migratedDatabase } from '#src/testing/sqliteD1.ts'
 import {
-  BLANK_OLD_TEXT_SQL,
   BUMP_COUNTER_SQL,
   EVENTS_SINCE_SQL,
   JOIN_MERCHANT_SQL,
@@ -61,6 +60,7 @@ import {
   SAME_TYPED_SQL,
   SAME_WORDINGS_SQL,
 } from './captureSameSql'
+import { BLANK_OLD_TEXT_SQL, CLEAR_DECIDED_NUMBERS_SQL, FORGET_OLD_MESSAGES_SQL } from './captureSweepSql'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from './captureStatusSql'
 import { CREATE_KEY_SQL, FIND_KEY_SQL, LIST_KEYS_SQL, REVOKE_KEY_SQL, TOUCH_KEY_SQL } from './captureKeysSql'
 import {
@@ -385,11 +385,24 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     [OWNER, 'rec1-1', 'dismissed'],
     /SEARCH capture_events USING INDEX idx_capture_events_rec \(owner=\? AND rec_id=\?\)/,
   ],
+  // The daily clean-up has no owner to start from. It reads only the partial indexes of rows that still hold something.
   [
-    'blank text older than 30 days',
+    'the daily clean-up: copies of old messages',
+    FORGET_OLD_MESSAGES_SQL,
+    ['2026-03-10', 5000],
+    /^SEARCH recommendations USING (COVERING )?INDEX sqlite_autoindex_recommendations_1 \(id=\?\)\nLIST SUBQUERY 1\nSCAN e USING INDEX idx_capture_events_text\nSEARCH r USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'the daily clean-up: old text',
     BLANK_OLD_TEXT_SQL,
-    ['k1', '2026-03-10'],
-    /SEARCH capture_events USING INDEX idx_capture_events_text \(owner=\? AND received_at<\?\)/,
+    ['2026-03-10', 5000],
+    /^SEARCH capture_events USING (COVERING )?INDEX sqlite_autoindex_capture_events_1 \(id=\?\)\nLIST SUBQUERY 2\nSCAN e USING INDEX idx_capture_events_text\nCORRELATED SCALAR SUBQUERY 1\nSEARCH r USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
+  ],
+  [
+    'the daily clean-up: numbers left on decided payments',
+    CLEAR_DECIDED_NUMBERS_SQL,
+    ['2026-03-10', 5000],
+    /^SEARCH capture_events USING (COVERING )?INDEX sqlite_autoindex_capture_events_1 \(id=\?\)\nLIST SUBQUERY 1\nSCAN e USING INDEX idx_capture_events_numbers\nSEARCH r USING INDEX sqlite_autoindex_recommendations_1 \(id=\?\)/,
   ],
   [
     'what is logged on each card per month',

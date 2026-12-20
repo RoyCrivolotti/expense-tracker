@@ -119,18 +119,18 @@ failed, the row just created is deleted again. Submit moves the dataset revision
 
 A stored push becomes one `capture_events` row and one open recommendation. What it keeps of the push's text follows
 one rule. The cleaned body (`body`, at most 500 characters) is blanked when the person decides the recommendation
-(any decision, in the same batch) or 30 days after the push arrived (the arrival, not the Date it carries, so a late push keeps its text as long as any other), whichever comes first.
+(any decision, in the same batch) or by the [daily run](./BACKUPS.md#what-capture-keeps-of-a-bank-message) once 60 days (`BODY_KEEP_DAYS`) have passed since the push arrived (the arrival, not the Date it carries, so a late push keeps its text as long as any other), whichever comes first.
 Only a push with a currency-marked amount is stored at all, so a push that holds nothing but a code keeps no text,
 without the app knowing what a code push says. A push that shows a code beside a currency amount is stored like any
-other, and its body, code included, stays until it is decided or for 30 days. The event's copy of the description (`merchant_raw`, which for a first push of a wording is the whole body)
-and the older `body_excerpt` column, no longer written, are blanked by the same rule. A decision also clears the
-recommendation's description when it is the whole message (the start of one of its pushes' bodies, compared before they are blanked); a merchant the template found stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop, text older than 30 days stays until their next push.
+other, and its body, code included, stays until it is decided or for 60 days. The event's copy of the description (`merchant_raw`, which for a first push of a wording is the whole body)
+and the older `body_excerpt` column, no longer written, are blanked by the same rule. Both also clear the
+recommendation's description when it is the whole message (the start of one of its pushes' bodies, compared before they are blanked, so the daily run leaves a push's text for the next run while its copy is still there); a merchant the template found stays. A waiting payment then keeps its amount, day, card and that merchant, and the list shows it with no message. A low-balance push's amount is the balance, and it stays as the amount.
 
 Each stored push also keeps its shape (`shape_id`) and its slots (`slots`, JSON, at most 2,000 characters: only the numbers with a currency, and where a card's
-digits stood without them; the digits are in `last4`. Both go once the decision is learned from, or with it when nothing learns; if learning fails, they stay), and joins a template (`template_id`), a row of `capture_templates`, one per person and
+digits stood without them; the digits are in `last4`. Both go once the decision is learned from, or with it when nothing learns; if learning fails, the daily run clears them a day after the decision), and joins a template (`template_id`), a row of `capture_templates`, one per person and
 per way their bank words a push: the title and text with every number masked, and how often it was seen.
 
-A template is not covered by the 30-day rule, and it keeps words. The first push of a wording leaves its merchant, or
+A template is not covered by the 60-day rule, and it keeps words. The first push of a wording leaves its merchant, or
 the name of the person it names, in the template's text. Once a second push shows which words vary, those words become
 `<M>`, and until one does they stay for as long as the template lives. A name in the title is never replaced, since the
 title is how sibling pushes are found. A person holds at most 500 templates; at the cap the least recently seen one
