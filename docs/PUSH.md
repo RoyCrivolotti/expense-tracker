@@ -71,10 +71,9 @@ capture bundle budget). Each device is turned on from that device, and the card 
   under the rows says what the chosen mode gives and, for the summaries, where to ask for every payment.
 
 When the card opens holding a subscription the server does not know: with no row remembered in the browser (a fresh
-sign-in, cleared storage) it is saved; with a remembered row that is gone it was turned off from another device, so the
-browser lets the subscription go rather than bring it back, and the person turns it on again from there if they want it.
-A browser with no service worker that becomes ready within five seconds (a dev server, a failed registration) reads as
-unsupported.
+sign-in, cleared storage) it is saved; with a remembered row that is not listed, it was turned off from another device or
+its session is over, so the browser lets the subscription go, and the person turns it on again here if they want it. A
+browser with no service worker ready within five seconds (a dev server, a failed registration) reads as unsupported.
 
 ## What the service worker does
 
