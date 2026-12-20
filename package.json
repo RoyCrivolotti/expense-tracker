@@ -78,6 +78,7 @@
     "verify:content-policy": "node scripts/verify-content-policy.mjs",
     "verify:public-pages": "node scripts/verify-public-pages.mjs",
     "verify:new-ledger": "node scripts/verify-new-ledger.mjs",
+    "verify:delete-account": "node scripts/verify-delete-account.mjs",
     "verify:opening": "node scripts/verify-opening.mjs",
     "verify:logo-press": "node scripts/verify-logo-press.mjs",
     "verify:app-header": "node scripts/verify-app-header.mjs",
