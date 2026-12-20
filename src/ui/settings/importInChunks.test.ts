@@ -21,17 +21,38 @@ describe('importInChunks', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
-  it('waits for each request before the next, and says how many rows are saved after each', async () => {
+  it('waits for each request before the next, and says before and after each how many rows are saved and how many may be', async () => {
     const order: string[] = []
     const send = vi.fn(async (chunk: number[]) => {
       order.push(`start ${chunk[0]}`)
       await Promise.resolve()
       order.push(`end ${chunk[0]}`)
     })
-    const progress: number[] = []
-    await importInChunks(rows(250), send, { onProgress: (n) => progress.push(n) })
+    const reached: string[] = []
+    await importInChunks(rows(250), send, { onReach: ({ saved, maybe }) => reached.push(`${saved}-${maybe}`) })
     expect(order).toEqual(['start 1', 'end 1', 'start 101', 'end 101', 'start 201', 'end 201'])
-    expect(progress).toEqual([100, 200, 250])
+    expect(reached).toEqual(['0-100', '100-100', '100-200', '200-200', '200-250', '250-250'])
+  })
+
+  it.each([
+    [
+      1,
+      new TypeError('Failed to fetch'),
+      'The transaction may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or it may be there twice.',
+    ],
+    [
+      101,
+      new TypeError('Failed to fetch'),
+      'Imported 100 of 101 transactions. The last one may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or it may be there twice.',
+    ],
+    [
+      101,
+      new ApiError('Row 1: Unknown category', 400),
+      'Imported 100 of 101 transactions. The last one was refused and not saved: Row 101: Unknown category. It is still here: fix the cause and confirm again.',
+    ],
+  ])('speaks of one row as one, of %i', async (n, failure, message) => {
+    const send = (chunk: number[]) => (chunk.length === 1 ? Promise.reject(failure) : Promise.resolve())
+    await expect(importInChunks(rows(n), send)).rejects.toThrow(message)
   })
 
   it('lets the first request fail as the error it was, since nothing was saved before it', async () => {
@@ -58,7 +79,7 @@ describe('importInChunks', () => {
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new ApiError('Something went wrong on our side', 500))
     const stopped = (await importInChunks(rows(250), send).catch((error: unknown) => error)) as ImportStopped
-    expect(stopped.maybeSaved).toBe(true)
+    expect(stopped.maybe).toBe(200)
     expect(stopped.message).toContain('Imported 100 of 250 transactions.')
     expect(stopped.message).toContain('may or may not have been saved')
     expect(stopped.message).toContain('Something went wrong on our side')
@@ -69,7 +90,7 @@ describe('importInChunks', () => {
   it('says the same of a request that never got an answer', async () => {
     const send = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const stopped = (await importInChunks(rows(150), send).catch((error: unknown) => error)) as ImportStopped
-    expect(stopped.maybeSaved).toBe(true)
+    expect(stopped.maybe).toBe(150)
     expect(stopped.message).toContain('Failed to fetch')
     expect(stopped.message).toContain('50 left')
   })
@@ -80,7 +101,7 @@ describe('importInChunks', () => {
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new ApiError('Row 30: Unknown category', 400))
     const stopped = (await importInChunks(rows(250), send).catch((error: unknown) => error)) as ImportStopped
-    expect(stopped.maybeSaved).toBe(false)
+    expect(stopped.maybe).toBe(100)
     expect(stopped.message).toContain('were refused and not saved: Row 130: Unknown category')
     expect(stopped.message).toContain('The 150 left are still here')
     expect(stopped.message).not.toContain('twice')
@@ -101,5 +122,39 @@ describe('importInChunks', () => {
     const send = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(failure)
     const stopped = (await importInChunks(rows(150), send).catch((error: unknown) => error)) as ImportStopped
     expect(stopped.cause).toBe(failure)
+  })
+
+  it('stops when the first request gets no answer, since its rows may be saved', async () => {
+    const send = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+    const stopped = (await importInChunks(rows(250), send).catch((error: unknown) => error)) as ImportStopped
+    expect(stopped).toMatchObject({ imported: 0, maybe: 100 })
+    expect(stopped.message).toBe(
+      'The first 100 of 250 transactions may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or those 100 may be there twice.',
+    )
+  })
+
+  it('goes on from where an import stopped, and counts from the start of the file', async () => {
+    const send = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ApiError('Row 3: bad', 400))
+    const from = { saved: 130, maybe: 130 }
+    const stopped = (await importInChunks(rows(260), send, { from }).catch((e: unknown) => e)) as ImportStopped
+    expect(send.mock.calls.map(([chunk]) => (chunk as number[])[0])).toEqual([131, 231])
+    expect(stopped).toMatchObject({ imported: 230, maybe: 230 })
+    expect(stopped.message).toContain('Imported 230 of 260 transactions. The next 30 were refused')
+    expect(stopped.message).toContain('Row 233: bad')
+  })
+
+  it('keeps rows in doubt when they are sent again and refused, with or without rows saved before them', async () => {
+    const refusal = new ApiError('Row 3: bad', 400)
+    const again = (from: { saved: number; maybe: number }) =>
+      importInChunks(rows(260), vi.fn().mockRejectedValue(refusal), { from }).catch((e: unknown) => e)
+    const later = (await again({ saved: 100, maybe: 200 })) as ImportStopped
+    expect(later).toMatchObject({ imported: 100, maybe: 200 })
+    expect(later.message).toContain('The next 100 may or may not have been saved (Row 103: bad)')
+    expect(await again({ saved: 0, maybe: 100 })).toMatchObject({ name: 'ImportStopped', imported: 0, maybe: 100 })
+  })
+
+  it('does not end a reason that is a sentence with two full stops', async () => {
+    const send = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ApiError('It is full.', 409))
+    await expect(importInChunks(rows(150), send)).rejects.toThrow('not saved: It is full. The 50 left')
   })
 })

@@ -20,6 +20,25 @@ Transaction import expects the same header as export (see `src/domain/data/expor
 
 Settings → Data → Import includes a **Download template** with the header and one example row.
 
+**An import that stops part way** has saved the requests before the one that failed. While the page is open it keeps the
+rows that are left, and confirming again sends only those. After a reload, a closed browser, a change of person or
+another choice of file, the Import section says how many rows were saved, or may have been, and which lines of the file to
+delete so that only the rest is imported.
+
+- **The note knows its file** by its number of rows and by marks of a few rows, numbers the rows cannot be read back
+  from. It still knows the rest of it when the row that was refused was put right or taken out, or when rows that could
+  not be read now can. Beside the rest it says the file can be imported, since deleting the same lines again would lose
+  rows.
+- **Lines to delete are named only where they are sure to be right.** Beside a file it is not certain of, it says so and
+  names none. Once another file has been imported it names none either, since that one may have had the rest. A file
+  that stops too gets a note of its own.
+- **It goes** when that file or its rest has been imported to the end, or when the person dismisses it.
+- **It is kept in the browser**, for each person, and holds counts and marks and nothing of what the rows say. It is
+  written before and after every request, so it is true however the page went, and it outlives a session that was ended
+  on purpose, since that is one way an import stops.
+- **An import holds a browser lock while it runs.** Another tab counts along and cannot start a second one, and a note
+  without the lock is of an import that stopped.
+
 ### Investment withdrawals
 
 A negative `amount_cents` on an `investment` row is money taken back out of the portfolio: a sale to cash, a dividend

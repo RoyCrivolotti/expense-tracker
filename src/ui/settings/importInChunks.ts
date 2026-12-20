@@ -6,68 +6,94 @@ import { wasRefused } from '#src/data/apiClient.ts'
  */
 export const IMPORT_CHUNK = 100
 
-/** An import that stopped after some requests were done: `imported` rows are saved, and the others are the caller's still. */
+/** An import that stopped with rows saved, or that may be: the first `imported` are, and the others are the caller's still. */
 export class ImportStopped extends Error {
   /** How many rows are saved. */
   readonly imported: number
-  /** True when the request that failed may have been saved: it was refused by nothing the server said. */
-  readonly maybeSaved: boolean
+  /** The rows up to this one may be saved, by a request nothing said was refused. `imported` when there was none. */
+  readonly maybe: number
 
   constructor(
     message: string,
     imported: number,
-    maybeSaved: boolean,
+    maybe: number,
     options: ErrorOptions,
   ) {
     super(message, options)
     this.name = 'ImportStopped'
     this.imported = imported
-    this.maybeSaved = maybeSaved
+    this.maybe = maybe
   }
 }
 
-const count = (n: number): string => n.toLocaleString('en-US')
+export const countOf = (n: number): string => n.toLocaleString('en-US')
 
 /**
- * What the person is told when a request after the first fails. A row the server names is named by its place in the
- * whole import, not in the request, and whether the rows of that request may be saved depends on what answered: a
- * refusal (a 4xx) wrote nothing, anything else may have.
+ * What the person is told when an import stops with rows saved. A row the server names is named by its place in the whole
+ * import, not in the request, and whether the next rows may be saved depends on what answered: a refusal (a 4xx) wrote
+ * nothing, anything else may have, and goes on being in doubt when the same rows are then refused.
  */
 function stoppedAt(
   error: unknown,
   imported: number,
+  maybe: number,
   total: number,
   sent: number,
 ): ImportStopped {
-  const reason = error instanceof Error ? error.message : String(error)
-  const refused = wasRefused(error)
-  const left = total - imported
+  const reason = (error instanceof Error ? error.message : String(error)).replace(/\.$/, '')
   const named = reason.replace(/\bRow (\d+)\b/g, (_, row: string) => `Row ${Number(row) + imported}`)
-  const message = refused
-    ? `Imported ${count(imported)} of ${count(total)} transactions. The next ${count(sent)} were refused and not saved: ${named}. The ${count(left)} left are still here: fix the cause and confirm again.`
-    : `Imported ${count(imported)} of ${count(total)} transactions. The next ${count(sent)} may or may not have been saved (${reason}). Look in Transactions before you confirm again for the ${count(left)} left, or those ${count(sent)} may be there twice.`
-  return new ImportStopped(message, imported, !refused, { cause: error })
+  const inDoubt = countOf(maybe - imported)
+  const left = total - imported
+  const done = imported === 0 ? '' : `Imported ${countOf(imported)} of ${countOf(total)} transactions. `
+  const one = imported === 0 ? 'The transaction' : 'The last one'
+  const doubt = `may or may not have been saved (${named}). Look in Transactions before you confirm again`
+  const message =
+    maybe === imported
+      ? left === 1
+        ? `${done}${one} was refused and not saved: ${named}. It is still here: fix the cause and confirm again.`
+        : `${done}The next ${countOf(sent)} were refused and not saved: ${named}. The ${countOf(left)} left are still here: fix the cause and confirm again.`
+      : left === 1
+        ? `${done}${one} ${doubt}, or it may be there twice.`
+        : imported === 0
+          ? `The first ${inDoubt} of ${countOf(total)} transactions ${doubt}, or those ${inDoubt} may be there twice.`
+          : `${done}The next ${inDoubt} ${doubt} for the ${countOf(left)} left, or those ${inDoubt} may be there twice.`
+  return new ImportStopped(message, imported, maybe, { cause: error })
+}
+
+/** How far an import has got: the first `saved` rows are saved, and those up to `maybe` may be. */
+export interface ImportReach {
+  saved: number
+  maybe: number
 }
 
 /**
- * `rows` in requests of at most `size`, one after the other. The first request failing is the error it was, as for any
- * import that is one request. A later one stops the import with an {@link ImportStopped} that says how far it got,
- * because the requests before it are saved.
+ * `rows` in requests of at most `size`, one after the other, going on from where an earlier import of them stopped
+ * (`from`). A refusal with no row saved and none in doubt is the error it was. Any other failure stops the import with an
+ * {@link ImportStopped} that says how far it got. `onReach` is told before and after each request, so that what it keeps
+ * is true if the page goes while one is on its way.
  */
 export async function importInChunks<T>(
   rows: readonly T[],
   send: (chunk: T[]) => Promise<void>,
-  options: { size?: number; onProgress?: (imported: number) => void } = {},
+  options: { size?: number; from?: ImportReach; onReach?: (reach: ImportReach) => void } = {},
 ): Promise<void> {
   const size = options.size ?? IMPORT_CHUNK
-  for (let at = 0; at < rows.length; at += size) {
-    const chunk = rows.slice(at, at + size)
+  let { saved, maybe } = options.from ?? { saved: 0, maybe: 0 }
+  const reached = () => options.onReach?.({ saved, maybe })
+  while (saved < rows.length) {
+    const chunk = rows.slice(saved, saved + size)
+    const before = maybe
+    maybe = Math.max(maybe, saved + chunk.length)
+    reached()
     try {
       await send(chunk)
     } catch (error) {
-      if (at === 0) throw error
-      throw stoppedAt(error, at, rows.length, chunk.length)
+      if (wasRefused(error)) maybe = before
+      reached()
+      if (maybe === 0) throw error
+      throw stoppedAt(error, saved, maybe, rows.length, chunk.length)
     }
-    options.onProgress?.(at + chunk.length)
+    saved += chunk.length
+    reached()
   }
 }

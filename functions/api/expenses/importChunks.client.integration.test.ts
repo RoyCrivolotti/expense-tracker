@@ -107,7 +107,7 @@ describe('importing a file over the real routes', () => {
     expect(stopped).toBeInstanceOf(ImportStopped)
     const error = stopped as ImportStopped
     expect(error.imported).toBe(100)
-    expect(error.maybeSaved).toBe(false)
+    expect(error.maybe).toBe(100)
     expect(error.message).toMatch(
       /Imported 100 of 250 transactions\. The next 100 were refused and not saved: Row 130: /,
     )
@@ -145,7 +145,7 @@ describe('importing a file over the real routes', () => {
     const stopped = (await importInChunks(batch(250), send).catch((error: unknown) => error)) as ImportStopped
     expect(stopped).toBeInstanceOf(ImportStopped)
     expect(stopped.imported).toBe(100)
-    expect(stopped.maybeSaved).toBe(false)
+    expect(stopped.maybe).toBe(100)
     expect(stopped.message).toContain(`The next 100 were refused and not saved: ${monthOverflowMessage('2026-08')}.`)
     expect(sent.map((s) => s.status)).toEqual([201, 409])
     expect(saved()).toEqual(batch(100).map((r) => r.description))
@@ -159,7 +159,7 @@ describe('importing a file over the real routes', () => {
     const stopped = (await importInChunks(batch(250), send).catch((error: unknown) => error)) as ImportStopped
     expect(stopped).toBeInstanceOf(ImportStopped)
     expect(stopped.imported).toBe(100)
-    expect(stopped.maybeSaved).toBe(true)
+    expect(stopped.maybe).toBe(200)
     expect(stopped.message).toContain('may or may not have been saved')
     // Request 2 was saved: confirming again for the rest as if it was not would put its rows in twice.
     expect(saved()).toHaveLength(200)
