@@ -81,6 +81,7 @@ The proof is all that stands before the deletion. It is asked for before anythin
 
 | Answer | When |
 | --- | --- |
+| 400 `body_not_allowed` | the request has a body. Refused before the proof is looked at, which stays |
 | 409 `proof_required` | this session holds no proof that counts |
 | 409 `carried_over` | the ledger came from the old address: only [the operator's command](#removing-somebody-by-hand) removes one |
 | 503 `not_set_up` | they have photos and `RECEIPTS` is not bound, or an Apple sign-in and Apple's settings are missing or unreadable. The answer only says that deleting is not available; the log names the setting |

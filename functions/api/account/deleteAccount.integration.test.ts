@@ -91,7 +91,7 @@ async function confirmed(
 
 const del = (
   token: string | null,
-  rest: { body?: unknown; headers?: Record<string, string>; host?: string } = {},
+  rest: { body?: unknown; rawBody?: BodyInit; headers?: Record<string, string>; host?: string } = {},
   e = env,
 ) => invokeAsSession(onRequestDelete, e, { method: 'DELETE', path: '/api/account', token, ...rest })
 const ask = (token: string | null) => invokeAsSession(onRequestGet, env, { path: '/api/account', token })
@@ -133,7 +133,11 @@ describe('breaking cases: without a fresh proof from the first sign-in nobody is
   it('a live session alone is not enough, whatever it sends', async () => {
     const token = await signIn(BEN.id)
     await refused(() => del(token), 409, 'proof_required')
-    await refused(() => del(token, { body: { confirm: 'DELETE', proof: true, userId: BEN.id } }), 409, 'proof_required')
+    await refused(
+      () => del(token, { body: { confirm: 'DELETE', proof: true, userId: BEN.id } }),
+      400,
+      'body_not_allowed',
+    )
   })
 
   it('and is told nothing else, not even that the account could not be deleted anyway', async () => {
@@ -151,8 +155,19 @@ describe('breaking cases: without a fresh proof from the first sign-in nobody is
     const cleos = await confirmed(CLEO)
     const bens = await signIn(BEN.id)
     await refused(() => del(bens), 409, 'proof_required')
-    expect((await del(cleos, { body: { userId: BEN.id, account: 'u7' } })).status).toBe(200)
+    await refused(() => del(cleos, { body: { userId: BEN.id, account: 'u7' } }), 400, 'body_not_allowed')
+    expect((await del(cleos)).status).toBe(200)
     expect([isThere(BEN.id), isThere(CLEO.id)]).toEqual([true, false])
+  })
+
+  it('any body at all is refused, and the proof stays for a try without one', async () => {
+    const token = await confirmed(BEN)
+    for (const body of [{}, 'DELETE', ' ']) await refused(() => del(token, { body }), 400, 'body_not_allowed')
+    // Only spaces and a line end, as they are sent: still a body.
+    const json = { 'content-type': 'application/json' }
+    await refused(() => del(token, { rawBody: ' \n ', headers: json }), 400, 'body_not_allowed')
+    expect((await del(token)).status).toBe(200)
+    expect(isThere(BEN.id)).toBe(false)
   })
 
   it('a proof ten minutes old does not count, and one a moment younger does', async () => {
