@@ -5,8 +5,8 @@
  * the order Tab goes in.
  *
  * jsdom lays nothing out, so the unit tests fake every position this depends on. This is the
- * run against real layout. Manual, like verify:goals-tabs: it needs a browser and takes about a
- * minute, so it is not part of `npm run verify` or CI.
+ * run against real layout. Manual: it needs a browser and takes one to two minutes, so it is not part
+ * of `npm run verify` or CI.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has
  * the seeded demo data and nothing real. Exits 1 and says what was measured if anything fails.
@@ -90,10 +90,16 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
-/** Resolves once the page has not scrolled for 200ms, so a measurement is of where it came to rest. */
-function settled(page) {
+/**
+ * Resolves once the page has drawn this many frames in a row without scrolling, so a measurement is of where it came to
+ * rest. Frames and not milliseconds, so a machine that draws slowly is waited for.
+ */
+function settled(
+  page,
+  frames = 12,
+) {
   return page.evaluate(
-    () =>
+    (enough) =>
       new Promise((resolve) => {
         let last = window.scrollY
         let still = 0
@@ -103,11 +109,12 @@ function settled(page) {
             still = 0
             last = window.scrollY
           }
-          if (still >= 12) resolve(window.scrollY)
+          if (still >= enough) resolve(window.scrollY)
           else requestAnimationFrame(poll)
         }
         requestAnimationFrame(poll)
       }),
+    frames,
   )
 }
 
@@ -139,6 +146,8 @@ async function openGoals(
   await page.goto(`${BASE}/`)
   await page.waitForSelector('text=Recent activity', { timeout: 15000 })
   await openingGone(page)
+  // In a fallback font every label below has another width, and the machine's fonts would decide the answer.
+  await page.evaluate(() => document.fonts.ready)
   if (root) await page.addStyleTag({ content: `html { font-size: ${root}; }` })
   await page.getByRole('button', { name: 'Goals', exact: true }).click()
   await page.getByRole('tablist', { name: 'Goals view' }).waitFor({ timeout: 15000 })
@@ -165,7 +174,7 @@ function measure(page) {
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }
     }
     const sections = {}
-    for (const key of ['portfolio', 'housing', 'fire', 'tracking', 'events']) {
+    for (const key of ['portfolio', 'housing', 'fire', 'tracking', 'changes', 'events']) {
       sections[key] = document.getElementById(`goals-adjust-${key}`)?.getBoundingClientRect().top ?? null
     }
     const stack = document.getElementById('goals-adjust-stack')
@@ -217,7 +226,7 @@ async function checkChartAboveBottomBar(
     const heading = [...document.querySelectorAll('*')].find(
       (el) => el.children.length === 0 && el.textContent === 'Invested portfolio projection',
     )
-    const chart = heading?.closest('section, div[class*="card"], div')?.parentElement?.querySelector('svg[role="img"]')
+    const chart = heading?.closest('[class*="areaHero"]')?.querySelector('svg[role="img"]')
     const r = chart?.getBoundingClientRect()
     const bar = document.querySelector('nav[aria-label="Sections"]').getBoundingClientRect()
     return r ? { top: r.top, bottom: r.bottom, barTop: bar.top, scrolled: window.scrollY } : null
@@ -226,7 +235,7 @@ async function checkChartAboveBottomBar(
     where,
     '(b) the hero chart is found',
     geometry !== null,
-    'no chart svg after the "Invested portfolio projection" heading',
+    'no chart svg in the hero area that holds the "Invested portfolio projection" heading',
   )
   if (!geometry) return
   check(
@@ -266,6 +275,24 @@ async function checkAdjust(
     `it is ${px(first)} under it`,
   )
 
+  // The chips in the order they are shown, and the key each one's section is stored under.
+  const sectionKeys = {
+    Portfolio: 'portfolio',
+    Housing: 'housing',
+    FI: 'fire',
+    'Start date': 'tracking',
+    Monthly: 'changes',
+    Events: 'events',
+  }
+  const order = Object.keys(sectionKeys)
+  const chips = await page.getByRole('navigation', { name: 'Scenario sections' }).getByRole('button').allTextContents()
+  check(
+    where,
+    '(c) the chips are the ones this check goes through',
+    chips.join(', ') === order.join(', '),
+    `the row has ${chips.join(', ')}`,
+  )
+
   // The marked chip follows the page, a few pixels at a time, without skipping or flickering.
   const followed = await page.evaluate(async () => {
     const seen = []
@@ -284,10 +311,9 @@ async function checkAdjust(
     }
     return seen
   })
-  // On a tall screen the last two sections never reach the line (the page ends first), so with
+  // On a tall screen the last three sections never reach the line (the page ends first), so with
   // the demo data the mark goes Portfolio, Housing, FI. A shorter screen gets further down
   // them. Either way it moves down the chips one at a time, never back and never past one.
-  const order = ['Portfolio', 'Housing', 'FI', 'Start date', 'Events']
   const inOrder = followed.every((label, i) => label === order[i])
   check(
     where,
@@ -304,22 +330,14 @@ async function checkAdjust(
     )
   }
 
-  // The chip's name, and the key its section is stored under.
-  const sectionKeys = {
-    Portfolio: 'portfolio',
-    Housing: 'housing',
-    FI: 'fire',
-    'Start date': 'tracking',
-    Events: 'events',
-  }
-  for (const key of Object.keys(sectionKeys)) {
+  for (const key of order) {
     await chip(page, key).tap()
     await settled(page)
     m = await measure(page)
     const gap = gapOf(m, sectionKeys[key])
     const lands = gap >= GAP.min && gap <= GAP.max
     const atEnd = m.y >= m.max - 1
-    if (key === 'Start date' || key === 'Events') {
+    if (key === 'Start date' || key === 'Monthly' || key === 'Events') {
       // The end of the page comes before they can reach the stack, so all that can be asked is
       // that the page went as far as it goes and the chip says where it is.
       check(
@@ -431,7 +449,7 @@ async function checkMemory(
   await link.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const left = await settled(page)
   await link.tap()
-  await page.getByLabel('Assumed inflation').waitFor({ timeout: 5000 })
+  await page.getByRole('textbox', { name: 'Assumed inflation', exact: true }).waitFor({ timeout: 5000 })
   await settled(page)
   await tab(page, 'Chart').tap()
   const returned = await settled(page)
@@ -580,7 +598,7 @@ async function walkFocus(
   const stops = []
   for (let i = 0; i < 120; i++) {
     await page.keyboard.press(direction === 'back' ? 'Shift+Tab' : 'Tab')
-    await page.waitForTimeout(60)
+    await settled(page, 3)
     const stop = await coveredBy()
     if (stop.gone) break
     stops.push(stop)
@@ -633,7 +651,7 @@ async function checkTabOrder(
   const stops = []
   for (let i = 0; i < 120; i++) {
     await page.keyboard.press('Tab')
-    await page.waitForTimeout(40)
+    await settled(page, 3)
     const stop = await page.evaluate(() => {
       const el = document.activeElement
       if (!el || el === document.body || el.closest('nav[aria-label="Sections"]')) return null
@@ -664,6 +682,11 @@ async function checkTabOrder(
     `"${stops[up]?.name}" is above "${stops[up - 1]?.name}"`,
   )
   await context.close()
+}
+
+function listFailures() {
+  console.error(`\n${failures.length} check(s) failed:`)
+  for (const f of failures) console.error(`  - ${f}`)
 }
 
 async function main() {
@@ -700,8 +723,7 @@ async function main() {
   }
 
   if (failures.length > 0) {
-    console.error(`\n${failures.length} check(s) failed:`)
-    for (const f of failures) console.error(`  - ${f}`)
+    listFailures()
     process.exit(1)
   }
   console.log('\nGoals phone navigation OK')
@@ -709,5 +731,7 @@ async function main() {
 
 main().catch((err) => {
   console.error(err.message ?? err)
+  // What failed before it stopped is often why it stopped.
+  if (failures.length > 0) listFailures()
   process.exit(1)
 })

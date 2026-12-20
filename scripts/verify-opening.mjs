@@ -18,7 +18,7 @@
  * the word under it keep their size and place. An installed start cannot show this, since its saved font is there before
  * the first frame.
  *
- * Manual, like the other `verify:*` scripts, and not in CI: it samples frames, and a shared runner drops them. Exits 1
+ * Run by hand and not in CI: it samples frames, and a shared runner drops them. Exits 1
  * and says what was observed if anything fails.
  *
  * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`).

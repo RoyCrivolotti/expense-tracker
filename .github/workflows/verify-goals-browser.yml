@@ -21,6 +21,8 @@ on:
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
       - 'scripts/verify-app-header.mjs'
+      - 'scripts/verify-goals-mobile-tabs.mjs'
+      - 'scripts/verify-logo-press.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
@@ -35,6 +37,8 @@ on:
       - 'src/data/**'
       - 'scripts/verify-goals-desktop.mjs'
       - 'scripts/verify-app-header.mjs'
+      - 'scripts/verify-goals-mobile-tabs.mjs'
+      - 'scripts/verify-logo-press.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
@@ -95,14 +99,30 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node scripts/verify-goals-desktop.mjs
 
-      # Here because this job has a browser and runs for every change of the screens. Once, in Chromium: both engines
-      # gave the same boxes when it was written, so a Mac would add nothing but the wait for one.
+      # The checks below are here because this job has a browser and runs for every change of the screens. Each runs in
+      # one of the parts, since the parts run side by side and one job with all of them would be the slowest by minutes.
+      # The header once, in Chromium: both engines gave the same boxes when it was written, so a Mac would add nothing
+      # but the wait for one. The chart picker's knows only Chromium.
       - name: Measure the app's header on a phone in ${{ matrix.engine }}
         if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.shard == 1 }}
         env:
           CAPTURE_PORT: '5174'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-app-header.mjs
+
+      - name: Check that the Goals chart picker does not overlap on a phone in ${{ matrix.engine }}
+        if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.shard == 2 }}
+        env:
+          CAPTURE_PORT: '5175'
+        run: node scripts/verify-goals-mobile-tabs.mjs
+
+      # In both engines, as they time animations differently: a step of the Mac's one job, not a job of its own.
+      - name: Press the app's mark in ${{ matrix.engine }}
+        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 4) }}
+        env:
+          CAPTURE_PORT: '5176'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-logo-press.mjs
 
   # The one job to require once this workflow is trusted. A matrix job that failed, was
   # cancelled or never started is not `success`, and without `always()` this job would be

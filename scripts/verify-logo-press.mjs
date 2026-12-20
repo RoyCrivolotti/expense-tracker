@@ -13,7 +13,7 @@
  * button beside it, that a tap, Enter and Space all play it, that a press while it plays does not start it over, that
  * focus shows a ring, and that with reduced motion a press moves nothing.
  *
- * Manual, like the other `verify:*` scripts: it needs a browser and a dev server. Starts its own on CAPTURE_PORT (5173
+ * By hand, and in `verify-goals-browser.yml`: it needs a browser and a dev server. Starts its own on CAPTURE_PORT (5173
  * unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
  * Exits 1 and says what was measured if anything fails.
  *
@@ -201,16 +201,24 @@ const samePose = (
   Math.abs(a.opacity - b.opacity) <= fade
 const show = (p) => `x ${p.x.toFixed(1)} y ${p.y.toFixed(1)} w ${p.w.toFixed(1)} h ${p.h.toFixed(1)} o ${p.opacity}`
 
-/** Resolves when the visible mark has nothing playing. */
-const settles = (page) =>
-  page.waitForFunction(
-    (label) =>
-      [...document.querySelectorAll(`button[aria-label="${label}"]`)]
-        .find((b) => b.offsetParent)
-        .getAnimations({ subtree: true }).length === 0,
-    LABEL,
-    { timeout: 5000 },
-  )
+/**
+ * Waits for the visible mark to be at rest, and says whether it came to be. Nothing playing is not enough: the app hears
+ * of the end a frame later, takes its class off then, and refuses every press until it has.
+ */
+const rests = (page) =>
+  page
+    .waitForFunction(
+      (label) => {
+        const button = [...document.querySelectorAll(`button[aria-label="${label}"]`)].find((b) => b.offsetParent)
+        return button.getAnimations({ subtree: true }).length === 0 && !button.querySelector('g').getAttribute('class')
+      },
+      LABEL,
+      { timeout: 5000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    )
 
 const playing = (page) =>
   page.evaluate(
@@ -220,6 +228,55 @@ const playing = (page) =>
         .getAnimations({ subtree: true }).length,
     LABEL,
   )
+
+/**
+ * Holds whatever the next press plays at `at` ms, in the same moment as the press. Held from out here, a slow machine
+ * gets to it after the lead-in, or after the whole press, has gone by.
+ */
+const holdNextPress = (
+  button,
+  at,
+) =>
+  button.evaluate((b, at) => {
+    window.__held = []
+    document.addEventListener(
+      'click',
+      async () => {
+        // React applies the press in a microtask, before the next frame is drawn.
+        await Promise.resolve()
+        window.__held = b.getAnimations({ subtree: true })
+        for (const animation of window.__held) {
+          animation.pause()
+          animation.currentTime = at
+        }
+      },
+      { once: true },
+    )
+  }, at)
+
+/** Lets a held press end, and waits for the mark to be at rest. */
+async function releasePress(page) {
+  await page.evaluate(() => {
+    for (const animation of window.__held) animation.finish()
+  })
+  return rests(page)
+}
+
+/** Waits for the visible mark to play, and says whether it did: a key can reach the page after the press returns. */
+const plays = (page) =>
+  page
+    .waitForFunction(
+      (label) =>
+        [...document.querySelectorAll(`button[aria-label="${label}"]`)]
+          .find((b) => b.offsetParent)
+          .getAnimations({ subtree: true }).length > 0,
+      LABEL,
+      { timeout: 5000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    )
 
 async function checkPress(
   browser,
@@ -302,35 +359,35 @@ async function checkPress(
     handOver.length >= 2 && handOver.every((s) => samePose(s, handOver[0], 0.3, 0.05)),
     handOver.map(show).join(' / '),
   )
-  await settles(page)
+  const over = await rests(page)
   const after = await button.evaluate((b) => b.querySelector('g').getAttribute('class'))
-  check(where, 'when it is over the mark has no animation class left', !after, `${after}`)
+  check(where, 'when it is over the mark has no animation class left', over, `${after}`)
 
-  // Real input: a tap or a click, Enter, Space.
+  // Real input: a tap or a click, Enter, Space. Held past the lead-in, so the second press lands on the opening part.
+  const heldAt = press.leadIn + 150
+  await holdNextPress(button, heldAt)
   if (viewport.phone) await button.tap()
   else await button.click()
-  check(where, `a ${viewport.phone ? 'tap' : 'click'} plays it`, (await playing(page)) > 0)
-  const startTimes = (b) =>
-    Promise.all(b.getAnimations({ subtree: true }).map((a) => a.ready)).then((all) => all.map((a) => a.startTime))
-  const [started] = await button.evaluate(startTimes)
-  // Past the lead-in, so the second press lands on the opening part.
-  await page.waitForTimeout(400)
+  check(where, `a ${viewport.phone ? 'tap' : 'click'} plays it`, await plays(page))
   if (viewport.phone) await button.tap()
   else await button.click()
-  const startedAgain = await button.evaluate(startTimes)
+  const pressedAgain = await button.evaluate((b) =>
+    b.getAnimations({ subtree: true }).map((a) => ({ same: window.__held.includes(a), at: a.currentTime })),
+  )
   check(
     where,
     'a press while it plays does not start it over',
-    startedAgain.length > 0 && startedAgain.every((t) => t === started),
-    `${started} then ${startedAgain}`,
+    pressedAgain.length > 0 && pressedAgain.every((a) => a.same && a.at === heldAt),
+    `held at ${heldAt} ms, then ${JSON.stringify(pressedAgain)}`,
   )
-  await settles(page)
+  await releasePress(page)
 
   await button.focus()
   for (const key of ['Enter', ' ']) {
+    await holdNextPress(button, heldAt)
     await page.keyboard.press(key)
-    check(where, `${key === ' ' ? 'Space' : 'Enter'} plays it`, (await playing(page)) > 0)
-    await settles(page)
+    check(where, `${key === ' ' ? 'Space' : 'Enter'} plays it`, await plays(page))
+    await releasePress(page)
   }
   // Enter and Space were keys pressed on it, so its focus counts as keyboard focus now.
   const ring = await button.evaluate((b) => {
@@ -346,6 +403,10 @@ async function checkPress(
   const calmButton = markButton(calm.page)
   if (viewport.phone) await calmButton.tap()
   else await calmButton.click()
+  // Two frames on, when a press that does play something has started it.
+  await calm.page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
   check(`${where} reduced motion`, 'a press moves nothing', (await playing(calm.page)) === 0)
   const calmClass = await calmButton.evaluate((b) => b.querySelector('g').getAttribute('class'))
   check(`${where} reduced motion`, 'and adds no animation class', !calmClass, `${calmClass}`)
@@ -363,29 +424,54 @@ async function checkPressDuringOpening(
   const page = await context.newPage()
   await page.goto(`${BASE}/`)
   const button = markButton(page)
-  await page.waitForFunction(
-    (label) =>
-      [...document.querySelectorAll(`button[aria-label="${label}"]`)]
-        .find((b) => b.offsetParent)
-        ?.getAnimations({ subtree: true }).length > 0,
+  // Pressed from inside the page on the first frame the opening is there, so a slow machine cannot miss it. A restart
+  // is another animation or an earlier place in the same one: the start time says neither, as it is empty until the
+  // browser has drawn the animation once and while the header's opening waits under the opening screen.
+  const pressed = await page.waitForFunction(
+    (label) => {
+      const b = [...document.querySelectorAll(`button[aria-label="${label}"]`)].find((each) => each.offsetParent)
+      const opening = b?.getAnimations({ subtree: true }) ?? []
+      if (opening.length === 0) return null
+      const before = opening.map((a) => a.currentTime)
+      // Every class the mark has from here to rest. A press kept for later plays once the opening has ended, and waiting
+      // for rest would wait that out too.
+      const mark = b.querySelector('g')
+      const classOf = () => mark.getAttribute('class') ?? ''
+      window.__classes = [classOf()]
+      new MutationObserver(() => window.__classes.push(classOf())).observe(mark, { attributeFilter: ['class'] })
+      b.click()
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          const now = b.getAnimations({ subtree: true })
+          resolve({
+            before,
+            during: now.map((a) => a.currentTime),
+            same: now.length === opening.length && now.every((a, i) => a === opening[i]),
+            swing: b.querySelector('g').getAttribute('class') ?? '',
+          })
+        })
+      })
+    },
     LABEL,
     { timeout: 20000 },
   )
-  const before = await button.evaluate((b) => b.getAnimations({ subtree: true }).map((a) => a.startTime))
-  await button.evaluate((b) => b.click())
-  const during = await button.evaluate((b) => ({
-    starts: b.getAnimations({ subtree: true }).map((a) => a.startTime),
-    swing: b.querySelector('g').getAttribute('class') ?? '',
-  }))
+  const press = await pressed.jsonValue()
   check(
     where,
     'a press during the opening changes nothing',
-    JSON.stringify(before) === JSON.stringify(during.starts) && !/replay/.test(during.swing),
-    JSON.stringify({ before, during }),
+    press.same && press.during.every((at, i) => at >= press.before[i]) && !/replay/.test(press.swing),
+    JSON.stringify(press),
   )
-  await settles(page)
+  const over = await rests(page)
   const after = await button.evaluate((b) => b.querySelector('g').getAttribute('class'))
-  check(where, 'the opening still ends and leaves no class', !after, `${after}`)
+  check(where, 'the opening still ends and leaves no class', over, `${after}`)
+  const [opening, ...later] = await page.evaluate(() => window.__classes)
+  check(
+    where,
+    'the press is not kept and played after the opening',
+    opening !== '' && later.every((name) => name === '' || name === opening),
+    [opening, ...later].join(', '),
+  )
   await context.close()
 }
 

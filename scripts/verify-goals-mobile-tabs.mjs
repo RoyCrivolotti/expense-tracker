@@ -1,14 +1,21 @@
 #!/usr/bin/env node
-/** Playwright regression: Goals secondary chart tabs must not overlap at mobile width. */
+/**
+ * Playwright regression: Goals secondary chart tabs must not overlap or cut a name at mobile width. By hand, and
+ * in `verify-goals-browser.yml`.
+ *
+ * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has
+ * the seeded demo data and nothing real. Exits 1 and says what was measured if anything fails.
+ */
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const BASE = 'http://127.0.0.1:5173'
+const PORT = process.env.CAPTURE_PORT ?? '5173'
+const BASE = `http://127.0.0.1:${PORT}`
 
 function startDev() {
-  return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', '5173'], {
+  return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], {
     cwd: ROOT,
     env: { ...process.env, DOCS_CAPTURE: '1' },
     stdio: 'ignore',
@@ -29,14 +36,18 @@ function stopDev(dev) {
   }
 }
 
+async function answers() {
+  try {
+    return (await fetch(BASE)).ok
+  } catch {
+    return false
+  }
+}
+
 async function waitForServer(ms = 30000) {
   const start = Date.now()
   while (Date.now() - start < ms) {
-    try {
-      if ((await fetch(BASE)).ok) return
-    } catch {
-      /* retry */
-    }
+    if (await answers()) return
     await new Promise((r) => setTimeout(r, 400))
   }
   throw new Error('Dev server did not start')
@@ -52,7 +63,11 @@ export async function assertGoalsSecondaryTabsNoOverlap(page) {
       label: b.textContent ?? '',
       rect: b.getBoundingClientRect(),
       flex: getComputedStyle(b).flex,
+      shown: b.clientWidth,
+      needed: b.scrollWidth,
     }))
+    const cut = boxes.find((box) => box.needed > box.shown + 1)
+    if (cut) return { ok: false, reason: `"${cut.label}" is cut: ${cut.shown} of ${cut.needed}px shown` }
     for (let i = 1; i < boxes.length; i++) {
       if (boxes[i].rect.left < boxes[i - 1].rect.right - 1) {
         return {
@@ -72,6 +87,7 @@ export async function assertGoalsSecondaryTabsNoOverlap(page) {
 }
 
 async function main() {
+  if (await answers()) throw new Error(`Something already answers on ${BASE}; set CAPTURE_PORT to a free port.`)
   const dev = startDev()
   try {
     await waitForServer()
@@ -85,11 +101,11 @@ async function main() {
     })
     await page.goto(`${BASE}/`)
     await page.waitForSelector('text=Recent activity', { timeout: 15000 })
-    await page.getByRole('button', { name: 'Goals' }).click()
+    await page.getByRole('button', { name: 'Goals', exact: true }).click()
     await page.waitForSelector('[aria-label="Secondary chart view"]', { timeout: 15000 })
     const result = await assertGoalsSecondaryTabsNoOverlap(page)
     await browser.close()
-    console.log(`Goals mobile tabs OK (${result.tabCount} tabs, no overlap)`)
+    console.log(`Goals mobile tabs OK (${result.tabCount} tabs, no overlap, every name whole)`)
   } finally {
     stopDev(dev)
   }
