@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (An import sent twice)
+
+- **An import no longer saves rows twice when the connection drops at the wrong moment.** The browser sometimes sends a request again by itself, and Keel saved its rows a second time and said the import had finished. The same goes for adding several transactions at once.
+
 ## December 2026 (An import that stops part way)
 
 - **Settings, Data says how many rows of a file were saved when an import stopped**, and which lines of the file to delete so that the rest can be imported without the same rows twice. It is there after a reload, a lost connection or signing in again, and when you choose the same file again. Choose the file without those lines and it says you can import it; choose one it is not sure about and it says so, with no lines to delete. It used to be said only until you left the page.
