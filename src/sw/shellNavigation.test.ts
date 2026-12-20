@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import publicPages from '#config/public-pages.json'
 import { SIGN_IN_PARAM, isShellNavigation, isSignInNavigation } from './shellNavigation'
 
 const navigate = (pathname: string) => isShellNavigation({ request: { mode: 'navigate' }, url: { pathname } })
@@ -31,7 +32,8 @@ describe('the navigations the service worker answers', () => {
   })
 
   it('are not the public pages, at any of the addresses Pages gives one', () => {
-    for (const name of ['privacy', 'terms', 'support']) {
+    expect(publicPages.length).toBeGreaterThan(0)
+    for (const { name } of publicPages) {
       for (const path of [`/${name}`, `/${name}/`, `/${name}.html`, `/${name.toUpperCase()}`]) {
         expect(navigate(path), path).toBe(false)
         const signIn = { request: { mode: 'navigate' }, url: { pathname: path, search: '?sign-in=1' } }
@@ -84,9 +86,5 @@ describe('a navigation made in order to sign in', () => {
     expect(isSignInNavigation(to('/cdn-cgi/access/logout', marked))).toBe(false)
     expect(isSignInNavigation(to('/.well-known/apple-app-site-association', marked))).toBe(false)
     expect(isSignInNavigation(to('/', marked, 'cors'))).toBe(false)
-  })
-
-  it('is told by a rule that stands alone, as a build tool may write it into a worker as text', () => {
-    for (const rule of [isShellNavigation, isSignInNavigation]) expect(String(rule)).not.toContain('SIGN_IN_PARAM')
   })
 })

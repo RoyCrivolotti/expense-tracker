@@ -73,11 +73,21 @@ describe('deploy.yml, the ship job', () => {
   it('then asks the session hosts of both projects, last, even when the probe before it failed', () => {
     const last = steps.at(-1) ?? ''
 
-    expect(last).toContain('run: node scripts/probe-session-hosts.mjs expense-tracker roy-expenses-stg\n')
+    expect(last).toContain('run: node scripts/probe-session-hosts.mjs expense-tracker --staging roy-expenses-stg\n')
     expect(last).toContain('if: ${{ !cancelled() }}')
     expect(last).not.toMatch(/continue-on-error|\|\|/)
     expect(last).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}')
     expect(workflow).toMatch(/^ {2}CLOUDFLARE_ACCOUNT_ID: /m)
+  })
+
+  it('puts nothing on the app’s own project before its public pages have been read', () => {
+    const script = read('scripts/deploy.sh')
+    const check = script.indexOf('\nnode scripts/check-public-pages.mjs dist "$PROJECT_NAME"\n')
+
+    expect(script).toContain('set -euo pipefail')
+    expect(check).toBeGreaterThan(script.indexOf('\nnpm run build\n'))
+    expect(check).toBeLessThan(script.indexOf('\nnpx wrangler pages deploy'))
+    expect(step('npm run deploy')).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}')
   })
 
   it('deploys every environment the check reads', () => {

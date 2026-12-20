@@ -71,6 +71,8 @@ on:
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
       - 'scripts/verify-public-pages.mjs'
+      - 'scripts/publicPageMarks.mjs'
+      - 'config/public-pages.json'
       - 'vite.startGuard.ts'
       - '.github/workflows/verify-offline-start.yml'
   push:
@@ -83,6 +85,8 @@ on:
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
       - 'scripts/verify-public-pages.mjs'
+      - 'scripts/publicPageMarks.mjs'
+      - 'config/public-pages.json'
       - 'public/**'
       - 'index.html'
       - 'src/boot/**'

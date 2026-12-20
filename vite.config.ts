@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { docsCaptureMocks } from './vite.docsCapture'
 import { startGuard } from './vite.startGuard'
+import publicPages from './config/public-pages.json'
 
 function resolveBuildId(): string {
   const sha = process.env.GITHUB_SHA ?? process.env.CF_PAGES_COMMIT_SHA
@@ -34,7 +35,7 @@ export default defineConfig({
         // The drawings the icon PNGs are made from, which nothing loads at run time, and the public pages with their files
         // (docs/PUBLIC-PAGES.md), which are always the server's: kept here they would be an old policy, and a download for
         // everyone who opens the app.
-        globIgnores: ['icons/app-icon*.svg', 'privacy.html', 'terms.html', 'support.html', 'pages/**'],
+        globIgnores: ['icons/app-icon*.svg', ...publicPages.map(({ name }) => `${name}.html`), 'pages/**'],
         rollupFormat: 'iife',
       },
       devOptions: { enabled: false },
