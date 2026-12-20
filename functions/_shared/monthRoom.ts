@@ -24,6 +24,16 @@ export function roomForOneSql(
   return { sql: `${ROWS_IN_MONTH} + 1 <= ?`, params: [owner, month, MAX_ROWS_PER_REQUEST] }
 }
 
+/** For a batch that adds rows to several months: one guard a month, ahead of the inserts, that it can take them all. */
+export function roomInMonthsGuard(
+  db: D1Database,
+  owner: string,
+  incoming: ReadonlyMap<string, number>,
+): D1PreparedStatement[] {
+  const sql = guardSql(`${ROWS_IN_MONTH} + ? <= ?`)
+  return [...incoming].map(([month, rows]) => db.prepare(sql).bind(owner, month, rows, MAX_ROWS_PER_REQUEST))
+}
+
 /**
  * Moving the rows `ids` of `owner` into `month` keeps it within the bound. Rows already in the month add nothing, so
  * an edit that moves none in holds whatever the month has. Read before the move. `prefix` counts the rows that move

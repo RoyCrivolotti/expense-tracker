@@ -231,8 +231,11 @@ One chunk of one table of the owner's ledger as NDJSON, for the CSV export and t
 single-row `POST /transactions` and `PATCH` and `DELETE /transactions/:id` sit beside them.
 
 - **`POST /transactions/bulk`** with `{ transactions: [...] }` answers 201 with `{ created, transactions }`. The whole
-  batch is validated before anything is written and a bad row is a 400 that names it ("Row 7: ..."). Rows are inserted
-  one at a time, because a plan-linked row reads the installment index of the row before it.
+  batch is validated before anything is written and a bad row is a 400 that names it ("Row 7: ..."). The app sends an
+  `Idempotency-Key` (16 to 64 letters, digits, `-`, `_`): the rows are saved in one batch, and a repeat within 7 days
+  saves nothing and gets the same rows ([decision](./decisions/bulk-create-request-key.md)). A key with other rows is a
+  409, and a malformed one, or one beside a `planId`, a 400. With no key, rows go in one at a time, since an
+  installment's index is read from the row before it.
 - **`PATCH /transactions/bulk`** takes rows by id or by filter. `patch` may hold `categoryId`, `accountId`, `type`,
   `date`, `budgetMonth`, `flagId`, `settledBy` and `description`, and at least one.
   - By id, `{ ids, patch }` answers `{ updated, transactions }`. A reimbursement that would settle a row already settled
@@ -270,26 +273,23 @@ single-row `POST /transactions` and `PATCH` and `DELETE /transactions/:id` sit b
   write's own statement or batch ([`monthRoom.ts`](../functions/_shared/monthRoom.ts)): one more row read per row added.
 - `ids` holds at most 500 positive whole numbers, sent as JSON numbers (a string or `true` is a 400, never coerced;
   duplicates are dropped), bound as one JSON string because D1 allows 100 bound values per statement.
-- `POST /transactions/bulk` takes at most 1,000 rows, and a note is at most 2,000 characters wherever one is written.
-  A body of JSON `null` is a 400 on every route that reads one. A JSON body over 256 KiB is a 413, read as it arrives and
-  refused without reading the rest; `POST /transactions/bulk` allows 8 MiB, enough for 1,000 rows with the longest notes. The Settings import sends at most 100 rows a request
-  (about 600 statements; 1,000 would be 6,000), one after the other. A request that fails after others went through
-  leaves those saved, and the import says how many and whether the failed request may have been saved too: a refusal
-  (a 4xx) saved nothing, anything else may have, and the app then reads again what it shows, so those rows are listed.
-  With Transactions open the list is also read again after every request, back to the depth it was scrolled to. On the
-  SQLite stand-in a thousand rows returned 330 rows with the list closed, about 1,400 with it open at the top, and 14,000
-  to 52,000 with it scrolled to the end of a ledger of 1,400 to 5,200 rows (statements barely move), so import with the
-  list closed.
+- `POST /transactions/bulk` takes at most 1,000 rows, and a note is at most 2,000 characters wherever one is written. A
+  body of JSON `null` is a 400 on every route that reads one. A JSON body over 256 KiB is a 413, read as it arrives and
+  refused without reading the rest; `POST /transactions/bulk` allows 8 MiB, enough for 1,000 rows with the longest
+  notes. The Settings import sends at most 100 rows a request (118 statements on the stand-in), one after the other. A
+  request that fails after others went through leaves those saved, and the import says how many and whether the failed
+  request may have been saved too: a refusal (a 4xx) saved nothing, anything else may have, and the app then reads again
+  what it shows, so those rows are listed. With Transactions open the list is also read again after every request, back
+  to the depth it was scrolled to. On the SQLite stand-in a thousand rows returned 330 rows with the list closed, about
+  1,400 with it open at the top, and 14,000 to 52,000 with it scrolled to the end of a ledger of 1,400 to 5,200 rows
+  (statements barely move), so import with the list closed.
 
 **Cost in D1 statements**, counted on a real D1 through the real middleware, with its access checks stubbed (about five
-more for the owner, an estimate): a create is 6n + 5 for n rows (125 for 20), an edit by ids is 6 at any size for a
-category change (the rows are read back in one query with status and labels derived in SQL; counted for 50 rows), and a
+more for the owner, an estimate): a create with no key is 6n + 5 for n rows (125 for 20) and with one, on the local D1,
+n + 7 and one for each month named, an edit by ids is 6 at any size for a category change (counted for 50 rows), and a
 delete is 7 for 1 row and for 20. Only the stand-in has counted the edit by filter and the labels route, at 7 and 6
 however many rows, and the other patches of an edit by ids: 5 for a description or a date, 7 for a flag and 9 for a
-settle. Cloudflare documents a limit of 50 queries per invocation on the Free plan, which was not enforced when probed
-([SCALING.md](./SCALING.md#observed-on-a-free-account)). The maintainer's deployment runs on Workers Paid, which allows
-1,000 ([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). What the counts mean for a large request if
-the Free limit is enforced, and how to check again, is in [MEASURING.md](./MEASURING.md#the-50-queries-per-invocation).
+settle. Against the limit on queries per invocation: [MEASURING.md](./MEASURING.md#the-50-queries-per-invocation).
 
 ## DELETE /wealth-accounts/:id
 

@@ -14,7 +14,7 @@ import {
   findStored,
   maybeApplyAutoLabel,
 } from './inMemoryGuards'
-import { deriveOne, nextId, type InMemoryState, type Op, type OwnerStore } from './inMemoryStore'
+import { deriveOne, derivedTransactions, nextId, type InMemoryState, type Op, type OwnerStore } from './inMemoryStore'
 
 /**
  * Release rows that pointed at a deleted reimbursement, as the D1 cascade does.
@@ -186,12 +186,18 @@ export const bulkInsertTransactions: Op<'bulkInsertTransactions'> = (
   state,
   owner,
   inputs,
+  requestKey,
 ) => {
+  const store = state.storeFor(owner)
+  const first = requestKey === undefined ? undefined : store.savedRequests.get(requestKey)
+  if (first) return Promise.resolve(derivedTransactions(store).filter((row) => first.includes(row.id)))
   // Mirrors the D1 adapter, which refuses the whole request before the first row is written.
-  assertMonthsHaveRoom(
-    state.storeFor(owner),
-    rowsPerMonth(inputs.map((input) => input.budgetMonth)),
-    monthOverflowMessage,
-  )
-  return Promise.resolve(inputs.map((input) => insertOne(state, owner, input)))
+  assertMonthsHaveRoom(store, rowsPerMonth(inputs.map((input) => input.budgetMonth)), monthOverflowMessage)
+  const saved = inputs.map((input) => insertOne(state, owner, input))
+  if (requestKey !== undefined)
+    store.savedRequests.set(
+      requestKey,
+      saved.map((row) => row.id),
+    )
+  return Promise.resolve(saved)
 }

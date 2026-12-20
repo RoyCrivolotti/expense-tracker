@@ -42,7 +42,7 @@ async function failure(write: () => Promise<unknown>): Promise<{ status: number;
   throw new Error('the write was not refused')
 }
 
-describe('the in-memory repository keeps a month within the bound, as the D1 adapter does', () => {
+describe('the in-memory repository writes as the D1 adapter does', () => {
   it('adds up to the bound and refuses the row after', async () => {
     const { repo, input } = withMarch(MAX_ROWS_PER_REQUEST - 1)
     await repo.insertTransaction(OWNER, input(MARCH))
@@ -61,6 +61,17 @@ describe('the in-memory repository keeps a month within the bound, as the D1 ada
       message: monthOverflowMessage(MARCH),
     })
     expect((await repo.loadDataset(OWNER)).transactions.filter((t) => t.budgetMonth === APRIL)).toHaveLength(0)
+  })
+
+  it('saves a request with a key once, and returns the same rows for it again', async () => {
+    const { repo, input } = withMarch(0)
+    const rows = [input(APRIL), input(MARCH)]
+    const first = await repo.bulkInsertTransactions(OWNER, rows, 'a-key')
+    expect(await repo.bulkInsertTransactions(OWNER, rows, 'a-key')).toEqual(first)
+    expect((await repo.loadDataset(OWNER)).transactions).toHaveLength(2)
+    await repo.bulkInsertTransactions(OWNER, rows, 'another-key')
+    await repo.bulkInsertTransactions('other@example.com', [], 'a-key')
+    expect((await repo.loadDataset(OWNER)).transactions).toHaveLength(4)
   })
 
   it('refuses a move into a full month, one row or many, and lets an edit in place through', async () => {

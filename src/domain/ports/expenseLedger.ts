@@ -161,9 +161,11 @@ export interface ExpenseLedgerWrites {
     owner: string,
     yearMonth: string,
   ): Promise<void>
+  /** With a `requestKey`, a second call with the same one saves nothing and returns the rows of the first. */
   bulkInsertTransactions(
     owner: string,
     inputs: NewTransaction[],
+    requestKey?: string,
   ): Promise<Transaction[]>
 }
 

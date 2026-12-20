@@ -8,6 +8,7 @@ import { suggestDescriptions } from '../dbDescriptionSuggest'
 import { readUsage } from '../dbUsage'
 import { readExportChunk } from '../dbExport'
 import { deleteTransaction, insertTransaction, updateTransaction } from '../dbTransactionWrite'
+import { bulkInsertOnce } from '../dbBulkInsertOnce'
 import { bulkInsertTransactions, bulkUpdateTransactions, deleteTransactions } from '../dbTransactionBulkWrite'
 import { addLabelsToTransactions, bulkUpdateTransactionsByFilter } from '../dbBulkEdit'
 import { setStatementPaid } from '../dbStatements'
@@ -157,7 +158,11 @@ export function ledgerWrites(env: Env): LedgerWrites {
     bulkInsertTransactions: (
       owner,
       inputs,
-    ) => bulkInsertTransactions(env, owner, inputs),
+      requestKey,
+    ) =>
+      requestKey === undefined
+        ? bulkInsertTransactions(env, owner, inputs)
+        : bulkInsertOnce(env, owner, inputs, requestKey),
   }
 }
 
