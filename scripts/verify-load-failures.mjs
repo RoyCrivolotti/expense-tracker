@@ -11,6 +11,7 @@
  * comma-separated>. Exits 1 and says what was on the screen if anything fails.
  */
 import { createHash } from 'node:crypto'
+import { createServer } from 'node:http'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -117,12 +118,13 @@ async function told(page) {
 /** A page whose one automatic reload is spent, unless `reloads`. Without a service worker: a first visit, the worst case. */
 async function newPage(
   browser,
-  { reloads = false, worker = false, storageState = undefined } = {},
+  { reloads = false, worker = false, storageState = undefined, bypassCSP = false } = {},
 ) {
   const context = await browser.newContext({
     serviceWorkers: worker ? 'allow' : 'block',
     viewport: { width: 1280, height: 900 },
     storageState,
+    bypassCSP,
   })
   if (!reloads) await context.addInitScript((build) => sessionStorage.setItem('chunk-reload-build', build), BUILD)
   const page = await context.newPage()
@@ -461,6 +463,175 @@ async function reloadsOnce(
   }
 }
 
+const MAIN_STYLES = `/assets/${START.find((file) => /^index-.*\.css$/.test(file))}`
+const covered = async (page) => (await startMessage(page).count()) > 0
+const styled = (page) => page.evaluate(() => getComputedStyle(document.body).margin === '0px')
+
+/** Opens the app with its first ask for the styles failed, and returns what ends the second one, which is on its way. */
+async function openWithoutStyles(
+  engine,
+  site,
+  page,
+) {
+  const failFirst = site.hold(MAIN_STYLES)
+  const mark = site.state.requests.length
+  await page.goto(site.origin, { waitUntil: 'commit' })
+  await until(() => Promise.resolve(site.state.requests.slice(mark).some((request) => request.path === MAIN_STYLES)))
+  if (engine === 'webkit') await opened(page)
+  // In this order: letting one go takes away whatever holds the path.
+  failFirst()
+  const failAgain = site.hold(MAIN_STYLES)
+  await opened(page)
+  return failAgain
+}
+
+/**
+ * The main stylesheet fails after the app is in the page: WebKit puts it there without waiting for its styles, and Chromium
+ * once the first ask for them has failed.
+ */
+async function lateStylesheet(
+  browser,
+  engine,
+) {
+  const where = `${engine}, a stylesheet of the start that fails late`
+  const path = MAIN_STYLES
+  const site = await newSite()
+  /** Only Chromium shows the app before the second ask has ended; WebKit has it in the page and draws nothing. */
+  const usedWithoutStyles = async () => {
+    const typed = await newPage(browser, { reloads: true })
+    site.state.failing.set(path, 'page')
+    site.state.slow.delete(path)
+    const failAgain = await openWithoutStyles(engine, site, typed.page)
+    await startTyping(typed.page)
+    failAgain()
+    const said = await until(() => covered(typed.page))
+    await typed.page.waitForTimeout(1_500)
+    check(
+      where,
+      'under a form that was opened meanwhile says so, with no reload',
+      said && typed.loads.count === 1,
+      `${typed.loads.count} loads; ${await onScreen(typed.page)}`,
+    )
+    site.state.failing.delete(path)
+    await retryButton(typed.page).last().click()
+    await until(async () => !(await covered(typed.page)))
+    check(
+      where,
+      'and a press that gets it gives the form back as it was',
+      typed.loads.count === 1 &&
+        (await styled(typed.page)) &&
+        (await description(typed.page).inputValue()) === 'Dinner with Ana',
+      `${typed.loads.count} loads; ${await onScreen(typed.page)}`,
+    )
+    await typed.context.close()
+  }
+  try {
+    for (const worker of [false, true]) {
+      const visit = worker ? 'with a worker whose copy of it is gone' : 'on a first visit'
+      const { context, page, loads } = await newPage(browser, { reloads: true, worker })
+      if (worker) {
+        await page.goto(site.origin)
+        await page.evaluate(() => navigator.serviceWorker.ready)
+        await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+        await page.evaluate(async (gone) => {
+          for (const name of await caches.keys()) {
+            const cache = await caches.open(name)
+            for (const request of await cache.keys()) if (request.url.includes(gone)) await cache.delete(request)
+          }
+        }, path)
+      }
+      const before = loads.count
+      site.state.failing.set(path, 'page')
+      site.slow(path, 400)
+      await page.goto(site.origin)
+      const said = await until(async () => (await covered(page)) && loads.count === before + 2)
+      await page.waitForTimeout(2_000)
+      check(
+        where,
+        `${visit}, and goes on failing reloads the page once, and then says so`,
+        said && (await told(page)) === UNREACHABLE && loads.count === before + 2,
+        `${loads.count - before} loads; ${await onScreen(page)}`,
+      )
+      site.state.failing.delete(path)
+      await retryButton(page).last().click()
+      check(
+        where,
+        `${visit}, and the app is there, with its styles, once a press gets it`,
+        (await until(async () => !(await covered(page)) && (await styled(page)))) && loads.count === before + 2,
+        `${loads.count - before} loads; ${await onScreen(page)}`,
+      )
+      await context.close()
+    }
+
+    if (engine === 'chromium') await usedWithoutStyles()
+    site.state.slow.delete(path)
+    const offline = await newPage(browser, { reloads: true })
+    site.state.failing.set(path, 'cut')
+    const goOffline = await openWithoutStyles(engine, site, offline.page)
+    for (const gone of ['/', ...built.map((file) => `/assets/${file}`)]) site.state.failing.set(gone, 'cut')
+    goOffline()
+    const still = await until(() => covered(offline.page))
+    await retryButton(offline.page).last().click()
+    await offline.page.waitForTimeout(1_500)
+    check(
+      where,
+      'with the network gone says so, and a press keeps the page',
+      still && (await told(offline.page)) === UNREACHABLE && offline.loads.count === 1,
+      `${offline.loads.count} loads; ${await onScreen(offline.page)}`,
+    )
+    await offline.context.close()
+  } finally {
+    await site.close()
+  }
+}
+
+/** A stylesheet that is only slow. A press on the button leaves it to come, since a second ask would start it over. */
+async function pressedWhileComing(
+  browser,
+  engine,
+) {
+  const tries = [['the stylesheet', false]]
+  // Only Chromium shows the app, to type in, before the second ask has ended.
+  if (engine === 'chromium') tries.push(['the second ask for the stylesheet, with something typed', true])
+  await Promise.all(
+    tries.map(async ([what, typed]) => {
+      const where = `${engine}, pressed while ${what} is on its way`
+      const site = await newSite()
+      const { context, page, loads } = await newPage(browser, { reloads: true })
+      try {
+        let answer
+        if (typed) {
+          site.state.failing.set(MAIN_STYLES, 'page')
+          answer = await openWithoutStyles(engine, site, page)
+          site.state.failing.delete(MAIN_STYLES)
+          await startTyping(page)
+        } else {
+          answer = site.hold(MAIN_STYLES)
+          await page.goto(site.origin, { waitUntil: 'commit' })
+        }
+        const said = await until(() => covered(page), 20_000)
+        const asks = () => site.state.requests.filter((request) => request.path === MAIN_STYLES).length
+        const before = asks()
+        await retryButton(page).last().click()
+        await page.waitForTimeout(10_000)
+        const left = asks() === before
+        answer()
+        const there = await until(async () => !(await covered(page)) && (await styled(page)) && (await opened(page)))
+        const kept = !typed || (await description(page).inputValue()) === 'Dinner with Ana'
+        check(
+          where,
+          'it is left to come, and the app is there with it, as it was',
+          said && left && there && kept && loads.count === 1,
+          `told: ${said}, left: ${left}, kept: ${kept}, ${loads.count} loads; ${await onScreen(page)}`,
+        )
+      } finally {
+        await context.close()
+        await site.close()
+      }
+    }),
+  )
+}
+
 /** The same app under other file names, as the next deploy leaves it. */
 function nextDeploy(dir) {
   cpSync(DIST, dir, { recursive: true })
@@ -636,6 +807,7 @@ async function filesThatNeverCome(
   await Promise.all(
     [
       ['the start', fileOf('index'), stopNamed('Dashboard')],
+      ['the start, the stylesheet,', MAIN_STYLES, stopNamed('Dashboard')],
       ['a screen', fileOf('AnalyticsTab'), stopNamed('Analytics')],
     ].map(async ([what, path, stop]) => {
       const where = `${engine}, ${what} whose file does not come`
@@ -1599,9 +1771,91 @@ async function signInLeftElsewhere(
   )
 }
 
+/** A stylesheet of a browser extension, which the policy or its own server may refuse. The app is used without it. */
+async function somebodyElsesStylesheet(
+  browser,
+  engine,
+) {
+  const other = createServer((req, res) => {
+    if (req.url === '/never.css') return
+    if (req.url === '/cut.css') return req.socket.destroy()
+    res.writeHead(req.url === '/missing.css' ? 404 : 200, { 'content-type': 'text/css' }).end()
+  })
+  await new Promise((resolve) => other.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${other.address().port}`
+  const tries = ['link', '@import'].flatMap((by) =>
+    ['before', 'after'].flatMap((when) =>
+      // With one that never answers in the head, WebKit reads no further in the page: there is no app to look at.
+      ['fine', 'missing', 'cut', ...(engine === 'webkit' && when === 'before' ? [] : ['never'])].map((how) => ({
+        by,
+        when,
+        how,
+      })),
+    ),
+  )
+  /** As soon as there is a head: later, the page can have been read to its end. */
+  const add = ({ by, address }) => {
+    const put = () => {
+      const file = document.createElement(by === 'link' ? 'link' : 'style')
+      if (by === 'link') Object.assign(file, { rel: 'stylesheet', href: address })
+      else file.textContent = `@import url(${address});`
+      document.head.append(file)
+    }
+    if (document.head) return put()
+    new MutationObserver((_, watch) => {
+      if (!document.head) return
+      watch.disconnect()
+      put()
+    }).observe(document, { childList: true, subtree: true })
+  }
+  const one = async ({ by, when, how }) => {
+    // The policy refuses a fine one. It is put aside for the others, which have to get as far as their server.
+    const refused = how === 'fine'
+    const where = `${engine}, a stylesheet that is not the app’s, by ${by}, ${refused ? 'refused' : how}, ${when} the start`
+    const site = await newSite()
+    site.state.expectRefused = () => refused
+    const { context, page, loads } = await newPage(browser, { reloads: true, bypassCSP: !refused })
+    const file = { by, address: `${origin}/${how}.css` }
+    try {
+      if (when === 'before') await context.addInitScript(add, file)
+      await page.goto(site.origin, { waitUntil: 'commit' })
+      const there = await opened(page)
+      if (when === 'after') await page.evaluate(add, file)
+      // Past the 15 seconds after which a start that is not over is told.
+      await page.waitForFunction(() => performance.now() > 16_500)
+      const usable = await startTyping(page).then(
+        () => true,
+        () => false,
+      )
+      check(
+        where,
+        'is no reason for a word, a reload or an app that cannot be used',
+        there && usable && loads.count === 1 && !(await covered(page)),
+        `usable: ${usable}, ${loads.count} loads; ${await onScreen(page)}`,
+      )
+    } finally {
+      await context.close()
+      await site.close()
+    }
+  }
+  try {
+    const queue = [...tries]
+    await Promise.all(
+      Array.from({ length: AT_ONCE }, async () => {
+        for (let next = queue.shift(); next; next = queue.shift()) await one(next)
+      }),
+    )
+  } finally {
+    other.closeAllConnections()
+    other.close()
+  }
+}
+
 const SCENARIOS = [
   everyFile,
   reloadsOnce,
+  lateStylesheet,
+  pressedWhileComing,
   afterADeploy,
   updateMissingAFile,
   offlineOnAFirstVisit,
@@ -1611,6 +1865,7 @@ const SCENARIOS = [
   usedWhileReloading,
   updateAfterEdits,
   somebodyElsesScript,
+  somebodyElsesStylesheet,
   twoBuildsInTurn,
   serverInTrouble,
   setupBox,
