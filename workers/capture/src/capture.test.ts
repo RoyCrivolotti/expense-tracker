@@ -768,6 +768,34 @@ describe('the log line', () => {
     expect(typeof last()?.ms).toBe('number')
   })
 
+  it('never says where a request came from, whatever became of it', async () => {
+    const spies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => undefined),
+    )
+    const from = ['203.0.113.7', '2001:db8::7'] as const
+    const headers = {
+      'cf-connecting-ip': from[0],
+      'cf-connecting-ipv6': from[1],
+      'x-real-ip': from[0],
+      'x-forwarded-for': from.join(', '),
+    }
+    const broken = { ...env, DB: undefined } as unknown as CaptureEnv
+    const today = { ...PURCHASE, date: new Date().toISOString() }
+    await worker.fetch(request({ headers, body: today }), env, ctx)
+    await worker.fetch(request({ headers, body: today }), env, ctx)
+    await worker.fetch(request({ headers, body: { ...today, body: 'Your code is 482913' } }), env, ctx)
+    await worker.fetch(request({ headers, key: 'xpk_nope' }), env, ctx)
+    await worker.fetch(request({ headers, body: 'not json' }), env, ctx)
+    await worker.fetch(request({ headers, body: today }), broken, ctx)
+
+    const calls = spies.flatMap((s) => s.mock.calls)
+    spies.forEach((s) => s.mockRestore())
+    expect(calls.map(([line]) => (line as CaptureLogLine).reason)).toEqual(
+      expect.arrayContaining(['stored', 'replay', 'code-like', 'no-valid-key-header', 'bad-body', 'exception']),
+    )
+    for (const address of from) expect(JSON.stringify(calls)).not.toContain(address)
+  })
+
   it.each([
     ['no amount with a currency marker', { body: 'Recibo pagado, referencia AB-12' }, 'no-amount'],
     ['a code and no other number', { body: 'Your code is 482913' }, 'code-like'],
