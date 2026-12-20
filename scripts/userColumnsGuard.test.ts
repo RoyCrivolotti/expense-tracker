@@ -35,6 +35,8 @@ const MAY_NAME = new Map([
     'functions/_shared/systemRestoreSql.ts',
     'writes the export back into an empty database, a carried-over row with its address',
   ],
+  ['scripts/demo/forgetPeople.ts', 'tells whom to keep when staging forgets people; writes neither column'],
+  ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
@@ -52,6 +54,7 @@ const MAY_NAME_FIRST = new Map([
     'reads it, so that only a first sign-in proves who someone is; writes no sign-in',
   ],
   ['functions/_shared/backupSystem.ts', 'names the column the daily export keeps; writes no row'],
+  ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
 ])
 
 const FIRST = /\b(is_first|isFirst)\b/i

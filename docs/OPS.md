@@ -13,7 +13,8 @@ Cloudflare without touching production. The setup scripts read the names and hos
 
 1. `wrangler d1 create <your-dev-d1-database>` → copy id to `config/dev.json`
 2. `npm run setup:staging-project` (creates the staging Pages project, binds D1)
-3. `npm run seed:dev` (empty DB; **do not** run `migrate:dev` first)
+3. `npm run migrate:dev` (creates the tables), then fill them: with your own ledger
+   ([below](#copying-your-own-ledger-to-staging)) or with the demo one ([below](#resetting-staging-to-demo-data))
 
 ### 2. Custom domain + DNS
 
@@ -58,11 +59,11 @@ default. How the deploy applies migrations, and why a dev database ahead of `mai
 | `scripts/setup-access-apps.mjs` | `setup:access-apps` | Sync prod + staging Access apps |
 | `scripts/setup-access-migrate.mjs` | `setup:access-migrate` | Strip staging hostnames from the production Access application |
 | `scripts/setup-dev-bindings.mjs` | `setup:dev-bindings` | Re-apply D1 bindings on the staging project |
-| `scripts/seed-dev.mjs` | `seed:dev` / `seed:dev-from-prod` | Prod D1 export → dev (`.tmp/` gitignored); private QA only |
+| `scripts/seed-dev.ts` | `seed:dev` / `seed:dev-from-prod` | Replace all of the dev database's data with the operator's own ledger from production ([below](#copying-your-own-ledger-to-staging)) |
 | `scripts/seed-demo-staging.mjs` | `seed:demo-staging` | Synthetic demo tenant on the dev database (public fixtures) |
 | `scripts/reset-staging-demo.ts` | `reset:staging-demo` | Replace all of the dev database's data with the made-up demo ledger (below) |
 | `scripts/gen-demo-ledger.ts` | `demo:sql` | Write that demo ledger as SQL, touching no database |
-| `scripts/migrate.mjs` | `migrate`, `migrate:dev` | Check any database against `migrations/`, or apply what it lacks (`migrate:dev`: dev, post-seed only) |
+| `scripts/migrate.mjs` | `migrate`, `migrate:dev` | Check any database against `migrations/`, or apply what it lacks (`migrate:dev`: dev) |
 | `scripts/entitlement-free.ts` | `entitlement:free` | Give a person free access or take it back, on any database ([below](#giving-someone-free-access)) |
 | `scripts/measure-d1.mjs` | `measure:d1` | Measure rows billed per route on the dev D1 as a synthetic owner; see [MEASURING.md](./MEASURING.md) |
 | `scripts/deploy-dev.sh` | `deploy:dev` | Deploy to the staging project |
@@ -90,6 +91,48 @@ only. Other staging users are untouched.
 never commit passwords).
 
 To use a different demo email: `DEMO_EMAIL=you@example.com npm run seed:demo-staging`.
+
+## Copying your own ledger to staging
+
+`npm run seed:dev` replaces every person's data in the staging database with one person's ledger from production: the
+operator's, `ownerEmail` in your gitignored `config/access.json`. No option or variable names anybody else. It is the
+reset of the next section with other rows, so it refuses the same things, only reads without `--replace-all-data`, and
+takes a restore point of staging before it writes.
+
+```bash
+cd <your checkout> && npm run seed:dev
+cd <your checkout> && npm run seed:dev -- --replace-all-data
+```
+
+- **Whose rows.** Production is only read, one table at a time, and each of those statements names the one owner. A row
+  that comes back and is not theirs stops the copy before anything is written. There is no export of the database.
+- **Which tables.** `scripts/seedDev/rules.ts` has a rule for each: copied for that owner, or left empty with the reason
+  (receipts, capture keys, push devices). A migration that adds a table fails the build until it has one. Who may sign in
+  is neither read from production nor changed on staging.
+- **On your computer.** The rows are never written to a file, and wrangler's own log is off for these commands.
+- Both databases must have the same migrations. A copy that fails partway is put right by running it again.
+
+### Deleting the copies an older version made
+
+`seed:dev` used to copy the whole of production, everybody in it. This deletes all of that from staging. The first
+command only reads, and says how many rows would go:
+
+```bash
+cd <your checkout> && npm run reset:staging-demo -- --forget-everyone-except <demo account>
+cd <your checkout> && npm run reset:staging-demo -- --forget-everyone-except <demo account> --replace-all-data
+```
+
+- **Every ledger goes**, yours on staging too, and the demo ledger takes its place.
+- **So does every person** but you (`ownerEmail`, or `DEMO_OWNER`) and the addresses you name, separated by commas: their
+  place on the allow-list, requests, sign-ins, sessions and subscriptions, whether they came before or with the app's own
+  sign-in. They can no longer open staging. Sign-ins under way are dropped for everybody. Production is not touched.
+- **Nothing is written on your computer**, so a receipt uploaded on staging leaves its file in the bucket staging binds
+  as `RECEIPTS` and no list of it: look there for folders named after an address. The copies themselves brought no files.
+- The undo it prints brings everything back, for as long as Time Travel reaches: 30 days on Workers Paid, 7 on Free.
+  Cloudflare documents no way to end that sooner.
+
+On the computer that ran the old version, delete `.tmp/prod-dump.sql` in each checkout, and wrangler's logs, which can
+hold rows it printed: `rm ~/Library/Preferences/.wrangler/logs/wrangler-*.log` on a Mac. That cannot be undone.
 
 ## Resetting staging to demo data
 
@@ -237,5 +280,5 @@ Add `--delete` to delete. In GitHub, Actions, Prune old deployments, Run workflo
 | --- | --- |
 | `samples/` | Personal bank statement samples |
 | `reports/` | D1 exports and reconciliation CSVs |
-| `.tmp/` | Prod→dev D1 dumps |
+| `.tmp/` | What the demo scripts write, and the receipt keys of a reset |
 | `config/dev.json` | Dev D1 database id |

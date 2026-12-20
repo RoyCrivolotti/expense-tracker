@@ -22,7 +22,7 @@ function resultsOf(stdout: string): Record<string, unknown>[] {
   return results as Record<string, unknown>[]
 }
 
-export function where(options: ResetOptions): string[] {
+export function where(options: Pick<ResetOptions, 'local'>): string[] {
   return options.local
     ? ['--local', '--persist-to', options.local.persistTo, '--config', options.local.config]
     : ['--remote']
@@ -30,7 +30,7 @@ export function where(options: ResetOptions): string[] {
 
 export function query(
   wrangler: Wrangler,
-  options: ResetOptions,
+  options: Pick<ResetOptions, 'database' | 'local'>,
   sql: string,
 ): Record<string, unknown>[] {
   return resultsOf(wrangler(['d1', 'execute', options.database, ...where(options), '--json', '--command', sql]))
@@ -120,6 +120,6 @@ export function assertOwnerAllowed(
   )
   if (Number(row?.n ?? 0) > 0) return
   const why = "The owner's email is not an active user with the expenses group in this database's allow-list"
-  if (!options.local) throw new Error(`${why}: check config/access.json`)
+  if (!options.local && !options.ownerMayBeNew) throw new Error(`${why}: check config/access.json`)
   options.log(`Note: ${why}.`)
 }

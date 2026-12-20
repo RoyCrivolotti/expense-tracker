@@ -3,8 +3,8 @@
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { migrationNames, parseArgs, readOwner, stringArg, todayUtc } from './cli'
+import { describe, expect, it, vi } from 'vitest'
+import { configuredOwner, migrationNames, parseArgs, readOwner, stringArg, todayUtc } from './cli'
 
 function rootWith(access?: unknown): string {
   const root = mkdtempSync(join(tmpdir(), 'demo-cli-'))
@@ -34,6 +34,13 @@ describe('the demo commands', () => {
     expect(readOwner({}, rootWith({ ownerEmail: 'You@Example.com' }))).toBe('you@example.com')
     expect(() => readOwner({}, rootWith())).toThrow(/config\/access.json/)
     expect(() => readOwner({}, rootWith({ ownerEmail: '' }))).toThrow(/no ownerEmail/)
+  })
+
+  it('take the operator from config/access.json alone, so no environment variable can name somebody else', () => {
+    vi.stubEnv('DEMO_OWNER', 'someone@example.com')
+    expect(configuredOwner(rootWith({ ownerEmail: ' You@Example.com ' }))).toBe('you@example.com')
+    expect(() => configuredOwner(rootWith())).toThrow(/access.example.json/)
+    vi.unstubAllEnvs()
   })
 
   it('name migrations as _migrations records them, and today as the server reads it', () => {
