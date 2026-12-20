@@ -10,7 +10,9 @@ name: Verify the offline start in a browser
 # `scripts/verify-load-failures.mjs` then makes every file of the same build fail in turn and opens every screen: nobody
 # may be left on a blank page or a screen with nothing to press. It shares the job, since a Mac is what runs wait for.
 # So does `scripts/verify-content-policy.mjs`: what the page's Content-Security-Policy is there to stop is stopped, and
-# nothing of the app's is. All three are served with the policy on and fail when it stops something they did not expect.
+# nothing of the app's is. And so does `scripts/verify-public-pages.mjs`: the privacy policy, the terms and the support page
+# open with no sign-in and no script, and the installed worker never puts the app in their place. All four are served with
+# the policy on and fail when it stops something they did not expect.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -68,6 +70,7 @@ on:
       - 'src/ui/guide/GuideHost.tsx'
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
+      - 'scripts/verify-public-pages.mjs'
       - 'vite.startGuard.ts'
       - '.github/workflows/verify-offline-start.yml'
   push:
@@ -79,6 +82,7 @@ on:
       - 'scripts/verify-offline-start.mjs'
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
+      - 'scripts/verify-public-pages.mjs'
       - 'public/**'
       - 'index.html'
       - 'src/boot/**'
@@ -141,6 +145,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-content-policy.mjs
+
+      - name: Open the public pages with no sign-in in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-public-pages.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.
