@@ -124,6 +124,12 @@ function dayEitherSide(occurredAt: string): [string, string] {
 /** The event's copies of a push's text. The recommendation's description is the person's, and is not among them. */
 export const EVENT_TEXT_SET = 'body = NULL, body_excerpt = NULL, merchant_raw = NULL'
 /**
+ * The event's numbers and card digits. Learning reads them once the person has decided, so they are cleared by the
+ * statement that records what was learned, never by the one that decides.
+ */
+export const EVENT_NUMBERS_SET = 'slots = NULL, last4 = NULL, account_digits = NULL'
+
+/**
  * Whether a recommendation's description is the bank's message rather than a merchant: the start of one of its pushes'
  * bodies, as the Worker cut it, which a merchant the template found is not. It needs the pushes' text, so a statement
  * that uses it runs before the one that blanks that text.

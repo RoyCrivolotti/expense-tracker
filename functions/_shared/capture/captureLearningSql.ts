@@ -1,5 +1,6 @@
 import type { Candidate, JoinedPush, MerchantVote, TemplateFacts } from '#src/domain/capture/index.ts'
 import type { RecommendationEvent } from '#src/domain/ports/captureLearning.ts'
+import { EVENT_NUMBERS_SET } from './captureEventsSql'
 
 /*
  * What a decision on a recommendation teaches the template of the push behind it. Every statement is scoped by owner
@@ -47,7 +48,9 @@ category_id = excluded.category_id, type = excluded.type, account_id = excluded.
 export const EVICT_MERCHANTS_SQL = `DELETE FROM capture_merchants WHERE owner = ?1 AND rowid IN
 (SELECT rowid FROM capture_merchants WHERE owner = ?1 ORDER BY last_seen DESC, rowid DESC LIMIT -1 OFFSET ?2)`
 
-export const RECORD_OUTCOME_SQL = `UPDATE capture_events SET outcome = ?3 WHERE owner = ?1 AND rec_id = ?2 AND outcome IS NULL`
+/** Last in the batch: the outcome, and the pushes' numbers and card digits, which nothing reads once learned from. */
+export const RECORD_OUTCOME_SQL = `UPDATE capture_events SET outcome = ?3, ${EVENT_NUMBERS_SET}
+WHERE owner = ?1 AND rec_id = ?2 AND outcome IS NULL`
 
 export interface FactsRow {
   accepts: number

@@ -127,7 +127,7 @@ and the older `body_excerpt` column, no longer written, are blanked by the same 
 recommendation's description when it is the whole message (the start of one of its pushes' bodies, compared before they are blanked); a merchant the template found stays. The 30-day rule is checked whenever a new push arrives, so when a person's pushes stop, text older than 30 days stays until their next push.
 
 Each stored push also keeps its shape (`shape_id`) and its slots (`slots`, JSON, at most 2,000 characters: only the numbers with a currency, and where a card's
-digits stood without them; the digits are in `last4`), and joins a template (`template_id`), a row of `capture_templates`, one per person and
+digits stood without them; the digits are in `last4`. Both go once the decision is learned from, or with it when nothing learns; if learning fails, they stay), and joins a template (`template_id`), a row of `capture_templates`, one per person and
 per way their bank words a push: the title and text with every number masked, and how often it was seen.
 
 A template is not covered by the 30-day rule, and it keeps words. The first push of a wording leaves its merchant, or
