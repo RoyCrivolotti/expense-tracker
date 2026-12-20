@@ -11,6 +11,7 @@ import { guardSql } from '../batchGuard'
 import type { Env } from '../env'
 import { everything, rowsNamed, seedPerson, seedSubscription } from '../testing/peopleKit'
 import { photoBucket, seedLedgerOf, type PhotoBucket } from '../testing/peopleLedger'
+import { KEPT, NAMES_NOBODY, PLACED, REMOVED, SESSIONS } from '../testing/tablePlaces'
 import { changeWithProof, stampProof } from './proof'
 import { RemovalRefused } from './removalRefused'
 import { removeAtOldAddress, removeUser, type RemovalWay, type RunBatch } from './removeUser'
@@ -419,31 +420,6 @@ describe('breaking cases: photos', () => {
   })
 })
 
-/**
- * Every table of the database, each with what a removal does to it. A new one fails the first test below until it is in
- * one of the three lists, whatever its columns are called.
- */
-const REMOVED = [
-  ...['users', 'user_identities', 'sign_in_flows', 'sign_in_attempts', 'store_tokens', 'apple_subscriptions'],
-  ...['transactions', 'transaction_attachments', 'transaction_labels', 'ledger_cells', 'ledger_months'],
-  ...['accounts', 'account_statements', 'cash_actuals', 'categories', 'flags', 'labels', 'settings'],
-  ...['goal_scenarios', 'installment_plans', 'wealth_accounts', 'wealth_checkins', 'wealth_checkin_entries'],
-  ...['capture_keys', 'capture_cards', 'capture_events', 'capture_counters', 'capture_templates'],
-  ...['capture_merchants', 'capture_card_bills', 'capture_same_answers', 'recommendations'],
-  ...['push_subscriptions', 'push_settings', 'access_requests', 'owner_revision'],
-]
-/** Left as they are on purpose, though they name the person, with why. */
-const KEPT: Record<string, string> = {
-  allowed_users: 'who may enter the old address, which only its own screens change',
-  user_group_grants: 'what they may use at the old address, which only its own screens change',
-}
-/** Not about any person, with what they hold. */
-const NAMES_NOBODY: Record<string, string> = {
-  _migrations: 'which migrations the database has had',
-}
-/** Emptied of the person and kept, which has tests of its own. */
-const SESSIONS = 'sessions'
-
 const rowsOf = (
   rows: Record<string, string[]>,
   table: string,
@@ -462,9 +438,8 @@ const pick = (
   )
 
 describe('what is left of them', () => {
-  it('every table has its place: a new one is added to a list above, and to removeUser.ts if it is theirs', () => {
-    const listed = [...REMOVED, ...Object.keys(KEPT), ...Object.keys(NAMES_NOBODY), SESSIONS]
-    expect(Object.keys(everything(sqlite)).sort()).toEqual(listed.sort())
+  it('every table has its place: a new one is added to testing/tablePlaces.ts, and to personTables.ts if it is theirs', () => {
+    expect(Object.keys(everything(sqlite)).sort()).toEqual([...PLACED].sort())
   })
 
   it.each([ANA.id, BEN.id, CLEO.id])('each table that is emptied holds something of person %i to begin with', (id) => {
