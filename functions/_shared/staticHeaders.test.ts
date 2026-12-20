@@ -13,15 +13,15 @@ const rules = text
 describe('public/_headers', () => {
   it('applies one set of headers to every static file', () => {
     expect(rules[0]).toBe('/*')
-    expect(rules.slice(1).sort()).toEqual([
-      'Referrer-Policy: same-origin',
-      'X-Content-Type-Options: nosniff',
-      'X-Frame-Options: DENY',
-    ])
-  })
-
-  it('sets no Content-Security-Policy, which has not been soaked with the service worker', () => {
-    expect(text.toLowerCase()).not.toMatch(/^\s*content-security-policy/m)
+    expect(
+      rules
+        .slice(1)
+        .map((rule) => rule.split(':')[0])
+        .sort(),
+    ).toEqual(['Content-Security-Policy', 'Referrer-Policy', 'X-Content-Type-Options', 'X-Frame-Options'])
+    expect(rules).toContain('Referrer-Policy: same-origin')
+    expect(rules).toContain('X-Content-Type-Options: nosniff')
+    expect(rules).toContain('X-Frame-Options: DENY')
   })
 
   it('indents every header under its path, as Pages reads it', () => {

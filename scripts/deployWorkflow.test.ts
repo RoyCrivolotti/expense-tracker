@@ -62,6 +62,14 @@ describe('deploy.yml, the ship job', () => {
     expect(probe[0]).toContain('if: ${{ !cancelled() }}')
   })
 
+  it('asks the same hosts for the page’s policy, whatever the answer about Access was', () => {
+    const block = steps.find((text) => text.includes('scripts/probe-access.sh')) ?? ''
+
+    expect(block).toContain('bash scripts/probe-access.sh "$project" "https://$host" || failed=1\n')
+    expect(block).toContain('node scripts/probe-policy.mjs "$project" "https://$host" || failed=1\n')
+    expect(block).toContain('exit "$failed"')
+  })
+
   it('then asks the session hosts of both projects, last, even when the probe before it failed', () => {
     const last = steps.at(-1) ?? ''
 

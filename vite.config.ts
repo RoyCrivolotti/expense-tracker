@@ -43,6 +43,8 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    // Small pictures stay files: the Content-Security-Policy (`public/_headers`) allows no `data:` address.
+    assetsInlineLimit: 0,
   },
   resolve: {
     dedupe: ['react', 'react-dom'],

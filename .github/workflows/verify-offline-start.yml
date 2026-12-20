@@ -9,6 +9,8 @@ name: Verify the offline start in a browser
 # its real routes: what each way for a session to end leaves on the device, and that no one sees another person's copy.
 # `scripts/verify-load-failures.mjs` then makes every file of the same build fail in turn and opens every screen: nobody
 # may be left on a blank page or a screen with nothing to press. It shares the job, since a Mac is what runs wait for.
+# So does `scripts/verify-content-policy.mjs`: what the page's Content-Security-Policy is there to stop is stopped, and
+# nothing of the app's is. All three are served with the policy on and fail when it stops something they did not expect.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -65,6 +67,7 @@ on:
       - 'src/ui/capture/ReviewCardSlot.tsx'
       - 'src/ui/guide/GuideHost.tsx'
       - 'scripts/verify-load-failures.mjs'
+      - 'scripts/verify-content-policy.mjs'
       - 'vite.startGuard.ts'
       - '.github/workflows/verify-offline-start.yml'
   push:
@@ -75,6 +78,9 @@ on:
       - 'scripts/offlineStart/**'
       - 'scripts/verify-offline-start.mjs'
       - 'scripts/verify-load-failures.mjs'
+      - 'scripts/verify-content-policy.mjs'
+      - 'public/**'
+      - 'index.html'
       - 'src/boot/**'
       - 'vite.startGuard.ts'
       - 'vite.config.*'
@@ -129,6 +135,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-load-failures.mjs
+
+      - name: Try to get past the policy of the built app in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-content-policy.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.

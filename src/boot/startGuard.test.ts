@@ -67,6 +67,16 @@ describe('guardStart, when a script of the start does not load', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
+  it('writes no style into the page, which its Content-Security-Policy would refuse', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    guardStart('one')
+    failingFile('script')
+    await settle()
+    expect(message()).toBe(CANT_REACH)
+    expect(inside()?.querySelector('style, [style]')).toBeNull()
+    expect(inside()?.adoptedStyleSheets).toHaveLength(1)
+  })
+
   it('does not reload with no network, and the button can be pressed again when a press did not help', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
     guardStart('one')

@@ -153,9 +153,10 @@ export function checkUpload(
 /**
  * Response headers for serving user-uploaded bytes from the app's own origin.
  *
- * This is the highest-risk surface in the feature, and the app has no site-wide
- * CSP, so the per-response policy here is the only thing standing between a file
- * that slipped the sniffer and script execution on the app's origin. A separate
+ * This is the highest-risk surface in the feature. The page's own
+ * Content-Security-Policy is not sent with the API's answers, so the policy here
+ * is the only thing standing between a file that slipped the sniffer and script
+ * execution on the app's origin. A separate
  * hostname for user content would be the textbook answer; for a single-user
  * tracker behind Cloudflare Access these headers are the proportionate one.
  *

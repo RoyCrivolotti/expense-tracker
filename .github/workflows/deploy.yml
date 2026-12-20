@@ -156,8 +156,9 @@ jobs:
       # Asks each project's bare pages.dev host, which no Access application covers, whether it believes an unsigned
       # email header. Only a 401 passes. The host comes from the project, and scripts/probe-access.sh throws the
       # response body away. It runs last, so a failure here cannot skip a worker deploy, and it runs even when one of
-      # those failed.
-      - name: Check both projects refuse an unsigned identity
+      # those failed. The same hosts are then asked for the page, which must come with its Content-Security-Policy:
+      # Pages says nothing about a header it drops, and the app works without it.
+      - name: Check both projects refuse an unsigned identity and send the page's policy
         if: ${{ !cancelled() }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -173,6 +174,7 @@ jobs:
               *) host="$host.pages.dev" ;;
             esac
             bash scripts/probe-access.sh "$project" "https://$host" || failed=1
+            node scripts/probe-policy.mjs "$project" "https://$host" || failed=1
           done
           exit "$failed"
 
