@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Playwright regression: Goals secondary chart tabs must not overlap or cut a name at mobile width.
+ * Playwright regression: Goals secondary chart tabs must not overlap or cut a name at mobile width. By hand, and
+ * in `verify-goals-browser.yml`.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has
  * the seeded demo data and nothing real. Exits 1 and says what was measured if anything fails.

@@ -13,7 +13,7 @@
  * button beside it, that a tap, Enter and Space all play it, that a press while it plays does not start it over, that
  * focus shows a ring, and that with reduced motion a press moves nothing.
  *
- * Manual, like the other `verify:*` scripts: it needs a browser and a dev server. Starts its own on CAPTURE_PORT (5173
+ * By hand, and in `verify-goals-browser.yml`: it needs a browser and a dev server. Starts its own on CAPTURE_PORT (5173
  * unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
  * Exits 1 and says what was measured if anything fails.
  *

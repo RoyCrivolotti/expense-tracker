@@ -4,8 +4,8 @@
  * clear of what is pinned over the page, on the demo instance.
  *
  * jsdom lays nothing out, so the unit tests fake every position this depends on. This is the
- * run against real layout. Manual, like verify:goals-nav: it needs a browser and takes a few
- * minutes, so it is not part of `npm run verify` or CI.
+ * run against real layout. Manual, like verify:goals-nav: it needs a browser and takes over a
+ * minute, so it is not part of `npm run verify` or CI.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has
  * the seeded demo data and nothing real. Exits 1 and says what was measured if anything fails.
