@@ -437,11 +437,12 @@ async function reloadsOnce(
       await context.close()
     }
     const again = await newPage(browser, { reloads: true })
-    again.page.on('request', (request) => {
-      if (request.isNavigationRequest() && again.loads.count === 1) site.state.failing.clear()
-    })
+    // The server tells the first page from the second. Told of the reload from here, it can have answered for the file first.
+    const pages = () =>
+      site.state.requests.filter((request) => request.path === '/' && request.mode === 'navigate').length
+    const before = pages()
+    site.state.failing.set(path, () => (pages() - before < 2 ? 'page' : undefined))
     try {
-      site.state.failing.set(path, 'page')
       await again.page.goto(site.origin)
       if (stop.name !== 'Dashboard') {
         await opened(again.page)

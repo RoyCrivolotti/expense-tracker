@@ -67,7 +67,8 @@ async function readReport(req) {
 /**
  * `root` can be changed while the server runs, which is a deploy. `failing` maps a path to how it fails: a status, `page`
  * for the app's page in the file's place (what Pages answers for a file it does not have), `cut` for a connection that
- * drops, or `away` for a redirect to another site's page, as a Wi-Fi that wants a sign-in first does.
+ * drops, or `away` for a redirect to another site's page, as a Wi-Fi that wants a sign-in first does. Or to a function that
+ * says which of these it is for the request at hand, or nothing for a file that loads.
  * `down` makes every connection fail, and `requests` lists what the server was asked for. `api` maps an API path to the
  * JSON it answers with, or to a function of the URL that returns it (or a promise of it), or a `Response` for what is not
  * JSON; any other API path is a 404.
@@ -124,7 +125,8 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       res.writeHead(302, { location: `${access}/login?redirect_url=${wanted}` })
       return res.end()
     }
-    const failing = state.failing.get(url.pathname)
+    const how = state.failing.get(url.pathname)
+    const failing = typeof how === 'function' ? how() : how
     if (failing === 'cut') return req.socket.destroy()
     if (failing === 'away') {
       res.writeHead(302, { location: `http://localhost:${req.socket.localPort}/welcome` })
