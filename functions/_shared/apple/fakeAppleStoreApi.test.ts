@@ -92,6 +92,37 @@ describe('FakeAppleStoreApi', () => {
     )
   })
 
+  it('answers all the customer bought before a date, as it stands when asked', async () => {
+    let now = TEST_NOW
+    const api = new FakeAppleStoreApi(new Request('http://localhost/'), {
+      bundleId: TEST_APPLE.bundleId,
+      productIds: TEST_APPLE.productIds,
+      now: () => now,
+    })
+    const { transaction } = api.addPurchase()
+    const id = transaction.originalTransactionId
+    api.earlier.push(
+      { ...transaction, transactionId: '1', purchaseDate: 10, revocationDate: 20 },
+      { ...transaction, transactionId: '2', originalTransactionId: '2000000000000009', purchaseDate: 30 },
+      { ...transaction, transactionId: '3', environment: 'Sandbox', purchaseDate: 30 },
+    )
+    now += 1000
+    const ids = async (purchasedBefore: number) =>
+      (await api.getTransactionHistory({ transactionId: id, purchasedBefore })).map((t) => [
+        t.transactionId,
+        t.signedDate,
+      ])
+    expect(await ids(TEST_NOW + 1)).toEqual([
+      ['1', now],
+      ['2', now],
+      [id, now],
+    ])
+    expect(await ids(30)).toEqual([['1', now]])
+    await expect(
+      api.getTransactionHistory({ transactionId: '2000000000000099', purchasedBefore: now }),
+    ).rejects.toMatchObject({ kind: 'not_found' })
+  })
+
   it('answers its notification history by date, environment, transaction and type', async () => {
     const api = fake()
     const base = {

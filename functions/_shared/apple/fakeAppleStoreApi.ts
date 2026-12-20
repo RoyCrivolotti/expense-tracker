@@ -15,6 +15,7 @@ import type {
   AppleSubscriptionStatus,
   AppleSubscriptionStatuses,
   AppleTransaction,
+  AppleTransactionHistoryQuery,
 } from './appleStoreApi'
 
 export interface FakeAppleOptions {
@@ -35,6 +36,8 @@ export interface FakeAppleOptions {
  */
 export class FakeAppleStoreApi implements AppleStoreApi {
   readonly purchases = new Map<string, FakePurchase>()
+  /** What the customer bought before the purchases above, as Apple's history tells it now. */
+  readonly earlier: AppleTransaction[] = []
   readonly notifications: AppleNotificationRecord[] = []
   readonly calls: { call: AppleCallName; id: string | null; environment: AppleEnvironment | null }[] = []
   /** The tag an invented purchase carries; a store route sets it to the caller's newest. */
@@ -131,6 +134,20 @@ export class FakeAppleStoreApi implements AppleStoreApi {
     return answer(() => {
       this.enter('getAllSubscriptionStatuses', transactionId, options?.environment ?? null)
       return fakeStatuses(this.find(transactionId, options), this.options.now())
+    })
+  }
+
+  /** One customer bought everything in `earlier`, as Apple answers by customer and not by subscription. */
+  getTransactionHistory(
+    { transactionId, purchasedBefore }: AppleTransactionHistoryQuery,
+    options?: AppleCallOptions,
+  ): Promise<AppleTransaction[]> {
+    return answer(() => {
+      this.enter('getTransactionHistory', transactionId, options?.environment ?? null)
+      const { transaction } = this.find(transactionId, options)
+      return [...this.earlier, transaction]
+        .filter((t) => t.environment === transaction.environment && t.purchaseDate < purchasedBefore)
+        .map((t) => ({ ...t, signedDate: this.options.now() }))
     })
   }
 

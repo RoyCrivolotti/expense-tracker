@@ -47,3 +47,15 @@ export async function personOfTag(
     .first<{ user_id: number }>()
   return row?.user_id ?? null
 }
+
+/** Every tag the person has had, lowercase as the table holds them. */
+export async function tagsOf(
+  db: D1Database,
+  userId: number,
+): Promise<ReadonlySet<string>> {
+  const { results } = await db
+    .prepare('SELECT token FROM store_tokens WHERE user_id = ?')
+    .bind(userId)
+    .all<{ token: string }>()
+  return new Set(results.map((row) => row.token))
+}

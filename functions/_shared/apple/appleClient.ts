@@ -2,6 +2,7 @@ import {
   notificationHistoryPageFromAppleAnswer,
   subscriptionStatusesFromAppleAnswer,
   testNotificationTokenFromAppleAnswer,
+  transactionHistoryPageFromAppleAnswer,
   transactionInfoFromAppleAnswer,
 } from './applePayloads'
 import type { AppleAnswerSource } from './applePayloads'
@@ -15,6 +16,8 @@ import type {
   AppleNotificationHistoryQuery,
   AppleNotificationRecord,
   AppleStoreApi,
+  AppleTransaction,
+  AppleTransactionHistoryQuery,
 } from './appleStoreApi'
 import { appleTransport, parsedAnswer } from './appleTransport'
 import type { AppleRequest, AppleTransport, AppleTransportDeps } from './appleTransport'
@@ -22,7 +25,7 @@ import type { AppleRequest, AppleTransport, AppleTransportDeps } from './appleTr
 export { APPLE_HOSTS, TRANSACTION_ID_NOT_FOUND, APPLE_TIMEOUT_MS, consoleAppleLogger } from './appleTransport'
 export type { AppleCallName, AppleLogLine, AppleLogger } from './appleTransport'
 
-/** Apple pages its notification history 20 at a time; this many pages bounds one catch-up. */
+/** Apple pages both its histories 20 at a time; this many pages bounds one walk. */
 export const APPLE_HISTORY_MAX_PAGES = 50
 
 export interface AppleClientConfig extends AppleKeyIdentity {
@@ -93,6 +96,30 @@ async function notificationHistory(
   return { notifications, truncated: true }
 }
 
+/**
+ * Every page of the customer's subscriptions, or an error: a history cut short could lack the one transaction that
+ * matters. Apple sorts by when a transaction last changed, oldest first, so one that changes meanwhile comes again later.
+ */
+async function transactionHistory(
+  ask: (request: AppleRequest) => Promise<unknown>,
+  { transactionId, purchasedBefore }: AppleTransactionHistoryQuery,
+  from: AppleAnswerSource,
+  maxPages: number,
+): Promise<AppleTransaction[]> {
+  const base = `/inApps/v2/history/${checkTransactionId(transactionId)}?productType=AUTO_RENEWABLE&endDate=${purchasedBefore}`
+  const transactions: AppleTransaction[] = []
+  let next = ''
+  for (let page = 0; page < maxPages; page += 1) {
+    const path = `${base}${next && `&revision=${encodeURIComponent(next)}`}`
+    const answer = await ask({ name: 'getTransactionHistory', environment: from.host, method: 'GET', path })
+    const read = transactionHistoryPageFromAppleAnswer(answer, from)
+    transactions.push(...read.transactions)
+    if (read.nextPage === null) return transactions
+    next = read.nextPage
+  }
+  throw new AppleApiError('malformed', 200)
+}
+
 /** The calls that look a transaction up, built over one transport with the settings that bound them. */
 function lookups(
   call: AppleTransport,
@@ -122,6 +149,28 @@ function lookups(
     }
   }
   return { ask, source, inEitherEnvironment }
+}
+
+/** The two calls that walk a history page by page. */
+function histories(
+  ask: (request: AppleRequest) => Promise<unknown>,
+  source: (host: AppleEnvironment) => AppleAnswerSource,
+  maxPages: number,
+): Pick<AppleStoreApi, 'getTransactionHistory' | 'getNotificationHistory'> {
+  return {
+    async getTransactionHistory(
+      query,
+      options,
+    ) {
+      return transactionHistory(ask, query, source(options?.environment ?? 'Production'), maxPages)
+    },
+    async getNotificationHistory(
+      query,
+      options,
+    ) {
+      return notificationHistory(ask, query, source(options?.environment ?? 'Production'), maxPages)
+    },
+  }
 }
 
 /**
@@ -162,13 +211,7 @@ export async function createAppleStoreClient(
         ),
       )
     },
-    async getNotificationHistory(
-      query,
-      options,
-    ) {
-      const from = source(options?.environment ?? 'Production')
-      return notificationHistory(ask, query, from, deps.maxHistoryPages ?? APPLE_HISTORY_MAX_PAGES)
-    },
+    ...histories(ask, source, deps.maxHistoryPages ?? APPLE_HISTORY_MAX_PAGES),
     async requestTestNotification(options) {
       const { host } = source(options?.environment ?? 'Production')
       const path = '/inApps/v1/notifications/test'

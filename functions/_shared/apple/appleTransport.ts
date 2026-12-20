@@ -23,6 +23,7 @@ export const APPLE_TIMEOUT_MS = 5_000
 export type AppleCallName =
   | 'getTransactionInfo'
   | 'getAllSubscriptionStatuses'
+  | 'getTransactionHistory'
   | 'getNotificationHistory'
   | 'requestTestNotification'
   | 'setAppAccountToken'
