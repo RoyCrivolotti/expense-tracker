@@ -33,7 +33,8 @@ export function dropEverything(): void {
   )
 }
 
-const mayOpen = (access: AccessStatusResponse): boolean => access.status === 'allowed' && !lacksExpenseAccess(access)
+const mayOpen = (access: AccessStatusResponse): boolean =>
+  access.status === 'allowed' && !access.isNew && !lacksExpenseAccess(access)
 
 /**
  * What the server's word on the person means for what this browser keeps, before anything of it is shown. True when they

@@ -37,3 +37,20 @@ revision alone.
 date yet. The server writes its own and takes none from the page. A test holds the constant to the page, so a new date on
 one changes the other in the same pull request. Change the date with every change of the terms that people should have to
 accept; nobody who accepted an earlier version is asked again.
+
+## The page
+
+`src/ui/access/NewLedgerScreen.tsx`, drawn by the gate, so it has no address of its own.
+
+- The app opens on the server's word and not on the answer to the start: the page asks for the status again. When that does
+  not come, it says that Keel cannot be reached, and the next press is harmless.
+- A page whose session is someone else's by now does not send the start, as it sends no other request of the last person's
+  (`FOR_ANYONE` in `src/data/apiClient.ts`): it would accept the terms for them.
+- It asks again whenever it is looked at, since the ledger may have been started in another tab or on another device.
+- Every message comes in a room as tall as the tallest of them (`NoticeRoom`), so none moves a button.
+- A saved copy of whoever used the browser before goes, as when any other person signs in.
+
+**The button the sign-in screen names** ("Last time you used Google.") is only ever that of a sign-in that has a ledger.
+Otherwise somebody who pressed the wrong one and signed out here would be sent back to it. So a redeem answers `isNew`, and
+the page remembers the button then only when it is false, or once the status says that there is a ledger
+(`src/data/lastProvider.ts`).

@@ -134,3 +134,21 @@ export function useAskWhenSignInLeft(
     }
   }, [aside, ask, unasked])
 }
+
+/** Asks the server again each time the page is looked at again, from another tab or app or by the browser's back button. */
+export function useAskWhenLookedAt(ask: () => void): void {
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState === 'visible') ask()
+    }
+    const shown = (event: PageTransitionEvent) => {
+      if (event.persisted) ask()
+    }
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('pageshow', shown)
+    return () => {
+      document.removeEventListener('visibilitychange', look)
+      window.removeEventListener('pageshow', shown)
+    }
+  }, [ask])
+}

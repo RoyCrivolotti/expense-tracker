@@ -13,6 +13,7 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | 401 `Keel-Session` to the status, or to a read of the ledger | keeps the saved copy and opens it read-only, with the notice that the sign-in has ended |
 | 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings, but not the [note of an import that stopped](./BEHAVIOR.md#csv-import-format), which says nothing of the rows. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
 | Any other 401, or a 403, to the status or a read of the ledger | refused: drops the saved copies, as at the old address |
+| The status, with `isNew` | shows [the screen that starts a ledger](./SIGN-IN-NEW-LEDGER.md) and nothing of the app |
 | 402 to any request | read-only where it is, with one line that says so. The copy stays and nothing is reloaded |
 | 409, 503, or no answer | nothing happens to the copy |
 | The status, for another `account` than the copy names | that copy is removed, and from then on never shown. Before the server has answered it can be: see [below](#what-signing-in-has-to-do) |
@@ -153,8 +154,8 @@ not load, the page says that Keel cannot be reached and asks nobody who is signe
 (`keel:sign-in-return`) until the page is loaded again, which finishes the sign-in, or drops it if the account written
 down has changed since. The iPhone app's sign-in sheet ends the same way, over a page that never left
 ([SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md#the-page-and-the-app)). The start and the redeem are each given 10 seconds (`SIGN_IN_ANSWER_MS`);
-the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked is kept
-(`keel:last-provider`) for the line under the buttons.
+the request is then ended, and what it says later is not looked at. The provider of the last sign-in that worked and has a
+ledger is kept (`keel:last-provider`) for the line under the buttons ([why](./SIGN-IN-NEW-LEDGER.md#the-page)).
 
 ## Signing in again, and signing out
 
