@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as device from '#src/config/device.ts'
+import { readStatus, type AccessStatusResponse } from '#src/data/accessApi.ts'
+import { noteAccountHere } from '#src/data/accountHere.ts'
 import * as api from '#src/data/pushApi.ts'
+import { SessionOf } from '../access/SessionOf'
 import { AccountOwnerContext } from '../hooks/accountOwner'
 import { PushSetting } from './PushSetting'
 
@@ -283,5 +286,82 @@ describe('the devices and the choice, once on', () => {
     expect(held.unsubscribe).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem('expense:push-device:alice@example.com')).toBeNull()
     expect(await screen.findByRole('button', { name: 'Turn on for this device' })).toBeInTheDocument()
+  })
+})
+
+describe('when this device goes quiet by itself', () => {
+  const LINE = /notifications stop until you sign in again/
+  const email = 'alice@example.com'
+  const status = { status: 'allowed', email } as const
+  const onSession = (idleDays?: number) =>
+    readStatus({ ...status, via: 'session', account: 'u1041', ...(idleDays === undefined ? {} : { idleDays }) })
+  const oldAddress = readStatus(status)
+
+  const card = (access: AccessStatusResponse | null) => (
+    <AccountOwnerContext value={email}>
+      <SessionOf access={access} copyOwner="u1041" ask={() => undefined} signedOut={() => undefined}>
+        <PushSetting />
+      </SessionOf>
+    </AccountOwnerContext>
+  )
+  const on = () => {
+    localStorage.setItem(`expense:push-device:${email}`, 'dev-1')
+    browser({ permission: 'granted', subscription: new FakeSubscription('https://web.push.apple.com/held') })
+    listed([phone, laptop], { mode: 'daily', timeZone: 'Europe/Madrid' })
+  }
+  const isOn = () => screen.findByText('iPhone (this device)')
+
+  // 30 is a number the server does not use today: the line has none of its own.
+  it.each([7, 60, 30])('says the %i days the server gave this session', async (days) => {
+    on()
+    render(card(onSession(days)))
+    await isOn()
+    expect(screen.getByText(LINE).textContent).toBe(
+      `If you don’t open Keel on this device for ${days} days, notifications stop until you sign in again. Tapping a notification counts as opening Keel.`,
+    )
+  })
+
+  it('says nothing at the old address, where no sign-in of the app’s ends', async () => {
+    on()
+    render(card(oldAddress))
+    await isOn()
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+  })
+
+  it('names no number of its own while the server has not said one', async () => {
+    noteAccountHere('u1041')
+    on()
+    const { rerender } = render(card(null))
+    await isOn()
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+    rerender(card(onSession()))
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+    rerender(card(onSession(60)))
+    expect(screen.getByText(LINE)).toBeInTheDocument()
+  })
+
+  it('comes when notifications are turned on here and goes when they are turned off, whatever is on elsewhere', async () => {
+    browser({ permission: 'default', granted: 'granted' })
+    subscribe.mockResolvedValue(new FakeSubscription('https://web.push.apple.com/new'))
+    listed([laptop], { mode: 'daily', timeZone: 'Europe/Madrid' })
+    render(card(onSession(60)))
+    const turnOn = await screen.findByRole('button', { name: 'Turn on for this device' })
+    expect(screen.getByText('Mac')).toBeInTheDocument()
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+    listed([phone, laptop], { mode: 'daily', timeZone: 'Europe/Madrid' })
+    fireEvent.click(turnOn)
+    expect(await screen.findByText(LINE)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn off iPhone (this device)' }))
+    await waitFor(() => expect(screen.queryByText(LINE)).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['refused in the device’s settings', { permission: 'denied' as const }],
+    ['only possible from the Home Screen', { permission: 'default' as const, standalone: false }],
+  ])('is not said where notifications are %s', async (_, where) => {
+    browser(where)
+    render(card(onSession(60)))
+    await waitFor(() => expect(screen.queryByText('Checking this device.')).not.toBeInTheDocument())
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
   })
 })

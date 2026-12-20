@@ -19,6 +19,7 @@ it('says so in its place, with a button, and leaves the rest of the view', async
     signIns: [],
     sessions: 1,
     onComputer: false,
+    idleDays: 60,
     ask: nothing,
     signedOut: nothing,
   }
