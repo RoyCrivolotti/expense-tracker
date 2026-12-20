@@ -1,7 +1,7 @@
 import { signedDirection } from './sign'
 import type { SavedForMerchant } from './merchants'
 import type { Candidate } from './readNumber'
-import type { NumberSlot, Slot } from './slots'
+import type { NumberSlot, StoredSlot } from './slots'
 
 /**
  * What a person's decisions on a template's pushes have taught it, one row of `capture_templates`. Everything here is
@@ -38,7 +38,7 @@ export const MAX_OUTCOME = 60
  * and then repeated on every later push.
  */
 export function chooseAmountSlot(
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
   savedCents: number,
 ): { index: number; mark: Candidate['mark'] } | null {
   const cents = Math.abs(savedCents)
@@ -56,10 +56,14 @@ export function chooseAmountSlot(
  * held the amount when one answers it alone, the type when the amount had no sign (the last accept wins), and the account when the push showed no
  * card digits. A push with digits gets its account from the card link instead, so learning it here would only teach
  * the template one card's account. A muted template stays muted: only "Suggest again" in Settings brings it back.
+ *
+ * Only numbers with a currency are stored, so an amount the person saved that only a number without one held is not
+ * found. The sign read is then the currency-marked number's, and where that is a balance with a minus the type is not
+ * learned. Telling that case from an amount the person edited would take the other numbers, which are not kept.
  */
 export function learnFromAccept(
   facts: TemplateFacts,
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
   saved: SavedRow,
   hadDigits: boolean,
 ): TemplateFacts {
@@ -109,17 +113,17 @@ export function outcomeOf(
 /** Whether the push showed card digits: the ones it stored, or a masked-digits slot. */
 export function pushHadDigits(
   last4: string | null,
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
 ): boolean {
   return last4 !== null || slots.some((s) => s.kind === 'masked-digits')
 }
 
 /** The slots an event stored, or none when the column is empty or is not a list. */
-export function storedSlots(json: string | null): Slot[] {
+export function storedSlots(json: string | null): StoredSlot[] {
   if (json === null) return []
   try {
     const parsed: unknown = JSON.parse(json)
-    return Array.isArray(parsed) ? (parsed as Slot[]) : []
+    return Array.isArray(parsed) ? (parsed as StoredSlot[]) : []
   } catch {
     return []
   }

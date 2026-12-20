@@ -1,6 +1,6 @@
 import type { Direction } from './direction'
 import { splitNumberToken } from './currency'
-import { currencyAmount, type Slot } from './slots'
+import { currencyAmount, type StoredSlot } from './slots'
 
 /**
  * Which way the push's own sign says the money moved: out for a minus glued to the amount (`-47,15`, `−47,15`,
@@ -16,7 +16,7 @@ import { currencyAmount, type Slot } from './slots'
  * Apart from `direction.ts` because that file is in the app's main bundle and this one needs the push reader.
  */
 export function signedDirection(
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
   amountSlot: number | null,
 ): Direction | null {
   const learned = amountSlot === null ? undefined : slots.find((s) => s.index === amountSlot)

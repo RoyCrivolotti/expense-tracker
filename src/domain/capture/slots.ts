@@ -44,6 +44,12 @@ export interface CodeSlot {
 
 export type Slot = NumberSlot | MaskedDigitsSlot | DateSlot | CodeSlot
 
+/**
+ * A slot as `capture_events.slots` holds it. Today only numbers with a currency marker and a card slot without its
+ * digits are written; rows stored earlier also hold the digits, dates, codes and other numbers.
+ */
+export type StoredSlot = Exclude<Slot, MaskedDigitsSlot> | Omit<MaskedDigitsSlot, 'digits'>
+
 const MASK = '[*•·…●∙]'
 const MASKED_FOUR = new RegExp(`^(?:${MASK}+|\\.{3,})(\\d{4})$`)
 const MASK_ONLY = new RegExp(`^${MASK}+$`)
@@ -200,7 +206,7 @@ export function readPushSlots(
  * the same cents are one amount (the first); ones that differ are no amount at all, because guessing which
  * is the charge and which a balance would be wrong half the time.
  */
-export function currencyAmount(slots: readonly Slot[]): NumberSlot | null {
+export function currencyAmount(slots: readonly StoredSlot[]): NumberSlot | null {
   const marked = slots.filter((s): s is NumberSlot => s.kind === 'number' && s.currency !== null)
   const [first] = marked
   if (!first) return null

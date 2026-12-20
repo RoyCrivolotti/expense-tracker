@@ -9,7 +9,7 @@ import {
   spanText,
 } from '#src/domain/capture/index.ts'
 import type { PushInstant } from '#src/domain/capture/index.ts'
-import type { PushReading, RawPush, Slot } from '#src/domain/capture/index.ts'
+import type { PushReading, RawPush, Slot, StoredSlot } from '#src/domain/capture/index.ts'
 import type { CaptureCaps, CaptureEvent, CaptureRecorded } from '#src/domain/ports/captureEvents.ts'
 import type { CaptureKey } from '#src/domain/ports/captureKeys.ts'
 import type { CaptureRepository } from '#src/domain/ports/captureRepository.ts'
@@ -35,7 +35,7 @@ export type StoreResult = 'stored' | 'grouped' | 'replay' | 'limited' | 'ignored
  * The slots as JSON, keeping the longest run from the start that fits the column. Each slot is written once and the
  * lengths added up, so a body full of numbers costs one pass rather than one stringify per slot dropped.
  */
-export function slotsJson(slots: readonly Slot[]): string {
+export function slotsJson(slots: readonly StoredSlot[]): string {
   const parts: string[] = []
   let length = 2
   for (const slot of slots) {
@@ -46,6 +46,18 @@ export function slotsJson(slots: readonly Slot[]): string {
     length = next
   }
   return `[${parts.join(',')}]`
+}
+
+/**
+ * What of the slots is kept: the numbers with a currency marker, since the amount is one of them and a template learns
+ * it as a position, and where a card's digits stood, without the digits, since learning only asks whether a card was
+ * shown. A suggestion reads no other number, nor a date or a code, so they are not stored. Positions stay as read.
+ */
+export function slotsToStore(slots: readonly Slot[]): StoredSlot[] {
+  return slots.flatMap((s): StoredSlot[] => {
+    if (s.kind === 'number') return s.currency === null ? [] : [s]
+    return s.kind === 'masked-digits' ? [{ kind: s.kind, index: s.index }] : []
+  })
 }
 
 /** The amount a push makes a recommendation of: the first reading of its one currency-marked number, or null. */
@@ -99,7 +111,7 @@ async function readForStore(
     decision,
     ignoredTemplate: joined && mutes(joined, reading.skeleton) ? joined.templateId : null,
     shapeId: await shapeId(push.source, reading.skeleton),
-    slots: slotsJson(reading.slots),
+    slots: slotsJson(slotsToStore(reading.slots)),
     merchantRaw: text === '' ? null : text.slice(0, MAX_MERCHANT),
     merchantIsSpan: span !== '',
     body: body === '' ? null : body.slice(0, MAX_BODY),

@@ -4,7 +4,7 @@ import type { TemplateFacts } from './learn'
 import { ANY_AMOUNT } from './merchants'
 import { MIN_SIGHTINGS } from './review'
 import { savedNames, type SavedNames } from './savedNames'
-import type { Slot } from './slots'
+import type { StoredSlot } from './slots'
 import { foldTitle } from './text'
 import type { SuggestedType } from './types'
 
@@ -44,7 +44,7 @@ export interface Suggestion {
 
 /** Another push of the same movement, joined to the recommendation after the push that made it (`sameMovement`). */
 export interface JoinedPush {
-  slots: readonly Slot[]
+  slots: readonly StoredSlot[]
   /** What its template has learned, or null when it has none. */
   template: TemplateFacts | null
 }
@@ -54,7 +54,7 @@ export interface SuggestionInput {
   amountCents: number | null
   accountId: number | null
   suggestedType: SuggestedType | null
-  slots: readonly Slot[]
+  slots: readonly StoredSlot[]
   /** Read only for the direction, when the push behind the recommendation states none. Absent is none joined. */
   joined?: readonly JoinedPush[]
 }
@@ -90,7 +90,7 @@ function learnedType(template: TemplateFacts | null): SuggestedType | null {
  */
 function learnedAmount(
   template: TemplateFacts | null,
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
 ): number | null {
   if (template?.amountSlot == null) return null
   const slot = slots.find((s) => s.index === template.amountSlot)
@@ -238,7 +238,7 @@ function fromOtherSpellings(
 
 /** The sign on the push's amount: on the number the template learned to read when it reads one, else on its first. */
 function signOf(
-  slots: readonly Slot[],
+  slots: readonly StoredSlot[],
   template: TemplateFacts | null,
 ): Direction | null {
   return signedDirection(slots, learnedAmount(template, slots) === null ? null : (template?.amountSlot ?? null))
