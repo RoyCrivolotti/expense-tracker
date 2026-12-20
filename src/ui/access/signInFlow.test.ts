@@ -156,13 +156,27 @@ describe('coming back', () => {
     const kept = JSON.parse(stores.tab.getItem('keel:sign-in')!) as { verifier: string }
     const handover = makeVerifier()
     expect(await finishTrip(`signed-in=${handover}`, stores)).toEqual({ problem: null })
-    expect(sent('/api/auth/redeem').map(bodyOf)).toEqual([{ handover, verifier: kept.verifier }])
+    expect(sent('/api/auth/redeem').map(bodyOf)).toEqual([{ handover, verifier: kept.verifier, pushDevices: [] }])
     expect(stores.tab.getItem('keel:sign-in')).toBeNull()
     expect(localStorage.getItem('keel:sign-in-trips')).toBeNull()
 
     // The same return again, as from the history: there is no trip, so nothing is sent.
     expect(await finishTrip(`signed-in=${handover}`, stores)).toEqual({ problem: null })
     expect(sent('/api/auth/redeem')).toHaveLength(1)
+  })
+
+  it('names the push device this browser remembers, also when trying again after an answer that was lost', async () => {
+    const device = crypto.randomUUID()
+    localStorage.setItem('expense:push-device:u7', device)
+    noteAccountHere('u7')
+    serve({ '/api/auth/redeem': () => Promise.reject(new TypeError('Load failed')) })
+    for (const problem of [{ line: 'unfinished' }, null]) {
+      const stores = tabOf()
+      await pressed(stores)
+      expect(await finishTrip(`signed-in=${makeVerifier()}`, stores)).toEqual({ problem })
+      expect(sent('/api/auth/redeem').map(bodyOf)).toMatchObject([{ pushDevices: [device] }])
+      serve()
+    }
   })
 
   it('from two tabs that each started one, finishes both, each with its own secret', async () => {
