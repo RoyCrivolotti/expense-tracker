@@ -119,10 +119,10 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
   row that was there, firing no trigger: on `user_identities` it can make another sign-in the first and drop the real
   one, and on a `users` row with no sign-in it can clear `legacy_owner`, with no error. Use `INSERT … ON CONFLICT … DO
   UPDATE`. The guard test refuses REPLACE against the five tables.
-- **A person is removed in this order: their sessions ended (`user_id` set to NULL, with the ended mark and its word),
-  then their sign-ins moved or deleted, then the `users` row.** The foreign keys refuse any other order and the
-  statement changes nothing. `endSessionsOfRemovedPerson` (`functions/_shared/auth/sessions.ts`) is the first
-  statement of that batch.
+- **One function removes people, `removeUser`** (`functions/_shared/auth/removeUser.ts`), and every rule about who may be
+  removed is inside it, never in a caller. `scripts/oneRemover.test.ts` fails if another file deletes a person, a
+  sign-in or an owner's whole ledger. The order and the rules are in
+  [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md#removing-a-person). A new table fails `removeUser.test.ts` until listed there.
 - **A purchase is what Apple answers this server, never what anyone sends it.** The client in
   `functions/_shared/apple/` reads Apple's signed payloads without checking their signature, which is safe only because
   they arrive in the answer to its own signed request to Apple's host. So the reader (`applePayloads.ts`) takes whole
@@ -145,7 +145,7 @@ Lint refuses a new `'../../x'`. The Functions name `src/domain` and `config/` th
     the second only when the token it replaced was the one the first left.
   - `backfillInstallments`, when it inserted rows. It writes during a GET (the reference and usage routes), and
     the backup reaches it through `loadDataset`.
-  - `purgeOwnerData`, which deletes the row, and anything else that writes those tables outside the API (a seed script,
+  - `removeUser`, which deletes the row, and anything else that writes those tables outside the API (a seed script,
     SQL by hand, a data migration), which deletes or replaces it, as the generators in `scripts/` do.
   - The one write that does not move it is filling `transactions.description_norm`, because the column is derived from
     `description` and is in no response.

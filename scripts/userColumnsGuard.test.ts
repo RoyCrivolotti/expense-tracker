@@ -37,6 +37,7 @@ const MAY_NAME = new Map([
   ],
   ['scripts/demo/forgetPeople.ts', 'tells whom to keep when staging forgets people; writes neither column'],
   ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
+  ['functions/_shared/testing/peopleKit.ts', 'makes up people for the tests of removing one; runs in tests alone'],
 ])
 
 const NAMES = /\b(legacy_owner|welcomed_at|legacyOwner|welcomedAt)\b/i
@@ -55,6 +56,7 @@ const MAY_NAME_FIRST = new Map([
   ],
   ['functions/_shared/backupSystem.ts', 'names the column the daily export keeps; writes no row'],
   ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
+  ['functions/_shared/testing/peopleKit.ts', 'makes up people for the tests of removing one; runs in tests alone'],
 ])
 
 const FIRST = /\b(is_first|isFirst)\b/i

@@ -1,7 +1,8 @@
 # Changing who can get into an account — expense-tracker
 
 For an operator of the app: what it takes to add a sign-in, remove one or delete an account on a host of the app's own
-sign-in, the two routes that confirm it is the person, and what that confirmation does and does not protect against.
+sign-in, the two routes that confirm it is the person, what that confirmation does and does not protect against, and how a
+person is removed.
 Signing in itself is in [SIGN-IN.md](./SIGN-IN.md).
 
 Being signed in is not enough to change who can get into an account: a session can be borrowed or stolen. Such a change
@@ -56,3 +57,39 @@ With Google, then, a proof shows that this browser is signed in to the account's
 tapped. Google [does not support](https://developers.google.com/identity/siwg/security-bundle) asking for a fresh
 sign-in. It can say when the person last signed in (`auth_time`), only for a published and verified app that turned it
 on. Nothing here relies on it.
+
+## Removing a person
+
+`removeUser(env, userId, how, run)` in `functions/_shared/auth/removeUser.ts` is the only code that does it, apart from
+[a reset of staging](./OPS.md#deleting-the-copies-an-older-version-made), which refuses production. There is no route for it
+yet. `how` says who is asking, and the rules are checked in the function, whatever its caller checked:
+
+| `how` | For | Refused for |
+| --- | --- | --- |
+| `asked` | the person, deleting their own account | a ledger carried over from the old address, which could never be started again |
+| `operator` | the old address's Revoke and Expenses switch, and [`npm run auth:remove-user`](./OPS.md#removing-a-person) | someone Apple may still charge (`stillRenewing`), unless the caller says `evenIfRenewing` |
+
+Either is refused for a number nobody has, for the operator's own ledger (`OWNER_EMAIL`; with that unset, for every ledger
+from the old address), and for someone with photos while the `RECEIPTS` bucket is not bound. The old address has no such
+refusal for photos: it says in the log that they stayed. A refusal is thrown and changes nothing.
+
+1. The rules are checked and the keys of the photos read.
+2. One batch, which `run` sends as one transaction: a guard that the person is still there and, for the operator, that
+   nothing renews; their sessions ended and emptied of the provider's id; every table of their ledger; their trips to a
+   provider, tags and [subscription rows](./SUBSCRIPTIONS.md#when-the-person-is-removed); their sign-ins; their row.
+3. Once the person is seen to be gone, the photos: those whose keys were read, and any other the bucket lists under their
+   key, such as one saved just before the batch. `photosLeft` says how many may have stayed, or null when the bucket
+   could not be listed, and the log says it too. It is not an error.
+
+So a batch that fails leaves the person whole, and the same call again does the whole job. A batch that was committed
+while its reply was lost counts as a removal: the photos go, and the answer carries the error as `failure`. The old
+address still answers that with an error, and asking again finishes whatever is left. `run` is the caller's so that a
+route can pass one that puts the statements inside `changeWithProof`.
+
+What stays: the ended sessions until their year is up, with no person on them; who may enter the old address
+(`allowed_users` and its groups); backups until they age out; and anything written by a request that had been let in
+before the batch and wrote after it, a photo included, since no rule in the database ties an owner's rows to a person.
+Nothing looks for those yet. Apple is not told that the sign-in ended.
+
+The size of a ledger is no obstacle. D1 gives a whole batch 30 seconds. On one laptop 50,000 transactions, with the
+triggers that keep the totals, went in about one second and 100,000 in two.

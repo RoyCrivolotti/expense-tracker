@@ -20,13 +20,16 @@ import { seedRows, walk } from '#functions/_shared/testing/rollupWalk.ts'
 
 afterEach(() => vi.useRealTimers())
 
-/** Tables after 0039 that purging an owner deletes from. */
+/** Tables after 0039 that removing an owner reads or deletes from. */
 const LATER_TABLES = [
   '0040_capture.sql',
   '0041_capture_shapes.sql',
   '0042_capture_merchants.sql',
   '0044_push_subscriptions.sql',
   '0047_card_bills.sql',
+  '0048_same_answers.sql',
+  '0049_users_and_sessions.sql',
+  '0050_subscriptions.sql',
 ]
 const MIGRATION = readFileSync(
   join(import.meta.dirname, '..', '..', '..', 'migrations', '0039_ledger_rollup.sql'),

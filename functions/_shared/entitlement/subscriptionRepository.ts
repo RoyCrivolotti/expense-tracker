@@ -49,8 +49,13 @@ export interface StillRenewing {
 }
 
 /**
- * The person's subscriptions that may still be charged: Production, auto-renew on, and active, in billing retry or
- * in grace, since Apple may take money in each. Sandbox rows carry no real money. It reads what is stored and never
+ * The rows of `apple_subscriptions` Apple may still take money for: Production, auto-renew on, and active, in billing
+ * retry or in grace. Sandbox rows carry no real money.
+ */
+export const MAY_STILL_CHARGE = "environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)"
+
+/**
+ * The person's subscriptions that may still be charged (`MAY_STILL_CHARGE`). It reads what is stored and never
  * asks Apple, so a cancellation not yet heard of can only make it list one too many, which is the safe side for
  * a caller deciding whether to remove someone.
  */
@@ -61,7 +66,7 @@ export async function stillRenewing(
   const { results } = await db
     .prepare(
       `SELECT product_id, expires_at, status FROM apple_subscriptions
-       WHERE user_id = ? AND environment = 'Production' AND auto_renew = 1 AND status IN (1, 3, 4)
+       WHERE user_id = ? AND ${MAY_STILL_CHARGE}
        ORDER BY original_transaction_id`,
     )
     .bind(userId)

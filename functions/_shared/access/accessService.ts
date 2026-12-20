@@ -1,7 +1,7 @@
 import type { AccessRepository } from '#src/domain/ports/accessRepository.ts'
 import type { Env } from '../env'
 import { HttpError } from '../http'
-import { purgeOwnerData } from '../ownerDataPurge'
+import { removeAtOldAddress } from '../auth/removeUser'
 import { ACCESS_GROUP_IDS, DEFAULT_APPROVE_GROUPS, type GroupGrants } from '#src/domain/accessGroups.ts'
 import { resolveGroupGrants } from './accessGroupService'
 import { isEmailAllowed, isOwnerEmail, requireOwnerEmail } from './accessAuthorizer'
@@ -164,7 +164,7 @@ export async function revokeAccessByEmail(
     if (user?.status !== 'revoked') throw new HttpError(404, 'Active user not found')
   }
   await deps.repo.revokeAllGroups(email)
-  await purgeOwnerData(deps.env, email)
+  await removeAtOldAddress(deps.env, email)
   return { email, dataPurged: true }
 }
 

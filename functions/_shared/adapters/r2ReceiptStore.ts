@@ -24,5 +24,15 @@ export function createR2ReceiptStore(bucket: R2Bucket): ReceiptStore {
         await bucket.delete(keys.slice(i, i + R2_DELETE_LIMIT))
       }
     },
+    keysUnder: async (prefix) => {
+      const keys: string[] = []
+      let cursor: string | undefined
+      do {
+        const page = await bucket.list(cursor === undefined ? { prefix } : { prefix, cursor })
+        keys.push(...page.objects.map((object) => object.key))
+        cursor = page.truncated ? page.cursor : undefined
+      } while (cursor !== undefined)
+      return keys
+    },
   }
 }

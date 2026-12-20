@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import { HttpError } from '#functions/_shared/http.ts'
 import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1ExpenseRepository.ts'
-import { purgeOwnerData } from '#functions/_shared/ownerDataPurge.ts'
+import { removeAtOldAddress } from '#functions/_shared/auth/removeUser.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { REVISION_AFTER_HEADER, REVISION_BEFORE_HEADER } from '#src/domain/data/writeReceipt.ts'
 import { OTHER, OWNER, createExpenseWorld, pinClock, type World } from '#functions/_shared/testing/expenseWorld.ts'
@@ -908,7 +908,9 @@ describe('removing an owner', () => {
     const { etag: old } = await getReference(world)
     expect(world.token()).not.toBeNull()
 
-    await purgeOwnerData(world.env, OWNER)
+    const env = { ...world.env }
+    env.OWNER_EMAIL = 'operator@example.com'
+    await removeAtOldAddress(env, OWNER)
     expect(world.token()).toBeNull()
 
     const { response, etag } = await getReference(world, { 'if-none-match': old! })

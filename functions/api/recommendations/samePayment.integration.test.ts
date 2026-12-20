@@ -12,7 +12,6 @@ import {
   cardBillWorld,
   type CardBillWorld,
 } from '#functions/_shared/testing/cardBillWorld.ts'
-import { purgeOwnerData } from '#functions/_shared/ownerDataPurge.ts'
 import type { Recommendation } from '#src/domain/ports/captureRecommendations.ts'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'
 import { onRequestDelete as deleteTransaction } from '../expenses/transactions/[id]'
@@ -490,11 +489,5 @@ describe('on a database stopped at the migration before', () => {
 
     applyMigration(database, '0048_same_answers.sql')
     expect(await say('same', await asked())).toBe(200)
-  })
-
-  it('still deletes a person’s data', async () => {
-    await hold('47,30')
-    await purgeOwnerData(w.world.env, OWNER)
-    expect(all('SELECT id FROM recommendations')).toEqual([])
   })
 })

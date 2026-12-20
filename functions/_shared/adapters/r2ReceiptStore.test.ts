@@ -12,6 +12,21 @@ function bucketSpy() {
   return { bucket, calls }
 }
 
+describe('createR2ReceiptStore.keysUnder', () => {
+  it('reads every page, and asks for the prefix on each', async () => {
+    const pages = [
+      { objects: [{ key: 'u7/1/a' }, { key: 'u7/1/b' }], truncated: true, cursor: 'next' },
+      { objects: [{ key: 'u7/2/c' }], truncated: false },
+    ]
+    const list = vi.fn(() => Promise.resolve(pages[list.mock.calls.length - 1]))
+
+    const keys = await createR2ReceiptStore({ list } as unknown as R2Bucket).keysUnder('u7/')
+
+    expect(keys).toEqual(['u7/1/a', 'u7/1/b', 'u7/2/c'])
+    expect(list.mock.calls).toEqual([[{ prefix: 'u7/' }], [{ prefix: 'u7/', cursor: 'next' }]])
+  })
+})
+
 describe('createR2ReceiptStore.deleteMany', () => {
   it('does not call R2 for an empty key list', async () => {
     const { bucket, calls } = bucketSpy()

@@ -228,10 +228,10 @@ a device that still holds the cookie is told when it next reaches the server. A 
 
 1. their sessions are ended and let go (`endSessionsOfRemovedPerson`: `user_id` set to NULL, with the ended mark and
    its word);
-2. their sign-ins are moved or deleted;
-3. their `users` row is removed.
+2. everything they saved goes, then their sign-ins;
+3. their `users` row goes.
 
-The foreign keys refuse any other order. A device that never reaches the server again keeps its copy: nothing remote
+The foreign keys refuse any other order ([who may remove whom](./SIGN-IN-CHANGES.md#removing-a-person)). A device that never reaches the server again keeps its copy: nothing remote
 can clear a phone that stays offline.
 
 ## Who may write

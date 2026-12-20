@@ -41,6 +41,18 @@ Every date in `apple_subscriptions` is in one format, `toISOString()` (`2027-03-
 two as text. Apple's millisecond dates go in through `isoFromAppleMs` and come out through `instantMs`, both in
 `instant.ts`.
 
+## When the person is removed
+
+Keel keeps nothing of their subscription: the rows of `apple_subscriptions` and `store_tokens` are deleted, and the
+Apple subscription itself goes on until they cancel it. From then on:
+
+- **Restore from a new account works.** With no row and no tag on file the purchase is untagged, so it is bound to
+  whoever claims it first, as any untagged purchase is, and then stamped with their tag.
+- **The old tag, which Apple still has, decides nothing,** since it names nobody here and tags are never given out twice.
+- **A notice about it is a 200 that asks and writes nothing,** as for any subscription Keel does not hold.
+- **An answer Apple was already asked for is not stored.** The insert needs the person's `users` row, so a claim, refresh
+  or notice that was running cannot bring the number back.
+
 ## Errors never entitle and never lapse
 
 A read that fails throws: a missing table, D1 failing, or a person with no `users` row. Nothing catches it to answer

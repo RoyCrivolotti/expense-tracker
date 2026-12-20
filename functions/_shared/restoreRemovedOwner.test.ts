@@ -9,10 +9,10 @@ import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestPost as postAccount } from '../api/expenses/accounts/index'
 import { onRequestPut as putSettings } from '../api/expenses/settings/index'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
+import { removeUser } from './auth/removeUser'
 import { readBackup } from './backupRestore'
 import { runAllBackups } from './backupService'
 import { loadDataset } from './db'
-import { purgeOwnerData } from './ownerDataPurge'
 import { LEDGER_TABLES } from './restoreReferences'
 import { restoreScript, restoreStatements, type BackupTables } from './restoreSql'
 import { createExpenseWorld, OTHER, OWNER, pinClock, type World } from './testing/expenseWorld'
@@ -119,15 +119,17 @@ beforeAll(async () => {
     body: { openingCashCents: 9_900, defaultAccountId: ids.card, investmentCategoryId: ids.travel },
   })
   hand(db, OWNER, REMOVED)
-  // The person who signed in again, and another new one: neither carries a ledger over.
-  db.exec("INSERT INTO users (id, email, created_at) VALUES (3, 'back@example.com', 'a'), (4, 'busy@example.com', 'a')")
+  // The person to be removed, the same one signed in again, and another new one: none carries a ledger over.
+  db.exec(
+    "INSERT INTO users (id, email, created_at) VALUES (2, 'back@example.com', 'a'), (3, 'back@example.com', 'a'), (4, 'busy@example.com', 'a')",
+  )
   before = await loadDataset({ DB: sqliteD1(db) }, REMOVED)
 
   const store = memoryBackupStore()
   await runAllBackups({ repo: createD1ExpenseRepository({ DB: sqliteD1(db) }), store, alerts, policy })
   tables = (await readBackup(store, REMOVED, today)).tables
 
-  await purgeOwnerData(world.env, REMOVED)
+  await removeUser(world.env, 2, { way: 'asked' }, (statements) => world.env.DB.batch(statements))
   // Someone else adds an account afterwards, and the database hands them a number the removed person had.
   await world.call(postAccount, {
     method: 'POST',
