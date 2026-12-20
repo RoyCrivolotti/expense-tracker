@@ -12,9 +12,11 @@
  *
  * Both callers come behind the middleware, which has refused a session that ended, ran out or has no person left. The
  * statements here ask again whether it was ended, so a "sign out everywhere" that lands while a request runs still wins.
+ * They also ask again whether the session ran out, since the row of one that did stays.
  */
 import { guardSql, isGuardFailure } from '../batchGuard'
 import { HttpError } from '../http'
+import { liveSessionSql } from './liveSession'
 
 export const PROOF_LIFETIME_MS = 10 * 60 * 1000
 
@@ -41,7 +43,7 @@ export async function firstSignIn(
 
 /**
  * Stamps a fresh proof, made with `signIn`, on one session: the only statement that writes one. False, and nothing
- * written, when the session has ended or `signIn` is not the first sign-in of the person it belongs to.
+ * written, when the session is over or `signIn` is not the first sign-in of the person it belongs to.
  */
 export async function stampProof(
   db: D1Database,
@@ -52,7 +54,8 @@ export async function stampProof(
   const stamped = await db
     .prepare(
       `UPDATE sessions SET proved_at = ?1, proved_provider = ?2, proved_subject = ?3
-       WHERE token_hash = ?4 AND ended_at IS NULL
+       WHERE token_hash = ?4
+         AND EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = ?4 AND ${liveSessionSql('?1')})
          AND EXISTS (SELECT 1 FROM user_identities i
                      WHERE i.provider = ?2 AND i.subject = ?3 AND i.user_id = sessions.user_id AND i.is_first = 1)
        RETURNING token_hash`,
@@ -63,10 +66,11 @@ export async function stampProof(
 }
 
 /**
- * Whether the session `?1` holds a proof made after `?2`. `stampProof` writes every `proved_at` in the one format
- * compared here, so as text it compares as a moment; one written any other way sorts as older and does not count.
+ * Whether the session `?1`, live at `?3`, holds a proof made after `?2`. `stampProof` writes every `proved_at` in the one
+ * format compared here, so as text it compares as a moment; one written any other way sorts as older and does not count.
  */
-const HOLDS_PROOF = `token_hash = ?1 AND ended_at IS NULL AND proved_at > ?2
+const HOLDS_PROOF = `token_hash = ?1 AND proved_at > ?2
+  AND EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = ?1 AND ${liveSessionSql('?3')})
   AND EXISTS (SELECT 1 FROM user_identities i
               WHERE i.provider = sessions.proved_provider AND i.subject = sessions.proved_subject
                 AND i.user_id = sessions.user_id AND i.is_first = 1)`
@@ -80,7 +84,7 @@ async function holdsProof(
 ): Promise<boolean> {
   const row = await db
     .prepare(`SELECT 1 AS held FROM sessions WHERE ${HOLDS_PROOF}`)
-    .bind(sessionHash, oldestThatCounts(now))
+    .bind(sessionHash, oldestThatCounts(now), now.toISOString())
     .first()
   return row !== null
 }
@@ -111,7 +115,7 @@ export async function changeWithProof<T = Record<string, unknown>>(
 ): Promise<D1Result<T>[]> {
   const clear = db
     .prepare(`UPDATE sessions SET proved_at = NULL, proved_provider = NULL, proved_subject = NULL WHERE ${HOLDS_PROOF}`)
-    .bind(sessionHash, oldestThatCounts(now))
+    .bind(sessionHash, oldestThatCounts(now), now.toISOString())
   try {
     const results = await db.batch<T>([clear, db.prepare(guardSql('changes() = 1')), ...change])
     return results.slice(2)

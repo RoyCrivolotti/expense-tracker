@@ -142,6 +142,14 @@ describe('stampProof', () => {
     expect(await stampProof(db, 'no-such-session', FIRST, NOW)).toBe(false)
     expect([proofOf(session), proofOf(orphan)]).toEqual([NO_PROOF, NO_PROOF])
   })
+
+  it('takes a session until the moment it runs out, and refuses it from then on, though its row is there', async () => {
+    const { session } = await someone()
+    const limit = 61 * 24 * 60 * MINUTE
+    expect(await stampProof(db, session, FIRST, later(limit))).toBe(false)
+    expect(proofOf(session)).toEqual(NO_PROOF)
+    expect(await stampProof(db, session, FIRST, later(limit - 1))).toBe(true)
+  })
 })
 
 describe('requireProof', () => {

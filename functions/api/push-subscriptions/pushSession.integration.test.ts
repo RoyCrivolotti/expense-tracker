@@ -174,9 +174,14 @@ describe('a session that runs out', () => {
     expect((await readSession(env.DB, browser.token as string, new Date(START.getTime() + COMPUTER_LIMIT))).kind).toBe(
       'unknown',
     )
-    expect(untouched.sessions).toHaveLength(1)
-    // The read deleted the row: a device whose session is nowhere to be found is still over, not free of one.
-    expect(tables().sessions).toHaveLength(0)
+    expect(tables()).toEqual(untouched)
+    at(COMPUTER_LIMIT)
+    expect(await told(owner)).toEqual([])
+  })
+
+  it('leaves a device whose session is nowhere to be found over, not free of one', async () => {
+    const { owner } = await signedInWithDevice('laptop')
+    sqlite.prepare('DELETE FROM sessions').run()
     expect(await told(owner)).toEqual([])
   })
 
@@ -275,7 +280,7 @@ describe.each([
     expect(await told(owner)).toEqual([])
   })
 
-  it('after the server had already been asked, and had deleted the row of the old one', async () => {
+  it('after the server had already been asked, and had said that the old one ran out', async () => {
     const { browser, owner } = await signedInWithDevice('laptop')
     at(20 * DAY)
     expect(await open(browser)).toBe(401)

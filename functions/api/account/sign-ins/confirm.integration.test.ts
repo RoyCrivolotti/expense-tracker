@@ -620,7 +620,6 @@ describe('a session that is no longer live', () => {
       const counted = attempts()
       const before = whoGetsIn().identities
       for (const purpose of ['link', 'prove']) {
-        // An idle session's row is deleted by the first request that finds it; the second finds none. Both say the same.
         const trip = await start(token, { purpose })
         expect([trip.status, trip.headers.get('WWW-Authenticate')], purpose).toEqual([401, ANSWERS[how]])
       }
