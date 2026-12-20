@@ -15,6 +15,10 @@ KEEL_PORT = :8790
 // `//` starts a comment in these files, so the slashes are kept apart by an empty $().
 KEEL_ADDRESS = $(KEEL_SCHEME):/$()/$(KEEL_HOST)$(KEEL_PORT)/
 
+// The plans the app sells, separated by commas, in the order it shows them. These are the invented ones of Keel.storekit;
+// the real ones go in Local.xcconfig.
+KEEL_PRODUCT_IDS = test_monthly,test_yearly
+
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 
