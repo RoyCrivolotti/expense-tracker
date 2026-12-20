@@ -163,6 +163,13 @@ open, since going to the provider unloads the page. A sign-in that came back wit
 is a copy to open. The buttons are off until the sheet stands still: each opens its own account, and a press while they
 move could land on the other.
 
+**The sheet is fetched as soon as the app is open**, its logos included, and not when it is first asked for. When a session
+ends, a release can have replaced the files of a tab left open, or the network can be gone.
+
+Where no service worker is installed yet, one thing can undo that. If either script inside the sheet, `SignInPanel` or
+`signInFlow`, fails in that first fetch, the browser remembers the failure for as long as the page is open, and the sheet
+cannot open until the page is loaded again. The sheet's own file, its styles and its logos are asked for again.
+
 **Signing out** (Settings, Account) first sends what still waits out its Undo, then asks the server. Only once that has
 answered does the page drop what it keeps and show the sign-in screen; on a failure it says so and nothing changes. The
 browser's push subscription goes too, since the server cannot be asked to forget it once a session has run out. Such a

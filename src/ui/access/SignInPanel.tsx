@@ -23,10 +23,34 @@ import appleLogo from './logos/apple-logo.svg'
 import googleLogo from './logos/google-g.png'
 import styles from './SignInScreen.module.css'
 
-/** Each company's own artwork (`logos/README.md`). It is decoration: the button's words name it. */
-const LOGOS: Record<Provider, { src: string; className: string | undefined }> = {
-  apple: { src: appleLogo, className: styles.appleLogo },
-  google: { src: googleLogo, className: styles.googleLogo },
+const picture = (
+  src: string,
+  className = '',
+): HTMLImageElement => Object.assign(new Image(), { src, className, alt: '' })
+
+/**
+ * Each company's own artwork (`logos/README.md`). It is decoration: the button's words name it. The pictures are fetched
+ * with this file, which the sheet that signs in again loads ahead of time, and these very elements are what is drawn: an
+ * `<img>` made later asks for its file again, and by then a release can have removed it. One panel is drawn at a time.
+ */
+const LOGOS: Record<Provider, HTMLImageElement> = {
+  apple: picture(appleLogo, styles.appleLogo),
+  google: picture(googleLogo, styles.googleLogo),
+}
+
+function Logo({ provider }: { provider: Provider }) {
+  const put = useCallback(
+    (mark: HTMLElement | null) => {
+      if (!mark) return
+      const { complete, naturalWidth, src, className } = LOGOS[provider]
+      // It did not come, and is asked for once more, with a new picture: Safari asks for nothing when one that failed is
+      // given its address again.
+      if (complete && naturalWidth === 0) LOGOS[provider] = picture(src, className)
+      mark.append(LOGOS[provider])
+    },
+    [provider],
+  )
+  return <span className={styles.mark} ref={put} />
 }
 
 /** Long enough for the page to have gone, when the person did agree to leave. */
@@ -116,9 +140,7 @@ function ProviderButton({
         if (!off) onPress(provider)
       }}
     >
-      <span className={styles.mark}>
-        <img src={LOGOS[provider].src} alt="" className={LOGOS[provider].className} />
-      </span>
+      <Logo provider={provider} />
       {continueWith(provider)}
     </button>
   )

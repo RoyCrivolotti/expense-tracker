@@ -12,6 +12,8 @@ import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
   BEN,
+  OWNER,
+  accessAnswer,
   canAdd,
   down,
   installServer,
@@ -402,6 +404,31 @@ describe('the sheet', () => {
     expect(isOff(provider('Google'))).toBe(false)
   })
 
+  it('draws a logo that did not come from a new picture, and one that did from the same', async () => {
+    const natural = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(40)
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    const reopened = async () => {
+      fireEvent.click(screen.getByRole('button', { name: NOT_NOW }))
+      await pass(1000)
+      await openSheet()
+      return logos()
+    }
+    const logos = () => [...sheet()!.querySelectorAll<HTMLImageElement>('[data-provider] img')]
+    await onCopy()
+    await openSheet()
+    const first = logos()
+    expect(first).toHaveLength(2)
+    const again = await reopened()
+    again.forEach((logo, i) => expect(logo).toBe(first[i]))
+    natural.mockReturnValue(0)
+    const anew = await reopened()
+    expect(anew).toHaveLength(2)
+    anew.forEach((logo, i) => {
+      expect(logo).not.toBe(first[i])
+      expect([logo.src, logo.className, logo.alt]).toEqual([first[i]!.src, first[i]!.className, ''])
+    })
+  })
+
   it('lets a button go when the person chose to stay on a page that asked', async () => {
     await onCopy()
     await openSheet()
@@ -452,6 +479,27 @@ describe('the sheet', () => {
     fireEvent.click(again()!)
     await pass(500)
     expect(sheet()).not.toBeNull()
+  })
+})
+
+describe('the sheet is fetched before it is needed', () => {
+  it('once the app is open on a session that is live', async () => {
+    const fetched = vi.spyOn(signInAgainSheet, 'prefetch')
+    server.status = sessionAnswer(ANA)
+    openGate(appSource(ledgerOf(ANA)))
+    expect(fetched).not.toHaveBeenCalled()
+    await pass()
+    expect(canAdd()).toBe(true)
+    expect(fetched).toHaveBeenCalledOnce()
+  })
+
+  it('and never at the old address', async () => {
+    const fetched = vi.spyOn(signInAgainSheet, 'prefetch')
+    server.status = accessAnswer(OWNER)
+    openGate(appSource(ledgerOf(OWNER)))
+    await pass()
+    expect(canAdd()).toBe(true)
+    expect(fetched).not.toHaveBeenCalled()
   })
 })
 
