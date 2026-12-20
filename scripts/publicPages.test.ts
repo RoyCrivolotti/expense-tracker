@@ -16,7 +16,7 @@ const CONTACT = '[To fill in: the contact address]'
 const DATE = '[To fill in: the date this text takes effect]'
 const DELETING = '[Not true yet: waits for deleting an account to be built]'
 const ON_REQUEST = '[Not true yet: waits for a way for us to delete an account when asked]'
-const BUYING = '[Not true yet: waits for buying in the iPhone app to be built]'
+const BUYING = '[Not true yet: waits for Keel to open the subscription screen in the iPhone app]'
 const NOTICE = '[Not true yet: waits for a way to show a notice in Keel]'
 
 /** Every mark of every page, in order. */
@@ -27,10 +27,11 @@ const OPEN: Record<string, string[]> = {
     '[To fill in: the name and postal address of the person or company that runs Keel]',
     DELETING,
     BUYING,
+    '[Not true yet: waits for the free month to be built]',
     '[To confirm in the Cloudflare account: what these notes hold, and for how long]',
     '[To confirm in the Cloudflare account: the 14 and the 30 days]',
-    '[Not true yet: waits for the automatic deletion to be built]',
-    DELETING,
+    '[Not true yet: waits for the automatic deletion and the free month to be built]',
+    '[Not true yet: waits for deleting an account and the free month to be built]',
     ON_REQUEST,
     ON_REQUEST,
     NOTICE,
@@ -40,17 +41,17 @@ const OPEN: Record<string, string[]> = {
     DATE,
     '[Not true yet: waits for the iPhone app and this address to be open to the public, and for the screen where a new person accepts these terms]',
     '[To fill in: the name and postal address of the person or company that sells Keel]',
-    '[Not true yet: this part, Cancelling and Refunds wait for buying in the iPhone app to be built]',
+    '[Not true yet: this part, Cancelling and Refunds wait for Keel to open the subscription screen in the iPhone app, and for Keel’s own free month to be built]',
     '[Not true yet: waits for the grace period to be set up with Apple]',
     BUYING,
-    '[Not true yet: waits for the automatic deletion and the screen that shows its date]',
+    '[Not true yet: waits for the automatic deletion, the screen that shows its date, and the free month]',
     DELETING,
     '[Not true yet: waits for a way for us to close an account, and to show a notice in Keel]',
     NOTICE,
     '[To fill in: the law that applies and the courts that decide]',
     CONTACT,
   ],
-  support: [CONTACT, '[Not true yet: waits for the subscription screen]', DELETING],
+  support: [CONTACT, BUYING, DELETING],
 }
 
 describe('the list of the pages', () => {
