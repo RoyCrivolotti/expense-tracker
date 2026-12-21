@@ -221,7 +221,7 @@ describe('before a ledger is started', () => {
 })
 
 describe('POST /api/auth/welcome', () => {
-  it('writes when, and which version of the terms, and not one thing more', async () => {
+  it('writes when, which version of the terms, and when the free month began, and not one thing more', async () => {
     const id = newcomer()
     const other = newcomer(null, 'somebody.else@example.com')
     const token = await signIn(id)
@@ -232,20 +232,29 @@ describe('POST /api/auth/welcome', () => {
     expect(await response.json()).toEqual({ ok: true })
     expect(response.headers.get('Cache-Control')).toBe('no-store')
 
-    const started = { welcomed_at: NOW.toISOString(), terms_version: TERMS_VERSION }
+    const keyCheck = (sqlite.prepare('SELECT check_value FROM free_month_key').get() as { check_value: string })
+      .check_value
+    expect(keyCheck).toMatch(/^[0-9a-f]{64}$/)
+    const started = {
+      welcomed_at: NOW.toISOString(),
+      terms_version: TERMS_VERSION,
+      free_month_began_at: NOW.toISOString(),
+    }
     expect(everything()).toEqual({
       ...before,
       users: before.users?.map((row) => ((row as { id: number }).id === id ? { ...(row as object), ...started } : row)),
+      // The first start records the key the free month's notes are kept under.
+      free_month_key: [{ check_value: keyCheck, recorded_at: NOW.toISOString() }],
     })
-    expect(person(other)).toMatchObject({ welcomed_at: null, terms_version: null })
+    expect(person(other)).toMatchObject({ welcomed_at: null, terms_version: null, free_month_began_at: null })
   })
 
-  it('opens the ledger to somebody who is not entitled, and it is empty', async () => {
+  it('opens the ledger, empty, in its free month', async () => {
     const token = await signIn(newcomer())
     expect((await press(token)).status).toBe(200)
     expect(await (await ask(token, getStatus, '/api/access/status')).json()).toMatchObject({
       isNew: false,
-      entitlement: { entitled: false },
+      entitlement: { state: 'free_month', entitled: true, until: '2027-04-01T10:00:00.000Z' },
     })
     const reference = await ask(token, getReference, '/api/expenses/reference')
     expect(reference.status).toBe(200)

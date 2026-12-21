@@ -18,7 +18,7 @@ import { MAX_PEOPLE, MAX_ROWS, clearWhatNobodyLeft } from './leftBehind'
 import { backupBucket } from './testing/backupBucket'
 import { everything, rowsNamed, seedPerson } from './testing/peopleKit'
 import { photoBucket, put, seedLedgerOf, type PhotoBucket } from './testing/peopleLedger'
-import { KEPT, PLACED, REMOVED, SESSIONS } from './testing/tablePlaces'
+import { KEPT, NOTES, PLACED, REMOVED, SESSIONS } from './testing/tablePlaces'
 
 const ANA = { id: 3, legacyOwner: 'ana@example.com', email: 'ana@example.com', free: 'founding' }
 const BEN = { id: 7 }
@@ -276,12 +276,12 @@ describe('what it clears', () => {
     const apart = ['users', 'user_identities', 'access_requests']
     expect(REMOVED.filter((table) => !apart.includes(table) && gone(table) === 0)).toEqual([])
     const after = everything(sqlite)
-    for (const table of [...Object.keys(KEPT), SESSIONS]) expect(after[table], table).toEqual(before[table])
+    for (const table of [...Object.keys(KEPT), SESSIONS, NOTES]) expect(after[table], table).toEqual(before[table])
   })
 
   it('never a table that is kept on purpose', () => {
     const looked: string[] = [...LEDGER_TABLES, ...NUMBERED_TABLES.map(({ table }) => table)]
-    expect(looked.filter((table) => table in KEPT || table === SESSIONS)).toEqual([])
+    expect(looked.filter((table) => table in KEPT || table === SESSIONS || table === NOTES)).toEqual([])
     expect(looked.filter((table) => !REMOVED.includes(table))).toEqual([])
   })
 

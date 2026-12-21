@@ -11,7 +11,7 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (con
     const { userId, idleDays } = identity
     const user = userId === null ? null : await createD1UserRepository(context.env).findUser(userId)
     if (!user || idleDays === null) throw new HttpError(401, 'Signed out', { 'WWW-Authenticate': 'Keel-Session-Ended' })
-    return json(await sessionStatus(context.env.DB, user, idleDays))
+    return json(await sessionStatus(context.env, user, idleDays))
   }
   const deps = createAccessDeps(context.env)
   const status = await getAccessStatus(deps, context.data.authenticatedEmail)

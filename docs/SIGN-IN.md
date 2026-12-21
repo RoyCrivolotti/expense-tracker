@@ -260,7 +260,7 @@ entitled, asked of `getEntitlement` (`functions/_shared/entitlement/entitlement.
 | `account` | the key the person's data is stored under: the old address for a carried-over ledger, `u<number>` otherwise |
 | `email` | an address to show, or null |
 | `groups` | Expenses only |
-| `entitlement` | `state`, `entitled`, `until`, `renews`, `productId`, `removeAfter`; left out when it could not be read, which the page treats as read-only |
+| `entitlement` | `state`, `entitled`, `until`, `renews`, `productId`, `removeAfter`; left out when it could not be read, which the page treats as read-only. `freeMonth` beside it is [the free month](./SUBSCRIPTIONS.md#the-free-month), left out the same way |
 | `isNew` | true until the person has [started a ledger](./SIGN-IN-NEW-LEDGER.md), and everything else is a 409 till then; never for a carried-over one |
 | `sessions` | how many live sessions the person has |
 | `idleDays` | how many days the session that asked may go unused, 7 or 60: how long the page may keep its saved copy without an answer |

@@ -83,7 +83,7 @@ The proof is all that stands before the deletion. It is asked for before anythin
 | --- | --- |
 | 409 `proof_required` | this session holds no proof that counts |
 | 409 `carried_over` | the ledger came from the old address: only [the operator's command](#removing-somebody-by-hand) removes one |
-| 503 `not_set_up` | they have photos and `RECEIPTS` is not bound, or an Apple sign-in and Apple's settings are missing or unreadable. The answer only says that deleting is not available; the log names the setting |
+| 503 `not_set_up` | they have photos and `RECEIPTS` is not bound, an Apple sign-in and Apple's settings are missing or unreadable, or a free month and no usable `FREE_MONTH_NOTE_KEY` (missing, too short, or not the recorded key). The answer only says that deleting is not available; the log names the setting |
 | 500 `nothing_deleted` | anything else that failed, with the person seen to be still there |
 | 401 `removed` | they are already gone, by another request or an earlier try whose answer was lost. Read it as done |
 
@@ -106,13 +106,16 @@ the tokens go with the sign-ins, and the log has each call that failed, without 
 | `operator` | the old address's Revoke and Expenses switch, and [`npm run auth:remove-user`](#removing-somebody-by-hand) | someone Apple may still charge (`stillRenewing`), unless the caller says `evenIfRenewing` |
 
 Either is refused for a number nobody has, for the operator's own ledger (`OWNER_EMAIL`; with that unset, for every ledger
-from the old address), and for someone with photos while the `RECEIPTS` bucket is not bound. The old address has no such
+from the old address), for someone with photos while the `RECEIPTS` bucket is not bound, and for someone whose free month
+began while `FREE_MONTH_NOTE_KEY` is not set, too short or not the key the notes are kept under. The old address has no such
 refusal for photos: it says in the log that they stayed. A refusal is thrown and changes nothing.
 
 1. The rules are checked and the keys of the photos read.
 2. One batch, which `run` sends as one transaction: a guard that the person is still there and, for the operator, that
-   nothing renews; their sessions ended and emptied of the provider's id; every table of their ledger; their trips to a
-   provider, tags and [subscription rows](./SUBSCRIPTIONS.md#when-the-person-is-removed); their sign-ins; their row.
+   nothing renews, and that their free month and sign-ins are as read; their sessions ended and emptied of the provider's
+   id; every table of their ledger; [a note per sign-in](./SUBSCRIPTIONS.md#the-free-month) when their free month began;
+   their trips to a provider, tags and [subscription rows](./SUBSCRIPTIONS.md#when-the-person-is-removed); their
+   sign-ins; their row.
 3. Once the person is seen to be gone, the photos: those whose keys were read, and any other the bucket lists under their
    key, such as one saved just before the batch. `photosLeft` says how many may have stayed, or null when the bucket
    could not be listed, and the log says it too. It is not an error.
@@ -122,7 +125,8 @@ while its reply was lost counts as a removal: the photos go, and the answer carr
 address still answers that with an error, and asking again finishes whatever is left. `run` is the caller's so that a
 route can pass one that puts the statements inside `changeWithProof`.
 
-What stays: the ended sessions until their year is up, with no person on them; who may enter the old address
+What stays: the ended sessions until their year is up, with no person on them; the free-month notes for a year, which
+name nobody; who may enter the old address
 (`allowed_users` and its groups); backups until they age out; and anything written by a request that had been let in
 before the batch and wrote after it, a photo included, since no rule in the database ties an owner's rows to a person:
 [the daily check](./BACKUPS.md#what-a-removed-person-left-behind) deletes that. Apple is told that a

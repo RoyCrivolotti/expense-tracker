@@ -30,6 +30,7 @@ let bucketDown: boolean
 /** Whether the next write is committed and its reply lost. */
 let loseReply: boolean
 let operator: string | undefined
+let noteKey: string | undefined
 let lists: string
 /** `copy-photos`, a bucket that holds copies of some of the photos. */
 let copies: Set<string>
@@ -47,6 +48,7 @@ beforeEach(() => {
   bucketDown = false
   loseReply = false
   operator = OPERATOR.legacyOwner
+  noteKey = undefined
   lists = mkdtempSync(join(tmpdir(), 'removed-photos-'))
   copies = new Set()
 })
@@ -115,7 +117,7 @@ async function run(
   const add = (line: string) => lines.push(line)
   const code = await main(args.split(' ').filter(Boolean), {
     ...{ exec: using, log: add, fail: add },
-    ...{ operator: () => operator, lists },
+    ...{ operator: () => operator, lists, noteKey: () => noteKey },
   })
   said = lines.join('\n')
   return code
@@ -125,6 +127,19 @@ const state = () => ({ rows: everything(sqlite), photos: [...photos.keys].sort()
 const isGone = (userId: number) => rowsNamed(sqlite, { userId, owner: `u${userId}` }).users === 0
 
 /** Exit 2, nothing sent to be written, and everything as it was. */
+/** The check value the site records for `key`, worked out here as the site does. */
+async function keyCheck(key: string): Promise<string> {
+  const secret = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(key),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const mac = await crypto.subtle.sign('HMAC', secret, new TextEncoder().encode('keel-free-month-key-check'))
+  return [...new Uint8Array(mac)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 async function refused(args: string): Promise<void> {
   const before = state()
   expect(await run(args)).toBe(2)
@@ -172,6 +187,30 @@ describe('npm run auth:remove-user', () => {
     expect(await run(`${DB} 3 ${PHOTOS} --even-if-carried-over --apply`)).toBe(2)
     expect(said).toContain('5 photo(s) were not deleted')
     expect(said).not.toContain('@')
+  })
+
+  it('refuses somebody whose free month began until the key is in the shell, then notes the month', async () => {
+    sqlite.exec("UPDATE users SET free_month_began_at = '2027-04-01T00:00:00.000Z' WHERE id = 7")
+    const before = state()
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('FREE_MONTH_NOTE_KEY set in this shell')
+    expect(state()).toEqual(before)
+    noteKey = 'test-only-free-month-note-key-not-a-secret'
+    // Nothing is recorded in the database yet, and the command never records a key itself.
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('or some-db has none recorded yet')
+    const check = 'test-check-value-of-the-key'
+    sqlite.prepare("INSERT INTO free_month_key (check_value, recorded_at) VALUES (?, '2027-04-01')").run(check)
+    // Recorded under another key.
+    await refused(`${DB} 7 ${PHOTOS} --apply`)
+    expect(said).toContain('is not the key some-db keeps its free-month notes under')
+    sqlite.prepare('UPDATE free_month_key SET check_value = ?').run(await keyCheck(noteKey))
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(isGone(7)).toBe(true)
+    expect(sqlite.prepare('SELECT began_at FROM free_month_notes').all()).toEqual([
+      { began_at: '2027-04-01T23:59:59.999Z' },
+      { began_at: '2027-04-01T23:59:59.999Z' },
+    ])
   })
 
   it('refuses somebody with photos until the bucket is named', async () => {
