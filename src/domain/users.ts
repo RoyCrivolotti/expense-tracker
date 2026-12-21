@@ -20,6 +20,8 @@ export interface User {
   notEntitledSince: string | null
   /** When the person started a ledger. */
   welcomedAt: string | null
+  /** When Keel's free month began (`functions/_shared/entitlement/freeMonth.ts`); null when none has. */
+  freeMonthBeganAt: string | null
   createdAt: string
 }
 

@@ -10,6 +10,8 @@ decides, its rule about errors, and the store routes that tie a purchase to a pe
 | `state` | `entitled` | `until` | When |
 | --- | --- | --- | --- |
 | `free` | yes | null | The person has the free mark, `users.free_reason`. It wins over any subscription |
+| `free_month` | yes | end of Keel's free month | Keel's own month runs, and no subscription entitles. It still counts beside one cancelled or refunded inside it |
+| `free_month_over` | no | the day the free month ended | The month is over, no subscription entitles, and none ended after it |
 | `trial` | yes | end of the free month | Apple says active, and the latest transaction is the introductory offer |
 | `paying` | yes | end of the paid period | Apple says active, before the expiry |
 | `renewing` | yes | the expiry that passed | Apple says active with auto-renew on, and the expiry passed less than 24 hours ago, in case a renewal was not heard of |
@@ -18,9 +20,10 @@ decides, its rule about errors, and the store routes that tie a purchase to a pe
 | `lapsed` | no | the expiry; null with no subscription or a row it cannot read | Expired, auto-renew off past the expiry, a stored row it cannot read, or never subscribed (then `productId` is null) |
 | `refunded` | no | the revocation date, or null when Apple gave none | Apple revoked the latest transaction, from that instant on |
 
-With several subscriptions the best one counts: entitled beats not, then the later `until`. `renews` is Apple's
-auto-renew flag while the subscription can still renew. `removeAfter` is 90 days after `users.not_entitled_since`
-while not entitled, and null otherwise or when that column is not set.
+With several subscriptions the best one counts: entitled beats not, then the later `until`. Not entitled, the free
+month's end is answered when nothing ended after it. `renews` is Apple's auto-renew flag while the subscription can still
+renew. `removeAfter` is 90 days after `users.not_entitled_since` while not entitled, or after the free month's end when
+that is later or the column is empty, and null when there is neither.
 
 ## The function
 

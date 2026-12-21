@@ -19,7 +19,7 @@
 import type { AppleTransaction } from '../apple/appleStoreApi'
 import { createD1UserRepository } from '../adapters/d1UserRepository'
 import { decideEntitlement, type StoredSubscription } from '../entitlement/decide'
-import { clockStatement, refreshClock } from '../entitlement/entitlement'
+import { clockStatement, decisionInputOf, refreshClock } from '../entitlement/entitlement'
 import { instantMs } from '../entitlement/instant'
 import {
   appleAnswerStatement,
@@ -102,8 +102,10 @@ export function bindingFor(input: {
   if (stored === null) return { kind: 'bind', over: null }
   if (stored.holder === caller) return { kind: 'held' }
   if (stored.holder === null || !stored.holderExists) return { kind: 'bind', over: stored }
-  const lapsed = !decideEntitlement({ free: null, notEntitledSince: null, subscriptions: [stored.subscription] }, now)
-    .entitled
+  const lapsed = !decideEntitlement(
+    { free: null, notEntitledSince: null, freeMonthBeganAt: null, subscriptions: [stored.subscription] },
+    now,
+  ).entitled
   if (tagPerson === caller && lapsed && transaction.purchaseDate > endedAt(stored.subscription)) {
     return { kind: 'move', from: stored }
   }
@@ -180,7 +182,7 @@ export async function bindToCaller(
   const user = await users.findUser(caller)
   if (!user) return false
   const mine = await listSubscriptions(db, caller)
-  const input = { free: user.freeReason, notEntitledSince: user.notEntitledSince, subscriptions: withRow(mine, row) }
+  const input = decisionInputOf(user, withRow(mine, row))
   const existed = binding.kind === 'move' || binding.over !== null
   const from = binding.kind === 'move' ? binding.from : null
   const fromClock = from === null ? null : await previousHolderClock(db, from, now)
@@ -226,7 +228,7 @@ async function previousHolderClock(
   const person = await createD1UserRepository({ DB: db }).findUser(holder)
   if (!person) return null
   const subscriptions = await listSubscriptions(db, holder)
-  const input = { free: person.freeReason, notEntitledSince: person.notEntitledSince, subscriptions }
+  const input = decisionInputOf(person, subscriptions)
   return clockStatement(db, holder, decideEntitlement(input, now), now)
 }
 
