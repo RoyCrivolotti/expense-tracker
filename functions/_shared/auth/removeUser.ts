@@ -20,6 +20,7 @@ import { MAY_STILL_CHARGE, stillRenewing } from '../entitlement/subscriptionRepo
 import type { Env } from '../env'
 import { HttpError } from '../http'
 import { receiptStore } from '../receiptStoreFactory'
+import { NoteKeyRefused, noteKey, noteStatements, sameSignInsSql, signInsOf } from './freeMonthNotes'
 import { LEDGER_TABLES, NUMBERED_TABLES } from './personTables'
 import { RemovalRefused } from './removalRefused'
 import { deletePhotos, photosOf, photosStay } from './removedPhotos'
@@ -68,10 +69,13 @@ export async function removeUser(
   // A person who is gone cannot ask again. If the Worker is cut off after the batch, this is all that says whose photos
   // stayed. The operator can ask again, and that finds them.
   if (how.way === 'asked' && photos.length > 0) console.warn(`removal: ${who} has ${photos.length} receipt object(s)`)
+  const month = await freeMonthNotes(env, user)
   const failure = await failureOf(run, [
     guardFor(env.DB, userId, how),
+    month.guard,
     endSessionsOfRemovedPerson(env.DB, userId, 'removed'),
     ...ledgerStatements(env.DB, owner),
+    ...month.notes,
     ...accountStatements(env.DB, userId),
   ])
   if (!(await isGone(env, userId, how, failure))) {
@@ -204,6 +208,37 @@ function guardFor(
   if (mayBeRenewing(how)) return db.prepare(guardSql(exists)).bind(userId)
   const nothingRenews = `NOT EXISTS (SELECT 1 FROM apple_subscriptions WHERE user_id = ? AND ${MAY_STILL_CHARGE})`
   return db.prepare(guardSql(`${exists} AND ${nothingRenews}`)).bind(userId, userId)
+}
+
+/**
+ * What the batch keeps of the person's free month: a note per sign-in (`freeMonthNotes.ts`), so that a removal by any way
+ * gives nobody a second month. With no month begun there is nothing to note, and the guard undoes the batch if one
+ * begins before it runs; with one, the guard undoes it if a sign-in was added or taken meanwhile, which would leave a
+ * sign-in without its note. Refused with nothing read further when a note is due and the key cannot be used.
+ */
+async function freeMonthNotes(
+  env: Env,
+  user: User,
+): Promise<{ guard: D1PreparedStatement; notes: D1PreparedStatement[] }> {
+  const db = env.DB
+  if (user.freeMonthBeganAt === null) {
+    const unbegun = 'NOT EXISTS (SELECT 1 FROM users WHERE id = ? AND free_month_began_at IS NOT NULL)'
+    return { guard: db.prepare(guardSql(unbegun)).bind(user.id), notes: [] }
+  }
+  let key: string
+  try {
+    key = await noteKey(env, 'record')
+  } catch (error) {
+    if (!(error instanceof NoteKeyRefused)) throw error
+    const wrong = error.why === 'wrong' || error.why === 'unrecorded'
+    throw new RemovalRefused(user.id, wrong ? 'wrong-note-key' : 'no-note-key')
+  }
+  const signIns = await signInsOf(db, user.id)
+  const same = sameSignInsSql(user.id, signIns)
+  return {
+    guard: db.prepare(guardSql(same.sql)).bind(...same.params),
+    notes: await noteStatements(db, key, user.id, signIns, new Date()),
+  }
 }
 
 function ledgerStatements(

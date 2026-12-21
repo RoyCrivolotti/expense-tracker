@@ -46,6 +46,14 @@ export function yearAfter(at: Date): Date {
   return addUtcMonths(at, 12)
 }
 
+/**
+ * The last millisecond of `at`'s UTC day. A begin moved there keeps its date, so its month ends on the same date, no
+ * earlier and less than a day later; a note's day to go moved there is still at least a year away.
+ */
+export function endOfItsDay(at: Date): Date {
+  return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate(), 23, 59, 59, 999))
+}
+
 /** A stored begin as a moment. A begin that cannot be read is an error, never "no month": that would give a new one. */
 export function beganMoment(beganAt: string): Date {
   const ms = storedTimeMs(beganAt)

@@ -89,7 +89,9 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   if (user === null) throw signInSpent()
   const filled = await fillDemoLedger(env.DB, ownerOf(user), now)
   // Started but not entitled: the reviewer sees everything and buys the subscription with a Sandbox account to change it.
-  if ((await users.startLedger(userId, now, TERMS_VERSION)) === 'gone') throw signInSpent()
+  // So no free month either, and none noted when the account is deleted.
+  const noMonth = { beganAt: null, notEntitledSince: now.toISOString() }
+  if ((await users.startLedger(userId, now, TERMS_VERSION, noMonth)) === 'gone') throw signInSpent()
   const { response } = await answerWithSession(
     request,
     env,

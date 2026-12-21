@@ -97,6 +97,7 @@ ends no live session, and where only Cloudflare Access decides who gets in it fi
 | The proof on a session, with the provider's id for the person | emptied | once it is past the 10 minutes it counts for |
 | A revoked capture key | emptied of its name, last use and secret. Its owner and its dates stay, since captured payments name the key | 30 days after it was revoked, for an owner with a Google or Apple sign-in of Keel's own |
 | A sign-in that was started and never finished, which can hold the provider's id for the person | deleted | once its 10 minutes are up, or 2 after the provider answered. Starting any sign-in deletes these too |
+| A removed sign-in's [free-month note](./SUBSCRIPTIONS.md#the-free-month) | deleted | a year after the removal |
 
 The log gets one line with the counts and nothing about anyone. All of it is one database batch, so a run that is cut
 short changes nothing, two at once do the work once, and the next run makes up for a missed one. A run changes at most

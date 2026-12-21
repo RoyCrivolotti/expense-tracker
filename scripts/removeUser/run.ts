@@ -10,6 +10,11 @@ export interface Options {
   fail?: (line: string) => void
   /** The operator's address, or undefined when it is not set up here. */
   operator?: () => string | undefined
+  /**
+   * The database's `FREE_MONTH_NOTE_KEY`, from the shell, for removing somebody whose free month began: their note is
+   * written under it. Undefined refuses such a removal.
+   */
+  noteKey?: () => string | undefined
   /** Where the names of the photos are kept while they are being deleted. */
   lists?: string
 }

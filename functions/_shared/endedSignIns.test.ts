@@ -400,27 +400,35 @@ describe('a run', () => {
       expect(await stampProof(db, tokenHash, { provider: 'google', subject: 'subject-ana' }, at)).toBe(true)
     }
     for (let i = 0; i < 3; i++) await startTrip(later(i * DAY))
+    const addNote = sqlite.prepare('INSERT INTO free_month_notes (account_hash, began_at, delete_at) VALUES (?, ?, ?)')
+    for (let i = 0; i < 3; i++) addNote.run(`hash-${i}`, START.toISOString(), later(i * DAY).toISOString())
+    // Its year is not up at the end of the run.
+    addNote.run('hash-kept', START.toISOString(), later(SESSION_LIFETIME_MS + DAY + 1).toISOString())
   }
   const END = later(SESSION_LIFETIME_MS + DAY)
+  const notes = () => all('free_month_notes').map((row) => (row as { account_hash: string }).account_hash)
 
   it('says how much it did and names nobody', async () => {
     await backlog()
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared, 3 revoked key(s) emptied, 3 unfinished sign-in(s) deleted',
+      'ended sign-ins: 3 push subscription(s) deleted, 3 session(s) deleted, 3 proof(s) cleared, 3 revoked key(s) emptied, 3 unfinished sign-in(s) deleted, 3 free month note(s) deleted',
     )
     expect(await sweep(END)).toBe(
-      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared, 0 revoked key(s) emptied, 0 unfinished sign-in(s) deleted',
+      'ended sign-ins: 0 push subscription(s) deleted, 0 session(s) deleted, 0 proof(s) cleared, 0 revoked key(s) emptied, 0 unfinished sign-in(s) deleted, 0 free month note(s) deleted',
     )
+    expect(notes()).toEqual(['hash-kept'])
   })
 
   it('changes at most so many rows of each kind, says so, and the next ones finish', async () => {
     await backlog()
     expect(await sweep(END, 2)).toMatch(
-      /2 push.*2 session.*2 proof.*2 revoked.*2 unfinished.*; more may be waiting for the next run$/,
+      /2 push.*2 session.*2 proof.*2 revoked.*2 unfinished.*2 free month.*; more may be waiting for the next run$/,
     )
-    expect([ids().length, hashes().length]).toEqual([1, 4])
-    expect(await sweep(END, 2)).toMatch(/1 push.*1 session.*1 proof.*1 revoked.*1 unfinished sign-in\(s\) deleted$/)
-    expect([ids().length, hashes().length]).toEqual([0, 3])
+    expect([ids().length, hashes().length, notes().length]).toEqual([1, 4, 2])
+    expect(await sweep(END, 2)).toMatch(
+      /1 push.*1 session.*1 proof.*1 revoked.*1 unfinished.*1 free month note\(s\) deleted$/,
+    )
+    expect([ids().length, hashes().length, notes()]).toEqual([0, 3, ['hash-kept']])
   })
 
   /** Rows 1 to `n` of each kind, all of them due at `END`. */
@@ -435,6 +443,8 @@ describe('a run', () => {
      SELECT 'k' || n, (SELECT 'u' || min(user_id) FROM user_identities), 'Phone', 'h', '2027-03-01', '2027-03-01' FROM rows`,
     `INSERT INTO sign_in_flows (state_hash, mode, provider, surface, phase, nonce, challenge, created_at, expires_at)
      SELECT 'f' || n, 'prove', 'google', 'web', 'returned', 'n', 'c', '2027-03-01', '2027-03-01' FROM rows`,
+    `INSERT INTO free_month_notes (account_hash, began_at, delete_at)
+     SELECT 'h' || n, '2026-03-01T00:00:00.000Z', '2027-03-01T00:00:00.000Z' FROM rows`,
   ]
 
   it('changes 5,000 rows of each kind at most', async () => {
@@ -469,6 +479,7 @@ describe('a run', () => {
     ['the proofs', 'UPDATE ON sessions'],
     ['the keys', 'UPDATE ON capture_keys'],
     ['the unfinished sign-ins', 'DELETE ON sign_in_flows'],
+    ['the free month notes', 'DELETE ON free_month_notes'],
   ])('cut off at %s changes nothing and fails, and the next does it all', async (_what, event) => {
     await backlog()
     const before = everything()
@@ -477,7 +488,7 @@ describe('a run', () => {
     expect(everything()).toEqual(before)
 
     sqlite.exec('DROP TRIGGER cut')
-    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof.*3 revoked.*3 unfinished/)
+    expect(await sweep(END)).toMatch(/3 push.*3 session.*3 proof.*3 revoked.*3 unfinished.*3 free month/)
   })
 
   it('that fails to read a table fails, and deletes nothing it could not check', async () => {

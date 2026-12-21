@@ -5,6 +5,7 @@
  * stand-in that answered differently would prove nothing about the app.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import type { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,7 +55,11 @@ interface Server {
   ask(ask: Ask): Promise<Response>
   /** Where the provider's page sends the person back to when they agree, as the fields it sends. */
   agree(authorizeUrl: string): Promise<Record<string, string>>
+  /** Lets everyone's free month run out, as a month passing would. */
+  endFreeMonths(): void
 }
+
+const LONG_AGO = "UPDATE users SET free_month_began_at = '2000-01-01T00:00:00.000Z'"
 
 type Handler = Parameters<typeof invokeExpenseApiRoute>[0]['handler']
 const HANDLERS: Record<string, Handler> = {
@@ -99,13 +104,15 @@ async function realServer(settings: Partial<Env>): Promise<Server> {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
     (input.includes('apple.com') ? apple : google).fetch(input, init),
   )
+  const db = migratedDatabase()
   const env: Env = {
-    DB: sqliteD1(migratedDatabase(), newStats()),
+    DB: sqliteD1(db, newStats()),
     SESSION_HOSTS: 'localhost,127.0.0.1',
     GOOGLE_CLIENT_ID: STAND_IN_GOOGLE_CLIENT,
     GOOGLE_CLIENT_SECRET: STAND_IN_GOOGLE_SECRET,
     ...apple.settings,
     SIGN_IN_RATE_KEY: crypto.randomUUID(),
+    FREE_MONTH_NOTE_KEY: `${crypto.randomUUID()}${crypto.randomUUID()}`,
     IOS_APP_IDS: STAND_IN_IOS_APP,
     ...settings,
   }
@@ -134,6 +141,7 @@ async function realServer(settings: Partial<Env>): Promise<Server> {
       const provider = url.hostname === 'appleid.apple.com' ? apple : google
       return Promise.resolve({ code: provider.consent(url, PERSON), state: url.searchParams.get('state') ?? '' })
     },
+    endFreeMonths: () => db.exec(LONG_AGO),
   }
 }
 
@@ -177,6 +185,7 @@ async function standIn(env: Partial<Env> = {}): Promise<Server> {
       })
     },
     agree: (authorizeUrl) => choiceOn(authorizeUrl, 'agree'),
+    endFreeMonths: () => (signIn.db as DatabaseSync).exec(LONG_AGO),
   }
 }
 
@@ -324,6 +333,7 @@ async function transcript(server: Server): Promise<Record<string, Answer>> {
   await post('start a ledger, again', '/api/auth/welcome', { cookie: other })
   await ask('status, signed in', { path: '/api/access/status', cookie })
   await ask('data, signed in', { path: '/api/expenses/reference', cookie })
+  server.endFreeMonths()
   await post('a write, not entitled', '/api/expenses/transactions', { body: {}, cookie })
   await ask('admin, signed in', { path: '/api/access/admin/users', cookie })
   const FINISH = '/api/account/sign-ins/finish'

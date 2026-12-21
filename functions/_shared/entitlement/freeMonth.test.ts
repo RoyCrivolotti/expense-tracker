@@ -3,7 +3,15 @@
 // kept, and what linking does. Every date is made up; none depends on today.
 import { describe, expect, it } from 'vitest'
 import { decideEntitlement } from './decide'
-import { beganMoment, earlierBegin, freeMonthOf, monthAfterLinking, monthEnd, yearAfter } from './freeMonth'
+import {
+  beganMoment,
+  earlierBegin,
+  endOfItsDay,
+  freeMonthOf,
+  monthAfterLinking,
+  monthEnd,
+  yearAfter,
+} from './freeMonth'
 
 const endOf = (began: string) => monthEnd(new Date(began)).toISOString()
 
@@ -68,6 +76,31 @@ describe('the year a note is kept', () => {
     ['2027-12-31T23:59:59.999Z', '2028-12-31T23:59:59.999Z'],
   ])('a note written at %s goes at %s', (at, goes) => {
     expect(yearAfter(new Date(at)).toISOString()).toBe(goes)
+  })
+})
+
+describe('a note’s times, moved to the end of their UTC day', () => {
+  it.each([
+    ['2027-01-31T00:00:00.000Z', '2027-01-31T23:59:59.999Z'],
+    ['2027-01-31T23:59:59.999Z', '2027-01-31T23:59:59.999Z'],
+    ['2028-02-29T12:00:00.000Z', '2028-02-29T23:59:59.999Z'],
+    ['2027-12-31T08:00:00.000Z', '2027-12-31T23:59:59.999Z'],
+  ])('%s is kept as %s', (at, kept) => {
+    expect(endOfItsDay(new Date(at)).toISOString()).toBe(kept)
+  })
+
+  it('keep every month’s end on the same UTC date, never earlier and less than a day later', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    for (let day = Date.UTC(2027, 0, 1); day < Date.UTC(2029, 0, 1); day += DAY) {
+      for (const hour of [0, 6, 12, 18, 23.99]) {
+        const began = new Date(day + hour * 60 * 60 * 1000)
+        const ends = monthEnd(began)
+        const kept = monthEnd(endOfItsDay(began))
+        expect(kept.getTime() - ends.getTime(), began.toISOString()).toBeGreaterThanOrEqual(0)
+        expect(kept.getTime() - ends.getTime(), began.toISOString()).toBeLessThan(DAY)
+        expect(kept.toISOString().slice(0, 10), began.toISOString()).toBe(ends.toISOString().slice(0, 10))
+      }
+    }
   })
 })
 

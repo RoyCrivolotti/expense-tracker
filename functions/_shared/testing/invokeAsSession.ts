@@ -26,9 +26,12 @@ export interface SessionCall {
   headers?: Record<string, string>
 }
 
-/** `SESSION_HOSTS` set to the test host, on top of `env`. */
+/** A key for the free month's notes that says what it is; a real one is a secret and never in the repo. */
+export const TEST_NOTE_KEY = 'test-only-free-month-note-key-not-a-secret'
+
+/** `SESSION_HOSTS` set to the test host, and the free month's key, on top of `env`. */
 export function withSessionHost(env: Env): Env {
-  return { ...env, SESSION_HOSTS: SESSION_HOST }
+  return { ...env, SESSION_HOSTS: SESSION_HOST, FREE_MONTH_NOTE_KEY: TEST_NOTE_KEY }
 }
 
 export function invokeAsSession(

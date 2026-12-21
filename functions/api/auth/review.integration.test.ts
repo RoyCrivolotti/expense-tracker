@@ -316,7 +316,7 @@ describe('the right code', () => {
 
     const token = tokenOf(response)
     const status = await (await asSession(getStatus, token, '/api/access/status')).json<Record<string, unknown>>()
-    expect(status).toMatchObject({ isNew: false, entitlement: { entitled: false } })
+    expect(status).toMatchObject({ isNew: false, entitlement: { entitled: false }, freeMonth: { state: 'none' } })
     expect(status.signIns).toEqual([expect.objectContaining({ provider: 'review', first: true })])
     const write = await asSession(postCategory, token, '/api/expenses/categories', 'POST', env, {
       name: 'More',
@@ -362,6 +362,7 @@ describe('deleting the review account', () => {
     expect(deleted.status).toBe(200)
     expect(rows('SELECT COUNT(*) AS n FROM transactions WHERE owner = ?', account)).toEqual([{ n: 0 }])
     expect(reviewPeople()).toEqual([])
+    expect(rows('SELECT COUNT(*) AS n FROM free_month_notes')).toEqual([{ n: 0 }])
 
     const again = await (await tryCode({ code: CODE })).json<{ account: string }>()
     expect(again.account).not.toBe(account)

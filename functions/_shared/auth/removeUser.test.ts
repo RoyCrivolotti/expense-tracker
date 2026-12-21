@@ -11,7 +11,10 @@ import { guardSql } from '../batchGuard'
 import type { Env } from '../env'
 import { everything, rowsNamed, seedPerson, seedSubscription } from '../testing/peopleKit'
 import { photoBucket, seedLedgerOf, type PhotoBucket } from '../testing/peopleLedger'
-import { KEPT, NAMES_NOBODY, PLACED, REMOVED, SESSIONS } from '../testing/tablePlaces'
+import { TEST_NOTE_KEY } from '../testing/invokeAsSession'
+import { KEPT, NAMES_NOBODY, NOTES, PLACED, REMOVED, SESSIONS } from '../testing/tablePlaces'
+import { clearEndedSignIns } from '../endedSignIns'
+import { clearWhatNobodyLeft } from '../leftBehind'
 import { changeWithProof, stampProof } from './proof'
 import { RemovalRefused } from './removalRefused'
 import { removeAtOldAddress, removeUser, type RemovalWay, type RunBatch } from './removeUser'
@@ -462,7 +465,7 @@ describe('what is left of them', () => {
     const after = everything(sqlite)
     const never = everything(db)
     expect(pick(after, REMOVED)).toEqual(pick(never, REMOVED))
-    const untouched = [...Object.keys(KEPT), ...Object.keys(NAMES_NOBODY)]
+    const untouched = [...Object.keys(KEPT), ...Object.keys(NAMES_NOBODY), NOTES]
     expect(pick(after, untouched)).toEqual(pick(before, untouched))
     expect(photosUnder(owner)).toEqual([])
     const sessions = rowsOf(after, SESSIONS)
@@ -472,6 +475,49 @@ describe('what is left of them', () => {
     const kept = sessions.filter((row) => !others.includes(row)).map((row) => JSON.parse(row) as { token_hash: string })
     expect(kept.map((row) => row.token_hash)).toEqual([`live-${n}`, `signed-out-${n}`])
     expect(sessions).toHaveLength(others.length + 2)
+  })
+
+  it('with a free month begun, a note per sign-in is all that is left, through the daily check, until its year is up', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-05-01T10:00:00.000Z') })
+    try {
+      env = { ...env, FREE_MONTH_NOTE_KEY: TEST_NOTE_KEY }
+      sqlite.prepare("UPDATE users SET free_month_began_at = '2027-04-20T08:00:00.000Z' WHERE id = ?").run(BEN.id)
+      await removeUser(env, BEN.id, ASKED, run)
+      const never = people(BEN.id).db
+      const neverEnv = { DB: sqliteD1(never) }
+      const notesLeft = () => rowsOf(everything(sqlite), NOTES).map((row) => JSON.parse(row) as Record<string, string>)
+      const asIfNever = () => expect(pick(everything(sqlite), REMOVED)).toEqual(pick(everything(never), REMOVED))
+      /** The same clean-up over both worlds, which clears what is old of everybody else too. */
+      const cleanUp = async (when: string) => {
+        await clearEndedSignIns(neverEnv.DB, new Date(when))
+        return clearEndedSignIns(env.DB, new Date(when))
+      }
+      asIfNever()
+      expect(notesLeft()).toEqual([
+        expect.objectContaining({ began_at: '2027-04-20T23:59:59.999Z', delete_at: '2028-05-01T23:59:59.999Z' }),
+        expect.objectContaining({ began_at: '2027-04-20T23:59:59.999Z', delete_at: '2028-05-01T23:59:59.999Z' }),
+      ])
+      for (const row of notesLeft()) expect(JSON.stringify(row)).not.toMatch(/-sub-4|-handle-4|person-4|"u7"/)
+
+      // The daily check for what a person left behind leaves the notes, and so does the clean-up before their day.
+      expect(await clearWhatNobodyLeft(env)).toBe('left behind: nothing')
+      expect(await cleanUp('2028-05-01T23:59:59.998Z')).toContain(', 0 free month note(s)')
+      expect(notesLeft()).toHaveLength(2)
+      asIfNever()
+      // On its day both go, and nothing of them is left.
+      expect(await cleanUp('2028-05-01T23:59:59.999Z')).toContain(', 2 free month note(s)')
+      expect(notesLeft()).toEqual([])
+      asIfNever()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('without a free month begun leaves no note, and needs no key to remove them', async () => {
+    expect(env.FREE_MONTH_NOTE_KEY).toBeUndefined()
+    await removeUser(env, BEN.id, ASKED, run)
+    await removeAtOldAddress(env, EVE)
+    expect(rowsOf(everything(sqlite), NOTES)).toEqual([])
   })
 
   it('nothing that names them at Google, at Apple or in the App Store stays in any row', async () => {

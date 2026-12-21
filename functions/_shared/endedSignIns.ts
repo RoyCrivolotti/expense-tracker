@@ -10,10 +10,12 @@
  * - A capture key is emptied of its name, last use and secret `KEEP_ENDED_DAYS` after it was revoked.
  * - A trip to a provider that nobody finished (`sign_in_flows`) is deleted once its minutes are up. One made to confirm
  *   who somebody is holds the provider's id for them.
+ * - A removed sign-in's free-month note goes on its day, a year after the removal (`auth/freeMonthNotes.ts`).
  *
  * All of it is one batch, so a run is done whole or not at all, and two at once run one after the other. Each statement
  * tests its rows as it writes them, so nothing read earlier is acted on. A run that was missed is made up by the next.
  */
+import { deleteNotesPastTheirDay } from './auth/freeMonthNotes'
 import { clearSpentProofs } from './auth/proof'
 import { deleteSessionsPastTheirYear } from './auth/sessions'
 import { deleteExpiredFlows } from './auth/signInFlows'
@@ -41,6 +43,7 @@ export async function clearEndedSignIns(
     ['proof(s) cleared', clearSpentProofs(db, now, maxRows)],
     ['revoked key(s) emptied', db.prepare(EMPTY_REVOKED_KEYS_SQL).bind(endedBy, maxRows)],
     ['unfinished sign-in(s) deleted', deleteExpiredFlows(db, now, maxRows)],
+    ['free month note(s) deleted', deleteNotesPastTheirDay(db, now, maxRows)],
   ]
   const results = await db.batch(steps.map(([, statement]) => statement))
   const counts = results.map((result) => result.meta.changes)

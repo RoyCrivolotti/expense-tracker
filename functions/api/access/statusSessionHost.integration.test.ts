@@ -98,6 +98,7 @@ describe('GET /api/access/status on a session host', () => {
         productId: null,
         removeAfter: new Date(NOW.getTime() + 89 * DAY).toISOString(),
       },
+      freeMonth: { state: 'none' },
       isNew: true,
       sessions: 1,
       idleDays: 60,
