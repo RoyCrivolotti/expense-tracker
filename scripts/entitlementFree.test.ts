@@ -208,7 +208,8 @@ describe('taking the free mark back', () => {
   it('refuses a carried-over ledger, marked or not, and never prints its address', async () => {
     sqlite = migratedDatabase('0048')
     sqlite.exec("DELETE FROM settings; INSERT INTO allowed_users (email, status) VALUES ('ana@example.com', 'active')")
-    for (const file of ['0049_users_and_sessions.sql', '0050_subscriptions.sql']) applyMigration(sqlite, file)
+    for (const file of ['0049_users_and_sessions.sql', '0050_subscriptions.sql', '0054_free_month.sql'])
+      applyMigration(sqlite, file)
     const [{ id }] = everyone()
 
     for (const reason of ['founding', null]) {

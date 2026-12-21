@@ -23,13 +23,17 @@ function row(fields: Partial<StoredSubscription> = {}): StoredSubscription {
 }
 
 const at = (iso: string) => new Date(iso)
+const clock = (notEntitledSince: string | null) => ({ notEntitledSince, freeMonthBeganAt: null })
 
 function decide(
   subscriptions: StoredSubscription[],
   now: string,
   extra: { free?: string; since?: string } = {},
 ) {
-  return decideEntitlement({ free: extra.free ?? null, notEntitledSince: extra.since ?? null, subscriptions }, at(now))
+  return decideEntitlement(
+    { free: extra.free ?? null, notEntitledSince: extra.since ?? null, freeMonthBeganAt: null, subscriptions },
+    at(now),
+  )
 }
 
 describe('decideEntitlement, one case per state', () => {
@@ -245,10 +249,10 @@ describe('the moment access ended', () => {
 
   it('sets removeAfter as the clock statement would leave it', () => {
     const lapsed = decide([row({ status: 2, expiresAt: '2027-02-01T00:00:00.000Z' })], now.toISOString())
-    expect(withClock(lapsed, null, now).removeAfter).toBe('2027-05-02T00:00:00.000Z')
-    expect(withClock(lapsed, '2027-01-01T00:00:00.000Z', now).removeAfter).toBe('2027-04-01T00:00:00.000Z')
+    expect(withClock(lapsed, clock(null), now).removeAfter).toBe('2027-05-02T00:00:00.000Z')
+    expect(withClock(lapsed, clock('2027-01-01T00:00:00.000Z'), now).removeAfter).toBe('2027-04-01T00:00:00.000Z')
     const paying = decide([row()], now.toISOString())
-    expect(withClock(paying, '2027-01-01T00:00:00.000Z', now)).toEqual(paying)
+    expect(withClock(paying, clock('2027-01-01T00:00:00.000Z'), now)).toEqual(paying)
   })
 })
 
@@ -285,5 +289,127 @@ describe('the date format', () => {
     for (const bad of [null, undefined, 1, '', '2027-03-01', '2027-03-01T24:00:00.000Z', '2027-13-01T00:00:00.000Z']) {
       expect(instantMs(bad), String(bad)).toBeNaN()
     }
+  })
+})
+
+describe('Keel’s free month', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const plus = (
+    iso: string,
+    ms: number,
+  ) => new Date(Date.parse(iso) + ms).toISOString()
+  /** Begins of every kind: over a year end, the 31st, a leap day, either side of midnight UTC. */
+  const BEGINS = [
+    ['2026-12-20T09:00:00.000Z', '2027-01-20T09:00:00.000Z'],
+    ['2027-01-31T23:59:59.999Z', '2027-02-28T23:59:59.999Z'],
+    ['2028-01-31T00:00:00.000Z', '2028-02-29T00:00:00.000Z'],
+    ['2028-02-29T12:00:00.000Z', '2028-03-29T12:00:00.000Z'],
+    ['2027-03-31T00:00:00.000Z', '2027-04-30T00:00:00.000Z'],
+  ] as const
+
+  function month(
+    began: string,
+    now: string,
+    extra: { since?: string; free?: string; subscriptions?: StoredSubscription[] } = {},
+  ) {
+    return decideEntitlement(
+      {
+        free: extra.free ?? null,
+        notEntitledSince: extra.since ?? null,
+        freeMonthBeganAt: began,
+        subscriptions: extra.subscriptions ?? [],
+      },
+      at(now),
+    )
+  }
+
+  it.each(BEGINS)('begun at %s, it entitles until %s and not a millisecond longer', (began, ends) => {
+    for (const now of [began, plus(began, DAY), plus(ends, -1)]) {
+      expect(month(began, now), now).toEqual({
+        state: 'free_month',
+        entitled: true,
+        until: ends,
+        renews: false,
+        productId: null,
+        removeAfter: null,
+      })
+    }
+    for (const now of [ends, plus(ends, 1), plus(ends, 40 * DAY)]) {
+      expect(month(began, now), now).toEqual({
+        state: 'free_month_over',
+        entitled: false,
+        until: ends,
+        renews: false,
+        productId: null,
+        removeAfter: plus(ends, 90 * DAY),
+      })
+    }
+  })
+
+  it.each(BEGINS)(
+    'begun at %s, the 90 days count from its end %s, never from a clock older than that',
+    (began, ends) => {
+      const now = plus(ends, 3 * DAY)
+      // No clock, or one left from signing up: from the month's end.
+      expect(month(began, now).removeAfter).toBe(plus(ends, 90 * DAY))
+      expect(month(began, now, { since: plus(began, -DAY) }).removeAfter).toBe(plus(ends, 90 * DAY))
+      expect(month(began, now, { since: '2026-01-01 00:00:00' }).removeAfter).toBe(plus(ends, 90 * DAY))
+      // A later clock, set by a start after the month was over or by the day of linking: from that.
+      expect(month(began, now, { since: plus(ends, 2 * DAY) }).removeAfter).toBe(plus(ends, 92 * DAY))
+      // The clock as the statement leaves it agrees.
+      expect(withClock(month(began, now), { notEntitledSince: null, freeMonthBeganAt: began }, at(now))).toEqual(
+        month(began, now),
+      )
+      expect(
+        withClock(month(began, now), { notEntitledSince: plus(began, -DAY), freeMonthBeganAt: began }, at(now))
+          .removeAfter,
+      ).toBe(plus(ends, 90 * DAY))
+    },
+  )
+
+  it('gives way to the free mark and to a subscription that entitles, inside the month or after it', () => {
+    const [began, ends] = BEGINS[0]
+    const inside = plus(began, 5 * DAY)
+    expect(month(began, inside, { free: 'family' }).state).toBe('free')
+    const paid = row({ expiresAt: plus(began, 35 * DAY) })
+    expect(month(began, inside, { subscriptions: [paid] })).toMatchObject({ state: 'paying', until: paid.expiresAt })
+    expect(month(began, plus(ends, DAY), { subscriptions: [paid] })).toMatchObject({ state: 'paying' })
+  })
+
+  it('still counts beside a subscription cancelled or refunded inside it, and then says the month ended', () => {
+    const [began, ends] = BEGINS[1]
+    const refunded = row({ status: 5, revokedAt: plus(began, 3 * DAY), expiresAt: plus(began, 30 * DAY) })
+    const cancelled = row({ status: 2, autoRenew: 0, expiresAt: plus(began, 10 * DAY) })
+    for (const subscription of [refunded, cancelled]) {
+      expect(month(began, plus(began, 20 * DAY), { subscriptions: [subscription] })).toMatchObject({
+        state: 'free_month',
+        entitled: true,
+        until: ends,
+      })
+      expect(month(began, plus(ends, DAY), { subscriptions: [subscription] })).toMatchObject({
+        state: 'free_month_over',
+        until: ends,
+        removeAfter: plus(ends, 90 * DAY),
+      })
+    }
+  })
+
+  it('answers the subscription that ended after the month, with its own end', () => {
+    const [began, ends] = BEGINS[2]
+    const lapsed = row({ status: 2, autoRenew: 0, expiresAt: plus(ends, 30 * DAY) })
+    const since = lapsed.expiresAt as string
+    expect(month(began, plus(ends, 40 * DAY), { subscriptions: [lapsed], since })).toMatchObject({
+      state: 'lapsed',
+      until: lapsed.expiresAt,
+      removeAfter: plus(since, 90 * DAY),
+    })
+  })
+
+  it('leaves somebody with no month as before: no end, and the clock alone', () => {
+    expect(decide([], '2027-03-01T09:00:00.000Z', { since: '2027-02-01T00:00:00.000Z' })).toMatchObject({
+      state: 'lapsed',
+      until: null,
+      removeAfter: '2027-05-02T00:00:00.000Z',
+    })
   })
 })

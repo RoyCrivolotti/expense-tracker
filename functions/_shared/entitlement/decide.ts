@@ -8,6 +8,7 @@
  */
 import { storedTimeMs } from '../storedTime'
 import type { Entitlement } from './entitlement'
+import { freeMonthOf } from './freeMonth'
 import { instantMs } from './instant'
 
 /** One `apple_subscriptions` row, as stored. Nothing in it is trusted to be well-formed. */
@@ -28,6 +29,8 @@ export interface DecisionInput {
   free: string | null
   /** `users.not_entitled_since` */
   notEntitledSince: string | null
+  /** `users.free_month_began_at`: when Keel's own free month began, or null when none has. */
+  freeMonthBeganAt: string | null
   subscriptions: StoredSubscription[]
 }
 
@@ -49,15 +52,54 @@ const FREE: Entitlement = {
 }
 const NEVER: Period = { state: 'lapsed', entitled: false, until: null, renews: false, productId: null }
 
-/** The free mark wins; else the best of the subscriptions; with none, `lapsed` with no product and no end. */
+/**
+ * The free mark wins; then a subscription that entitles; then Keel's free month while it runs, even beside a subscription
+ * cancelled or refunded inside it. Not entitled, the one that ended last is answered: the free month's end beats a
+ * subscription that ended before it. With neither, `lapsed` with no product and no end.
+ */
 export function decideEntitlement(
   input: DecisionInput,
   now: Date,
 ): Entitlement {
   if (input.free !== null) return FREE
   const periods = input.subscriptions.map((s) => periodOf(s, now.getTime()))
-  const best = periods.length === 0 ? NEVER : periods.reduce(better)
-  return { ...best, removeAfter: best.entitled ? null : removeAfterOf(input.notEntitledSince) }
+  const paid = periods.length === 0 ? NEVER : periods.reduce(better)
+  const month = monthPeriod(input.freeMonthBeganAt, now)
+  const best = paid.entitled || month === null ? paid : month.entitled || endMs(month) >= endMs(paid) ? month : paid
+  return { ...best, removeAfter: best.entitled ? null : removeAfterOf(clockOf(input.notEntitledSince, input, now)) }
+}
+
+/** Keel's free month as a period: entitled while it runs, and over from its end on. Null when none began. */
+function monthPeriod(
+  beganAt: string | null,
+  now: Date,
+): Period | null {
+  const month = freeMonthOf(beganAt, now)
+  if (month.state === 'none') return null
+  const running = month.state === 'running'
+  return {
+    state: running ? 'free_month' : 'free_month_over',
+    entitled: running,
+    until: month.ends,
+    renews: false,
+    productId: null,
+  }
+}
+
+/**
+ * When the person stopped being entitled, as `removeAfter` counts from it: the clock, or the end of a free month that is
+ * over when that is later or the clock is empty. Nothing writes the clock at the moment the month ends, and a clock left
+ * from before it (sign-up) must not make the date earlier.
+ */
+function clockOf(
+  since: string | null,
+  { freeMonthBeganAt }: Pick<DecisionInput, 'freeMonthBeganAt'>,
+  now: Date,
+): string | null {
+  const month = freeMonthOf(freeMonthBeganAt, now)
+  if (month.state !== 'over') return since
+  const clock = storedTimeMs(since)
+  return Number.isNaN(clock) || clock < storedTimeMs(month.ends) ? month.ends : since
 }
 
 /** Entitled beats not; then the later end beats the earlier, a row with no end coming last. */
@@ -163,12 +205,10 @@ export function accessEndedAt(
  */
 export function withClock(
   entitlement: Entitlement,
-  notEntitledSince: string | null,
+  input: Pick<DecisionInput, 'notEntitledSince' | 'freeMonthBeganAt'>,
   now: Date,
 ): Entitlement {
   if (entitlement.entitled) return entitlement
-  return {
-    ...entitlement,
-    removeAfter: removeAfterOf(notEntitledSince ?? accessEndedAt(entitlement, now).toISOString()),
-  }
+  const since = input.notEntitledSince ?? accessEndedAt(entitlement, now).toISOString()
+  return { ...entitlement, removeAfter: removeAfterOf(clockOf(since, input, now)) }
 }

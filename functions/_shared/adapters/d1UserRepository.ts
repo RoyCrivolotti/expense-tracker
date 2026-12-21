@@ -8,10 +8,20 @@ interface UserRow {
   free_reason: string | null
   not_entitled_since: string | null
   welcomed_at: string | null
+  free_month_began_at: string | null
   created_at: string
 }
 
-const COLUMN_NAMES = ['id', 'legacy_owner', 'email', 'free_reason', 'not_entitled_since', 'welcomed_at', 'created_at']
+const COLUMN_NAMES = [
+  'id',
+  'legacy_owner',
+  'email',
+  'free_reason',
+  'not_entitled_since',
+  'welcomed_at',
+  'free_month_began_at',
+  'created_at',
+]
 const COLUMNS = COLUMN_NAMES.join(', ')
 
 /**
@@ -43,6 +53,7 @@ function toUser(row: UserRow): User {
     freeReason: row.free_reason,
     notEntitledSince: row.not_entitled_since,
     welcomedAt: row.welcomed_at,
+    freeMonthBeganAt: row.free_month_began_at,
     createdAt: row.created_at,
   }
 }

@@ -10,6 +10,7 @@ function repository() {
   db.exec('DELETE FROM settings')
   db.prepare("INSERT INTO allowed_users (email, status) VALUES ('ana@example.com', 'active')").run()
   applyMigration(db, '0049_users_and_sessions.sql')
+  applyMigration(db, '0054_free_month.sql')
   // Someone who signed up later: no address the ledger is keyed by, started, not free.
   db.prepare(
     "INSERT INTO users (email, welcomed_at, created_at) VALUES ('new@example.com', '2027-02-01 10:00:00', '2027-02-01 09:00:00')",
@@ -29,6 +30,7 @@ describe('d1UserRepository', () => {
       freeReason: 'founding',
       notEntitledSince: null,
       welcomedAt: seededAt,
+      freeMonthBeganAt: null,
       createdAt: seededAt,
     })
   })
@@ -41,6 +43,7 @@ describe('d1UserRepository', () => {
       freeReason: null,
       notEntitledSince: null,
       welcomedAt: '2027-02-01 10:00:00',
+      freeMonthBeganAt: null,
       createdAt: '2027-02-01 09:00:00',
     })
   })

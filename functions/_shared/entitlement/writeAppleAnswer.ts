@@ -9,7 +9,7 @@
 import type { AppleLastTransaction } from '../apple/appleStoreApi'
 import { createD1UserRepository } from '../adapters/d1UserRepository'
 import { decideEntitlement, withClock, type StoredSubscription } from './decide'
-import { clockStatement, refreshClock, type Entitlement } from './entitlement'
+import { clockStatement, decisionInputOf, refreshClock, type Entitlement } from './entitlement'
 import { isoFromAppleMs } from './instant'
 import {
   appleAnswerStatement,
@@ -58,14 +58,14 @@ export async function writeAppleAnswer(
 
   const willStore = !held || isNewerAnswer(row.appleSignedAt, held.appleSignedAt)
   const subscriptions = willStore ? withRow(mine, row) : mine
-  const input = { free: user.freeReason, notEntitledSince: user.notEntitledSince, subscriptions }
+  const input = decisionInputOf(user, subscriptions)
   const entitlement = decideEntitlement(input, now)
   const [written] = await db.batch([
     appleAnswerStatement(db, userId, row),
     clockStatement(db, userId, entitlement, now),
   ])
   const stored = (written?.meta.changes ?? 0) > 0
-  if (stored === willStore) return { stored, entitlement: withClock(entitlement, user.notEntitledSince, now) }
+  if (stored === willStore) return { stored, entitlement: withClock(entitlement, input, now) }
 
   // A write that raced this one made the batch disagree with what was read: the clock is worked out again from what
   // is stored, and a subscription someone else now holds is refused rather than reported as an older answer.
