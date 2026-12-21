@@ -16,7 +16,7 @@ has to restore, or wants to know what else the daily run does. The schedule, buc
 ## The export of who owns what
 
 A ledger backup holds no person and no sign-in, so beside them each day's run writes `_system/{YYYY-MM-DD}/`:
-`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions` and `store_tokens`, the highest number
+`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions`, `store_tokens`, `free_month_notes` and `free_month_key`, the highest number
 ever given to a person, and then a `manifest.json`. It holds email addresses and the providers' ids for people, the same
 class of data as the ledgers in the same private bucket. Left out are Apple's refresh token (signing in again gets a new
 one), sessions (after a restore everyone signs in again), trips to a provider and the sign-in counters. It is kept,

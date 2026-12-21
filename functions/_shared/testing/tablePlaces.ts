@@ -21,8 +21,14 @@ export const KEPT: Record<string, string> = {
 /** Not about any person, with what they hold. */
 export const NAMES_NOBODY: Record<string, string> = {
   _migrations: 'which migrations the database has had',
+  free_month_key: 'a check value of the key the free-month notes are kept under',
 }
 /** Emptied of the person and kept, which has tests of its own. */
 export const SESSIONS = 'sessions'
+/**
+ * Written by the removal on purpose, a note per sign-in of a free month that began, naming nobody. The daily check for
+ * what a person left behind never touches it; the daily clean-up of ended sign-ins deletes each note after its year.
+ */
+export const NOTES = 'free_month_notes'
 
-export const PLACED = [...REMOVED, ...Object.keys(KEPT), ...Object.keys(NAMES_NOBODY), SESSIONS]
+export const PLACED = [...REMOVED, ...Object.keys(KEPT), ...Object.keys(NAMES_NOBODY), SESSIONS, NOTES]
