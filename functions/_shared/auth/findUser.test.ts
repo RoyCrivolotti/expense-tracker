@@ -77,6 +77,7 @@ describe('a sign-in nobody has used before', () => {
       welcomed_at: null,
       created_at: NOW.toISOString(),
       terms_version: null,
+      free_month_began_at: null,
     })
     const [identity] = identities() as Array<Record<string, unknown>>
     expect(identity).toMatchObject({

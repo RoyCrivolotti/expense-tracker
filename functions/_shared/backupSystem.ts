@@ -20,6 +20,7 @@ export const SYSTEM_COLUMNS = {
     'welcomed_at',
     'created_at',
     'terms_version',
+    'free_month_began_at',
   ],
   user_identities: [
     'provider',
@@ -53,6 +54,10 @@ export const SYSTEM_COLUMNS = {
     'bound_at',
   ],
   store_tokens: ['token', 'user_id', 'created_at'],
+  // Kept so that a database rebuilt from the export gives nobody a second free month; pruned with the export.
+  free_month_notes: ['account_hash', 'began_at', 'delete_at'],
+  // With the notes, so a rebuilt database refuses another key just as this one does.
+  free_month_key: ['check_value', 'recorded_at'],
 } as const
 
 export type SystemTable = keyof typeof SYSTEM_COLUMNS

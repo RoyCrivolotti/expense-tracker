@@ -63,6 +63,8 @@ export const NOT_OWNER_SCOPED: Readonly<Record<string, string>> = {
   sign_in_attempts: 'a run starts no sign-in',
   store_tokens: 'keyed by a person’s number; a run writes none',
   apple_subscriptions: 'keyed by a person’s number; a run writes none',
+  free_month_notes: 'a removed sign-in’s free month, named by nobody; a run writes none',
+  free_month_key: 'a check value of the notes’ key, nobody’s; a run writes none',
 }
 
 /** Rows removed per statement. D1 caps how much one statement may change, and a small step bounds a mistake. */

@@ -23,6 +23,9 @@ const GOING: Record<(typeof KEPT_TABLES)[number], ((keep: string) => string) | n
   sign_in_attempts: () => '1',
   store_tokens: ofOthers,
   apple_subscriptions: ofOthers,
+  // Nobody's, and of no use under another environment's key. Their key's check goes with them: the next start records it.
+  free_month_notes: () => '1',
+  free_month_key: () => '1',
   users: (keep) => `NOT (${isKept(keep)})`,
   access_requests: named,
   user_group_grants: named,
