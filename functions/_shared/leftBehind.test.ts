@@ -415,7 +415,9 @@ describe('in the daily run', () => {
   ])('deletes nothing when %s: its rows would come back from no backup', async (_, setUp, said) => {
     const with_ = setUp()
     await leavesAll(() => daily(with_).catch(() => undefined))
-    expect(lines().slice(-3).join('\n')).toContain(said)
+    expect(lines().slice(-4).join('\n')).toContain(said)
+    // Capture is in no backup, so its clean-up runs whatever happened to the backup.
+    expect(lines().at(-2)).toMatch(/^capture: \d+ message/)
     expect(lines().at(-1)).toBe('left behind: not looked for, since today’s backup is not whole')
   })
 

@@ -46,6 +46,10 @@ const LISTED: Record<string, { uses: number; why: string }> = {
     uses: 2,
     why: 'capture tables carry no trigger; tested for > 0 to say a guarded write took effect',
   },
+  '/functions/_shared/captureSweep.ts': {
+    uses: 1,
+    why: 'capture tables carry no trigger; counts for a log line, and tested against the most a run may change',
+  },
   '/functions/_shared/dbAccounts.ts': { uses: 2, why: 'a deleted account, tested for 0 to answer 404' },
   '/functions/_shared/dbBulkEdit.ts': { uses: 1, why: 'label links inserted: transaction_labels has no trigger' },
   '/functions/_shared/dbCategories.ts': { uses: 2, why: 'a deleted category, tested for 0 to answer 404' },

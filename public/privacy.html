@@ -94,24 +94,25 @@
           <li>If it shows no clear amount, Keel counts it and keeps nothing it said.</li>
           <li>
             Otherwise Keel keeps the amount, the date and the shop or person it names, and suggests a payment. Nothing goes into
-            your ledger until you add it.
+            your ledger until you add it. Until you add or dismiss the payment, Keel also keeps the message, to show it to you,
+            and the last digits of your card, to pick the account.
           </li>
           <li>
-            When you add or dismiss the payment, Keel deletes its copy of the full text. The numbers in the text stay, such as a
-            balance, a phone number or the last four digits of a card.
+            When you add or dismiss the payment, Keel deletes the message. Of the numbers, it keeps only the amount; the others,
+            your card’s digits among them, go at the same time, or within two days if something goes wrong at that moment. If
+            Keel recognised the shop or person, it keeps that name, with any digits that are part of it.
           </li>
           <li>
-            Often part of the text stays too: up to 200 characters, with any name in it. This happens whenever Keel has not
-            worked out which words are the shop’s name, and for some kinds of notification that is every time.
+            If you neither add nor dismiss the payment, Keel deletes the message after 60 days, whether or not more
+            notifications come. The payment stays in To review with its amount and date.
           </li>
           <li>
-            If you neither add nor dismiss the payment, the full text stays until another notification that shows an amount
-            arrives more than 30 days later. If none does, because you stopped sending them, it stays until you add or dismiss
-            the payment.
+            If a notification only tells you your balance, Keel takes the balance for the amount, and it stays like any amount.
           </li>
           <li>
             To read the next ones better, Keel remembers how your bank words its notifications, with the numbers taken out, and
-            what you called each shop. That wording can include the name of a shop or person.
+            what you called each shop. That wording can include the name of a shop or person, and it stays for as long as you
+            have an account. A number you ask Keel to remember for an account stays until you remove it in Settings.
           </li>
         </ul>
         <p>
@@ -232,10 +233,10 @@
             <strong>Your sign-in and subscription details:</strong> for as long as you have an account.
           </li>
           <li>
-            <strong>From bank notifications:</strong> the suggested payments, with the numbers and the part of the text that
-            stay with them, what Keel learned, and how many it received, for as long as you have an account. The same goes
-            for when you made each key and when you revoked it. Its name and when it was last used are deleted 30 days after
-            you revoke it.
+            <strong>From bank notifications:</strong> the suggested payments, with their amount, date and the name Keel kept,
+            what Keel learned, and how many it received, for as long as you have an account. The message goes when you add or
+            dismiss the payment, or after 60 days. The same goes for when you made each key and when you revoked it. Its name
+            and when it was last used are deleted 30 days after you revoke it.
           </li>
           <li>
             <strong>For notifications from Keel:</strong> the address and name of a device, until you turn them off there or

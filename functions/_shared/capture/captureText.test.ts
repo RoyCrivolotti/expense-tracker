@@ -1,4 +1,4 @@
-/** How long a push's text lives: until its recommendation is decided, and never past `BODY_KEEP_DAYS`. */
+/** How long a push's text lives: until its recommendation is decided, or the daily clean-up after `BODY_KEEP_DAYS`. */
 import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
@@ -134,32 +134,14 @@ describe('deciding a recommendation', () => {
   })
 })
 
-describe('the 30-day rule', () => {
-  it('blanks text that arrived more than 30 days before a new push, and keeps younger text', async () => {
+describe('a new push', () => {
+  // Text past `BODY_KEEP_DAYS` is the daily clean-up's (`captureSweep.test.ts`), for everybody at once.
+  it('blanks nothing of earlier pushes, however old, nor of another person’s', async () => {
     await store('old', '2026-01-01')
-    await store('days45', '2026-01-17')
-    await store('edge', '2026-02-01')
-    await store('young', '2026-02-20')
-    await store('new', '2026-03-03')
-    expect(bodies()).toEqual({ days45: null, edge: BODY, new: BODY, old: null, young: BODY })
-    expect(descriptions()).toEqual([BODY, BODY, BODY, BODY, BODY])
-  })
-
-  it('blanks the description an older Worker kept on the event with no body', async () => {
-    await store('older', '2026-01-01', { body: null })
-    await store('new', '2026-03-03')
-    expect(bodies()).toEqual({ new: BODY, older: null })
-  })
-
-  it('runs on a replay too, though the replay stores nothing', async () => {
-    await store('old', '2026-01-01', { replayKey: 'same' })
-    expect(await store('again', '2026-03-03', { replayKey: 'same' })).toBe(false)
-    expect(bodies()).toEqual({ old: null })
-  })
-
-  it('leaves another person’s text alone', async () => {
+    await store('older', '2025-12-01', { body: null })
     await store('bobs', '2026-01-01', { keyId: 'kb' })
     await store('new', '2026-03-03')
-    expect(bodies()).toEqual({ bobs: BODY, new: BODY })
+    expect(bodies()).toEqual({ bobs: BODY, new: BODY, old: BODY, older: BODY })
+    expect(descriptions()).toEqual([BODY, BODY, BODY, BODY])
   })
 })

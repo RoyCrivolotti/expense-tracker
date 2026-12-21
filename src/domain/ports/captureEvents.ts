@@ -53,7 +53,7 @@ export interface CaptureEvent {
   merchantIsSpan?: boolean
   /**
    * The cleaned body, only for a push that shows an amount with a currency marker, and blanked when the recommendation
-   * is decided or `BODY_KEEP_DAYS` after it arrived. At most 500 characters.
+   * is decided or by the first daily clean-up `BODY_KEEP_DAYS` after it arrived. At most 500 characters.
    */
   body: string | null
 }
@@ -64,8 +64,8 @@ export interface CaptureEvent {
  */
 export type CaptureRecorded = 'created' | 'grouped' | false
 
-/** Days a push's text is kept when nobody decides its recommendation first. */
-export const BODY_KEEP_DAYS = 30
+/** Days a push's text is kept when nobody decides its recommendation first. The privacy policy names it. */
+export const BODY_KEEP_DAYS = 60
 
 /** What was dropped, by day. The only thing kept about a push the app does not recognise. */
 export interface CaptureCounter {
@@ -112,9 +112,8 @@ export interface CaptureEventLog {
    * recommendation takes its owner from the event. When an open recommendation of the owner is the same movement
    * (`sameMovement`), the event joins it instead and no recommendation is made; the batch decides that, so pushes that
    * arrive at once cannot both make one. The same batch applies the template decision (a new template, evicting one at
-   * the cap, or a learned run, and the count of pushes seen) and blanks the owner's push text older than
-   * `BODY_KEEP_DAYS`. Returns false, writing nothing but that blanking, as `recordEvent` does: a replay changes no
-   * template.
+   * the cap, or a learned run, and the count of pushes seen). Returns false, writing nothing, as `recordEvent` does: a
+   * replay changes no template.
    */
   recordCapture(
     event: CaptureEvent,

@@ -1,4 +1,5 @@
 import { createBackupDeps, scheduledBackup, type ScheduledBackup } from '#functions/_shared/backupService.ts'
+import { clearOldCaptureText } from '#functions/_shared/captureSweep.ts'
 import { clearEndedSignIns } from '#functions/_shared/endedSignIns.ts'
 import type { Env } from '#functions/_shared/env.ts'
 import { clearWhatNobodyLeft } from '#functions/_shared/leftBehind.ts'
@@ -25,6 +26,8 @@ export default {
         return done.line
       },
       () => clearEndedSignIns(env.DB),
+      // Capture is in no backup, so what this clears never waits for a whole one.
+      () => clearOldCaptureText(env.DB),
       // A row deleted here comes back only from today's backup, so the check waits for a day that has a whole one.
       async () => (whole ? clearWhatNobodyLeft(env) : 'left behind: not looked for, since today’s backup is not whole'),
     ])

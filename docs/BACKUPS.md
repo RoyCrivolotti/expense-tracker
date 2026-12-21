@@ -103,6 +103,15 @@ short changes nothing, two at once do the work once, and the next run makes up f
 5,000 rows of each kind and says when more may be waiting. If it fails the cron run shows as failed, with the day's
 backup already written. A row whose date cannot be read is left alone.
 
+### What capture keeps of a bank message
+
+Then it clears what [capture](./CAPTURE.md#what-is-stored) keeps longer than it should (`functions/_shared/captureSweep.ts`),
+for everybody, with or without a `users` row. A push's text goes once 60 days have passed since it arrived, with the
+payment's copy of it when that copy is the message rather than a shop's name; the payment stays waiting with its amount
+and day. A decided payment's numbers and card digits go a day after the decision, which happens only when learning from
+it failed. One batch, at most 5,000 rows of each kind, a line of counts. Capture is in no backup, so it runs whether or not
+the backup worked: there is nothing a backup could bring back.
+
 ### What a removed person left behind
 
 Then it looks for what is nobody's (`functions/_shared/leftBehind.ts`): rows written by a request that had been let in just
