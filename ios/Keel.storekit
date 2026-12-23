@@ -53,13 +53,7 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "00000003",
-          "introductoryOffer" : {
-            "displayPrice" : "",
-            "internalID" : "00000004",
-            "numberOfPeriods" : 1,
-            "paymentMode" : "free",
-            "subscriptionPeriod" : "P1M"
-          },
+          "introductoryOffer" : null,
           "localizations" : [
             {
               "description" : "Everything in Keel, paid monthly",
@@ -87,13 +81,7 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "00000005",
-          "introductoryOffer" : {
-            "displayPrice" : "",
-            "internalID" : "00000006",
-            "numberOfPeriods" : 1,
-            "paymentMode" : "free",
-            "subscriptionPeriod" : "P1M"
-          },
+          "introductoryOffer" : null,
           "localizations" : [
             {
               "description" : "Everything in Keel, paid yearly",

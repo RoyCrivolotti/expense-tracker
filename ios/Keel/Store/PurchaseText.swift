@@ -1,16 +1,9 @@
 /// Every sentence of Keel's own on the purchase screen. The plans, their prices and the Subscribe button are Apple's.
 enum PurchaseText {
-    static func header(_ freeMonth: FreeMonth) -> String {
-        let what = "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web."
-        let terms =
-            switch freeMonth {
-            case .available:
-                "Your first month is free. After that it renews at the price shown unless you cancel before it renews."
-            case .used, .unknown:
-                "It renews at the price shown unless you cancel before it renews."
-            }
-        return "\(what) \(terms)"
-    }
+    /// Says nothing of a free month: Keel gives that itself, before anyone subscribes, and Apple's is not set up.
+    static let header =
+        "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web. "
+        + "It renews at the price shown unless you cancel before it renews."
 
     static let restore = "Restore Purchases"
 

@@ -53,11 +53,10 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
    the transactions still waiting. With `-StorePage` it starts on a plain page instead, at Keel's address, that asks over
    the channel as Keel's own page will. The scheme's Run uses `ios/Keel.storekit`, Xcode's own
    local store, so nothing is charged and no Apple account is asked for. Started outside Xcode, with `simctl launch`,
-   the app may ask Apple's sandbox instead, which knows no such plans, and the panel says `unavailable`.
+   the app may ask Apple's sandbox instead, which knows no such plans, and the panel's Plans says 0.
 
    Xcode's local store is not Apple in a few ways seen here: it lists a failed renewal and a stopped purchase as if they
-   had gone through, a transaction acknowledged a moment before the app is killed can be listed once more, and a plan
-   with no free month counts as not eligible. It also drops a purchase from the unfinished ones within the minute until
+   had gone through, and a transaction acknowledged a moment before the app is killed can be listed once more. It also drops a purchase from the unfinished ones within the minute until
    the app starts again, and reports every purchase error it is told to simulate as "unknown". The app relies on none of
    them, since the server asks Apple itself.
 
@@ -257,7 +256,7 @@ loop, a timed refresh and a script-submitted form to another site, long presses 
 text-selection menu, a drag, printing the expense report, a blank page by script, a page emptied by script and a
 return to the app, print from a frame and in a loop, the `keel` channel from Keel's page, from a frame inside it (through its own handler and its parent's) and from
 another port and scheme (by its tests), the receipt photo picker and the keyboard in the add form. The purchase ran
-against Xcode's local store: buying, with the free month available, used and not set up, backing out, a failed and an
+against Xcode's local store: buying, backing out, a failed and an
 interrupted purchase, Ask to Buy approved, a failed renewal with and without the grace period, a refund, Restore, the
 app killed before a purchase was acknowledged, and from a page: a purchase, a failed one, the app left and the page
 replaced with Apple's payment sheet up, and Apple's manage sheet. The sign-in ran against the stand-in: with each provider, over a

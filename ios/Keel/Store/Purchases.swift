@@ -54,10 +54,9 @@ final class Purchases: StoreSeam {
     /// For Apple to say what the plans are. StoreKit has no limit of its own, and nothing is on screen yet.
     static let loadLimit: Duration = .seconds(20)
 
-    private typealias Loaded = (plans: [Product], freeMonth: FreeMonth)
     private let loadProducts: @MainActor () async throws -> [Product]
     private let loadLimit: Duration
-    private var loading: FirstAnswer<Loaded>?
+    private var loading: FirstAnswer<[Product]>?
     private var listener: Task<Void, Never>?
     private var isOpen = false
     /// Whether `close` was called on the screen that is opening.
@@ -103,11 +102,6 @@ final class Purchases: StoreSeam {
         await Self.ids(Transaction.currentEntitlements)
     }
 
-    func freeMonth() async -> FreeMonth {
-        guard let plans = try? await loadProducts() else { return .unknown }
-        return await FreeMonth(of: plans)
-    }
-
     /// Shows the purchase screen and answers once it has gone.
     func open(
         tag: String,
@@ -122,23 +116,22 @@ final class Purchases: StoreSeam {
             isOpen = false
             visit = nil
         }
-        let loaded = try await loadPlans()
+        let plans = try await loadPlans()
         guard !isClosed else { throw .cancelled }
-        guard !loaded.plans.isEmpty else { throw .notSoldHere }
-        let visit = PurchaseVisit(tag: tag, plans: loaded.plans, freeMonth: loaded.freeMonth)
+        guard !plans.isEmpty else { throw .notSoldHere }
+        let visit = PurchaseVisit(tag: tag, plans: plans)
         visit.onPurchase = { [weak self] in self?.handed[$0.keelID] = $0 }
         self.visit = visit
         return try await PurchaseScreen.show(visit, over: presenter)
     }
 
-    private func loadPlans() async throws(Failure) -> Loaded {
-        let first = FirstAnswer<Loaded>()
+    private func loadPlans() async throws(Failure) -> [Product] {
+        let first = FirstAnswer<[Product]>()
         loading = first
         defer { loading = nil }
         let asking = Task {
             do {
-                let plans = try await loadProducts()
-                first.give(.success((plans, await FreeMonth(of: plans))))
+                first.give(.success(try await loadProducts()))
             } catch { first.give(.failure(Failure(error))) }
         }
         let limit = Task {
@@ -174,6 +167,11 @@ final class Purchases: StoreSeam {
         let listed = await Self.ids(Transaction.unfinished)
         return listed + handed.keys.filter { !listed.contains($0) }.sorted()
     }
+
+    #if DEBUG
+        /// How many of the plans Apple knows, for the bench: a test reads it to know that Xcode's local store is in place.
+        func planCount() async -> Int { (try? await loadProducts().count) ?? 0 }
+    #endif
 
     /// The server's answer about this transaction is final, so Apple need not offer it again.
     func acknowledge(_ id: String) async throws(Failure) {

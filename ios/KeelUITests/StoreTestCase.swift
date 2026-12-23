@@ -39,23 +39,21 @@ class StoreTestCase: XCTestCase {
 
     var answer: XCUIElement { app.staticTexts["answer"] }
     var unfinished: XCUIElement { app.staticTexts["unfinished"] }
-    var freeMonth: XCUIElement { app.staticTexts["freeMonth"] }
+    var plans: XCUIElement { app.staticTexts["plans"] }
     var subscribe: XCUIElement { app.buttons["Subscription Store View Button"] }
     var restore: XCUIElement { app.buttons["Restore Purchases"] }
     var close: XCUIElement { app.buttons["Close"] }
     /// Apple's own sheets and questions belong to the system, not to the app.
     let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
-    /// Waits until the app has the local store's plans, and knows what this test has done to the free month and no
-    /// longer what the one before did.
+    /// Waits until the app has the local store's plans.
     func launch(
         _ arguments: [String] = [],
-        freeMonth state: String = "available",
         limit: TimeInterval = 60
     ) throws {
         app.launchArguments = ["-StoreBench"] + arguments
         app.launch()
-        try expect(freeMonth, toSay: state, limit: limit)
+        try expect(plans, toSay: "2", limit: limit)
     }
 
     func openScreen() throws {

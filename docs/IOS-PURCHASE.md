@@ -92,10 +92,10 @@ that the page does not know is read as a failure.
 The one place that talks to StoreKit. The ops reach it through `StoreOps`, behind `StoreSeam`, so that a test can stand in
 for it.
 
-- **The screen is Apple's** `SubscriptionStoreView`: the plans, their prices in the buyer's currency, the free month and
-  the price after it, and the button. Above it are Keel's mark and Keel's own words (`PurchaseText`). They mention the
-  free month only when Apple says this account can have it **and** every plan on the screen gives one. Eligibility alone
-  is not enough: Apple documents that it can be true for a plan with no offer.
+- **The screen is Apple's** `SubscriptionStoreView`: the plans, their prices in the buyer's currency, and the button.
+  Above it are Keel's mark and Keel's own words (`PurchaseText`), which say what Keel is and how it renews. Neither
+  mentions a free month: Keel gives that itself, before anyone subscribes, and the plans have no offer of Apple's, in
+  `ios/Keel.storekit` as in App Store Connect. With one, Apple's button would say "Accept Offer".
 - **Restore Purchases is the app's button**, not Apple's, which tells the app nothing about what it found.
 - **A purchase is not lost.** A transaction stays unfinished, on Apple's record, until it is acknowledged, so one bought
   just before the app was killed is still listed at the next start. The app listens for transactions from launch, which
