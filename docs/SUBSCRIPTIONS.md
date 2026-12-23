@@ -67,7 +67,7 @@ Keel gives the first month itself, not Apple, once per Google or Apple account a
   31 January to 28 February (29 in a leap year). It is over from that moment.
 - **The start clears the clock**, which signing up set, so the 90 days count from the month's end. When the month a
   returning sign-in brings is over already, the clock starts at the press instead, never at a month that ended long ago.
-- **A removal notes it.** Every way through `removeUser` (the person, the operator, a future sweep) writes, in the same
+- **A removal notes it.** Every way through `removeUser` (the person, the operator, the [daily sweep](#the-daily-sweep)) writes, in the same
   batch, one row of `free_month_notes` per sign-in: a keyed one-way hash of the provider and the provider's own id for
   the account, when the month began, and the day the note goes, a year later, both moved to the end of their UTC day so
   a note matches no person's row or log line exactly (which only adds, and keeps the month's dates). Nothing is noted
@@ -96,6 +96,68 @@ leaves `freeMonth` out, and removing somebody whose month began is refused, each
 none recorded; it never records one itself. **Changing the key** forgets every note, so it is done on purpose: set the new
 secret, deploy, then empty both tables (`npx wrangler d1 execute <database> --remote --command "DELETE FROM free_month_key;
 DELETE FROM free_month_notes"`). Starts answer 503 between the deploy and that command; the next start records the new key.
+
+## The daily sweep
+
+The last step of the daily Worker (`workers/backup-cron`, after the backup and its clean-up) is
+`functions/_shared/sweep/entitlementSweep.ts`. Every read of it leaves out, in the query itself, a ledger carried over
+from the old address, anyone with the free mark and the account Apple's reviewer signs in to; `removeUser` refuses all
+three again by itself. It writes nobody's ledger at the old address. In order:
+
+1. **Apple asked again** about at most 100 Production subscriptions, oldest check first: those that end within two days
+   or have ended while Apple's last word was not final, and any not asked about in seven days. A Sandbox row is never
+   asked about. Answers are stored through `recheckWithApple`, as everywhere else.
+2. **Every clock kept true.** Someone with access and a clock has it cleared; someone without and an empty one has it set
+   through `refreshClock`, to the end that passed or to tonight, never to the sign-up day (which would give a person found
+   late no warning at all). At most 1,000 clocks are written a night, the rest the next.
+3. **Who is due**: not entitled, with `removeAfter` passed, worked out by `decideEntitlement`, so Keel's free month counts
+   as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset): nobody is removed or asked about, and each is listed.
+4. **Each one, right before**: Apple is asked again about every Production subscription of theirs. They are kept, and the
+   report says why, when Apple fails in any way (`not_found` included), when its answer is about a purchase made under
+   another sign-in, when that answer was not stored tonight, when Apple may still charge them (`stillRenewing`), when
+   their Apple sign-in cannot be ended at Apple, or when they now have access (their clock is cleared). Somebody paying
+   under another sign-in's tag (their own row in billing retry, their clock running on, Apple still taking their money)
+   is kept by the first two of those whatever their row says, and by the third too while auto-renew is on.
+5. **Held, not removed**: a person with a tag and no subscription. A tag is made when they tap Subscribe, and a purchase
+   that never reached Keel cannot be found from it, since Apple answers by transaction and never by tag. They stay in
+   every report until somebody decides.
+6. **Removed** only with `REMOVE_UNENTITLED=1` on the daily Worker and a whole backup that night, through `removeUser`'s
+   `schedule` way: one batch, undone if their clock, free mark, free month, subscriptions, tags or sign-ins (any linked,
+   ended or swapped) changed after the read, or a subscription of theirs was bound or answered for later. It writes the
+   free-month note like any removal, and ends their Apple sign-in at Apple afterwards.
+
+An error with one person keeps them, says so in their line, and the rest are still decided. With the switch unset nobody
+is removed, and every person who would be is in the report as `would-remove`. Each line is logged as it is decided, and
+the report is stored as `_reports/sweep/<date>.json` in the backups bucket (one `put` a night) even when a step fails,
+saying which and who was removed before it. By number only: days without access, removal date, how many payments,
+subscriptions and tags, and what happened. A night with an error fails the cron run, which is the only alarm.
+
+`SWEEP_MAX_REMOVALS` and the [left-behind check](./BACKUPS.md)'s limit of 20 people are both 20 by chance; neither
+reads the other.
+
+**What one run asks of D1.** One Worker invocation may make 10,000 D1 queries on Workers Paid (a `batch()` counts as
+one), shared with the backup before it ([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). Counted
+locally: about 4 a subscription asked about, 3 a clock written, 2 a page of 200 people, 17 to 24 a removal and 2 a
+person listed as waiting, of whom only the first 100 are counted. The limits above keep a run near 4,000.
+
+**What the Worker needs for removals.** Nothing new to report. To remove people it also needs, as secrets of
+`expense-backup-cron`: the store's `APPLE_*` settings (it never takes a sandbox answer, whatever
+`APPLE_ACCEPT_SANDBOX` says), the four Apple sign-in settings (else anybody with an Apple sign-in is kept),
+`FREE_MONTH_NOTE_KEY` (else anybody whose month began is refused), and `REMOVE_UNENTITLED=1`. It builds only the real
+Apple client: a copied `APPLE_API=fake` gives it no Apple at all.
+
+### Before removal is switched on
+
+`REMOVE_UNENTITLED` stays unset until all of these are true:
+
+- **Somebody who paid again from another Apple account is not removed.** Their subscription lapsed, they bought again
+  from a different Apple account (which Apple gives a new subscription), and the purchase never reached Keel. The sweep
+  asks Apple only about the row it holds, Apple truly says that one ended, and today they are removed
+  (`sweepPaying.integration.test.ts` states it). What closes it: the notices route keeps the tag of each purchase
+  Apple tells of that no row holds, and the sweep holds anyone whose tag is among them. Until then every `removed` or
+  `would-remove` line of somebody who ever had a subscription or a tag is marked `readFirst`.
+- Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone kept night after night for
+  Apple not answering, `stopped` and `failed`, and how many clocks the first night set.
 
 ## Errors never entitle and never lapse
 
