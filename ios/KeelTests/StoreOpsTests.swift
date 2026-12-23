@@ -16,6 +16,8 @@ final class RecordingStore: StoreSeam {
     var restores: Result<[String], Purchases.Failure> = .success([])
     /// Keeps whatever opens up until `end`, or `close` when nothing is in Apple's hands.
     var staysUp = false
+    /// Keeps Apple from saying what is running until `end`.
+    var askingStaysUp = false
     var hasPurchaseInHand = false
     /// Every call that puts something on screen, and every one that changes something.
     private(set) var calls: [String] = []
@@ -23,7 +25,10 @@ final class RecordingStore: StoreSeam {
     private(set) var wasClosed = false
     private var waiting: CheckedContinuation<Void, Never>?
 
-    func running() async -> [String] { isRunningFor }
+    func running() async -> [String] {
+        await stay(askingStaysUp)
+        return isRunningFor
+    }
 
     func open(
         tag: String,
@@ -31,7 +36,7 @@ final class RecordingStore: StoreSeam {
     ) async throws(Purchases.Failure) -> Purchases.Outcome {
         calls.append("open")
         tags.append(tag)
-        await stay()
+        await stay(staysUp)
         return try ends.get()
     }
 
@@ -42,7 +47,7 @@ final class RecordingStore: StoreSeam {
 
     func restore() async throws(Purchases.Failure) -> [String] {
         calls.append("restore")
-        await stay()
+        await stay(staysUp)
         return try restores.get()
     }
 
@@ -56,13 +61,13 @@ final class RecordingStore: StoreSeam {
 
     func manage(in scene: UIWindowScene) async throws(Purchases.Failure) {
         calls.append("manage")
-        await stay()
+        await stay(staysUp)
     }
 
     /// A second one at the same time, which the app must never ask for, ends at once, so that its test fails and does
     /// not wait for ever.
-    private func stay() async {
-        if staysUp, waiting == nil { await withCheckedContinuation { waiting = $0 } }
+    private func stay(_ up: Bool) async {
+        if up, waiting == nil { await withCheckedContinuation { waiting = $0 } }
     }
 
     func end() {
@@ -79,12 +84,65 @@ final class RecordingStore: StoreSeam {
     }
 }
 
+/// Waits for something that ought to end, and fails rather than waiting for ever when the rule that ends it is missing:
+/// on CI a wait that never ends runs until the job's own limit, with no test named.
+@MainActor
+func inTime<T>(
+    within limit: Duration = .seconds(20),
+    _ body: @escaping @MainActor () async -> T
+) async throws -> T {
+    var result: T?
+    Task { result = await body() }
+    let deadline = ContinuousClock.now + limit
+    while result == nil {
+        try #require(ContinuousClock.now < deadline, "It never ended")
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    return result!
+}
+
+/// Stands in for the alert: records what the person was told, and holds it up until `read` when the test says so.
+@MainActor
+final class RecordingNotices: StoreNotices {
+    private(set) var told: [PurchaseText.Notice] = []
+    private(set) var withdrawn = 0
+    var staysUp = false
+    private var reading: CheckedContinuation<Void, Never>?
+
+    func tell(
+        _ notice: PurchaseText.Notice,
+        over presenter: UIViewController
+    ) async {
+        told.append(notice)
+        if staysUp { await withCheckedContinuation { reading = $0 } }
+    }
+
+    func withdraw() {
+        withdrawn += 1
+        read()
+    }
+
+    func read() {
+        reading?.resume()
+        reading = nil
+    }
+
+    func isUp() async throws {
+        let limit = ContinuousClock.now + .seconds(20)
+        while reading == nil {
+            try #require(ContinuousClock.now < limit, "Nothing was ever said")
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+}
+
 /// Each op through the channel's own table, with StoreKit stood in for.
 @MainActor
 struct StoreOpsTests {
     static let tag = "00000000-0000-4000-8000-000000000001"
     nonisolated static let opening: [Channel.Op] = [.openStore, .restore, .manage]
     let store = RecordingStore()
+    let notices = RecordingNotices()
     let sheet = RecordingSheet()
     let presenter = UIViewController()
     let window: UIWindow
@@ -102,7 +160,9 @@ struct StoreOpsTests {
         window.rootViewController = presenter
         window.isHidden = false
         signIn = SignIn(keel: URL(string: "https://keel.example.com/")!, sheet: sheet) { [presenter] in presenter }
-        ops = StoreOps(store: store, personAsked: { [person] in person.isThere }) { [presenter] in presenter }
+        ops = StoreOps(store: store, notices: notices, personAsked: { [person] in person.isThere }) { [presenter] in
+            presenter
+        }
     }
 
     /// What the page gets, as it gets it.
@@ -134,15 +194,81 @@ struct StoreOpsTests {
             (.success(.failed(.notAllowed)), ["ok": true, "outcome": "failed", "why": "not-allowed"]),
             (.success(.failed(.notSoldHere)), ["ok": true, "outcome": "failed", "why": "not-sold-here"]),
             (.success(.failed(.unavailable)), ["ok": true, "outcome": "failed", "why": "failed"]),
-            (.failure(.offline), error("offline")),
-            (.failure(.notSoldHere), error("not-sold-here")),
-            (.failure(.unavailable), error("failed")),
         ]
         for (end, answer) in ends {
             store.ends = end
             #expect(await ask(.openStore) == answer)
         }
         #expect(store.tags == Array(repeating: Self.tag, count: ends.count))
+        // The screen said it already.
+        #expect(notices.told.isEmpty)
+    }
+
+    /// The page hears a failure that the person has been told of, as one on the screen, and has nothing more to say.
+    @Test func plansThatNeverOpenAreExplainedByTheAppForEachReason() async {
+        let reasons: [(Purchases.Failure, String, String)] = [
+            (.offline, "Can\u{2019}t reach the App Store", "Check your connection and try again."),
+            (
+                .notSoldHere, "Keel isn\u{2019}t sold in your country",
+                "Keel\u{2019}s plans aren\u{2019}t on sale in the country of your Apple account."
+            ),
+            (.unavailable, "The plans didn\u{2019}t open", "Try again in a moment."),
+        ]
+        for (why, title, body) in reasons {
+            store.ends = .failure(why)
+            #expect(await ask(.openStore) == ["ok": true, "outcome": "failed", "why": why.rawValue])
+            #expect(notices.told.last?.title == title)
+            #expect(notices.told.last?.body == body)
+        }
+        #expect(notices.told.count == reasons.count)
+    }
+
+    @Test(arguments: [Purchases.Failure.busy, .cancelled])
+    func whatSaysEnoughByItselfIsNotExplained(why: Purchases.Failure) async {
+        store.ends = .failure(why)
+        #expect(await ask(.openStore) == error(why.rawValue))
+        #expect(notices.told.isEmpty)
+    }
+
+    @Test func nothingElseOpensWhileTheExplanationIsUp() async throws {
+        notices.staysUp = true
+        store.ends = .failure(.offline)
+        var said: NSDictionary?
+        let opening = Task { said = await ask(.openStore) }
+        try await notices.isUp()
+        #expect(said == nil)
+        for op in Self.opening { #expect(await ask(op) == error("busy")) }
+        notices.read()
+        await opening.value
+        #expect(said == ["ok": true, "outcome": "failed", "why": "offline"])
+        #expect(!ops.isRunning)
+    }
+
+    @Test func aPageThatGoesTakesTheExplanationWithIt() async throws {
+        notices.staysUp = true
+        store.ends = .failure(.offline)
+        let opening = Task { _ = await ask(.openStore) }
+        try await notices.isUp()
+        ops.pageLeft()
+        try await inTime { await opening.value }
+        #expect(notices.withdrawn == 1)
+        #expect(!ops.isRunning)
+    }
+
+    /// The page goes while the app asks Apple what is running, and this iPhone may not buy: the page that takes its place
+    /// asked for nothing, so nothing comes up over it.
+    @Test func aPageThatGoesBeforeTheReasonIsKnownIsToldNothing() async throws {
+        store.askingStaysUp = true
+        store.mayBuy = false
+        var said: NSDictionary?
+        let opening = Task { said = await ask(.openStore) }
+        try await store.isUp()
+        ops.pageLeft()
+        store.end()
+        try await inTime { await opening.value }
+        #expect(said == error("not-allowed"))
+        #expect(notices.told.isEmpty)
+        #expect(!ops.isRunning)
     }
 
     @Test func aRestoreSaysWhatItFoundOrThatItFoundNothing() async {
@@ -197,7 +323,13 @@ struct StoreOpsTests {
 
     @Test func anIPhoneThatMayNotBuyIsToldSoAndCanStillRestore() async {
         store.mayBuy = false
-        #expect(await ask(.openStore) == error("not-allowed"))
+        #expect(await ask(.openStore) == ["ok": true, "outcome": "failed", "why": "not-allowed"])
+        #expect(notices.told.map(\.title) == ["Purchases are off on this iPhone"])
+        #expect(
+            notices.told.first?.body
+                == "Screen Time, or whoever manages this iPhone, doesn\u{2019}t allow purchases. "
+                + "Once they\u{2019}re allowed, try again."
+        )
         #expect(store.calls.isEmpty)
         #expect(await ask(.restore) == ["ok": true, "outcome": "nothingToRestore"])
     }
@@ -429,7 +561,7 @@ struct StoreOriginTests {
         window = UIWindow(windowScene: scene)
         window.rootViewController = presenter
         window.isHidden = false
-        ops = StoreOps(store: store, personAsked: { true }) { [presenter] in presenter }
+        ops = StoreOps(store: store, notices: RecordingNotices(), personAsked: { true }) { [presenter] in presenter }
         store.held = ["12"]
     }
 
@@ -550,4 +682,47 @@ final class TinyServer: Sendable {
     }
 
     func stop() { listener.cancel() }
+}
+
+/// The real alert, over a real window.
+@MainActor
+struct AlertNoticesTests {
+    let presenter = UIViewController()
+    let window: UIWindow
+
+    init() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        window = UIWindow(windowScene: scene)
+        window.rootViewController = presenter
+        window.isHidden = false
+    }
+
+    @Test func itShowsTheWordsWithOneButtonAndAnswersOnceWithdrawn() async throws {
+        let notices = AlertNotices()
+        var answered = false
+        let telling = Task {
+            await notices.tell(.notSoldHere, over: presenter)
+            answered = true
+        }
+        let limit = ContinuousClock.now + .seconds(20)
+        while !(presenter.presentedViewController is UIAlertController) {
+            try #require(ContinuousClock.now < limit, "No alert")
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let alert = try #require(presenter.presentedViewController as? UIAlertController)
+        #expect(alert.title == "Keel isn\u{2019}t sold in your country")
+        #expect(alert.message == "Keel\u{2019}s plans aren\u{2019}t on sale in the country of your Apple account.")
+        #expect(alert.actions.map(\.title) == ["OK"])
+        #expect(!answered)
+        notices.withdraw()
+        try await inTime { await telling.value }
+        #expect(answered)
+    }
+
+    /// Nobody could tap OK, and every op after it would be busy for good.
+    @Test func whereItCannotShowItAnswersAtOnce() async throws {
+        let nowhere = UIViewController()
+        try await inTime { await AlertNotices().tell(.plansDidNotOpen, over: nowhere) }
+        #expect(nowhere.presentedViewController == nil)
+    }
 }

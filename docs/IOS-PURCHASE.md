@@ -35,13 +35,14 @@ Every op goes through the one `keel` channel, so only Keel's own page in the mai
 | | | `{ outcome: 'alreadySubscribed', transactions }`: this Apple account has a subscription running, so nothing opened |
 | | | `{ outcome: 'awaitingApproval' }`: Ask to Buy, or a bank. No second answer comes |
 | | | `{ outcome: 'cancelled' }` |
-| | | `{ outcome: 'failed', why }`: a purchase failed, the screen said so, and the person has closed it. `why` is one of the first four errors below |
+| | | `{ outcome: 'failed', why }`: the person has been told why nothing was bought. Either a purchase failed, the screen said so, and they have closed it, or the plans never opened and the app said why in an alert of its own, which they have closed. `why` is one of the first four errors below |
 | `restore` | Asks Apple again what this Apple account owns; Apple may ask for its password | `{ outcome: 'restored', transactions }`, `{ outcome: 'nothingToRestore' }` or `{ outcome: 'cancelled' }` |
 | `manage` | Apple's own sheet for changing the plan or cancelling | nothing more, when it has closed |
 | `unfinished` | Lists what Apple has handed over and nobody has acknowledged | `{ transactions }` |
 | `ack` with `{ transactionId }` | Finishes that transaction | nothing more |
 
-`transactions` is a list of `{ transactionId }`. What could not be done is `{ ok: false, error }`:
+`transactions` is a list of `{ transactionId }`. What could not be done is `{ ok: false, error }`. The first four come
+this way only from `restore` and `manage`; from `openStore` the app has said them itself.
 
 | `error` | Why |
 | --- | --- |
@@ -70,6 +71,21 @@ Every op goes through the one `keel` channel, so only Keel's own page in the mai
 `unknown-op`, and a `hello` that is late or of another version means that nothing is asked. `storeOps.ts` makes both
 `update-app`, an outcome like any other, so the page has something to say and waits for nothing. An outcome or an error
 that the page does not know is read as a failure.
+
+## What the person is told
+
+Whoever knows why something went wrong says it. When the plans never open, only the app knows why, so it says so in an
+alert and answers `failed` once the person has tapped OK. Nothing else opens while it is up, and a page that goes takes it
+with it. The words are in `PurchaseText`:
+
+| `why` | Title | Text |
+| --- | --- | --- |
+| `offline` | Can’t reach the App Store | Check your connection and try again. |
+| `not-allowed` | Purchases are off on this iPhone | Screen Time, or whoever manages this iPhone, doesn’t allow purchases. Once they’re allowed, try again. |
+| `not-sold-here` | Keel isn’t sold in your country | Keel’s plans aren’t on sale in the country of your Apple account. |
+| `failed` | The plans didn’t open | Try again in a moment. |
+
+`busy` and a cancel say nothing: what is already on screen, or the person's own tap, is the answer.
 
 ## What the app holds to
 
@@ -130,7 +146,8 @@ Beside [what signing in needs](./SIGN-IN-IPHONE.md#what-a-signed-build-needs), a
 Xcode's local store stands in for Apple in the simulator. With Apple's sandbox, on a phone, look at:
 
 - What a purchase reports with no network, with purchases turned off in Screen Time, and for an Apple account of a country
-  where the plans are not sold. The local store calls every one of them "unknown".
+  where the plans are not sold. The local store calls every one of them "unknown", so of the alerts that say why the
+  plans did not open, the simulator shows only "not sold" and "didn't open".
 - Whether `not-sold-here` comes up for a plan that is only not approved yet.
 - A purchase that needs a bank's approval in the bank's own app: whether Apple's sheet is still there on coming back. In
   the simulator it goes, as a cancel, and the purchase screen is there to try again.

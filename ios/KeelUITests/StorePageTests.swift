@@ -75,6 +75,27 @@ final class StorePageTests: StoreTestCase {
         XCTAssertTrue(said.label.contains(#""why":"failed""#), said.label)
     }
 
+    /// The plans never open. The app says why, and the page hears that the person has been told. The local store turns
+    /// most simulated errors into "unknown"; not being sold in the country it keeps.
+    func testPlansThatNeverOpenAreExplainedAndThePageHearsSo() async throws {
+        try launchPage()
+        let cases: [(StoreKitError, String, String)] = [
+            (.notAvailableInStorefront, "Keel isn\u{2019}t sold in your country", "not-sold-here"),
+            (.networkError(URLError(.notConnectedToInternet)), "The plans didn\u{2019}t open", "failed"),
+        ]
+        for (error, title, why) in cases {
+            try await store.setSimulatedError(.generic(error), forAPI: .loadProducts)
+            open.tap()
+            try wait(for: app.alerts[title], "exists == true")
+            XCTAssertFalse(subscribe.exists)
+            keepPicture("plans-did-not-open-\(why)")
+            app.alerts.buttons["OK"].tap()
+            try expect(said, toSay: #""outcome":"failed""#)
+            XCTAssertTrue(said.label.contains(#""why":"\#(why)""#), said.label)
+        }
+        try await store.setSimulatedError(nil, forAPI: .loadProducts)
+    }
+
     func testARestoreWithNothingToFindSaysSo() throws {
         try launchPage()
         app.webViews.buttons["Restore"].tap()
