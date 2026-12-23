@@ -10,7 +10,8 @@ import { HttpError } from '../http'
 import { resolveVerifiedEmail } from '../access/accessIdentity'
 import { isSessionHost } from './sessionHosts'
 import { readSessionToken } from './sessionCookie'
-import { readSession, type EndedWhy, type SessionIdleDays } from './sessions'
+import { isReviewSession, reviewSessionProvider } from './reviewSignIn'
+import { endSession, readSession, type EndedWhy, type SessionIdleDays } from './sessions'
 
 export interface Identity {
   /** The key every data table and receipt prefix uses: an address for a carried-over ledger, `u<id>` for anyone else. */
@@ -95,6 +96,12 @@ async function identityFromSession(
   const session = await readSession(env.DB, token, new Date(), isUse(request))
   if (session.kind === 'unknown') throw new HttpError(401, 'Not signed in', RAN_OUT)
   if (session.kind === 'ended') throw signedOut(session.why)
+  // Apple's reviewer is let in only under the code the session was made with: clearing it, or setting another for the
+  // next review, ends the session here, for good.
+  if (isReviewSession(session.provider) && session.provider !== (await reviewSessionProvider(env))) {
+    await endSession(env.DB, session.tokenHash, 'signed-out').run()
+    throw signedOut('signed-out')
+  }
   return {
     owner: ownerOf(session.user),
     userId: session.user.id,

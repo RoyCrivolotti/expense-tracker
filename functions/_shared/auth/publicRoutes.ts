@@ -23,6 +23,11 @@ export const PUBLIC_ROUTES: readonly { method: string; path: string; why: string
   { method: 'POST', path: '/api/auth/dev', why: 'the test sign-in, a 404 unless the host is local (devSignIn.ts)' },
   {
     method: 'POST',
+    path: '/api/auth/review',
+    why: "Apple's reviewer, with a code: a 404 while none is set (reviewSignIn.ts)",
+  },
+  {
+    method: 'POST',
     path: '/api/store/apple/notifications',
     why: "the App Store's notices: a reason to ask Apple about a subscription already held, never believed",
   },
