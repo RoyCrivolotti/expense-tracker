@@ -3,6 +3,7 @@ import { accountHere } from '#src/data/accountHere.ts'
 import { endedWhy, onEndedWhyChange } from '#src/data/endedWhy.ts'
 import { isUnused } from '#src/data/unusedDays.ts'
 import { appFontIsHere } from '../hooks/appFont'
+import { ReviewCode } from './ReviewCode'
 import { SignInPanel } from './SignInPanel'
 import { SIGN_IN_HEADING, type SignInProblem, type SignInReason, type UnusedCopy } from './signInWords'
 import styles from './SignInScreen.module.css'
@@ -42,7 +43,7 @@ function useReason(
 /**
  * Where a person signs in at a host of the app's own sign-in: the Keel mark, a button for each way this host offers,
  * and one line that says why they are here or what went wrong. Nothing is written on the buttons but Apple's and
- * Google's own words.
+ * Google's own words. While Apple reviews a build, a link under them takes the reviewer's code.
  */
 export default function SignInScreen({ mark, ended, unusedCopy, problem }: Props) {
   // Decided once. A font that came later would break the messages' rows anew, and move the buttons under a finger.
@@ -51,7 +52,7 @@ export default function SignInScreen({ mark, ended, unusedCopy, problem }: Props
     <main className={inAppFont ? styles.screen : `${styles.screen} ${styles.deviceFont}`}>
       {mark}
       <h1 className={styles.heading}>{SIGN_IN_HEADING}</h1>
-      <SignInPanel reason={useReason(ended, unusedCopy)} problem={problem} />
+      <SignInPanel reason={useReason(ended, unusedCopy)} problem={problem} codeEntry={ReviewCode} />
     </main>
   )
 }

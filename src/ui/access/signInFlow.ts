@@ -120,7 +120,7 @@ function askToStart(
   )
 }
 
-interface Redeemed {
+export interface Redeemed {
   /** Whose session the redeem made, `''` when its answer names nobody. */
   account: string
   /** They have not started a ledger yet. */

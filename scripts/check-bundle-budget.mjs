@@ -30,7 +30,7 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
 const START_MAX_GZIP = 164_950
-const TOTAL_MAX_GZIP = 397_300
+const TOTAL_MAX_GZIP = 399_200
 const GOALS_MAX_GZIP = 100_500
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
