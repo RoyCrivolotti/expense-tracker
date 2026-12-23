@@ -5,8 +5,6 @@
  * this page did not ask for is never sent anywhere.
  */
 import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
-import { SIGN_IN_ANSWER_MS, within } from '#src/data/answerLimits.ts'
-import { send } from '#src/data/apiClient.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteLastProvider } from '#src/data/lastProvider.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
@@ -14,6 +12,7 @@ import { appHere, signInThroughApp } from '#src/native/keelChannel.ts'
 import { finishOnNextLoad } from './signInArrival'
 import { browserStores, dropTrip, keepTrip, takeTrip, type Trip, type TripStores } from './signInTrips'
 import { pushDevicesHere } from './pushDevicesHere'
+import { post } from './signInPost'
 import { surfaceHere, type SurfaceHere } from './surfaceHere'
 import type { Provider, SignInProblem } from './signInWords'
 
@@ -41,36 +40,6 @@ export async function challengeOf(verifier: string): Promise<string> {
 
 /** Where the person is now, a path of this site with its query. */
 const here = (): string => `${window.location.pathname}${window.location.search}`
-
-/**
- * Posts `body` and hands the answer to `read`, its body included, within `SIGN_IN_ANSWER_MS`. Resolves with `lost` when
- * there is no answer, or none in time: the request is then ended, and nothing that it says later is looked at.
- */
-async function post<T>(
-  path: string,
-  body: () => Promise<unknown>,
-  read: (res: Response) => Promise<T>,
-  lost: T,
-): Promise<T> {
-  const waiting = new AbortController()
-  const ask = async (): Promise<T> => {
-    const res = await send(path, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(await body()),
-      signal: waiting.signal,
-    })
-    return read(res)
-  }
-  const answer = await within(
-    ask().catch(() => lost),
-    SIGN_IN_ANSWER_MS,
-    lost,
-  )
-  waiting.abort()
-  return answer
-}
 
 function refusedStart(
   status: number,
