@@ -24,6 +24,18 @@ export const OFFLINE = OFFLINE_SENTENCES.join(' ')
 export const NO_WAYS = 'Sign-in isn’t available right now. Try again in a few minutes.'
 export const TRY_AGAIN = 'Try again'
 
+/** Apple's reviewer's way in, under the buttons, only while Keel takes a code (`ReviewCode.tsx`). */
+export const REVIEW_LINK = 'Reviewing Keel? Enter a code'
+export const REVIEW_CODE_LABEL = 'Review code'
+export const REVIEW_SIGN_IN = 'Sign in'
+export type CodeProblem = SignInProblem | { line: 'wrong-code' } | { line: 'closed' }
+const CODE_PROBLEMS = {
+  'wrong-code': 'That code didn’t work. Check it and try again.',
+  closed: 'Signing in with a code isn’t open right now.',
+}
+export const codeProblemLine = (problem: CodeProblem): string =>
+  problem.line === 'wrong-code' || problem.line === 'closed' ? CODE_PROBLEMS[problem.line] : problemLine(problem)
+
 /** The sheet that signs in again over a saved copy. Its title is the words of the button that opens it. */
 export const AGAIN_WHY = 'You’re looking at data saved on this device. Sign in to update it and make changes.'
 export const AGAIN_LOSES_FORM = 'Signing in reloads Keel, and what you typed in the open form will be lost.'

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type ComponentType, useCallback, useEffect, useState } from 'react'
 import { lastProvider } from '#src/data/lastProvider.ts'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { useFocusAfterTryAgain, usePressed } from './signInPanelHooks'
@@ -123,6 +123,26 @@ function Hint({ pressed, unseen }: { pressed: Provider | null; unseen: boolean }
   )
 }
 
+/**
+ * When the buttons cannot be pressed: offline, before the host has said what it offers, when it offers nothing, while one
+ * is on its way, or while the panel moves. `busy` is the same without what the host offers, for the reviewer's code.
+ */
+function offs({
+  online,
+  ways,
+  pressed,
+  held,
+}: {
+  online: boolean
+  ways: readonly Provider[] | null
+  pressed: Provider | null
+  held: boolean
+}): { none: boolean; off: boolean; busy: boolean } {
+  const none = ways?.length === 0
+  const busy = !online || pressed !== null || held
+  return { none, off: busy || ways === null || none, busy }
+}
+
 /** In the buttons' place when the host offers no way to sign in, to ask it again. */
 function TryAgain({ off, onPress }: { off: boolean; onPress: () => void }) {
   return (
@@ -149,6 +169,7 @@ export function SignInPanel({
   reason,
   problem: returned,
   held = false,
+  codeEntry: CodeEntry,
 }: {
   /** Why the person is here, or null. Left out where what is around the panel says it, which needs no room for it. */
   reason?: SignInReason | null | undefined
@@ -156,16 +177,17 @@ export function SignInPanel({
   problem: SignInProblem | null
   /** True while what the panel is in still moves: a press then could land on the other button. */
   held?: boolean
+  /** Drawn under everything while the host takes a reviewer's code. Only the sign-in screen has it. */
+  codeEntry?: ComponentType<{ off: boolean }>
 }) {
   const online = useConnectivity()
-  const { ways, asking, askAgain } = useWays()
+  const { ways, review, asking, askAgain } = useWays()
   const { tried, takeFocus } = useFocusAfterTryAgain()
   const [pressed, setPressed] = usePressed()
   const [problem, setProblem] = useState(returned)
   useEffect(sweepTrips, [])
 
-  const none = ways?.length === 0
-  const off = !online || ways === null || none || pressed !== null || held
+  const { none, off, busy } = offs({ online, ways, pressed, held })
   const press = (provider: Provider) => {
     setProblem(null)
     setPressed(provider)
@@ -198,6 +220,7 @@ export function SignInPanel({
         </div>
       )}
       <Hint pressed={pressed} unseen={none} />
+      {review && CodeEntry ? <CodeEntry off={busy} /> : null}
     </>
   )
 }
