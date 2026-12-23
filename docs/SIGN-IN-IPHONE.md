@@ -26,7 +26,7 @@ on it.
 | Address | What it does |
 | --- | --- |
 | `GET /.well-known/apple-app-site-association` | JSON that names the apps in `IOS_APP_IDS` and the one path they may claim, kept by caches for an hour. Apple fixes the address and reads it with no credentials. It is outside `/api/`, so its function checks the host itself |
-| `GET /api/auth/ios/return` | Where a sign-in of the app ends. A page with one line, "Go back to the Keel app.", the same for everyone. It reads nothing of the request and writes nothing |
+| `GET /api/auth/ios/return` | Where a sign-in of the app ends. A page with one line, "Go back to the Keel app.", the same for everyone, in the public pages' style (`public/pages/page.css`). It reads nothing of the request and writes nothing |
 
 The file names the apps under `webcredentials` and `applinks`. Apple's page does not say which of the two the sheet goes
 by, but iOS 27 does: a build that is not associated is told that an https return "requires Associated Domains using the
