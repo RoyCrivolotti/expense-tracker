@@ -120,6 +120,11 @@ export interface Env {
    */
   FREE_MONTH_NOTE_KEY?: string
   /**
+   * `1` lets the daily sweep remove somebody 90 days after their access ended (`functions/_shared/sweep/`). Unset, it
+   * removes nobody and writes a report of whom it would. A variable of the daily Worker only.
+   */
+  REMOVE_UNENTITLED?: string
+  /**
    * The iPhone apps a sign-in may end in, `<team id>.<bundle id>`, comma-separated (`functions/_shared/auth/iosApp.ts`).
    * Not a secret: Keel's host tells them to anyone who asks. Unset, no sign-in starts from the iPhone app.
    */

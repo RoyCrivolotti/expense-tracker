@@ -19,6 +19,14 @@ type RefusedWhy =
   | 'no-note-key'
   /** Their free month began, and `FREE_MONTH_NOTE_KEY` is not the key this database's notes are kept under. */
   | 'wrong-note-key'
+  /** The sweep's switch, `REMOVE_UNENTITLED`, is not on. */
+  | 'switched-off'
+  /** The sweep never removes a person with free access. */
+  | 'free'
+  /** The sweep never removes the account Apple's reviewer signs in to. */
+  | 'review'
+  /** For the sweep: they are entitled, or their 90 days were not over when it read them. */
+  | 'not-due'
 
 /** The setting to look at, for the refusals that a missing one causes. */
 const SETTING: Partial<Record<RefusedWhy, string>> = {
@@ -26,6 +34,7 @@ const SETTING: Partial<Record<RefusedWhy, string>> = {
   'no-note-key': ' (FREE_MONTH_NOTE_KEY is not set or too short)',
   'wrong-note-key': ' (FREE_MONTH_NOTE_KEY is not the key this database keeps its notes under)',
   'operator-unknown': ' (OWNER_EMAIL is not set)',
+  'switched-off': ' (REMOVE_UNENTITLED is not 1)',
 }
 
 /** Thrown, never returned, so that a caller cannot take a refusal for a removal. Nothing was changed. */
