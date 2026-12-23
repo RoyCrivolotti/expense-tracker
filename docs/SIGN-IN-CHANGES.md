@@ -158,8 +158,9 @@ It refuses (exit 2), each time changing nothing:
 - a number nobody has, such as that of someone already removed.
 
 If photos are left, it says so and exits 2, and the same command again deletes them. It keeps their names in `.tmp/` until
-the last one is gone, since nothing else has them by then, so run it again from the same checkout. It deletes only the ones
-it finds in the bucket named, and says how many it did not: those were deleted already, or are in another bucket. A list
-that is damaged, or names somebody else's photos, is refused. If anything else fails, run it again without `--apply` to
+the last one is gone, since nothing else has them by then, so run it again from the same checkout. The list names the
+bucket too, and any other bucket is refused: one holding copies under the same names would lose the copies and the list
+while the real photos stay. It deletes only the ones it finds, and says how many it did not, which were deleted already. A
+list that is damaged, or names somebody else's photos, is refused. If anything else fails, run it again without `--apply` to
 see whether they are still there. Only a
 [backup](./OPS.md#bringing-a-removed-ledger-back) brings a ledger back, without its photos.

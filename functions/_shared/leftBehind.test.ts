@@ -181,6 +181,16 @@ describe('breaking cases: more than a removal can leave, where nothing of anybod
     expect(line).toContain('deleted 20 photo file(s)')
   })
 
+  it(`${MAX_PEOPLE} people are cleared beside a folder of a removed number that holds an address's photos alone`, async () => {
+    people(MAX_PEOPLE)
+    const addresses = 'u501/someone@example.com/1/photo.jpg'
+    photos.keys.add(addresses)
+    const line = await sweep()
+    expect(line).toContain('deleted 20 photo file(s)')
+    expect(line).not.toContain('501')
+    expect(photos.keys).toContain(addresses)
+  })
+
   it.each([
     ['rows alone, and one with photos alone', { files: false }, () => photos.keys.add('u501/1/photo.jpg')],
     [

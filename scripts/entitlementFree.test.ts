@@ -4,7 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
-import { applyMigration, migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { applyMigration, migratedDatabase, migrationFiles, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { main } from './entitlement-free'
 
 const NOW = new Date('2027-05-01T10:00:00.000Z')
@@ -35,13 +35,14 @@ function exec(
 async function run(
   args: string,
   using: typeof exec = exec,
+  now = () => NOW,
 ): Promise<{ code: number; said: string }> {
   events = []
   const code = await main(args.split(' ').filter(Boolean), {
     exec: using,
     log: (line) => events.push(`out: ${line}`),
     fail: (line) => events.push(`err: ${line}`),
-    now: () => NOW,
+    now,
   })
   return { code, said: events.filter((e) => !e.startsWith('sql: ')).join('\n') }
 }
@@ -223,6 +224,22 @@ describe('taking the free mark back', () => {
   })
 })
 
+describe('the ledger it shows', () => {
+  it('of a carried-over person is the one at their address, not under their number', async () => {
+    sqlite = migratedDatabase('0048')
+    sqlite.exec("DELETE FROM settings; INSERT INTO allowed_users (email, status) VALUES ('ana@example.com', 'active')")
+    for (const file of migrationFiles().filter((name) => name > '0049')) applyMigration(sqlite, file)
+    const id = Number(everyone()[0]?.id)
+    const add = sqlite.prepare('INSERT INTO categories (name, owner) VALUES (hex(randomblob(8)), ?)')
+    for (const owner of ['ana@example.com', 'ana@example.com', `u${id}`]) add.run(owner)
+
+    const { code, said } = await run(`${DB} ${id} --reason family`)
+    expect(code).toBe(1)
+    expect(said).toContain('Their ledger: 0 transactions, 0 accounts, 2 categories.')
+    expect(said).not.toContain('@')
+  })
+})
+
 describe('a person who is not there', () => {
   it('refuses a number never given out and the number of someone removed', async () => {
     addPerson({})
@@ -265,6 +282,28 @@ describe('a person who changes between the read and the write', () => {
     expect(said).toContain('Nothing written')
     expect(said).not.toContain('Written to')
     expect(everyone()).toEqual(then)
+  })
+
+  it('who has a subscription bound while it reads is left as they are, though its clock has moved on since', async () => {
+    const id = addPerson({ free: 'family' })
+    addSubscription(id, '2026-02-01T00:00:00.000Z')
+    let clock = NOW
+    // Bound just after the subscriptions were read, and dated before the reads were over.
+    const boundMeanwhile = (
+      command: string,
+      args: string[],
+    ) => {
+      const answer = exec(command, args)
+      if (/^SELECT\b.*\bapple_subscriptions\b/is.test(args[args.length - 1])) {
+        sqlite.exec("UPDATE apple_subscriptions SET bound_at = '2027-05-01T10:00:01.000Z'")
+        clock = new Date('2027-05-01T10:01:00.000Z')
+      }
+      return answer
+    }
+    const { code, said } = await run(`${DB} ${id} --remove --apply`, boundMeanwhile, () => clock)
+    expect(code).toBe(2)
+    expect(said).toContain('Nothing written')
+    expect(markOf(id)).toEqual({ free_reason: 'family', not_entitled_since: null })
   })
 })
 

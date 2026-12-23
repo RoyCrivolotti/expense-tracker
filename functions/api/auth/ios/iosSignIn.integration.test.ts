@@ -7,6 +7,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Env } from '#functions/_shared/env.ts'
 import { iosAppIds } from '#functions/_shared/auth/iosApp.ts'
 import { providerKeys } from '#functions/_shared/auth/providers/idTokens.ts'
@@ -343,16 +345,23 @@ describe('the page a trip ends at', () => {
     expect(logged).toEqual([])
   })
 
-  it('may load, run and be framed by nothing, and has nothing that would need to', async () => {
+  it('may load only the public pages’ style, run and be framed by nothing, and has nothing that would need to', async () => {
     const response = await readReturn()
     expect(response.headers.get('content-security-policy')).toBe(
-      "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     )
     expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8')
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('referrer-policy')).toBe('no-referrer')
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
-    expect(await response.text()).not.toMatch(/<(script|style|link|img|form|iframe)|style=|\son\w+=|https?:/i)
+    const html = await response.text()
+    expect(html).not.toMatch(/<(script|style|img|form|iframe)|style=|\son\w+=|https?:/i)
+    expect(html.match(/<link [^>]*>/g)).toEqual(['<link rel="stylesheet" href="/pages/page.css">'])
+    // What the stylesheet loads in turn is on this host too, and is there.
+    const css = readFileSync(join(import.meta.dirname, '../../../../public/pages/page.css'), 'utf8')
+    const loads = [...css.matchAll(/url\('([^']*)'\)|@import/g)].map(([found, path]) => path ?? found)
+    expect(loads).toEqual(['/pages/manrope-latin.woff2'])
+    expect(existsSync(join(import.meta.dirname, '../../../../public', loads[0]!))).toBe(true)
   })
 })
 

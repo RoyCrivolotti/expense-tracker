@@ -1,7 +1,7 @@
 /**
  * Generate D1 seed SQL for the staging demo account from public fixtures.
  *
- *   EXPENSE_OWNER=expenses.tracker.demo@gmail.com \
+ *   EXPENSE_OWNER=demo@example.com \
  *     node_modules/.bin/tsx scripts/gen-demo-seed-sql.ts /tmp/demo-seed.sql
  */
 import { readFileSync, writeFileSync } from 'node:fs'

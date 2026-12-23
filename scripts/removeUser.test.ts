@@ -220,7 +220,14 @@ describe('npm run auth:remove-user', () => {
     expect(theirs()).toEqual([])
   })
 
-  const listed = () => JSON.parse(readFileSync(join(lists, readdirSync(lists)[0]), 'utf8')) as string[]
+  const kept = () =>
+    JSON.parse(readFileSync(join(lists, readdirSync(lists)[0]), 'utf8')) as { bucket: string; names: string[] }
+  const listed = () => kept().names
+  /** A list as the command writes it, naming `names` in `bucket`. */
+  const listOf = (
+    names: unknown,
+    bucket = 'some-photos',
+  ) => JSON.stringify({ bucket, names })
 
   it('a run cut off half way through the photos is finished, and the one already gone is said', async () => {
     failPhoto = () => true
@@ -239,24 +246,28 @@ describe('npm run auth:remove-user', () => {
     expect(said).toContain('If it is the right bucket they are gone already')
   })
 
-  it('a bucket that holds copies of some of the photos left deletes those alone, and the rest stay on the list', async () => {
+  it.each([
+    ['some of', 1],
+    ['all of', 2],
+  ])('another bucket that holds copies of %s the photos left is refused, and the list stays', async (_what, n) => {
     failPhoto = (key) => key.includes('/4002/')
     expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
-    const [copied, other] = listed()
-    copies.add(copied)
+    const left = listed()
+    expect(kept().bucket).toBe('some-photos')
+    for (const name of left.slice(0, n)) copies.add(name)
     failPhoto = () => false
-    expect(await run(`${DB} 7 --receipts copy-photos --apply`)).toBe(2)
-    expect(writes).toEqual([`copy-photos/${copied}`])
-    expect(said).toContain('1 of the photo(s) in')
-    expect(said).toContain('are not in copy-photos, and stay on it')
-    expect(listed()).toEqual([other])
+    await refused(`${DB} 7 --receipts copy-photos --apply`)
+    expect(said).toContain('their photos were left in some-photos, not copy-photos')
+    expect([listed(), copies.size]).toEqual([left, n])
+    expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(0)
+    expect(readdirSync(lists)).toEqual([])
   })
 
   it('a list that names a ledger at the old address, which has no person, deletes none of it', async () => {
     seedLedgerOf(sqlite, photos, 'eve@example.com', 6)
     const eves = [...photos.keys].filter((key) => key.startsWith('eve@example.com/'))
     expect(eves.length).toBeGreaterThan(0)
-    writeFileSync(join(lists, `photos-of-removed-${DB}-9.json`), JSON.stringify(eves))
+    writeFileSync(join(lists, `photos-of-removed-${DB}-9.json`), listOf(eves))
     await refused(`${DB} 9 ${PHOTOS} --apply`)
     expect(said).toContain('names photos that are not person 9’s')
     expect(said).not.toContain('@')
@@ -268,9 +279,12 @@ describe('npm run auth:remove-user', () => {
   it.each([
     ['cut short', '["u7/4000/pho'],
     ['empty', ''],
-    ['with no names', '[]'],
+    ['with no names', '{"bucket":"some-photos","names":[]}'],
     ['of something else', '{"a":1}'],
-    ['of numbers', '[7]'],
+    ['of numbers', '{"bucket":"some-photos","names":[7]}'],
+    ['with no bucket', '{"names":["u7/4000/photo.jpg"]}'],
+    ['of names alone', '["u7/4000/photo.jpg"]'],
+    ['null', 'null'],
   ])('a list of the photos that is %s is said to be damaged, and stays', async (_what, text) => {
     failPhoto = () => true
     expect(await run(`${DB} 7 ${PHOTOS} --apply`)).toBe(2)
@@ -302,7 +316,7 @@ describe('npm run auth:remove-user', () => {
   ])('a list of person %s that names somebody else’s photos deletes none (%j)', async (who, names) => {
     failPhoto = () => true
     expect(await run(`${DB} ${who} ${PHOTOS} --apply`)).toBe(2)
-    writeFileSync(join(lists, readdirSync(lists)[0]), JSON.stringify(names))
+    writeFileSync(join(lists, readdirSync(lists)[0]), listOf(names))
     for (const name of names) photos.keys.add(name)
     failPhoto = () => false
     await refused(`${DB} ${who} ${PHOTOS} --apply`)

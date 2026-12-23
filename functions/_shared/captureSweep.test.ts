@@ -260,6 +260,15 @@ describe('a decided payment', () => {
     },
   )
 
+  it('with no date of its decision, made by hand, loses them a day after the payment came in', async () => {
+    const old = pay({ state: 'dismissed', description: null }, { receivedAt: ago(DAY + 1), body: null })
+    const young = pay({ state: 'dismissed', description: null }, { receivedAt: ago(DAY), body: null })
+    sqlite.exec('UPDATE recommendations SET decided_at = NULL')
+    await sweep()
+    expect(numbersOf(old.events[0]!)).toEqual({ slots: null, last4: null, account_digits: null })
+    expect(numbersOf(young.events[0]!)).toEqual({ slots: SLOTS, last4: '4821', account_digits: null })
+  })
+
   it('with each of its pushes, a joined one too, and only those holding something', async () => {
     const { events } = pay(
       { state: 'dismissed', description: null },
@@ -371,6 +380,17 @@ describe('a run', () => {
       'Panaderia Lunar',
     ])
     for (const { events } of [first, second, named]) expect(event(events[0]!).body).toBeNull()
+  })
+
+  it('by default changes at most 5,000 rows of each kind', async () => {
+    sqlite.exec('BEGIN')
+    for (let i = 0; i < 5_001; i += 1)
+      pay({ state: 'dismissed', description: CARD, decidedAt: ago(DAY + 1) }, { receivedAt: ago(61 * DAY) })
+    sqlite.exec('COMMIT')
+    expect(await sweep()).toBe(
+      'capture: 5000 message(s) forgotten, 5000 notification text(s) blanked, ' +
+        '5000 decided notification(s) cleared of numbers; more may be waiting for the next run',
+    )
   })
 
   it('never blanks a push whose payment still copies it, even on its own', () => {

@@ -5,19 +5,31 @@
  *
  *   npm run seed:demo-staging
  *
+ * The demo account's address is `demoEmail` in config/dev.json, or DEMO_EMAIL, which wins. Wrangler takes the Cloudflare
+ * account from CLOUDFLARE_ACCOUNT_ID, or from its own sign-in when that is not set.
+ *
  * Env:
- *   DEMO_EMAIL — default expenses.tracker.demo@gmail.com
+ *   DEMO_EMAIL — the demo Google account, instead of config/dev.json's
  *   DEV_D1_NAME — default roy-expenses-dev
  */
 import { execSync } from 'node:child_process'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DEMO_EMAIL = (process.env.DEMO_EMAIL ?? 'expenses.tracker.demo@gmail.com').trim().toLowerCase()
+const DEV_CONFIG = join(ROOT, 'config/dev.json')
+
+/** DEMO_EMAIL, else config/dev.json's `demoEmail`, else nothing. */
+function demoEmail() {
+  const configured = existsSync(DEV_CONFIG) ? JSON.parse(readFileSync(DEV_CONFIG, 'utf8')).demoEmail : undefined
+  return String(process.env.DEMO_EMAIL ?? configured ?? '')
+    .trim()
+    .toLowerCase()
+}
+
+const DEMO_EMAIL = demoEmail()
 const DEV_D1 = process.env.DEV_D1_NAME ?? 'roy-expenses-dev'
-const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID ?? '800abdfb2ec1687266f66fd349c41d6a'
 const SQL_PATH = join(ROOT, '.tmp/demo-staging-seed.sql')
 
 function sqlEscape(value) {
@@ -31,7 +43,6 @@ function runRemote(
   execSync(`npx wrangler d1 execute ${db} --remote --command ${JSON.stringify(sql)}`, {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID },
   })
 }
 
@@ -42,7 +53,6 @@ function runRemoteFile(
   execSync(`npx wrangler d1 execute ${db} --remote --file=${file}`, {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID },
   })
 }
 
@@ -65,6 +75,10 @@ function generateSql() {
 }
 
 function main() {
+  if (!/^[^@\s]+@[^@\s]+$/.test(DEMO_EMAIL)) {
+    console.error('Set the demo Google account: demoEmail in config/dev.json, or DEMO_EMAIL. Nothing was written.')
+    process.exit(2)
+  }
   console.log(`Seeding ${DEV_D1} for demo owner ${DEMO_EMAIL}`)
   ensureAccess()
   generateSql()

@@ -153,7 +153,7 @@ export async function main(
     return 2
   }
   const { database, userId, receipts } = request
-  const list = photoList(using.lists, database, userId)
+  const list = photoList(using.lists, database, userId, receipts)
   const operator = using.operator()
   const env: Env = {
     DB: remoteD1(exec, database),

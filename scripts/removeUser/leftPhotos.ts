@@ -53,6 +53,11 @@ export async function finishPhotos(
     fail('Name the bucket with --receipts <bucket>.')
     return 2
   }
+  const kept = list.bucket()
+  if (kept !== receipts) {
+    fail(`Refused: their photos were left in ${kept}, not ${receipts}. Name that bucket with --receipts.`)
+    return 2
+  }
   if (!(await areNobodys(run, keys))) {
     fail(`Refused: ${list.path} names photos that are not person ${userId}’s.`)
     return 2
@@ -75,8 +80,8 @@ export async function finishPhotos(
   await env.RECEIPTS.delete(held)
   if (held.length < keys.length) {
     fail(
-      `${keys.length - held.length} of the photo(s) in ${list.path} are not in ${receipts}, and stay on it: they are gone ` +
-        `already, or in another bucket. If ${receipts} is the right one, delete ${list.path}.`,
+      `${keys.length - held.length} of the photo(s) in ${list.path} are not in ${receipts}, and stay on it. If they were ` +
+        `deleted already, delete ${list.path}.`,
     )
     return 2
   }

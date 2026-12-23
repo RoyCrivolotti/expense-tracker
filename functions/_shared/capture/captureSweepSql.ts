@@ -38,10 +38,11 @@ export const BLANK_OLD_TEXT_SQL = `UPDATE capture_events SET ${EVENT_TEXT_SET} W
 /**
  * The numbers and card digits of a payment decided before `?1`. The write that records what was learned clears them,
  * and learning is best effort, so a failed one leaves them. The decision must be a while back: learning reads them just
- * after it, and clearing them in between would teach less.
+ * after it, and clearing them in between would teach less. Every route dates a decision; one that has no date, made by
+ * hand, was decided after the payment came in, so that date stands in and the row is never kept for good.
  */
 export const CLEAR_DECIDED_NUMBERS_SQL = `UPDATE capture_events SET ${EVENT_NUMBERS_SET} WHERE id IN (
   SELECT e.id FROM capture_events e JOIN recommendations r ON r.id = e.rec_id AND r.owner = e.owner
   WHERE (e.slots IS NOT NULL OR e.last4 IS NOT NULL OR e.account_digits IS NOT NULL)
-  AND r.state <> 'open' AND r.decided_at < ?1
+  AND r.state <> 'open' AND COALESCE(r.decided_at, r.created_at) < ?1
   LIMIT ?2)`
