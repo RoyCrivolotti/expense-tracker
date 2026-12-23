@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Correcting a payment you added from To review)
+
+- **When you rename a payment you added from a bank notification, Keel learns the new name** for that shop instead of the old one. It used to keep counting the name you first saved, however often you corrected it. The next payment of that shop at that price arrives with the new name filled in for you to check.
+- **Changing the amount or category, or deleting the payment, corrects what Keel learned too.** A deleted payment no longer counts towards the shop's name, and a corrected category becomes the shop's when that payment was the last one you saved under the name.
+- **Editing many rows at once in Transactions counts the same way**, row by row: rename every trip of one ride app in one go and the next trip arrives under the new name.
+- Corrections made before this change are not repaired.
+
 ## December 2026 (What Keel keeps of a bank notification)
 
 - **When you add or dismiss a payment from a bank notification, Keel deletes the message** and keeps the amount, the date and, when it recognised them, the shop's or person's name. The other numbers in the message and your card's digits go at the same time. They used to stay, and so did up to 200 characters of the message whenever Keel had not worked out the shop's name. What earlier notifications had left was cleared once.
