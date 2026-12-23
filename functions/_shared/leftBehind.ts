@@ -159,8 +159,11 @@ export async function clearWhatNobodyLeft(env: Env): Promise<string> {
   const removed = await removedNumbers(env.DB)
   if (removed.length === 0) return `left behind: nobody was ever removed${unlooked}`
   const counted = await countRows(env.DB, removed)
-  const folders = store ? await withPhotos(store, removed) : []
-  const people = new Set([...counted.flatMap(({ people: theirs }) => theirs), ...folders])
+  // Their photos, not their folders: `u5/` is also where an address such as `u5/x@example.com` keeps its own, and would
+  // bring number 5 nearer the limit every night with nothing of theirs there. Listing deletes nothing, so a bucket that
+  // cannot be listed stops the run before anything goes.
+  const photos = store ? await photosOf(store, await withPhotos(store, removed)) : new Map<number, string[]>()
+  const people = new Set([...counted.flatMap(({ people: theirs }) => theirs), ...photos.keys()])
   const total = counted.reduce((sum, { n }) => sum + n, 0)
   if (people.size > MAX_PEOPLE || total > MAX_ROWS) {
     throw new Error(
@@ -169,7 +172,6 @@ export async function clearWhatNobodyLeft(env: Env): Promise<string> {
         'See "What the same run clears" in docs/BACKUPS.md',
     )
   }
-  const photos = store ? await photosOf(store, folders) : new Map<number, string[]>()
   const said: string[] = []
   if (counted.length > 0) {
     await deleteRows(env.DB, [...people], counted)
