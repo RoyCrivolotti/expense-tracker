@@ -21,6 +21,7 @@ import { HttpError } from './http'
 import { assertOwnedLabel } from './ownership'
 import { IN_ID_LIST, idList } from './sqlIdList'
 import { idsSql, matchGuardSql } from './transactionQuerySql'
+import { patched, withUnteaching } from './adapters/d1CaptureCorrections'
 
 /**
  * The ids the filter matches, when there are exactly `expectedCount` of them. One row more than the cap
@@ -63,7 +64,8 @@ export async function bulkUpdateTransactionsByFilter(
   const ids = await resolveFilter(env, owner, target)
   if (ids.length === 0) return { updated: 0 }
   const statements = await planBulkUpdate(env, owner, ids, patch)
-  await runBulkBatch(env, [matchGuard(env, owner, target, ids), ...statements])
+  const write = () => runBulkBatch(env, [matchGuard(env, owner, target, ids), ...statements])
+  await withUnteaching(env.DB, owner, ids, write, patched(patch))
   return { updated: ids.length }
 }
 

@@ -12,6 +12,7 @@ import { IN_ID_LIST, idList } from './sqlIdList'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
 import { insertTransaction, reportSnapshotStatement } from './dbTransactionWrite'
 import { COLUMN, patchValue, type PatchableTxnKey } from './dbTransactionPatch'
+import { gone, patched, withUnteaching } from './adapters/d1CaptureCorrections'
 import {
   assertNoWithdrawalLeavingInvestment,
   assertNoneSettledElsewhere,
@@ -134,13 +135,21 @@ export async function bulkInsertTransactions(
   return saved
 }
 
-/** Delete many rows in one statement; only ids owned by `owner` are removed. */
+/** Delete many rows in one statement; only ids owned by `owner` are removed, and capture un-learns what they taught. */
 export async function deleteTransactions(
   env: Env,
   owner: string,
   ids: number[],
 ): Promise<number> {
   if (ids.length === 0) return 0
+  return withUnteaching(env.DB, owner, ids, () => removeMany(env, owner, ids), gone)
+}
+
+async function removeMany(
+  env: Env,
+  owner: string,
+  ids: number[],
+): Promise<number> {
   const list = idList(ids)
   // Same cascade as the single delete, same reasons.
   //
@@ -223,7 +232,8 @@ export async function bulkUpdateTransactions(
   patch: BulkTransactionPatch,
 ): Promise<Transaction[]> {
   if (ids.length === 0) return []
-  await runBulkBatch(env, await planBulkUpdate(env, owner, ids, patch))
+  const statements = await planBulkUpdate(env, owner, ids, patch)
+  await withUnteaching(env.DB, owner, ids, () => runBulkBatch(env, statements), patched(patch))
   // One read for all the rows, with status and labels derived in SQL, so an edit costs the same statements for 1 id
   // as for 500.
   return getTransactionsByIds(env, owner, ids)

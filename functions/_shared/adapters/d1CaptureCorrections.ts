@@ -1,7 +1,7 @@
 /**
  * Un-teaching what a saved payment taught capture when its ledger row is corrected afterwards
- * (docs/CAPTURE-CORRECTIONS.md). It wraps the edit and the delete of one ledger row: the row's saved payment is
- * read before the write, and once it has succeeded its votes move to what the row says now.
+ * (docs/CAPTURE-CORRECTIONS.md). It wraps every edit and delete of ledger rows, single and bulk: the rows' saved
+ * payments are read before the write, and once it has succeeded their votes move to what the rows say now.
  *
  * Best effort, as learning from a decision is: the edit has been made whatever happens here, so a failure is logged by
  * its class alone and the request still succeeds. Memory then keeps the old vote, as it did before this existed.
@@ -113,3 +113,14 @@ export const asReturned: Expected<Pick<Transaction, keyof SavedForMerchant>> = (
   accountId: row.accountId,
   categoryId: row.categoryId,
 })
+
+/** An edit that set the same fields on every row: what a vote is cast from, with the patch laid over it. */
+export function patched(patch: Partial<SavedForMerchant>): Expected<unknown> {
+  return ({ row }) => ({
+    description: patch.description ?? row.description,
+    amountCents: patch.amountCents ?? row.amountCents,
+    type: patch.type ?? row.type,
+    accountId: patch.accountId ?? row.accountId,
+    categoryId: patch.categoryId === undefined ? row.categoryId : patch.categoryId,
+  })
+}

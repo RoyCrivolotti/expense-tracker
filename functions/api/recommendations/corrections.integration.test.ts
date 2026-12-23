@@ -298,3 +298,64 @@ describe('when un-teaching fails', () => {
     expect(votes('corner bakery')).toEqual({ 'Bread@any': 1, 'Bread@340': 1 })
   })
 })
+
+describe('bulk edits count, row by row', () => {
+  const sixTrips = async () => {
+    const ids: number[] = []
+    for (const [i, cents] of [1240, 860, 1530, 990, 1120, 760].entries()) {
+      ids.push(
+        await w.save(
+          'Rideapp Trip',
+          { description: 'Taxi', amountCents: cents, categoryId: transport },
+          `2026-10-0${i + 1}T10:00:00Z`,
+        ),
+      )
+    }
+    return ids
+  }
+
+  it('by ids: a rename moves every vote, and the next trip arrives under the new name in one tap', async () => {
+    const ids = await sixTrips()
+    const typed = await w.typed({ description: 'Taxi', amountCents: 500 })
+
+    await ok(w.bulkEdit([...ids, typed], { description: 'RideApp' }))
+
+    expect(votes('rideapp trip')).toMatchObject({ 'RideApp@any': 6, 'RideApp@1240': 1 })
+    expect(Object.keys(votes('rideapp trip')).filter((k) => k.startsWith('Taxi'))).toEqual([])
+    expect(await w.suggestionFor('Rideapp Trip', 1410)).toMatchObject({ description: 'RideApp', settled: true })
+  })
+
+  it('by filter: a category change gives the name the new category', async () => {
+    await sixTrips()
+
+    await ok(w.bulkEditFilter('Taxi', { categoryId: food }))
+
+    expect(categoryOf('rideapp trip', 'Taxi')).toBe(food)
+    expect(votes('rideapp trip')['Taxi@any']).toBe(6)
+  })
+
+  it('by filter: a rename moves every vote', async () => {
+    await sixTrips()
+
+    await ok(w.bulkEditFilter('Taxi', { description: 'RideApp' }))
+
+    expect(votes('rideapp trip')['RideApp@any']).toBe(6)
+    expect(votes('rideapp trip')['Taxi@any']).toBeUndefined()
+  })
+
+  it('a bulk delete takes back the votes of every row it removes', async () => {
+    const ids = await sixTrips()
+
+    await ok(w.bulkRemove(ids.slice(0, 4)))
+
+    expect(votes('rideapp trip')).toEqual({ 'Taxi@any': 2, 'Taxi@1120': 1, 'Taxi@760': 1 })
+  })
+
+  it('two edits at once each move their own vote', async () => {
+    const [a, b] = await sixTrips()
+
+    await Promise.all([ok(w.edit(a!, { description: 'RideApp' })), ok(w.edit(b!, { description: 'RideApp' }))])
+
+    expect(votes('rideapp trip')).toMatchObject({ 'Taxi@any': 4, 'RideApp@any': 2 })
+  })
+})

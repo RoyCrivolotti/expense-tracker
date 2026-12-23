@@ -5,8 +5,9 @@ afterwards. What a decision teaches in the first place is in [CAPTURE.md](CAPTUR
 
 ## The rule
 
-Every edit and delete of a ledger row moves the merchant votes of the payment that made the row, or was linked to
-it, so that memory ends as if the payment had been saved the way the row reads now ([`corrections.ts`](../src/domain/capture/corrections.ts)):
+Every edit and delete of a ledger row, one at a time or in bulk (by ids or by filter), moves the merchant votes of
+the payment that made the row, or was linked to it, so that memory ends as if the payment had been saved the way the
+row reads now ([`corrections.ts`](../src/domain/capture/corrections.ts)):
 
 | The row's change | What happens to `capture_merchants` |
 | --- | --- |
@@ -47,11 +48,12 @@ Left alone, and why:
 
 ## How it runs
 
-`withUnteaching` ([`d1CaptureCorrections.ts`](../functions/_shared/adapters/d1CaptureCorrections.ts)) wraps the edit and
-the delete in `dbTransactionWrite.ts`. Before the write it reads the saved payment behind the row, through its index.
-After the write succeeded it reads it again and moves its votes only if the row holds what this write left in it; a
-row another request changed in between is left to that request. Votes are taken in one statement and given in
-another: two reads and one batch of at most four statements.
+`withUnteaching` ([`d1CaptureCorrections.ts`](../functions/_shared/adapters/d1CaptureCorrections.ts)) wraps the five
+writes in `dbTransactionWrite.ts`, `dbTransactionBulkWrite.ts` and `dbBulkEdit.ts`. Before the write it reads the
+saved payments behind the rows, one index lookup per id. After the write succeeded it reads them again and moves the
+votes of each row that holds what this write left in it; a row another request changed in between is left to that
+request. Votes are taken in one statement and given in another, both over a JSON list, so however many rows an edit
+touches it costs two reads and one batch of at most four statements.
 
 It is best effort, as learning from a decision is: a failure is logged as `capture: un-teaching failed` with the
 error's class only, the edit stands, and memory keeps the old vote. Nothing retries it.
@@ -61,7 +63,7 @@ error's class only, the edit stands, and memory keeps the old vote. Nothing retr
 - A vote taken back does not move its row's last sighting earlier, and the row's category stays as the payment that
   left it set it. The latest spelling of a name and a tie between two names are decided by that time, so after a
   removal they can differ from what saving the rows afresh would give. The counts and the winner of a clear lead do
-  not.
+  not (`corrections.oracle.integration.test.ts`).
 - Two edits of the same row from two tabs at the same moment can each move from what the row said before both: rare,
   and one vote off at worst.
 - There is no undo of a ledger edit or delete; one that is added must give the votes back the same way.
