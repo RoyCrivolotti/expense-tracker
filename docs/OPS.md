@@ -74,7 +74,7 @@ PRs on expense-tracker run `.github/workflows/deploy-dev.yml`.
 
 ## Staging demo account
 
-A shared Google account for reviewers, set with `DEMO_EMAIL` (the default is in `scripts/seed-demo-staging.mjs`). Data
+A shared Google account for reviewers, set as `demoEmail` in `config/dev.json` or with `DEMO_EMAIL`. Data
 lives in `fixtures/demo-staging-expenses.csv` (Jan–Jun ledger) and `fixtures/demo-staging-goal-scenarios.json` (four
 saved scenarios).
 
@@ -91,7 +91,7 @@ only. Other staging users are untouched.
 **Share with visitors:** link to your staging hostname and the demo Google credentials (keep them in a password manager;
 never commit passwords).
 
-To use a different demo email: `DEMO_EMAIL=you@example.com npm run seed:demo-staging`.
+To use a different demo email once: `DEMO_EMAIL=you@example.com npm run seed:demo-staging`.
 
 ## Copying your own ledger to staging
 

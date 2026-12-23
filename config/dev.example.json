@@ -2,5 +2,6 @@
   "d1DatabaseId": "REPLACE_AFTER_wrangler_d1_create_roy-expenses-dev",
   "d1DatabaseName": "roy-expenses-dev",
   "stagingProject": "roy-expenses-stg",
-  "stagingHostname": "stg-expenses.crivolotti.com"
+  "stagingHostname": "stg-expenses.crivolotti.com",
+  "demoEmail": "REPLACE_with_the_demo_Google_account"
 }
