@@ -27,13 +27,11 @@ import { adversarialLedger } from '../testing/adversarialLedger'
 import { makeAttachment, makeTransaction } from '../testing/factories'
 import { comparable, memorySource, type TestSource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
-import { holdParts, ledgerOfHeld } from './ledgerHold'
-import { readLedgerParts } from './ledgerLoader'
+import { ledgerOfHeld } from './ledgerHold'
 import { LedgerSession } from './ledgerSession'
 import { rangesOfMonths } from './ledgerSessionHelpers'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
-const FULL: HydrationPolicy = { fullBelowRows: 1_000_000, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const months = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
 const newest = months.at(-1)!
@@ -133,7 +131,7 @@ describe('LedgerSession, opening and looking at months', () => {
     expect(listsOf(ledgerOfHeld(held!))).toEqual(listsOf(buildLedger(dataset, held!.rows.keys())))
   })
 
-  it('reads nothing when the month shown is already held, or for a ledger held in full', async () => {
+  it('reads nothing when the months it wants are already held, every month of a short ledger included', async () => {
     const source = memorySource(dataset)
     const session = new LedgerSession(source, { policy: WINDOWED })
     await session.open()
@@ -172,7 +170,7 @@ describe('LedgerSession, opening and looking at months', () => {
     const source = memorySource(dataset)
     const session = new LedgerSession(source, { policy: WINDOWED })
     await session.open()
-    const sums = () => new Set(session.getState().held!.cells!.map((cell) => cell.budgetMonth))
+    const sums = () => new Set(session.getState().held!.cells.map((cell) => cell.budgetMonth))
     const heldAsRows = [...session.getState().held!.rows.keys()]
     expect(heldAsRows.length).toBeGreaterThan(0)
     for (const month of heldAsRows) expect(sums().has(month), month).toBe(false)
@@ -655,7 +653,7 @@ describe('LedgerSession, writes', () => {
     await flush()
     await flush()
     const { held } = session.getState()
-    expect(held!.cells!.filter((c) => c.budgetMonth === old)).toEqual(
+    expect(held!.cells.filter((c) => c.budgetMonth === old)).toEqual(
       buildLedger(truth, []).cells.filter((c) => c.budgetMonth === old),
     )
   })
@@ -919,43 +917,6 @@ describe('LedgerSession, two refreshes at once', () => {
   })
 })
 
-describe('LedgerSession, a ledger that outgrows being held in full', () => {
-  const rows = dataset.transactions.length
-  /** Full while the ledger has no more rows than it has now. */
-  const FULL_UP_TO_NOW: HydrationPolicy = { fullBelowRows: rows, dataMonths: HYDRATED_DATA_MONTHS }
-
-  it('holds a ledger that fits in full, and a larger one as a window, from the first read', async () => {
-    const full = new LedgerSession(memorySource(dataset), { policy: FULL_UP_TO_NOW })
-    await full.open()
-    expect(full.getState().held!.cells).toBeNull()
-    const windowed = new LedgerSession(memorySource(dataset), { policy: WINDOWED })
-    await windowed.open()
-    expect(windowed.getState().held!.cells).not.toBeNull()
-  })
-
-  it('takes a window in when a refresh finds the ledger grown past the full size', async () => {
-    const source = memorySource(dataset)
-    const session = new LedgerSession(source, { policy: FULL_UP_TO_NOW })
-    await session.open()
-    source.move('r1')
-    source.dataset = { ...dataset, transactions: [...dataset.transactions, row(900_100, newest)] }
-    await session.refresh()
-    expect(session.getState().held!.cells).not.toBeNull()
-    expect(session.getState().held!.rowCount).toBe(rows + 1)
-  })
-
-  it('holds a snapshot of a window as it holds one of every row', async () => {
-    const windowed = holdParts(await readLedgerParts(memorySource(dataset), { policy: WINDOWED }))
-    const full = holdParts(await readLedgerParts(memorySource(dataset), { policy: FULL_UP_TO_NOW }))
-    for (const snapshot of [windowed, full]) {
-      const session = new LedgerSession(memorySource(dataset), { policy: FULL_UP_TO_NOW })
-      session.restore(snapshot, newest)
-      expect(session.getState().held).toBe(snapshot)
-      expect(session.getState().offline).toBe(true)
-    }
-  })
-})
-
 describe('LedgerSession, what a write changed', () => {
   it('says whether the write changed rows, which a list read from the server must read again', async () => {
     const session = new LedgerSession(memorySource(dataset), { policy: WINDOWED })
@@ -1048,14 +1009,9 @@ const CASCADES: Array<[string, Write]> = [
 ]
 
 describe('LedgerSession, what patch() tells a screen, which reads its list again when it is true', () => {
-  it.each(
-    CASCADES.flatMap(([name, write]) => [
-      [name, 'a ledger held in full', write, FULL] as const,
-      [name, 'a window', write, WINDOWED] as const,
-    ]),
-  )('is true for %s, in %s', async (_name, _config, write, policy) => {
+  it.each(CASCADES)('is true for %s', async (_name, write) => {
     const source = memorySource(withOldOnly())
-    const session = new LedgerSession(source, { policy })
+    const session = new LedgerSession(source, { policy: WINDOWED })
     await session.open()
     await flush()
 

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sortedMonths } from '../domain/engine/dates'
 import { seriesFromTransactions } from '../domain/engine/recurringSeries'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
@@ -12,7 +12,7 @@ import { buildOverviewData } from './analytics/overview/overviewModel'
 import type { ExpenseModel } from './useExpenseData'
 import { useLedgerData } from './useLedgerData'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const OWNER = 'alex@example.com'
 const big = adversarialLedger()
 const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
@@ -110,26 +110,6 @@ describe('useLedgerData, the series in the copy of a window', () => {
     expect(kept.history).toBeUndefined()
     expect(kept.historyNote).toBe('The fixed and flexible figures use only the months available offline.')
     expect(kept.recent).toBeUndefined()
-  })
-})
-
-describe('useLedgerData, the copy of a ledger the size policy holds in full', () => {
-  it('keeps no series, and offline gives the model and the figures it gave online, with nothing added', async () => {
-    const months = sortedMonths(small.transactions.map((t) => t.budgetMonth))
-    const shown = await online(
-      small,
-      SIZE_POLICY,
-      (data) => void act(() => void data.model!.watchHistory?.()),
-      () => true,
-    )
-    expect(stored()!.ledger.series).toBeNull()
-    const kept = await offline(small, SIZE_POLICY)
-    for (const key of ['history', 'historyNote', 'savedMonths', 'sums', 'exportAll', 'recent', 'newestCharges'])
-      expect(kept).not.toHaveProperty(key)
-    expect(kept.dataset).toEqual(shown.dataset)
-    expect(kept.months).toEqual(shown.months)
-    for (const month of months)
-      expect(overview(kept, month, months.at(-1)!)).toEqual(overview(shown, month, months.at(-1)!))
   })
 })
 

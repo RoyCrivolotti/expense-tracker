@@ -39,9 +39,9 @@ import { onRequestGet as getReference } from './reference'
 import { onRequestGet as getMonths } from './transactions/months'
 
 const SLOW = 60_000
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 /** A window long enough that every month is read as rows, so every row's labels come back. */
-const EVERY_MONTH: HydrationPolicy = { fullBelowRows: 0, dataMonths: 10_000 }
+const EVERY_MONTH: HydrationPolicy = { dataMonths: 10_000 }
 
 interface Served {
   name: string
@@ -147,7 +147,7 @@ describe('a ledger read from the routes', () => {
         vi.stubGlobal('fetch', routeFetch(c.world))
         const months = sortedMonths(c.dataset.transactions.map((t) => t.budgetMonth))
         for (const window of [3, 6, HYDRATED_DATA_MONTHS]) {
-          const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+          const policy: HydrationPolicy = { dataMonths: window }
           for (const month of [...months, '2031-01']) {
             for (const omitHeldSums of [false, true]) {
               const loaded = await loadLedger(apiDataSource as Required<typeof apiDataSource>, {

@@ -35,7 +35,7 @@ import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
 import { onRequestDelete as deleteOne } from './transactions/[id]'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 
 /** What happens to the next delete the browser sends, after the server has committed it. */
 type Fate = 'answered' | 'repeated by the browser' | 'answer lost'

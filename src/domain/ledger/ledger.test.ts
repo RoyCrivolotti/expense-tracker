@@ -161,8 +161,8 @@ describe('assembleRows', () => {
   })
 })
 
-describe('the size policy', () => {
-  it('hydrates every month of a small ledger and sums nothing, so the lists are the whole dataset', () => {
+describe('ledgerFor', () => {
+  it('hydrates every month of a ledger that fits in the window and sums nothing, so the lists are the whole dataset', () => {
     const ledger = ledgerFor(dataset, '2025-05')
     expect(ledger.cells).toEqual([])
     expect(ledger.hydratedMonths).toEqual(['2025-01', '2025-02', '2025-03', '2025-04', '2025-05'])
@@ -171,8 +171,8 @@ describe('the size policy', () => {
     expect(real).toEqual(rows)
   })
 
-  it('sums the months outside the window once the ledger is over the limit', () => {
-    const ledger = ledgerFor(dataset, '2025-05', { fullBelowRows: 3, dataMonths: 2 })
+  it('sums the months outside the window', () => {
+    const ledger = ledgerFor(dataset, '2025-05', { dataMonths: 2 })
     expect(ledger.hydratedMonths).toEqual(['2025-04', '2025-05'])
     expect(ledger.cells.map((c) => c.budgetMonth)).toEqual(['2025-01', '2025-01', '2025-02', '2025-02', '2025-03'])
     expect(ledgerRowCount(ledger)).toBe(rows.length)

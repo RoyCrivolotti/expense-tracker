@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { holdsAsWindow } from '../domain/ledger'
 import { LEDGER_WINDOW_KEY, currentWindowPolicy, readLedgerWindow, windowOf } from './ledgerWindow'
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -78,10 +77,8 @@ describe('readLedgerWindow', () => {
 })
 
 describe('windowOf', () => {
-  it('holds every ledger as a window of that length, an empty one included', () => {
-    const policy = windowOf(3)
-    expect(policy.dataMonths).toBe(3)
-    for (const rows of [0, 1, 500, 1_000_000]) expect(holdsAsWindow(rows, policy), String(rows)).toBe(true)
+  it('holds a window of that length', () => {
+    expect(windowOf(3)).toEqual({ dataMonths: 3 })
   })
 })
 

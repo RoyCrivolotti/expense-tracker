@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_ROWS_PER_REQUEST } from '../domain/data/ledgerParts'
-import { HOLD_IN_FULL_ROWS } from '../domain/ledger'
 import { makeDataset, makeTransaction } from '../testing/factories'
 import { memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
@@ -25,7 +24,7 @@ describe('refusingOversizedMonth', () => {
   it('opens a ledger however many rows it has', async () => {
     const source = serving()
     const read = source.readReferencePart.bind(source)
-    source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
+    source.readReferencePart = async () => ({ ...(await read()), rowCount: 100_000 })
     const refuse = vi.fn()
     await refusingOversizedMonth(source, refuse).readReferencePart()
     expect(refuse).not.toHaveBeenCalled()

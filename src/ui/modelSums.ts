@@ -8,9 +8,9 @@ import type { ExpenseModel } from './useExpenseData'
  * makes the bundler split React DOM out of the entry chunk into one more file to load before the first paint.
  */
 /**
- * Whether the model is of a ledger held as a window rather than in full: the screens read the counts, the series and
- * "select all" from the server for one. The session decides it when it reads the ledger (`heldAsWindow`), and the model
- * carries the answer as `sums`, which a window has even while every month it holds is rows.
+ * Whether the model is of a ledger held as a window, which every ledger read in parts is: the screens read the counts,
+ * the series and "select all" from the server for one. The model carries the answer as `sums`, which a window has even
+ * while every month it holds is rows; a model built from a whole dataset (`buildExpenseModel`) has none.
  */
 export function isWindow(model: Pick<ExpenseModel, 'sums'>): boolean {
   return model.sums !== undefined

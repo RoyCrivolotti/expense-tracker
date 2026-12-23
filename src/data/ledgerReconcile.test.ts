@@ -4,7 +4,6 @@ import { ledgerReferenceOf } from '../domain/ledger/partsOfDataset'
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
-  SIZE_POLICY,
   assembleRows,
   buildLedger,
   partitionPinned,
@@ -30,7 +29,7 @@ import { readLedgerParts } from './ledgerLoader'
 import { datasetOfHeld, reconcileHeld } from './ledgerReconcile'
 import { inMemoryLedgerParts } from './inMemoryLedgerParts'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 
 function listsOf(ledger: Ledger) {
   const { real, linear } = assembleRows(ledger)
@@ -230,7 +229,7 @@ describe('reconcileHeld, for one change at a time', () => {
     const ledger = syntheticLedger({ months: 24, perMonth: 10, seed: 3 })
     const list = sortedMonths(ledger.transactions.map((t) => t.budgetMonth))
     const viewed = list[3]!
-    const held = await hold(ledger, viewed, { fullBelowRows: 0, dataMonths: 3 })
+    const held = await hold(ledger, viewed, { dataMonths: 3 })
     const before = datasetOfHeld(held)
     const earlier = shiftBudgetMonth(list[0]!, -1)
     const after = patchAfterTransactionCreate(before, row(900_006, earlier))
@@ -239,21 +238,6 @@ describe('reconcileHeld, for one change at a time', () => {
     const done = reconcileHeld(held, before, after, viewed, 3)
     expect(done.held.rows.has(earlier)).toBe(false)
     expect(done.stale).toContain(earlier)
-  })
-
-  it('holds a ledger in full with no sums to read again', async () => {
-    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const viewed = sortedMonths(small.transactions.map((t) => t.budgetMonth)).at(-1)!
-    const held = await hold(small, viewed, SIZE_POLICY)
-    const { next, stale, truth } = await apply(
-      held,
-      small,
-      (d) => patchAfterTransactionCreate(d, row(900_005, '2020-01')),
-      viewed,
-    )
-    expect(stale).toEqual([])
-    expect(next.rows.has('2020-01')).toBe(true)
-    await expectTruth(next, truth)
   })
 })
 
@@ -265,7 +249,7 @@ describe('reconcileHeld, for sequences of changes', () => {
       if (list.length < 3) continue
       const rnd = mulberry32(seed)
       const viewed = list[Math.floor(rnd() * list.length)]!
-      let held = await hold(dataset, viewed, { fullBelowRows: 0, dataMonths: 3 })
+      let held = await hold(dataset, viewed, { dataMonths: 3 })
       let truth = dataset
       let nextId = 1_000_000
       for (let step = 0; step < 12; step++) {

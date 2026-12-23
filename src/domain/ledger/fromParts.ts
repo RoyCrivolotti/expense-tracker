@@ -6,11 +6,8 @@ export interface LedgerParts {
   reference: ReferencePart
   /** Every rows request that was made. Their ranges are disjoint. */
   rows: readonly MonthRowsPart[]
-  /**
-   * Every cube request that was made. Their ranges are disjoint. Null for a ledger held in full, which asks for no
-   * sums; a window's list may be empty, when every month it has was read as rows.
-   */
-  cube: readonly CubePart[] | null
+  /** Every cube request that was made. Their ranges are disjoint. Empty when every month was read as rows. */
+  cube: readonly CubePart[]
 }
 
 export interface LedgerFromParts {
@@ -47,7 +44,7 @@ export function ledgerFromParts(parts: LedgerParts): LedgerFromParts {
       pinned: reference.pinned,
       hydratedMonths,
       hydrated: [...byId.values()],
-      cells: (parts.cube ?? []).flatMap((read) => read.cells).filter((cell) => !held.has(cell.budgetMonth)),
+      cells: parts.cube.flatMap((read) => read.cells).filter((cell) => !held.has(cell.budgetMonth)),
     },
     attachmentCounts,
   }

@@ -6,7 +6,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { classifyFixedSpend, recurringFixedGroups, sortedMonths } from '../domain/engine'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, assembleRows, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, ledgerFor } from '../domain/ledger'
 import { buildExpenseModel } from '../ui/buildExpenseModel'
 import { buildOverviewData } from '../ui/analytics/overview/overviewModel'
 import { ADVERSARIAL_ROLLOVER_DAY, adversarialLedger } from './adversarialLedger'
@@ -21,7 +21,7 @@ const groups = recurringFixedGroups(ds.transactions)
 const months = sortedMonths(ds.transactions.map((t) => t.budgetMonth))
 const KEYS = Object.keys(outputs(ds, whole, months[0]!, classifier))
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const clockFor = (
   mode: 'closed' | 'open',
   month: string,
@@ -37,8 +37,6 @@ interface Snapshot {
   windowed: Fingerprints
   /** The same lists, with the engines handed the classifier and series of the whole history. */
   windowedWithHistory: Fingerprints
-  /** Over the lists from the size policy, which holds a ledger this small in full. */
-  sizePolicy: Fingerprints
 }
 
 /** The pace without the fields the envelope feeds. */
@@ -73,14 +71,13 @@ function snapshots(mode: 'closed' | 'open'): Map<string, Snapshot> {
           reference: run(whole, month, mode),
           windowed: run(windowed, month, mode),
           windowedWithHistory: run(windowed, month, mode, true),
-          sizePolicy: run(assembleRows(ledgerFor(ds, month, SIZE_POLICY)), month, mode),
         },
       ]
     }),
   )
 }
 
-type Side = 'windowed' | 'windowedWithHistory' | 'sizePolicy'
+type Side = 'windowed' | 'windowedWithHistory'
 
 /** For each consumer, the viewed months in which the lists gave a different answer. */
 function sweep(
@@ -122,7 +119,7 @@ function nextMonth(month: string): string {
 
 describe.each(['closed', 'open'] as const)('viewed-month sweep, %s month', (mode) => {
   let snaps = new Map<string, Snapshot>()
-  // Five runs of every consumer over 57 months take a few seconds on a CI runner with coverage on,
+  // Four runs of every consumer over 57 months take a few seconds on a CI runner with coverage on,
   // which would be counted against whichever test came first, so the hook gets its own timeout.
   beforeAll(() => {
     snaps = snapshots(mode)
@@ -141,10 +138,6 @@ describe.each(['closed', 'open'] as const)('viewed-month sweep, %s month', (mode
 
   it('differs only in the global lists once the classifier and series of the whole history are passed in', () => {
     expect([...sweep(snaps, 'windowedWithHistory').keys()].sort()).toEqual(Object.keys(GLOBAL_DIFFERENCES).sort())
-  })
-
-  it('differs in nothing under the size policy, which holds a ledger this small in full', () => {
-    expect([...sweep(snaps, 'sizePolicy').keys()]).toEqual([])
   })
 
   it('gives the whole ledger the same answers whether or not it is handed its own classifier and series', () => {
@@ -237,8 +230,7 @@ describe.each([5, 13, 14])('a ledger of %i months', (count) => {
    * month closed and with it open.
    */
   function differences(window: number | 'default'): { closed: string[]; open: string[] } {
-    const policy: HydrationPolicy | undefined =
-      window === 'default' ? undefined : { fullBelowRows: 0, dataMonths: window }
+    const policy: HydrationPolicy | undefined = window === 'default' ? undefined : { dataMonths: window }
     const seen = { closed: new Set<string>(), open: new Set<string>() }
     for (const data of shapes) {
       const all = wholeLedger(data)

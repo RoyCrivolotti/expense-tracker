@@ -9,14 +9,14 @@ import { referenceTablesOf } from '../domain/data/ledgerParts'
 import { sortedMonths } from '../domain/engine/dates'
 import { assembleRows, isPinned, ledgerDataset, settlementPaymentIds } from '../domain/ledger'
 import type { ExpenseDataset, Transaction, TransactionAttachment } from '../domain/types'
-import { type HeldLedger, heldAsWindow, ledgerOfHeld } from './ledgerHold'
+import { type HeldLedger, ledgerOfHeld } from './ledgerHold'
 import { wantedMonths } from './ledgerWindows'
 import type { Resource } from './ledgerResources'
 
 export interface Reconciled {
   held: HeldLedger
   changed: { reference: boolean; rows: boolean; receipts: boolean }
-  /** Months whose sums no longer match the rows. Empty for a ledger held in full. */
+  /** Months whose sums no longer match the rows. */
   stale: string[]
   /** Transactions that gained a receipt before their list was read, so the list held is partial. */
   partialReceipts: number[]
@@ -219,9 +219,7 @@ export function reconcileHeld(
     (month) => !rows.has(month) && !held.months.includes(month),
   )
   for (const month of fresh) rows.set(month, byMonth.get(month) ?? [])
-  const stale = heldAsWindow(held)
-    ? sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
-    : []
+  const stale = sortedMonths([...delta.stale].filter((month) => months.includes(month) || held.months.includes(month)))
   const changed = { reference, rows: delta.changed, receipts: receiptsChanged }
   return { held: next, changed, stale, partialReceipts: receipts.partial }
 }

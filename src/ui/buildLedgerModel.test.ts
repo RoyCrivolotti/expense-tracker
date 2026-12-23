@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, isCellRow, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow, ledgerFor } from '../domain/ledger'
 import { sortedMonths } from '../domain/engine/dates'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { comparable } from '../testing/ledgerSource'
@@ -9,9 +9,11 @@ import { buildExpenseModel } from './buildExpenseModel'
 import { isWindow, sumsOf } from './modelSums'
 import { buildLedgerModel, fixedHistoryOf } from './buildLedgerModel'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
+/** A window long enough to hold every month of these ledgers as rows. */
+const EVERY_MONTH: HydrationPolicy = { dataMonths: 10_000 }
 
-describe('buildLedgerModel, for a ledger the size policy holds in full', () => {
+describe('buildLedgerModel, for a window that holds every month as rows', () => {
   const datasets = [
     syntheticLedger({ months: 30, perMonth: 25, seed: 5 }),
     adversarialLedger(),
@@ -22,25 +24,25 @@ describe('buildLedgerModel, for a ledger the size policy holds in full', () => {
   it('is the model buildExpenseModel makes from the whole dataset', () => {
     for (const dataset of datasets) {
       const whole = buildExpenseModel(dataset)
-      const model = buildLedgerModel(ledgerFor(dataset, '2026-01', SIZE_POLICY))
+      const model = buildLedgerModel(ledgerFor(dataset, '9999-12', EVERY_MONTH))
       expect(comparable(model.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
       expect({ ...model.dataset, transactions: [] }).toEqual({ ...whole.dataset, transactions: [] })
       expect(model.months).toEqual(whole.months)
     }
   })
 
-  it('has no separate sums and no history, so every engine reads the same list as today', () => {
-    const model = buildLedgerModel(ledgerFor(datasets[0]!, '2026-01', SIZE_POLICY))
-    expect(model.sums).toBeUndefined()
+  it('is a window whose sums are the same rows as the dataset', () => {
+    const model = buildLedgerModel(ledgerFor(datasets[0]!, '9999-12', EVERY_MONTH))
+    expect(isWindow(model)).toBe(true)
     expect(model.history).toBeUndefined()
-    expect(sumsOf(model)).toBe(model.dataset)
-    expect(sumsOf(model).transactions).toBe(model.dataset.transactions)
+    expect(sumsOf(model).transactions.some(isCellRow)).toBe(false)
+    expect(comparable(sumsOf(model).transactions)).toEqual(comparable(model.dataset.transactions))
   })
 
   it('looks rows up the way the whole dataset does', () => {
     const dataset = datasets[0]!
     const whole = buildExpenseModel(dataset)
-    const model = buildLedgerModel(ledgerFor(dataset, '2026-01', SIZE_POLICY))
+    const model = buildLedgerModel(ledgerFor(dataset, '9999-12', EVERY_MONTH))
     for (const row of dataset.transactions.slice(0, 200)) {
       expect(model.lookup.settlementFor(row.id)?.id).toBe(whole.lookup.settlementFor(row.id)?.id)
       expect(model.lookup.settledBy(row.id).map((t) => t.id)).toEqual(whole.lookup.settledBy(row.id).map((t) => t.id))
@@ -53,16 +55,12 @@ describe('buildLedgerModel, for a window whose months are all held as rows', () 
   const dataset = syntheticLedger({ months: 5, perMonth: 20, seed: 8 })
   const ledger = ledgerFor(dataset, '2031-01', WINDOWED)
 
-  it('is a window, with sums that are the same rows as the dataset, when it is told it is one', () => {
+  it('is a window, with sums that are the same rows as the dataset', () => {
     expect(ledger.cells).toEqual([])
-    const model = buildLedgerModel(ledger, { window: true })
+    const model = buildLedgerModel(ledger)
     expect(isWindow(model)).toBe(true)
     expect(comparable(sumsOf(model).transactions)).toEqual(comparable(model.dataset.transactions))
     expect(comparable(model.dataset.transactions)).toEqual(comparable(dataset.transactions))
-  })
-
-  it('is a ledger held in full when it is not told so', () => {
-    expect(isWindow(buildLedgerModel(ledger))).toBe(false)
   })
 })
 

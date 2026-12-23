@@ -15,11 +15,6 @@ import type { ExpenseModel, FixedHistory } from './useExpenseData'
 
 export interface LedgerModelOptions {
   /**
-   * The ledger is held as a window (`heldAsWindow`). The model then has `sums` even while every month it has is held as
-   * rows, the same rows as `dataset`, so that whether it is a window is read from the model one way (`isWindow`).
-   */
-  window?: boolean
-  /**
    * The recurring series of the whole history, for a ledger that does not hold every row. Leave it out
    * for one that does: the engines then build their own from the rows they are handed, as they do today.
    */
@@ -66,9 +61,9 @@ export function withHistory(
 }
 
 /**
- * The model for a ledger. `dataset.transactions` is the real rows, which is what is shown as a transaction;
- * `sums` is set for a window, and for any ledger that holds sums (a ledger held in full has none, and then both are
- * the same list, so the model is the one `buildExpenseModel` builds from the whole dataset).
+ * The model for a ledger, which is always a window. `dataset.transactions` is the real rows, which is what is shown as a
+ * transaction; `sums` adds a row per summed cell, and is set even while every month is held as rows (then it has the
+ * same rows as `dataset`), so that whether a model is a window is read from it one way (`isWindow`).
  */
 export function buildLedgerModel(
   ledger: Ledger,
@@ -78,7 +73,7 @@ export function buildLedgerModel(
   const dataset = ledgerDataset(ledger, real)
   return {
     dataset,
-    ...(options.window || linear.length !== real.length ? { sums: ledgerDataset(ledger, linear) } : {}),
+    sums: ledgerDataset(ledger, linear),
     lookup: buildLookup(dataset, options.attachmentCounts),
     descriptionIndex: descriptionsOf(real, options),
     months: ledgerMonths(ledger),

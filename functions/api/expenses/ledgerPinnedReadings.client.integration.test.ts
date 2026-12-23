@@ -56,7 +56,7 @@ import { onRequestPatch as patchBulk } from './transactions/bulk'
 import { onRequestGet as getMonths } from './transactions/months'
 
 const SLOW = 180_000
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 /** Few enough that the session lets go of months it has read when the screen moves on. */
 const HELD_MONTHS = 13
 

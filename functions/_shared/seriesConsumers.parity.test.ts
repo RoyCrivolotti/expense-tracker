@@ -32,7 +32,7 @@ import { OWNER, queryDb } from '#src/testing/transactionQueryKit.ts'
 import { spelledSeries, unicodeLedger } from '#src/testing/unicodeLedger.ts'
 import { createD1ExpenseRepository } from './adapters/d1ExpenseRepository'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const GLOBAL = Object.keys(GLOBAL_DIFFERENCES).sort()
 const KEYS = Object.keys(outputs(randomLedger(0), wholeLedger(randomLedger(0)), '2026-06', classifyFixedSpend([])))
 

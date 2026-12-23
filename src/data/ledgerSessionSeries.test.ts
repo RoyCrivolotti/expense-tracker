@@ -14,7 +14,7 @@ import { holdParts } from './ledgerHold'
 import { readLedgerParts } from './ledgerLoader'
 import { LedgerSession } from './ledgerSession'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const newest = sortedMonths(dataset.transactions.map((t) => t.budgetMonth)).at(-1)!
 const seriesCalls = (source: TestSource) => source.calls.filter((c) => c === 'series').length
@@ -76,16 +76,6 @@ describe('LedgerSession, the recurring series', () => {
     await flush()
     expect(seriesCalls(source)).toBe(1)
     expect(session.getState().series).toEqual(seriesFromTransactions(small.transactions))
-  })
-
-  it('reads nothing for a ledger held in full, where the rows are the series', async () => {
-    const full: HydrationPolicy = { fullBelowRows: dataset.transactions.length, dataMonths: HYDRATED_DATA_MONTHS }
-    const { session, source } = await open(memorySource(dataset), full)
-    session.watchSeries()
-    await flush()
-    expect(session.getState().held!.cells).toBeNull()
-    expect(source.calls).toEqual([])
-    expect(session.getState().series).toBeNull()
   })
 
   it('reads nothing after a write that could change a series while the screen that uses them is mounted, and reads them when the next one mounts', async () => {

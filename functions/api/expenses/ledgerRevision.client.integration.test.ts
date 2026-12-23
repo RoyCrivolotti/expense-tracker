@@ -29,7 +29,7 @@ import { onRequestPut as putSettings } from './settings/index'
 import { onRequestPost as postTransaction } from './transactions/index'
 import { onRequestGet as getMonths } from './transactions/months'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const source = apiDataSource as Required<typeof apiDataSource>
 
 let sqlite: DatabaseSync

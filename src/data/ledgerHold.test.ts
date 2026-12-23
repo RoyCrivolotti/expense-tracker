@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  HYDRATED_DATA_MONTHS,
-  type HydrationPolicy,
-  SIZE_POLICY,
-  assembleRows,
-  buildLedger,
-  ledgerFor,
-} from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, assembleRows, buildLedger, ledgerFor } from '../domain/ledger'
 import type { Ledger } from '../domain/ledger'
 import { sortedMonths } from '../domain/engine/dates'
 import { adversarialLedger } from '../testing/adversarialLedger'
@@ -15,7 +8,6 @@ import { comparable, memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import {
   evictMonths,
-  heldAsWindow,
   holdCells,
   holdEveryReceipt,
   holdParts,
@@ -31,7 +23,7 @@ import {
 import { missingMonths, wantedMonths } from './ledgerWindows'
 import { readLedgerParts } from './ledgerLoader'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const months = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
 
@@ -62,31 +54,19 @@ describe('holdParts', () => {
   it('holds the rows of the window and the sums of the months outside it, and none of the sums of the window', async () => {
     const { held } = await windowAround(months[30]!)
     expect(held.rows.size).toBe(HYDRATED_DATA_MONTHS)
-    expect(held.cells).not.toBeNull()
-    const summed = new Set(held.cells!.map((c) => c.budgetMonth))
+    const summed = new Set(held.cells.map((c) => c.budgetMonth))
     expect(summed.has(months[0]!)).toBe(true)
     for (const month of held.rows.keys()) expect(summed.has(month), month).toBe(false)
     expect(held.revision).toBe('r0')
     expect(listsOf(ledgerOfHeld(held))).toEqual(expected(held.rows.keys()))
   })
 
-  it('holds every month and no sums for a ledger under the size policy', async () => {
-    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const held = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY }))
-    expect(held.cells).toBeNull()
-    expect(held.rows.size).toBe(held.months.length)
-    expect(held.rowCount).toBe(small.transactions.length)
-  })
-
-  it('holds a window that every month fits in as a window, with an empty list of sums', async () => {
+  it('holds a window that every month fits in with an empty list of sums', async () => {
     const small = syntheticLedger({ months: 5, perMonth: 10, seed: 1 })
     const held = holdParts(await readLedgerParts(memorySource(small), { policy: WINDOWED, omitHeldSums: true }))
     expect(held.cells).toEqual([])
-    expect(heldAsWindow(held)).toBe(true)
     expect(held.rows.size).toBe(5)
-    expect(heldAsWindow(holdParts(await readLedgerParts(memorySource(small), { omitHeldSums: true })))).toBe(true)
-    const full = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY, omitHeldSums: true }))
-    expect(heldAsWindow(full)).toBe(false)
+    expect(held.rowCount).toBe(small.transactions.length)
   })
 
   it('counts the receipts of the pinned rows and of the rows it holds', async () => {
@@ -123,7 +103,7 @@ describe('wantedMonths', () => {
     expect(wantedMonths(held, months.at(-1)!)).toHaveLength(HYDRATED_DATA_MONTHS)
   })
 
-  it('is every month for a ledger held in full', async () => {
+  it('is every month of a ledger that fits in one window, whatever month is viewed', async () => {
     const held = holdParts(await readLedgerParts(memorySource(syntheticLedger({ months: 12, perMonth: 10, seed: 1 }))))
     expect(wantedMonths(held, '2000-01')).toEqual(held.months)
   })
@@ -196,12 +176,6 @@ describe('giving months up again', () => {
     const { held } = await windowAround(months.at(-1)!)
     expect(evictMonths(held, held.rows.keys(), 2).rows.size).toBe(held.rows.size)
   })
-
-  it('gives nothing up for a ledger held in full', async () => {
-    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const held = holdParts(await readLedgerParts(memorySource(small), { policy: SIZE_POLICY }))
-    expect(evictMonths(held, [], 2)).toBe(held)
-  })
 })
 
 describe('holding sums and a reference again', () => {
@@ -210,16 +184,16 @@ describe('holding sums and a reference again', () => {
     const part = await source.readCubePart({ from: months[3]!, to: months[4]! })
     const bent = { ...part, cells: part.cells.map((c) => ({ ...c, amountCents: c.amountCents + 1 })) }
     const next = holdCells(held, [bent])
-    const changed = next.cells!.filter((c) => c.budgetMonth === months[3])
+    const changed = next.cells.filter((c) => c.budgetMonth === months[3])
     expect(
       changed.every(
         (c, i) => c.amountCents === part.cells.filter((x) => x.budgetMonth === months[3])[i]!.amountCents + 1,
       ),
     ).toBe(true)
-    expect(next.cells!.filter((c) => c.budgetMonth === months[10])).toEqual(
-      held.cells!.filter((c) => c.budgetMonth === months[10]),
+    expect(next.cells.filter((c) => c.budgetMonth === months[10])).toEqual(
+      held.cells.filter((c) => c.budgetMonth === months[10]),
     )
-    expect(next.cells!.map((c) => c.budgetMonth)).toEqual([...next.cells!.map((c) => c.budgetMonth)].sort())
+    expect(next.cells.map((c) => c.budgetMonth)).toEqual([...next.cells.map((c) => c.budgetMonth)].sort())
   })
 
   it('takes the tables, the index of months and the counts from a new reference', async () => {

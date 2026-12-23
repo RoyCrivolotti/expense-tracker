@@ -4,7 +4,7 @@
  * staging build honours it, so a short window can be tried on staging data that fits in the default one: a production
  * build ignores both the address and anything kept, and holds every ledger as the default window of 13 months.
  */
-import { HOLD_NONE_IN_FULL, type HydrationPolicy } from '../domain/ledger'
+import type { HydrationPolicy } from '../domain/ledger'
 
 export const LEDGER_WINDOW_KEY = 'expenses-ledger-window'
 
@@ -36,9 +36,9 @@ export function readLedgerWindow({ checking, search, storage }: LedgerWindowInpu
   return months
 }
 
-/** The size policy for a window of `months` months, whatever the ledger's size. */
+/** The policy for a window of `months` months. */
 export function windowOf(months: number): HydrationPolicy {
-  return { fullBelowRows: HOLD_NONE_IN_FULL, dataMonths: months }
+  return { dataMonths: months }
 }
 
 /** The policy the switch asks for in this tab, or undefined when it asks for none or the build does not honour it. */

@@ -285,7 +285,7 @@ describe('an edit on the rows a filter matches', () => {
 })
 
 describe('a ledger held as a window, after a write to months it holds only as sums', () => {
-  const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+  const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
   const wait = { timeout: 5_000, interval: 25 }
 
   const cellsOf = (session: LedgerSession) => session.getState().held!.cells
@@ -381,7 +381,7 @@ describe('a ledger held as a window, after a write to months it holds only as su
   })
 
   it.each(writes)('has the sums of the months %s reached under a window of 3 months as well', async (_name, write) => {
-    const session = await opened({ fullBelowRows: 0, dataMonths: 3 })
+    const session = await opened({ dataMonths: 3 })
     await write(session, unheld(session, 40), true)
 
     await vi.waitFor(async () => expect(cellsOf(session)).toEqual(await truth()), wait)
@@ -416,7 +416,7 @@ describe('a ledger held as a window, after a write to months it holds only as su
     expect(sent.map((request) => request.path.replace('/api/expenses', ''))).toEqual(['/cube'])
     // The session read the sums of that month and no other, so it is the months it holds no rows for that are compared.
     const beyondRows = (cells: ReturnType<typeof cellsOf>) =>
-      cells!.filter((cell) => !session.getState().held!.rows.has(cell.budgetMonth))
+      cells.filter((cell) => !session.getState().held!.rows.has(cell.budgetMonth))
     await vi.waitFor(async () => expect(beyondRows(cellsOf(session))).toEqual(beyondRows(await truth())), wait)
   })
 

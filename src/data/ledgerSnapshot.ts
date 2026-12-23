@@ -30,12 +30,12 @@ interface StoredLedger {
   rowsPerMonth: Record<string, number>
   rowCount: number
   attachmentCounts: AttachmentCounts
-  cells: MonthCell[] | null
+  cells: MonthCell[]
   rows: Array<[string, Transaction[]]>
   receipts: Array<[number, TransactionAttachment[]]>
   /**
-   * The recurring series of a window, read under `revision`, or null: a ledger held in full works them out from its
-   * rows, and a window has none until a screen that uses them has read them at the revision its rows were read under.
+   * The recurring series, read under `revision`, or null: there are none until a screen that uses them has read them
+   * at the revision the rows were read under.
    */
   series: RecurringSeries[] | null
 }
@@ -67,6 +67,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isListOrNull = (value: unknown): boolean => value === null || isList(value)
 
+/** A copy whose `cells` is not a list (an older build saved null for a ledger it held in full) is not one to open. */
 function hasLedgerShape(ledger: unknown): ledger is StoredLedger {
   return (
     isObject(ledger) &&
@@ -76,7 +77,7 @@ function hasLedgerShape(ledger: unknown): ledger is StoredLedger {
     isObject(ledger.rowsPerMonth) &&
     typeof ledger.rowCount === 'number' &&
     isObject(ledger.attachmentCounts) &&
-    isListOrNull(ledger.cells) &&
+    isList(ledger.cells) &&
     isList(ledger.rows) &&
     isList(ledger.receipts) &&
     isListOrNull(ledger.series)

@@ -7,8 +7,7 @@ import { memorySource, type TestSource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { LedgerSession } from './ledgerSession'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
-const FULL: HydrationPolicy = { fullBelowRows: 1_000_000, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const flush = async () => {
   for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 5))
@@ -32,7 +31,7 @@ const heldIds = (session: LedgerSession): Set<number> => {
 const unheldRow = (session: LedgerSession): Transaction => {
   const held = heldIds(session)
   const row = dataset.transactions.find((t) => !held.has(t.id))
-  if (!row) throw new Error('the ledger is held in full')
+  if (!row) throw new Error('every row of the ledger is held')
   return row
 }
 
@@ -102,22 +101,6 @@ describe('LedgerSession, a write to rows that are not held', () => {
     expect(heldIds(session).has(row.id)).toBe(true)
   })
 
-  it('reads nothing for a ledger held in full that the patch already shows, and everything for a write it cannot show', async () => {
-    const { session, source } = await open(FULL)
-    // A row nothing else points at, whose removal the patch alone shows.
-    const row = dataset.transactions.find(
-      (t) => t.type === 'expense' && !t.planId && !t.settledBy && !t.flagId && !t.reportCount,
-    )!
-
-    session.patch((d) => patchAfterBulkDelete(d, [row.id]), { ids: [row.id] })
-    await flush()
-    expect(referenceReads(source)).toBe(0)
-
-    session.patch((d) => d, { patch: { categoryId: 1 } })
-    await flush()
-    expect(referenceReads(source)).toBe(1)
-  })
-
   it('reads a write the user cannot see back as a change, so a list is read again, but not a patch that changed nothing', async () => {
     const { session } = await open(WINDOWED)
     expect(session.patch((d) => d)).toBe(false)
@@ -177,7 +160,7 @@ describe('LedgerSession, a window that every month fits in', () => {
     const fresh = new LedgerSession(memorySource(source.dataset), { policy: WINDOWED })
     await fresh.open()
     await fresh.refresh()
-    const ofMonth = (s: LedgerSession) => s.getState().held!.cells!.filter((cell) => cell.budgetMonth === month)
+    const ofMonth = (s: LedgerSession) => s.getState().held!.cells.filter((cell) => cell.budgetMonth === month)
     expect(ofMonth(session)).toEqual(ofMonth(fresh))
   })
 })

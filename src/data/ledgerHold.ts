@@ -29,10 +29,9 @@ export interface HeldLedger {
   /**
    * The sums of the unpinned rows of the months that were not read as rows, and of those a write has touched since
    * (a held month's are kept so that it can be given up again; the months the first read took as rows have none
-   * until then). Null for a ledger held in full, as one under the size policy is. A window always has a list, which is
-   * empty while every month it has is held as rows: see `heldAsWindow`.
+   * until then). Empty while every month the ledger has is held as rows.
    */
-  cells: MonthCell[] | null
+  cells: MonthCell[]
   /** The months held as real rows, with their rows, least recently used first. */
   rows: ReadonlyMap<string, readonly Transaction[]>
   /**
@@ -71,15 +70,6 @@ function groupByMonth(
   return grouped
 }
 
-/**
- * Whether the ledger is held as a window rather than in full. The size policy decided it when the ledger was read
- * (`holdsAsWindow`), and it does not change with the months held as rows: everything that treats a window differently
- * (the series, the counts, the export and recent activity read from the server, months given up again) asks this.
- */
-export function heldAsWindow(held: HeldLedger): held is HeldLedger & { cells: MonthCell[] } {
-  return held.cells !== null
-}
-
 export function holdParts(parts: LedgerParts): HeldLedger {
   const { reference } = parts
   return {
@@ -90,7 +80,7 @@ export function holdParts(parts: LedgerParts): HeldLedger {
     rowsPerMonth: reference.rowsPerMonth,
     rowCount: reference.rowCount,
     attachmentCounts: mergeCounts(reference.attachmentCounts, ...parts.rows.map((read) => read.attachmentCounts)),
-    cells: parts.cube === null ? null : parts.cube.flatMap((read) => read.cells),
+    cells: parts.cube.flatMap((read) => read.cells),
     rows: groupByMonth(parts.rows, reference.months),
     receipts: new Map(),
   }
@@ -106,7 +96,7 @@ export function ledgerOfHeld(held: HeldLedger): Ledger {
     pinned: held.pinned,
     hydratedMonths,
     hydrated,
-    cells: (held.cells ?? []).filter((cell) => !covered.has(cell.budgetMonth)),
+    cells: held.cells.filter((cell) => !covered.has(cell.budgetMonth)),
   }
 }
 
@@ -116,7 +106,6 @@ export function holdsEvery(
   ids: readonly number[] | undefined,
 ): boolean {
   if (ids === undefined) return false
-  if (!heldAsWindow(held)) return true
   const rows = new Set(held.pinned.map((row) => row.id))
   for (const list of held.rows.values()) for (const row of list) rows.add(row.id)
   return ids.every((id) => rows.has(id))
@@ -157,14 +146,14 @@ export function touchMonths(
 /**
  * Gives up the least recently used months until at most `cap` are held, never one in `keep` and never one with no
  * sums, since giving it up would take it out of the totals (a month the first read took as rows has none until a
- * write touches it). A ledger held in full gives up nothing: it has no sums to fall back on.
+ * write touches it).
  */
 export function evictMonths(
   held: HeldLedger,
   keep: Iterable<string>,
   cap: number,
 ): HeldLedger {
-  if (!heldAsWindow(held) || held.rows.size <= cap) return held
+  if (held.rows.size <= cap) return held
   const protectedMonths = new Set(keep)
   const summed = new Set(held.cells.map((cell) => cell.budgetMonth))
   const rows = new Map(held.rows)
@@ -180,7 +169,7 @@ export function holdCells(
   held: HeldLedger,
   parts: readonly CubePart[],
 ): HeldLedger {
-  const kept = (held.cells ?? []).filter((cell) => !parts.some((part) => within(cell.budgetMonth, part)))
+  const kept = held.cells.filter((cell) => !parts.some((part) => within(cell.budgetMonth, part)))
   const fresh = parts.flatMap((part) => part.cells)
   const cells = [...kept, ...fresh].sort((a, b) =>
     a.budgetMonth < b.budgetMonth ? -1 : a.budgetMonth > b.budgetMonth ? 1 : 0,

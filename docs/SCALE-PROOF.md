@@ -221,9 +221,9 @@ also warming the server (740 ms to the Dashboard).
 
 ## What it means for the limit
 
-The limit was lifted after this was written, and the full size became 10,000 rows (`HOLD_IN_FULL_ROWS`). Since December
-2026 no ledger is held in full (every ledger is a window, [LEDGER-MODE.md](./LEDGER-MODE.md)), so the figures here for a
-ledger held in full are history. Past the full size, window
+The limit was lifted after this was written, and the full size became 10,000 rows. Since December 2026 no ledger is
+held in full and the code for it has been removed (every ledger is a window, [LEDGER-MODE.md](./LEDGER-MODE.md)), so
+the figures here for a ledger held in full are history. Past the full size, window
 mode moves the cost from the browser to the database. The browser stops stalling, but the rows read, which
 D1 bills and the Free plan caps, grow about 6 times on every cold open: by the estimate 350k rows at 25,000 (7 percent
 of a day's 5 million), 700k at 50,000 and 1.4M at 100,000 (taken before the series read was changed, see the note under the plans). Two thirds of that was the series and a sixth the sums, and

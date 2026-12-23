@@ -1,8 +1,8 @@
 /**
  * Offline, a window's copy has the rows of some months and only the totals of the rest (`model.savedMonths`). A card
  * that reads rows would show a month without them as if it had none, so it says so instead. A card that only adds
- * totals is right for every month and says nothing. Online, and for a ledger held in full, every month a card reads
- * has its rows, and nothing here ever answers.
+ * totals is right for every month and says nothing. Online, and for a model built from a whole dataset, every month a
+ * card reads has its rows, and nothing here ever answers.
  */
 import { type AnalyticsPeriod, type CompareMode, priorBudgetMonth, shiftBudgetMonth } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'

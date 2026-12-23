@@ -21,7 +21,7 @@ describe('epochs', () => {
 
 describe('mergeRead', () => {
   const dataset = adversarialLedger()
-  const policy = { fullBelowRows: 0, dataMonths: 13 }
+  const policy = { dataMonths: 13 }
   async function twoStates() {
     const source = memorySource(dataset)
     const a = holdParts(await readLedgerParts(source, { policy }))
@@ -69,7 +69,7 @@ describe('mergeRead', () => {
     const first = holdParts(await readLedgerParts(source, { policy, viewed: months[20]!, omitHeldSums: true }))
     const later = holdParts(await readLedgerParts(source, { policy, viewed: months.at(-1)! }))
     const merged = mergeRead(first, later, { reference: true, rows: true, cube: false })
-    const summed = new Set(merged.cells!.map((cell) => cell.budgetMonth))
+    const summed = new Set(merged.cells.map((cell) => cell.budgetMonth))
     for (const month of merged.months) expect(merged.rows.has(month) || summed.has(month), month).toBe(true)
     for (const month of first.rows.keys())
       if (!summed.has(month)) expect(merged.rows.get(month)).toBe(first.rows.get(month))

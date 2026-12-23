@@ -23,10 +23,10 @@ export interface ExpenseModel {
   /**
    * The dataset to give the engines that only add amounts, and the spending groups, which read a 12 month
    * trend of sums beside the rows of the viewed month (the lists are named in docs/ENGINE-HISTORY.md).
-   * Absent while the ledger is held in full, when `dataset` is the whole dataset. For a window its transactions
-   * also hold one row per summed cell, with an empty description, and it must never be listed or searched; a window
-   * whose months are all held as rows has none, and then has the same rows as `dataset`. Read it with `sumsOf`, and
-   * whether the model is a window with `isWindow`.
+   * Absent from a model built from a whole dataset (`buildExpenseModel`), whose `dataset` is every row. A ledger read in
+   * parts is a window, whose `sums` also holds one row per summed cell, with an empty description, and must never be
+   * listed or searched; a window whose months are all held as rows has no such row, and then has the same rows as
+   * `dataset`. Read it with `sumsOf`, and whether the model is a window with `isWindow`.
    */
   sums?: ExpenseDataset
   lookup: Lookup

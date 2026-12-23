@@ -225,7 +225,7 @@ A **ledger** is the part of the data a client holds when it does not hold every 
 
 Every ledger is held this way, whatever its size, so a small one runs the path a large one depends on. Until December
 2026 a ledger of 10,000 rows or fewer hydrated every month and had no sums, the whole-dataset behavior; that sizing policy
-is kept as `SIZE_POLICY`, unused, so there is one code path and going back is one constant. Which engines can be given less history without changing their output, and which cannot,
+has since been removed, so there is one code path. Which engines can be given less history without changing their output, and which cannot,
 is in [ENGINE-HISTORY.md](./ENGINE-HISTORY.md).
 
 | Feature | Runs |

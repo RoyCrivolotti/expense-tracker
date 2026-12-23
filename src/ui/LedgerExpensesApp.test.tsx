@@ -8,7 +8,7 @@ import { readLedgerParts } from '../data/ledgerLoader'
 import { loadLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { allGroupsGranted } from '../domain/accessGroups'
 import { MAX_ROWS_PER_REQUEST } from '../domain/data/ledgerParts'
-import { HOLD_IN_FULL_ROWS, HYDRATED_DATA_MONTHS } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { type TestSource, memorySource } from '../testing/ledgerSource'
@@ -66,14 +66,13 @@ describe('LedgerExpensesApp', () => {
     expect(source.calls.filter((c) => c === 'reference')).toHaveLength(1)
   })
 
-  // Every ledger is a window, so the size that used to decide between the two no longer changes how it opens.
-  it.each([HOLD_IN_FULL_ROWS, HOLD_IN_FULL_ROWS + 1])('opens a ledger of %i rows as a window', async (rowCount) => {
+  it.each([100, 1_450, 10_000, 100_000])('opens a ledger of %i rows as a window', async (rowCount) => {
     const source = servingSource()
     const read = source.readReferencePart.bind(source)
     source.readReferencePart = async () => ({ ...(await read()), rowCount })
     renderApp(source)
     await screen.findByText('Recent activity')
-    // A window's Dashboard reads its recent activity from the server; one held in full lists its own rows.
+    // A window's Dashboard reads its recent activity from the server.
     await waitFor(() => expect(source.calls).toContain('page'))
   })
 })
@@ -157,7 +156,7 @@ describe('LedgerExpensesApp, a ledger that changes while it is open', () => {
     expect(seen.at(-1)).toBeLessThan(long.transactions.length)
     expect(handle.data!.model!.sums).toBeDefined()
     const read = source.readReferencePart.bind(source)
-    source.readReferencePart = async () => ({ ...(await read()), rowCount: HOLD_IN_FULL_ROWS + 1 })
+    source.readReferencePart = async () => ({ ...(await read()), rowCount: 100_000 })
     act(() => handle.data!.reload())
     await waitFor(() => expect(source.calls.filter((call) => call === 'reference')).toHaveLength(2))
     await waitFor(() => expect(handle.data!.refreshing).toBe(false))
@@ -251,9 +250,7 @@ describe('LedgerExpensesApp, offline', () => {
   })
 
   it('opens on the only snapshot when it holds a window, offline', async () => {
-    const held = holdParts(
-      await readLedgerParts(memorySource(long), { policy: { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS } }),
-    )
+    const held = holdParts(await readLedgerParts(memorySource(long), { policy: { dataMonths: HYDRATED_DATA_MONTHS } }))
     expect(held.cells).not.toBeNull()
     await saveLedgerSnapshot('alex@example.com', held, held.months.at(-1)!)
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })

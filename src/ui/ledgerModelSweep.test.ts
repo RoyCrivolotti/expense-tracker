@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { sortedMonths } from '../domain/engine/dates'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode, SpendingGroupBy } from '../domain/engine'
 import { computeCashReconciliation, computeMonthlyTotals, computeYearlyOverview } from '../domain/engine'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, holdsAsWindow, isCellRow, ledgerFor } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow, ledgerFor } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { LATER, openAt, plain } from '../testing/outputContext'
@@ -26,7 +26,7 @@ import { sumsOf } from './modelSums'
 import { buildLedgerModel, fixedHistoryOf } from './buildLedgerModel'
 import type { ExpenseModel } from './useExpenseData'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const BASES: AnalyticsBasis[] = ['committed', 'paid']
 const GROUPS: SpendingGroupBy[] = ['category', 'fixedFlexible', 'label', 'description']
 const PERIODS: Array<[AnalyticsPeriod, CompareMode]> = [
@@ -153,7 +153,7 @@ describe('a closed month with only that month held as rows', () => {
   const dataset = adversarialLedger()
   const months = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
   const history = fixedHistoryOf(dataset.transactions)
-  const ONE_MONTH: HydrationPolicy = { fullBelowRows: 0, dataMonths: 1 }
+  const ONE_MONTH: HydrationPolicy = { dataMonths: 1 }
 
   /** What a closed month's screens read from sums alone (docs/ENGINE-HISTORY.md, "Engines"). */
   function sumReadings(
@@ -269,17 +269,14 @@ describe.each([5, 13, 14])('a ledger of %i months, as the session holds it', (co
    * under the default policy, held as the session holds it.
    */
   function differences(window: number | 'default'): string[] {
-    const policy: HydrationPolicy | undefined =
-      window === 'default' ? undefined : { fullBelowRows: 0, dataMonths: window }
+    const policy: HydrationPolicy | undefined = window === 'default' ? undefined : { dataMonths: window }
     const seen = new Set<string>()
     for (const dataset of shapes) {
       const whole = buildExpenseModel(dataset)
       const history = fixedHistoryOf(dataset.transactions)
       const list = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
-      const asWindow = holdsAsWindow(dataset.transactions.length, policy)
-      expect(asWindow).toBe(true)
       for (const month of [...list, '2031-01']) {
-        const model = buildLedgerModel(ledgerFor(dataset, month, policy), { window: asWindow, history })
+        const model = buildLedgerModel(ledgerFor(dataset, month, policy), { history })
         expect(differing(tables(whole), tables(model)), `${window} ${month}`).toEqual([])
         for (const key of differing(readings(whole, month), readings(model, month))) seen.add(key.split(':')[0]!)
       }
