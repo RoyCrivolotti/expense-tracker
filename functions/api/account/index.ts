@@ -4,6 +4,7 @@ import { clearedDeviceMarkCookie } from '#functions/_shared/auth/deviceMark.ts'
 import { leftToThem } from '#functions/_shared/auth/leftToThem.ts'
 import { changeWithProof, requireProof } from '#functions/_shared/auth/proof.ts'
 import { RemovalRefused } from '#functions/_shared/auth/removalRefused.ts'
+import { isReviewPerson } from '#functions/_shared/auth/reviewChecks.ts'
 import { removeUser } from '#functions/_shared/auth/removeUser.ts'
 import { sessionCaller, signedOut } from '#functions/_shared/auth/resolveIdentity.ts'
 import { clearedSessionCookie } from '#functions/_shared/auth/sessionCookie.ts'
@@ -20,7 +21,8 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async ({ e
 /**
  * `DELETE /api/account`: deletes the caller's own account and everything in it, at once. A fresh proof from their first
  * sign-in is the only thing that stands before it, so it is asked for before anything else and used up by the batch that
- * deletes. It takes no body.
+ * deletes. It takes no body. Apple's reviewer is the one person who needs none, since they cannot give one
+ * (`isReviewPerson`): their account is the made-up demo ledger, and the next review makes it again.
  *
  * Once they are gone nothing here is an error: what could not be finished is in the 200.
  */
@@ -28,11 +30,12 @@ export const onRequestDelete: PagesFunction<Env, string, ExpensesData> = async (
   const { userId, sessionHash } = sessionCaller(data.identity)
   let answer: Response
   try {
-    await requireProof(env.DB, sessionHash)
+    const reviewer = await isReviewPerson(env.DB, userId)
+    if (!reviewer) await requireProof(env.DB, sessionHash)
     const left = await leftToThem(env.DB, userId, data.owner)
     const tellApple = await readyToTellApple(env, userId)
     const { photosLeft, failure } = await removeUser(env, userId, { way: 'asked' }, (statements) =>
-      changeWithProof(env.DB, sessionHash, new Date(), statements),
+      reviewer ? env.DB.batch(statements) : changeWithProof(env.DB, sessionHash, new Date(), statements),
     )
     const appleTold = await tellApple()
     // eslint-disable-next-line no-console

@@ -2,11 +2,12 @@
 /**
  * Apple's reviewer's sign-in, through the real middleware over the real migrations. The breaking cases come first: where
  * it does not exist, what a wrong try answers and writes, how fast tries are refused, and that clearing the code ends
- * the reviewer's sessions. Then what the right code opens.
+ * the reviewer's sessions. Then what the right code opens, and that deleting it needs no proof for the reviewer alone.
  */
 import type { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findOrCreateUser } from '#functions/_shared/auth/findUser.ts'
+import { reviewSessionProvider } from '#functions/_shared/auth/reviewSignIn.ts'
 import { createSession } from '#functions/_shared/auth/sessions.ts'
 import type { Env } from '#functions/_shared/env.ts'
 import { demoDataset } from '#functions/_shared/review/demoLedger.ts'
@@ -17,6 +18,7 @@ import { createD1ExpenseRepository } from '#functions/_shared/adapters/d1Expense
 import type { Handler } from '#functions/_shared/testing/expenseWorld.ts'
 import { migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { onRequestGet as getStatus } from '../access/status'
+import { onRequestDelete as deleteAccount } from '../account/index'
 import { onRequestPost as postCategory } from '../expenses/categories/index'
 import { onRequestPost as postReview } from './review'
 import { onRequestGet as getWays } from './ways'
@@ -349,5 +351,51 @@ describe('the right code', () => {
     const lines = logged.filter((line) => line.includes('sign-in-review'))
     expect(lines).toHaveLength(2)
     expect(lines.join('\n')).not.toContain('wrong-and-long-enough-to-matter')
+  })
+})
+
+describe('deleting the review account', () => {
+  it('needs no proof from the reviewer, and the next sign-in makes a fresh one, filled again', async () => {
+    const first = await tryCode({ code: CODE })
+    const { account } = await first.json<{ account: string }>()
+    const deleted = await asSession(deleteAccount, tokenOf(first), '/api/account', 'DELETE')
+    expect(deleted.status).toBe(200)
+    expect(rows('SELECT COUNT(*) AS n FROM transactions WHERE owner = ?', account)).toEqual([{ n: 0 }])
+    expect(reviewPeople()).toEqual([])
+
+    const again = await (await tryCode({ code: CODE })).json<{ account: string }>()
+    expect(again.account).not.toBe(account)
+    expect(reviewPeople()).toHaveLength(1)
+    expect(rows('SELECT COUNT(*) AS n FROM transactions WHERE owner = ?', again.account)).toEqual([
+      { n: demoDataset(NOW).transactions.length },
+    ])
+  })
+
+  it('nobody else is spared the proof, whatever their sign-in', async () => {
+    for (const provider of ['google', 'apple', 'test'] as const) {
+      const found = await findOrCreateUser(env.DB, {
+        provider,
+        subject: `${provider}-sub`,
+        email: null,
+        emailVerified: false,
+        hostedDomain: null,
+        emailIsRelay: false,
+        appleTeamId: null,
+        refreshToken: null,
+      })
+      if (found.kind === 'refused') throw new Error('refused')
+      // A session made as the reviewer's would be still does not make them the reviewer.
+      for (const sessionProvider of [provider, (await reviewSessionProvider(env)) ?? '']) {
+        const { token } = await createSession(env.DB, {
+          userId: found.userId,
+          provider: sessionProvider,
+          surface: 'web',
+        })
+        const refused = await asSession(deleteAccount, token, '/api/account', 'DELETE')
+        expect(refused.status, `${provider} with a ${sessionProvider} session`).toBe(409)
+        expect(await refused.json()).toMatchObject({ code: 'proof_required' })
+      }
+      expect(rows('SELECT id FROM users WHERE id = ?', found.userId)).toHaveLength(1)
+    }
   })
 })
