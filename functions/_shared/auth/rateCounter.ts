@@ -21,10 +21,14 @@
  * read: in `apple-notify` when it comes from the addresses Apple says it sends from, in `apple-notify:elsewhere` when it
  * does not, so a flood from anywhere else cannot turn Apple's own away. `apple-ask` counts the calls to Apple that notices lead to, by the person whose subscription it is,
  * so one who knows a subscription's id cannot spend Apple's limit from many addresses or with many notices at once.
+ *
+ * `review` counts tries of the review code (`reviewSignIn.ts`) by address, as `start:new` does, at 5 a minute from one
+ * and 60 from everyone: a code of 24 random characters is not found that way, and the reviewer types it once.
  */
 import { HttpError } from '../http'
 
-export type Lane = 'start:new' | 'start:seen' | 'store-claim' | 'apple-notify' | 'apple-notify:elsewhere' | 'apple-ask'
+export type Lane =
+  'start:new' | 'start:seen' | 'store-claim' | 'apple-notify' | 'apple-notify:elsewhere' | 'apple-ask' | 'review'
 
 /** Starts a lane takes in one minute, from everyone together. */
 export const LANE_TOTAL_PER_MINUTE = 300
@@ -38,6 +42,9 @@ export const NOTICES_TOTAL_PER_MINUTE = 1200
 /** Calls to Apple that notices may lead to in a minute about one person, and about everyone. */
 export const NOTICE_ASKS_PER_MINUTE = 5
 export const NOTICE_ASKS_TOTAL_PER_MINUTE = 300
+/** Tries of the review code from one address in a minute, and from everyone. */
+export const REVIEW_TRIES_PER_MINUTE = 5
+export const REVIEW_TRIES_TOTAL_PER_MINUTE = 60
 
 /**
  * What each lane takes in a minute, from one key and from everyone. The store's lane has no total: its callers are
@@ -54,6 +61,7 @@ const LIMITS: Record<Lane, { perKey: number; total: number }> = {
   'apple-notify': { perKey: NOTICES_PER_MINUTE, total: NOTICES_TOTAL_PER_MINUTE },
   'apple-notify:elsewhere': { perKey: NOTICES_PER_MINUTE, total: NOTICES_TOTAL_PER_MINUTE },
   'apple-ask': { perKey: NOTICE_ASKS_PER_MINUTE, total: NOTICE_ASKS_TOTAL_PER_MINUTE },
+  review: { perKey: REVIEW_TRIES_PER_MINUTE, total: REVIEW_TRIES_TOTAL_PER_MINUTE },
 }
 
 /** The key a person is counted under in the `store-claim` and `apple-ask` lanes: their number, which is no address. */

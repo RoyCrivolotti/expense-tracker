@@ -153,6 +153,7 @@ describe('on a session host, the routes that need no session', () => {
       'POST /api/auth/apple/callback',
       'POST /api/auth/dev',
       'POST /api/auth/redeem',
+      'POST /api/auth/review',
       'POST /api/auth/start',
       'POST /api/store/apple/notifications',
     ])

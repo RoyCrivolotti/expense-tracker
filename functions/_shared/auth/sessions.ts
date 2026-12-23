@@ -65,7 +65,8 @@ function idleRuleOf(surface: string): IdleRule {
 export type EndedWhy = 'signed-out' | 'everywhere' | 'removed' | 'connected'
 
 export type SessionRead =
-  | { kind: 'live'; tokenHash: string; user: User; idleDays: SessionIdleDays }
+  /** `provider` is the sign-in the session was made with. */
+  | { kind: 'live'; tokenHash: string; user: User; idleDays: SessionIdleDays; provider: string }
   /** Never known, unused for too long, or a year old. */
   | { kind: 'unknown' }
   /** Ended on purpose, or its person is gone. `why` is null when nothing was recorded. */
@@ -122,6 +123,7 @@ export async function createSession(
 
 interface SessionRow {
   session_user_id: number | null
+  provider: string
   surface: string
   last_seen_at: string
   idle_expires_at: string
@@ -178,7 +180,7 @@ export async function readSession(
   const tokenHash = await hashSessionToken(token)
   const row = await db
     .prepare(
-      `SELECT s.user_id AS session_user_id, s.surface, s.last_seen_at, s.idle_expires_at, s.expires_at,
+      `SELECT s.user_id AS session_user_id, s.provider, s.surface, s.last_seen_at, s.idle_expires_at, s.expires_at,
               s.ended_at, s.ended_why,
               ${userColumnsOf('u')}
        FROM sessions s LEFT JOIN users u ON u.id = s.user_id
@@ -196,7 +198,7 @@ export async function readSession(
   }
   if (passed(row.idle_expires_at, at)) return { kind: 'unknown' }
   await noteUse(db, tokenHash, row, now, isUse)
-  return { kind: 'live', tokenHash, user, idleDays: idleRuleOf(row.surface).idleDays }
+  return { kind: 'live', tokenHash, user, idleDays: idleRuleOf(row.surface).idleDays, provider: row.provider }
 }
 
 /** Ends one session on purpose. A statement, so a route can put it in the batch that does the rest of its work. */

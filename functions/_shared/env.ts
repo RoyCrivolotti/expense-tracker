@@ -36,6 +36,12 @@ export interface Env {
    */
   AUTH_DEV_SIGN_IN?: string
   /**
+   * The code Apple's reviewer signs in with (`POST /api/auth/review`), at least 24 random characters. A Pages secret,
+   * set only while Apple is reviewing a build: unset, that sign-in is a 404 and every session it made ends
+   * (`functions/_shared/auth/reviewSignIn.ts`).
+   */
+  REVIEW_SIGN_IN_CODE?: string
+  /**
    * The capture Worker's public address for this environment, shown on the setup screen. A plain variable, not a secret.
    * Kept out of the repo because the hostname is private; unset, the screen asks the person to paste it.
    */
