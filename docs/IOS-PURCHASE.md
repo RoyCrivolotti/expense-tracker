@@ -87,6 +87,20 @@ with it. The words are in `PurchaseText`:
 
 `busy` and a cancel say nothing: what is already on screen, or the person's own tap, is the answer.
 
+The page says the rest, from `src/native/storeWords.ts`: what only it knows, and the words above again for an op the
+app does not explain (`restore`, `manage`, or an app from before it did). Keel's own server out of reach as the purchase
+begins is `keel-unreachable`, "Can’t reach Keel. Check your connection and try again." Apple out of reach, purchases off
+and not sold read the same after any button; the rest names the button that was pressed:
+
+| | Subscribe | Restore | Manage |
+| --- | --- | --- | --- |
+| `update-app` | Update Keel. This version of the app can’t subscribe. Update it in the App Store, then try again. | … can’t restore purchases … | … can’t open your subscription settings … |
+| `failed`, `no-click` | The plans didn’t open. Try again in a moment. | Your purchases couldn’t be restored. Try again in a moment. If it keeps failing, check your connection. | Your subscription settings didn’t open. Try again in a moment, or open the iPhone’s Settings, tap your name, then Subscriptions. |
+
+A failed Restore reads as the plans screen's own, and a failed Manage gives a way that needs nothing of Keel's, so that
+someone who wants to cancel always can. What a purchase or a restore ended in is for the subscription screens, which have
+the server's claims. Nothing at Keel's address in a browser loads any of it.
+
 ## What the app holds to
 
 - **One thing at a time.** While a sign-in or any of these runs, whatever else would open something is `busy`, also in the

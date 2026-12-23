@@ -12,6 +12,8 @@ export type StoreProblem =
   | 'no-app'
   /** This app and this page do not know each other's ways: a newer app is the thing to try. */
   | 'update-app'
+  /** Keel's own server could not be reached as the purchase began. The page's word: no app says it. */
+  | 'keel-unreachable'
   /** Apple could not be reached. */
   | 'offline'
   /** This iPhone may not buy (Screen Time, or whoever manages it). */

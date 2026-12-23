@@ -276,7 +276,7 @@ describe('when the purchase screen cannot open', () => {
     session = 'nobody'
     expect((await subscribe()).app).toEqual({ outcome: 'failed', why: 'failed', told: false })
     network = () => Promise.reject(new TypeError('Load failed'))
-    expect((await subscribe()).app).toEqual({ outcome: 'failed', why: 'offline', told: false })
+    expect((await subscribe()).app).toEqual({ outcome: 'failed', why: 'keel-unreachable', told: false })
     expect(log).not.toContain('app openStore')
   })
 
@@ -286,6 +286,6 @@ describe('when the purchase screen cannot open', () => {
     network = () => new Promise(() => undefined)
     const visit = subscribe()
     await vi.advanceTimersByTimeAsync(STORE_TAG_MS)
-    expect((await visit).app).toEqual({ outcome: 'failed', why: 'offline', told: false })
+    expect((await visit).app).toEqual({ outcome: 'failed', why: 'keel-unreachable', told: false })
   })
 })
