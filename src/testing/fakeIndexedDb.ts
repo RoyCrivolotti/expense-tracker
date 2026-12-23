@@ -4,7 +4,8 @@
  * one copies them. Requests answer on a later tick and a transaction completes once its requests have, so code
  * that depends on the order of events behaves as it does in a browser. `failNext` makes the next call to a
  * method fail, for the paths that must survive a full disk or a blocked store, and `hangOpen` makes opening the
- * database never answer, for the ones that must survive a store that is stuck. `settled` waits until nothing is in
+ * database never answer, for the ones that must survive a store that is stuck; `openAfter` makes it answer late, as a
+ * store busy with another tab's transaction does. `settled` waits until nothing is in
  * flight, for a test that must know a clean-up has run to its end before it says something did not happen.
  */
 type Entries = Map<IDBValidKey, unknown>
@@ -18,6 +19,8 @@ export interface FakeIndexedDb {
   ): void
   /** From now on `indexedDB.open` returns a request that neither succeeds nor fails. */
   hangOpen(): void
+  /** From now on `indexedDB.open` answers `ms` of the clock late. */
+  openAfter(ms: number): void
   /** Resolves once no request has been in flight for a few turns. Call it after anything lazy the code under test loads has loaded. */
   settled(): Promise<void>
   uninstall(): void
@@ -79,6 +82,7 @@ function storeApi(
 export function installFakeIndexedDb(): FakeIndexedDb {
   const shared: Shared = { stores: new Map(), failures: new Map(), inFlight: { n: 0 } }
   let hanging = false
+  let late = 0
   const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
 
   const db = {
@@ -114,7 +118,7 @@ export function installFakeIndexedDb(): FakeIndexedDb {
       setTimeout(() => {
         if (shared.stores.size === 0) req.onupgradeneeded?.()
         req.onsuccess?.()
-      }, 0)
+      }, late)
       return req
     },
   }
@@ -127,6 +131,7 @@ export function installFakeIndexedDb(): FakeIndexedDb {
       error = new Error(`${method} failed`),
     ) => void shared.failures.set(method, error),
     hangOpen: () => void (hanging = true),
+    openAfter: (ms) => void (late = ms),
     settled: async () => {
       for (let quiet = 0; quiet < 3; quiet = shared.inFlight.n === 0 ? quiet + 1 : 0)
         await new Promise((resolve) => setTimeout(resolve, 0))

@@ -817,6 +817,162 @@ describe('a store that does not hand the copy over', () => {
     expect(result.current.status).toBe('ready')
     expect(result.current.fromCache).toBe(false)
   })
+
+  /** Longer than the start waits for it, as a store busy with another tab's transaction can be on a slow phone. */
+  const LATE_MS = 1500
+  /** Longer than a start that cannot read the server waits for it, as long as the sign-in screen looks for one. */
+  const VERY_LATE_MS = 3500
+  const ended: LedgerDataOptions = {
+    owner: OWNER,
+    standIn: { confirm: () => Promise.resolve(false), signInEnded: true },
+  }
+
+  it('shows a copy it hands over late once the sign-in has ended, and reads the ledger behind it once named', async () => {
+    await withCopy()
+    fake.openAfter(LATE_MS)
+    const source = memorySource(dataset)
+    const release = stall(source, 'reference')
+    const { result, rerender } = open(source, ended)
+    // The loading screen, not a server it could not reach, while the copy is on its way.
+    await pass(1000 + SETTLE_MS)
+    expect(result.current.status).toBe('loading')
+    expect(result.current.error).toBeUndefined()
+
+    await pass(LATE_MS)
+    expect(result.current.status).toBe('ready')
+    expect(result.current.error).toBeUndefined()
+    expect(result.current.fromCache).toBe(true)
+    expect(result.current.catchingUp).toBe(false)
+    expect(source.calls).toEqual([])
+    await pass(3000)
+    expect(result.current.status).toBe('ready')
+    expect(result.current.fromCache).toBe(true)
+
+    rerender({ owner: OWNER })
+    await pass(10)
+    expect(result.current.fromCache).toBe(true)
+    release()
+    await pass(10)
+    expect(result.current.fromCache).toBe(false)
+    expect(source.calls.filter((call) => call === 'reference')).toHaveLength(1)
+  })
+
+  it('shows a copy it hands over late with no network', async () => {
+    await withCopy()
+    fake.openAfter(LATE_MS)
+    setOnline(false)
+    const { result } = open(memorySource(dataset))
+    await pass(LATE_MS + SETTLE_MS)
+    expect(result.current.status).toBe('ready')
+    expect(result.current.error).toBeUndefined()
+    expect(result.current.fromCache).toBe(true)
+  })
+
+  it('says there is nothing once it has kept the copy for as long as the sign-in screen looks for one', async () => {
+    await withCopy()
+    fake.hangOpen()
+    const { result } = open(memorySource(dataset), ended)
+    await pass(3000 - SETTLE_MS)
+    expect(result.current.status).toBe('loading')
+    await pass(2 * SETTLE_MS)
+    expect(result.current.status).toBe('error')
+    expect(result.current.error).toBe("Can't reach the server")
+  })
+
+  it('says there is nothing as soon as it answers late that it holds no copy', async () => {
+    await withoutCopy()
+    fake.openAfter(LATE_MS)
+    setOnline(false)
+    const { result } = open(memorySource(dataset), { owner: OWNER })
+    await pass(LATE_MS - SETTLE_MS)
+    expect(result.current.status).toBe('loading')
+    await pass(2 * SETTLE_MS)
+    expect(result.current.status).toBe('error')
+    expect(result.current.error).toBe('You are offline and no saved data is available.')
+  })
+
+  it('keeps a copy it hands over late when Try again was pressed before it came', async () => {
+    await withCopy()
+    fake.openAfter(VERY_LATE_MS)
+    setOnline(false)
+    const { result } = open(memorySource(dataset))
+    await pass(3000 + SETTLE_MS)
+    expect(result.current.status).toBe('error')
+    act(() => result.current.reload())
+    // The first start's copy, then past the waits of the second start, and past its own copy.
+    for (const ms of [VERY_LATE_MS - 3000, 3000, VERY_LATE_MS - 3000]) {
+      await pass(ms)
+      expect(result.current.status).toBe('ready')
+      expect(result.current.fromCache).toBe(true)
+    }
+  })
+
+  it('shows the copy once when Try again asked the store for it a second time', async () => {
+    await withCopy()
+    fake.openAfter(VERY_LATE_MS)
+    setOnline(false)
+    const { result } = open(memorySource(dataset))
+    await pass(3000 + SETTLE_MS)
+    act(() => result.current.reload())
+    await pass(VERY_LATE_MS - 3000)
+    expect(result.current.fromCache).toBe(true)
+    const first = result.current.snapshotAt
+    expect(first).toBeDefined()
+
+    // The store's second answer is told apart from the first by when it says it was saved.
+    const key = `ledger:${OWNER}`
+    const snapshots = fake.stores.get('snapshots')!
+    snapshots.set(key, { ...(snapshots.get(key) as object), savedAt: '2000-01-01T00:00:00.000Z' })
+    // Past the second start's own copy.
+    await pass(VERY_LATE_MS)
+    expect(result.current.fromCache).toBe(true)
+    expect(result.current.snapshotAt).toBe(first)
+  })
+
+  it('leaves what a failed read of the server said: a start that read it does not fall back on a copy that comes after', async () => {
+    await withCopy()
+    fake.openAfter(LATE_MS)
+    const source = memorySource(dataset)
+    failWith(source, 'reference', new ApiError('Request failed (503)', 503))
+    const { result } = open(source)
+    await pass(1000 + SETTLE_MS)
+    expect(result.current.status).toBe('error')
+    await pass(LATE_MS)
+    expect(result.current.status).toBe('error')
+    expect(result.current.error).toBe('Request failed (503)')
+    expect(result.current.fromCache).toBeUndefined()
+  })
+
+  it('never puts a copy it hands over late, or that there is none, over the server’s rows or a read of them on its way', async () => {
+    for (const answers of [true, false]) {
+      await withCopy()
+      fake.openAfter(VERY_LATE_MS)
+      const source = memorySource(dataset)
+      const release = answers ? () => undefined : stall(source, 'reference')
+      const { result, rerender, unmount } = open(source, ended)
+      await pass(1000 + SETTLE_MS)
+      rerender({ owner: OWNER })
+      await pass(VERY_LATE_MS)
+      expect(result.current.status).toBe(answers ? 'ready' : 'loading')
+      expect(result.current.fromCache).toBe(answers ? false : undefined)
+      release()
+      await pass(10)
+      expect(result.current.fromCache).toBe(false)
+      unmount()
+      fake.openAfter(0)
+    }
+  })
+
+  it('says nothing once it has been stopped while the copy was on its way', async () => {
+    await withCopy()
+    fake.openAfter(VERY_LATE_MS)
+    const { result, rerender } = open(memorySource(dataset), ended)
+    await pass(1000 + SETTLE_MS)
+    rerender({ owner: OTHER })
+    await pass(VERY_LATE_MS)
+    expect(result.current.status).toBe('ready')
+    expect(result.current.fromCache).toBe(false)
+  })
 })
 
 describe('with the browser offline', () => {

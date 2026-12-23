@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { LEDGER_ANSWER_MS, NO_ANSWER, within } from '../data/answerLimits'
+import { COPY_LOOK_UP_MS, LEDGER_ANSWER_MS, NO_ANSWER, within } from '../data/answerLimits'
 import { isAccessDenied, isSignInWanted } from '../data/apiClient'
 import type { LedgerSession } from '../data/ledgerSession'
 import { forgetLedgerSnapshot, loadLedgerSnapshot } from '../data/ledgerSnapshot'
@@ -11,8 +11,19 @@ const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navig
 
 const OFFLINE = 'You are offline and no saved data is available.'
 
-/** A store that has not handed the copy over by now does not hold the start up: the server is asked without it. */
+/**
+ * A store that has not handed the copy over by now does not hold the start up: the server is asked without it. A copy
+ * that comes later is still shown if the start is not reading the server meanwhile, as when the sign-in has ended or
+ * there is no network: it is all there is, and the screen would otherwise say there is nothing.
+ */
 const COPY_WAIT_MS = 1000
+/**
+ * How long, from its start, a start that cannot read the server waits for a copy the store is slow with before it says
+ * there is nothing: as long as the sign-in screen looks for one, which is likely to have found it.
+ */
+const LATE_COPY_MS = COPY_LOOK_UP_MS
+const LATE = Symbol('late')
+type Copy = Awaited<ReturnType<typeof loadLedgerSnapshot>>
 
 export interface StartOptions {
   owner: string | undefined
@@ -53,6 +64,8 @@ export class LedgerStart {
   private live = true
   private waitingForServer: boolean
   private onCopy = false
+  /** True once the server's ledger has been read: a copy is never shown over it. */
+  private landed = false
   /** The read of the server that is on its way, if one is: true when it brought the ledger. */
   private out: Promise<boolean> | null = null
   private limit: ReturnType<typeof setTimeout> | undefined
@@ -126,11 +139,14 @@ export class LedgerStart {
   }
 
   private async begin(): Promise<void> {
-    this.onCopy = await this.restore()
+    const copy = await this.restore()
+    if (copy === true) this.onCopy = true
     if (!this.live) return
     if (this.waitingForServer || !isOnline()) {
       this.waited = true
-      if (!this.onCopy) this.fail(isOnline() ? NO_ANSWER : OFFLINE)
+      // The loading screen stays while a copy is on its way: it is all the screen can show.
+      if (copy !== false && copy !== true) await within(copy.late, LATE_COPY_MS - COPY_WAIT_MS, undefined)
+      if (this.live && !this.onCopy && !this.out && !this.landed) this.fail(isOnline() ? NO_ANSWER : OFFLINE)
       return
     }
     await this.read()
@@ -147,8 +163,20 @@ export class LedgerStart {
     this.limit = setTimeout(() => this.unanswered(copy), LEDGER_ANSWER_MS)
   }
 
-  private async restore(): Promise<boolean> {
-    const snapshot = this.owner ? await within(loadLedgerSnapshot(this.owner), COPY_WAIT_MS, null) : null
+  /** True when the copy is shown, false when there is none to show, and the copy still on its way when the store is slow. */
+  private async restore(): Promise<boolean | { late: Promise<void> }> {
+    if (!this.owner) return false
+    const stored = loadLedgerSnapshot(this.owner)
+    const snapshot = await within<Copy | typeof LATE>(stored, COPY_WAIT_MS, LATE)
+    if (snapshot !== LATE) return this.show(snapshot)
+    // Looked at once the start has gone on without it: by then it is waiting, reading or opened.
+    const late = stored.then((copy) => {
+      if (this.waited && !this.out && !this.landed && !this.onCopy) this.onCopy = this.show(copy)
+    })
+    return { late }
+  }
+
+  private show(snapshot: Copy): boolean {
     if (!snapshot || !this.live) return false
     // Said before the copy is drawn: a copy the server is about to be read for never says it could not be reached.
     this.state.setCatchingUp(!this.waitingForServer && isOnline())
@@ -176,6 +204,7 @@ export class LedgerStart {
       this.out = null
     }
     keep(session, this.owner)
+    this.landed = true
     if (!this.live) return true
     this.onCopy = false
     state.setCatchingUp(false)
