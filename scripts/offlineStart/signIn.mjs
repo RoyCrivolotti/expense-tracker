@@ -245,6 +245,14 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
     async endSessions(why = 'everywhere') {
       for (const { id } of db.prepare('SELECT id FROM users').all()) await endAllSessions(env.DB, id, why).run()
     },
+    /** Changes one of the server's settings from the next request on; `undefined` takes it away. */
+    setSetting(
+      name,
+      value,
+    ) {
+      if (value === undefined) delete env[name]
+      else env[name] = value
+    },
     /** Makes every session run out, as going unused for too long does: the next answer is `Keel-Session`. */
     loseSessions() {
       db.exec("UPDATE sessions SET idle_expires_at = '2000-01-01T00:00:00.000Z'")
