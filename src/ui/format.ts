@@ -67,11 +67,13 @@ const DAY_FMT = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
+  timeZone: 'UTC',
 })
 
 const SHORT_DAY_FMT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
+  timeZone: 'UTC',
 })
 
 export function formatDayLabel(iso: string): string {
