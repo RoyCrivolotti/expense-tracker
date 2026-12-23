@@ -29,7 +29,7 @@ on. No Apple developer account: a simulator build is signed by Xcode on the Mac,
    ```
 
    then install `ios/build/Build/Products/Debug-iphonesimulator/Keel.app` with `xcrun simctl install booted <path>` and
-   start it with `xcrun simctl launch booted app.nulldev.keel`.
+   start it with `xcrun simctl launch booted com.example.keel` (the `KEEL_BUNDLE_ID` of `ios/Keel.xcconfig`).
 
 3. The tests: the unit tests, and the UI tests, which tap through the purchase screen and the sign-in. Those of the
    sign-in are skipped unless step 1 is running with `SIGN_IN=1`:

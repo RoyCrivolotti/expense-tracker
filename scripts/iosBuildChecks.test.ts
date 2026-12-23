@@ -97,3 +97,11 @@ describe("the iPhone build's own checks", () => {
     ).toBeNull()
   })
 })
+
+describe('the stand-in bundle id', () => {
+  it.each(['com.example.keel', 'Com.Example.keel', 'COM.EXAMPLE.KEEL'])('stops a release build that has %s', (id) => {
+    expect(stops({ ...ARCHIVE, KEEL_BUNDLE_ID: id })).toBe(
+      `error: KEEL_BUNDLE_ID must be the app's own identifier in a release build, not '${id}'`,
+    )
+  })
+})

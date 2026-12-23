@@ -103,9 +103,10 @@ for the operator.
 
 1. In the developer account, under Identifiers, the app's identifier needs the capability **Associated Domains**.
 2. In `ios/Local.xcconfig`, which git ignores, beside the team's lines ([IOS-APP.md](./IOS-APP.md#settings)): the https
-   address of the host, and `CODE_SIGN_ENTITLEMENTS = Keel.entitlements`. That file claims `webcredentials:` for
+   address of the host, the app's own identifier in `KEEL_BUNDLE_ID` (the tracked one is a stand-in), and
+   `CODE_SIGN_ENTITLEMENTS = Keel.entitlements`. That file claims `webcredentials:` for
    `KEEL_HOST` and names no team. A Release build also needs the real plans in `KEEL_PRODUCT_IDS`, and stops without
-   either. The server has to know the same plans ([the purchase](./IOS-PURCHASE.md#what-a-signed-build-needs)).
+   any of them. The server has to know the same plans ([the purchase](./IOS-PURCHASE.md#what-a-signed-build-needs)).
 3. Read the app id off the signed build: `codesign -d --entitlements - <path to Keel.app>`, the value of
    `application-identifier`.
 4. The host's own sign-in has to work in a browser first: the host in `SESSION_HOSTS`, the settings of Google and Apple,
