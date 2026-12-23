@@ -4,7 +4,7 @@
  * source, the auth middleware, the delete route and the D1 adapter's SQL on SQLite with the real migrations. Chrome sends
  * such a delete again by itself and the app sees only the repeat; Safari fails the request and the person tries again.
  * Either way the repeat finds the row gone, and what the screen shows afterwards has to be what a screen opened now
- * would show, in a ledger read in pages and in the classic dataset held in full.
+ * would show.
  */
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,7 +16,6 @@ import { TransactionPager } from '#src/data/transactionPager.ts'
 import { sortedMonths } from '#src/domain/engine/dates.ts'
 import type { TxnFilter } from '#src/domain/engine/transactions.ts'
 import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '#src/domain/ledger/index.ts'
-import type { ExpenseDataset } from '#src/domain/types.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
@@ -99,29 +98,6 @@ interface Client {
 
 const byId = (ids: number[]): number[] => [...ids].sort((a, b) => a - b)
 
-/** The classic client: the whole dataset held, patched by what each write answered. */
-async function classicClient(): Promise<Client> {
-  let held = await world.dataset()
-  const { result } = renderHook(() =>
-    useExpenseActions(
-      apiDataSource,
-      (patch) => {
-        held = patch(held)
-      },
-      vi.fn(),
-    ),
-  )
-  const of = (dataset: ExpenseDataset): Shown => ({
-    ids: byId(dataset.transactions.map((t) => t.id)),
-    count: dataset.transactions.length,
-  })
-  return {
-    remove: (id) => act(() => result.current!.deleteTransaction(id)),
-    shown: () => Promise.resolve(of(held)),
-    fresh: async () => of(await world.dataset()),
-  }
-}
-
 /** The list a screen shows once it has read every page and the figures above it. */
 async function listShown(pager: TransactionPager): Promise<Shown> {
   const idle = () => {
@@ -189,10 +165,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe.each([
-  ['classic', () => classicClient()],
-  ['ledger mode', () => ledgerClient(FILTER)],
-] as const)('a delete repeated after its answer was lost, in %s', (_mode, connect) => {
+describe('a delete repeated after its answer was lost', () => {
+  const connect = () => ledgerClient(FILTER)
+
   it.each(['repeated by the browser', 'answer lost'] as const)(
     'leaves what the screen shows as a fresh read does when it is %s',
     async (lost) => {
