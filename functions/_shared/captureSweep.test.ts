@@ -382,6 +382,17 @@ describe('a run', () => {
     for (const { events } of [first, second, named]) expect(event(events[0]!).body).toBeNull()
   })
 
+  it('by default changes at most 5,000 rows of each kind', async () => {
+    sqlite.exec('BEGIN')
+    for (let i = 0; i < 5_001; i += 1)
+      pay({ state: 'dismissed', description: CARD, decidedAt: ago(DAY + 1) }, { receivedAt: ago(61 * DAY) })
+    sqlite.exec('COMMIT')
+    expect(await sweep()).toBe(
+      'capture: 5000 message(s) forgotten, 5000 notification text(s) blanked, ' +
+        '5000 decided notification(s) cleared of numbers; more may be waiting for the next run',
+    )
+  })
+
   it('never blanks a push whose payment still copies it, even on its own', () => {
     const message = pay({ description: TRANSFER }, { receivedAt: ago(61 * DAY), body: TRANSFER })
     const named = pay({ description: 'Panaderia Lunar' }, { receivedAt: ago(61 * DAY) })
