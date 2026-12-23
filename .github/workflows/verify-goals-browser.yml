@@ -23,6 +23,7 @@ on:
       - 'scripts/verify-app-header.mjs'
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
+      - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
@@ -39,6 +40,7 @@ on:
       - 'scripts/verify-app-header.mjs'
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
+      - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
@@ -123,6 +125,14 @@ jobs:
           CAPTURE_PORT: '5176'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-logo-press.mjs
+
+      # WebKit is the engine that drew the overlap this looks for; Chromium runs it in part 3, which has no other extra step.
+      - name: Check that a chart tooltip's rows do not overlap on a phone in ${{ matrix.engine }}
+        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 3) }}
+        env:
+          CAPTURE_PORT: '5177'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-chart-tooltip-rows.mjs
 
   # The one job to require once this workflow is trusted. A matrix job that failed, was
   # cancelled or never started is not `success`, and without `always()` this job would be
