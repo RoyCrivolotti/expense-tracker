@@ -166,7 +166,7 @@ describe('ExportDataSection offline, exporting every transaction of a window', (
     expect(download).not.toHaveBeenCalled()
   })
 
-  it('writes a ledger held in full offline from its own rows', () => {
+  it('writes a model of every row from its own rows, offline included', () => {
     render(<ExportDataSection model={buildExpenseModel(dataset)} month={month} />)
     expect(exportAll()).not.toHaveAttribute('aria-disabled')
     fireEvent.click(exportAll())

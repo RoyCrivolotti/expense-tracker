@@ -15,7 +15,7 @@ import { LedgerSession } from './ledgerSession'
  * (`before`, `after`) follow on from it; the month read next then needs no read of everything. The source's
  * revision is moved as the server would, twice for a write, and the receipt says what the server said.
  */
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const months = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
 const newest = months.at(-1)!

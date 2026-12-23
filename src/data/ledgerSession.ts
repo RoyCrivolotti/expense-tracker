@@ -6,7 +6,6 @@ import type { ExpenseDataset } from '../domain/types'
 import {
   type HeldLedger,
   evictMonths,
-  heldAsWindow,
   holdCells,
   holdEveryReceipt,
   holdParts,
@@ -39,8 +38,8 @@ export interface SessionState {
   /** True while what is held is a snapshot: nothing is read, nothing is written, and a refresh may end it. */
   offline: boolean
   /**
-   * The recurring series of the whole history, for a ledger held as a window while a screen that reads them is
-   * mounted (`watchSeries`). Null until the first read lands, and for a ledger held in full, whose rows are the series.
+   * The recurring series of the whole history, while a screen that reads them is mounted (`watchSeries`). Null until
+   * the first read lands.
    */
   series: RecurringSeries[] | null
   /** True when reading the series failed and none is held, so what depends on them is worked out from the loaded months. */
@@ -367,7 +366,7 @@ export class LedgerSession {
 
   private wantsSeries(): boolean {
     const { held, offline } = this.state
-    return this.watching > 0 && held !== null && heldAsWindow(held) && !offline && Date.now() >= this.seriesRetryAt
+    return this.watching > 0 && held !== null && !offline && Date.now() >= this.seriesRetryAt
   }
 
   /** The series held were read after the last write that touched them, under the revision the rows were read under. */
@@ -474,7 +473,7 @@ export class LedgerSession {
         const started = this.epochs.cube
         const parts = await Promise.all(rangesOfMonths(months).map((range) => this.source.readCubePart(range)))
         const held = this.state.held
-        if (!held || !heldAsWindow(held)) break
+        if (!held) break
         if (this.epochs.cube !== started) continue
         for (const month of months) this.stale.delete(month)
         const revision = parts[0]?.revision ?? held.revision

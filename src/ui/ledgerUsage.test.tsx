@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { usageFromDataset } from '../domain/engine/recordUsage'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy } from '../domain/ledger'
 import type { ExpenseDataset } from '../domain/types'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type TestSource, memorySource } from '../testing/ledgerSource'
@@ -12,9 +12,8 @@ import { usageCount } from './ledgerUsage'
 import { type ExpenseData } from './useExpenseData'
 import { useLedgerData } from './useLedgerData'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const big = adversarialLedger()
-const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
 
 interface Sink {
   data: ExpenseData | null
@@ -208,18 +207,5 @@ describe('the counts of a window that every month fits in', () => {
     await waitFor(() => expect(sink.usage?.count('category', fewMonths.categories[0]!.id) ?? null).not.toBeNull())
     expect(counts(sink, fewMonths)).toEqual(truth(fewMonths))
     expect(source.calls.filter((call) => call === 'usage')).toHaveLength(1)
-  })
-})
-
-describe('the counts of a ledger the size policy holds in full', () => {
-  it('are its own rows’, certain, and nothing is asked of the server', async () => {
-    const source = memorySource(small)
-    const sink = open(source, SIZE_POLICY)
-    await waitFor(() => expect(sink.usage).not.toBeNull())
-
-    expect(counts(sink, small)).toEqual(truth(small))
-    expect(sink.usage!.note).toBeNull()
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(source.calls).not.toContain('usage')
   })
 })

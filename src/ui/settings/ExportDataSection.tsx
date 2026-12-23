@@ -67,8 +67,8 @@ function useExportFile(model: ExpenseModel) {
 /**
  * The month is written from the dataset, which holds it except offline on a window's copy that kept only its totals:
  * then there is nothing to write, and it says so. The whole ledger is written from the dataset too, unless the model
- * holds only a window of it: then every transaction is read from the server first, and the file is the same one a
- * ledger held in full would give.
+ * holds only a window of it: then every transaction is read from the server first, and the file is the same one the
+ * dataset of every row would give.
  */
 export function ExportDataSection({ model, month }: ExportDataProps) {
   const { reading, failed, save, exportEverything } = useExportFile(model)

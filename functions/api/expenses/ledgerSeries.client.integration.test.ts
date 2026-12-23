@@ -8,7 +8,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { apiDataSource } from '#src/data/apiDataSource.ts'
-import { heldAsWindow, ledgerOfHeld } from '#src/data/ledgerHold.ts'
+import { ledgerOfHeld } from '#src/data/ledgerHold.ts'
 import { LedgerSession } from '#src/data/ledgerSession.ts'
 import { sortedMonths } from '#src/domain/engine/dates.ts'
 import { seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
@@ -42,7 +42,7 @@ import { onRequestGet as getSeries } from './series'
 import { onRequestGet as getMonths } from './transactions/months'
 
 const SLOW = 180_000
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const GROUPS = ['category', 'fixedFlexible', 'label', 'description'] as const
 const PERIODS = [
   ['month', 'prevMonth'],
@@ -130,7 +130,7 @@ function withIrregularPast(base: ExpenseDataset): ExpenseDataset {
   }
 }
 
-/** The first few random ledgers that are longer than a window, since a shorter one is held in full. */
+/** The first few random ledgers that are longer than a window, since a window holds every row of a shorter one. */
 function randomWindowed(count: number): Array<[string, ExpenseDataset]> {
   const longEnough = (ds: ExpenseDataset) =>
     new Set(ds.transactions.map((t) => t.budgetMonth)).size > HYDRATED_DATA_MONTHS + 1
@@ -177,12 +177,9 @@ async function windowedModel(
   const stop = session.watchSeries()
   await vi.waitFor(() => expect(session.getState().series, String(session.getState().error)).not.toBeNull())
   const { held, series } = session.getState()
-  const built = buildLedgerModel(ledgerOfHeld(held!), {
-    window: heldAsWindow(held!),
-    attachmentCounts: held!.attachmentCounts,
-  })
+  const built = buildLedgerModel(ledgerOfHeld(held!), { attachmentCounts: held!.attachmentCounts })
   const model = withSeries ? withHistory(built, series!) : built
-  return { model, series: series!, windowed: heldAsWindow(held!), session, stop }
+  return { model, series: series!, session, stop }
 }
 
 /** The model the screens have after a write: the rows as they are now, with the series as they were read. */
@@ -245,12 +242,11 @@ describe('the series the routes serve', () => {
     'are the series of every row of the dataset, newest first',
     async () => {
       for (const c of cases) {
-        const { series, windowed } = await windowedModel(
+        const { series } = await windowedModel(
           c,
           sortedMonths(c.dataset.transactions.map((t) => t.budgetMonth)).at(-1)!,
           true,
         )
-        expect(windowed, c.name).toBe(true)
         expect(series, c.name).toEqual(seriesFromTransactions(c.dataset.transactions))
       }
     },
@@ -317,14 +313,13 @@ describe('short ledgers held as windows of 3, 6 and 13 months', () => {
   it.each([3, 6, HYDRATED_DATA_MONTHS])(
     'reads what the whole ledger reads, but for what reads 12 months back under a shorter window, at %i months',
     async (window) => {
-      const policy: HydrationPolicy = { fullBelowRows: 0, dataMonths: window }
+      const policy: HydrationPolicy = { dataMonths: window }
       for (const c of short) {
         const whole = buildExpenseModel(c.dataset)
         const seen = new Set<string>()
         for (const month of whole.months) {
-          const { model, windowed, stop } = await windowedModel(c, month, true, [], policy)
+          const { model, stop } = await windowedModel(c, month, true, [], policy)
           stop()
-          expect(windowed, `${c.name} ${month}`).toBe(true)
           for (const key of differing(readings(whole, month), readings(model, month))) seen.add(key.split(':')[0]!)
           for (const today of todays(whole))
             expect(upcomingNames(model, today), `${c.name} ${month} ${today}`).toBe(upcomingNames(whole, today))

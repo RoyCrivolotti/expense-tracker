@@ -3,7 +3,6 @@ import { LedgerChangedError, PartTooLargeError } from '../domain/data/ledgerPart
 import {
   HYDRATED_DATA_MONTHS,
   type HydrationPolicy,
-  SIZE_POLICY,
   assembleRows,
   ledgerFor,
   ledgerMonths,
@@ -18,7 +17,9 @@ import { randomLedger } from '../testing/randomLedger'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { loadLedger, readLedgerParts } from './ledgerLoader'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
+/** A window long enough to hold every month of these ledgers as rows. */
+const EVERY_MONTH: HydrationPolicy = { dataMonths: 10_000 }
 
 /** What the engines are handed from a ledger, with the order of label ids settled. */
 function listsOf(ledger: Parameters<typeof assembleRows>[0]) {
@@ -48,11 +49,11 @@ describe('loadLedger, compared with the whole dataset', () => {
   const adversarial = adversarialLedger()
   const months = sortedMonths(adversarial.transactions.map((t) => t.budgetMonth))
 
-  it('holds every month as real rows for a ledger under the size policy, with no sums', async () => {
-    const loaded = await loadLedger(memorySource(synthetic), { policy: SIZE_POLICY })
+  it('holds every month as real rows, with no sums, for a window long enough to hold them all', async () => {
+    const loaded = await loadLedger(memorySource(synthetic), { policy: EVERY_MONTH })
     expect(loaded.ledger.cells).toEqual([])
     expect(loaded.ledger.hydratedMonths).toEqual(sortedMonths(synthetic.transactions.map((t) => t.budgetMonth)))
-    await expectSameAsWhole(synthetic, '2026-01', SIZE_POLICY)
+    await expectSameAsWhole(synthetic, '9999-12', EVERY_MONTH)
   })
 
   it('holds the window by default, however few rows the ledger has', async () => {
@@ -88,7 +89,7 @@ describe('loadLedger, compared with the whole dataset', () => {
       ]) {
         await expectSameAsWhole(dataset, viewed)
         await expectSameAsWhole(dataset, viewed, WINDOWED)
-        await expectSameAsWhole(dataset, viewed, { fullBelowRows: 0, dataMonths: 2 })
+        await expectSameAsWhole(dataset, viewed, { dataMonths: 2 })
       }
     }
   })
@@ -115,7 +116,7 @@ describe('loadLedger, compared with the whole dataset', () => {
     })
     const loaded = await loadLedger(memorySource(dataset), {
       viewed: '2026-03',
-      policy: { fullBelowRows: 0, dataMonths: 1 },
+      policy: { dataMonths: 1 },
     })
     expect(loaded.attachmentCounts).toEqual({ 2: 2 })
     const full = await loadLedger(memorySource(dataset))
@@ -126,9 +127,9 @@ describe('loadLedger, compared with the whole dataset', () => {
 describe('loadLedger, requests', () => {
   const dataset = adversarialLedger()
 
-  it('reads the reference, then one rows request and nothing else for a ledger it holds in full', async () => {
+  it('reads the reference, then one rows request and no sums when the first read takes every month as rows', async () => {
     const source = memorySource(syntheticLedger({ months: 12, perMonth: 20, seed: 1 }))
-    await loadLedger(source, { policy: SIZE_POLICY })
+    await loadLedger(source, { omitHeldSums: true })
     expect(source.calls).toHaveLength(2)
     expect(source.calls[0]).toBe('reference')
     expect(source.calls[1]).toMatch(/^months:/)
@@ -196,20 +197,15 @@ describe('readLedgerParts, a window that every month fits in', () => {
     const parts = await readLedgerParts(source, { policy: WINDOWED })
     const months = sortedMonths(small.transactions.map((t) => t.budgetMonth))
     expect(source.calls.filter((call) => call.startsWith('cube:'))).toEqual([`cube:${months[0]}..${months.at(-1)}`])
-    expect(parts.cube?.flatMap((read) => read.cells).length).toBeGreaterThan(0)
+    expect(parts.cube.flatMap((read) => read.cells).length).toBeGreaterThan(0)
   })
 
   it('is a window of any length the policy names, three months included', async () => {
     const parts = await readLedgerParts(memorySource(small), {
-      policy: { fullBelowRows: 0, dataMonths: 3 },
+      policy: { dataMonths: 3 },
       omitHeldSums: true,
     })
-    expect(parts.cube?.flatMap((read) => read.cells).length).toBeGreaterThan(0)
-  })
-
-  it('has no sums at all, not an empty list, when the policy holds it in full', async () => {
-    const parts = await readLedgerParts(memorySource(small), { policy: SIZE_POLICY, omitHeldSums: true })
-    expect(parts.cube).toBeNull()
+    expect(parts.cube.flatMap((read) => read.cells).length).toBeGreaterThan(0)
   })
 })
 
@@ -238,7 +234,7 @@ describe('loadLedger, when the ledger moves while it is read', () => {
     source.before = (call) => {
       if (call.startsWith('cube:') && source.revision === 'r0') source.move('r1')
     }
-    const loaded = await loadLedger(source, { policy: { fullBelowRows: 0, dataMonths: 3 } })
+    const loaded = await loadLedger(source, { policy: { dataMonths: 3 } })
     expect(loaded.revision).toBe('r1')
     expect(calls(source, 'months:')).toHaveLength(2)
     expect(calls(source, 'cube:')).toHaveLength(1)
@@ -255,7 +251,7 @@ describe('loadLedger, when the ledger moves while it is read', () => {
     source.before = (call) => {
       if (call.startsWith('cube:') && source.revision === 'r0') setTimeout(() => source.move('r1'), 1)
     }
-    const loaded = await loadLedger(source, { policy: { fullBelowRows: 0, dataMonths: 3 } })
+    const loaded = await loadLedger(source, { policy: { dataMonths: 3 } })
     expect(loaded.revision).toBe('r1')
     expect(calls(source, 'months:')).toHaveLength(1)
     expect(calls(source, 'cube:')).toHaveLength(2)
@@ -331,7 +327,7 @@ describe('readLedgerParts', () => {
     const parts = await readLedgerParts(source, { policy: WINDOWED, hydrate: () => named })
     const held = new Set(parts.rows.flatMap((read) => read.transactions.map((t) => t.budgetMonth)))
     expect([...held].sort()).toEqual(expect.arrayContaining(named))
-    expect(parts.cube?.length).toBeGreaterThan(0)
+    expect(parts.cube.length).toBeGreaterThan(0)
   })
 
   it('is what loadLedger assembles', async () => {

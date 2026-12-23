@@ -1,7 +1,7 @@
 import type { ExpenseDataset } from '../types'
 import { sortedMonths } from '../engine/dates'
 import { buildCells } from './cells'
-import { DEFAULT_HYDRATION_POLICY, type HydrationPolicy, hydratedMonthsFor } from './hydration'
+import { DEFAULT_HYDRATION_POLICY, type HydrationPolicy, chooseHydratedMonths } from './hydration'
 import { partitionPinned } from './pinned'
 import type { Ledger } from './types'
 
@@ -28,15 +28,12 @@ export function buildLedger(
   }
 }
 
-/**
- * The ledger a screen showing `viewed` would hold under `policy`: every month when it holds the ledger in full,
- * the window of months with data ending at `viewed` once it is not.
- */
+/** The ledger a screen showing `viewed` would hold under `policy`: the window of months with data ending at `viewed`. */
 export function ledgerFor(
   dataset: ExpenseDataset,
   viewed: string,
   policy: HydrationPolicy = DEFAULT_HYDRATION_POLICY,
 ): Ledger {
   const dataMonths = dataset.transactions.map((row) => row.budgetMonth)
-  return buildLedger(dataset, hydratedMonthsFor(dataMonths, dataset.transactions.length, viewed, policy))
+  return buildLedger(dataset, chooseHydratedMonths(dataMonths, viewed, policy.dataMonths))
 }

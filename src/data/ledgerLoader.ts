@@ -6,8 +6,7 @@ import {
   type HydrationPolicy,
   type Ledger,
   type LedgerParts,
-  holdsAsWindow,
-  hydratedMonthsFor,
+  chooseHydratedMonths,
   ledgerFromParts,
 } from '../domain/ledger'
 import { planCubeRanges, planCubeRangesOutside, planRowRanges, splitRange } from '../domain/ledger/partsPlan'
@@ -18,7 +17,7 @@ export interface LoadedLedger {
   revision: string
   /** Receipts per transaction id for the rows the ledger holds as real rows. */
   attachmentCounts: AttachmentCounts
-  /** Every transaction the owner has: what the size policy was applied to. */
+  /** Every transaction the owner has. */
   rowCount: number
 }
 
@@ -27,8 +26,8 @@ export interface LoadLedgerOptions {
   viewed?: string
   policy?: HydrationPolicy
   /**
-   * The months to read as rows, from the reference. Defaults to what the size policy hydrates around
-   * `viewed`; a caller that holds more than one window names them here.
+   * The months to read as rows, from the reference. Defaults to the policy's window ending at `viewed`; a caller that
+   * holds more than one window names them here.
    */
   hydrate?: (reference: ReferencePart) => string[]
   /** How many times the ledger may move under the reads before the load gives up. */
@@ -45,7 +44,7 @@ const DEFAULT_MAX_ATTEMPTS = 3
 
 interface Read {
   rows: MonthRowsPart[]
-  cube: CubePart[] | null
+  cube: CubePart[]
 }
 
 /** Parts already read, by the range they answer, kept while the revision they carry is still current. */
@@ -83,7 +82,7 @@ async function readPlanned(
   reference: ReferencePart,
   hydrated: string[],
   held: Held,
-  { window, omitHeldSums }: { window: boolean; omitHeldSums: boolean },
+  omitHeldSums: boolean,
 ): Promise<Read> {
   const current = (part: { revision: string }): boolean => part.revision === reference.revision
   const rowRanges = planRowRanges(hydrated, reference.rowsPerMonth)
@@ -94,9 +93,6 @@ async function readPlanned(
     held.rows.set(keyOf(range), fresh)
     return fresh
   })
-  // A ledger held in full asks for no sums. A window asks for those of the months not read as rows, which is none when
-  // its rows happen to cover every month: it is still a window, with an empty list of sums.
-  if (!window) return { rows: await Promise.all(rows), cube: null }
   const cubeRanges = omitHeldSums
     ? planCubeRangesOutside(reference.months, monthsReadAsRows(reference.months, rowRanges))
     : planCubeRanges(reference.months)
@@ -111,8 +107,8 @@ async function readPlanned(
 }
 
 /**
- * Reads the parts a screen showing `options.viewed` needs: the reference, the real rows of the months the
- * size policy hydrates, and, for a ledger the policy holds as a window (`holdsAsWindow`), the per-month sums of the rest.
+ * Reads the parts a screen showing `options.viewed` needs: the reference, the real rows of the months in the window,
+ * and the per-month sums of the rest.
  *
  * Every part names the revision it was read under. The reference is read first and the rest after it,
  * so a part with another revision was read later and the reference is the stale one: it is read again,
@@ -132,13 +128,9 @@ export async function readLedgerParts(
     const viewed = options.viewed ?? reference.months[reference.months.length - 1] ?? ''
     const hydrated = options.hydrate
       ? options.hydrate(reference)
-      : hydratedMonthsFor(reference.months, reference.rowCount, viewed, policy)
-    const window = holdsAsWindow(reference.rowCount, policy)
-    const read = await readPlanned(source, reference, hydrated, held, {
-      window,
-      omitHeldSums: options.omitHeldSums ?? false,
-    })
-    if ([...read.rows, ...(read.cube ?? [])].every((part) => part.revision === reference.revision))
+      : chooseHydratedMonths(reference.months, viewed, policy.dataMonths)
+    const read = await readPlanned(source, reference, hydrated, held, options.omitHeldSums ?? false)
+    if ([...read.rows, ...read.cube].every((part) => part.revision === reference.revision))
       return { reference, ...read }
     if (attempt >= maxAttempts)
       throw new LedgerChangedError(`The ledger changed ${attempt} times while it was being read`)

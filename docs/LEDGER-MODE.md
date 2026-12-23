@@ -8,9 +8,8 @@ for the whole app are in [ARCHITECTURE.md](./ARCHITECTURE.md).
 **Status.** Ledger mode is the only way the app reads a ledger, and every ledger, whatever its size, is held as a
 window: 13 months of rows with per-month sums for the rest, and from the server what a window cannot work out from its
 rows (the last section). The path a large ledger depends on is then the one used every day. Until December 2026 a
-ledger of up to `HOLD_IN_FULL_ROWS` (10,000) rows was held in full and the screens behaved as they do over the whole
-dataset; that size policy is still in the code as `SIZE_POLICY`, unused, so going back is one constant
-(`DEFAULT_HYDRATION_POLICY`). The app that loaded the whole dataset in one request has been removed.
+ledger of up to 10,000 rows was held in full, every month as rows and no sums; that path has been removed, as has the
+app that loaded the whole dataset in one request. Going back to either is a revert, not a setting.
 
 History, measured on one laptop before every ledger became a window ([SCALE-PROOF.md](./SCALE-PROOF.md)), against that
 app: at 1,000 and 5,000 rows ledger mode read about three times the rows of the whole-dataset load and opened about
@@ -74,9 +73,9 @@ measured, and a small ledger held as a window has not been measured.
 - **A screen reads one of two row lists, and the wrong one is wrong only when the model holds a window.**
   `ExpenseModel.dataset.transactions` is the real rows: what is shown as a transaction and what engines that read dates,
   descriptions, labels or links are given. `sumsOf(model)` adds one row per summed cell and goes to the engines that
-  only add amounts and to the spending groups. A model of a ledger held in full has no `sums`, and both lists are the
-  same array; a window always has them, the same rows as `dataset` while every month it has is held as rows, and
-  `isWindow(model)` is how a screen asks which it is. For a window the model also carries `history`, the recurring series of the whole history, which the
+  only add amounts and to the spending groups. A ledger's model always has `sums`, the same rows as `dataset` while
+  every month it has is held as rows; only a model built from a whole dataset (`buildExpenseModel`, in tests) has none,
+  and `isWindow(model)` is how a screen asks which it is. For a window the model also carries `history`, the recurring series of the whole history, which the
   Overview and Spending hand to the engines that would otherwise classify fixed spend from the rows they are given. A
   new screen that adds amounts reads `sumsOf(model)`, and one that lists or searches rows reads `dataset`.
   [ENGINE-HISTORY.md](./ENGINE-HISTORY.md) says which engine is which. A list that shows a month the model holds only as
@@ -87,16 +86,15 @@ measured, and a small ledger held as a window has not been measured.
   links and instalment plans make, from a session moved between months and written to, over the real routes. They
   read rows whatever their age, so they are right only while every row they follow is pinned.
 
-## Held in full or as a window
+## The window
 
-- **The policy decides once, when the ledger is read, and the answer stands.** `holdsAsWindow(rowCount, policy)`
-  (`src/domain/ledger/hydration.ts`) holds a ledger of up to `fullBelowRows` rows in full and a larger one as a window of
-  `dataMonths` months with data. The default policy's `fullBelowRows` is `HOLD_NONE_IN_FULL` (-1), so every ledger is a
-  window; `SIZE_POLICY` (10,000 rows) is the old one, which tests name when they are about a ledger held in full. A window
-  whose months all fit in it is still a window: it holds an empty list of sums, not none, and reads the series, counts,
-  export and recent activity from the server like any other. The held ledger carries the answer as `cells` being a list
-  (`heldAsWindow`), and the model as `sums` being set (`isWindow`); nothing else asks whether any month happens to be a
-  sum, which would change as the screens move between months.
+- **Every ledger is a window, whatever its size.** The policy (`src/domain/ledger/hydration.ts`) names how many months
+  with data are held as rows, `dataMonths`, 13 by default (`DEFAULT_HYDRATION_POLICY`). A window whose months all fit
+  in it is still a window: it holds an empty list of sums (`cells`), and reads the series, counts, export and recent
+  activity from the server like any other, so a short ledger runs the path a long one depends on. Nothing asks whether
+  any month happens to be a sum, which would change as the screens move between months. A saved copy whose `cells`
+  is not a list was written by a build that held small ledgers in full, and is discarded like any other copy this build
+  cannot open: the app reads the server instead, and offline it has no copy until it has read one.
 - **`?window=3` in the address holds the ledger as a window of that many months, on staging and development builds
   only.** It is kept for the tab's session and `?window=off` forgets it (`src/config/ledgerWindow.ts`); a production
   build ignores both the address and what was kept. It is for trying a shorter window on a ledger that fits in the
@@ -124,7 +122,7 @@ measured, and a small ledger held as a window has not been measured.
   The held ledger's own `revision` is left as the reads give it (null after a write), which the series and the counts
   read as "not compared". Months held beyond the window around the month shown are given up
   oldest first, except one that has no sums (the first read leaves out those of the months it reads as rows), since
-  giving it up would take it out of the totals, and a ledger held in full gives up nothing.
+  giving it up would take it out of the totals.
 - **A write the server answers with more than the patch shows is followed by a read of the whole ledger, not by a hand
   mirror of its effects.** `cascadeOf` (`src/data/ledgerCascade.ts`) recognises these from what the patch did to the
   dataset: deleting a category, account, flag, label or plan, giving a flag an auto-label or a row a flag that has one,
@@ -143,8 +141,7 @@ measured, and a small ledger held as a window has not been measured.
   the list. `useExpenseActions` passes each row write's reach (`WriteReach`: the ids it named and the fields it wrote)
   to `LedgerSession.patch`, which reads the rows and sums again, once, if any id was not held as a row (asked before the
   patch removes it), and notes the series stale only if the fields written could change one (`reshapesSeries`; rows
-  removed always could). A ledger held in full holds every id and needs nothing more, and a row the write added is not
-  one the session can be missing: the patch counts it in its month and that month's sums are read again. A write that
+  removed always could). A row the write added is not one the session can be missing: the patch counts it in its month and that month's sums are read again. A write that
   answers with counts and not rows (labels added through the bulk route, an edit on a filter) names no ids and is always
   followed by the read, and so is a bulk write that fails, since part of it may have gone through.
   `ledgerWrites.client.integration.test.ts` holds the sums after each kind of write to those of a fresh read.
@@ -244,7 +241,7 @@ measured, and a small ledger held as a window has not been measured.
   a keystroke, when the browser is online, `GET /descriptions/suggest` is asked for the descriptions starting with the
   text among the older rows, with the browser's locale, and `mergeDescriptionMatches` joins them to the browser's own
   in the list's order (a start of the text first, then by use, then by recency), with the server's finds counted as
-  unused since the server counts no rows. So a window's list differs from a ledger held in full in two ways: an older
+  unused since the server counts no rows. So it differs from a list of every row's descriptions in two ways: an older
   description is found only by its start, never from inside, and its older uses do not count, so once the rows held
   fill the list on their own an older description does not show at all. Typing is never held up:
   a read that more typing overtook is cancelled, one that fails or is refused keeps the matches shown, a prefix the
@@ -269,7 +266,7 @@ measured, and a small ledger held as a window has not been measured.
   A model that holds a window carries `exportAll`, the number of rows and a read of them all; one that holds every
   row has none and writes its dataset. The read walks [`GET /export`](./API.md#get-export) a chunk at a time
   (`exportAllTransactions`), starts again when two chunks were read under another revision, up to three times, and
-  puts the rows newest first so the file is the one a ledger held in full gives. The section says how many rows it is
+  puts the rows newest first so the file is the one the whole dataset gives. The section says how many rows it is
   reading, and a read that fails writes nothing. Offline on a window's copy there is nothing to read it from, so the
   button is switched off and says it needs a connection.
 - **A window's Recent activity is the server's, since the newest rows may be in a month the window does not hold.** A

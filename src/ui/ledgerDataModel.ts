@@ -23,8 +23,6 @@ export function historyNoteOf(
 interface LedgerModelInput {
   held: HeldLedger | null
   series: SessionState['series']
-  /** A window of the ledger, not all of it: the screens are given what the rows held cannot tell them. */
-  windowed: boolean
   offline: boolean
   /** The last read of every receipt failed (`SessionState.receiptsFailed`). */
   receiptsFailed: boolean
@@ -39,7 +37,6 @@ interface LedgerModelInput {
 export function ledgerModelOf({
   held,
   series,
-  windowed,
   offline,
   receiptsFailed,
   note,
@@ -59,11 +56,10 @@ export function ledgerModelOf({
       }
     : undefined
   const built = buildLedgerModel(ledgerOfHeld(held), {
-    window: windowed,
     attachmentCounts: held.attachmentCounts,
     ...(descriptions ? { descriptions } : {}),
   })
-  const withSeries = windowed && series ? withHistory(built, series) : built
+  const withSeries = series ? withHistory(built, series) : built
   return {
     ...withSeries,
     receiptsPending: receiptsPending(held),
@@ -71,9 +67,9 @@ export function ledgerModelOf({
     watchHistory: session.watchSeries,
     useUsage: ledgerUsageHook(usage, held.revision),
     pagedList,
-    ...(windowed ? windowReads(held, { offline, receiptsFailed }, session, source) : {}),
-    ...(windowed && series ? { newestCharges: newestChargesOfSeries(series) } : {}),
-    ...(windowed && offline ? { savedMonths: new Set(held.rows.keys()) } : {}),
+    ...windowReads(held, { offline, receiptsFailed }, session, source),
+    ...(series ? { newestCharges: newestChargesOfSeries(series) } : {}),
+    ...(offline ? { savedMonths: new Set(held.rows.keys()) } : {}),
     ...(note ? { historyNote: note } : {}),
   }
 }

@@ -3,7 +3,7 @@
  * under the same revision, or with none. A copy of rows and series of two moments would be a ledger that never existed.
  */
 import type { RecurringSeries } from '../domain/engine/recurringSeries'
-import { type HeldLedger, heldAsWindow } from './ledgerHold'
+import type { HeldLedger } from './ledgerHold'
 import type { SessionState } from './ledgerSession'
 
 /** When the session's series were read, and how many writes that touched series it had seen then. */
@@ -32,8 +32,7 @@ export function copyOf(
 
 /**
  * When the series a copy brings back count as read: under the copy's revision, so that a refresh that finds the ledger
- * unchanged keeps them. Null when they do not count at all: a ledger held in full has none of its own, and rows at no
- * known revision cannot vouch for any.
+ * unchanged keeps them. Null when they do not count at all: rows at no known revision cannot vouch for any.
  */
 export function restoredSeriesRead(
   held: HeldLedger,
@@ -41,5 +40,5 @@ export function restoredSeriesRead(
   writes: number,
 ): SeriesRead {
   const { revision } = held
-  return series === null || revision === null || !heldAsWindow(held) ? null : { revision, writes }
+  return series === null || revision === null ? null : { revision, writes }
 }

@@ -125,7 +125,7 @@ function usePagedRows(
   const footer = useMemo(() => <PagedListFooter pager={pager} />, [pager])
   // Read from the pager whenever it changes: the figures it was taken from are the ones in `state`.
   const matching = useMemo(() => pager.matching(), [pager, state]) // eslint-disable-line react-hooks/exhaustive-deps -- `state` is what changes it
-  // Offline there are no pages to read, but a ledger held in full is still there to filter.
+  // Offline there are no pages to read, but the rows held are still there to filter.
   const heldList = useCallback(() => {
     const list = listOfHeldRows(model, sums, filter)
     const notes = model.savedMonths && offlineWindowNotes(model.savedMonths, model.months, filter, list.listRows.length)

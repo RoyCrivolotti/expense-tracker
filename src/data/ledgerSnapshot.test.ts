@@ -26,7 +26,7 @@ afterEach(() => {
   fake.uninstall()
 })
 
-const WINDOWED = { fullBelowRows: 0, dataMonths: 13 }
+const WINDOWED = { dataMonths: 13 }
 
 async function held(): Promise<HeldLedger> {
   const base = holdParts(await readLedgerParts(memorySource(adversarialLedger()), { policy: WINDOWED }))
@@ -94,6 +94,14 @@ describe('saveLedgerSnapshot and loadLedgerSnapshot', () => {
     records()[0]!.format = 1
     expect(LEDGER_SNAPSHOT_FORMAT).toBeGreaterThan(1)
     expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
+  })
+
+  it('discards a copy of a ledger an older build held in full, which has no list of sums, and opens one with an empty list', async () => {
+    await saveLedgerSnapshot('alex@example.com', { ...(await held()), cells: [] }, '2026-03')
+    expect((await loadLedgerSnapshot('alex@example.com'))!.held.cells).toEqual([])
+    ;(records()[0]!.ledger as Record<string, unknown>).cells = null
+    expect(await loadLedgerSnapshot('alex@example.com')).toBeNull()
+    expect(records()).toEqual([])
   })
 
   it('has nothing for an owner that never saved one', async () => {

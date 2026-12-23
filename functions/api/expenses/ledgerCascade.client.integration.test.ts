@@ -3,8 +3,7 @@
  * Writes the server cascades, end to end: the browser's own writes through the real routes, auth middleware and
  * D1 adapter's SQL on SQLite with the real migrations, the session patched the way a screen patches it, and the
  * list read in pages refreshed by `applyWrite`, which does so only when `patch()` says so. After every write the list on screen must equal a list
- * read afresh. A ledger held in full and a window, and the steps in the order a seeded shuffle gives, so that no
- * order of them is left to chance.
+ * read afresh, with the steps in the order a seeded shuffle gives, so that no order of them is left to chance.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { apiDataSource } from '#src/data/apiDataSource.ts'
@@ -45,8 +44,7 @@ import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
 
 const SLOW = 120_000
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
-const FULL: HydrationPolicy = { fullBelowRows: 1_000_000, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 
 /** Routes the browser's requests to the handlers, the way Pages does, with the id of a `[id]` route as its param. */
 function routeFetch(world: World) {
@@ -204,10 +202,8 @@ async function freshList(filter: TxnFilter) {
   return listOf(pager)
 }
 
-describe.each([
-  ['a ledger held in full', FULL],
-  ['a window', WINDOWED],
-] as const)('a write the server cascades, with %s', (_config, policy) => {
+describe('a write the server cascades, in a window', () => {
+  const policy = WINDOWED
   it.each([1, 2, 3, 4])(
     'refreshes the list only when patch() says so, and the list then equals a fresh read (order %i)',
     async (seed) => {

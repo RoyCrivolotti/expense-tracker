@@ -35,7 +35,7 @@ import { MoneyFormatProvider } from './hooks/MoneyFormatProvider'
 import { TransactionsTab } from './tabs/TransactionsTab'
 import { GoalsTab } from './tabs/goals/GoalsTab'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 
 beforeAll(() => {
   installFakeMatchMedia()

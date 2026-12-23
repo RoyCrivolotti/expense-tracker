@@ -16,7 +16,7 @@ import {
   assembleRows,
   buildCells,
   buildLedger,
-  hydratedMonthsFor,
+  chooseHydratedMonths,
   partitionPinned,
 } from '#src/domain/ledger/index.ts'
 import type { Ledger } from '#src/domain/ledger/index.ts'
@@ -34,7 +34,7 @@ import type { Env } from './env'
 import { pinClock } from './testing/expenseWorld'
 
 const SLOW = 60_000
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const EVERY_ROW = 1_000_000
 
 interface Served {
@@ -247,7 +247,7 @@ async function assembled(
   viewed: string,
 ): Promise<Ledger> {
   const ref = await c.repo.readLedgerReference(OWNER)
-  const hydratedMonths = hydratedMonthsFor(ref.months, ref.rowCount, viewed, WINDOWED)
+  const hydratedMonths = chooseHydratedMonths(ref.months, viewed, WINDOWED.dataMonths)
   const range = { from: hydratedMonths[0] ?? '9999-01', to: hydratedMonths.at(-1) ?? '9999-01' }
   const hydrated = hydratedMonths.length > 0 ? (await c.repo.readMonthRows(OWNER, range, EVERY_ROW))!.transactions : []
   const all = { from: ref.months[0] ?? '0001-01', to: ref.months.at(-1) ?? '0001-01' }
@@ -270,7 +270,7 @@ describe('reference, rows and cube put together', () => {
     async () => {
       for (const c of cases.filter((x) => sample.includes(x.name))) {
         for (const viewed of [c.months.at(-1) ?? '2026-06', c.months[Math.floor(c.months.length / 2)] ?? '2026-06']) {
-          const want = buildLedger(c.dataset, hydratedMonthsFor(c.months, c.rows.length, viewed, WINDOWED))
+          const want = buildLedger(c.dataset, chooseHydratedMonths(c.months, viewed, WINDOWED.dataMonths))
           const got = await assembled(c, viewed)
           expect(got, `${c.name} ${viewed}`).toEqual({ ...want, reference: { ...want.reference, attachments: [] } })
         }

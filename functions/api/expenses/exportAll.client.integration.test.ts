@@ -2,7 +2,7 @@
 /**
  * The file "Export all transactions to CSV" writes when the browser holds only a window: every chunk read through
  * `apiLedgerParts` and the real routes (auth middleware, SQLite with the real migrations), over a ledger of more rows
- * than one request carries. It has to be the file a ledger held in full gives, and the count the screen shows while
+ * than one request carries. It has to be the file the whole dataset gives, and the count the screen shows while
  * it works has to be the number of rows in it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -48,7 +48,7 @@ async function serve() {
 
 describe('the export of every transaction, over a ledger of more rows than one request carries', () => {
   it(
-    'writes the file a ledger held in full gives, in as many requests as it takes, and the count it shows is the rows in it',
+    'writes the file the whole dataset gives, in as many requests as it takes, and the count it shows is the rows in it',
     async () => {
       const { dataset, rowCount, exportCalls } = await serve()
       const rows = await exportAllTransactions(apiLedgerParts)

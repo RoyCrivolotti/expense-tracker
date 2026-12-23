@@ -20,7 +20,7 @@ import { buildLedgerModel, fixedHistoryOf } from '#src/ui/buildLedgerModel.ts'
 import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
 import { buildOverviewData, type OverviewData } from './overviewModel'
 
-const windowOf = (dataMonths: number): HydrationPolicy => ({ fullBelowRows: 0, dataMonths })
+const windowOf = (dataMonths: number): HydrationPolicy => ({ dataMonths })
 const WINDOWED = windowOf(HYDRATED_DATA_MONTHS)
 const BASES: AnalyticsBasis[] = ['committed', 'paid']
 const PERIODS: Array<[AnalyticsPeriod, CompareMode]> = [
@@ -69,7 +69,7 @@ function offlineCopy(
   const ledger = ledgerFor(dataset, newest, windowOf(length))
   const saved = new Set(ledger.hydratedMonths)
   const history = fixedHistoryOf(dataset.transactions)
-  return { copy: { ...buildLedgerModel(ledger, { window: true, history }), savedMonths: saved }, saved, newest }
+  return { copy: { ...buildLedgerModel(ledger, { history }), savedMonths: saved }, saved, newest }
 }
 
 /** The figures a card shows, by card. */
@@ -167,11 +167,11 @@ describe.each(LEDGERS)('the Overview offline on a copy of a window, %s', (_name,
     })
 })
 
-describe('the Overview online, and offline on a ledger held in full', () => {
+describe('the Overview online, and on a model built from the whole dataset', () => {
   it('never says a month is not saved', () => {
     const dataset = adversarialLedger()
     const months = sortedMonths(dataset.transactions.map((t) => t.budgetMonth))
-    const online = buildLedgerModel(ledgerFor(dataset, months.at(-1)!, WINDOWED), { window: true })
+    const online = buildLedgerModel(ledgerFor(dataset, months.at(-1)!, WINDOWED))
     for (const model of [online, buildExpenseModel(dataset)])
       for (const month of months) {
         const data = buildOverviewData(model, {

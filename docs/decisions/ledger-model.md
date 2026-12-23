@@ -34,3 +34,5 @@ Note, 2026-11-04: the full size became 10,000 rows (`HOLD_IN_FULL_ROWS`) and not
 Note, 2026-12-05: the app that held every transaction and loaded them in one request has been removed. The browser reads the ledger in parts only.
 
 Note, 2026-12-06: every ledger is now held as a window, whatever its size. Holding a small ledger in full meant the path a large ledger depends on (the sums, the series, the counts, recent activity and export from the server) ran only for ledgers nobody here had, so the size policy is kept as `SIZE_POLICY` but no longer used by default. Nothing about speed improves: a window's Dashboard was measured slower than loading every row up to 25,000 rows ([SCALE-PROOF.md](../SCALE-PROOF.md)). Offline stays read-only.
+
+Note, 2026-12-23: the size policy and the code that held a ledger in full have been deleted. A ledger is held only as a window, and going back is a revert.

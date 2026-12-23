@@ -19,7 +19,6 @@ import {
 import {
   type HydrationPolicy,
   HYDRATED_DATA_MONTHS,
-  SIZE_POLICY,
   assembleRows,
   buildCells,
   buildLedger,
@@ -33,7 +32,7 @@ import { makeDataset, makeTransaction } from './factories'
 import { randomLedger } from './randomLedger'
 
 /** The production window, forced on regardless of size. */
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 
 const ALL_KEYS = Object.keys(outputs(randomLedger(0), wholeLedger(randomLedger(0)), '2026-06', classifyFixedSpend([])))
 const MUST_MATCH = ALL_KEYS.filter((k) => !(k in INTENDED_DIFFERENCES))
@@ -138,10 +137,10 @@ describe('the model against the engines: seeded random ledgers', () => {
     expect(failures(WINDOWED, MUST_MATCH_WITH_HISTORY, true)).toEqual([])
   })
 
-  it('hands the engines the whole dataset when the size policy holds the ledger in full', () => {
+  it('hands the engines the whole dataset when the window holds every month as rows', () => {
     for (const seed of seeds) {
       const ds = randomLedger(seed)
-      const ledger = ledgerFor(ds, '2026-06', SIZE_POLICY)
+      const ledger = ledgerFor(ds, '9999-12', { dataMonths: 10_000 })
       expect(ledger.cells).toEqual([])
       expect(assembleRows(ledger)).toEqual({ linear: ds.transactions, real: ds.transactions })
     }
@@ -224,7 +223,7 @@ describe('a month with no pinned row exists only through its cell', () => {
     ],
   })
   const viewed = '2025-04'
-  const ledger = ledgerFor(ds, viewed, { fullBelowRows: 0, dataMonths: 1 })
+  const ledger = ledgerFor(ds, viewed, { dataMonths: 1 })
   const diff = (cells: typeof ledger.cells) =>
     differing(ds, viewed, wholeLedger(ds), assembleRows({ ...ledger, cells }), ['months', 'goalsFlows', 'paceMonths'], {
       clock: LATER,
@@ -240,7 +239,7 @@ describe('a month with no pinned row exists only through its cell', () => {
   })
 
   it('loses a month if the cell of a sum of zero is dropped', () => {
-    const zeroMonth = ledgerFor(ds, '2025-02', { fullBelowRows: 0, dataMonths: 1 })
+    const zeroMonth = ledgerFor(ds, '2025-02', { dataMonths: 1 })
     expect(zeroMonth.cells.map((c) => c.budgetMonth)).toEqual(['2025-01', '2025-03', '2025-04'])
     const without = zeroMonth.cells.filter((c) => c.amountCents !== 0)
     const keys = ['months', 'goalsFlows']

@@ -1,11 +1,8 @@
-/**
- * Which months of a held ledger to keep as rows: the whole ledger while it is small, otherwise the window around the
- * month on screen and the newest window.
- */
+/** Which months of a held ledger to keep as rows: the window around the month on screen and the newest window. */
 import type { ReferencePart } from '../domain/data/ledgerParts'
 import { sortedMonths } from '../domain/engine/dates'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, chooseHydratedMonths, holdsAsWindow } from '../domain/ledger'
-import { type HeldLedger, heldAsWindow } from './ledgerHold'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, chooseHydratedMonths } from '../domain/ledger'
+import type { HeldLedger } from './ledgerHold'
 
 /**
  * The months to hold as rows for a screen showing `viewed`: the window around it, and the newest window,
@@ -20,24 +17,22 @@ function windows(
   return sortedMonths([...chooseHydratedMonths(months, viewed, count), ...chooseHydratedMonths(months, newest, count)])
 }
 
-/** Every month for a ledger held in full, otherwise the windows. */
+/** The windows a held ledger keeps as rows for a screen showing `viewed`. */
 export function wantedMonths(
   held: HeldLedger,
   viewed: string,
   count: number = HYDRATED_DATA_MONTHS,
 ): string[] {
-  return heldAsWindow(held) ? windows(held.months, viewed, count) : held.months
+  return windows(held.months, viewed, count)
 }
 
-/** The months to read as rows for a reference: every month when the policy holds the ledger in full, otherwise the windows. */
+/** The months to read as rows for a reference: the windows. */
 export function monthsToHold(
   reference: ReferencePart,
   viewed: string,
   policy: HydrationPolicy,
 ): string[] {
-  return holdsAsWindow(reference.rowCount, policy)
-    ? windows(reference.months, viewed, policy.dataMonths)
-    : reference.months
+  return windows(reference.months, viewed, policy.dataMonths)
 }
 
 /**

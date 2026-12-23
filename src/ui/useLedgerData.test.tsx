@@ -7,7 +7,7 @@ import { saveLedgerSnapshot } from '../data/ledgerSnapshot'
 import { noteWriteResponse } from '../data/writeReceipts'
 import { sortedMonths } from '../domain/engine/dates'
 import { newestChargesOfSeries, seriesFromTransactions } from '../domain/engine/recurringSeries'
-import { HYDRATED_DATA_MONTHS, type HydrationPolicy, SIZE_POLICY, isCellRow } from '../domain/ledger'
+import { HYDRATED_DATA_MONTHS, type HydrationPolicy, isCellRow } from '../domain/ledger'
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexedDb'
 import { comparable, memorySource } from '../testing/ledgerSource'
@@ -30,7 +30,7 @@ import { fixedHistoryOf } from './buildLedgerModel'
 import { useLedgerData } from './useLedgerData'
 import { LEDGER_WINDOW_KEY } from '../config/ledgerWindow'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
 const big = adversarialLedger()
 const months = sortedMonths(big.transactions.map((t) => t.budgetMonth))
@@ -52,15 +52,6 @@ describe('useLedgerData', () => {
     expect(result.current.fromCache).toBe(false)
     expect(isWindow(model)).toBe(true)
     expect(comparable(sumsOf(model).transactions)).toEqual(comparable(whole.dataset.transactions))
-  })
-
-  it('loads the model buildExpenseModel makes from the whole dataset, with no sums, under the size policy', async () => {
-    const source = memorySource(small)
-    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
-    await waitFor(() => expect(result.current.status).toBe('ready'))
-    const whole = buildExpenseModel(small)
-    expect(comparable(result.current.model!.dataset.transactions)).toEqual(comparable(whole.dataset.transactions))
-    expect(result.current.model!.sums).toBeUndefined()
   })
 
   it('reports a load that fails, and loads again when asked to retry', async () => {
@@ -206,7 +197,7 @@ describe('useLedgerData', () => {
 describe('useLedgerData, the recurring series', () => {
   const labels = (history: { groups: Array<{ label: string }> }) => history.groups.map((g) => g.label).sort()
 
-  it('gives a windowed model a read of every transaction and how many there are, and a model held in full none', async () => {
+  it('gives a windowed model a read of every transaction and how many there are', async () => {
     const windowed = memorySource(big)
     const { result } = renderHook(() => useLedgerData(windowed, { policy: WINDOWED }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
@@ -218,12 +209,6 @@ describe('useLedgerData, the recurring series', () => {
       a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1,
     )
     expect(rows.map((t) => t.id)).toEqual(newestFirst.map((t) => t.id))
-
-    const full = memorySource(small)
-    const whole = renderHook(() => useLedgerData(full, { policy: SIZE_POLICY }))
-    await waitFor(() => expect(whole.result.current.status).toBe('ready'))
-    expect(whole.result.current.model!.exportAll).toBeUndefined()
-    expect(whole.result.current.model!.recent).toBeUndefined()
   })
 
   it('gives a windowed model the server’s recent activity: the newest rows by date, and the rows saved last', async () => {
@@ -298,39 +283,6 @@ describe('useLedgerData, the recurring series', () => {
     expect(source.calls).toContain('series')
     expect(labels(result.current.model!.history!)).toEqual(labels(fixedHistoryOf(fewMonths.transactions)))
   })
-
-  it('lets the size policy alone decide, one row either side of its line', async () => {
-    const fewMonths = syntheticLedger({ months: 5, perMonth: 10, seed: 4 })
-    const rows = fewMonths.transactions.length
-    const source = memorySource(fewMonths)
-    const sized = (fullBelowRows: number) => ({ policy: { fullBelowRows, dataMonths: HYDRATED_DATA_MONTHS } })
-    const over = renderHook(() => useLedgerData(source, sized(rows - 1)))
-    await waitFor(() => expect(over.result.current.status).toBe('ready'))
-    expect(over.result.current.model!.sums).toBeDefined()
-    expect(over.result.current.model!.exportAll?.count).toBe(rows)
-    over.unmount()
-    const under = renderHook(() => useLedgerData(source, sized(rows)))
-    await waitFor(() => expect(under.result.current.status).toBe('ready'))
-    expect(under.result.current.model!.sums).toBeUndefined()
-    expect(under.result.current.model!.exportAll).toBeUndefined()
-  })
-
-  it('says nothing about a model the size policy holds in full', async () => {
-    const source = memorySource(small)
-    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
-    await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(result.current.model!.historyNote).toBeUndefined()
-  })
-
-  it('gives a model the size policy holds in full no series, since the rows are the series', async () => {
-    const source = memorySource(small)
-    const { result } = renderHook(() => useLedgerData(source, { policy: SIZE_POLICY }))
-    await waitFor(() => expect(result.current.status).toBe('ready'))
-    act(() => void result.current.model!.watchHistory!())
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(result.current.model!.history).toBeUndefined()
-    expect(source.calls).not.toContain('series')
-  })
 })
 
 describe('useLedgerData, the window switch in the address', () => {
@@ -383,7 +335,7 @@ describe('useLedgerData, the window switch in the address', () => {
 })
 
 describe('useLedgerData, the descriptions of a window', () => {
-  it('gives a window an index that asks the server for the descriptions of the rows it does not hold, and a ledger held in full the plain one', async () => {
+  it('gives a window an index that asks the server for the descriptions of the rows it does not hold, and one that holds every row the plain one', async () => {
     const windowed = memorySource(big)
     const { result } = renderHook(() => useLedgerData(windowed, { policy: WINDOWED }))
     await waitFor(() => expect(result.current.status).toBe('ready'))

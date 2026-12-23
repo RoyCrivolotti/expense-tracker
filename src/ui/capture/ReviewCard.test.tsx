@@ -700,12 +700,12 @@ describe('the payment a notification was tapped for', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
 
   it('opens that payment’s form once the list has landed, and takes the id off the URL', () => {
-    window.history.replaceState(null, '', '/?ledger=off&review=' + id(2))
+    window.history.replaceState(null, '', '/?keep=1&review=' + id(2))
     const core = makeCore({ items: [rec(1), rec(2)] })
     show(core)
 
     expect(core.openForm).toHaveBeenCalledTimes(1)
-    expect(window.location.search).toBe('?ledger=off')
+    expect(window.location.search).toBe('?keep=1')
   })
 
   it('opens nothing for a payment no longer waiting, or where the app cannot write, and still clears the URL', () => {

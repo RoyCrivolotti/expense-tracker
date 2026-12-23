@@ -7,10 +7,9 @@ import { patchAfterTransactionCreate, patchAfterTransactionUpdate } from '../ui/
 import { adversarialLedger } from '../testing/adversarialLedger'
 import { makeTransaction } from '../testing/factories'
 import { memorySource } from '../testing/ledgerSource'
-import { syntheticLedger } from '../testing/syntheticLedger'
 import { LedgerSession } from './ledgerSession'
 
-const WINDOWED: HydrationPolicy = { fullBelowRows: 0, dataMonths: HYDRATED_DATA_MONTHS }
+const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const dataset = adversarialLedger()
 const newest = sortedMonths(dataset.transactions.map((t) => t.budgetMonth)).at(-1)!
 const flush = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -88,14 +87,6 @@ describe('LedgerSession.copy, what to keep on the device', () => {
     expect(session.copy()!.series).toBeNull()
   })
 
-  it('has no series for a ledger held in full, whose rows are the series', async () => {
-    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const { session } = await open(memorySource(small), { fullBelowRows: 100_000, dataMonths: HYDRATED_DATA_MONTHS })
-    session.watchSeries()
-    await flush()
-    expect(session.copy()!.series).toBeNull()
-  })
-
   it('is nothing before anything is held, and while what is held is a copy', async () => {
     const empty = new LedgerSession(memorySource(dataset), { policy: WINDOWED })
     expect(empty.copy()).toBeNull()
@@ -145,13 +136,7 @@ describe('LedgerSession.restore, with the series kept in a copy', () => {
     expect(session.copy()!.series).toEqual(seriesFromTransactions(source.dataset.transactions))
   })
 
-  it('ignores series handed with a ledger held in full, and with rows at no known revision', async () => {
-    const small = syntheticLedger({ months: 12, perMonth: 10, seed: 1 })
-    const full = await open(memorySource(small), { fullBelowRows: 100_000, dataMonths: HYDRATED_DATA_MONTHS })
-    const session = new LedgerSession(memorySource(small))
-    session.restore(full.session.getState().held!, newest, everySeries)
-    expect(session.getState().series).toBeNull()
-
+  it('ignores series handed with rows at no known revision', async () => {
     const { session: windowed } = await withSeries()
     const unknown = new LedgerSession(memorySource(dataset), { policy: WINDOWED })
     unknown.restore({ ...windowed.getState().held!, revision: null }, newest, everySeries)

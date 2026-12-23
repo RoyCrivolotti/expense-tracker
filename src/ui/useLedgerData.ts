@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { currentWindowPolicy } from '../config/ledgerWindow'
 import type { LedgerPartsSource } from '../data/dataSource'
-import { heldAsWindow } from '../data/ledgerHold'
 import type { SessionOptions } from '../data/ledgerSession'
 import { TransactionPager } from '../data/transactionPager'
 import { onWriteReceipt } from '../data/writeReceipts'
@@ -50,10 +49,10 @@ function shown({
 }
 
 /**
- * The model of a ledger held open, for the screens that `useExpenseData` serves from the whole dataset. A
- * write is patched in at once; one the server answered with more than the patch shows is followed by a read
- * of the whole ledger (`LedgerSession`). `viewMonth` tells it which month the screens show, so that the
- * rows of that month's window are read. Receipt lists are read when a screen asks for them (`ensureReceipts`).
+ * The model of a ledger held open as a window, which every screen reads. A write is patched in at once; one the server
+ * answered with more than the patch shows is followed by a read of the whole ledger (`LedgerSession`). `viewMonth`
+ * tells it which month the screens show, so that the rows of that month's window are read. Receipt lists are read when
+ * a screen asks for them (`ensureReceipts`).
  *
  * The owner's snapshot is shown first when there is one, read-only, while the server is read behind it
  * (`startLedger`), and stays when that read fails or the browser is offline, until a refresh reads. A start, a refresh
@@ -83,12 +82,10 @@ export function useLedgerData(
   const keptSeries = useRef<unknown>(null)
   // The series are read after the rows, when a screen first wants them, so the copy saved at the start has none.
   useEffect(() => keepSeries(session, owner, keptSeries), [session, owner, series, revision])
-  // A ledger held in full has every row to work the series out from, as the screens do without a history.
-  const windowed = held !== null && heldAsWindow(held)
-  const note = historyNoteOf(windowed && !series, state)
+  const note = historyNoteOf(held !== null && !series, state)
   const model = useMemo<ExpenseModel | undefined>(
-    () => ledgerModelOf({ held, series, windowed, offline, receiptsFailed, note, session, usage, pagedList, source }),
-    [held, series, windowed, offline, receiptsFailed, note, session, usage, pagedList, source],
+    () => ledgerModelOf({ held, series, offline, receiptsFailed, note, session, usage, pagedList, source }),
+    [held, series, offline, receiptsFailed, note, session, usage, pagedList, source],
   )
 
   const viewMonth = useCallback((month: string) => void viewAndKeep(session, owner, month), [session, owner])
