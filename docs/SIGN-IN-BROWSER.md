@@ -168,9 +168,9 @@ move could land on the other.
 **The sheet is fetched as soon as the app is open**, its logos included, and not when it is first asked for. When a session
 ends, a release can have replaced the files of a tab left open, or the network can be gone.
 
-Where no service worker is installed yet, one thing can undo that. If either script inside the sheet, `SignInPanel` or
-`signInFlow`, fails in that first fetch, the browser remembers the failure for as long as the page is open, and the sheet
-cannot open until the page is loaded again. The sheet's own file, its styles and its logos are asked for again.
+Where no service worker is installed yet, one thing can undo that. If any of the three scripts inside the sheet,
+`SignInPanel`, `signInFlow` or the shared `Notice`, fails in that first fetch, the browser remembers the failure for as
+long as the page is open, and the sheet cannot open until the page is loaded again. The sheet's own file, its styles and its logos are asked for again.
 
 **Signing out** (Settings, Account) first sends what still waits out its Undo, then asks the server. Only once that has
 answered does the page drop what it keeps and show the sign-in screen; on a failure it says so and nothing changes. The
