@@ -10,6 +10,7 @@ import { maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLin
 import { COLUMN, patchValue, type PatchableTxnKey, type TxnPatch } from './dbTransactionPatch'
 import { assertAmountSignAgainstRow, assertPatchOwnership, settleGuard } from './dbWriteGuards'
 import { monthFull, roomForOneSql } from './monthRoom'
+import { asReturned, gone, withUnteaching } from './adapters/d1CaptureCorrections'
 
 /**
  * Attach derived status and current labels to a stored row. Exported so
@@ -176,7 +177,17 @@ async function whyNotUpdated(
   return patch.settledBy != null ? settledElsewhere : new HttpError(404, 'Transaction not found')
 }
 
+/** Writes the patch, and un-teaches capture what the row's saved payment taught (`withUnteaching`). */
 export async function updateTransaction(
+  env: Env,
+  owner: string,
+  id: number,
+  patch: TxnPatch,
+): Promise<Transaction> {
+  return withUnteaching(env.DB, owner, [id], () => writePatch(env, owner, id, patch), asReturned)
+}
+
+async function writePatch(
   env: Env,
   owner: string,
   id: number,
@@ -217,9 +228,18 @@ export async function updateTransaction(
  * an R2 delete cannot join a D1 batch.
  *
  * A row that is missing or not the owner's is not an error: the two cannot be told apart, and a delete whose answer was
- * lost is repeated by the browser, so the repeat has to end the way the first one did.
+ * lost is repeated by the browser, so the repeat has to end the way the first one did. What the row's saved payment
+ * taught capture is taken back (`withUnteaching`).
  */
 export async function deleteTransaction(
+  env: Env,
+  owner: string,
+  id: number,
+): Promise<void> {
+  await withUnteaching(env.DB, owner, [id], () => removeOne(env, owner, id), gone)
+}
+
+async function removeOne(
   env: Env,
   owner: string,
   id: number,

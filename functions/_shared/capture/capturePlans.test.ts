@@ -61,6 +61,7 @@ import {
   SAME_WORDINGS_SQL,
 } from './captureSameSql'
 import { BLANK_OLD_TEXT_SQL, CLEAR_DECIDED_NUMBERS_SQL, FORGET_OLD_MESSAGES_SQL } from './captureSweepSql'
+import { DROP_EMPTY_MERCHANTS_SQL, GIVE_VOTES_SQL, SAVED_PAYMENTS_SQL, TAKE_VOTES_SQL } from './captureCorrectionsSql'
 import { COUNTED_SOURCES_SQL, MUTED_TEMPLATES_SQL, SOURCE_OUTCOMES_SQL } from './captureStatusSql'
 import { CREATE_KEY_SQL, FIND_KEY_SQL, LIST_KEYS_SQL, REVOKE_KEY_SQL, TOUCH_KEY_SQL } from './captureKeysSql'
 import {
@@ -583,6 +584,33 @@ describe.each([false, true])('capture statement plans, with table statistics: %s
       const plan = planOf(db, sql, [...params])
       expect(plan, name).not.toMatch(/\bSCAN (capture_\w+|recommendations)\b/)
     }
+  })
+
+  it('un-teaches a correction through the owner’s rows, never by scanning a table', () => {
+    const db = seeded(analyze)
+    const change = {
+      key: 'merchant 1',
+      amountCents: -1,
+      description: 'Shop 1',
+      categoryId: null,
+      type: 'expense',
+      accountId: 1,
+      by: 1,
+      at: 't',
+    }
+    const changes = JSON.stringify([change, { ...change, amountCents: 100, by: -1 }])
+    for (const [name, sql, params] of [
+      ['the saved payments of the rows', SAVED_PAYMENTS_SQL, [OWNER, '[1, 2, 3]']],
+      ['take votes', TAKE_VOTES_SQL, [OWNER, changes]],
+      ['give votes', GIVE_VOTES_SQL, [OWNER, changes]],
+      ['drop empty rows', DROP_EMPTY_MERCHANTS_SQL, [OWNER, changes]],
+    ] as const) {
+      const plan = planOf(db, sql, [...params])
+      expect(plan, name).not.toMatch(/\bSCAN (capture_\w+|recommendations|transactions)\b/)
+    }
+    expect(planOf(db, SAVED_PAYMENTS_SQL, [OWNER, '[1]'])).toMatch(
+      /SEARCH r USING INDEX idx_recommendations_txn \(owner=\? AND txn_id=\?\)/,
+    )
   })
 
   it('does not scan for a replay or a counter or a card write', () => {
