@@ -260,6 +260,15 @@ describe('a decided payment', () => {
     },
   )
 
+  it('with no date of its decision, made by hand, loses them a day after the payment came in', async () => {
+    const old = pay({ state: 'dismissed', description: null }, { receivedAt: ago(DAY + 1), body: null })
+    const young = pay({ state: 'dismissed', description: null }, { receivedAt: ago(DAY), body: null })
+    sqlite.exec('UPDATE recommendations SET decided_at = NULL')
+    await sweep()
+    expect(numbersOf(old.events[0]!)).toEqual({ slots: null, last4: null, account_digits: null })
+    expect(numbersOf(young.events[0]!)).toEqual({ slots: SLOTS, last4: '4821', account_digits: null })
+  })
+
   it('with each of its pushes, a joined one too, and only those holding something', async () => {
     const { events } = pay(
       { state: 'dismissed', description: null },
