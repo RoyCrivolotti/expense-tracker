@@ -83,12 +83,13 @@ list is `functions/_shared/auth/publicRoutes.ts`.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), and in `test` whether the test sign-in is on. Reads no database |
+| `GET /api/auth/ways` | `{ providers, review, test }`: the providers whose every setting is present (none without `SIGN_IN_RATE_KEY`), in `review` whether Apple's reviewer's code is taken, and in `test` whether the test sign-in is on. Reads no database |
 | `POST /api/auth/start` | Takes `{ provider, challenge, surface }` as same-origin JSON and answers `{ authorizeUrl }`, the provider's page for this trip. Any other field, `mode` included, is a 400. A provider not configured, or `SIGN_IN_RATE_KEY` unset, is a 503 naming the setting. `surface` is where the person is, as the page judges it: `web` (a phone or tablet browser, or a Home Screen app), `computer` (a browser on a computer) or `ios` (the iPhone app, a 503 until [its setting](./SIGN-IN-IPHONE.md#setting-it-up) is there). It decides [how long the session may go unused](#sessions); the server never guesses it, and nothing after the start can change it |
 | `GET /api/auth/google/callback` | Google sends the person back here |
 | `POST /api/auth/apple/callback` | Apple posts a form here from its own site, so it is exempt from the same-origin JSON rule, for that method and path alone |
 | `POST /api/auth/redeem` | Takes `{ handover, verifier }` as same-origin JSON and makes the session: sets the session cookie and the device mark, and answers `{ ok, account, isNew }`, with both as in [the status answer](#the-status-answer), so the page knows whose session it holds before it asks anything else. `pushDevices`, optional, lists the ids of the page's own push devices (at most 10), whose [notifications](./PUSH.md#what-is-stored) go on in the new session; an id that is not the person's changes nothing and is not mentioned. Any other field is a 400. A refusal is the same 401 whatever the reason, and names nobody |
 | `POST /api/auth/dev` | The test sign-in, for local work only: a 404 on every deployed host ([below](#the-test-sign-in)) |
+| `POST /api/auth/review` | Apple's reviewer's code, a 404 while none is set ([SIGN-IN-APP-REVIEW.md](./SIGN-IN-APP-REVIEW.md)) |
 
 A trip is a row in `sign_in_flows`, keyed by the SHA-256 of the `state` sent to the provider, and lives ten minutes.
 The callback claims it in one statement, so a state that is unknown, used, late or for the other provider claims
@@ -193,8 +194,7 @@ curl -b jar http://localhost:8788/api/access/status
 ```
 
 A new person has to [start a ledger](./SIGN-IN-NEW-LEDGER.md) first, and their writes are a 402 until they are entitled ([below](#who-may-write)). The same server on
-`http://127.0.0.1:8788` is not a session host and answers as the old address does, by the Access header set by hand
-([ACCESS.md](./ACCESS.md)).
+`http://127.0.0.1:8788` is not a session host and answers as the old address does, by the Access header set by hand ([ACCESS.md](./ACCESS.md)).
 
 ## Sessions
 

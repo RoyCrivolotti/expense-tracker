@@ -35,6 +35,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [SIGN-IN-BROWSER.md](./SIGN-IN-BROWSER.md) | Contributor | On a host of Keel's own sign-in: what the browser keeps for a person, under which key, and what each answer of the server does to it |
 | [SIGN-IN-NEW-LEDGER.md](./SIGN-IN-NEW-LEDGER.md) | Contributor | What a person who signs in for the first time sees and may reach until they start a ledger, the route that starts it, and which version of the terms is kept |
 | [SIGN-IN-CHANGES.md](./SIGN-IN-CHANGES.md) | Operator | What it takes to change who can get into an account: the routes that confirm it is the person, what that does and does not protect against, and how a person is removed |
+| [SIGN-IN-APP-REVIEW.md](./SIGN-IN-APP-REVIEW.md) | Operator | How Apple's reviewer signs in with a code: what to set and clear for each review, what the code opens, the demo ledger |
 | [SIGN-IN-IPHONE.md](./SIGN-IN-IPHONE.md) | Contributor, operator | Signing in from the iPhone app: where the trip ends, what the page and the app say to each other, and the setting that turns it on |
 | [OPS.md](./OPS.md) | Operator | Staging setup, the scripts, the demo account |
 | [MEASURING.md](./MEASURING.md) | Operator | Measuring rows billed per route on a deployed D1, safely |
