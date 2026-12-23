@@ -90,7 +90,10 @@ CODE_SIGN_ENTITLEMENTS = Keel.entitlements
 `KEEL_PRODUCT_IDS` names the plans the app sells, in the order it shows them. The tracked ones are invented and exist
 only in `ios/Keel.storekit`; a build for the App Store sets its own in `ios/Local.xcconfig`, and they must match the
 server's `APPLE_PRODUCT_IDS`. A Release build stops if they are still the invented ones, or if its address is not
-`https` on the usual port.
+`https` on the usual port. An archive stops unless it is the configuration named Release, without `DEBUG` in
+`SWIFT_ACTIVE_COMPILATION_CONDITIONS` or `-DDEBUG` in `OTHER_SWIFT_FLAGS`: the other checks go by that name, and
+`DEBUG` brings in the store's test page and the web inspector. `scripts/iosBuildChecks.test.ts` runs the checks with
+each of these slips.
 
 ## What the app does itself
 
