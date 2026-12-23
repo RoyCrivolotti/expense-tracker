@@ -146,6 +146,10 @@ final class StorePageTests: StoreTestCase {
     }
 
     func testManageOpensApplesSheetAndThePageHearsWhenItHasClosed() async throws {
+        // Keel is an iPhone app (TARGETED_DEVICE_FAMILY = 1). On an iPad it runs in a window, and Apple's sheet is a card in
+        // the middle of the screen with its close button elsewhere, so the tap by place below would land on the page.
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? UIDevice.current.model
+        try XCTSkipIf(model.hasPrefix("iPad"), "Taps Apple's close button where it sits on an iPhone")
         _ = try await store.buyProduct(identifier: "test_monthly")
         app.terminate()
         app.launchArguments = ["-StorePage"]
