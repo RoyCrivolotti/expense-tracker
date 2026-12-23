@@ -4,7 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
-import { applyMigration, migratedDatabase, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { applyMigration, migratedDatabase, migrationFiles, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { main } from './entitlement-free'
 
 const NOW = new Date('2027-05-01T10:00:00.000Z')
@@ -221,6 +221,22 @@ describe('taking the free mark back', () => {
       expect(writes()).toEqual([])
       expect(markOf(Number(id)).free_reason).toBe(reason)
     }
+  })
+})
+
+describe('the ledger it shows', () => {
+  it('of a carried-over person is the one at their address, not under their number', async () => {
+    sqlite = migratedDatabase('0048')
+    sqlite.exec("DELETE FROM settings; INSERT INTO allowed_users (email, status) VALUES ('ana@example.com', 'active')")
+    for (const file of migrationFiles().filter((name) => name > '0049')) applyMigration(sqlite, file)
+    const id = Number(everyone()[0]?.id)
+    const add = sqlite.prepare('INSERT INTO categories (name, owner) VALUES (hex(randomblob(8)), ?)')
+    for (const owner of ['ana@example.com', 'ana@example.com', `u${id}`]) add.run(owner)
+
+    const { code, said } = await run(`${DB} ${id} --reason family`)
+    expect(code).toBe(1)
+    expect(said).toContain('Their ledger: 0 transactions, 0 accounts, 2 categories.')
+    expect(said).not.toContain('@')
   })
 })
 
