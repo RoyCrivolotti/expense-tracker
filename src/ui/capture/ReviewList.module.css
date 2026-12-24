@@ -502,7 +502,7 @@ section.card {
   margin: 0;
   padding: 0.7rem 0 0.3rem;
   /* The sheet's own background, so rows scroll under the day and not through it. */
-  background: var(--color-bg);
+  background: var(--exp-sheet);
   font-size: 0.78rem;
   font-weight: 650;
   color: var(--color-text-muted);

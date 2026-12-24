@@ -29,7 +29,8 @@
 }
 
 .monthCard {
-  background: var(--color-bg-subtle, color-mix(in srgb, var(--color-text) 4%, var(--color-bg)));
+  --exp-field: var(--exp-field-on-card);
+  background: var(--exp-card);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
   padding: 0.75rem 0.9rem;
@@ -68,7 +69,8 @@
 
 /* Accordion */
 .accordion {
-  background: var(--color-bg-subtle, color-mix(in srgb, var(--color-text) 4%, var(--color-bg)));
+  --exp-field: var(--exp-field-on-card);
+  background: var(--exp-card);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
   overflow: hidden;

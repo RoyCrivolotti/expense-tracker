@@ -23,7 +23,8 @@
 .sheet {
   width: 100%;
   max-width: 22rem;
-  background: var(--color-bg);
+  --exp-field: var(--exp-field-on-card);
+  background: var(--exp-sheet);
   border: 1px solid var(--color-border);
   border-radius: 1.25rem 1.25rem 0 0;
   padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0));

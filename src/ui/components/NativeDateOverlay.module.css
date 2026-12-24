@@ -21,9 +21,9 @@
   display: block;
   width: 100%;
   padding: 0.65rem 0.75rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.75rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.95rem;

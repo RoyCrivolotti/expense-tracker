@@ -81,9 +81,9 @@
 .field select {
   width: 100%;
   padding: 0.65rem 0.75rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.75rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.95rem;
@@ -197,7 +197,7 @@
   margin: 0 -1.1rem calc(-1 * var(--sheet-pad));
   padding: 0.7rem 1.1rem var(--sheet-pad);
   border-top: 1px solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--exp-sheet);
 }
 .pinned > .error {
   flex: 0 0 100%;

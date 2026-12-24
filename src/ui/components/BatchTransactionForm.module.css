@@ -61,9 +61,9 @@
 .compactType {
   min-width: 0;
   padding: 0.4rem 0.3rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.82rem;
@@ -76,9 +76,9 @@
 .compactAmount {
   min-width: 0;
   padding: 0.4rem 0.3rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.88rem;
@@ -96,9 +96,9 @@
 .compactSelect {
   min-width: 0;
   padding: 0.4rem 0.3rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.82rem;
