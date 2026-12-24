@@ -22,4 +22,8 @@ describe('a chart tooltip row', () => {
     expect(body).toMatch(/align-items:\s*center\s*;/)
     expect(body).not.toMatch(/baseline/)
   })
+
+  it('breaks a name with no spaces anywhere, so it cannot run over its figure', () => {
+    expect(rule('.tooltipLabel')).toMatch(/overflow-wrap:\s*anywhere\s*;/)
+  })
 })
