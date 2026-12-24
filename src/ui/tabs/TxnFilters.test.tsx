@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import sheetStyles from '../components/Modal.module.css'
 import { TxnFilters, type TxnFiltersProps } from './TxnFilters'
 
 function baseProps(overrides: Partial<TxnFiltersProps> = {}): TxnFiltersProps {
@@ -178,6 +179,15 @@ describe('TxnFilters', () => {
     // The control keeps its accessible name; the visible title above it is gone.
     expect(screen.getByRole('radiogroup', { name: 'Date scope' })).toBeInTheDocument()
     expect(screen.queryByText('Date scope')).not.toBeInTheDocument()
+  })
+
+  it('opens as a sheet that keeps the field being typed in on screen while a phone keyboard is up', async () => {
+    // With two or one fields to a row the sheet is taller than what a keyboard leaves; without this the Minimum
+    // amount went under the keys at 320 and 393px with text at 150%.
+    const user = userEvent.setup()
+    render(<TxnFilters {...baseProps()} />)
+    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveClass(sheetStyles.sheetTall!)
   })
 
   it('closes the filter sheet from its own Close button', async () => {

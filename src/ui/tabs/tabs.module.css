@@ -275,22 +275,23 @@
   gap: 0.6rem;
 }
 /*
- * Every filter field in the sheet, three to a row (see FilterFields). A fixed column
- * count gives each field the same width however many exist; four fields drop to two
- * columns so none is left alone on a row.
+ * Every filter field in the sheet, three to a row at most (see FilterFields); four fields
+ * drop to two columns so none is left alone on a row. A box is never narrower than a chosen
+ * value of about 17 characters with its arrow ("Entertainment", "Tax deductible"): 140px for
+ * the two, as phones draw a field's text at 16px whatever the text size, plus the padding and
+ * border. So a phone holds two to a row, or one with larger text; a wide sheet holds three.
  */
 .filterFields {
+  --filter-field-min: calc(140px + 1.2rem);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--filter-field-min), (100% - 1.2rem) / 3), 1fr));
   gap: 0.6rem;
 }
 .filterFields select {
-  /* Three to a row leaves about 106px a box on a 375px phone; "Category" and the native
-     arrow need most of it, so the sides give a little back. */
   padding-inline: 0.6rem;
 }
 .filterFields[data-columns='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--filter-field-min), (100% - 0.6rem) / 2), 1fr));
 }
 .filterFields select.activeSelect {
   border-color: var(--color-accent);

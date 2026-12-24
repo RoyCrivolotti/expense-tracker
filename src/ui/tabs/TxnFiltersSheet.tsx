@@ -47,7 +47,7 @@ interface TxnFiltersSheetProps {
  */
 export function TxnFiltersSheet(p: TxnFiltersSheetProps) {
   return (
-    <Modal title="Filters" onClose={p.onClose}>
+    <Modal title="Filters" onClose={p.onClose} revealFields>
       <div className={styles.filterSecondary}>
         <FilterFields {...p} />
         <AmountRangeRow {...p} />
