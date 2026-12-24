@@ -48,25 +48,25 @@ export function useCloseGuard(
   return { confirming, requestClose, cancel, modalOnClose: confirming ? cancel : requestClose }
 }
 
-/** The unsaved-work state of both tabs, and the confirm that guards closing over it. */
+/** The unsaved-work state of both forms, and the confirm that guards closing over it. */
 export function useDraftGuards(onClose: () => void) {
-  // Both forms stay mounted (see the `hidden` props in TransactionModal) so switching the
-  // "Add one" / "Add multiple" tab back and forth never loses what's already
-  // typed on either side — each keeps its own state alive while hidden.
+  // Both forms stay mounted (see the `hidden` props in TransactionModal) so going to
+  // "Add multiple" and Back again never loses what's already typed on either
+  // side — each keeps its own state alive while hidden.
   const [singleDirty, setSingleDirty] = useState(false)
   const [batchDirty, setBatchDirty] = useState(false)
-  // The batch tab saved while the single tab still holds an unsaved draft.
+  // The batch form saved while the single form still holds an unsaved draft.
   const [discardingOther, setDiscardingOther] = useState(false)
   // Receipts stranded on a row that did save. Not "unsaved changes".
   const [stranded, setStranded] = useState(0)
   // Either side counts, not just the currently visible one: closing from an
-  // empty batch tab would otherwise silently drop a still-hidden, filled-in
+  // empty batch form would otherwise silently drop a still-hidden, filled-in
   // single-transaction draft (and vice versa).
   const anyDirty = singleDirty || batchDirty
   const { confirming, cancel, modalOnClose } = useCloseGuard(anyDirty, onClose)
 
   /**
-   * The batch tab finished. The single form stays mounted behind it and keeps
+   * The batch form finished. The single form stays mounted behind it and keeps
    * its own draft — staged receipts included — so this cannot just close.
    */
   const closeFromBatch = () => {
@@ -87,7 +87,7 @@ export function useDraftGuards(onClose: () => void) {
   }
 }
 
-/** Which tab is showing, which step the single form is on, and whether the batch tab exists at all. */
+/** Which form is showing, which step the single form is on, and whether the batch form exists at all. */
 export function useModalModes(
   editing: Transaction | null,
   seed: TransactionSeed | undefined,

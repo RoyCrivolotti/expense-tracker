@@ -165,25 +165,29 @@ describe('TransactionModal, opening', () => {
   })
 })
 
-describe('TransactionModal — batch mode toggle', () => {
-  it('shows the Add one / Add multiple toggle for a from-scratch add', () => {
+describe('TransactionModal — adding several at once', () => {
+  it('offers Add multiple as a button for a from-scratch add, with no Add one beside it', () => {
     renderModal()
-    expect(screen.getByRole('tab', { name: 'Add one' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Add multiple' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add multiple' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add one' })).not.toBeInTheDocument()
+    // Adding one is where the sheet starts, so there is nothing to go back to yet.
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
   })
 
-  it('switches to the batch form and back via the toggle', () => {
+  it('opens the batch form from the button, and Back returns to adding one', () => {
     renderModal()
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
-    expect(screen.getByText('Add multiple transactions')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Add multiple' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
+    expect(screen.getByRole('heading', { name: 'Add multiple transactions' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Add multiple' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Add one' }))
-    expect(screen.getByText('New transaction')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Add one' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('heading', { name: 'New transaction' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Add multiple' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
   })
 
-  it('hides the toggle when editing an existing transaction', () => {
+  it('offers no Add multiple when editing an existing transaction', () => {
     const txn: Transaction = {
       id: 1,
       date: '2026-01-01',
@@ -197,13 +201,13 @@ describe('TransactionModal — batch mode toggle', () => {
       status: 'posted',
     }
     renderModal({ editing: txn })
-    expect(screen.queryByRole('tab', { name: 'Add multiple' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add multiple' })).not.toBeInTheDocument()
     expect(screen.getByText('Edit transaction')).toBeInTheDocument()
   })
 
-  it('hides the toggle when a seed is present (duplicate / shortcut prefill)', () => {
+  it('offers no Add multiple when a seed is present (duplicate / shortcut prefill)', () => {
     renderModal({ seed: { description: 'Copied txn', amountCents: 500 } })
-    expect(screen.queryByRole('tab', { name: 'Add multiple' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add multiple' })).not.toBeInTheDocument()
   })
 
   it('keeps what was typed in the single form when switching to batch and back', () => {
@@ -211,17 +215,17 @@ describe('TransactionModal — batch mode toggle', () => {
     fireEvent.change(singleForm(container).getByLabelText('Description'), {
       target: { value: 'Coffee' },
     })
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Add one' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(singleForm(container).getByLabelText('Description')).toHaveValue('Coffee')
   })
 
   it('keeps what was typed in the batch form when switching to single and back', () => {
     renderModal()
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '12' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Add one' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     expect(screen.getByLabelText('Amount')).toHaveValue('12')
   })
 })
@@ -287,10 +291,10 @@ describe('TransactionModal — closing with unsaved input', () => {
   it('also asks to confirm when the batch form (not the visible one) has unsaved input', () => {
     const onClose = vi.fn()
     renderModal({ onClose })
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '12' } })
-    // Switch back to the (empty) single tab — the batch tab's draft is hidden, not gone.
-    fireEvent.click(screen.getByRole('tab', { name: 'Add one' }))
+    // Back to the (empty) single form — the batch form's draft is hidden, not gone.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
@@ -440,7 +444,7 @@ describe('TransactionModal — Escape while a date or month popover is open', ()
   it("closes just a batch row's date popover, not the whole modal", () => {
     const onClose = vi.fn()
     renderModal({ onClose })
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     fireEvent.click(screen.getByRole('button', { name: 'Date' }))
     expect(screen.getByRole('dialog', { name: 'Choose a date' })).toBeInTheDocument()
 
@@ -516,7 +520,7 @@ function swipeSheetDown(distance = 200) {
 const receipt = (name = 'flight.jpg') => new File([new Uint8Array([1, 2, 3])], name, { type: 'image/jpeg' })
 
 /**
- * The batch tab's own fields. It renders *before* the single form in the DOM,
+ * The batch form's own fields. It renders *before* the single form in the DOM,
  * so indexing from the end of a screen-wide query silently types into the wrong
  * one — which is exactly how the first draft of these tests failed.
  */
@@ -837,9 +841,9 @@ describe('TransactionModal — receipts staged on the add form', () => {
   })
 })
 
-describe('TransactionModal — the other tab’s draft', () => {
-  it('warns before a batch save discards a single-tab draft', async () => {
-    // The single form stays mounted behind the batch tab and keeps its draft,
+describe('TransactionModal — the other form’s draft', () => {
+  it('warns before a batch save discards a single-form draft', async () => {
+    // The single form stays mounted behind the batch form and keeps its draft,
     // staged receipts included. The batch success path bypassed the close guard.
     const { container, onClose } = renderModal({
       actions: { createTransactions: vi.fn().mockResolvedValue(undefined) },
@@ -848,7 +852,7 @@ describe('TransactionModal — the other tab’s draft', () => {
     fireEvent.change(form.getByLabelText(/amount/i), { target: { value: '50' } })
     fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: 'Taxi' } })
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     const batch = batchRegion(container)
     fireEvent.change(batch.getByLabelText('Amount'), { target: { value: '12' } })
     fireEvent.change(batch.getByPlaceholderText('e.g. Mercadona'), { target: { value: 'Coffee' } })
@@ -858,11 +862,11 @@ describe('TransactionModal — the other tab’s draft', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('closes straight away when the other tab has nothing in it', async () => {
+  it('closes straight away when the other form has nothing in it', async () => {
     const createTransactions = vi.fn().mockResolvedValue(undefined)
     const { container, onClose } = renderModal({ actions: { createTransactions } })
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Add multiple' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add multiple' }))
     const batch = batchRegion(container)
     fireEvent.change(batch.getByLabelText('Amount'), { target: { value: '12' } })
     fireEvent.change(batch.getByPlaceholderText('e.g. Mercadona'), { target: { value: 'Coffee' } })
@@ -930,14 +934,14 @@ describe('TransactionModal — installment sub-navigation', () => {
     expect(screen.getByText('New transaction')).toBeInTheDocument()
   })
 
-  it('hides the Add one / Add multiple tabs on the installment step, and brings them back', () => {
+  it('hides Add multiple on the installment step, and brings it back', () => {
     renderModal()
     fireEvent.click(screen.getByRole('button', { name: /no plan/i }))
-    // They switch the whole sheet; the installment step is a page inside it.
-    expect(screen.queryByRole('tab', { name: 'Add multiple' })).not.toBeInTheDocument()
+    // It switches the whole sheet; the installment step is a page inside it.
+    expect(screen.queryByRole('button', { name: 'Add multiple' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('tab', { name: 'Add multiple' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add multiple' })).toBeInTheDocument()
   })
 
   it('saves with no plan after a look at the installment step that changed nothing', async () => {

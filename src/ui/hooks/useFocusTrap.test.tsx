@@ -9,7 +9,7 @@ function TrapHarness({ hiddenFirst }: { hiddenFirst: boolean }) {
   useFocusTrap(ref, vi.fn())
   return (
     <div ref={ref}>
-      {/* A mounted-but-hidden sibling (e.g. the inactive Add one/Add multiple tab)
+      {/* A mounted-but-hidden sibling (e.g. the hidden batch form behind a single one)
        * sits first in DOM order — initial focus and Tab-cycling must skip it. */}
       <div hidden={hiddenFirst}>
         <input aria-label="hidden field" />

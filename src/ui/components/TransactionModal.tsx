@@ -5,7 +5,7 @@ import { BatchTransactionForm } from './BatchTransactionForm'
 import { Modal } from './Modal'
 import { useReviewSheet } from './reviewPages'
 import { ModalForms, SheetPager, type FormShared } from './TransactionModalForms'
-import { ModalGuards, ModeToggle } from './transactionModalParts'
+import { AddMultipleButton, ModalGuards } from './transactionModalParts'
 import { installmentNote, titleFor, useDraftGuards, useModalModes } from './transactionModalState'
 import { usePopoverTrapPause } from '../hooks/usePopoverTrapPause'
 
@@ -41,7 +41,7 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
       title={titleFor(editing, mode, formView, seed?.recommendationId !== undefined)}
       subtitle={hint ?? installmentNote(editing, model)}
       onClose={guards.modalOnClose}
-      onBack={formView === 'installment' ? () => setFormView('fields') : undefined}
+      onBack={backFor(formView, mode, setFormView, setMode)}
       trapPaused={guards.confirming || guards.discardingOther || popoverOpen}
       revealFields
       headerExtra={<SheetPager sheet={sheet} seed={seed} view={formView} pickerOpen={popoverOpen} />}
@@ -50,13 +50,12 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
         <>
           {/*
            * Not shown on the installment step: that is a sub-page of the single
-           * form — the header is already carrying its own title and a back arrow
-           * — and these tabs belong to the sheet above it. Pressing one there
-           * used to throw the sub-navigation away without saying so.
-           * BatchTransactionForm below stays mounted regardless, so hiding only
-           * the toggle costs no draft.
+           * form, whose header carries its own title and Back arrow, and leaving
+           * it from there used to throw the sub-navigation away without saying so.
+           * BatchTransactionForm below stays mounted regardless, so hiding the
+           * button costs no draft.
            */}
-          {formView === 'fields' && <ModeToggle mode={mode} onChange={setMode} />}
+          {formView === 'fields' && mode === 'single' && <AddMultipleButton onClick={() => setMode('batch')} />}
           <BatchTransactionForm
             model={model}
             actions={actions}
@@ -84,4 +83,16 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
       />
     </Modal>
   )
+}
+
+/** The header's Back arrow: from the installment step to its form, and from the batch form to adding one. */
+function backFor(
+  formView: 'fields' | 'installment',
+  mode: 'single' | 'batch',
+  setFormView: (view: 'fields' | 'installment') => void,
+  setMode: (mode: 'single' | 'batch') => void,
+): (() => void) | undefined {
+  if (mode === 'batch') return () => setMode('single')
+  if (formView === 'installment') return () => setFormView('fields')
+  return undefined
 }
