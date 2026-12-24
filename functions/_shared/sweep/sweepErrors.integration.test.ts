@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sweepEntitlements } from '#functions/_shared/sweep/entitlementSweep.ts'
-import { reportKey, type SweepReport } from '#functions/_shared/sweep/sweepReport.ts'
+import { reportKey, summary, type SweepReport } from '#functions/_shared/sweep/sweepReport.ts'
 import { createSweepWorld, DAY, type SweepWorld } from '#functions/_shared/testing/sweepWorld.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
@@ -174,6 +174,33 @@ describe('an error with one person', () => {
       error: 'Error: D1_ERROR: injected for the test',
     })
   })
+
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])(
+    'removal %s: they delete their account while being decided, then an error: never reported as removed',
+    async (_switch, removing) => {
+      const person = w.person({ clock: NOW - 150 * DAY })
+      const other = w.person({ clock: NOW - 95 * DAY })
+      const deleteThemself = failing((sql, args) => {
+        if (!signInsReadOf(person)(sql, args)) return false
+        w.sqlite.prepare('DELETE FROM user_identities WHERE user_id = ?').run(person)
+        w.sqlite.prepare('DELETE FROM users WHERE id = ?').run(person)
+        return true
+      })
+      const report = await w.run({ removing, db: deleteThemself })
+      expect(w.exists(person)).toBe(false)
+      expect(w.lineOf(report, person)).toMatchObject({
+        outcome: 'kept',
+        why: 'removed another way while an error stopped it',
+        error: 'Error: D1_ERROR: injected for the test',
+      })
+      expect(w.lineOf(report, other)?.outcome).toBe(removing ? 'removed' : 'would-remove')
+      expect(summary(report)).toMatch(new RegExp(`^sweep: removal ${_switch}, 2 due, ${removing ? 1 : 0} removed, `))
+      expect(await storedReport()).toEqual(report)
+    },
+  )
 
   it('nothing about them can be read after the error: a line without counts, and read first if it would remove', async () => {
     const person = w.person({ clock: NOW - 120 * DAY })
