@@ -1315,10 +1315,17 @@ describe('NetWorthChart money label', () => {
     expect(screen.getByText("in today's euros")).toBeInTheDocument()
   })
 
-  it("starts the phone's hint with it, as the title row there has the button for the full screen", () => {
+  it("says it above the phone's chart, with what the marks mean folded under the chart, word for word", () => {
     stubWidth(true)
-    renderHero()
-    expect(screen.getByText(/^In 2026 euros\. At a purchase year/)).toBeInTheDocument()
+    const { container } = renderHero()
+    const lead = screen.getByText('In 2026 euros.')
+    const help = screen.getByText(/^At a purchase year, return and contributions apply before the down payment/)
+    const svg = container.querySelector('svg[role="img"]')!
+    expect(lead.compareDocumentPosition(svg) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(help.closest('details')).not.toBeNull()
+    expect(help.closest('details')!.querySelector('summary')!.textContent).toBe('How to read this chart')
+    expect(svg.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(help.textContent).toMatch(/how much the return matters, not how likely an outcome is\.$/)
   })
 
   it('starts the hint of a chart that is not the hero with it as well', () => {

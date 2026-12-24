@@ -8,27 +8,25 @@ export interface HintText {
 }
 
 /**
- * The explanation above the hero chart. For a plan with no saved scenario everything but what the euros are is folded
- * behind "How to read this chart": that person has not met a purchase year or a return band yet, and a paragraph of them
- * above the first chart they see is the page's hardest sentence. Anyone with a saved scenario keeps it open, as it was.
+ * The line above a chart. A small chart has the whole of it; the hero has only what its euros are, and the rest is under
+ * the chart behind "How to read this chart" (ChartHowToRead), so the plan's result is what is read first.
  */
-export function ChartHint({
-  hint,
-  isHero,
-  savedScenarios,
-}: {
-  hint: HintText | null
-  isHero: boolean
-  savedScenarios: number
-}) {
+export function ChartHint({ hint, isHero }: { hint: HintText | null; isHero: boolean }) {
   if (hint === null) return null
-  if (!isHero || savedScenarios > 0) return <p className={styles.chartHint}>{`${hint.lead} ${hint.rest}`}</p>
+  return <p className={styles.chartHint}>{isHero ? hint.lead : `${hint.lead} ${hint.rest}`}</p>
+}
+
+/**
+ * Under the hero chart: what its marks mean and what the band is, word for word as it was above the chart, one tap
+ * away. Nothing on a chart without a hint (a wide screen has its note under the legend instead).
+ */
+export function ChartHowToRead({ hint, isHero }: { hint: HintText | null; isHero: boolean }) {
+  if (hint === null || !isHero) return null
   return (
-    <>
-      <p className={styles.chartHint}>{hint.lead}</p>
+    <div className={styles.howToRead}>
       <Disclosure title="How to read this chart">
         <p>{hint.rest}</p>
       </Disclosure>
-    </>
+    </div>
   )
 }
