@@ -53,7 +53,7 @@ export function TxnFiltersSheet(p: TxnFiltersSheetProps) {
         <AmountRangeRow {...p} />
         <DateScopeRow {...p} />
         {/* Unreachable in practice — selectMode can only start from the Select button
-            in SearchRow, which the sheet's own focus trap makes unreachable while this
+            beside the list, which the sheet's own focus trap makes unreachable while this
             is open — but kept so a locked field still explains itself if that ever
             changes, exactly as it did inline. */}
         {p.selectMode ? (

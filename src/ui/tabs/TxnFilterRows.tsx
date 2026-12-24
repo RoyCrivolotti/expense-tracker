@@ -19,57 +19,79 @@ export function LockShield({ label, onPress }: { label: string; onPress?: (() =>
   return <button type="button" className={styles.lockShield} onClick={onPress} aria-label={label} />
 }
 
+/** A magnifying glass, drawn like the icons in `../icons` (that file is at its size limit). */
+function SearchIcon({ className }: { className: string | undefined }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.4-4.4" />
+    </svg>
+  )
+}
+
 export function SearchRow({
   query,
   selectMode,
-  selectBusy = false,
-  canSelect,
   onQuery,
-  onToggleSelectMode,
   onLockedPress,
 }: {
   query: string
   selectMode: boolean
-  /** A bulk action is running, and leaving select mode would not stop it. */
-  selectBusy?: boolean
-  canSelect: boolean
   onQuery: (value: string) => void
-  onToggleSelectMode: () => void
   /** Pressing the locked search box: say why nothing happens. */
   onLockedPress?: (() => void) | undefined
 }) {
   return (
-    <div className={styles.filterTop}>
-      <div className={styles.searchWrap}>
-        <input
-          className={styles.search}
-          type="text"
-          inputMode="search"
-          placeholder="Search description, notes or amount…"
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          disabled={selectMode}
-        />
-        {query && !selectMode && (
-          <button type="button" className={styles.searchClear} onClick={() => onQuery('')} aria-label="Clear search">
-            <CloseIcon />
-          </button>
-        )}
-        {selectMode ? <LockShield label="Search is locked while rows are selected" onPress={onLockedPress} /> : null}
-      </div>
-      {/* A selection already under way can always be cancelled, even once the app has
-          gone read-only and could not start a new one. */}
-      {canSelect || selectMode ? (
-        <button
-          type="button"
-          className={styles.selectBtn}
-          onClick={onToggleSelectMode}
-          disabled={selectMode && selectBusy}
-        >
-          {selectMode ? 'Cancel' : 'Select'}
+    <div className={styles.searchWrap}>
+      {/* The hint names what is searched; the glass and the name say it is a search. */}
+      <SearchIcon className={styles.searchIcon} />
+      <input
+        className={styles.search}
+        type="text"
+        inputMode="search"
+        aria-label="Search transactions"
+        placeholder="Description, notes or amount"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+        disabled={selectMode}
+      />
+      {query && !selectMode && (
+        <button type="button" className={styles.searchClear} onClick={() => onQuery('')} aria-label="Clear search">
+          <CloseIcon />
         </button>
-      ) : null}
+      )}
+      {selectMode ? <LockShield label="Search is locked while rows are selected" onPress={onLockedPress} /> : null}
     </div>
+  )
+}
+
+export function SelectToggle({
+  selectMode,
+  selectBusy = false,
+  canSelect,
+  onToggleSelectMode,
+}: {
+  selectMode: boolean
+  /** A bulk action is running, and leaving select mode would not stop it. */
+  selectBusy?: boolean
+  canSelect: boolean
+  onToggleSelectMode: () => void
+}) {
+  // A selection already under way can always be cancelled, even once the app has gone
+  // read-only and could not start a new one.
+  if (!canSelect && !selectMode) return null
+  return (
+    <button type="button" className={styles.selectBtn} onClick={onToggleSelectMode} disabled={selectMode && selectBusy}>
+      {selectMode ? 'Cancel' : 'Select'}
+    </button>
   )
 }
 

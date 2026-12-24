@@ -722,7 +722,7 @@ async function readerKeepsPlaceIn(
     const release = site.hold('/api/expenses/reference')
     await page.reload()
     await page.getByRole('button', { name: 'Transactions' }).first().click()
-    const search = page.getByPlaceholder(/Search description/)
+    const search = page.getByPlaceholder(/Description, notes or amount/)
     await search.fill('corner')
     const row = page.getByText(deepDescription(down), { exact: true }).first()
     await row.scrollIntoViewIfNeeded()

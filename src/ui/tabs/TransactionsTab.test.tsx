@@ -11,6 +11,7 @@ import { ToastContext, type ToastApi } from '../hooks/useToast'
 import { TransactionsTab } from './TransactionsTab'
 import { resetStoppedSuggestionsForTests } from './stoppedSuggestions'
 import { RESULTS_ANCHOR_ID } from './scrollToResults'
+import styles from './tabs.module.css'
 
 // The native date input takes a new value in one step; the popover fallback has to be
 // clicked through.
@@ -577,9 +578,9 @@ describe('TransactionsTab upcoming charges', () => {
 
   it('shows the charges a search matches, as it shows the payments it matches', () => {
     render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
-    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Gy' } })
+    fireEvent.change(screen.getByPlaceholderText(/Description, notes or amount/), { target: { value: 'Gy' } })
     expect(screen.getByRole('button', { name: 'Add Gym' })).toBeInTheDocument()
-    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Rent' } })
+    fireEvent.change(screen.getByPlaceholderText(/Description, notes or amount/), { target: { value: 'Rent' } })
     expect(screen.queryByRole('region', { name: 'Upcoming' })).not.toBeInTheDocument()
   })
 
@@ -678,5 +679,38 @@ describe('TransactionsTab — the budget month on a row', () => {
     await waitFor(() => expect(screen.getByText('In December')).toBeInTheDocument())
     expect(screen.getAllByText("Jan '25")).toHaveLength(2)
     expect(screen.getByText("Dec '24")).toBeInTheDocument()
+  })
+})
+
+describe('TransactionsTab — the search line', () => {
+  const ledger = [makeTransaction({ id: 1, description: 'Rent', date: '2025-01-10', budgetMonth: '2025-01' })]
+
+  it('clears what was typed with the button that shows once something is', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const search = screen.getByRole('textbox', { name: 'Search transactions' })
+    expect(search).toHaveAttribute('placeholder', 'Description, notes or amount')
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+    fireEvent.change(search, { target: { value: 'Re' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveValue('')
+  })
+
+  it('draws the glass inside the field, before the hint, and hides it from screen readers', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const search = screen.getByRole('textbox', { name: 'Search transactions' })
+    const glass = search.parentElement!.querySelector('svg')
+    expect(glass).toHaveClass(styles.searchIcon!)
+    expect(glass).toHaveAttribute('aria-hidden', 'true')
+    expect(glass!.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps Select off the search line, with nothing flagged and no plans beside it', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" actions={makeActions()} />)
+    expect(screen.queryByRole('button', { name: /^Flagged/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Plans' })).toBeNull()
+    const select = screen.getByRole('button', { name: 'Select' })
+    const search = screen.getByPlaceholderText('Description, notes or amount')
+    expect(search.parentElement).not.toContainElement(select)
+    expect(search.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
