@@ -2954,6 +2954,13 @@ async function ownSignInAgainInAnotherTab(
       await until(() => says(each, SIGN_IN_ENDED), 10_000)
       await openingGone(each)
     }
+    // The browser can hand the copy over after the notice is up: three tabs of the app ask it for theirs at once.
+    check(
+      where,
+      'the one left open is on the copy',
+      await until(() => says(left, rowOf(ANA)), 10_000),
+      await left.locator('body').innerText(),
+    )
     await openSheet(page)
     // The data is held back (from both: Chromium sends one request for the two), and every word on the tab that is left open is looked at until it comes.
     const release = site.hold('/api/expenses/reference')

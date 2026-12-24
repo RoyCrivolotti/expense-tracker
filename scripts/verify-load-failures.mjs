@@ -71,11 +71,18 @@ async function until(
   return false
 }
 
+/**
+ * What the page shows, for a failure to say. The start's message is in a shadow root, which the page's text leaves out,
+ * and the tab marked as current tells a press that did nothing from a screen that did not come.
+ */
 const onScreen = (page) =>
   page
-    .locator('body')
-    .innerText()
-    .then((text) => text.replace(/\s*\n\s*/g, ' / ').slice(0, 300) || 'NOTHING')
+    .evaluate(() => {
+      const text = document.body.innerText.replace(/\s*\n\s*/g, ' / ').slice(0, 300) || 'NOTHING'
+      const message = document.getElementById('start-message')?.shadowRoot?.textContent
+      const tab = document.querySelector('[aria-current="page"]')?.textContent
+      return `${message ? `[start message: ${message}] ` : ''}${tab ? `[current tab: ${tab}] ` : ''}${text}`
+    })
     .catch((error) => String(error).split('\n')[0])
 
 const built = readdirSync(join(DIST, 'assets')).filter((name) => /\.(js|css)$/.test(name))

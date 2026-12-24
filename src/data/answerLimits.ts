@@ -37,6 +37,12 @@ export const STORE_CLAIM_MS = 30_000
 export const LEDGER_ANSWER_MS = 8000
 
 /**
+ * For the browser's own store to hand over a saved copy, while the person waits on a screen that has nothing else to
+ * say. A store that has not answered by now is not going to.
+ */
+export const COPY_LOOK_UP_MS = 3000
+
+/**
  * What the app says went wrong when a limit passed with nothing to show in the answer's place. It is read under
  * "Couldn't load expense data", so it takes that screen's plain apostrophe.
  */

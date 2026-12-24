@@ -3,6 +3,7 @@
  * the access check has failed, so the sign-in path of a browser that is online carries none of it.
  */
 import { mayHoldCopyOf } from './accountHere'
+import { COPY_LOOK_UP_MS } from './answerLimits'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 import { isCopyUnused } from './unusedDays'
 
@@ -11,9 +12,6 @@ const ask = <T>(request: IDBRequest<T>): Promise<T> =>
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
   })
-
-/** A store that has not answered by now is not going to, and the person is waiting on a screen that has nothing else to say. */
-const LOOK_UP_MS = 3000
 
 interface Named {
   version?: number
@@ -39,7 +37,7 @@ export async function savedCopyHere(): Promise<SavedCopy | null> {
   if (typeof indexedDB === 'undefined') return null
   let timer: ReturnType<typeof setTimeout> | undefined
   const giveUp = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), LOOK_UP_MS)
+    timer = setTimeout(() => resolve(null), COPY_LOOK_UP_MS)
   })
   try {
     return await Promise.race([lookUp(), giveUp])
