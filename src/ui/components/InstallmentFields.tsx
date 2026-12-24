@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { InstallmentDraft } from './installmentIntent'
 import { finalBudgetMonth } from '#src/engine/index.ts'
 import { shortMonthFullYearLabel } from '#src/engine/dates.ts'

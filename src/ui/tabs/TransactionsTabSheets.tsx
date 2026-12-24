@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { StatementPaymentRow } from '#src/engine/index.ts'
 import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'

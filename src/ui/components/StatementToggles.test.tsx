@@ -5,7 +5,7 @@ import type { Account, AccountStatement } from '#src/types.ts'
 import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { StatementToggles } from './StatementToggles'
 
 // The native date input takes a new value in one step; the popover fallback has to be

@@ -1,6 +1,6 @@
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { exitVars } from '../hooks/motion'
 import { QueuePager } from './QueuePager'
 import { useToast } from '../hooks/useToast'

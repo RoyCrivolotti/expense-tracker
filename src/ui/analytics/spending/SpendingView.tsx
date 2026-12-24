@@ -3,7 +3,7 @@ import type { AnalyticsBasis, SpendingGroupBy, SpendingGroupRow } from '#src/eng
 import { downloadCsv, monthlySummaryCsv } from '#src/data/exportCsv.ts'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthlySummaryRows } from '../monthlySummaryRows'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { type ChargesState, chargesState, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
 import { ChargesLine, HistoryNote } from '../HistoryNote'
 import type { TransactionsEntry } from '#src/ui/tabs/transactionsEntry.ts'

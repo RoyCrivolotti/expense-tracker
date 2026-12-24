@@ -7,7 +7,7 @@ import { syntheticLedger } from '../testing/syntheticLedger'
 import { buildExpenseModel } from './buildExpenseModel'
 import { ExpensesApp, ExpensesAppView } from './ExpensesApp'
 import { ToastProvider } from './hooks/ToastProvider'
-import type { ExpenseData } from './useExpenseData'
+import type { ExpenseData } from './expenseModel'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {

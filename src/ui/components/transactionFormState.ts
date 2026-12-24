@@ -3,7 +3,7 @@ import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
 import { recommendedBudgetMonth } from '#src/engine/status.ts'
 import { formatMoneyInput, type MoneyFormat } from '#src/engine/money.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { TransactionSeed } from '../actions'
 
 export interface FormFields {

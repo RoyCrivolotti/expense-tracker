@@ -3,7 +3,7 @@ import { buildReimbursementDraft, paymentForSelection, settleIdsFor } from '#src
 import { formatMoneyInput, parseMoneyToCents } from '#src/engine/money.ts'
 import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { defaultBudgetMonth } from '#src/engine/dates.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { Modal } from '../components/Modal'
 import { ReimbursementFields } from './ReimbursementForm'

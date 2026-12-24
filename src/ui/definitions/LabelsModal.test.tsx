@@ -7,7 +7,7 @@ import { makeDataset, makeLabel } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { LabelsModal } from './LabelsModal'
 
 const trip = makeLabel({ id: 1, name: 'Japan trip', description: 'Spring 2027' })

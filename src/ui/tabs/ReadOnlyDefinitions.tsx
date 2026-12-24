@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { Money } from '../components/Money'
 import { Card, Pill, SectionTitle } from '../components/primitives'

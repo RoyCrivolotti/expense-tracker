@@ -1,7 +1,7 @@
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { isStatementPaid } from '#src/engine/status.ts'
 import type { Account } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { findPaidOn } from './statementPaidOn'
 import { StatementSummaryRow } from './StatementSummaryRow'
 import styles from './StatementToggles.module.css'

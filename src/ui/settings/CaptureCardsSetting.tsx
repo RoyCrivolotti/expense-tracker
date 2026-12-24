@@ -11,7 +11,7 @@ import { maskedDigits } from '../capture/cardLinks'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import styles from './CaptureKeySetting.module.css'
 
 function messageOf(error: unknown): string {

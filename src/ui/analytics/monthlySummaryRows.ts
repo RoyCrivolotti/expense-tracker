@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 import type { AnalyticsBasis, CategoryActuals } from '#src/engine/index.ts'
 import { basisOptions, computeCategoryActuals } from '#src/engine/index.ts'

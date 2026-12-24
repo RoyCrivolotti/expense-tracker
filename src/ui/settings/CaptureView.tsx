@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { ChunkBoundary } from '../components/ChunkBoundary'
 import { chunked } from '../components/chunked'
 import { ScreenUnavailable } from '../components/ChunkFallbacks'

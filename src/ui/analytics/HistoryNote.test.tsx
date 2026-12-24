@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { HistoryNote } from './HistoryNote'
 
 const modelWith = (historyNote?: string) => ({ ...(historyNote ? { historyNote } : {}) }) as ExpenseModel

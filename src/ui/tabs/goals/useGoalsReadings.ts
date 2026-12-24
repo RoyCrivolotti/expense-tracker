@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { sumsOf } from '#src/ui/modelSums.ts'
 import {
   averageMonthlyCents,

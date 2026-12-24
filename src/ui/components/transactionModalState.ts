@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { ToastApi } from '../hooks/useToast'
 import { finalBudgetMonth } from '#src/engine/index.ts'

@@ -1,6 +1,6 @@
 import type { PossibleMatch, RecommendationInfo } from '../data/recommendationsApi'
 import { merchantKeyOf } from '../domain/capture/merchants'
-import type { ExpenseModel } from '../ui/useExpenseData'
+import type { ExpenseModel } from '../ui/expenseModel'
 import { buildExpenseModel } from '../ui/buildExpenseModel'
 import { makeDataset, makeTransaction } from './factories'
 

@@ -4,7 +4,7 @@ import { detectUpcoming } from '#src/domain/engine/recurringUpcoming.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { makeRecommendation, makeSeriesModel } from '#src/testing/reviewKit.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { pushesForCharges } from './recurringMarks'
 
 const model = makeSeriesModel()

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { type ChargesState, chargesState, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
 import { HistoryNote } from '../HistoryNote'
 import { NeedsLine } from '../shared/NeedsLine'

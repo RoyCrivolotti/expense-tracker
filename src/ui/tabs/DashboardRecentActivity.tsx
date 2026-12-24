@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { Transaction } from '#src/types.ts'
 import { latestTransactions, recentlyAdded } from '#src/engine/index.ts'

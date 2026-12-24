@@ -7,7 +7,7 @@ import { makeDataset, makeFlag } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { FlagsModal } from './FlagsModal'
 
 const work = makeFlag({ id: 1, name: 'Work travel', description: 'Reimbursable' })

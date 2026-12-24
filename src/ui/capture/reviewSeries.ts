@@ -4,7 +4,7 @@ import { matchPushesToSeries, type PushToMatch, type SeriesHint } from '#src/dom
 import { NO_HINT, seriesToFill, votedName } from '#src/domain/capture/seriesTap.ts'
 import { cleanText } from '#src/domain/capture/text.ts'
 import type { StoppedSeries } from '#src/domain/engine/recurringUpcoming.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { historyPending } from '../useHistoryWatch'
 import { historyOf, knownReferences, taught } from './reviewReading'
 

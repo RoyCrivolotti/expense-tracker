@@ -6,7 +6,7 @@ import type { ExpenseActions } from '../actions'
 import { makeDataset, makeLabel } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { LabelList } from './LabelList'
 
 const trip = makeLabel({ id: 1, name: 'Japan trip', description: 'Spring 2027' })

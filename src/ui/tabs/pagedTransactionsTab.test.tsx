@@ -15,7 +15,7 @@ import { buildExpenseModel } from '../buildExpenseModel'
 import { ConnectivityContext } from '../hooks/connectivityContext'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { pagedListOf } from '../pagedTransactionList'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { RESULTS_ANCHOR_ID } from './scrollToResults'
 import { TransactionsTab } from './TransactionsTab'
 

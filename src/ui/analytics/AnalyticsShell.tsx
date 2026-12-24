@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ExpenseActions } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { defaultBudgetMonth } from '#src/engine/index.ts'
 import { todayLocalIso } from '../dates'
 import { SectionTabs } from '../components/SectionTabs'

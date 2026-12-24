@@ -6,7 +6,7 @@ import type { TxnFilter } from '../domain/engine/transactions'
 import type { Transaction } from '../domain/types'
 import type { ExpenseActions } from './actions'
 import type { useSelectionCore } from './tabs/useTransactionSelection'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /** What the Transactions tab lists for a filter, however the rows came to be here. */
 export interface ListView {

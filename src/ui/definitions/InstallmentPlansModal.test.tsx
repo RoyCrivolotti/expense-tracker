@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { makeDataset, makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'

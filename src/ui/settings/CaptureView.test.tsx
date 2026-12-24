@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { CaptureView } from './CaptureView'
 
 vi.mock('./CaptureSetupSetting', () => ({ CaptureSetupSetting: () => <p>setup steps</p> }))

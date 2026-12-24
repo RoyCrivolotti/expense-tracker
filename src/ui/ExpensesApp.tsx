@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { ExpenseDataSource, LedgerSource } from '../data/dataSource'
-import type { ExpenseData } from './useExpenseData'
+import type { ExpenseData } from './expenseModel'
 import type { HubGrants } from '../hubNavItems'
 import { LeaveGuardProvider } from './nav/LeaveGuardProvider'
 import { prefetchOnboardingWizard } from './components/onboardingChunk'

@@ -9,7 +9,7 @@ import { sessionWithCounts, useListFailure } from './ledgerWrites'
 import { pagedListOf } from './pagedTransactionList'
 import { keepSeries, viewAndKeep, type Phase } from './useLedgerLoad'
 import { type OpenOptions, useLedgerOpen } from './useLedgerOpen'
-import type { ExpenseData, ExpenseModel } from './useExpenseData'
+import type { ExpenseData, ExpenseModel } from './expenseModel'
 
 /** A search box sets the filter at every key; the list is read once the text has held still this long. */
 const LIST_SETTLE_MS = 250

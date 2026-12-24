@@ -28,7 +28,7 @@ import { patchAfterTransactionCreate } from '#src/ui/datasetPatches.ts'
 import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { buildLedgerModel, withHistory } from '#src/ui/buildLedgerModel.ts'
 import { upcomingOf } from '#src/ui/tabs/useUpcoming.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import {
   OWNER,
   createExpenseWorld,

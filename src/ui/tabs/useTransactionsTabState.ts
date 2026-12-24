@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { TransactionsEntry } from './transactionsEntry'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 import type { ExpenseActions } from '../actions'
 import {

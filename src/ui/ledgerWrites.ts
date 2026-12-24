@@ -5,7 +5,7 @@ import { LedgerSession, type SessionOptions } from '../data/ledgerSession'
 import { LedgerUsage, touchesUsage } from '../data/ledgerUsage'
 import { rowChangesOf } from '../data/pagerPatch'
 import type { TransactionPager } from '../data/transactionPager'
-import type { ExpenseData } from './useExpenseData'
+import type { ExpenseData } from './expenseModel'
 
 /** What is said of a list that could not be read again, when the server did not say why. */
 const LIST_FAILED = 'The list could not be read again.'

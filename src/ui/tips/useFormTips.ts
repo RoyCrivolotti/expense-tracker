@@ -1,5 +1,5 @@
 import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { useTips } from './tipsContext'
 
 /** How many transactions the account has: a window holds only some of them, and says how many there are in all. */

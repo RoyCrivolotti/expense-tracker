@@ -1,5 +1,5 @@
 import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { TipCard } from './TipCard'
 
 /** What the Transactions tab says on a person's first visit with a payment in it. */

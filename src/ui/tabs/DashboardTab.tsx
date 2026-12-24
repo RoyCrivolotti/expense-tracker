@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 import type { ExpenseActions } from '../actions'
 import type { BudgetHealth } from '#src/engine/index.ts'

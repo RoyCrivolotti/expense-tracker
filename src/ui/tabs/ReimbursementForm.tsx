@@ -8,7 +8,7 @@ import {
 import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
 import { Field } from '../components/TransactionFields'
 import formStyles from '../components/TransactionForm.module.css'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ReimbursementState } from './useReimbursementState'
 import { ReimbursementDestination, ReimbursementSummary } from './ReimbursementParts'
 import styles from './RecordReimbursementSheet.module.css'

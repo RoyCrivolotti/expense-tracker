@@ -15,7 +15,7 @@ import { ConnectivityContext } from './hooks/connectivityContext'
 import { pagedListOf } from './pagedTransactionList'
 import { OFFLINE_LIST_WORDS } from './tabs/offlineWindowNotes'
 import type { ListView } from './transactionListView'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /** Calls the observer back as the browser would, when the end of the rows comes near the screen. */
 class FakeObserver {

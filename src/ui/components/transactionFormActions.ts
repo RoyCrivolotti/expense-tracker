@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { applyDescriptionSuggestion } from '#src/data/applyDescriptionSuggestion.ts'
 import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { FormFields } from './transactionFormState'
 
 export function acceptDescriptionSuggestion(

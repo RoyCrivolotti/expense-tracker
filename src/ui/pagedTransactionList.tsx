@@ -10,7 +10,7 @@ import { ListFailed, PagedListFooter } from './PagedListFooter'
 import { offlineWindowNotes } from './tabs/offlineWindowNotes'
 import { listOfHeldRows } from './tabs/useTransactionsTabState'
 import type { ListView, PagedList } from './transactionListView'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 type Figures = Pick<ListView, 'count' | 'capped' | 'totalCents' | 'totalsStale'>
 

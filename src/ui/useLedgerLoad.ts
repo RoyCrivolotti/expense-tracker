@@ -5,7 +5,7 @@ import { forgetLedgerSnapshot, saveLedgerSnapshot } from '../data/ledgerSnapshot
 import { reason } from '../data/reason'
 import type { TransactionPager } from '../data/transactionPager'
 import type { LedgerStart } from './ledgerStart'
-import type { RefreshOutcome } from './useExpenseData'
+import type { RefreshOutcome } from './expenseModel'
 
 const MIN_REFRESH_MS = 700
 

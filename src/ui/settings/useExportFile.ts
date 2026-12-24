@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { downloadTransactionsCsv } from '#src/data/exportCsv.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /**
  * Why the last export left no file: the transactions could not all be read (most often the connection), the server kept

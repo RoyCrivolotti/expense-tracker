@@ -6,7 +6,7 @@ import type { ExpenseDataset } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { BatchTransactionForm } from './BatchTransactionForm'
 
 function dataset(): ExpenseDataset {

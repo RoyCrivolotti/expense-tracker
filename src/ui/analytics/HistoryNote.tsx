@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { CHARGES_LINE } from '../historyWords'
 import type { ChargesState } from '../useHistoryWatch'
 import styles from './HistoryNote.module.css'

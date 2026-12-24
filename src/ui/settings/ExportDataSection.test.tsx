@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '#src/domain/types.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { ExportDataSection } from './ExportDataSection'
 

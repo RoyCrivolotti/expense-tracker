@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ExpenseActions } from '#src/ui/actions.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { sumsOf } from '#src/ui/modelSums.ts'
 import type { BalancesAtCost, CashRow, MonthCloseStatus } from '#src/engine/index.ts'
 import {

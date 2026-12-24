@@ -2,7 +2,7 @@
  * The two readings the Spending view makes of the model, apart from the view so that a test can run them
  * over a model that holds every row and over one that holds a window, and compare them.
  */
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { sumsOf } from '#src/ui/modelSums.ts'
 import type { AnalyticsBasis, SpendingGroupBy } from '#src/engine/index.ts'
 import {

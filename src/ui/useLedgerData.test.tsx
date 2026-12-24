@@ -25,7 +25,7 @@ import { patchAfterInstallmentPlanCreate, patchAfterInstallmentPlanDelete } from
 import { patchAfterStatementPaid, patchAfterTransactionCreate, patchAfterTransactionUpdate } from './datasetPatches'
 import { buildExpenseModel } from './buildExpenseModel'
 import { isWindow, sumsOf } from './modelSums'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 import { fixedHistoryOf } from './buildLedgerModel'
 import { useLedgerData } from './useLedgerData'
 import { LEDGER_WINDOW_KEY } from '../config/ledgerWindow'

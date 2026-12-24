@@ -5,7 +5,7 @@
  * card reads has its rows, and nothing here ever answers.
  */
 import { type AnalyticsPeriod, type CompareMode, priorBudgetMonth, shiftBudgetMonth } from '#src/engine/index.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 
 /** Why a card cannot be shown: the month on screen has no saved rows, or an earlier month the card reads has none. */
 export type Unsaved = 'month' | 'earlier' | null

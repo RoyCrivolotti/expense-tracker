@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Account, ExpenseDataset, Transaction } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { CashReconciliationTable } from './CashReconciliationTable'
 
 const settings = { ...defaultExpenseSettings(), openingCashCents: 100000 }

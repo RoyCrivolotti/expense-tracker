@@ -1,6 +1,6 @@
 import type { ExpenseActions } from '../actions'
 import { useReviewCore } from '../capture/reviewContext'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { UpcomingCard } from './UpcomingCard'
 import { useRecurringMarks } from './useRecurringMarks'
 import { useUpcoming } from './useUpcoming'

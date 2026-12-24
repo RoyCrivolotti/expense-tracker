@@ -2,7 +2,7 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import { merchantHistory, type MerchantHistory, type MerchantIndex } from '#src/domain/capture/review.ts'
 import { savedOnce, savedUnderMany } from '#src/domain/capture/suggestion.ts'
 import { foldTitle } from '#src/domain/capture/text.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /** The category and account the person's own history and settings give a payment, each null unless still in use. */
 export function knownReferences(

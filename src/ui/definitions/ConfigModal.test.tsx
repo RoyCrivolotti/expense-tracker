@@ -7,7 +7,7 @@ import { buildExpenseModel } from '../buildExpenseModel'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { ConfigModal } from './ConfigModal'
 import type { EditTarget } from './configModalConfig'
 

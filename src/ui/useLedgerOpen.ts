@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LedgerSession } from '../data/ledgerSession'
 import type { TransactionPager } from '../data/transactionPager'
 import { LedgerStart } from './ledgerStart'
-import type { RefreshOutcome } from './useExpenseData'
+import type { RefreshOutcome } from './expenseModel'
 import { type Phase, reloadLedger } from './useLedgerLoad'
 
 export interface StandIn {

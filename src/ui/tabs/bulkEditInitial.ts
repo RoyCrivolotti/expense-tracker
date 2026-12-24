@@ -1,6 +1,6 @@
 import { defaultBudgetMonth } from '#src/domain/engine/dates.ts'
 import { todayIso } from '../components/transactionFormState'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { BulkEditFieldState } from './bulkEditFields'
 
 /** Every field off, each starting from a sensible value for when it is switched on. */

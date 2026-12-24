@@ -1,5 +1,5 @@
 import type { StatementPaymentRow } from '#src/engine/index.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /** "1 item", "0 items", "2 items", for the cards that count what they hold. */
 export function itemCountLabel(count: number): string {

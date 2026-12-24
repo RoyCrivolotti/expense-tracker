@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { defaultBudgetMonth } from '#src/engine/dates.ts'
 import type { Transaction } from '#src/types.ts'
 import type { TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { farQuestion, saveQuestion, type FarQuestion } from './farMonth'
 import { todayIso, type FormFields } from './transactionFormState'
 

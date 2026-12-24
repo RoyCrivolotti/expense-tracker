@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthUnsaved, unsavedExportLine } from '../analytics/unsavedMonths'
 import styles from '../definitions/definitions.module.css'

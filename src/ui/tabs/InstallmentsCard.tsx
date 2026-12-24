@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ExpenseActions } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { nextInstallmentSuggestion, paidInstallmentInMonth } from '#src/engine/index.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { Presence } from '../components/Presence'

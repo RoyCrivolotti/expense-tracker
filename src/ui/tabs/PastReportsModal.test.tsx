@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '#src/types.ts'
 import { makeDataset, makeFlag, makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { PastReportsModal } from './PastReportsModal'
 
 const WORK = makeFlag({ id: 4, name: 'Work travel' })

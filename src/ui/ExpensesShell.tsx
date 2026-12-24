@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 import type { ExpenseActions } from './actions'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
 import type { HubGrants } from '../hubNavItems'

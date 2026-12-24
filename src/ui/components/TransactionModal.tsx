@@ -1,6 +1,6 @@
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { BatchTransactionForm } from './BatchTransactionForm'
 import { Modal } from './Modal'
 import { useReviewSheet } from './reviewPages'

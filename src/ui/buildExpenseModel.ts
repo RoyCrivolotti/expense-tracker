@@ -2,7 +2,7 @@ import type { ExpenseDataset } from '../types'
 import { sortedMonths } from '../engine/dates'
 import { buildDescriptionIndex } from '../data/descriptionIndex'
 import { buildLookup } from './format'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /** Build the in-memory view model from a normalized dataset. */
 export function buildExpenseModel(dataset: ExpenseDataset): ExpenseModel {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ExpenseTheme } from '../hooks/useExpenseTheme'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { needsOnboarding } from '#src/domain/onboarding/needsOnboarding.ts'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseSettings } from '#src/types.ts'
