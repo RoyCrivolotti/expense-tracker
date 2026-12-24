@@ -169,56 +169,61 @@ schedule, complete or delete the plan.
 Linking pre-existing rows: open the row, use the installment step, and attach it to the plan (index defaults to the
 plan's next open slot, overridable).
 
-## Recurring suggestions (Upcoming card)
+## Recurring suggestions (Upcoming)
 
 `detectUpcoming` lists the monthly charges that are due today and not yet logged. It reads the dates of a series' own
 charges and never the budget month on screen, so the same charges are due whichever month the Transactions tab shows.
-The tab (`useUpcoming`) offers them above the month today falls in and above the newest month with data, which differ
-for a few days around the rollover, and not above an older month that is being looked back at.
+The tab (`useUpcoming`) offers them in the month today falls in and in the newest month with data, which differ for a
+few days around the rollover, and not in an older month that is being looked back at. They are the first group of the
+list (`UpcomingGroup`). A search shows the charges it matches (by description, or by the amount the text reads as),
+as it does the payments; other filters leave them out with a line saying how many are due. The group stands before the list rather than
+in its rows, so paging, windowing, selecting and the count and net spend never see a charge that is not a payment yet.
+A row's Add opens the add form; Dismiss and Stop suggesting are behind a swipe on a touch screen and in the sheet a tap
+on the row opens.
 
 **Which series.** Transactions are grouped by description, account, category and type (`groupTransactions`, which the
 Analytics fixed-cost split shares). A group is a series when it has at least three occurrences, a median gap of 25 to 37
 days and at least 60% of its gaps near that median. Installment-plan payments and cancelled rows are left out. Weekly,
-quarterly and yearly patterns are recognised (`classifyFrequency`) but not suggested: none reaches the card.
+quarterly and yearly patterns are recognised (`classifyFrequency`) but not suggested: none reaches the list.
 
 **The next charge.** The usual date comes from the newest three charges (`PREDICT_HISTORY`): the day of month, plus a
 few days either side of it for a charge that moves between the end of one month and the start of the next, so a billing
 day that has moved is followed after two charges and one odd row cannot pull it. The series is waiting for the first
 usual date that no logged charge covers. A charge covers a date when it was logged from the start of the date's window
 on, or up to 14 days before the date (`LOGGED_EARLY_WITHIN_DAYS`), whichever budget month it was booked to. So a bill
-logged on the 3rd for the 10th, or a card's own "+" saved with an earlier date typed in, does not bring the card back,
+logged on the 3rd for the 10th, or a charge's own Add saved with an earlier date typed in, does not bring the charge back,
 whichever budget month the row went to. Half a month back or more, a row is nearer the
-previous usual date, or an adjustment, and does not hide the next reminder. Its "+" files the suggestion under the budget
+previous usual date, or an adjustment, and does not hide the next reminder. Its Add files the suggestion under the budget
 month the add form offers for that date (the rollover day, moving on a month once the open one is settled), not under
 the series' own booking habit, which can be a month that has since closed. A series the owner books against its date
 opens on the month the date gives, and the owner changes it by hand.
 
 **When it shows.** From `leadDays` before the usual date: one day, plus how early the newest five charges landed before
 the usual day (`WINDOW_HISTORY`), capped at four more. Earliness is measured around the nearest occurrence of the day,
-so a charge billed on the 31st or the 1st counts as a day apart. The card keeps it until the charge is logged, it is
+so a charge billed on the 31st or the 1st counts as a day apart. The group keeps it until the charge is logged, it is
 dismissed, or it is 7 days past its date (`OVERDUE_EXPIRY_DAYS`). Most charges are logged within a day or two, so one
 still missing after a week is more likely a series that stopped than an entry that was forgotten, and a longer wait
-mostly shows cancelled subscriptions. A charge logged 8 to 10 days late has had a card for the week before it, but none
+mostly shows cancelled subscriptions. A charge logged 8 to 10 days late has had a reminder for the week before it, but none
 when it is logged.
 
-**Missed charges.** The card waits for two charges (`EXPECTED_CHARGES`): the next one and, if that one never gets
+**Missed charges.** The group waits for two charges (`EXPECTED_CHARGES`): the next one and, if that one never gets
 logged, the one after it. Forgetting an entry therefore does not silence the following month's reminder, and a series
-with two charges missing in a row has stopped and leaves the card. The price is that a subscription you cancel is
+with two charges missing in a row has stopped and leaves the group. The price is that a subscription you cancel is
 offered for its next two charges before it goes, each for the window before its date plus up to a week after it (usually
 9 to 13 days). Logging the missing charges at any time brings the series back.
 
-**Rows and a long card.** Each row says how its date falls against today ("Due today", "Due tomorrow", "Due in 3 days",
-"Due yesterday", "Due 2 days ago"), with the date after it, a late one in the warning colour and today's in bold
-(`dueLabel`). Up to four rows are shown in full. From five the card keeps the first three in view and folds the rest
+**Rows and a long group.** Each row says how its date falls against today ("Due today", "Due tomorrow", "Due in 3 days",
+"Due yesterday", "Due 2 days ago"), then its category and its date, a late one in the warning colour and today's in bold
+(`dueLabel`); the parts wrap whole on a narrow screen, never cut mid-word. Up to four rows are shown in full. From five the group keeps the first three in view and folds the rest
 behind a "Show N more" button (N is at least 2, since one row is never worth a toggle), by the same fold the day groups
-in the list use, so the list below is not pushed off a phone screen. **Tag and "+".** A suggestion whose "+" files
-it under another budget month than the one on screen carries a tag ("For Oct"), and "+" adds it to that month on its own
-date. Editing the date in the form that opens leaves that month alone. The "x" hides this
+in the list use, so the list below is not pushed off a phone screen. **Tag and Add.** A suggestion whose Add files
+it under another budget month than the one on screen carries a tag ("For Oct"), and Add adds it to that month on its own
+date. Editing the date in the form that opens leaves that month alone. Dismiss hides this
 charge of the series and offers an Undo. Dismissals are kept in the browser's local storage, per device, under the
 description, account, category, type and the budget month the series' booking habit gives (a key saved without the
 category and type still applies).
 
-**Stopping a series.** The no-entry button next to "x" stops suggesting a whole series, where "x" only hides one month's
+**Stopping a series.** Stop suggesting, beside Dismiss, stops a whole series, where Dismiss only hides one month's
 charge. It is kept on the device (`useStoppedSuggestions`, in local storage) as the series' identity (`seriesKey`:
 description, account, category and type) and the date of its newest charge at the time. `detectUpcoming` leaves the
 series out until a charge dated after that is logged, so a subscription you start again comes back by itself, and an
@@ -228,23 +233,23 @@ device with a "Suggest again" button, and leaves out a series that has come back
 (`stillStopped`). Stopping a series changes nothing in Analytics, where it still counts as a fixed cost. A series whose
 description changes is a new series. Like dismissals, the list is per device.
 
-**Bank pushes and rows under another name.** The card reads the payments waiting in To review
+**Bank pushes and rows under another name.** The group reads the payments waiting in To review
 ([CAPTURE-REVIEW.md](CAPTURE-REVIEW.md#a-payment-that-looks-like-a-monthly-charge)) and marks a charge a waiting push
-stands for: "Captured from your bank, review". It is the same hint the To review card shows, from the same match, so a
-push two series fit marks neither and a stopped series is never marked. Its "+" opens that push in the add form, filled
+stands for: "Captured from your bank", with Review in place of Add. It is the same hint the To review card shows, from the same match, so a
+push two series fit marks neither and a stopped series is never marked. Its Review opens that push in the add form, filled
 from the series, rather than a new row, so the payment has one way in and saving it settles the push. A charge that may
 already be logged under another name (a push saved with the bank's text, say) says "Maybe already added on 23 Nov as
-X" and stays on the card: the row moves money the same way, its amount equals the charge's to the cent, it is within
+X" and stays in the group: the row moves money the same way, its amount equals the charge's to the cent, it is within
 five days of the usual date, and it is not another monthly series' own charge (`lookalikesOf` in
-[`seriesLookalike.ts`](../src/domain/capture/seriesLookalike.ts)). Nothing is hidden on a guess; the person decides. The card
+[`seriesLookalike.ts`](../src/domain/capture/seriesLookalike.ts)). Nothing is hidden on a guess; the person decides. The group
 waits for the first read of the pushes, and for the code that reads them, before it shows, so a mark does not appear
-late under a finger already on a "+". It waits at most three seconds (`MARKS_WAIT_MS`): a read slower than that shows the
-card without marks, and the line comes when the read lands, as it does for pushes read when the app comes back to the
-front. The "Captured from your bank, review" line is itself a button that opens the push, as "+" does.
+late under a finger already on Add. It waits at most three seconds (`MARKS_WAIT_MS`): a read slower than that shows the
+group without marks, and the line comes when the read lands, as it does for pushes read when the app comes back to the
+front.
 
 **What it does not cover.** The first three charges of a series, since nothing is detected before that. A series whose
 description changes, or that shares its text with another (two bills under one name). Charges with no regular rhythm. A
-billing day that has moved: until two charges land on the new day the card still expects the old one, so the first
+billing day that has moved: until two charges land on the new day the group still expects the old one, so the first
 charge on the new day gets no reminder in time. A cadence that is not calendar-monthly, such as every 28 days, which is
 predicted by day of month and so shows on the wrong days or not at all. Someone who logs charges in a batch more than a
 week late gets no reminder for them.

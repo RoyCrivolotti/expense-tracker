@@ -61,6 +61,8 @@ export function useSuggestionActions(
     s: MarkedSuggestion,
     hidden: boolean,
   ) => void,
+  /** Where the focus goes when the last row has gone with it. */
+  onEmptied?: () => void,
 ) {
   const { showToast } = useToast()
   const { stop, restore } = useStoppedSuggestions()
@@ -73,7 +75,10 @@ export function useSuggestionActions(
       const remaining = [...(rows.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].filter(
         (row) => !row.closest('[inert]'),
       )
-      remaining[Math.min(index, remaining.length - 1)]?.querySelector('button')?.focus()
+      const row = remaining[Math.min(index, remaining.length - 1)]
+      if (!row) return onEmptied?.()
+      // A row may mark its own way in: the first button can be one a swipe uncovers, hidden and unable to take focus.
+      ;(row.querySelector<HTMLElement>('[data-row-focus]') ?? row.querySelector('button'))?.focus()
     })
   }
 

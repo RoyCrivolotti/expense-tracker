@@ -1,0 +1,160 @@
+/* The Upcoming group at the head of the transaction list. Its rows are laid out like a payment's (disc, two lines,
+   amount on the right) so the group reads as part of the list, with Add where a payment has nothing. */
+
+.heading {
+  flex: 1;
+  margin: 0;
+  padding: 0.35rem 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.hiddenNote {
+  margin: 0;
+  padding: 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-bg);
+}
+
+/* The row's text is the button that opens its actions; Add beside it is the one most taps want. */
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.6rem 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowMain:hover {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.rowMain:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Fainter than a payment's: it is not one yet. */
+.disc {
+  opacity: 0.75;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.desc {
+  font-size: 0.92rem;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta,
+.captured,
+.maybe {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+/* Its parts wrap whole, never mid-word: on a narrow screen or with larger text the date moves to a second line
+   rather than "Due tomorrow" being cut short. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+}
+.meta > * {
+  white-space: nowrap;
+}
+.meta > :not(:last-child)::after {
+  content: ' ·';
+}
+/* Today is said plainly, a late one in the warning colour; the words say it too, never the colour alone. */
+.today {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.late {
+  font-weight: 600;
+  color: var(--exp-warning-text);
+}
+.forMonth {
+  font-weight: 600;
+}
+.captured {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.maybe {
+  color: var(--exp-warning-text);
+}
+
+.amount {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small to look at, with a tap area grown to 44px. */
+.addBtn {
+  position: relative;
+  flex: none;
+  margin-right: 0.25rem;
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.addBtn::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.25rem;
+}
+.addBtn:hover {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.option,
+.optionPrimary {
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.optionPrimary {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-bg);
+}

@@ -8,7 +8,8 @@ import type { TransactionsEntry } from './transactionsEntry'
 import { useDebouncedAnnouncement } from '../hooks/useDebouncedAnnouncement'
 import { useToast } from '../hooks/useToast'
 import { FILTERS_LOCKED_HINT } from './selectionLockHints'
-import { FiltersBar, ResultsList, TransactionsCards } from './TransactionsTabParts'
+import { FiltersBar, ResultsList, UpcomingInList } from './TransactionsTabParts'
+import { TransactionsTips } from '../tips/TransactionsTips'
 import { TabSheets } from './TransactionsTabSheets'
 import { ListShortcuts } from './ListShortcuts'
 import { useTabOverlays } from './useTabOverlays'
@@ -47,7 +48,7 @@ export function TransactionsTab({
 
   return (
     <div className={`${styles.stack} ${styles.txnStack}`}>
-      {actions && <TransactionsCards model={model} month={month} actions={actions} phone={state.isMobile} />}
+      {actions && <TransactionsTips model={model} phone={state.isMobile} />}
 
       <FiltersBar
         model={model}
@@ -69,6 +70,7 @@ export function TransactionsTab({
         {announcement}
       </p>
       {state.notice}
+      {actions && <UpcomingInList model={model} month={month} actions={actions} state={state} />}
       <StaleList stale={state.stale}>
         <ResultsList
           model={model}
