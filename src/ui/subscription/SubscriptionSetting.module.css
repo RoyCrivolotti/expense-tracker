@@ -1,0 +1,61 @@
+/* Settings, Account, Subscription: the egg beside what it means, and one button under them. */
+.warn {
+  border-color: var(--exp-warning-border);
+  background: var(--exp-warning-surface);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+/* Beside the egg while the name's longest word fits there, under it when not: a word of the name is never broken. The
+   e-mail in the text still breaks anywhere, so it never holds the words beside the egg. */
+.words {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+.name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  overflow-wrap: break-word;
+}
+.text {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.act {
+  appearance: none;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0.375rem 1.1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 1.375rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.quiet {
+  border-color: var(--color-text-muted);
+  background: none;
+  color: var(--color-text);
+}
+.act:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (min-width: 768px) {
+  .act {
+    width: auto;
+    min-width: 13.75rem;
+  }
+}

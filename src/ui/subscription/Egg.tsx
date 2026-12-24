@@ -14,7 +14,7 @@ const BOTTOM = 67
 
 /**
  * Keel's mark as the sign of the subscription (Roy: "the egg tells it"): full while it is paid for, emptying over the
- * free month or a cancelled period, and a dashed outline when there is none. Orange stays a shape here, never words.
+ * free month, and a dashed outline when there is none. Orange stays a shape here, never words.
  * `from` fills it from that share up to `share` once it is drawn, unless the person asked for less movement. It says
  * nothing to a screen reader: the words beside it say it all.
  */

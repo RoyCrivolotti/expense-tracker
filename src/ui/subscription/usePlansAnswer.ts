@@ -110,15 +110,16 @@ export function usePlansAnswer({
     answerPlansWith(async (wanted: PlansFor) => {
       const { buy: plans, whereToBuy: sheet, notSaved: refused, standing: now } = latest.current
       // Someone who has a subscription (its payment failed), or whose subscription Keel can't check, is never sent to buy
-      // one: the line says what stands in the way, with its own button.
-      if (lineWords(now)?.act !== 'subscribe') {
+      // one: the line says what stands in the way, with its own button. The plans asked for by name open all the same.
+      if (wanted !== 'see' && lineWords(now)?.act !== 'subscribe') {
         const answer = now.kind === 'cant-check' ? await sheet('cant-check') : false
         // Try again found that she has none: the line says so once the new answer is in, not what was known before.
         if (answer === 'none') refusal.current ||= wanted === 'change'
         else if (answer !== true) refused(wanted === 'change')
         return answer === true
       }
-      const may = inTheApp() ? await plans(true) : (await sheet()) === true
+      // Asked for by name, what the purchase came to is said where it was pressed, as the card's own button does.
+      const may = inTheApp() ? await plans(wanted !== 'see') : (await sheet()) === true
       if (!may && wanted === 'change') refused()
       return may
     })
