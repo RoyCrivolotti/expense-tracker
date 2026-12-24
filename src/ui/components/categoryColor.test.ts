@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Category } from '#src/domain/types.ts'
 import { CATEGORY_HUE_COUNT, categoryColor, categorySlot } from './categoryColor'
 
 describe('categorySlot', () => {
@@ -39,14 +40,10 @@ describe('categoryColor', () => {
     expect(categoryColor({ id: 2 })).toBe('var(--category-hue-2)')
   })
 
-  it('uses a valid colour stored on the category', () => {
-    expect(categoryColor({ id: 2, color: '#123456' })).toBe('#123456')
-    expect(categoryColor({ id: 2, color: ' #AbC ' })).toBe('#AbC')
-  })
-
-  it('falls back to the slot when the stored colour is empty or not a colour', () => {
-    for (const color of ['', '  ', 'red', '#12345', '#1234567', 'url(x)', 'var(--x)']) {
-      expect(categoryColor({ id: 2, color })).toBe('var(--category-hue-2)')
+  it('takes no colour stored on the category, valid or not', () => {
+    for (const color of ['#123456', '#abc', '', 'red', 'url(x)']) {
+      const stored: Category = { id: 2, name: 'Dining', monthlyBudgetCents: 0, sortOrder: 0, active: true, color }
+      expect(categoryColor(stored)).toBe('var(--category-hue-2)')
     }
   })
 })

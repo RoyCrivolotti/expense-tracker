@@ -5,7 +5,7 @@ import styles from './CategoryDisc.module.css'
 
 interface CategoryDiscProps {
   /** The category, or nothing for a row that has none: grey, with "?". */
-  category: Pick<Category, 'id' | 'name' | 'icon' | 'color'> | null | undefined
+  category: Pick<Category, 'id' | 'name' | 'icon'> | null | undefined
   /** Diameter in rem, so the disc grows with the reader's text size. */
   size?: number
   className?: string | undefined
