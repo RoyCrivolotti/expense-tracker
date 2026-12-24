@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus } from '#src/data/accessApi.ts'
 import { ApiError, isSignInWanted } from '#src/data/apiClient.ts'
 import { inTheApp } from '#src/native/keelChannel.ts'
+import { refreshWithApple } from '#src/native/purchase.ts'
 import { manageInApp } from '#src/native/storeOps.ts'
 import type { Session } from '../access/sessionContext'
 import type { Act } from './subscriptionWords'
@@ -41,7 +42,7 @@ function useAskOnReturn(ask: () => void): () => void {
     const seen = () => {
       if (document.visibilityState !== 'visible' || !away.current) return
       away.current = false
-      ask()
+      void refreshWithApple().finally(ask)
     }
     document.addEventListener('visibilitychange', seen)
     return () => document.removeEventListener('visibilitychange', seen)
@@ -130,7 +131,7 @@ export function useSubscriptionActs(
         return
       case 'manage':
         // Opened in the press itself: a browser lets a new tab open only then.
-        if (inTheApp()) void manageInApp().then(ask, ask)
+        if (inTheApp()) void manageInApp().then(refreshWithApple).finally(ask)
         else {
           goneToApple()
           window.open(APPLE_SUBSCRIPTIONS, '_blank', 'noopener')

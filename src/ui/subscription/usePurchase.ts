@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { inTheApp } from '#src/native/keelChannel.ts'
-import { claimUnfinished, subscribe } from '#src/native/purchase.ts'
+import type { Entitlement } from '#src/data/accessApi.ts'
+import { claimUnfinished, refreshWithApple, subscribe } from '#src/native/purchase.ts'
 import { claimsSay, visitSays, type Outcome } from './purchaseOutcome'
 
 const MINUTE = 60_000
@@ -156,4 +157,18 @@ function useOnStartAndReturn(claim: () => void): void {
     document.addEventListener('visibilitychange', seen)
     return () => document.removeEventListener('visibilitychange', seen)
   }, [])
+}
+
+/**
+ * While the server believes a renewal it has not heard of yet (`renewing`, up to a day past the expiry), it is asked to
+ * ask Apple, once each time the state comes, and then the status again: a renewal whose notice never came is found so.
+ */
+export function useRefreshWhileRenewing(
+  entitlement: Entitlement | undefined,
+  ask: () => void,
+): void {
+  const renewing = entitlement?.state === 'renewing'
+  useEffect(() => {
+    if (renewing) void refreshWithApple().finally(ask)
+  }, [renewing, ask])
 }

@@ -37,4 +37,6 @@ in `subscriptionWords.ts`), and only on a session host. At the old address nothi
   and Keel's egg: full while paid for (a cancelled period too, since when it began is not stored), emptying over the free
   month, a dashed outline without one, and none where Keel cannot say. Monthly or yearly is the status's `plan`, and no
   plan is named while it is null.
+- **Apple is asked again** through `POST /api/store/apple/refresh` after Apple's own page or sheet for the subscription,
+  where the person may have cancelled, and once each time the status says `renewing`; then the status is asked again.
 - Days are the person's own calendar days, and every date carries its year.
