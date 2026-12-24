@@ -6,6 +6,8 @@ import { CATEGORY_HUE_COUNT } from './categoryColor'
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const theme = read('src/ui/theme.css')
 const disc = read('src/ui/components/CategoryDisc.module.css')
+const cards = read('src/ui/components/primitives.module.css')
+const rows = read('src/ui/components/TransactionList.module.css')
 
 /** The custom properties of every rule whose selector is exactly `selector`, merged in order. */
 function props(selector: string): Record<string, string> {
@@ -53,6 +55,17 @@ function discShares() {
   return { tint: Number(tint![1]) / 100, ink: Number(ink![1]) / 100 }
 }
 
+/** How much text colour a Card mixes into the page, and a row's hover into what is under it. */
+function surfaceShares() {
+  const card =
+    /\.card\s*\{[^}]*background:[^;]*color-mix\(in srgb, var\(--color-text\) (\d+)%, var\(--color-bg\)\)/.exec(cards)
+  const hover = /\.row:hover\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--color-text\) (\d+)%, transparent\)/.exec(
+    rows,
+  )
+  expect(card && hover).toBeTruthy()
+  return { card: Number(card![1]) / 100, hover: Number(hover![1]) / 100 }
+}
+
 const SLOTS = [...Array.from({ length: CATEGORY_HUE_COUNT }, (_, i) => String(i + 1)), 'none']
 
 const THEMES = {
@@ -72,17 +85,28 @@ describe('category colours', () => {
   })
 
   for (const [name, { hues, base }] of Object.entries(THEMES)) {
-    // The page, the cards and the fields; and in light, white, which light cards are about to become.
-    const surfaces = [base['--color-bg'], base['--color-surface'], base['--color-surface-muted']]
-    if (name === 'light') surfaces.push('#ffffff')
     it(`gives every letter 4.5:1 against its own disc on every ${name} surface`, () => {
       const { tint, ink } = discShares()
       const text = rgb(base['--color-text']!)
+      const page = rgb(base['--color-bg']!)
+      const shares = surfaceShares()
+      // What a disc is drawn on: the page, the surfaces and fields, a Card (the page with a little text colour in
+      // it), a transaction row's hover on either, and in light, white, which light cards are about to become.
+      const card = mix(text, page, shares.card)
+      const surfaces: Record<string, Rgb> = {
+        page,
+        surface: rgb(base['--color-surface']!),
+        'surface-muted': rgb(base['--color-surface-muted']!),
+        card,
+        'row hover on the page': mix(text, page, shares.hover),
+        'row hover on a card': mix(text, card, shares.hover),
+      }
+      if (name === 'light') surfaces.white = rgb('#ffffff')
       for (const slot of SLOTS) {
         const hue = rgb(hues[`--category-hue-${slot}`]!)
-        for (const surface of surfaces) {
-          const ratio = contrast(mix(hue, text, ink), mix(hue, rgb(surface!), tint))
-          expect(ratio, `slot ${slot} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+        for (const [where, surface] of Object.entries(surfaces)) {
+          const ratio = contrast(mix(hue, text, ink), mix(hue, surface, tint))
+          expect(ratio, `slot ${slot} on ${where}`).toBeGreaterThanOrEqual(4.5)
         }
       }
     })
