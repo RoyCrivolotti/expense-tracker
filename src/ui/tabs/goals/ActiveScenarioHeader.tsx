@@ -9,7 +9,7 @@ import { ConfirmSheet } from '#src/ui/components/ConfirmSheet.tsx'
 import { Presence } from '#src/ui/components/Presence.tsx'
 import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import { deleteMessage } from './deleteMessage'
-import { readOnlyScenarioNote } from './readOnlyCopy'
+import { readOnlyScenarioNote, useUnsubscribed } from './readOnlyCopy'
 import { SaveButton } from './SaveButton'
 import { StartLaterButton } from './StartLaterHost'
 import type { StartLater } from './StartLaterSheet'
@@ -49,6 +49,15 @@ function DraftSave({ name, onSave }: { name: string; onSave: (name: string) => v
         Save scenario
       </SaveButton>
     </div>
+  )
+}
+
+/** What the edits are worth where nothing can be saved, and why. */
+function ReadOnlyHint({ hasEdits }: { hasEdits: boolean }) {
+  return (
+    <p role="status" className={styles.chartHint}>
+      {readOnlyScenarioNote(hasEdits, useUnsubscribed())}
+    </p>
   )
 }
 
@@ -112,13 +121,7 @@ export function ActiveScenarioHeader({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const unnamed = draft.name.trim().length === 0
 
-  if (!canWrite) {
-    return (
-      <p role="status" className={styles.chartHint}>
-        {readOnlyScenarioNote(hasEdits)}
-      </p>
-    )
-  }
+  if (!canWrite) return <ReadOnlyHint hasEdits={hasEdits} />
 
   return (
     <div className={styles.activeHeader}>

@@ -11,6 +11,7 @@ import { WealthAccountsManager } from './WealthAccountsManager'
 import type { AssumptionsFocus } from './goalsView'
 import styles from './progress.module.css'
 import goalStyles from './goals.module.css'
+import { readOnlyAssumptions, useUnsubscribed } from './readOnlyCopy'
 
 interface Props {
   accounts: WealthAccount[]
@@ -29,6 +30,7 @@ interface Props {
  */
 export function AssumptionsView({ accounts, checkins, settings, actions, onSettingsChange, focus = null }: Props) {
   const format = useMoneyFormat()
+  const unsubscribed = useUnsubscribed()
   const accountsCard = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Not every environment has it (jsdom does not).
@@ -36,7 +38,7 @@ export function AssumptionsView({ accounts, checkins, settings, actions, onSetti
   }, [focus])
 
   if (!actions || !onSettingsChange) {
-    return <p className={goalStyles.chartHint}>Read-only session — assumptions cannot be changed.</p>
+    return <p className={goalStyles.chartHint}>{readOnlyAssumptions(unsubscribed)}</p>
   }
 
   return (
