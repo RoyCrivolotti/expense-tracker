@@ -3,9 +3,12 @@ import { fetchAccessStatus } from './accessApi'
 import { noteAccountHere, openPageFor } from './accountHere'
 import {
   ApiError,
+  NOT_SAVED_UNSUBSCRIBED,
   isAccessDenied,
+  isNotSaved,
   isOwnSignInWanted,
   isSignInWanted,
+  notSubscribed,
   onSessionEnded,
   req,
   reqKept,
@@ -70,6 +73,17 @@ describe('req', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 503 })))
 
     await expect(req('/x')).rejects.toMatchObject({ message: 'Request failed (503)', status: 503 })
+  })
+
+  it('reads a refusal for want of a subscription as one said elsewhere, with the body kept', async () => {
+    const body = { error: 'A subscription is needed', code: 'subscription_required' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(body, { status: 402 })))
+
+    const refusal = await req('/x', { method: 'POST' }).catch((error: unknown) => error)
+    expect(refusal).toMatchObject({ message: NOT_SAVED_UNSUBSCRIBED, status: 402, body })
+    expect(isNotSaved(refusal)).toBe(true)
+    expect(isNotSaved(notSubscribed())).toBe(true)
+    expect(isNotSaved(new ApiError('Invalid flagId', 400))).toBe(false)
   })
 })
 

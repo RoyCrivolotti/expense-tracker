@@ -63,7 +63,19 @@ export class SessionEndedError extends ApiError {}
  */
 export const NOT_SAVED = 'Not saved: your sign-in has ended.'
 
-export const isNotSaved = (error: unknown): boolean => error instanceof SignInWantedError && error.message === NOT_SAVED
+/**
+ * What a change refused for want of a subscription says where nobody says more. It is never shown: the subscription's
+ * line says why, over whatever is open, with the way to subscribe.
+ */
+export const NOT_SAVED_UNSUBSCRIBED = 'Not saved: this needs a subscription.'
+
+/** The refusal of a change the page knew the server would refuse, as the server's own would read. */
+export const notSubscribed = (): ApiError => new ApiError(NOT_SAVED_UNSUBSCRIBED, 402)
+
+/** A change that was not saved for a reason said over the form already: the sign-in ended, or there is no subscription. */
+export const isNotSaved = (error: unknown): boolean =>
+  (error instanceof SignInWantedError && error.message === NOT_SAVED) ||
+  (error instanceof ApiError && error.status === 402)
 
 export function isSignInWanted(error: unknown): boolean {
   return error instanceof SignInWantedError
@@ -193,6 +205,7 @@ export async function toApiError(res: Response): Promise<ApiError | SignInWanted
   } catch {
     /* ignore */
   }
+  if (res.status === 402) message = NOT_SAVED_UNSUBSCRIBED
   return new (markOf(res) === ENDED ? SessionEndedError : ApiError)(message, res.status, parsed)
 }
 
