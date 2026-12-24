@@ -27,4 +27,18 @@ describe('ChangeChip', () => {
     render(<ChangeChip value={0.25} baseline={0.2} upGood kind="rate" />)
     expect(screen.getByText('▲ 5 pts')).toBeTruthy()
   })
+
+  it('reads a rate inside half a point as flat, and one point in the singular', () => {
+    const flat = render(<ChangeChip value={0.904} baseline={0.9} upGood kind="rate" />)
+    expect(flat.container.textContent).toBe('flat')
+    flat.unmount()
+
+    render(<ChangeChip value={0.906} baseline={0.9} upGood kind="rate" />)
+    expect(screen.getByText('▲ 1 pt')).toBeTruthy()
+  })
+
+  it('writes a change of a thousand percent or more with the app’s thousands mark', () => {
+    render(<ChangeChip value={2_000_000} baseline={10_000} upGood={false} />)
+    expect(screen.getByText('▲ 19.900%')).toBeTruthy()
+  })
 })

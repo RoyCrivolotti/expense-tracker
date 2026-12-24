@@ -10,7 +10,7 @@ import { MonthlyTotalsTable } from '../MonthlyTotalsTable'
 import type { AnalyticsView } from '../analyticsView'
 import { type OverviewData, buildOverviewData } from './overviewModel'
 import { buildTrendModel } from './trendChartModel'
-import { KpiTiles } from './KpiTiles'
+import { HeadlineFigures } from './HeadlineFigures'
 import { TrendChart } from './TrendChart'
 import { PaceCard } from './PaceCard'
 import { SignalsCard } from './SignalsCard'
@@ -74,7 +74,7 @@ export function OverviewView({
   return (
     <div className={styles.stack}>
       <HistoryNote model={model} />
-      <Headline data={data} period={period} baselineName={baselineName} />
+      <Headline data={data} period={period} compare={compare} baselineName={baselineName} />
       <SignalsCard signals={data.signals} onShowView={onShowView} charges={charges} />
       <div className={styles.grid2}>
         <Card>
@@ -129,32 +129,35 @@ function AllocationAndMovers({
 }
 
 /**
- * The KPI tiles, and how the open month is compared. Offline, when the months the tiles compare an open month with
- * are not saved, they keep the month's own figures without the comparison and say why; when the month itself is not
- * saved they say only that.
+ * The headline figures, and how the open month is compared. Offline, when the months the figures compare an open month
+ * with are not saved, they keep the month's own figures without the comparison and say why; when the month itself is
+ * not saved they say only that.
  */
 function Headline({
   data,
   period,
+  compare,
   baselineName,
 }: {
   data: OverviewData
   period: AnalyticsPeriod
+  compare: CompareMode
   baselineName: string
 }) {
   const sameDays = data.kpis.openDayLimit
   const unsaved = data.unsaved.kpis
+  const days = sameDays === 1 ? 'first day' : `first ${sameDays} days`
   return (
     <>
       {unsaved && <NeedsLine>{unsavedLine(unsaved)}</NeedsLine>}
       {sameDays !== null && !unsaved && (
         <p className={styles.sameDaysNote}>
           {period === 'month'
-            ? `Open month, compared with the first ${sameDays} days of ${baselineName}.`
-            : `The open month counts its first ${sameDays} days, to match ${baselineName}.`}
+            ? `Open month, compared with the ${days} of ${baselineName}.`
+            : `The open month counts its ${days}, to match ${baselineName}.`}
         </p>
       )}
-      {unsaved !== 'month' && <KpiTiles kpis={data.kpis} baselineName={baselineName} />}
+      {unsaved !== 'month' && <HeadlineFigures kpis={data.kpis} period={period} compare={compare} />}
     </>
   )
 }
