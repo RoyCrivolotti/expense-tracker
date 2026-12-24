@@ -17,9 +17,10 @@ set there is no link, the route is a 404, and nobody can use the code.
    the code is not taken either). A secret applies from the next deployment, so deploy once after setting it.
 3. Set `APPLE_ACCEPT_SANDBOX=1` too ([SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md)), so the reviewer's test purchase counts.
    It is not only the reviewer's: while it is on, **anyone** signed in on production who buys with a Sandbox (test)
-   Apple account is entitled until that purchase ends, a few hours later, without paying. Before setting it, check that
-   it is off in the Pages settings, so you know it was off before the review. Once the review is over (below), check
-   that the only Sandbox purchases are the reviewer's:
+   Apple account is entitled until that purchase ends, a few hours later, without paying. So set it only for the days
+   of the review, and remove it as soon as the review is over. Before setting it, check that it is off in the Pages
+   settings, so you know it was off before the review. Once the review is over (below), check that the only Sandbox
+   purchases are the reviewer's:
    `SELECT user_id, product_id, expires_at FROM apple_subscriptions WHERE environment = 'Sandbox'` should name only
    the review account, `SELECT user_id FROM user_identities WHERE provider = 'review'`, or none. A number with no
    `users` row is an account deleted since, such as a review account the reviewer deleted.
