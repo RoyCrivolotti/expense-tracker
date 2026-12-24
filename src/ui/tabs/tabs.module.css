@@ -754,8 +754,11 @@
   z-index: 40;
   display: flex;
   align-items: center;
+  /* The buttons take a line of their own, at the right, where they and the count do not fit side by side
+     (320px, or larger text). */
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   padding: 0.75rem 1rem;
   /* Solid bg (no backdrop-filter): this bar stays fixed while the list scrolls
      under it, and iOS Safari recomposites the blur every frame, which makes
@@ -829,8 +832,11 @@
 }
 .batchActions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
+  margin-left: auto;
 }
 /*
  * On its own line under the count. Inline, a 375px phone breaks the pair across three
