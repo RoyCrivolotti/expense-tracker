@@ -29,6 +29,11 @@ interface Props {
   onClearFlag?: ((txn: Transaction) => void) | undefined
   /** Clears every transaction in a group's flag at once, behind a confirmation. */
   onClearGroup?: ((group: FlagGroup) => void) | undefined
+  /**
+   * Drawn inside a sheet that already says "Flagged": no heading and no card around it, and the groups always shown,
+   * since opening the sheet is the unfolding. Without it the card stands on the page, folded to its one line.
+   */
+  bare?: boolean
 }
 
 /**
@@ -40,20 +45,8 @@ interface Props {
  * below stays month-scoped as before, and flagged rows still appear there —
  * this is a summary, not a second home for them.
  */
-export function FlaggedCard({
-  model,
-  month,
-  onFilterByFlag,
-  filterLocked = false,
-  onLockedFilterPress,
-  onOpenReport,
-  onSettle,
-  onManage,
-  onViewPast,
-  onSelect,
-  onClearFlag,
-  onClearGroup,
-}: Props) {
+export function FlaggedCard({ bare = false, ...props }: Props) {
+  const { model } = props
   const groups = groupTransactionsByFlag(model.dataset.transactions, model.dataset.flags)
   // The line is mounted before there is anything flagged, in the same place, so it folds open when the first flag is used.
   if (groups.length === 0)
@@ -64,6 +57,16 @@ export function FlaggedCard({
       </>
     )
   const total = summarizeFlagGroups(groups)
+  const groupList = <FlagGroupList groups={groups} {...props} />
+
+  if (bare)
+    return (
+      <div className={styles.card}>
+        <FlaggedTip present />
+        <FlaggedRollup total={total} flagCount={groups.length} open />
+        {groupList}
+      </div>
+    )
 
   return (
     <>
@@ -78,34 +81,65 @@ export function FlaggedCard({
         */}
         <details className={styles.card__root}>
           <FlaggedRollup total={total} flagCount={groups.length} />
-          <div className={styles.groups}>
-            {groups.map((group) => (
-              <FlagGroupSection
-                key={group.flag.id}
-                group={group}
-                model={model}
-                month={month}
-                onFilterByFlag={onFilterByFlag}
-                filterLocked={filterLocked}
-                onLockedFilterPress={onLockedFilterPress}
-                onOpenReport={onOpenReport}
-                onSettle={onSettle}
-                {...(onSelect ? { onSelect } : {})}
-                {...(onClearFlag ? { onClearFlag } : {})}
-                {...(onClearGroup ? { onClearGroup } : {})}
-              />
-            ))}
-            <FlaggedCardActions onManage={onManage} onViewPast={onViewPast} />
-          </div>
+          {groupList}
         </details>
       </Card>
     </>
   )
 }
 
-function FlaggedRollup({ total, flagCount }: { total: ReturnType<typeof summarizeFlagGroups>; flagCount: number }) {
+/** Each flag's group, then the card's own buttons. */
+function FlagGroupList({
+  groups,
+  model,
+  month,
+  onFilterByFlag,
+  filterLocked = false,
+  onLockedFilterPress,
+  onOpenReport,
+  onSettle,
+  onManage,
+  onViewPast,
+  onSelect,
+  onClearFlag,
+  onClearGroup,
+}: Omit<Props, 'bare'> & { groups: FlagGroup[] }) {
   return (
-    <summary className={styles.rollup}>
+    <div className={styles.groups}>
+      {groups.map((group) => (
+        <FlagGroupSection
+          key={group.flag.id}
+          group={group}
+          model={model}
+          month={month}
+          onFilterByFlag={onFilterByFlag}
+          filterLocked={filterLocked}
+          onLockedFilterPress={onLockedFilterPress}
+          onOpenReport={onOpenReport}
+          onSettle={onSettle}
+          {...(onSelect ? { onSelect } : {})}
+          {...(onClearFlag ? { onClearFlag } : {})}
+          {...(onClearGroup ? { onClearGroup } : {})}
+        />
+      ))}
+      <FlaggedCardActions onManage={onManage} onViewPast={onViewPast} />
+    </div>
+  )
+}
+
+function FlaggedRollup({
+  total,
+  flagCount,
+  open = false,
+}: {
+  total: ReturnType<typeof summarizeFlagGroups>
+  flagCount: number
+  /** Always unfolded, so a plain line rather than the summary that folds the card. */
+  open?: boolean
+}) {
+  const Line = open ? 'div' : 'summary'
+  return (
+    <Line className={open ? `${styles.rollup} ${styles.rollupOpen}` : styles.rollup}>
       <span className={styles.rollupBody}>
         <span className={styles.rollupCount}>
           {total.count} item{total.count === 1 ? '' : 's'} across {flagCount} flag
@@ -116,7 +150,7 @@ function FlaggedRollup({ total, flagCount }: { total: ReturnType<typeof summariz
         <span className={styles.rollupScope}>All months, not just this one</span>
       </span>
       <Money cents={total.totalCents} signed={total.totalCents < 0} className={styles.rollupTotal} />
-    </summary>
+    </Line>
   )
 }
 

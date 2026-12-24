@@ -489,3 +489,36 @@ describe('InstallmentsCard', () => {
     })
   })
 })
+
+describe('InstallmentsCard drawn bare, inside the Plans sheet', () => {
+  it('has no heading of its own and hands "Manage plans" to the sheet that holds it', async () => {
+    const onManage = vi.fn()
+    render(
+      <InstallmentsCard
+        model={modelWithPlans([basePlan])}
+        actions={noopActions()}
+        month="2026-07"
+        bare={{ onManage }}
+      />,
+    )
+    expect(screen.queryByRole('heading', { name: 'Installments' })).toBeNull()
+    expect(screen.getByText('Nothing scheduled this month.')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Manage plans' }))
+
+    expect(onManage).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('draws nothing once there is no plan', () => {
+    const { container } = render(
+      <InstallmentsCard
+        model={modelWithPlans([])}
+        actions={noopActions()}
+        month="2026-07"
+        bare={{ onManage: vi.fn() }}
+      />,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+})

@@ -251,6 +251,14 @@
   content: '▾';
 }
 
+/* In the sheet the line folds nothing: no pointer and no fold mark. */
+.rollupOpen {
+  cursor: default;
+}
+.rollupOpen::after {
+  content: none;
+}
+
 .rollupBody {
   display: flex;
   flex-direction: column;

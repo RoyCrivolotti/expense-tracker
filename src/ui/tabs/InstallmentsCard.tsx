@@ -13,9 +13,14 @@ interface Props {
   model: ExpenseModel
   actions: ExpenseActions
   month: string
+  /**
+   * Drawn inside a sheet that already names it: no heading and no card around it, and "Manage plans" hands the plans
+   * sheet to `onManage` rather than opening it over this one. Without it the card stands on the page and owns that sheet.
+   */
+  bare?: { onManage: () => void } | undefined
 }
 
-export function InstallmentsCard({ model, actions, month }: Props) {
+export function InstallmentsCard({ model, actions, month, bare }: Props) {
   const [managing, setManaging] = useState(false)
   const plans = model.dataset.installmentPlans
   // The sheet outlives the last plan: deleting it from there leaves the sheet open on its empty list, to be closed
@@ -25,7 +30,7 @@ export function InstallmentsCard({ model, actions, month }: Props) {
       <InstallmentPlansModal model={model} actions={actions} onClose={() => setManaging(false)} />
     </Presence>
   )
-  if (plans.length === 0) return sheet
+  if (plans.length === 0) return bare ? null : sheet
 
   const rows: CardRow[] = plans.flatMap((plan): CardRow[] => {
     const logged = paidInstallmentInMonth(plan, model.dataset.transactions, month)
@@ -34,31 +39,35 @@ export function InstallmentsCard({ model, actions, month }: Props) {
     return suggestion ? [{ kind: 'due', plan, suggestion }] : []
   })
 
+  const body = (
+    <>
+      <p className={styles.meta}>
+        {rows.length > 0 ? 'Scheduled plan payments for this month, not predictions.' : 'Nothing scheduled this month.'}
+      </p>
+      {rows.length > 0 ? (
+        <div className={styles.columns} aria-hidden="true">
+          <span className={styles.colPlan}>Plan</span>
+          <span className={styles.colAccount}>Account</span>
+          <span className={styles.colLast}>Last payment</span>
+          <span className={styles.colAmount}>Amount</span>
+          <span className={styles.colStatus}>Status</span>
+        </div>
+      ) : null}
+      {rows.map((row) => (
+        <InstallmentRow key={row.plan.id} row={row} model={model} actions={actions} />
+      ))}
+      <button type="button" className={styles.manageBtn} onClick={bare ? bare.onManage : () => setManaging(true)}>
+        Manage plans
+      </button>
+    </>
+  )
+
+  if (bare) return <div className={styles.card}>{body}</div>
+
   return (
     <>
       <SectionTitle>Installments</SectionTitle>
-      <Card className={styles.card}>
-        <p className={styles.meta}>
-          {rows.length > 0
-            ? 'Scheduled plan payments for this month, not predictions.'
-            : 'Nothing scheduled this month.'}
-        </p>
-        {rows.length > 0 ? (
-          <div className={styles.columns} aria-hidden="true">
-            <span className={styles.colPlan}>Plan</span>
-            <span className={styles.colAccount}>Account</span>
-            <span className={styles.colLast}>Last payment</span>
-            <span className={styles.colAmount}>Amount</span>
-            <span className={styles.colStatus}>Status</span>
-          </div>
-        ) : null}
-        {rows.map((row) => (
-          <InstallmentRow key={row.plan.id} row={row} model={model} actions={actions} />
-        ))}
-        <button type="button" className={styles.manageBtn} onClick={() => setManaging(true)}>
-          Manage plans
-        </button>
-      </Card>
+      <Card className={styles.card}>{body}</Card>
       {sheet}
     </>
   )
