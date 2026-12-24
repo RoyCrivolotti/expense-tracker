@@ -64,7 +64,8 @@ describe('an account that may not write', () => {
     server.status = sessionAnswer(ANA, extra)
     await anaOpens()
     expect(shows(card)).toBe(true)
-    expect(canAdd()).toBe(false)
+    // Still there to press: it brings up the plans (`gateWrites.ts`).
+    expect(canAdd()).toBe(true)
     expect(shows('Showing saved data')).toBe(false)
     expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
   })
@@ -82,7 +83,8 @@ describe('an account that may not write', () => {
     await expect(req('/api/expenses/transactions', { method: 'POST' })).rejects.toThrow()
     await pass()
     expect(shows(OVER_CARD)).toBe(true)
-    expect(canAdd()).toBe(false)
+    // Still there to press: it brings up the plans (`gateWrites.ts`).
+    expect(canAdd()).toBe(true)
     expect(screen.getByText('Recent activity')).toBe(before)
     expect(source.calls).toHaveLength(reads)
     expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
@@ -117,7 +119,7 @@ describe('an account that may not write', () => {
     expect(canAdd()).toBe(true)
   })
 
-  it('says only that it is offline while it is', async () => {
+  it('says only that it is offline while it is, with nothing to press that would change anything', async () => {
     server.status = sessionAnswer(ANA, MONTH_OVER)
     await anaOpens()
     setOnline(false)
@@ -125,6 +127,7 @@ describe('an account that may not write', () => {
     await pass()
     expect(shows("You're offline")).toBe(true)
     expect(shows(OVER_CARD)).toBe(false)
+    expect(canAdd()).toBe(false)
   })
 })
 

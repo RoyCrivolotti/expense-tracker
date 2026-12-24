@@ -1,7 +1,8 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ExpenseDataSource } from '../data/dataSource'
 import type { ExpenseData, ExpenseModel } from './expenseModel'
 import { useExpenseActions } from './useExpenseActions'
+import { gateWrites } from './gateWrites'
 import type { ExpenseModalState } from './actions'
 import { useExpenseTheme } from './hooks/useExpenseTheme'
 import { needsOnboarding } from '../domain/onboarding/needsOnboarding'
@@ -138,6 +139,25 @@ function useOnboardingOpen(
   return { onboardingOpen, setOnboardingOpen, onboardingFirstRun, setOnboardingFirstRun }
 }
 
+/**
+ * The actions the screens are drawn with. For an account that may read and not write they are all there, and each asks
+ * for the plans first (`gateWrites`), except where the app writes without a press of the person's to ask on: the tips,
+ * the setup and what capture brought in, which get none, as in any read-only session. `own` is what those get.
+ */
+function useActionsHere(
+  source: ReadyProps['source'],
+  applyPatch: ReadyProps['applyPatch'],
+  setModal: (state: ExpenseModalState) => void,
+  readOnly: boolean,
+  reload: () => void,
+) {
+  const { onCopy, barred } = useConnectivityState()
+  const gate = barred && !onCopy
+  const actions = useExpenseActions(source, applyPatch, setModal, readOnly && !gate, reload)
+  const all = useMemo(() => (gate && actions ? gateWrites(actions) : actions), [gate, actions])
+  return { all, own: gate ? undefined : actions }
+}
+
 export function ExpensesAppReady(props: ReadyProps) {
   const { source, model, applyPatch, reload, viewMonth, account } = props
   const shell = useShellRefresh(props)
@@ -149,7 +169,7 @@ export function ExpensesAppReady(props: ReadyProps) {
   const months = useShellMonth(guardLeave)
   const [modal, setModal] = useState<ExpenseModalState>(null)
   const onboarding = useOnboardingOpen(props, readOnly)
-  const actions = useExpenseActions(source, applyPatch, setModal, readOnly, reload)
+  const { all: actions, own } = useActionsHere(source, applyPatch, setModal, readOnly, reload)
   // Once the first screen is up, and not before: on a first visit these would compete with the data for the network.
   useEffect(() => {
     prefetchTabs()
@@ -165,15 +185,15 @@ export function ExpensesAppReady(props: ReadyProps) {
   useViewMonth(viewMonth, activeMonth)
 
   return (
-    <ModelTips key={account ?? ''} model={model} actions={actions}>
-      <ReviewProvider model={model} actions={actions} formOpen={modal !== null}>
+    <ModelTips key={account ?? ''} model={model} actions={own}>
+      <ReviewProvider model={model} actions={own} formOpen={modal !== null}>
         <ExpensesOnboarding
           open={onboarding.onboardingOpen}
           source={source}
           dataset={model.dataset}
           firstRun={onboarding.onboardingFirstRun}
           applyPatch={applyPatch}
-          onAdd={() => actions?.onAdd()}
+          onAdd={() => own?.onAdd()}
           onClose={() => onboarding.setOnboardingOpen(false)}
         />
         <KeepPlace watch={readOnly} />

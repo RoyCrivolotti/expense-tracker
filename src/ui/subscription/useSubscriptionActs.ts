@@ -15,11 +15,21 @@ export const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions
  */
 export type Looked = 'nothing' | 'unanswered' | 'unreachable' | null
 
+/** Where to buy a subscription, or that Keel can't check the one there is: never a purchase then. */
+export type SheetKind = 'buy' | 'cant-check'
+/** What came of the sheet: she may write, she may not, or Keel could check after all and she has no subscription. */
+export type SheetAnswer = boolean | 'none'
+
 export interface Acts {
   /** Does what a button says. `subscribe` in a browser opens the sheet that says where to buy. */
   run: (act: Act) => void
-  /** The sheet that says where to buy, in a browser. */
-  sheet: boolean
+  /**
+   * Opens the sheet for something the person tried: where to buy, true once [I've subscribed] finds it; or, while Keel
+   * can't check, the sheet that says so, true once [Try again] finds she may write.
+   */
+  whereToBuy: (kind?: SheetKind) => Promise<SheetAnswer>
+  /** The sheet up, if any: where to buy, in a browser, or that Keel can't check. */
+  sheet: SheetKind | null
   closeSheet: () => void
   looked: Looked
 }
@@ -42,18 +52,17 @@ function useAskOnReturn(ask: () => void): () => void {
 }
 
 /**
- * What the subscription's buttons do. Only the server says whether the person may write: after Apple's screens, and after
- * [I've subscribed], it is asked again, and nothing here decides anything from what the app or the page saw.
+ * The sheet that says where to buy, in a browser, and what [I've subscribed] found. Something the person tried while it is
+ * up waits for it: done once there is a subscription, dropped when it closes.
  */
-export function useSubscriptionActs(
-  session: Session,
-  openExport: () => void,
-  buy: () => void,
-): Acts {
-  const { ask } = session
-  const [sheet, setSheet] = useState(false)
+function useWhereToBuySheet(ask: () => void) {
+  const [shown, setShown] = useState<SheetKind | null>(null)
   const [looked, setLooked] = useState<Looked>(null)
-  const goneToApple = useAskOnReturn(ask)
+  const waiting = useRef<((may: SheetAnswer) => void) | null>(null)
+  const settle = useCallback((may: SheetAnswer) => {
+    waiting.current?.(may)
+    waiting.current = null
+  }, [])
   // One question at a time: a second press while the first is out would only ask the same again.
   const looking = useRef(false)
   const lookAgain = useCallback(async () => {
@@ -63,24 +72,61 @@ export function useSubscriptionActs(
     try {
       const status = await fetchAccessStatus()
       if (status.mayWrite) {
-        setSheet(false)
+        setShown(null)
         ask()
-      } else setLooked('nothing')
+        return settle(true)
+      }
+      // Still no word of the subscription: Keel can't check it yet. Any other answer is said by the card, once asked.
+      if (!status.entitlement) return setLooked('unanswered')
+      if (shown === 'cant-check') {
+        setShown(null)
+        ask()
+        return settle('none')
+      }
+      setLooked('nothing')
     } catch (error) {
+      // Keel answered and would not say: not the network's fault.
       setLooked(error instanceof ApiError || isSignInWanted(error) ? 'unanswered' : 'unreachable')
     } finally {
       looking.current = false
     }
-  }, [ask])
+  }, [ask, settle, shown])
+  const open = (kind: SheetKind = 'buy') => {
+    settle(false)
+    setLooked(null)
+    setShown(kind)
+    return new Promise<SheetAnswer>((resolve) => (waiting.current = resolve))
+  }
+  const close = () => {
+    setShown(null)
+    setLooked(null)
+    settle(false)
+  }
+  return { shown, looked, lookAgain, open, close }
+}
+
+/**
+ * What the subscription's buttons do. Only the server says whether the person may write: after Apple's screens, and after
+ * [I've subscribed], it is asked again, and nothing here decides anything from what the app or the page saw.
+ */
+export function useSubscriptionActs(
+  session: Session,
+  openExport: () => void,
+  buy: () => Promise<boolean>,
+): Acts {
+  const { ask } = session
+  const sheet = useWhereToBuySheet(ask)
+  const goneToApple = useAskOnReturn(ask)
+
   const run = (act: Act) => {
     switch (act) {
       case 'subscribe':
       case 'see-plans':
-        if (inTheApp()) buy()
-        else setSheet(true)
+        if (inTheApp()) void buy()
+        else void sheet.open()
         return
       case 'subscribed':
-        void lookAgain()
+        void sheet.lookAgain()
         return
       case 'manage':
         // Opened in the press itself: a browser lets a new tab open only then.
@@ -91,18 +137,12 @@ export function useSubscriptionActs(
         }
         return
       case 'try-again':
-        return ask()
+        ask()
+        return
       case 'export':
-        return openExport()
+        openExport()
+        return
     }
   }
-  return {
-    run,
-    sheet,
-    closeSheet: () => {
-      setSheet(false)
-      setLooked(null)
-    },
-    looked,
-  }
+  return { run, whereToBuy: sheet.open, sheet: sheet.shown, closeSheet: sheet.close, looked: sheet.looked }
 }

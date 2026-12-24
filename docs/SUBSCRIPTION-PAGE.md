@@ -22,4 +22,15 @@ in `subscriptionWords.ts`), and only on a session host. At the old address nothi
   check, with Try again, once the status has had a moment to answer.
 - **In a browser nothing is sold.** What would open the plans says to subscribe in the iPhone app, with the sign-in to use
   there, and "I've subscribed" asks the status again.
+- **Read-only, everything is still there to press** (`src/ui/gateWrites.ts`): what would change the ledger brings up the
+  plans, or in a browser where to buy them, and goes ahead once the status says the person may write. A payment opens as
+  ever; its Save is what asks. A change she did not subscribe for is refused as the server refuses it, with "Not saved"
+  over what is open, which stays with what was typed; so is a 402 from a write she pressed for, while one the app made by
+  itself is refused in silence. Once the status says she may write, the rest of a save that makes several requests (an
+  edit and its labels, an import in parts) goes through without asking again, however long the purchase took. Nothing
+  asks without a press of the person's (`navigator.userActivation`), and Goals, the tips, the setup and capture's review
+  stay read-only as offline, since they write without one: "Run setup again" is not offered.
+- **Only someone with no subscription is sent to buy one.** While Keel can't check, the press brings up a sheet that says
+  so, with Not now and Try again, which goes ahead once the status says she may write; after a failed payment, the line
+  says so, with Manage.
 - Days are the person's own calendar days, and every date carries its year.

@@ -158,7 +158,11 @@ describe('the buttons', () => {
   })
 
   it.each([
-    [{ mayWrite: false }, 'No subscription found for this account yet.'],
+    [
+      { mayWrite: false, entitlement: { state: 'free_month_over', entitled: false } },
+      'No subscription found for this account yet.',
+    ],
+    [{ mayWrite: false }, 'Keel can’t check your subscription right now.'],
     [new TypeError('Load failed'), 'Can’t reach Keel. Check your connection and try again.'],
     [new ApiError('Server error', 500), 'Keel can’t check your subscription right now.'],
   ])('say what [I’ve subscribed] found when the server answers %j', async (answer, line) => {

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { TIP_IDS } from '#src/domain/onboarding/tips.ts'
 import { needsOnboarding } from '#src/domain/onboarding/needsOnboarding.ts'
 import type { ExpenseActions } from '../actions'
+import { useConnectivityState } from '../hooks/useConnectivityState'
 import type { ExpenseModel } from '../expenseModel'
 import { useGuide } from '../guide/guideContext'
 import { homeScreenAdvice } from './homeScreen'
@@ -94,7 +95,10 @@ export function GettingStartedCard({ setUp, hasPayment, imported, onAddPayment, 
   )
 }
 
-/** The card on the Dashboard: absent where nothing can be acted on (no actions, as in a read-only session). */
+/**
+ * The card on the Dashboard: absent where nothing can be acted on (no actions, as in a read-only session), and on an empty
+ * ledger without a subscription.
+ */
 export function DashboardGettingStarted({
   model,
   actions,
@@ -104,7 +108,9 @@ export function DashboardGettingStarted({
   actions: ExpenseActions | undefined
   onOpenImport: (() => void) | undefined
 }) {
-  if (!actions || !onOpenImport) return null
+  const { barred } = useConnectivityState()
+  // An empty ledger that may not be added to: each of its steps would only ask for a subscription, which the card above says.
+  if (!actions || !onOpenImport || (barred && model.months.length === 0)) return null
   return (
     <GettingStartedCard
       setUp={!needsOnboarding(model.dataset)}

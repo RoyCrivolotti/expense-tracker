@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import type { Barred, Standing } from './standing'
 import { nthOf } from './subscriptionDays'
 import { keepsUntil } from './removalWords'
-import { cardWords, lineWords, nothingFound, sheetText, type Place } from './subscriptionWords'
+import { nothingFound, sheetText } from './sheetWords'
+import { cardWords, lineWords, notSavedWords, type Place } from './subscriptionWords'
 
 const at = (
   y: number,
@@ -290,7 +291,7 @@ describe('the words around [I’ve subscribed]', () => {
 
   it('says where to buy in the browser’s sheet', () => {
     expect(sheetText(GOOGLE)).toBe(
-      'To add payments you need a subscription, and Keel sells it only in its iPhone app. Sign in there with Google (name@example.com), as you did here.',
+      'To add or change anything you need a subscription, and Keel sells it only in its iPhone app. Sign in there with Google (name@example.com), as you did here.',
     )
   })
 })
@@ -362,4 +363,17 @@ describe('the dates', () => {
       ).toBe(0)
     },
   )
+})
+
+describe('what a refused change says over the form', () => {
+  it.each<[Standing, string, string]>([
+    [barred({ why: 'month-over', on: at(2027, 1, 20) }), 'Not saved: your free month is over.', 'subscribe'],
+    [barred({ why: 'ended', on: at(2027, 1, 20) }), 'Not saved: your subscription has ended.', 'subscribe'],
+    [barred({ why: 'refunded', on: null }), 'Not saved: Apple refunded your subscription.', 'subscribe'],
+    [barred({ why: 'payment-failed' }), 'Not saved: Apple couldn’t take your payment.', 'manage'],
+    [barred({ why: 'never' }), 'Not saved: you don’t have a subscription.', 'subscribe'],
+    [{ kind: 'cant-check' }, 'Not saved: Keel can’t check your subscription.', 'try-again'],
+  ])('%j', (standing, text, act) => {
+    expect(notSavedWords(standing)).toEqual({ text, act })
+  })
 })

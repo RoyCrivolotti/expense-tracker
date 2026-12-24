@@ -29,10 +29,10 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for the Dashboard's two columns on a computer, measured at 166,236.
-const START_MAX_GZIP = 167_250
-// TOTAL last raised for what buying from the subscription's card came to, measured at 423,168 (420,446 before it).
-const TOTAL_MAX_GZIP = 426_200
+// START last raised for asking for a subscription before a change, measured at 167,354 (166,878 before it).
+const START_MAX_GZIP = 168_300
+// TOTAL last raised for asking for a subscription before a change, measured at 426,222 (424,039 before it).
+const TOTAL_MAX_GZIP = 429_200
 // GOALS last raised for the plan chart's title, its quiet grid and its folded help, measured at 101,808.
 const GOALS_MAX_GZIP = 102_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
