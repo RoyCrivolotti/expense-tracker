@@ -1,6 +1,7 @@
 import type { SpendingPace } from '#src/engine/index.ts'
 import { formatCentsCompact } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { FigureText } from '#src/ui/components/Money.tsx'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { PACE_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
@@ -52,7 +53,7 @@ function PaceMeter({ pace, isFuture, charges }: { pace: SpendingPace; isFuture: 
         {pace.open ? `Day ${pace.dayOfMonth} of ${pace.daysInMonth} — fixed costs are counted separately.` : closedNote}
       </p>
       <div className={styles.paceNumber}>
-        {formatCentsCompact(pace.flexibleSpentCents, format)}
+        <FigureText text={formatCentsCompact(pace.flexibleSpentCents, format)} />
         <span className={styles.paceOf}> of {formatCentsCompact(pace.flexibleBudgetCents, format)}</span>
       </div>
       <div className={styles.meter}>

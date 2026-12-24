@@ -1,6 +1,7 @@
 import type { OverviewKpis, OverviewTotals } from '#src/engine/index.ts'
 import { formatCentsCompact, formatPercent } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { FigureText } from '#src/ui/components/Money.tsx'
 import { ChangeChip } from '../shared/ChangeChip'
 import { Sparkline } from '../shared/Sparkline'
 import styles from './overview.module.css'
@@ -33,7 +34,11 @@ function Tile({ spec, kpis, baselineName }: { spec: TileSpec; kpis: OverviewKpis
   return (
     <div className={styles.kpiTile}>
       <span className={styles.kpiLabel}>{spec.label}</span>
-      <span className={styles.kpiValue}>{display}</span>
+      {spec.kind === 'money' ? (
+        <FigureText text={display} className={styles.kpiValue} />
+      ) : (
+        <span className={styles.kpiValue}>{display}</span>
+      )}
       <span className={styles.kpiDelta}>
         <ChangeChip
           value={value ?? 0}

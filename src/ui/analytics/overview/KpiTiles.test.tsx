@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { OverviewKpis, OverviewTotals } from '#src/engine/index.ts'
 import { KpiTiles } from './KpiTiles'
+import moneyStyles from '#src/ui/components/Money.module.css'
 
 function totals(partial: Partial<OverviewTotals> = {}): OverviewTotals {
   return { incomeCents: 0, spendCents: 12000, savedCents: -12000, investedCents: 0, rate: null, ...partial }
@@ -43,5 +44,22 @@ describe('KpiTiles', () => {
     const kpis: OverviewKpis = { current: totals(), baseline: null, openDayLimit: null, series: [] }
     render(<KpiTiles kpis={kpis} baselineName="last year" />)
     expect(screen.queryByText(/^vs /)).toBeNull()
+  })
+})
+
+describe('KpiTiles figures', () => {
+  it('sets each money figure with natural digits and a small symbol, and the rate as plain text', () => {
+    const kpis: OverviewKpis = {
+      current: totals({ incomeCents: 320000, spendCents: 13100, savedCents: 306900, rate: 0.959 }),
+      baseline: null,
+      openDayLimit: null,
+      series: [],
+    }
+    const { container } = render(<KpiTiles kpis={kpis} baselineName="last month" />)
+    const income = screen.getByText((_, node) => node?.textContent === '3.200 €' && node.tagName === 'SPAN')
+    expect(income).toHaveClass(moneyStyles.figure!)
+    expect(income.querySelector(`.${moneyStyles.minor}`)).toHaveTextContent('€')
+    expect(container.querySelectorAll(`.${moneyStyles.figure}`)).toHaveLength(4)
+    expect(screen.getByText(/^95,9/).querySelector(`.${moneyStyles.minor}`)).toBeNull()
   })
 })
