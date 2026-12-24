@@ -42,6 +42,9 @@ export const POINTS = [
   'You’re signed out everywhere, and notifications stop. Each device deletes its saved copy the next time it’s online.',
   'Copies in Keel’s backups go within 30 days.',
 ] as const
+/** The fourth point, for an account that had a free month: its note stays a year (`docs/SUBSCRIPTIONS.md`). */
+export const freeMonthPoint = (provider: Provider): string =>
+  `Keel remembers for one year that this ${NAMES[provider]} account had its free month.`
 export const SHORTCUT_POINT =
   'Your Shortcut’s payments are no longer saved. Delete the Shortcut on your iPhone yourself.'
 export const alreadyCancelled = (until: string): string =>

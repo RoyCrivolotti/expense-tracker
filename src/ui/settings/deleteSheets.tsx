@@ -20,6 +20,7 @@ import {
   MAIN_TITLE,
   MANAGE,
   POINTS,
+  freeMonthPoint,
   SHORTCUT_POINT,
   STILL_RUNNING,
   TRY_AGAIN,
@@ -96,8 +97,13 @@ export function MainSheet({
   onCancel: () => void
 }) {
   const until = cancelledUntil(session)
-  // The free month's point ("Keel remembers for one year...") goes after these, once the server says whether there was one.
-  const points = left?.captureKey ? [...POINTS, SHORTCUT_POINT] : POINTS
+  // A month that began leaves a note behind for a year; one that never began, or that the server could not read, none.
+  const hadMonth = session.freeMonth !== undefined && session.freeMonth.state !== 'none'
+  const points = [
+    ...POINTS,
+    ...(hadMonth && first ? [freeMonthPoint(first.provider)] : []),
+    ...(left?.captureKey ? [SHORTCUT_POINT] : []),
+  ]
   return (
     <>
       <Scrolling>

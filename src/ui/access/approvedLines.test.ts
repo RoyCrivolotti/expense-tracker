@@ -136,6 +136,8 @@ describe('the approved lines', () => {
       "You're signed out everywhere, and notifications stop. Each device deletes its saved copy the next time it's online.",
     ],
     [deleting.POINTS[2], "Copies in Keel's backups go within 30 days."],
+    [deleting.freeMonthPoint('google'), 'Keel remembers for one year that this Google account had its free month.'],
+    [deleting.freeMonthPoint('apple'), 'Keel remembers for one year that this Apple account had its free month.'],
     [
       deleting.SHORTCUT_POINT,
       "Your Shortcut's payments are no longer saved. Delete the Shortcut on your iPhone yourself.",

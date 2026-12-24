@@ -174,6 +174,34 @@ describe('what deleting means, and the trip', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   })
 
+  it.each([
+    ['running', 'google', 'Google'],
+    ['over', 'apple', 'Apple'],
+  ] as const)(
+    'says the note of a free month that is %s stays a year, for its %s account',
+    async (state, provider, name) => {
+      api.left.mockResolvedValue({ renewing: [], captureKey: true })
+      const month = { state, began: '2026-12-20T10:00:00.000Z', ends: '2027-01-20T10:00:00.000Z' }
+      open({ who: { freeMonth: month, signIns: [{ provider, email: null, first: true }] } })
+      await toMain()
+      const point = `Keel remembers for one year that this ${name} account had its free month.`
+      const listed = within(sheet())
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+      // The fourth point, before the Shortcut's.
+      expect(listed).toEqual([...words.POINTS, point, words.SHORTCUT_POINT])
+    },
+  )
+
+  it.each([
+    ['never began', { state: 'none' }],
+    ['could not be read', undefined],
+  ] as const)('says nothing of a free month that %s', async (_, freeMonth) => {
+    open({ who: { freeMonth } })
+    await toMain()
+    expect(within(sheet()).queryByText(/had its free month/)).toBeNull()
+  })
+
   it('names a Shortcut, and a subscription that is cancelled and still runs', async () => {
     api.left.mockResolvedValue({ renewing: [], captureKey: true })
     open({
