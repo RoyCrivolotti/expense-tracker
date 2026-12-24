@@ -659,11 +659,6 @@
   flex-direction: column;
   gap: 0.85rem;
 }
-.settingGroupDivider {
-  margin-top: 1.15rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid var(--color-border);
-}
 
 .dataHint {
   font-size: 0.85rem;

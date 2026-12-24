@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { ExpenseSettings } from '#src/types.ts'
-import { Card, SectionTitle } from '../components/primitives'
-import styles from '../tabs/tabs.module.css'
+import { SettingGroup, TextRow } from './SettingRows'
 
 /** Long enough for any real name; short enough to fit the printed header. */
 const CLAIMANT_NAME_MAX_LENGTH = 80
@@ -42,28 +41,19 @@ export function ReportNameSetting({ settings, onChange }: Props) {
   }
 
   return (
-    <>
-      <SectionTitle>Expense reports</SectionTitle>
-      <Card>
-        <div className={styles.settingGroup}>
-          <label className={styles.defaultAccountField}>
-            <span className={styles.defaultAccountLabel}>Your name</span>
-            <input
-              className={styles.defaultAccountSelect}
-              type="text"
-              autoComplete="name"
-              maxLength={CLAIMANT_NAME_MAX_LENGTH}
-              placeholder="e.g. Alex Moreno"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={commit}
-            />
-          </label>
-          <p className={styles.settingHint}>
-            Printed at the top of an expense report. Leave it empty and the report omits the line.
-          </p>
-        </div>
-      </Card>
-    </>
+    <SettingGroup
+      title="Expense reports"
+      footer={<p>Printed at the top of an expense report. Leave it empty and the report omits the line.</p>}
+    >
+      <TextRow
+        label="Your name"
+        value={draft}
+        placeholder="e.g. Alex Moreno"
+        maxLength={CLAIMANT_NAME_MAX_LENGTH}
+        autoComplete="name"
+        onChange={setDraft}
+        onBlur={commit}
+      />
+    </SettingGroup>
   )
 }

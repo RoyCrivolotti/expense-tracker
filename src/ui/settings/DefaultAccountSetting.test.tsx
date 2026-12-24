@@ -38,4 +38,17 @@ describe('DefaultAccountSetting', () => {
     // An archived category is not on offer.
     expect(screen.queryByRole('option', { name: 'Old' })).not.toBeInTheDocument()
   })
+
+  it('shows each choice on its row, and Not set when no category is meant for investments', () => {
+    render(
+      <DefaultAccountSetting
+        accounts={accounts}
+        categories={categories.filter((c) => c.id !== 6)}
+        settings={{ ...defaultExpenseSettings(), defaultAccountId: 2 }}
+        onChange={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Default account').parentElement).toHaveTextContent('Card')
+    expect(screen.getByText('Category for investments').parentElement).toHaveTextContent('Not set')
+  })
 })

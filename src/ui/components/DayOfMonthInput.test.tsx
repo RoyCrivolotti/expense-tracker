@@ -92,3 +92,10 @@ describe('DayOfMonthInput', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe('DayOfMonthInput styled by its caller', () => {
+  it("puts the caller's class on its button in place of the field look", () => {
+    render(<DayOfMonthInput value={3} ariaLabel="Start day" onChange={vi.fn()} className="asRow" />)
+    expect(screen.getByRole('button', { name: 'Start day' }).className).toBe('asRow')
+  })
+})

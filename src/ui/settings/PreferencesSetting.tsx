@@ -2,14 +2,21 @@ import { useState } from 'react'
 import type { ExpenseSettings } from '#src/types.ts'
 import { formatCents, resolveMoneyFormat } from '#src/engine/index.ts'
 import { DayOfMonthInput } from '../components/DayOfMonthInput'
-import { Card, SectionTitle } from '../components/primitives'
 import { CURRENCIES, CURRENCY_DISPLAY_ONLY_HINT, NUMBER_STYLES } from './moneyOptions'
-import styles from '../tabs/tabs.module.css'
+import { PickerRow, SelectRow, SettingGroup, ValueRow } from './SettingRows'
 
 interface Props {
   settings: ExpenseSettings
   onChange: (patch: Partial<ExpenseSettings>) => void | Promise<void>
 }
+
+/** The sample a number style shows, without the words that explain it, for the row's value. */
+function sample(label: string): string {
+  return label.split(' (')[0] ?? label
+}
+
+const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.label }))
+const NUMBER_OPTIONS = NUMBER_STYLES.map((n) => ({ value: n.locale, label: n.label, short: sample(n.label) }))
 
 /** Owner-wide currency, number format, and budget-month start day. */
 export function PreferencesSetting({ settings, onChange }: Props) {
@@ -18,59 +25,36 @@ export function PreferencesSetting({ settings, onChange }: Props) {
 
   return (
     <>
-      <SectionTitle>Money &amp; months</SectionTitle>
-      <Card>
-        <div className={styles.settingGroup}>
-          <label className={styles.defaultAccountField}>
-            <span className={styles.defaultAccountLabel}>Currency</span>
-            <select
-              className={styles.defaultAccountSelect}
-              value={settings.currencyCode}
-              onChange={(e) => void onChange({ currencyCode: e.target.value })}
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className={styles.defaultAccountField}>
-            <span className={styles.defaultAccountLabel}>Number format</span>
-            <select
-              className={styles.defaultAccountSelect}
-              value={settings.numberLocale}
-              onChange={(e) => void onChange({ numberLocale: e.target.value })}
-            >
-              {NUMBER_STYLES.map((n) => (
-                <option key={n.locale} value={n.locale}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className={styles.defRow}>
-            <span>Preview</span>
-            <span>{preview}</span>
-          </div>
-          <p className={styles.settingHint}>{CURRENCY_DISPLAY_ONLY_HINT}</p>
-        </div>
-
-        <div className={`${styles.settingGroup} ${styles.settingGroupDivider}`}>
-          <RolloverDayField settings={settings} onChange={onChange} />
-          <p className={styles.settingHint}>
+      <SettingGroup title="Money & months" footer={<p>{CURRENCY_DISPLAY_ONLY_HINT}</p>}>
+        <SelectRow
+          label="Currency"
+          value={settings.currencyCode}
+          options={CURRENCY_OPTIONS}
+          onChange={(code) => void onChange({ currencyCode: code })}
+        />
+        <SelectRow
+          label="Number format"
+          value={settings.numberLocale}
+          options={NUMBER_OPTIONS}
+          onChange={(locale) => void onChange({ numberLocale: locale })}
+        />
+        <ValueRow label="Preview">{preview}</ValueRow>
+      </SettingGroup>
+      <SettingGroup
+        footer={
+          <p>
             Day of the month new spending starts counting toward the next budget month. Set to 1 for plain calendar
             months. Only affects transactions added from now on.
           </p>
-        </div>
-      </Card>
+        }
+      >
+        <RolloverDayRow settings={settings} onChange={onChange} />
+      </SettingGroup>
     </>
   )
 }
 
-function RolloverDayField({ settings, onChange }: Props) {
+function RolloverDayRow({ settings, onChange }: Props) {
   // The day just picked, shown until the save comes back. Bound straight to
   // `settings` the field kept the old day on screen for the whole round trip,
   // which read as the tap not having registered.
@@ -87,9 +71,16 @@ function RolloverDayField({ settings, onChange }: Props) {
   }
 
   return (
-    <div className={styles.defaultAccountField}>
-      <span className={styles.defaultAccountLabel}>Budget month starts on day</span>
-      <DayOfMonthInput value={rolloverDay} ariaLabel="Budget month starts on day" onChange={chooseRolloverDay} />
-    </div>
+    <PickerRow
+      label="Budget month starts on day"
+      control={(className) => (
+        <DayOfMonthInput
+          value={rolloverDay}
+          ariaLabel="Budget month starts on day"
+          onChange={chooseRolloverDay}
+          className={className}
+        />
+      )}
+    />
   )
 }

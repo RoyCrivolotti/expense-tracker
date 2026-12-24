@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeDataset } from '#src/testing/factories.ts'
@@ -110,5 +110,23 @@ describe('PreferencesSetting, budget month start day', () => {
     await user.click(screen.getByRole('button', { name: TRIGGER }))
     await user.click(screen.getByRole('button', { name: 'Calendar months' }))
     expect(onChange).toHaveBeenCalledWith({ budgetRolloverDay: 1 })
+  })
+})
+
+describe('PreferencesSetting, currency and number format', () => {
+  it('shows the currency, the number format by its sample, and a preview of both', () => {
+    const onChange = vi.fn()
+    const settings = { ...makeDataset().settings, currencyCode: 'GBP', numberLocale: 'en-US' }
+    render(<PreferencesSetting settings={settings} onChange={onChange} />)
+    expect(screen.getByText('Currency').parentElement).toHaveTextContent('British Pound (£)')
+    // The value beside the name; the picker's own options keep the explanation.
+    const format = screen.getByText('Number format').nextElementSibling
+    expect(format).toHaveTextContent(/^1,234\.56$/)
+    expect(screen.getByText('Preview').parentElement).toHaveTextContent('£12,345.67')
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Currency' }), { target: { value: 'EUR' } })
+    expect(onChange).toHaveBeenLastCalledWith({ currencyCode: 'EUR' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Number format' }), { target: { value: 'fr-FR' } })
+    expect(onChange).toHaveBeenLastCalledWith({ numberLocale: 'fr-FR' })
   })
 })
