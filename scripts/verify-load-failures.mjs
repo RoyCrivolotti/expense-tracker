@@ -321,6 +321,7 @@ const QUIET = {
     'the subscription’s card and line: the app is still as the server says, and they come once it loads',
   keelChannel: 'the same, and the sign-in scenarios',
   storeOps: 'the same, and the scenario of Settings, Account',
+  dayWords: 'the scenarios of a new ledger and of Settings, Account',
 }
 
 async function tourWithout(

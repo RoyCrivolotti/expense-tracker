@@ -4,12 +4,9 @@
  * sign-in, and every date carries its year.
  */
 import type { Provider } from '../access/signInWords'
+import { dayOf } from '../dayWords'
 
 const NAMES: Record<Provider, string> = { apple: 'Apple', google: 'Google' }
-
-/** "12 January 2027", the day where the person is: a date they read, whatever year it is in. */
-export const dayOf = (iso: string): string =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso))
 
 // The part of Settings, Account.
 export const DELETE_ACCOUNT = 'Delete account'

@@ -3,9 +3,9 @@
  * Every date carries its year. In a browser nothing is sold: what would buy says where to buy instead, and names the
  * sign-in to use there.
  */
+import { dayOf } from '../dayWords'
 import { buy, keepsUntil, removalCard } from './removalWords'
 import { nearRemoval, type Barred, type Standing } from './standing'
-import { dayOf } from './subscriptionDays'
 
 /** What a button does. The words for each are in `BUTTON`. */
 export type Act = 'subscribe' | 'see-plans' | 'subscribed' | 'manage' | 'try-again' | 'export'
