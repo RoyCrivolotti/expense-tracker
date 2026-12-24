@@ -9,7 +9,10 @@ import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteLastProvider } from '#src/data/lastProvider.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
 import { appHere, signInThroughApp } from '#src/native/keelChannel.ts'
+import { noteProof } from './accountDeleting'
+import { finishProof } from './proofFinish'
 import { finishOnNextLoad } from './signInArrival'
+import { HANDOVER, returnedWithout } from './tripAnswers'
 import { browserStores, dropTrip, keepTrip, takeTrip, type Trip, type TripStores } from './signInTrips'
 import { pushDevicesHere } from './pushDevicesHere'
 import { post } from './signInPost'
@@ -43,10 +46,12 @@ const here = (): string => `${window.location.pathname}${window.location.search}
 
 function refusedStart(
   status: number,
-  provider: Provider,
+  { provider, purpose }: Trip,
 ): SignInProblem {
   if (status === 429) return { line: 'too-many' }
   if (status === 503) return { line: 'provider-down', provider }
+  // A confirmation is refused with a provider that is not the first sign-in's, or for a session that cannot prove it.
+  if (purpose === 'prove' && status === 409) return { line: 'failed' }
   return { line: 'keel-error' }
 }
 
@@ -67,15 +72,42 @@ function providerAddress(body: unknown): string | null {
  * what went wrong when it cannot, and then the person is still on the screen and nothing is kept of the trip; it does not
  * resolve once the page is on its way.
  */
-export async function startSignIn(
+export function startSignIn(
   provider: Provider,
   stores: TripStores = browserStores(),
   go: (address: string) => void = (address) => window.location.assign(address),
 ): Promise<SignInProblem> {
+  return startTrip({ provider }, stores, go)
+}
+
+/**
+ * Starts the trip that confirms it is the person, through `provider`, their first sign-in, as `startSignIn` does. They
+ * come back signed in as before, and the page loaded anew opens the window that deletes the account on what came of it
+ * (`noteProof`).
+ */
+export function startProof(
+  provider: Provider,
+  stores: TripStores = browserStores(),
+  go: (address: string) => void = (address) => window.location.assign(address),
+): Promise<SignInProblem> {
+  return startTrip({ provider, purpose: 'prove' }, stores, go)
+}
+
+async function startTrip(
+  { provider, purpose }: Pick<Trip, 'provider' | 'purpose'>,
+  stores: TripStores,
+  go: (address: string) => void,
+): Promise<SignInProblem> {
   const app = await appHere()
   if (app === 'unusable') return { line: 'failed' }
   const inApp = app === 'ready'
-  const trip: Trip = { verifier: makeVerifier(), provider, startedAt: Date.now(), where: here() }
+  const trip: Trip = {
+    verifier: makeVerifier(),
+    provider,
+    startedAt: Date.now(),
+    where: here(),
+    ...(purpose ? { purpose } : {}),
+  }
   keepTrip(trip, stores)
   const started = await askToStart(trip, inApp ? 'ios' : surfaceHere())
   const answer = inApp && typeof started === 'string' ? await signInInSheet(started, trip) : started
@@ -106,14 +138,15 @@ async function signInInSheet(
 
 /** The provider's address, or what went wrong. */
 function askToStart(
-  { provider, verifier }: Trip,
+  trip: Trip,
   surface: SurfaceHere | 'ios',
 ): Promise<SignInProblem | string> {
+  const { provider, verifier, purpose } = trip
   return post<SignInProblem | string>(
-    '/api/auth/start',
-    async () => ({ provider, challenge: await challengeOf(verifier), surface }),
+    purpose ? '/api/account/sign-ins/start' : '/api/auth/start',
+    async () => ({ provider, challenge: await challengeOf(verifier), surface, ...(purpose ? { purpose } : {}) }),
     async (res) => {
-      if (!res.ok) return refusedStart(res.status, provider)
+      if (!res.ok) return refusedStart(res.status, trip)
       return providerAddress(await res.json().catch(() => null)) ?? { line: 'keel-error' }
     },
     { line: 'unreachable' },
@@ -144,20 +177,6 @@ function redeem(
   )
 }
 
-/** What the server's word on a return that carries no hand-over means for the person. */
-function returnedWithout(
-  why: string,
-  trip: Trip,
-): SignInProblem {
-  if (why === 'cancelled') return { line: 'cancelled' }
-  if (why === 'unavailable') return { line: 'provider-down', provider: trip.provider }
-  if (why === 'different-account' || why === 'needs-help') return { line: why }
-  return { line: trip.verifier === '' ? 'too-long' : 'failed' }
-}
-
-/** The shape of a hand-over: random base64url, never anything that would need decoding. */
-const HANDOVER = /^[A-Za-z0-9_-]{1,128}$/
-
 /** Back where the person was when they pressed the button, without a new entry in the history, however it went. */
 function backTo(where: string): void {
   if (!where.startsWith('/') || where.startsWith('//')) return
@@ -178,6 +197,11 @@ export async function finishTrip(
   if (trip === null) return { problem: null }
   const [kind, value = ''] = fragment.split('=', 2) as [string, string?]
   backTo(trip.where)
+  if (trip.purpose === 'prove') {
+    // The person is signed in as before: whatever came of it is the window's to say, and nothing here is the gate's.
+    noteProof(await finishProof(kind, value, trip))
+    return { problem: null }
+  }
   if (kind !== 'signed-in') return { problem: returnedWithout(value, trip) }
   if (trip.verifier === '') return { problem: { line: 'too-long' } }
   if (!HANDOVER.test(value)) return { problem: { line: 'failed' } }

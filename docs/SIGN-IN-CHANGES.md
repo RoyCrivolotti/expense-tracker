@@ -81,6 +81,7 @@ The proof is all that stands before the deletion. It is asked for before anythin
 
 | Answer | When |
 | --- | --- |
+| 400 `body_not_allowed` | the request has a body. Refused before the proof is looked at, which stays |
 | 409 `proof_required` | this session holds no proof that counts |
 | 409 `carried_over` | the ledger came from the old address: only [the operator's command](#removing-somebody-by-hand) removes one |
 | 503 `not_set_up` | they have photos and `RECEIPTS` is not bound, or an Apple sign-in and Apple's settings are missing or unreadable. The answer only says that deleting is not available; the log names the setting |
@@ -94,6 +95,18 @@ Once the person is gone nothing is an error. `photosLeft` is how many photos may
 `appleTold` is false when an Apple sign-in could not be ended at Apple, because Apple refused, did not answer within five
 seconds, or never gave a token for it; the person can end it in their Apple Account settings. Apple is asked once, since
 the tokens go with the sign-ins, and the log has each call that failed, without its token.
+
+### On the page
+
+Settings, Account has a part of its own for it, at a host of the app's own sign-in only (`DeleteAccountSetting`), and
+never on the screen of somebody who has not started a ledger. It reads `GET /api/account` to say whether a subscription
+goes on, then opens a window from its own chunk: the subscription first when Apple would charge or Keel can't tell, then
+what deleting means and the trip to the first sign-in (`startProof`), which leaves the page. The page loaded on the way
+back finishes the trip on the finish route, never the redeem, and opens Settings, Account on the last question
+(`noteProof`). Its red button waits until the sheet stands still. The deletion goes to `fetch` itself rather than through
+`send`, so that the answer that the person is gone does not close the app before the screen that says so is up; that
+screen then takes the place of everything the gate shows (`showDeleted`) until Done, and the browser drops everything it
+keeps of them as for an ended session. A reload loses it, and the sign-in screen says the account was deleted.
 
 ## Removing a person
 

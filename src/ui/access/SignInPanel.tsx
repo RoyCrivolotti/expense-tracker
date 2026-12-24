@@ -77,7 +77,7 @@ function lineFor({
  * Off is said with `aria-disabled` and not `disabled`, which would throw whoever uses a keyboard back to the top of the
  * page with the press that turned the button off.
  */
-function ProviderButton({
+export function ProviderButton({
   provider,
   off,
   onPress,

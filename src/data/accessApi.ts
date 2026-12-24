@@ -26,14 +26,25 @@ interface SentStatus extends AnswerOnBoth {
   via?: 'session'
   account?: string
   email: string | null
-  entitlement?: { entitled?: boolean }
+  entitlement?: Entitlement
   isNew?: boolean
+}
+
+/** What the person's subscription allows, as far as the page reads it. */
+export interface Entitlement {
+  entitled?: boolean
+  /** End of the period they have, null when there is none. */
+  until?: string | null
+  /** Apple goes on charging. */
+  renews?: boolean
 }
 
 /** One way the person signs in, as far as the page shows it. */
 export interface SignIn {
   provider: string
   email: string | null
+  /** The sign-in the account was made with: the one that confirms it is the person. */
+  first?: boolean
 }
 
 /** The status answer as the app reads it (`readStatus`), the same on both addresses. */
@@ -51,6 +62,7 @@ export interface AccessStatusResponse extends AnswerOnBoth {
   mayWrite: boolean
   /** True until the person has started a ledger: until then nothing but that is open to them. Never at the old address. */
   isNew: boolean
+  entitlement?: Entitlement
 }
 
 export interface AccessGroupMeta {

@@ -9,7 +9,7 @@ import { removeUser } from '#functions/_shared/auth/removeUser.ts'
 import { sessionCaller, signedOut } from '#functions/_shared/auth/resolveIdentity.ts'
 import { clearedSessionCookie } from '#functions/_shared/auth/sessionCookie.ts'
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
-import { HttpError, json } from '#functions/_shared/http.ts'
+import { HttpError, json, readCappedText } from '#functions/_shared/http.ts'
 import { toHttpError } from '#functions/_shared/mapAppError.ts'
 
 /** `GET /api/account`: what deleting the account would not stop, for the screen that asks whether to. */
@@ -28,6 +28,7 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async ({ e
  */
 export const onRequestDelete: PagesFunction<Env, string, ExpensesData> = async ({ request, env, data }) => {
   const { userId, sessionHash } = sessionCaller(data.identity)
+  await refuseBody(request)
   let answer: Response
   try {
     const reviewer = await isReviewPerson(env.DB, userId)
@@ -49,6 +50,15 @@ export const onRequestDelete: PagesFunction<Env, string, ExpensesData> = async (
   answer.headers.append('Set-Cookie', clearedSessionCookie(hostname))
   answer.headers.append('Set-Cookie', clearedDeviceMarkCookie(hostname))
   return answer
+}
+
+/**
+ * A body is refused rather than ignored, so that nobody can come to believe that one is read: nothing in it could ever
+ * name another person or stand in for the proof. Refused before the proof is looked at, so the proof stays for the next try.
+ */
+async function refuseBody(request: Request): Promise<void> {
+  const sent = await readCappedText(request, 0).catch(() => 'more')
+  if (sent !== '') throw new HttpError(400, 'This takes no body', {}, 'body_not_allowed')
 }
 
 /**

@@ -24,7 +24,15 @@ export function SessionOf({
   const session = useMemo(() => {
     if (!own || !account) return null
     const onComputer = access ? access.idleDays === UNUSED_DAYS : countsDays(account)
-    return { account, signIns: access?.signIns, sessions: access?.sessions, onComputer, ask, signedOut }
+    return {
+      account,
+      signIns: access?.signIns,
+      sessions: access?.sessions,
+      entitlement: access?.entitlement,
+      onComputer,
+      ask,
+      signedOut,
+    }
   }, [own, account, access, ask, signedOut])
   return <SessionContext value={session}>{children}</SessionContext>
 }

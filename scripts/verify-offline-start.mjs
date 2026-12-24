@@ -3698,8 +3698,8 @@ async function anaWithHerLedger(
 
 /**
  * What the browser itself keeps of the server's answers, which the app cannot remove. On a computer it is nothing: not
- * after signing out, here or everywhere, not after 7 days, with or without a network, and not once someone else has
- * signed in.
+ * after signing out, here or everywhere, not after deleting the account, not after 7 days, with or without a network,
+ * and not once someone else has signed in.
  */
 async function ownSignInBrowserCache(
   browser,
@@ -3742,6 +3742,16 @@ async function ownSignInBrowserCache(
       const question = page.getByRole('alertdialog', { name: 'Sign out everywhere?' })
       await question.getByRole('button', { name: 'Sign out everywhere' }).click()
       return until(() => says(page, 'You were signed out on all your devices.'), 10_000)
+    },
+    'deleting the account': async ({ page }) => {
+      await toAccount(page)
+      await page.getByRole('button', { name: 'Delete account', exact: true }).click()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Continue with Google' }).click()
+      await page.locator('#agree').click()
+      await page.getByRole('heading', { name: 'Delete your account now?' }).waitFor({ timeout: 15_000 })
+      await openingGone(page)
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete account' }).click()
+      return until(() => says(page, 'Your account is deleted'), 15_000)
     },
     '7 days unused': async (ana) => {
       const { own, context, page } = ana

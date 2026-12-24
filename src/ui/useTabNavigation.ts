@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { proofWaiting } from './access/accountDeleting'
 import { scrollBehavior } from './hooks/scrollTiming'
 import type { TabId } from './nav/navItems'
 import type { GoalsEntry } from './tabs/goals/GoalsTab'
@@ -17,14 +18,15 @@ export function useTabNavigation(
   guardLeave: (go: () => void) => void,
   onMonth: (month: string) => void,
 ) {
-  const [tab, setTab] = useState<TabId>('dashboard')
+  // Back from confirming it is them, on the way to deleting their account: the window opens where it was left.
+  const [tab, setTab] = useState<TabId>(() => (proofWaiting() ? 'settings' : 'dashboard'))
   // Where Goals should open when the dashboard sends the user there for a check-in. Cleared by every ordinary tab change,
   // so a later visit to Goals opens on Plan as usual. The same goes for the other two.
   const [goalsEntry, setGoalsEntry] = useState<GoalsEntry>(null)
   // The filter preset an Analytics drill-down hands over to Transactions.
   const [txnEntry, setTxnEntry] = useState<TransactionsEntry | null>(null)
   // The section of Settings a pointer on the Dashboard sends the person to.
-  const [settingsEntry, setSettingsEntry] = useState<SettingsView | null>(null)
+  const [settingsEntry, setSettingsEntry] = useState<SettingsView | null>(() => (proofWaiting() ? 'account' : null))
   const open = (
     next: TabId,
     entries: { goals?: GoalsEntry; txn?: TransactionsEntry; settings?: SettingsView },

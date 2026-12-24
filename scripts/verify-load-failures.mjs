@@ -311,6 +311,9 @@ const QUIET = {
   SignInPanel: 'the sign-in scenarios',
   SignInAgainSheet: 'the scenarios of signing in again',
   SessionSetting: 'the scenario of Settings, Account',
+  useDeleteAccount: 'the same',
+  DeleteAccountWindow: 'the same, with Delete account pressed',
+  useStandsStill: 'the same, and the scenarios of signing in again',
   Notice: 'the same',
   endSession: 'the same, and that of a new ledger',
   NewLedgerScreen: 'the scenario of a new ledger',
@@ -1425,7 +1428,47 @@ async function settingsAccount(
   engine,
 ) {
   // Its own file, and one it shares with other parts, which only a reload gets.
-  for (const name of ['SessionSetting', 'Notice', 'endSession']) await settingsAccountWithout(browser, engine, name)
+  for (const name of ['SessionSetting', 'Notice', 'endSession', 'useDeleteAccount'])
+    await settingsAccountWithout(browser, engine, name)
+  for (const name of ['DeleteAccountWindow', 'useStandsStill']) await deleteWindowWithout(browser, engine, name)
+}
+
+/** The window that deletes the account, from its own files, which only Delete account asks for. */
+async function deleteWindowWithout(
+  browser,
+  engine,
+  name,
+) {
+  const where = `${engine}, Delete account without ${name}`
+  const own = await startOwnSignIn()
+  const { page, context } = await signedIn(browser, own, ANA)
+  const press = () => page.getByRole('button', { name: 'Delete account', exact: true }).first().click()
+  try {
+    own.site.state.failing.set(fileOf(name), 'page')
+    await page.goto(own.site.origin)
+    await sees(page, rowOf(ANA))
+    await nav(page, 'Settings')
+    await page.getByRole('tab', { name: 'Account' }).click()
+    await press()
+    check(where, 'says so, with a button', await until(async () => (await told(page)) !== null), await onScreen(page))
+    own.site.state.failing.clear()
+    await retryButton(page).last().click()
+    const sheet = page.getByRole('heading', { name: 'Delete your Keel account?' })
+    // In its place, or on the Dashboard once the page has loaded again.
+    const there = await until(async () => {
+      if (await sheet.isVisible()) return true
+      if (await page.getByText('Recent activity').isVisible()) {
+        await nav(page, 'Settings')
+        await page.getByRole('tab', { name: 'Account' }).click()
+        await press()
+      }
+      return false
+    })
+    check(where, 'and opens when asked again', there, await onScreen(page))
+  } finally {
+    await context.close()
+    await own.close()
+  }
 }
 
 async function settingsAccountWithout(

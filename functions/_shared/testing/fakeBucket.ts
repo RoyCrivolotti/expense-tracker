@@ -24,6 +24,13 @@ export function fakeBucket(): R2Bucket {
       const stored = objects.get(key)
       return Promise.resolve(stored ? { size: stored.length, httpEtag: `"${key}"` } : null)
     },
+    // One page, without folders: enough for a person's photos to be found when they are removed.
+    list: ({ prefix = '' }: { prefix?: string } = {}) =>
+      Promise.resolve({
+        objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })),
+        delimitedPrefixes: [],
+        truncated: false,
+      }),
     delete: (keys: string | string[]) => {
       for (const key of Array.isArray(keys) ? keys : [keys]) objects.delete(key)
       return Promise.resolve()

@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { SignIn } from '#src/data/accessApi.ts'
+import type { Entitlement, SignIn } from '#src/data/accessApi.ts'
 import type { EndedWhy } from '#src/data/endedWhy.ts'
 
 /**
@@ -10,6 +10,8 @@ export interface Session {
   account: string
   signIns: readonly SignIn[] | undefined
   sessions: number | undefined
+  /** Undefined where the server has not said, or could not read it. */
+  entitlement?: Entitlement | undefined
   /** The session ends, and the saved copy goes, after 7 days without use. */
   onComputer: boolean
   /** Asks the server again: both can have changed on another device since the app opened. */

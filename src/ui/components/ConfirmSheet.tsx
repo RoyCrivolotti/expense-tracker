@@ -12,6 +12,11 @@ interface ConfirmFrameProps {
   describedBy: string
   /** For a question of several lines: it scrolls where larger text makes it taller than the screen. */
   long?: boolean
+  /**
+   * With `long`: only the first child scrolls, and the last stays under it at the foot of the sheet, so its buttons are
+   * never over what scrolls.
+   */
+  split?: boolean
   children: ReactNode
 }
 
@@ -25,7 +30,14 @@ interface ConfirmFrameProps {
  * fixed` inside it, so an inline overlay would shrink to the sliding sheet and be clipped
  * by it halfway through leaving.
  */
-export function ConfirmFrame({ onCancel, labelledBy, describedBy, long = false, children }: ConfirmFrameProps) {
+export function ConfirmFrame({
+  onCancel,
+  labelledBy,
+  describedBy,
+  long = false,
+  split = false,
+  children,
+}: ConfirmFrameProps) {
   const { leaving, exitMs } = useExit()
   // Released as the exit starts, not at unmount — see the same call in Modal. The lock
   // is reference-counted, so a confirm leaving over a modal that stays put changes nothing.
@@ -33,7 +45,7 @@ export function ConfirmFrame({ onCancel, labelledBy, describedBy, long = false, 
   const sheetRef = useRef<HTMLDivElement>(null)
   useFocusTrap(sheetRef, onCancel, leaving)
 
-  const overlay = long ? `${styles.overlay} ${styles.long}` : styles.overlay
+  const overlay = [styles.overlay, long ? styles.long : '', long && split ? styles.split : ''].filter(Boolean).join(' ')
   return createPortal(
     <div
       className={leaving ? `${overlay} ${styles.overlayClosing}` : overlay}

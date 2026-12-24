@@ -13,8 +13,9 @@ name: Verify the offline start in a browser
 # nothing of the app's is. And so does `scripts/verify-public-pages.mjs`: the privacy policy, the terms and the support page
 # open with no sign-in and no script, and the installed worker never puts the app in their place. And so does
 # `scripts/verify-new-ledger.mjs`: a first sign-in starts one ledger, however Start is pressed. And so does
-# `scripts/verify-review-sign-in.mjs`: Apple's reviewer's code opens the demo ledger only while one is set. All six are
-# served with the policy on and fail when it stops something they did not expect.
+# `scripts/verify-review-sign-in.mjs`: Apple's reviewer's code opens the demo ledger only while one is set. And so does
+# `scripts/verify-delete-account.mjs`: deleting an account is told truly, whatever the server does, and leaves nothing of the
+# person on the device. All seven are served with the policy on and fail when it stops something they did not expect.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -37,6 +38,12 @@ on:
       - 'src/ui/access/**'
       - 'src/ui/settings/AccountView.tsx'
       - 'src/ui/settings/SessionSetting*'
+      - 'src/ui/settings/Delete*'
+      - 'src/ui/settings/delete*'
+      - 'src/ui/settings/useDeleteAccount.ts'
+      - 'src/ui/settings/useManage.ts'
+      - 'src/data/accountApi.ts'
+      - 'functions/api/account/**'
       - 'src/ui/settings/SignOutEverywhereQuestion.tsx'
       - 'src/ui/settings/endSession.ts'
       - 'src/ui/components/Modal*'
@@ -75,6 +82,7 @@ on:
       - 'scripts/verify-public-pages.mjs'
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
+      - 'scripts/verify-delete-account.mjs'
       - 'scripts/publicPageMarks.mjs'
       - 'config/public-pages.json'
       - 'vite.startGuard.ts'
@@ -91,6 +99,7 @@ on:
       - 'scripts/verify-public-pages.mjs'
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
+      - 'scripts/verify-delete-account.mjs'
       - 'scripts/publicPageMarks.mjs'
       - 'config/public-pages.json'
       - 'public/**'
@@ -173,6 +182,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-review-sign-in.mjs
+
+      - name: Delete an account in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-delete-account.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.
