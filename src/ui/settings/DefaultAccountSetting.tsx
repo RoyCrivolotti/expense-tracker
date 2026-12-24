@@ -1,8 +1,7 @@
 import type { Account, Category, ExpenseSettings } from '#src/types.ts'
 import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
-import { Card, SectionTitle } from '../components/primitives'
-import styles from '../tabs/tabs.module.css'
+import { SelectRow, SettingGroup } from './SettingRows'
 
 interface DefaultAccountSettingProps {
   accounts: Account[]
@@ -22,43 +21,30 @@ export function DefaultAccountSetting({ accounts, categories, settings, onChange
   const investmentCategory = resolveInvestmentCategoryId(categories, settings)
 
   return (
-    <>
-      <SectionTitle>New transactions</SectionTitle>
-      <Card>
-        <label className={styles.defaultAccountField}>
-          <span className={styles.defaultAccountLabel}>Default account</span>
-          <select
-            className={styles.defaultAccountSelect}
-            value={value}
-            onChange={(e) => onChange({ defaultAccountId: Number(e.target.value) })}
-          >
-            {active.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.defaultAccountField}>
-          <span className={styles.defaultAccountLabel}>Category for investments</span>
-          <select
-            className={styles.defaultAccountSelect}
-            value={investmentCategory ?? ''}
-            onChange={(e) => onChange({ investmentCategoryId: e.target.value === '' ? null : Number(e.target.value) })}
-          >
-            <option value="">Not set</option>
-            {activeCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className={styles.settingHint}>
+    <SettingGroup
+      title="New transactions"
+      footer={
+        <p>
           Every Invest and Withdraw transaction is filed under this category; the form locks it so investments never
           land in a spending category.
         </p>
-      </Card>
-    </>
+      }
+    >
+      <SelectRow
+        label="Default account"
+        value={String(value)}
+        options={active.map((a) => ({ value: String(a.id), label: a.name }))}
+        onChange={(id) => onChange({ defaultAccountId: Number(id) })}
+      />
+      <SelectRow
+        label="Category for investments"
+        value={investmentCategory === null ? '' : String(investmentCategory)}
+        options={[
+          { value: '', label: 'Not set' },
+          ...activeCategories.map((c) => ({ value: String(c.id), label: c.name })),
+        ]}
+        onChange={(id) => onChange({ investmentCategoryId: id === '' ? null : Number(id) })}
+      />
+    </SettingGroup>
   )
 }

@@ -1,6 +1,5 @@
 import type { ExpenseTheme } from '../hooks/useExpenseTheme'
-import { SectionTitle } from '../components/primitives'
-import { SegmentedControl } from '../components/SegmentedControl'
+import { SelectRow, SettingGroup } from './SettingRows'
 
 const OPTIONS: { value: ExpenseTheme; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -16,9 +15,13 @@ export function AppearanceSetting({
   onChange: (next: ExpenseTheme) => void
 }) {
   return (
-    <>
-      <SectionTitle>Appearance</SectionTitle>
-      <SegmentedControl options={OPTIONS} value={theme} onChange={onChange} ariaLabel="Colour theme" layout="bar" />
-    </>
+    <SettingGroup>
+      <SelectRow
+        label="Appearance"
+        value={theme}
+        options={OPTIONS}
+        onChange={(next) => onChange(OPTIONS.find((o) => o.value === next)?.value ?? theme)}
+      />
+    </SettingGroup>
   )
 }
