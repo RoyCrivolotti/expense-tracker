@@ -17,9 +17,10 @@ set there is no link, the route is a 404, and nobody can use the code.
    the code is not taken either). A secret applies from the next deployment, so deploy once after setting it.
 3. Set `APPLE_ACCEPT_SANDBOX=1` too ([SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md)), so the reviewer's test purchase counts.
    It is not only the reviewer's: while it is on, **anyone** signed in on production who buys with a Sandbox (test)
-   Apple account is entitled until that purchase ends, a few hours later, without paying. Before setting it, check that
-   it is off in the Pages settings, so you know it was off before the review. Once the review is over (below), check
-   that the only Sandbox purchases are the reviewer's:
+   Apple account is entitled until that purchase ends, a few hours later, without paying. So set it only for the days
+   of the review, and remove it as soon as the review is over. Before setting it, check that it is off in the Pages
+   settings, so you know it was off before the review. Once the review is over (below), check that the only Sandbox
+   purchases are the reviewer's:
    `SELECT user_id, product_id, expires_at FROM apple_subscriptions WHERE environment = 'Sandbox'` should name only
    the review account, `SELECT user_id FROM user_identities WHERE provider = 'review'`, or none. A number with no
    `users` row is an account deleted since, such as a review account the reviewer deleted.
@@ -41,13 +42,17 @@ start's ([SIGN-IN.md](./SIGN-IN.md#signing-in)).
 | Answer | When |
 | --- | --- |
 | 404 | No code of 24 characters or more is set, or `SIGN_IN_RATE_KEY` is not. Nothing is read or counted |
-| 429 | A sixth wrong try in a minute from one address (an IPv4 address or an IPv6 /64), or a sixty-first wrong try in a minute from everyone, with `Retry-After`. Writes nothing |
+| 429 | A sixth wrong try in a minute from one address (an IPv4 address or an IPv6 /64), or a sixty-first wrong try in a minute from everyone, with `Retry-After`. Writes and logs nothing. The code was still compared, and the right one is a 200 whatever the count, so this is "wrong" as plainly as a 401 is |
 | 401 `wrong_code` | Anything that is not exactly the code: a wrong code, a missing one, a field the route does not take, a body that is not JSON. The same answer whatever was wrong, and nothing is written but the count |
 | 200 | The right code: a session for the review person, answered as a redeem is |
 
 The code is checked first and only a wrong try is counted, so wrong tries from anywhere cannot lock the reviewer out:
-the right code always gets in. The code is compared as two SHA-256 hashes in constant time and never logged; a refusal
-logs only that one happened.
+the right code always gets in. The count does not slow a guesser, who learns "wrong" from every answer, 401 or 429. It
+bounds what a flood of wrong tries can write and log, sixty a minute at most, and keeps one address from spending all
+sixty. What protects the code is its length: `openssl rand -base64 24` gives 192 random bits, which no number of tries
+finds, and the code opens only the demo account. That is why step 1 asks for a new random code each review and the
+server takes nothing shorter than 24 characters. The code is compared as two SHA-256 hashes in constant time and never
+logged; a refusal logs only that one happened.
 
 The review person is the sign-in `('review', 'reviewer')`, which no provider can make. The first right code creates
 them, fills their ledger and starts it, so the reviewer opens on a ledger and not on the start screen. They are **not
