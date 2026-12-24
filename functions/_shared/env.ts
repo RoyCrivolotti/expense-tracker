@@ -125,8 +125,10 @@ export interface Env {
    */
   FREE_MONTH_NOTE_KEY?: string
   /**
-   * `1` lets the daily sweep remove somebody 90 days after their access ended (`functions/_shared/sweep/`). Unset, it
-   * removes nobody and writes a report of whom it would. A variable of the daily Worker only.
+   * `1` lets the daily sweep remove somebody 90 days after their access ended (`functions/_shared/sweep/`); unset, it
+   * removes nobody and writes a report of whom it would. Read by both the daily Worker, which removes, and the site, whose
+   * page warns of the removal day only while it is on, through the one reading of it (`auth/removalSwitch.ts`). Set on
+   * the site first and the Worker second, and unset the other way round, so nobody is removed without being warned.
    */
   REMOVE_UNENTITLED?: string
   /** The most people one run of the sweep may remove; with more due, it removes none. Unset, 20. */

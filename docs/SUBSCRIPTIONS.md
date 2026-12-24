@@ -41,8 +41,7 @@ which moves the column with it ([OPS.md](./OPS.md#giving-someone-free-access)). 
 subscriptions Apple may still charge for, which removing a person checks first.
 
 Every date in `apple_subscriptions` is in one format, `toISOString()` (`2027-03-01T09:00:00.000Z`), so SQL can compare
-two as text. Apple's millisecond dates go in through `isoFromAppleMs` and come out through `instantMs`, both in
-`instant.ts`.
+two as text. Apple's millisecond dates go in through `isoFromAppleMs` and come out through `instantMs` (`instant.ts`).
 
 ## When the person is removed
 
@@ -67,13 +66,13 @@ Keel gives the first month itself, not Apple, once per Google or Apple account a
   31 January to 28 February (29 in a leap year). It is over from that moment.
 - **The start clears the clock**, which signing up set, so the 90 days count from the month's end. When the month a
   returning sign-in brings is over already, the clock starts at the press instead, never at a month that ended long ago.
-- **A removal notes it.** Every way through `removeUser` (the person, the operator, the [daily sweep](#the-daily-sweep)) writes, in the same
-  batch, one row of `free_month_notes` per sign-in: a keyed one-way hash of the provider and the provider's own id for
-  the account, when the month began, and the day the note goes, a year later, both moved to the end of their UTC day so
-  a note matches no person's row or log line exactly (which only adds, and keeps the month's dates). Nothing is noted
-  for somebody who never
-  started. The batch is undone when a start, or a sign-in added or taken, lands between its reads and the batch, so no
-  sign-in leaves without its note. A note already kept for the sign-in keeps the earlier begin and the later day.
+- **A removal notes it.** Every way through `removeUser` (the person, the operator, the [daily sweep](#the-daily-sweep))
+  writes, in the same batch, one row of `free_month_notes` per sign-in: a keyed one-way hash of the provider and the
+  provider's own id for the account, when the month began, and the day the note goes, a year later, both moved to the
+  end of their UTC day so a note matches no person's row or log line exactly (which only adds, and keeps the month's
+  dates). Nothing is noted for somebody who never started. The batch is undone when a start, or a sign-in added or
+  taken, lands between its reads and the batch, so no sign-in leaves without its note. A note already kept for the
+  sign-in keeps the earlier begin and the later day.
 - **Back within the year, no new month.** Signing up again with a noted sign-in, the start takes the noted begin: the
   days left if it still runs, none if it is over. A note past its day counts as gone, and the daily clean-up of ended
   sign-ins deletes it ([BACKUPS.md](./BACKUPS.md#what-the-same-run-clears)). The daily check for what a removed person
@@ -124,7 +123,7 @@ three again by itself. It writes nobody's ledger at the old address. In order:
 5. **Held, not removed**: a person with a tag and no subscription. A tag is made when they tap Subscribe, and a purchase
    that never reached Keel cannot be found from it, since Apple answers by transaction and never by tag. They stay in
    every report until somebody decides.
-6. **Removed** only with `REMOVE_UNENTITLED=1` on the daily Worker and a whole backup that night, through `removeUser`'s
+6. **Removed** only with `REMOVE_UNENTITLED=1` and a whole backup that night, through `removeUser`'s
    `schedule` way: one batch, undone if their clock, free mark, free month, subscriptions, tags or sign-ins (any linked,
    ended or swapped) changed after the read, or a subscription of theirs was bound or answered for later. It writes the
    free-month note like any removal, and ends their Apple sign-in at Apple afterwards.
@@ -141,11 +140,10 @@ one), shared with the backup before it ([D1 limits](https://developers.cloudflar
 locally: about 4 a subscription asked about, 3 a clock written, 2 a page of 200 people, 17 to 24 a removal and 2 a
 person listed as waiting, of whom only the first 100 are counted. The limits above keep a run near 4,000.
 
-**What the Worker needs for removals.** Nothing new to report. To remove people it also needs, as secrets of
-`expense-backup-cron`: the store's `APPLE_*` settings (it never takes a sandbox answer, whatever
-`APPLE_ACCEPT_SANDBOX` says), the four Apple sign-in settings (else anybody with an Apple sign-in is kept),
-`FREE_MONTH_NOTE_KEY` (else anybody whose month began is refused), and `REMOVE_UNENTITLED=1`. It builds only the real
-Apple client: a copied `APPLE_API=fake` gives it no Apple at all.
+**What the Worker needs to remove people**, as secrets of `expense-backup-cron`: the store's `APPLE_*` settings (it
+never takes a sandbox answer, whatever `APPLE_ACCEPT_SANDBOX` says), the four Apple sign-in settings (else anybody with
+an Apple sign-in is kept), `FREE_MONTH_NOTE_KEY` (else anybody whose month began is refused), and `REMOVE_UNENTITLED=1`.
+It builds only the real Apple client: a copied `APPLE_API=fake` gives it no Apple.
 
 ### Before removal is switched on
 
@@ -159,6 +157,9 @@ Apple client: a copied `APPLE_API=fake` gives it no Apple at all.
   `would-remove` line of somebody who ever had a subscription or a tag is marked `readFirst`.
 - Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone counted `stuck`, `stopped` and
   `failed`, and how many clocks the first night set.
+- **The switch goes on the site first, then on `expense-backup-cron`,** off the other way round, and is checked on both
+  by hand, since neither can read the other's copy. On the Worker alone, people are removed with no warning on the page;
+  on the site alone, the page names a day that passes with nobody removed.
 
 ## Errors never entitle and never lapse
 
@@ -179,10 +180,9 @@ storing Apple's answers about it, so its renewals and refunds go unheard.
   `crypto.randomUUID()`. The app gives it to Apple with a purchase as `appAccountToken`. A `GET` is a 405.
 - `POST /api/store/apple/transactions { transactionId }` claims a purchase and answers `{ entitlement }`. The id is the
   only thing read from the request; every fact stored is Apple's answer to Keel's own signed call.
-- `POST /api/store/apple/refresh` asks Apple again about each of the caller's subscriptions not checked in the last
-  10 minutes, in its own environment, and answers `{ entitlement }`. An ask that fails still counts as a check, so
-  the 10 minutes hold. A Sandbox row is skipped while
-  `APPLE_ACCEPT_SANDBOX` is off.
+- `POST /api/store/apple/refresh` asks Apple again about each of the caller's subscriptions not checked in the last 10
+  minutes, in its own environment, and answers `{ entitlement }`. An ask that fails still counts as a check, so the 10
+  minutes hold. A Sandbox row is skipped while `APPLE_ACCEPT_SANDBOX` is off.
 
 A claim and a refresh are counted first, 20 a minute per person in the `store-claim` lane of the sign-in counter
 (`rateCounter.ts`), so a 429 comes before any call to Apple. Then a claim answers:
@@ -205,12 +205,11 @@ is then stamped at Apple with the caller's newest tag (Set App Account Token), s
 lands on the subscription's latest purchase, so it is sent only when Apple's full answer about that one was taken as the
 caller's; a failed stamp is logged and changes nothing.
 
-Apple's pages do not say whether subscribing again after a lapse keeps the original transaction id. If it does, the
-row moves from the sign-in where it lapsed to the one that paid, but only for a purchase that carries the caller's own
-tag, made after the row ended (its expiry, or its refund when that came first), while the row is still not entitled and
-unchanged since it was read; in the same batch the first sign-in's clock starts at that row's end if it was not
-running. A purchase in the sandbox on staging will tell which case production sees; record it here when it has been
-tried.
+Apple's pages do not say whether subscribing again after a lapse keeps the original transaction id. If it does, the row
+moves from the sign-in where it lapsed to the one that paid, but only for a purchase that carries the caller's own tag,
+made after the row ended (its expiry, or its refund when that came first), while the row is still not entitled and
+unchanged since it was read; in the same batch the first sign-in's clock starts at that row's end if it was not running.
+A purchase in the sandbox on staging will tell which case production sees; record it here when it has been tried.
 
 ### Subscribing again from another sign-in
 
@@ -283,8 +282,7 @@ before (in the sandbox it never does). No notice is remembered, so one sent agai
 nor repetition matters. The row is asked about in its own environment, with no fallback to the other.
 
 "At or after the notice" compares Apple's two dates as Apple gave them. It does not use `checked_at`, which a refresh
-moves when Apple fails too, nor this server's clock, which may run behind Apple's: either would take a refund as heard
-and lose it.
+moves when Apple fails too, nor this server's clock, which may run behind Apple's: either would lose a refund as heard.
 
 **Two lanes by address.** Apple says its notices come from `17.0.0.0/8`, so those are counted in `apple-notify` and all
 others in `apple-notify:elsewhere`, and a flood from anywhere else cannot turn Apple's away. The address is the one
@@ -296,5 +294,5 @@ access wrongly. While they use up the five, a real notice is a 429, but their ow
 fails leaves `checked_at` alone, so forged notices cannot hold off the person's refresh while Apple is down; after one
 that works, a refresh waits up to its 10 minutes on an answer Apple has just given.
 
-**If a notice never arrives**, a renewal is covered by a refresh while the state is `renewing`. A refund, or a card that recovers after its grace, has no such cover: it waits until something else asks
-Apple about that person.
+**If a notice never arrives**, a renewal is covered by a refresh while the state is `renewing`. A refund, or a card that
+recovers after its grace, has no such cover: it waits until something else asks Apple about that person.

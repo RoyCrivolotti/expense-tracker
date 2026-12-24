@@ -9,6 +9,7 @@
  */
 import { appleStoreApi, appleStoreSettings, type AppleStoreSettings } from '../apple/appleStore'
 import type { AppleStoreApi } from '../apple/appleStoreApi'
+import { removalOn } from '../auth/removalSwitch'
 import { decideEntitlement } from '../entitlement/decide'
 import { decisionInputOf, refreshClock } from '../entitlement/entitlement'
 import type { Env } from '../env'
@@ -43,10 +44,6 @@ export interface SweepDeps {
   backupWhole: boolean
   /** Tests only: stands in for the query's exclusion of free, carried-over and review rows being lost. */
   swept?: string
-}
-
-export function removalOn(env: Pick<Env, 'REMOVE_UNENTITLED'>): boolean {
-  return (env.REMOVE_UNENTITLED ?? '').trim() === '1'
 }
 
 /**

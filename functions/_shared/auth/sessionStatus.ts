@@ -6,6 +6,7 @@ import { emptyGroupGrants, type GroupGrants } from '#src/domain/accessGroups.ts'
 import { hasStartedLedger, ownerOf, type User } from '#src/domain/users.ts'
 import { getEntitlement, type Entitlement } from '../entitlement/entitlement'
 import { planOf, type Plan } from '../store/plans'
+import { removalOn } from './removalSwitch'
 import type { FreeMonth } from '../entitlement/freeMonth'
 import { storedTimeMs } from '../storedTime'
 import { freeMonthFor } from './freeMonthNotes'
@@ -35,9 +36,10 @@ export interface SessionStatus {
   groups: GroupGrants
   /**
    * Missing when it could not be read: the page is read-only without it. `plan` is which plan its product is, where the
-   * settings say (`store/plans.ts`), for the page's words; null when they do not.
+   * settings say (`store/plans.ts`), for the page's words; null when they do not. `removalOn` is whether the daily removal
+   * is switched on (`removalSwitch.ts`): the page names `removeAfter` only while it is.
    */
-  entitlement?: Entitlement & { plan: Plan | null }
+  entitlement?: Entitlement & { plan: Plan | null; removalOn: boolean }
   /**
    * Keel's free month: once started, the person's own; before, what Start will give (`none`: a new month from the press).
    * Missing when it could not be read, the page then promising no month.
@@ -107,11 +109,11 @@ function orMissing<T>(
   })
 }
 
-function withPlan(
+function withWords(
   entitlement: Entitlement,
-  settings: Parameters<typeof planOf>[0],
-): Entitlement & { plan: Plan | null } {
-  return { ...entitlement, plan: planOf(settings, entitlement.productId) }
+  settings: Parameters<typeof planOf>[0] & Parameters<typeof removalOn>[0],
+): Entitlement & { plan: Plan | null; removalOn: boolean } {
+  return { ...entitlement, plan: planOf(settings, entitlement.productId), removalOn: removalOn(settings) }
 }
 
 export async function sessionStatus(
@@ -120,6 +122,7 @@ export async function sessionStatus(
     FREE_MONTH_NOTE_KEY?: string | undefined
     APPLE_PRODUCT_IDS?: string | undefined
     APPLE_PRODUCT_PLANS?: string | undefined
+    REMOVE_UNENTITLED?: string | undefined
   },
   user: User,
   idleDays: SessionIdleDays,
@@ -138,7 +141,7 @@ export async function sessionStatus(
     account: ownerOf(user),
     email: user.email,
     groups: { ...emptyGroupGrants(), expenses: true },
-    ...(entitlement ? { entitlement: withPlan(entitlement, env) } : {}),
+    ...(entitlement ? { entitlement: withWords(entitlement, env) } : {}),
     ...(freeMonth ? { freeMonth } : {}),
     isNew: !hasStartedLedger(user),
     sessions,

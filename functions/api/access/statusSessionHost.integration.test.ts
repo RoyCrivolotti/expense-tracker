@@ -98,6 +98,7 @@ describe('GET /api/access/status on a session host', () => {
         productId: null,
         removeAfter: new Date(NOW.getTime() + 89 * DAY).toISOString(),
         plan: null,
+        removalOn: false,
       },
       freeMonth: { state: 'none' },
       isNew: true,
@@ -210,6 +211,20 @@ describe('GET /api/access/status on a session host', () => {
     expect(status).toBe(200)
     expect(body).not.toHaveProperty('entitlement')
     expect(body).toMatchObject({ via: 'session', isNew: true })
+  })
+
+  it.each([
+    [undefined, false],
+    ['1', true],
+    [' 1 ', true],
+    ['0', false],
+    ['true', false],
+    ['', false],
+  ])('says the daily removal is on only for REMOVE_UNENTITLED %j', async (value, on) => {
+    const id = addUser('INSERT INTO users (welcomed_at, created_at) VALUES (?, ?)', ago(DAY), ago(DAY))
+    if (value !== undefined) env = { ...env, REMOVE_UNENTITLED: value }
+    const { body } = await statusOf(id)
+    expect((body.entitlement as { removalOn?: boolean }).removalOn).toBe(on)
   })
 
   it.each([
