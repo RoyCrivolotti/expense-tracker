@@ -88,9 +88,11 @@
 }
 
 .chartWrap {
+  /* Named, so the year label (ChartYearOnLine) can find the plot's top from the wrapper's. */
+  --chart-wrap-top: 0.25rem;
   position: relative;
   width: 100%;
-  padding: 0.25rem 0 0.375rem;
+  padding: var(--chart-wrap-top) 0 0.375rem;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -99,6 +101,7 @@
 /* A chart that fills its box: the box is measured, so it has no padding to take off the height, and
    it holds the drawing to itself so a frame drawn at the old size is cut off, not spilled. */
 .chartWrapFill {
+  --chart-wrap-top: 0;
   height: 100%;
   padding: 0;
   overflow: hidden;
@@ -169,6 +172,22 @@
   stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
   stroke-width: 1;
   stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+/* The year pointed at, on the top end of its line (ChartYearOnLine): as strong as the text, so there is no doubt
+   which year the list under the chart is reading. */
+.yearOnLine {
+  position: absolute;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
 }
 

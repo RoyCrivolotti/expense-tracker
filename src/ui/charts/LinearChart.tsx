@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, type RefObject } from 'react'
 import { claimActiveTooltip, releaseActiveTooltip } from './activeTooltipRegistry'
 import { ChartTooltip, type TooltipLine } from './ChartTooltip'
-import { describedBy, tabIndexFor, tooltipShows } from './linearChartKeys'
+import { describedBy, tabIndexFor, tooltipShows, yearOnLineText } from './linearChartKeys'
+import { ChartYearOnLine } from './ChartYearOnLine'
 import { StepKeysHint } from './StepKeysHint'
 import type { AnnotationDot, ChartAnnotations, RefHighlight } from './chartReferenceLayers'
 import type { LabeledMarker, LifeEventMarker } from './linearChartParts'
@@ -102,6 +103,11 @@ export interface LinearChartProps {
   /** Index of the current year in the x-axis for a "today" vertical marker. */
   todayIndex?: number
   tooltipMode?: 'full' | 'hidden'
+  /**
+   * While no tooltip shows, write the focused place's name (the tooltip's title) on its line above the plot: for a
+   * chart whose values are read in a list beside it, so the list's year is also marked on the chart.
+   */
+  yearOnLine?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. Defaults to true. */
   dockBelow?: boolean | undefined
   /** A target above the top of the chart (the FI number), marked on its top edge instead of stretching the axis to it. */
@@ -227,6 +233,12 @@ export function LinearChart(props: LinearChartProps) {
         />
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
+      <ChartYearOnLine
+        text={yearOnLineText(props.yearOnLine, tip, showsTooltip)}
+        x={focusX}
+        plotTop={geo.padTop}
+        width={width}
+      />
       {tip && showsTooltip ? (
         <ChartTooltip anchor={anchor} chart={containerRef} title={tip.title} lines={tip.lines} dockBelow={dockBelow} />
       ) : null}
