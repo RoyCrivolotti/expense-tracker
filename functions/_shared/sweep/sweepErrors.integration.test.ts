@@ -16,7 +16,12 @@ const NOW = Date.UTC(2029, 6, 15, 3, 20)
 let w: SweepWorld
 
 beforeEach(() => {
-  for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => undefined)
+  // Cleared each time: the logs are read by some tests, and a spy keeps the calls of the tests before.
+  for (const level of ['log', 'warn', 'error'] as const) {
+    vi.spyOn(console, level)
+      .mockImplementation(() => undefined)
+      .mockClear()
+  }
   const sqlite = migratedDatabase()
   w = createSweepWorld({ sqlite, d1: sqliteD1(sqlite, newStats()) }, NOW)
 })
@@ -217,5 +222,21 @@ describe('a step that fails as a whole', () => {
     const report = await storedReport()
     expect(report.failed).toMatch(/^asking Apple again failed /)
     expect(report.clocks.looked).toBe(0)
+  })
+
+  it.each([
+    ['asking Apple again', "s.environment = 'Production'"],
+    ['the removals', 'julianday(u.not_entitled_since) <= julianday(?)'],
+  ])('%s fails and storing the report fails too: a log line still names the step', async (step, sql) => {
+    const person = w.person({ clock: NOW - 91 * DAY })
+    w.row(person, { id: '2000000000000732', status: 2, checked: NOW - 30 * DAY })
+    vi.spyOn(w.bucket.binding, 'put').mockRejectedValue(new Error('R2 down'))
+    await expect(w.run({ db: failing((text) => text.includes(sql)) })).rejects.toThrow('R2 down')
+    const logged = vi.mocked(console.error).mock.calls.map((call) => String(call[0]))
+    expect(logged).toContain(
+      `sweep: ${step} failed (Error: D1_ERROR: injected for the test): nobody after it was decided; ` +
+        'removed before it: nobody',
+    )
+    expect(w.exists(person)).toBe(true)
   })
 })

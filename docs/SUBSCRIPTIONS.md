@@ -129,8 +129,8 @@ three again by itself. It writes nobody's ledger at the old address. In order:
 An error with one person keeps them, says so in their line, and the rest are still decided. With the switch unset nobody
 is removed, and every person who would be is in the report as `would-remove`. Each line is logged as it is decided, and
 the report is stored as `_reports/sweep/<date>.json` in the backups bucket (one `put` a night) even when a step fails,
-saying which and who was removed before it. By number only: days without access, removal date, how many payments,
-subscriptions and tags, and what happened. A night with an error fails the cron run, which is the only alarm.
+saying which and who was removed before it (also logged first, in case storing fails). By number only: days without
+access, removal date, how many payments, subscriptions and tags, and what happened. A night with an error fails the cron run, which is the only alarm.
 
 `SWEEP_MAX_REMOVALS` and the [left-behind check](./BACKUPS.md)'s limit of 20 people are both 20 by chance; neither
 reads the other.

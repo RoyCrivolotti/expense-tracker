@@ -103,6 +103,8 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     report.failed =
       `${step} failed (${kindOf(error)}): nobody after it was decided; ` +
       `removed before it: ${removed.length > 0 ? removed.join(', ') : 'nobody'}`
+    // Logged before the report is stored, so the step is named even when storing it fails too and its error wins.
+    console.error(`sweep: ${report.failed}`)
     throw error
   } finally {
     await writeSweepReport(env.BACKUPS, report)
