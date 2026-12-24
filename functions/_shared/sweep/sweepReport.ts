@@ -49,7 +49,8 @@ export interface SweepReport {
   ranAt: string
   /** Whether `REMOVE_UNENTITLED` was set. */
   removing: boolean
-  maxRemovals: number
+  /** `SWEEP_MAX_REMOVALS`, or null when it is not a whole number: then the removals step fails. */
+  maxRemovals: number | null
   /** Why nobody at all was removed, when that was decided for the whole run. */
   stopped: string | null
   /** The step that failed, and who it left undecided. */

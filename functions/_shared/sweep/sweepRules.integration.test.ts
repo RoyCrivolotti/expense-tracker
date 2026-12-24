@@ -322,6 +322,40 @@ describe('the limits of one run', () => {
     expect((await w.run()).people.filter((p) => p.outcome === 'removed')).toHaveLength(20)
   })
 
+  it.each(['', '  '])('set to %j, the limit is the default', async (max) => {
+    w.person({ clock: NOW - 91 * DAY })
+    const report = await w.run({ max })
+    expect(report.maxRemovals).toBe(DEFAULT_MAX_REMOVALS)
+    expect(report.people.map((p) => p.outcome)).toEqual(['removed'])
+  })
+
+  it.each([true, false])('set to 0, nobody is removed or asked about (removal on: %s)', async (removing) => {
+    const people = [91, 300].map((days) => w.person({ clock: NOW - days * DAY }))
+    const report = await w.run({ removing, max: '0' })
+    expect(report.maxRemovals).toBe(0)
+    expect(report.stopped).toBe('2 people are due, more than 0: nobody was removed or asked about')
+    expect(report.people.map((p) => [p.person, p.outcome])).toEqual(people.map((p) => [p, 'waiting']))
+    expect(people.every((p) => w.exists(p))).toBe(true)
+  })
+
+  it.each(['-1', '-0', 'abc', '2.5', '1e3', '20 people', String(2 ** 53)])(
+    'set to %j: the removals step fails, after the clocks, and nobody is removed',
+    async (max) => {
+      const due = w.person({ clock: NOW - 91 * DAY })
+      const unset = w.person({ clock: null })
+      const run = w.run({ max })
+      await expect(run).rejects.toThrow(
+        `SWEEP_MAX_REMOVALS is ${JSON.stringify(max)}, not a whole number of zero or more`,
+      )
+      const report = JSON.parse((await w.bucket.memory.get(reportKey('2028-03-01'))) ?? '{}') as SweepReport
+      expect(report.maxRemovals).toBeNull()
+      expect(report.failed).toMatch(/^the removals failed \(Error: SWEEP_MAX_REMOVALS is /)
+      expect(report.people).toEqual([])
+      expect(report.clocks.set).toBe(1)
+      expect([w.exists(due), w.clockOf(unset)]).toEqual([true, iso(NOW)])
+    },
+  )
+
   it('a night whose backup is not whole removes nobody', async () => {
     const person = w.person({ clock: NOW - 91 * DAY })
     const report = await w.run({ backupWhole: false })

@@ -49,9 +49,15 @@ export function removalOn(env: Pick<Env, 'REMOVE_UNENTITLED'>): boolean {
   return (env.REMOVE_UNENTITLED ?? '').trim() === '1'
 }
 
-export function maxRemovals(env: Pick<Env, 'SWEEP_MAX_REMOVALS'>): number {
-  const n = Number((env.SWEEP_MAX_REMOVALS ?? '').trim())
-  return Number.isSafeInteger(n) && n > 0 ? n : DEFAULT_MAX_REMOVALS
+/**
+ * `SWEEP_MAX_REMOVALS`: unset is the default, and 0 removes nobody. Anything but a whole number is null, which fails the
+ * removals step: a mistyped limit must neither remove more than meant nor quietly stop removals with the run green.
+ */
+export function maxRemovals(env: Pick<Env, 'SWEEP_MAX_REMOVALS'>): number | null {
+  const text = (env.SWEEP_MAX_REMOVALS ?? '').trim()
+  if (text === '') return DEFAULT_MAX_REMOVALS
+  const n = Number(text)
+  return /^\d+$/.test(text) && Number.isSafeInteger(n) ? n : null
 }
 
 /** The daily Worker's step: builds the real Apple client (a scheduled run has no request, so never the fake). */
@@ -181,6 +187,10 @@ async function decideRemovals(
   swept: string,
   before: Nights,
 ): Promise<void> {
+  if (report.maxRemovals === null) {
+    const text = JSON.stringify(deps.env.SWEEP_MAX_REMOVALS).slice(0, 24)
+    throw new Error(`SWEEP_MAX_REMOVALS is ${text}, not a whole number of zero or more`)
+  }
   const due = await dueNow(deps, swept)
   if (due.length > report.maxRemovals) {
     report.stopped = `${due.length} people are due, more than ${report.maxRemovals}: nobody was removed or asked about`

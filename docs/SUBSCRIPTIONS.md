@@ -111,8 +111,8 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    through `refreshClock`, to the end that passed or to tonight, never to the sign-up day (which would give a person found
    late no warning at all). At most 1,000 clocks are written a night, the rest the next.
 3. **Who is due**: not entitled, with `removeAfter` passed, worked out by `decideEntitlement`, so Keel's free month counts
-   as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset): nobody is removed or asked about, and each is listed.
-   The [left-behind check](./BACKUPS.md)'s limit of 20 people is the same by chance; neither reads the other.
+   as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset; a value not a whole number fails the step): nobody is
+   removed or asked about, and each is listed. The [left-behind check](./BACKUPS.md)'s 20 is the same by chance.
 4. **Each one, right before**: Apple is asked again about every Production subscription of theirs. They are kept, and the
    report says why, when Apple fails in any way (`not_found` included), when its answer is about a purchase made under
    another sign-in, when that answer was not stored tonight, when Apple may still charge them (`stillRenewing`), when
