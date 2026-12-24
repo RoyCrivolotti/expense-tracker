@@ -25,6 +25,9 @@ export function useAutoHideFab(enabled: boolean): boolean {
     return () => {
       window.removeEventListener('scroll', handleScroll)
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
+      // Changing tab scrolls the page just before the button goes, and the timer that would
+      // show it again is cleared here, so without this it returns hidden on the next tab.
+      setVisible(true)
     }
   }, [enabled])
 
