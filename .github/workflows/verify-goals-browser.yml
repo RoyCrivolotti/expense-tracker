@@ -126,8 +126,8 @@ jobs:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-logo-press.mjs
 
-      # WebKit is the engine that drew the overlap this looks for; Chromium runs it in part 3, which has no other extra step.
-      - name: Check that a chart tooltip's rows do not overlap on a phone in ${{ matrix.engine }}
+      # WebKit is the engine that once drew rows over each other; Chromium runs it in part 3, which has no other extra step.
+      - name: Check the plan chart's year and list on a phone in ${{ matrix.engine }}
         if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 3) }}
         env:
           CAPTURE_PORT: '5177'
