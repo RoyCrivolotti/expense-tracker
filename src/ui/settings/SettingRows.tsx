@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Card, SectionTitle } from '../components/primitives'
 import { ChevronIcon } from '../icons'
 import styles from './SettingRows.module.css'
@@ -23,9 +23,14 @@ export function SettingGroup({
       <Card className={title ? undefined : styles.untitled}>
         <div className={styles.rows}>{children}</div>
       </Card>
-      {footer && <div className={styles.footer}>{footer}</div>}
+      {footer && <SettingFooter>{footer}</SettingFooter>}
     </>
   )
+}
+
+/** The lines under a group, for a caller that puts something between the group and them. */
+export function SettingFooter({ children }: { children: ReactNode }) {
+  return <div className={styles.footer}>{children}</div>
 }
 
 export interface SelectRowOption {
@@ -141,5 +146,24 @@ export function ValueRow({ label, children }: { label: string; children: string 
         <span className={styles.value}>{children}</span>
       </span>
     </div>
+  )
+}
+
+/**
+ * A row that does something when tapped, named in the link colour. `opens` draws a chevron for a row
+ * that opens something (a sheet, the setup, the phone's file chooser); a row that acts where it is,
+ * such as a download, has none.
+ */
+export function ActionRow({
+  children,
+  opens = false,
+  className,
+  ...button
+}: ButtonHTMLAttributes<HTMLButtonElement> & { opens?: boolean }) {
+  return (
+    <button type="button" {...button} className={[styles.row, styles.action, className].filter(Boolean).join(' ')}>
+      <span className={styles.actionName}>{children}</span>
+      {opens && <ChevronIcon className={styles.chevron} aria-hidden="true" />}
+    </button>
   )
 }

@@ -159,3 +159,29 @@ describe('ImportDataSection, a file of more rows than a request takes', () => {
     expect(sizes(createTransactions)).toEqual([100, 100, 3])
   })
 })
+
+describe('ImportDataSection, what a chosen file shows', () => {
+  it('shows the result straight under the rows, above the guide, so it is seen without scrolling past the guide', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(3))
+    const summary = await screen.findByText('3 rows ready')
+    const guide = screen.getByText(/Set up your categories and accounts first/)
+    expect(summary.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('previews at most eight rows of a longer file', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(12))
+    await screen.findByText('12 rows ready')
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+  })
+
+  it('ends with a line saying how many were imported, in the result', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2))
+    confirm()
+    await waitFor(() =>
+      expect(container.querySelector('section p:last-child')).toHaveTextContent('Imported 2 transactions'),
+    )
+  })
+})

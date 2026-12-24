@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { PickerRow, SelectRow, SettingGroup, TextRow, ValueRow } from './SettingRows'
+import { ActionRow, PickerRow, SelectRow, SettingGroup, TextRow, ValueRow } from './SettingRows'
 
 const OPTIONS = [
   { value: 'a', label: 'Apples (a long explanation)', short: 'Apples' },
@@ -118,5 +118,42 @@ describe('a row that runs out of room', () => {
     expect(rule('.value')).not.toMatch(/nowrap|anywhere/)
     expect(rule('.value')).toMatch(/overflow-wrap:\s*break-word;/)
     expect(rule('.name')).toMatch(/min-width:\s*min-content;/)
+  })
+})
+
+describe('ActionRow', () => {
+  it('is a button named by its words that acts on a tap, with a chevron only when it opens something', () => {
+    const onClick = vi.fn()
+    render(
+      <>
+        <ActionRow opens onClick={onClick}>
+          Run setup again
+        </ActionRow>
+        <ActionRow onClick={onClick}>Download template</ActionRow>
+      </>,
+    )
+    const opens = screen.getByRole('button', { name: 'Run setup again' })
+    fireEvent.click(opens)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(opens.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('button', { name: 'Download template' }).querySelector('svg')).toBeNull()
+  })
+
+  it('passes on what the caller says of the button, such as why it is switched off', () => {
+    render(
+      <>
+        <p id="why">Needs a connection.</p>
+        <ActionRow aria-disabled aria-describedby="why" className="extra">
+          Export all
+        </ActionRow>
+        <ActionRow disabled>Choose file</ActionRow>
+      </>,
+    )
+    const off = screen.getByRole('button', { name: 'Export all' })
+    expect(off).toHaveAttribute('aria-disabled', 'true')
+    expect(off).toHaveAccessibleDescription('Needs a connection.')
+    expect(off.className).toContain('extra')
+    expect(off).toHaveAttribute('type', 'button')
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeDisabled()
   })
 })
