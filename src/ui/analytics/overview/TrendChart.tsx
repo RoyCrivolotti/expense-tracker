@@ -41,7 +41,7 @@ export function TrendChart({ model, selectedMonth, onSelectMonth }: Props) {
 
   return (
     <figure ref={containerRef} className={chartStyles.figure}>
-      <figcaption className={chartStyles.caption}>Spending and income, last {points.length} months</figcaption>
+      <figcaption className={styles.cardSub}>Spending and income, last {points.length} months</figcaption>
       <div ref={wrapRef} className={chartStyles.chartWrap}>
         <svg
           ref={svgRef}
