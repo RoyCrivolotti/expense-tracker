@@ -58,6 +58,18 @@ it('leaves what is the next person’s, when it loads only after they have signe
   expect(clearAppBadge).not.toHaveBeenCalled()
 })
 
+it('deletes nothing at the old address, where nobody is noted at all', async () => {
+  await keep('u1041')
+  const held = subscribed()
+  noteAccountHere(null)
+  await forgetPerson()
+  expect(copies()).toEqual(['ledger:u1041'])
+  expect(localStorage.getItem(anas)).toBe('{}')
+  expect(localStorage.getItem(bens)).toBe('{}')
+  expect(clearAppBadge).not.toHaveBeenCalled()
+  expect(held.unsubscribe).not.toHaveBeenCalled()
+})
+
 it('ends the push subscription in the browser, which the server cannot be asked to once the session has run out', async () => {
   const held = subscribed()
   noteAccountHere('')
