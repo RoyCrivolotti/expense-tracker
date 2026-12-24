@@ -6,6 +6,7 @@ import { latestTransactions, recentlyAdded } from '#src/engine/index.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { TransactionList } from '../components/TransactionList'
+import { heldListMonth } from '../components/budgetMonthPill'
 import styles from './tabs.module.css'
 
 type ActivityMode = 'latest' | 'added'
@@ -22,6 +23,8 @@ const ACTIVITY_HINTS: Record<ActivityMode, string> = {
 
 interface Props {
   model: ExpenseModel
+  /** The budget month the Dashboard is showing. */
+  month: string
   actions?: ExpenseActions | undefined
 }
 
@@ -50,7 +53,7 @@ function useServedActivity(
   return recent && served?.mode === mode ? served.rows : null
 }
 
-export function DashboardRecentActivity({ model, actions }: Props) {
+export function DashboardRecentActivity({ model, month, actions }: Props) {
   const { dataset, lookup, recent } = model
   const [mode, setMode] = useState<ActivityMode>('latest')
   const served = useServedActivity(recent, mode, dataset)
@@ -74,6 +77,7 @@ export function DashboardRecentActivity({ model, actions }: Props) {
           lookup={lookup}
           flat
           showDate
+          listMonth={heldListMonth(activity, month)}
           accountEmpty={model.months.length === 0}
           canAdd={Boolean(actions)}
           {...(actions ? { onSelect: actions.onEdit } : {})}

@@ -3,7 +3,7 @@ import { fullMonthLabel, shortMonthYearLabel } from '#src/engine/index.ts'
 import { STATUS_LABEL, shortDayLabel, type Lookup } from '../format'
 import { Money } from './Money'
 import { Pill } from './primitives'
-import { CategoryIcon } from './CategoryIcon'
+import { CategoryDisc } from './CategoryDisc'
 import { FlagGlyph } from './FlagGlyph'
 import { LabelChip, LabelChipOverflow } from './LabelChip'
 import { PaperclipIcon } from '../icons'
@@ -41,10 +41,14 @@ function installmentMeta(
   return plan ? `Payment ${txn.installmentIndex}/${plan.totalCount}` : null
 }
 
-function StatusPill({ status }: { status: Transaction['status'] }) {
-  if (status === 'forecast') return <Pill tone="warning">{STATUS_LABEL.forecast}</Pill>
-  if (status === 'cancelled') return <Pill>{STATUS_LABEL.cancelled}</Pill>
-  return null
+/** A word under the amount rather than a pill: it qualifies the figure above it. */
+function StatusWord({ status }: { status: Transaction['status'] }) {
+  if (status === 'posted') return null
+  return (
+    <span className={styles.statusWord} data-status={status}>
+      {STATUS_LABEL[status]}
+    </span>
+  )
 }
 
 function ReceiptMark({ count }: { count: number }) {
@@ -61,10 +65,13 @@ export function TransactionRowBody({
   txn,
   lookup,
   showDate = false,
+  showBudgetMonth = true,
 }: {
   txn: Transaction
   lookup: Lookup
   showDate?: boolean
+  /** Whether this row carries its budget month: see `showsBudgetMonth`. */
+  showBudgetMonth?: boolean
 }) {
   const cat = lookup.category(txn.categoryId)
   // Undefined when the flag was deleted in another tab, or when this row came
@@ -79,7 +86,7 @@ export function TransactionRowBody({
   ]
   return (
     <>
-      <CategoryIcon icon={cat?.icon} name={cat?.name ?? '?'} className={styles.catIcon} />
+      <CategoryDisc category={cat} className={styles.disc} />
       <span className={styles.body}>
         <span className={styles.desc}>
           {flag ? <FlagGlyph flag={flag} /> : null}
@@ -92,8 +99,12 @@ export function TransactionRowBody({
       <span className={styles.amountRail}>
         <Money cents={txn.amountCents} type={txn.type} className={styles.amount} />
         <span className={styles.railMeta}>
-          <StatusPill status={txn.status} />
-          <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>{shortMonthYearLabel(txn.budgetMonth)}</Pill>
+          <StatusWord status={txn.status} />
+          {showBudgetMonth ? (
+            <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>
+              {shortMonthYearLabel(txn.budgetMonth)}
+            </Pill>
+          ) : null}
         </span>
       </span>
     </>

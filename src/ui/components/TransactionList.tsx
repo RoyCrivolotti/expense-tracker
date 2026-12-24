@@ -9,6 +9,7 @@ import { EmptyState } from './primitives'
 import { StatementPaymentRow } from './StatementPaymentRow'
 import { TransactionRow } from './TransactionRow'
 import { WindowedGroups } from './WindowedGroups'
+import { showsBudgetMonth } from './budgetMonthPill'
 import styles from './TransactionList.module.css'
 
 const NO_SELECTION: ReadonlySet<number> = new Set()
@@ -26,6 +27,8 @@ interface TransactionListProps {
   lookup: Lookup
   flat?: boolean | undefined
   showDate?: boolean | undefined
+  /** The one budget month every row is filtered to; left out for a list that can hold several. */
+  listMonth?: string | undefined
   onSelect?: (txn: Transaction) => void
   onDuplicate?: (txn: Transaction) => void
   onAddForDate?: (date: string) => void
@@ -75,6 +78,7 @@ function renderRow(
       txn={row.txn}
       lookup={lookup}
       showDate={Boolean(props.showDate)}
+      showBudgetMonth={showsBudgetMonth(row.txn, props.listMonth)}
       selectMode={props.selectMode ?? false}
       selected={props.selectedIds?.has(row.txn.id) ?? false}
       swipeDelete={props.swipeDelete ?? false}

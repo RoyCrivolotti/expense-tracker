@@ -9,6 +9,8 @@ import styles from './FlaggedCard.module.css'
 
 interface Props {
   model: ExpenseModel
+  /** The budget month on screen, against which each group's preview decides whether its rows show their month. */
+  month: string
   onFilterByFlag: (flagId: number) => void
   /**
    * True while rows are being selected. Jumping to a flag rewrites the list's filters,
@@ -40,6 +42,7 @@ interface Props {
  */
 export function FlaggedCard({
   model,
+  month,
   onFilterByFlag,
   filterLocked = false,
   onLockedFilterPress,
@@ -81,6 +84,7 @@ export function FlaggedCard({
                 key={group.flag.id}
                 group={group}
                 model={model}
+                month={month}
                 onFilterByFlag={onFilterByFlag}
                 filterLocked={filterLocked}
                 onLockedFilterPress={onLockedFilterPress}

@@ -1,14 +1,13 @@
+import type { ReactNode } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { useLongPress } from '../hooks/useLongPress'
 import type { useSwipeReveal } from '../hooks/useSwipeReveal'
-import type { Lookup } from '../format'
-import { TransactionRowBody } from './TransactionRowBody'
 import styles from './TransactionList.module.css'
 
 interface Props {
   txn: Transaction
-  lookup: Lookup
-  showDate: boolean
+  /** The row's contents, a TransactionRowBody. */
+  body: ReactNode
   swipe: ReturnType<typeof useSwipeReveal>
   longPress: ReturnType<typeof useLongPress>
   onSelect: ((txn: Transaction) => void) | undefined
@@ -17,7 +16,7 @@ interface Props {
 }
 
 /** The row's action strip behind it and the sliding row itself. */
-export function SwipeRowSlide({ txn, lookup, showDate, swipe, longPress, onSelect, onCopy, onAskDelete }: Props) {
+export function SwipeRowSlide({ txn, body, swipe, longPress, onSelect, onCopy, onAskDelete }: Props) {
   return (
     <div className={styles.swipeWrap}>
       <div
@@ -68,7 +67,7 @@ export function SwipeRowSlide({ txn, lookup, showDate, swipe, longPress, onSelec
             onSelect?.(txn)
           }}
         >
-          <TransactionRowBody txn={txn} lookup={lookup} showDate={showDate} />
+          {body}
         </button>
       </div>
     </div>

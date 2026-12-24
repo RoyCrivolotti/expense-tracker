@@ -198,6 +198,7 @@ describe('the Transactions words and the Flagged line', () => {
     <TipsProvider saved={[]} hasTransactions save={() => Promise.resolve()}>
       <FlaggedCard
         model={model}
+        month="2026-05"
         onFilterByFlag={() => undefined}
         onOpenReport={() => undefined}
         onSettle={() => undefined}
