@@ -117,13 +117,14 @@ async function ownHost(
     }, fontScale)
   if (inApp)
     await context.addInitScript(() => {
-      // The iPhone app's channel, as far as these screens ask it: the plans open and are closed again.
+      // The iPhone app's channel, as far as these screens ask it: the plans open, and are closed again unless a check
+      // says what they come to (`storeSays`).
       window.opsAsked = []
       const keel = {
         postMessage: async ({ op }) => {
           window.opsAsked.push(op)
           if (op === 'hello') return { ok: true, version: 1 }
-          if (op === 'openStore') return { ok: true, outcome: 'cancelled' }
+          if (op === 'openStore') return window.storeSays ?? { ok: true, outcome: 'cancelled' }
           if (op === 'unfinished') return { ok: true, transactions: [] }
           return { ok: true }
         },
@@ -368,6 +369,100 @@ async function subscribeInApp(
   }
 }
 
+/** A purchase in the iPhone app: nothing is said before the server has answered for it, and then what it came to. */
+async function buyInApp(
+  browser,
+  engine,
+) {
+  const where = `${engine}, buying in the iPhone app`
+  const world = await ownHost(browser, { inApp: true })
+  const { page, site } = world
+  const CLAIM = '/api/store/apple/transactions'
+  const bought = { ok: true, outcome: 'purchased', transactions: [{ transactionId: '2000000000000001' }] }
+  site.state.api.set('/api/store/token', { token: crypto.randomUUID() })
+  const region = (name) => page.getByRole('region', { name })
+  const subscribe = async (says) => {
+    await page.evaluate((answer) => (window.storeSays = answer), says)
+    await page.getByRole('button', { name: 'Subscribe', exact: true }).click()
+  }
+  try {
+    world.set('month-over')
+    await world.open()
+    // The server's answer to the claim is held, so what the page says while it waits can be seen.
+    site.state.api.set(CLAIM, () => {
+      world.set('paying')
+      return { entitlement: { state: 'paying', entitled: true } }
+    })
+    const release = site.hold(CLAIM)
+    await subscribe(bought)
+    check(
+      where,
+      'it is confirming while the server is asked',
+      await until(() => region('Confirming your purchase…').isVisible()),
+    )
+    await shot(page, `${engine}-buy-confirming`)
+    release()
+    check(where, 'and thanks only once it has answered', await until(() => region('Thank you').isVisible()))
+    check(
+      where,
+      'the card that said why has gone',
+      await until(async () => !(await says(page, 'Your free month ended'))),
+    )
+    await shot(page, `${engine}-buy-thank-you`)
+    await region('Thank you').getByRole('button', { name: 'Close' }).click()
+    check(
+      where,
+      '× takes the thanks away, and nothing else is said',
+      await until(async () => !ANY_WORD.test(await text(page)) && !(await says(page, 'Thank you'))),
+    )
+
+    world.set('month-over')
+    await world.open()
+    site.state.api.set(CLAIM, () => Response.json({ code: 'bound_elsewhere' }, { status: 409 }))
+    await subscribe(bought)
+    const sheet = page.getByRole('alertdialog', { name: 'This subscription is used by another Keel account' })
+    check(where, 'another Keel account’s says whose it is', await until(() => sheet.isVisible()))
+    await shot(page, `${engine}-buy-elsewhere`)
+    await sheet.getByRole('button', { name: 'OK' }).click()
+
+    site.state.api.set(CLAIM, () => Response.json({ code: 'try_again' }, { status: 503 }))
+    await subscribe(bought)
+    check(
+      where,
+      'one the server could not answer for says so, with a way to try again',
+      await until(() => region('Apple has your purchase').getByRole('button', { name: 'Try now' }).isVisible()),
+    )
+    await shot(page, `${engine}-buy-unconfirmed`)
+
+    await world.open()
+    await subscribe({ ok: true, outcome: 'awaitingApproval' })
+    check(where, 'one that needs approval says it waits', await until(() => region('Waiting for approval').isVisible()))
+    await shot(page, `${engine}-buy-waiting`)
+    await region('Waiting for approval').getByRole('button', { name: 'Close' }).click()
+    check(
+      where,
+      'closed, the card comes back, with a quiet line that a purchase still waits',
+      await until(
+        async () =>
+          (await says(page, 'A purchase is waiting for approval.')) && (await says(page, 'Your free month ended')),
+      ),
+    )
+    await shot(page, `${engine}-buy-waiting-closed`)
+
+    await world.open()
+    site.state.api.set(CLAIM, () => ({ entitlement: { state: 'refunded', entitled: false } }))
+    await subscribe(bought)
+    check(
+      where,
+      'one the server says no longer runs says so, rather than nothing',
+      await until(() => region('This subscription isn’t running').isVisible()),
+    )
+    await shot(page, `${engine}-buy-not-running`)
+  } finally {
+    await world.close()
+  }
+}
+
 /** Nothing sticks out at the smallest width with larger text, light and dark, nor on a computer. */
 async function fits(
   browser,
@@ -434,7 +529,7 @@ async function oldAddress(
   }
 }
 
-const SCENARIOS = [oldAddress, everyState, removalOff, subscribedInBrowser, subscribeInApp, fits]
+const SCENARIOS = [oldAddress, everyState, removalOff, subscribedInBrowser, subscribeInApp, buyInApp, fits]
 
 for (const engine of ENGINES) {
   console.log(engine)
