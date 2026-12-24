@@ -11,7 +11,8 @@ const muted = (over: Partial<api.MutedWording> = {}): api.MutedWording => ({
   source: 'newbank',
   skeleton: 'special offer save <N> <C> on <M> today',
   seen: 5,
-  ignoredAt: '2026-11-10T12:00:00.000Z',
+  // Noon on the day wherever the run is: the card shows the phone's own day.
+  ignoredAt: new Date(2026, 10, 10, 12).toISOString(),
   ...over,
 })
 

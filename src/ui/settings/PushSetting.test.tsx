@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as device from '#src/config/device.ts'
 import * as api from '#src/data/pushApi.ts'
+import { NOVEMBER_ZONES, inTimeZone, novemberLocal } from '#src/testing/timeZone.ts'
 import { AccountOwnerContext } from '../hooks/accountOwner'
 import { PushSetting } from './PushSetting'
 
@@ -12,18 +13,19 @@ vi.mock('#src/config/device.ts', async (importOriginal) => ({
 }))
 
 const KEY = `B${'A'.repeat(86)}`
+// Local times, so the days below are these whatever zone the run is in.
 const phone: api.PushDeviceInfo = {
   id: 'dev-1',
   label: 'iPhone',
-  createdAt: '2026-11-18T20:00:00.000Z',
+  createdAt: new Date(2026, 10, 18, 20).toISOString(),
   lastSentAt: null,
   lastStatus: null,
 }
 const laptop: api.PushDeviceInfo = {
   id: 'dev-2',
   label: 'Mac',
-  createdAt: '2026-11-10T09:00:00.000Z',
-  lastSentAt: '2026-11-17T19:00:00.000Z',
+  createdAt: new Date(2026, 10, 10, 9).toISOString(),
+  lastSentAt: new Date(2026, 10, 17, 19).toISOString(),
   lastStatus: 410,
 }
 
@@ -283,5 +285,40 @@ describe('the devices and the choice, once on', () => {
     expect(held.unsubscribe).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem('expense:push-device:alice@example.com')).toBeNull()
     expect(await screen.findByRole('button', { name: 'Turn on for this device' })).toBeInTheDocument()
+  })
+})
+
+describe.each(NOVEMBER_ZONES)('each date as the day on the phone, in %s', (zone, offset) => {
+  inTimeZone(zone)
+  const local = (
+    day: number,
+    hour: number,
+    minute: number,
+  ) => novemberLocal(offset, day, hour, minute)
+
+  it('reads a time a minute either side of midnight as the day it was there', async () => {
+    localStorage.setItem('expense:push-device:alice@example.com', 'dev-1')
+    listed(
+      [
+        { ...phone, createdAt: local(18, 0, 1) },
+        { ...laptop, createdAt: local(10, 23, 59), lastSentAt: local(17, 0, 1), lastStatus: 201 },
+        {
+          ...laptop,
+          id: 'dev-3',
+          label: 'iPad',
+          createdAt: local(11, 0, 1),
+          lastSentAt: local(16, 23, 59),
+          lastStatus: 201,
+        },
+      ],
+      { mode: 'daily', timeZone: zone },
+    )
+    browser({ permission: 'granted', subscription: new FakeSubscription('https://web.push.apple.com/held') })
+    show()
+    expect(await screen.findByText('Since 18 Nov · nothing sent yet')).toBeInTheDocument()
+    expect(screen.getByText('Since 10 Nov · last sent 17 Nov')).toBeInTheDocument()
+    expect(screen.getByText('Since 11 Nov · last sent 16 Nov')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn off Mac, on since 10 Nov' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn off iPad, on since 11 Nov' })).toBeInTheDocument()
   })
 })

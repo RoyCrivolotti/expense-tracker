@@ -5,19 +5,13 @@ import { Card, SectionTitle } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import keyStyles from './CaptureKeySetting.module.css'
 import styles from './CaptureMutedSetting.module.css'
+import { localDayOf } from './localDay'
 import { wordingParts, wordingText } from './mutedWording'
 
 const EMPTY = 'Nothing is muted.'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong'
-}
-
-const pad = (n: number) => String(n).padStart(2, '0')
-/** The phone's own calendar day of an instant. */
-const dayOf = (iso: string) => {
-  const at = new Date(iso)
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
 }
 
 const times = (n: number) => (n === 1 ? 'once' : `${n} times`)
@@ -76,7 +70,7 @@ function Wording({ skeleton }: { skeleton: string }) {
 }
 
 function MutedRow({ wording, busy, onUnmute }: { wording: MutedWording; busy: boolean; onUnmute: () => void }) {
-  const day = shortDayLabel(dayOf(wording.ignoredAt))
+  const day = shortDayLabel(localDayOf(wording.ignoredAt))
   return (
     <li className={keyStyles.row}>
       <span className={keyStyles.name}>

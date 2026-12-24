@@ -4,8 +4,8 @@
  * through every route that edits or deletes rows, and what the list suggests next follows. Invented data only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ANY_AMOUNT } from '#src/domain/capture/merchants.ts'
-import { OTHER } from '#functions/_shared/testing/expenseWorld.ts'
+import { ANY_AMOUNT, MAX_CAPTURE_MERCHANTS } from '#src/domain/capture/merchants.ts'
+import { OTHER, OWNER } from '#functions/_shared/testing/expenseWorld.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { correctionWorld, type CorrectionWorld } from '#functions/_shared/testing/correctionWorld.ts'
 
@@ -357,5 +357,30 @@ describe('bulk edits count, row by row', () => {
     await Promise.all([ok(w.edit(a!, { description: 'RideApp' })), ok(w.edit(b!, { description: 'RideApp' }))])
 
     expect(votes('rideapp trip')).toMatchObject({ 'Taxi@any': 4, 'RideApp@any': 2 })
+  })
+})
+
+describe('the cap', () => {
+  it('keeps memory at the cap when a correction adds rows, by evicting the least recently seen', async () => {
+    await w.save('Corner Bakery', { description: 'Bread', amountCents: 340 }, '2026-10-01T10:00:00Z')
+    const id = await w.save('Corner Bakery', { description: 'Bread', amountCents: 340 }, '2026-10-02T10:00:00Z')
+    const insert = w.sqlite.prepare(
+      "INSERT INTO capture_merchants (owner, key, amount_cents, description, votes, last_seen) VALUES (?, ?, -1, 'Old', 1, ?)",
+    )
+    const count = (owner: string) =>
+      (w.sqlite.prepare('SELECT COUNT(*) AS n FROM capture_merchants WHERE owner = ?').get(owner) as { n: number }).n
+    // Older than anything saved, the first two older still, up to the cap with what the two payments taught.
+    const room = MAX_CAPTURE_MERCHANTS - count(OWNER)
+    for (let i = 0; i < room; i++)
+      insert.run(OWNER, `old ${i}`, i < 2 ? '2025-01-01T00:00:00.000Z' : '2025-06-01T00:00:00.000Z')
+    insert.run(OTHER, 'theirs', '2020-01-01T00:00:00.000Z')
+
+    // Bread keeps the other payment's vote, and Cake gains two rows.
+    await ok(w.edit(id, { description: 'Cake' }))
+
+    expect(count(OWNER)).toBe(MAX_CAPTURE_MERCHANTS)
+    expect(count(OTHER)).toBe(1)
+    expect(votes('corner bakery')).toEqual({ 'Bread@any': 1, 'Bread@340': 1, 'Cake@any': 1, 'Cake@340': 1 })
+    expect(w.memory().filter((r) => r.last_seen === '2025-01-01T00:00:00.000Z')).toEqual([])
   })
 })

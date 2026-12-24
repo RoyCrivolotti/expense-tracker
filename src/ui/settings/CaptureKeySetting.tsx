@@ -6,13 +6,14 @@ import { shortDayLabel } from '../format'
 import tabStyles from '../tabs/tabs.module.css'
 import type { CaptureKeyInfo } from '#src/data/captureKeysApi.ts'
 import styles from './CaptureKeySetting.module.css'
+import { localDayOf } from './localDay'
 import { useCaptureKeys } from './useCaptureKeys'
 
 const MAX_LABEL_LENGTH = 40
 
 function usedText(key: CaptureKeyInfo): string {
-  const made = `Made ${shortDayLabel(key.createdAt.slice(0, 10))}`
-  return key.lastUsedAt ? `${made} · last used ${shortDayLabel(key.lastUsedAt.slice(0, 10))}` : `${made} · never used`
+  const made = `Made ${shortDayLabel(localDayOf(key.createdAt))}`
+  return key.lastUsedAt ? `${made} · last used ${shortDayLabel(localDayOf(key.lastUsedAt))}` : `${made} · never used`
 }
 
 /** Copies the key and says so; a browser that refuses leaves the key selected for a manual copy. */

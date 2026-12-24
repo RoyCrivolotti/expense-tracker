@@ -11,6 +11,9 @@ import * as ledger from './newLedgerWords'
 import { SIGN_IN_AGAIN, SIGN_IN_ENDED } from './signInEnded'
 import { AGAIN_LOSES_FORM, AGAIN_WHY, NOT_NOW, OFFLINE, reasonLine } from './signInWords'
 
+/** Noon on the day, wherever the run is: the lines give the phone's own day of the renewal. */
+const RENEWS = new Date(2027, 0, 12, 12).toISOString()
+
 describe('the approved lines', () => {
   it.each([
     [SIGN_IN_ENDED.replace('\n', ' '), 'Your sign-in has ended. Showing saved data.'],
@@ -101,7 +104,7 @@ describe('the approved lines', () => {
     [deleting.CARRIED_OVER, "This account came from Keel's old address, so it can't be deleted here."],
     [deleting.SUBSCRIPTION_TITLE, 'First, your subscription'],
     [
-      deleting.renewsLine('2027-01-12T12:00:00.000Z'),
+      deleting.renewsLine(RENEWS),
       "Deleting your account doesn't cancel your subscription. Only you can, with Apple. If you don't, Apple charges you again on 12 January 2027.",
     ],
     [deleting.renewsLine(null), "Deleting your account doesn't cancel your subscription. Only you can, with Apple."],
@@ -117,7 +120,7 @@ describe('the approved lines', () => {
     [deleting.WITHOUT_CANCELLING, 'Continue without cancelling'],
     [deleting.BACK_CANCELLED, "Your subscription is cancelled, so Apple won't charge you again."],
     [
-      deleting.backStillRenews('2027-01-12T12:00:00.000Z'),
+      deleting.backStillRenews(RENEWS),
       "As far as Keel knows, it still renews on 12 January 2027. If you've just cancelled it, go on: Keel can hear of it late.",
     ],
     [
@@ -138,7 +141,7 @@ describe('the approved lines', () => {
       "Your Shortcut's payments are no longer saved. Delete the Shortcut on your iPhone yourself.",
     ],
     [
-      deleting.alreadyCancelled('2027-01-12T12:00:00.000Z'),
+      deleting.alreadyCancelled(RENEWS),
       "Your subscription is already cancelled, so Apple won't charge you again. It runs until 12 January 2027, but you need a Keel account to use it.",
     ],
     [deleting.EXPORT_TITLE, 'Export your transactions first'],
