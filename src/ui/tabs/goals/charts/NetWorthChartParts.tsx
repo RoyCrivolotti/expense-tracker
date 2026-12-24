@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { RETURN_BAND_SPREAD, formatPercent } from '#src/engine/index.ts'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
@@ -25,7 +25,6 @@ const CHIPS_ABOVE_HINT = 'The values in the chips above are for the last year, o
 export function PortfolioLegend({
   isHero,
   narrow,
-  listRef,
   staticLegend,
   legendItems,
   chipsAbove,
@@ -41,7 +40,6 @@ export function PortfolioLegend({
   narrow: boolean
   /** The scenarios are listed in chips above the chart, so only what has no chip is listed here. */
   chipsAbove: boolean
-  listRef: RefObject<HTMLUListElement | null>
   staticLegend: LegendItem[]
   legendItems: ScenarioLegendItem[]
   activeYear: number | null
@@ -73,7 +71,6 @@ export function PortfolioLegend({
         yearZeroHint={chipsAbove ? false : yearZeroHint}
         breakdownInTodaysMoney={breakdownInTodaysMoney}
         onToggle={onToggle}
-        listRef={listRef}
         layout={narrow ? 'rows' : 'chips'}
         floatSide={floatSide}
       />

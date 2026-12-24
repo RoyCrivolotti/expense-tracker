@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GoalScenario } from '#src/types.ts'
 import {
@@ -10,11 +10,11 @@ import {
   valueOnAxisAt,
   yearsBetween,
 } from '#src/engine/index.ts'
-import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { formatMoneyShort } from '../chartTheme'
+import chartStyles from '#src/ui/charts/charts.module.css'
 import { NARROW_MQ } from '../useGoalsNarrow'
 import { NetWorthChart } from './NetWorthChart'
 import { fromTodayPoints } from './fromTodayLine'
@@ -27,7 +27,7 @@ import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 /**
  * A plan that starts on 1 January 2026, and a copy of it that starts on 1 July 2027 from its own line's
  * figure (invented figures throughout). Every place the chart states a figure reads it in one place, so
- * at any year of the axis the chips, the legend, the tooltip, the full-screen readout and the engine
+ * at any year of the axis the chips, the list under the chart, the full-screen readout and the engine
  * agree to the cent.
  */
 const RATE = 0.02
@@ -75,31 +75,36 @@ function pointAt(
 }
 const laterChip = (store: ReturnType<typeof createHeroLegendStore>) =>
   store.get().find((i) => i.scenarioId === later.id)
+/** The year written on the line pointed at, on a phone. */
+const yearOnLine = (root: HTMLElement) => root.querySelector(`.${chartStyles.yearOnLine}`)?.textContent ?? null
+/** A scenario's row in the list under the chart. */
+const listRow = (
+  root: HTMLElement,
+  name: string,
+) => within(root).getByText(name, { selector: 'ul span' }).closest('li')!
 
 afterEach(() => installFakeMatchMedia())
 
 describe('a scenario that starts later, read on the hero chart', () => {
-  it('gives the same figure in its chip, the tooltip, the full-screen readout and the engine, at any year', () => {
+  it('gives the same figure in its chip, the list under the chart, the full-screen readout and the engine, at any year', () => {
     installFakeMatchMedia((q) => q === NARROW_MQ)
-    const io = installFakeIntersectionObserver()
     const store = createHeroLegendStore()
-    const { container } = render(<Chart legendStore={store} />)
-    const svg = svgOf(container)
-    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+    const chips = svgOf(render(<Chart legendStore={store} />).container)
+    // A phone has no chips: its list under the chart reads every scenario.
+    const phone = render(<Chart />).container
     for (const year of [2, 10, 31]) {
-      pointAt(svg, year)
-      act(() => io.emit(0.5))
+      pointAt(chips, year)
+      pointAt(svgOf(phone), year)
       const cents = engineAt(year)!
       expect(laterChip(store)?.valueCents).toBe(cents)
-      const row = within(screen.getByRole('tooltip')).getByText('Later').parentElement!
-      expect(row).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
+      expect(listRow(phone, 'Later')).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
     }
-    // Before its start it says when it starts, in the chip and the tooltip, and has no figure.
-    pointAt(svg, 1)
-    act(() => io.emit(0.5))
+    // Before its start it says when it starts, in the chip and the list, and has no figure.
+    pointAt(chips, 1)
+    pointAt(svgOf(phone), 1)
     expect(laterChip(store)).toMatchObject({ valueCents: null, status: 'starts Jul 2027', note: 'from Jul 2027' })
-    expect(within(screen.getByRole('tooltip')).getByText('starts Jul 2027')).toBeInTheDocument()
-    expect(screen.getByRole('tooltip')).toHaveTextContent('2027')
+    expect(within(listRow(phone, 'Later')).getByText('starts Jul 2027')).toBeInTheDocument()
+    expect(yearOnLine(phone)).toBe('2027')
   })
 
   it('reads the full-screen readout where the chips read', () => {
@@ -157,20 +162,17 @@ describe('a scenario that starts later, read on the hero chart', () => {
     expect(result.current.legendItems[0]?.valueCents).toBe(engineAt(30))
   })
 
-  it('past a scenario’s end gives its last figure and the year it ended, in the chip and the tooltip', () => {
+  it('past a scenario’s end gives its last figure and the year it ended, in the chip and the list', () => {
     installFakeMatchMedia((q) => q === NARROW_MQ)
-    const io = installFakeIntersectionObserver()
     const store = createHeroLegendStore()
-    const { container } = render(<Chart legendStore={store} />)
-    const svg = svgOf(container)
-    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
-    pointAt(svg, 31)
-    act(() => io.emit(0.5))
+    pointAt(svgOf(render(<Chart legendStore={store} />).container), 31)
+    const phone = render(<Chart />).container
+    pointAt(svgOf(phone), 31)
     const last = projectNetWorth(scenarioToParams(plan, RATE)).at(-1)!.investedCents
     expect(store.get().find((i) => i.label.startsWith('Plan'))).toMatchObject({ valueCents: last, endedIn: '2056' })
-    expect(
-      within(screen.getByRole('tooltip')).getByText(`${formatMoneyShort(last, EU_MONEY_FORMAT)} (ended 2056)`),
-    ).toBeInTheDocument()
+    expect(listRow(phone, 'Plan (editing)')).toHaveTextContent(
+      `${formatMoneyShort(last, EU_MONEY_FORMAT)} (ended 2056)`,
+    )
   })
 
   it('rests on the last year every scenario reaches with one hidden, as the comparison table does', () => {
@@ -317,13 +319,11 @@ describe('the axis with a scenario hidden', () => {
 
   function lastYearShown(props: Partial<Parameters<typeof NetWorthChart>[0]>) {
     installFakeMatchMedia((q) => q === NARROW_MQ)
-    const io = installFakeIntersectionObserver()
     const { container, unmount } = render(<Chart {...props} />)
     fireEvent.keyDown(svgOf(container), { key: 'End' })
-    act(() => io.emit(0.5))
-    const title = screen.getByRole('tooltip').textContent ?? ''
+    const year = yearOnLine(container) ?? ''
     unmount()
-    return title
+    return year
   }
 
   it('runs to 2042 with B hidden and rests there, where the table does, with A’s last figure', () => {

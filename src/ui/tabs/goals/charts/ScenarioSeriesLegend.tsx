@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react'
+import type { ReactNode } from 'react'
 import { LiveLegend, type LiveLegendItem } from '#src/ui/charts/LiveLegend.tsx'
 import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
@@ -22,8 +22,6 @@ interface ScenarioSeriesLegendProps {
    */
   breakdownInTodaysMoney?: boolean
   yearZeroHint?: boolean
-  /** The value list, for a caller that needs to know whether it is on screen. */
-  listRef?: Ref<HTMLUListElement> | undefined
   /** Makes each saved scenario's row a toggle for its line, as chart legends usually are. */
   onToggle?: ((scenarioId: number) => void) | undefined
   layout?: 'rows' | 'chips' | undefined
@@ -77,13 +75,12 @@ interface LegendMainProps {
   hint: string
   format: ReturnType<typeof useMoneyFormat>
   onToggle: ScenarioSeriesLegendProps['onToggle']
-  listRef: ScenarioSeriesLegendProps['listRef']
   layout: ScenarioSeriesLegendProps['layout']
   calendarOrigin: string | null | undefined
 }
 
 /** The year pointed at, or how to point at one, and the rows; no rows where the chips above have them. */
-function LegendMain({ items, activeYear, hint, format, onToggle, listRef, layout, calendarOrigin }: LegendMainProps) {
+function LegendMain({ items, activeYear, hint, format, onToggle, layout, calendarOrigin }: LegendMainProps) {
   return (
     <>
       {activeYear != null ? (
@@ -98,7 +95,6 @@ function LegendMain({ items, activeYear, hint, format, onToggle, listRef, layout
           items={items}
           formatValue={(cents) => formatMoneyShort(cents, format)}
           onToggle={onToggle}
-          listRef={listRef}
           layout={layout}
         />
       ) : null}
@@ -117,7 +113,6 @@ export function ScenarioSeriesLegend({
   breakdowns,
   breakdownInTodaysMoney = false,
   yearZeroHint = false,
-  listRef,
   onToggle,
   layout,
   floatSide = 'end',
@@ -151,7 +146,6 @@ export function ScenarioSeriesLegend({
       hint={hint}
       format={format}
       onToggle={onToggle}
-      listRef={listRef}
       layout={layout}
       calendarOrigin={calendarOrigin}
     />

@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRef } from 'react'
 import { BreakdownSlot, ScenarioSeriesLegend, type ScenarioLegendBreakdown } from './ScenarioSeriesLegend'
 import type { PurchaseYearBreakdown } from '#src/engine/index.ts'
 
@@ -96,12 +95,9 @@ describe('ScenarioSeriesLegend', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('hands out its list, and always shows the year header and the figures', () => {
-    const listRef = createRef<HTMLUListElement>()
+  it('always shows the year header and the figures', () => {
     const items = [{ label: 'Path A', color: '#6366f1', valueCents: 250_000_00 }]
-    const props = { items, activeYear: 12, breakdowns: [], listRef }
-    const { container } = render(<ScenarioSeriesLegend {...props} />)
-    expect(listRef.current).toBe(container.querySelector('ul'))
+    render(<ScenarioSeriesLegend items={items} activeYear={12} breakdowns={[]} />)
     expect(screen.getByText('Year 12')).toBeInTheDocument()
     expect(screen.getByText('Path A')).toBeInTheDocument()
   })
