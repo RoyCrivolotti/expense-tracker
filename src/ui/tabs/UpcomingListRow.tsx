@@ -174,15 +174,17 @@ export function UpcomingListRow(props: RowProps) {
             <CategoryDisc category={lookup.category(suggestion.categoryId)} className={styles.disc} />
             <RowLines {...props} />
           </button>
-          <span className={styles.amount}>{formatCents(suggestion.amountCents, format)}</span>
-          <button
-            type="button"
-            className={styles.addBtn}
-            onClick={act(onAdd)}
-            aria-label={review ? `Review ${suggestion.description} from your bank` : `Add ${suggestion.description}`}
-          >
-            {review ? 'Review' : 'Add'}
-          </button>
+          <span className={styles.end}>
+            <span className={styles.amount}>{formatCents(suggestion.amountCents, format)}</span>
+            <button
+              type="button"
+              className={styles.addBtn}
+              onClick={act(onAdd)}
+              aria-label={review ? `Review ${suggestion.description} from your bank` : `Add ${suggestion.description}`}
+            >
+              {review ? 'Review' : 'Add'}
+            </button>
+          </span>
         </div>
       </div>
     </div>
