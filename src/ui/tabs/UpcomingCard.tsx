@@ -5,6 +5,7 @@ import { Card, SectionTitle } from '../components/primitives'
 import { SuggestionRow } from './UpcomingRow'
 import type { MarkedSuggestion } from './useRecurringMarks'
 import { dismissKey, useDismissedSuggestions, useSuggestionActions } from './upcomingDismissals'
+import { ROWS_KEPT, ROWS_SHOWN_IN_FULL, toSeed } from './upcomingRows'
 import styles from './UpcomingCard.module.css'
 
 interface Props {
@@ -17,25 +18,6 @@ interface Props {
   lookup: Lookup
   /** Opens the add form: on a new row, or on the waiting bank push a charge's mark names. */
   onAdd: (seed: TransactionSeed) => void
-}
-
-/** Up to this many rows are all shown. Past it the card keeps `ROWS_KEPT` in view and folds the rest. */
-const ROWS_SHOWN_IN_FULL = 4
-const ROWS_KEPT = 3
-
-/** What "+" opens: the charge's waiting bank push when one stands for it, so it is not added twice; else a new row. */
-function toSeed(s: MarkedSuggestion): TransactionSeed {
-  if (s.mark?.push) return s.mark.push
-  return {
-    description: s.description,
-    type: s.type,
-    accountId: s.accountId,
-    categoryId: s.categoryId,
-    amountCents: s.amountCents,
-    date: s.predictedDate,
-    budgetMonth: s.filedUnder,
-    budgetMonthFixed: true,
-  }
 }
 
 export function UpcomingCard({ suggestions, month, today, lookup, onAdd }: Props) {
