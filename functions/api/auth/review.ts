@@ -1,7 +1,7 @@
 import { createD1UserRepository } from '#functions/_shared/adapters/d1UserRepository.ts'
 import { answerWithSession } from '#functions/_shared/auth/answerWithSession.ts'
 import { findOrCreateUser } from '#functions/_shared/auth/findUser.ts'
-import { addressKey, admitAndRun, admittedOnly } from '#functions/_shared/auth/rateCounter.ts'
+import { addressKey, countInTotal, giveBack, holdToOwnLimit } from '#functions/_shared/auth/rateCounter.ts'
 import { isReviewCode } from '#functions/_shared/auth/reviewChecks.ts'
 import {
   REVIEW_PROVIDER,
@@ -41,10 +41,13 @@ function readTry(text: string): { code: string; surface: Surface } | null {
 /**
  * `POST /api/auth/review {code, surface?}`: signs Apple's reviewer in, as the one review person, while
  * `REVIEW_SIGN_IN_CODE` is set (`reviewSignIn.ts`); a 404 otherwise, decided before anything the request carries is read.
- * A wrong code, and any body that is not exactly a code, is the same 401, and only those are counted: five a minute from
- * one address (an IPv4 address or an IPv6 /64), sixty a minute from everyone, past which a wrong try is a 429 that
- * writes nothing. The right code is never counted, so wrong tries from anywhere cannot lock the reviewer out; it is 24
- * random characters or more, which no number of tries finds. The code is never logged.
+ * A wrong code, and any body that is not exactly a code, is the same 401, and only those are counted. An address (an
+ * IPv4 address or an IPv6 /64) that has had five wrong tries this minute is a 429 before its body is read, right code
+ * or wrong, and that 429 writes nothing; so from one address a guess is answered five times a minute. Past sixty wrong
+ * tries a minute from everyone, a wrong try is a 429 instead of a 401. That total is counted only once the code is found
+ * wrong, so tries from other addresses never keep the reviewer out: only their own address's tries can. Across many
+ * addresses a guesser still learns "wrong" from every answer, and what protects the code there is its 24 random
+ * characters or more. The code is never logged.
  *
  * The right code makes the review person if they do not exist, fills their ledger with the demo rows once, and starts it,
  * so the reviewer opens on a ledger with something in it. Answers as a redeem does.
@@ -53,20 +56,19 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   const { request, env } = context
   if (!reviewSignInOn(env)) throw new HttpError(404, 'Not found')
   const now = new Date()
+  const address = await addressKey(request, env.SIGN_IN_RATE_KEY ?? '')
+  // Counted before the code is looked at, so an address past its five learns nothing until its minute is over.
+  await holdToOwnLimit(env.DB, 'review', address, now)
   const tried = readTry(await readCappedText(request, MAX_BODY_BYTES))
   if (tried === null || !(await isReviewCode(env, tried.code))) {
-    // Only a wrong try is counted, so nobody can spend the reviewer's tries: the right code always gets in.
-    await admitAndRun(
-      env.DB,
-      'review',
-      await addressKey(request, env.SIGN_IN_RATE_KEY ?? ''),
-      now,
-      admittedOnly(env.DB),
-    )
+    // The total only after the code is found wrong: counted before, strangers could spend it and keep the reviewer out.
+    await countInTotal(env.DB, 'review', now)
     // eslint-disable-next-line no-console
     console.log({ event: 'sign-in-review', outcome: 'refused' })
     throw wrongCode()
   }
+  // The right code is never counted, so the reviewer's own sign-ins never use up their tries.
+  await giveBack(env.DB, 'review', address, now)
   const found = await findOrCreateUser(
     env.DB,
     {

@@ -41,13 +41,18 @@ start's ([SIGN-IN.md](./SIGN-IN.md#signing-in)).
 | Answer | When |
 | --- | --- |
 | 404 | No code of 24 characters or more is set, or `SIGN_IN_RATE_KEY` is not. Nothing is read or counted |
-| 429 | A sixth wrong try in a minute from one address (an IPv4 address or an IPv6 /64), or a sixty-first wrong try in a minute from everyone, with `Retry-After`. Writes nothing |
+| 429 | Any try, right code or wrong, from an address (an IPv4 address or an IPv6 /64) that has had five wrong tries this minute: the body is not read and nothing is written. Or a wrong try once there have been sixty from everyone this minute, which still counts against its own address. Both with `Retry-After` |
 | 401 `wrong_code` | Anything that is not exactly the code: a wrong code, a missing one, a field the route does not take, a body that is not JSON. The same answer whatever was wrong, and nothing is written but the count |
 | 200 | The right code: a session for the review person, answered as a redeem is |
 
-The code is checked first and only a wrong try is counted, so wrong tries from anywhere cannot lock the reviewer out:
-the right code always gets in. The code is compared as two SHA-256 hashes in constant time and never logged; a refusal
-logs only that one happened.
+Each try is counted against its address before the code is looked at, and given back if the code is right, so only
+wrong tries count. An address past its five is held until its minute is over, so a guesser there is answered five
+times a minute. The sixty from everyone is counted only once the code is found wrong, so tries from other addresses can
+never keep the reviewer out. A reviewer who mistypes five times waits a minute, and the screen says so ("Too many
+attempts. Wait a minute and try again."). Somebody behind the same address, such as one office or one mobile carrier's
+shared address, could hold the reviewer out the same way, a minute at a time, by trying wrong codes there. Across many
+addresses a guesser still learns "wrong" from every answer, which is why the code is long and random. The code is
+compared as two SHA-256 hashes in constant time and never logged; a refusal logs only that one happened.
 
 The review person is the sign-in `('review', 'reviewer')`, which no provider can make. The first right code creates
 them, fills their ledger and starts it, so the reviewer opens on a ledger and not on the start screen. They are **not

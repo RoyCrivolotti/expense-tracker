@@ -205,7 +205,7 @@ describe('breaking cases: a wrong try', () => {
   })
 })
 
-describe('breaking cases: five wrong tries a minute from one address, sixty from everyone', () => {
+describe('breaking cases: five tries a minute from one address, sixty wrong ones from everyone', () => {
   /** The 12 addresses of a stranger who spends every wrong try there is in a minute: 5 each is the 60 of everyone. */
   const STRANGER = Array.from({ length: 12 }, (_, i) => `198.51.100.${i + 1}`)
   const wrong = (address = ADDRESS) => tryCode({ code: 'wrong' }, { address })
@@ -228,16 +228,54 @@ describe('breaking cases: five wrong tries a minute from one address, sixty from
     expect((await wrong('203.0.113.99')).status).toBe(429)
   })
 
-  it('the right code gets in all the same, from the address that tried and from any other', async () => {
+  it('only an address’s own tries hold it: once every other address has spent the sixty, the reviewer’s still gets in', async () => {
     for (const address of STRANGER) for (let i = 0; i < 5; i++) await wrong(address)
     expect((await wrong(ADDRESS)).status).toBe(429)
-    expect((await tryCode({ code: CODE }, { address: STRANGER[0] ?? ADDRESS })).status).toBe(200)
     expect((await tryCode({ code: CODE }, { address: ADDRESS })).status).toBe(200)
+    expect((await tryCode({ code: CODE }, { address: '2001:db8:1:2::7' })).status).toBe(200)
+    // The stranger's own addresses are held, right code or not.
+    expect((await tryCode({ code: CODE }, { address: STRANGER[0] ?? ADDRESS })).status).toBe(429)
   })
 
   it('the right code is never counted', async () => {
     for (let i = 0; i < 8; i++) expect((await tryCode({ code: CODE })).status).toBe(200)
     expect(counted()).toEqual([])
+    // Nor does it use up a try of an address that has had wrong ones.
+    for (let i = 0; i < 4; i++) expect((await wrong()).status).toBe(401)
+    expect((await tryCode({ code: CODE })).status).toBe(200)
+    expect((await wrong()).status).toBe(401)
+    expect((await wrong()).status).toBe(429)
+  })
+
+  it('an address past its five learns nothing until its minute is over: the right code is a 429 too, writing nothing', async () => {
+    for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(401)
+    const before = { ...written(), counted: counted() }
+    for (const code of [CODE, 'wrong', `${CODE}x`]) {
+      const held = await tryCode({ code })
+      expect(held.status).toBe(429)
+      expect(await held.json()).toEqual({ error: 'Too many attempts. Wait a minute and try again.' })
+    }
+    expect((await tryCode(undefined, { raw: 'not JSON' })).status).toBe(429)
+    expect({ ...written(), counted: counted() }).toEqual(before)
+    vi.setSystemTime(new Date(NOW.getTime() + 60_000))
+    expect((await tryCode({ code: CODE })).status).toBe(200)
+  })
+
+  it('tries sent all at once from one address have the code compared five times, no more', async () => {
+    const digest = vi.spyOn(crypto.subtle, 'digest')
+    const answers = await Promise.all(Array.from({ length: 20 }, () => wrong()))
+    expect(answers.map((answer) => answer.status).sort()).toEqual([
+      ...Array<number>(5).fill(401),
+      ...Array<number>(15).fill(429),
+    ])
+    // Each compare hashes both codes.
+    expect(digest).toHaveBeenCalledTimes(5 * 2)
+  })
+
+  it('past the sixty, a wrong try still counts against its own address', async () => {
+    for (const address of STRANGER) for (let i = 0; i < 5; i++) await wrong(address)
+    for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(429)
+    expect((await tryCode({ code: CODE })).status).toBe(429)
   })
 
   it('keeps no address, only a keyed hash of it', async () => {

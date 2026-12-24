@@ -22,9 +22,13 @@
  * does not, so a flood from anywhere else cannot turn Apple's own away. `apple-ask` counts the calls to Apple that notices lead to, by the person whose subscription it is,
  * so one who knows a subscription's id cannot spend Apple's limit from many addresses or with many notices at once.
  *
- * `review` counts wrong tries of the review code (`reviewSignIn.ts`) by address, as `start:new` does, at 5 a minute from
- * one and 60 from everyone: a code of 24 random characters is not found that way. The right code is never counted, so
- * nobody can use up the reviewer's tries.
+ * `review` counts wrong tries of the review code (`reviewSignIn.ts`) by address, as `start:new` does, in two steps. An
+ * address is held to its own 5 a minute before its code is looked at (`holdToOwnLimit`), so once it has had them it
+ * learns nothing more, right code or wrong, until the minute is over; only its own tries count there, so nobody else
+ * can hold it. The 60 a minute from everyone is counted after the code is found wrong (`countInTotal`), since counted
+ * before it would let a stranger shut the reviewer out from anywhere. The right code is never counted. Past the 60 a
+ * wrong try still writes its own address's count, so filling the total frees no address from its five: that is one row
+ * per address a minute, deleted with the rest after an hour, and a held address writes nothing.
  */
 import { HttpError } from '../http'
 
@@ -43,7 +47,10 @@ export const NOTICES_TOTAL_PER_MINUTE = 1200
 /** Calls to Apple that notices may lead to in a minute about one person, and about everyone. */
 export const NOTICE_ASKS_PER_MINUTE = 5
 export const NOTICE_ASKS_TOTAL_PER_MINUTE = 300
-/** Wrong tries of the review code from one address in a minute, and from everyone. */
+/**
+ * Wrong tries of the review code from one address in a minute, past which the address is held before its code is
+ * compared, and from everyone, past which a wrong try is a 429 instead of a 401.
+ */
 export const REVIEW_TRIES_PER_MINUTE = 5
 export const REVIEW_TRIES_TOTAL_PER_MINUTE = 60
 
@@ -224,16 +231,82 @@ export async function admitAndRun(
       .bind(lane, minute),
     admitted,
   ])
-  if ((run?.results.length ?? 0) === 0) {
-    const retryAfter = Math.max(1, Math.ceil(((minute + 1) * MINUTE_MS - now.getTime()) / 1000))
-    throw new HttpError(429, 'Too many attempts. Wait a minute and try again.', { 'Retry-After': String(retryAfter) })
-  }
+  if ((run?.results.length ?? 0) === 0) throw tooMany(now)
   const firstThisMinute = total?.results[0]?.n === 1
-  if (firstThisMinute) {
-    await db
-      .prepare('DELETE FROM sign_in_attempts WHERE minute < ?')
-      .bind(minute - KEEP_MINUTES)
-      .run()
-  }
+  if (firstThisMinute) await forgetOldCounts(db, minute)
   return { firstThisMinute }
+}
+
+/** The 429 of a refused request, with the seconds left in its minute. */
+function tooMany(now: Date): HttpError {
+  const retryAfter = Math.max(1, Math.ceil(((minuteOf(now) + 1) * MINUTE_MS - now.getTime()) / 1000))
+  return new HttpError(429, 'Too many attempts. Wait a minute and try again.', { 'Retry-After': String(retryAfter) })
+}
+
+/** Deletes counts older than an hour; run by the first count of a minute. */
+async function forgetOldCounts(
+  db: D1Database,
+  minute: number,
+): Promise<void> {
+  await db
+    .prepare('DELETE FROM sign_in_attempts WHERE minute < ?')
+    .bind(minute - KEEP_MINUTES)
+    .run()
+}
+
+/**
+ * Counts one request under `who` in `lane`, or refuses it with 429 when `who` has had its own limit this minute, before
+ * anything the request carries is looked at. Only `who`'s own count is read, never the lane's total, so nobody else can
+ * hold it. The check and the count are one statement, so requests sent at once cannot all see the last free place, and a
+ * refused one writes nothing. A request that turns out not to count is given back with `giveBack`, at the same `now`.
+ */
+export async function holdToOwnLimit(
+  db: D1Database,
+  lane: Lane,
+  who: string,
+  now: Date,
+): Promise<void> {
+  const counted = await db
+    .prepare(
+      `INSERT INTO sign_in_attempts (bucket, who, minute, n) VALUES (?1, ?2, ?3, 1)
+       ON CONFLICT (bucket, who, minute) DO UPDATE SET n = n + 1 WHERE n < ?4
+       RETURNING n`,
+    )
+    .bind(lane, who, minuteOf(now), LIMITS[lane].perKey)
+    .first()
+  if (counted === null) throw tooMany(now)
+}
+
+/** Takes back the count `holdToOwnLimit` made at `now`, leaving no row where there was none. */
+export async function giveBack(
+  db: D1Database,
+  lane: Lane,
+  who: string,
+  now: Date,
+): Promise<void> {
+  const where = 'bucket = ?1 AND who = ?2 AND minute = ?3'
+  const minute = minuteOf(now)
+  await db.batch([
+    db.prepare(`UPDATE sign_in_attempts SET n = n - 1 WHERE ${where}`).bind(lane, who, minute),
+    db.prepare(`DELETE FROM sign_in_attempts WHERE ${where} AND n <= 0`).bind(lane, who, minute),
+  ])
+}
+
+/** Counts one request in `lane`'s total for the minute, or refuses it with 429 when the total has been reached. */
+export async function countInTotal(
+  db: D1Database,
+  lane: Lane,
+  now: Date,
+): Promise<void> {
+  const minute = minuteOf(now)
+  const total = await db
+    .prepare(
+      `INSERT INTO sign_in_attempts (bucket, who, minute, n) VALUES (?1, '${TOTAL}', ?2, 1)
+       ON CONFLICT (bucket, who, minute) DO UPDATE SET n = n + 1 WHERE n < ?3
+       RETURNING n`,
+    )
+    .bind(lane, minute, LIMITS[lane].total)
+    .first<{ n: number }>()
+  if (total === null) throw tooMany(now)
+  if (total.n === 1) await forgetOldCounts(db, minute)
 }
