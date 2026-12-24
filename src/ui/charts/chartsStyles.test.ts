@@ -27,3 +27,11 @@ describe('a chart tooltip row', () => {
     expect(rule('.tooltipLabel')).toMatch(/overflow-wrap:\s*anywhere\s*;/)
   })
 })
+
+describe('a chart figure', () => {
+  it('draws no box of its own inside the card that holds it', () => {
+    const body = rule('.figure')
+
+    expect(body).not.toMatch(/(^|[\s;])(background|border|padding)[\w-]*\s*:/)
+  })
+})
