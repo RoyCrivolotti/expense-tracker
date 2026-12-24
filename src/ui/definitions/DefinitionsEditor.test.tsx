@@ -47,6 +47,7 @@ describe('DefinitionsEditor', () => {
     expect(disc).toHaveTextContent('D')
     expect(categoryRow).toHaveTextContent('Dining')
     expect(accountRow.querySelector('[style]')).toBeNull()
+    expect(editCategory().className).not.toBe(editAccount().className)
   })
 
   it('opens an account in the editor from its row', async () => {

@@ -29,7 +29,7 @@ function DefRow({
 }: {
   name: string
   icon?: string | undefined
-  /** A category's row sets its mark in the category's coloured disc. */
+  /** A category's row sets its mark in the category's coloured disc, and Edit as a word. */
   category?: Category | undefined
   meta: string
   active?: boolean
@@ -39,12 +39,12 @@ function DefRow({
     <div className={active === false ? `${styles.row} ${styles.inactive}` : styles.row}>
       {category && <CategoryDisc category={category} />}
       <div className={styles.rowMain}>
-        <span className={styles.rowName}>
+        <span className={category ? `${styles.rowName} ${styles.categoryName}` : styles.rowName}>
           {!category && <CategoryIcon icon={icon} name={name} />} {name}
         </span>
         <span className={styles.rowMeta}>{meta}</span>
       </div>
-      <button type="button" className={styles.editBtn} onClick={onEdit}>
+      <button type="button" className={category ? styles.textEditBtn : styles.editBtn} onClick={onEdit}>
         Edit
       </button>
     </div>
