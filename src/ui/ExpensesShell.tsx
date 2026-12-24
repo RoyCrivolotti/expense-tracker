@@ -16,6 +16,8 @@ import { TabPane, TabView } from './ExpensesTabView'
 // Tabs without a month picker / FAB-heavy footer: trim the large bottom dead zone.
 const COMPACT_FOOTER_TABS: ReadonlySet<TabId> = new Set(['goals', 'analytics', 'settings'])
 const NO_PICKER_TABS: ReadonlySet<TabId> = new Set(['settings', 'goals'])
+// Nobody adds a payment from these, and on Settings the round button would cover the rows' Edit buttons.
+const NO_ADD_TABS: ReadonlySet<TabId> = new Set(['settings', 'goals'])
 
 /** Only Transactions has a selection for the month to disturb. */
 function monthLockedFor(
@@ -98,7 +100,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
       banner={<ShellBanner {...shell} />}
       // Hidden while rows are selected: the selection bar sits in the same corner and
       // there is nothing to add a transaction for mid-batch-action anyway.
-      {...(actions && tab !== 'goals' && selectionMonth === null ? { onAdd: actions.onAdd } : {})}
+      {...(actions && !NO_ADD_TABS.has(tab) && selectionMonth === null ? { onAdd: actions.onAdd } : {})}
       headerRight={
         <AppHeaderActions
           months={model.months}
