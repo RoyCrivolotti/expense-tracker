@@ -163,6 +163,19 @@ describe('useChartFocus as it always was', () => {
     fireEvent.pointerLeave(svg(), touchAt(0))
     expect(active()).toBe('2')
   })
+
+  it('keeps a year a finger picked when a mouse the tap left behind leaves, as the page scrolls under it', () => {
+    render(<Harness />)
+    fireEvent.pointerDown(svg(), touchAt(210))
+    fireEvent.pointerUp(svg(), touchAt(210))
+    fireEvent.pointerLeave(svg(), mouseAt(0))
+    expect(active()).toBe('2')
+    // Once the mouse picks a year, its leaving clears it again.
+    fireEvent.pointerMove(svg(), mouseAt(310))
+    expect(active()).toBe('3')
+    fireEvent.pointerLeave(svg(), mouseAt(0))
+    expect(active()).toBe('null')
+  })
 })
 
 describe('useChartFocus options', () => {

@@ -1,4 +1,3 @@
-import { createRef } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LiveLegend, type LiveLegendItem } from './LiveLegend'
@@ -38,18 +37,6 @@ describe('LiveLegend', () => {
     expect(container.querySelector('ul')!.className).not.toBe(rows)
     expect(container.querySelector('ul')!.className).toContain('chips')
     expect(screen.getByText('Path A')).toBeInTheDocument()
-  })
-
-  it('hands out its list element via listRef', () => {
-    const listRef = createRef<HTMLUListElement>()
-    const { container } = render(
-      <LiveLegend
-        items={[{ label: 'Path A', color: '#6366f1', valueCents: 100 }]}
-        formatValue={formatValue}
-        listRef={listRef}
-      />,
-    )
-    expect(listRef.current).toBe(container.querySelector('ul'))
   })
 
   it('renders a toggleable row as a button and calls onToggle with its scenarioId', () => {

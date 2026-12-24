@@ -73,23 +73,20 @@ export function todayProp(
 export function variantProps(
   isHero: boolean,
   narrow: boolean,
-  legendInBand: boolean,
   markerYears: { yearIndex: number }[],
   lifeEventMarkers: { yearIndex: number; label: string; amountCents: number }[],
   onActiveIndexChange: (index: number | null) => void,
 ) {
-  // The tooltip is only an extra, temporary readout for while the legend has scrolled out of
-  // view; the legend below always shows its own values regardless.
-  const showPopup = narrow && !legendInBand
   return isHero
     ? {
         height: heroHeight(narrow),
         markerYears,
         lifeEventMarkers,
-        tooltipMode: showPopup ? ('full' as const) : ('hidden' as const),
-        // The legend below has its own always-there readout; the tooltip never has to fall
-        // back to a second one below the chart, only above it or not at all.
-        dockBelow: false,
+        // The list under the chart, or on a wide screen the chips above it, reads every line at the year pointed at,
+        // so the hero has no tooltip. On a phone the year is written on its line instead, so the chart itself says
+        // which year the list is reading.
+        tooltipMode: 'hidden' as const,
+        yearOnLine: narrow,
         onActiveIndexChange,
       }
     : { height: 210, markerYears: [], tooltipMode: 'full' as const }

@@ -1,11 +1,13 @@
-import { useMemo, useRef } from 'react'
-import { useInBand } from '#src/ui/charts/useInBand.ts'
+import { useMemo } from 'react'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { useActiveIndex } from './heroSheet/useActiveIndex'
 import { useHeroSheet } from './heroSheet/useHeroSheet'
 import { chartMoneyLabel } from '../planMoneyLabel'
+import { formatMoneyShort } from '../chartTheme'
+import { axisYearName } from './heroLegendState'
+import { readoutSentence } from './heroSheet/heroReadout'
 import { useHeroReadings } from './heroReadings'
 import { chartHint, variantProps } from './netWorthChartProps'
 import type { ChartEnv, ChartInput } from './netWorthChartTypes'
@@ -37,6 +39,23 @@ function useReadings(
     fromTodayLine: drawn.fromTodayLine,
     fromTodayLabel: drawn.fromTodayLabel,
   })
+}
+
+/**
+ * What a screen reader is told of the year pointed at on a phone, where no tooltip shows it: what the list under the
+ * chart reads, in the words the full-screen chart uses. Null where the chart has no such announcement (a wide screen,
+ * where it never had one), and empty while no year is pointed at.
+ */
+function phoneSentence(
+  env: ChartEnv,
+  readings: ReturnType<typeof useReadings>,
+): string | null {
+  if (!env.isHero || !env.narrow) return null
+  const { activeYear, legendWithFromToday, breakdowns, calendar } = readings
+  const year = activeYear === null ? null : axisYearName(activeYear, calendar?.origin ?? null)
+  return readoutSentence(year, legendWithFromToday, breakdowns.length > 0, (cents) =>
+    formatMoneyShort(cents, env.format),
+  )
 }
 
 /** The full-screen chart's model and the sheet itself. */
@@ -86,22 +105,13 @@ function useChartEnv(input: ChartInput): ChartEnv {
 export function useNetWorthChart(input: ChartInput) {
   const env = useChartEnv(input)
   const { isHero, narrow, draft, todayIndex } = env
-  const listRef = useRef<HTMLUListElement>(null)
   const { activeIndex, onActiveIndexChange, lastIndex } = useActiveIndex()
-  const legendInBand = useInBand(listRef, 1, { enabled: narrow })
   const placed = useAxisLines(env)
   const drawn = useDrawnSeries(env, placed)
   const marks = useChartMarks(env, placed, drawn)
   const readings = useReadings(env, placed, drawn, activeIndex)
   const lifeEventMarkers = useLifeEventMarkers(isHero, draft, placed.windowYears, placed.draftOffset)
-  const heroVariantProps = variantProps(
-    isHero,
-    narrow,
-    legendInBand,
-    drawn.markerYears,
-    lifeEventMarkers,
-    onActiveIndexChange,
-  )
+  const heroVariantProps = variantProps(isHero, narrow, drawn.markerYears, lifeEventMarkers, onActiveIndexChange)
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,
     todayIndex,
@@ -110,7 +120,20 @@ export function useNetWorthChart(input: ChartInput) {
   })
   const sheet = useSheet(env, placed, sheetChart, readings.sheetReading, drawn, lastIndex)
   const hint = chartHint(isHero, narrow, sheet.money, draft.expectedRealReturn)
-  return { env, listRef, activeIndex, placed, drawn, marks, readings, lifeEventMarkers, heroVariantProps, sheet, hint }
+  const announcement = phoneSentence(env, readings)
+  return {
+    env,
+    activeIndex,
+    placed,
+    drawn,
+    marks,
+    readings,
+    lifeEventMarkers,
+    heroVariantProps,
+    sheet,
+    hint,
+    announcement,
+  }
 }
 
 export type NetWorthChartModel = ReturnType<typeof useNetWorthChart>

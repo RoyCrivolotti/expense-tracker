@@ -8,6 +8,15 @@ export function tooltipShows(
   return tip != null && tooltipMode === 'full'
 }
 
+/** The name written on the focused line, where the chart asks for one and no tooltip already says it. */
+export function yearOnLineText(
+  yearOnLine: boolean | undefined,
+  tip: { title: string } | null,
+  showsTooltip: boolean,
+): string | null {
+  return yearOnLine && tip && !showsTooltip ? tip.title : null
+}
+
 /**
  * Arrow keys step a marker, so a chart is only worth a Tab stop when something shows where it
  * is: a tooltip, or a caller reading the focus through onActiveIndexChange (the hero chart's

@@ -5,6 +5,7 @@ import styles from '../goals.module.css'
 import { ChartHint } from './ChartHint'
 import { ChartKeys } from './ChartKeys'
 import { MilestonePicker } from './MilestonePicker'
+import { HeroReadoutAnnouncer } from './heroSheet/HeroReadoutParts'
 import { ChartFooter, ChartHeader, HeroFootnote, PortfolioLegend } from './NetWorthChartParts'
 import { chartKeyMarks, floatSideFor, projectionLabel, todayProp } from './netWorthChartProps'
 import type { NetWorthChartProps } from './netWorthChartTypes'
@@ -53,7 +54,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
 
 /** Under the chart: the legend, the key to its marks, the milestone picker and the note. */
 function ChartUnder({ m }: { m: NetWorthChartModel }) {
-  const { env, listRef, activeIndex, drawn, marks, readings, lifeEventMarkers } = m
+  const { env, activeIndex, drawn, marks, readings, lifeEventMarkers } = m
   const { isHero, narrow, draft, nominalMode, onToggleVisible, legendStore, format } = env
   const { activeYear, legendWithFromToday, breakdowns, yearZeroHint, calendar } = readings
   const { pick } = marks
@@ -71,7 +72,6 @@ function ChartUnder({ m }: { m: NetWorthChartModel }) {
         breakdownInTodaysMoney={nominalMode}
         floatSide={floatSideFor(activeIndex, drawn.years.length)}
         onToggle={onToggleVisible}
-        listRef={listRef}
         calendar={calendar}
       />
       <ChartKeys {...chartKeyMarks(isHero, drawn.displayExtraSeries.length, lifeEventMarkers)} />
@@ -96,6 +96,7 @@ function ChartUnder({ m }: { m: NetWorthChartModel }) {
         breakdownInTodaysMoney={nominalMode}
         reserve={drawn.markerYears.length > 0}
       />
+      {m.announcement !== null ? <HeroReadoutAnnouncer sentence={m.announcement} /> : null}
     </>
   )
 }

@@ -6,7 +6,7 @@ import { FireChart } from './FireChart'
 import { NetWorthChart } from './NetWorthChart'
 import { RentVsOwnChart } from './RentVsOwnChart'
 import { SavingsRateChart } from './SavingsRateChart'
-import { defaultMilestones, planFromToday } from '#src/engine/index.ts'
+import { defaultMilestones } from '#src/engine/index.ts'
 import { makeScenario } from '#src/testing/factories.ts'
 
 afterEach(() => {
@@ -57,37 +57,5 @@ describe('the colour of each series in its tooltip', () => {
     )
     // The one scenario, drawn as the draft.
     expect(swatches(chart)).toBe(1)
-  })
-
-  it('marks the plan from today too, once the year is past the check-in', () => {
-    // A phone, where the main chart has a tooltip unless its legend is fully on screen (nothing
-    // is observed here, so it is not).
-    vi.stubGlobal('matchMedia', (media: string) => ({
-      matches: true,
-      media,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }))
-    // Room above the chart, or jsdom's unmocked {0,0,0,0} rect reads as none, and the tooltip
-    // (now never docking below, with a legend to fall back to instead) would not show at all.
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      top: 600,
-      bottom: 700,
-      height: 100,
-    } as DOMRect)
-    const plan = makeScenario({ id: 1, name: 'Path A', planStartDate: '2024-01-01', isActive: true })
-    const fromToday = planFromToday(plan, { investedCents: 160_000_00, date: '2026-07-01' }, 0.02)
-    const chart = (
-      <NetWorthChart
-        milestones={defaultMilestones()}
-        scenarios={[plan]}
-        draft={draft}
-        activeId={null}
-        variant="hero"
-        fromToday={fromToday}
-      />
-    )
-    // Year 10 is well after the check-in: the plan, the draft and the plan from today.
-    expect(swatches(chart, 10)).toBe(3)
   })
 })

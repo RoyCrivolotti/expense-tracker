@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import styles from './LiveLegend.module.css'
 
 export interface LiveLegendItem {
@@ -31,8 +30,6 @@ interface LiveLegendProps {
   formatValue: (cents: number) => string
   /** Makes each toggleable row a button, as chart legends usually are. */
   onToggle?: ((scenarioId: number) => void) | undefined
-  /** The row list, for a caller that needs to know whether it is on screen. */
-  listRef?: Ref<HTMLUListElement> | undefined
   /** One row under another, or side by side as chips where the chart is wide enough to hold them. */
   layout?: 'rows' | 'chips' | undefined
 }
@@ -177,10 +174,10 @@ export function SeriesSwatch({
  * chart can reuse the same row rendering. Callers own everything else about a legend
  * (a hint, a heading, extra rows below): this is only the row list.
  */
-export function LiveLegend({ items, formatValue, onToggle, listRef, layout = 'rows' }: LiveLegendProps) {
+export function LiveLegend({ items, formatValue, onToggle, layout = 'rows' }: LiveLegendProps) {
   if (items.length === 0) return null
   return (
-    <ul ref={listRef} className={layout === 'chips' ? `${styles.list} ${styles.chips}` : styles.list}>
+    <ul className={layout === 'chips' ? `${styles.list} ${styles.chips}` : styles.list}>
       {items.map((item) => (
         <LegendRow key={item.scenarioId ?? item.label} item={item} onToggle={onToggle} formatValue={formatValue} />
       ))}

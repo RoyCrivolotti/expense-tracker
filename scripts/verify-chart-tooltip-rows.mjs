@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * Playwright check of a chart's tooltip on a phone, in Chromium and WebKit: no row's text lies over another's.
+ * Playwright check of the Goals plan chart on a phone, in Chromium and WebKit: a press shows no card, writes the year on
+ * its line, and the list under the chart reads that year with its rows apart.
  *
- * Safari once drew every wrapped name of the Goals tooltip half over the row above, because it sized a row as if its
- * name were on one line, and a name with no spaces ran over its own figure in both engines. So the demo plan is given
- * six scenarios with names long enough to wrap two to eight times, one of them a single word, starting on different
- * days so some figures read "(ended ...)", and the Goals chart is pressed near its end at 320, 375 and 430px, at the
- * usual text size and larger. Each time every row's name and figure must lie inside the row and apart, no row may reach
- * into the next, at least one name must have wrapped (or the check measured nothing), and a panel that is shown must be
- * on screen. The plan chart hides a card that does not fit above it, so a check of hidden cards alone would prove
- * little: where the card fits above the chart it must be shown, and each engine must show it at least once.
+ * The chart once had a card over the page, and Safari drew every wrapped name in it half over the row above; the card
+ * only repeated the list under the chart, so a phone now has none. The demo plan is given six scenarios with names long
+ * enough to wrap two to eight times, one of them a single word, starting on different days so some figures read
+ * "(ended ...)", and the chart is pressed at its first year and its last at 320, 375 and 430px, at the usual text size
+ * and larger. Each time no card may be laid out; the year must be written on the line pressed, whole inside the chart
+ * and below what is above it, and be the year the list is headed with and the year a screen reader is told; every
+ * list row's name and figure must lie inside the row and apart, no row may reach into the next, and at least one name
+ * must have wrapped (or the check measured nothing). At the last year some figure must say when its line ended. On a
+ * wide screen the chart is hovered too, and must show neither a card nor the year on its line, as before. In Chromium
+ * the page is also dragged up to the list after each press of the last year, and the year must stay.
  *
  * Larger text is the page's root size turned up, which is what the app's sizes are counted in; WebKit has no switch
  * for the browser's own text size.
@@ -29,6 +32,8 @@ const PORT = process.env.CAPTURE_PORT ?? '5173'
 const BASE = `http://127.0.0.1:${PORT}`
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
 const LAUNCH = { chromium, webkit }
+/** Long enough for the screen reader's line, which waits for the year to settle. */
+const SETTLE_MS = 800
 
 const WIDTHS = [320, 375, 430]
 const TEXT_SIZES = [16, 20, 24]
@@ -93,36 +98,63 @@ async function waitForServer(ms = 30000) {
 }
 
 /**
- * Runs in the page: what is wrong with the open tooltip's rows. A panel kept hidden below the chart is laid out all the
- * same. A part is measured by its text, not its box, since text that cannot break runs out of a box that keeps its size.
+ * Runs in the page: what is wrong with what a press on the chart shows. A part of a row is measured by its text, not
+ * its box, since text that cannot break runs out of a box that keeps its size.
  */
-function measureRows() {
-  const laidOut = [...document.querySelectorAll('[role="tooltip"]')].filter((t) => t.getBoundingClientRect().height > 0)
-  const tip = laidOut.find((t) => getComputedStyle(t).visibility === 'visible') ?? laidOut[0]
-  if (!tip) return { wrong: ['no tooltip opened'], squeezed: [], rows: 0, wrapped: 0 }
+function measurePress() {
+  const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
+  const wrap = svg.parentElement
+  const card = svg.closest('[class*="chartCard"]')
+  const wrong = []
+  const squeezed = []
+  const box = (el) => el.getBoundingClientRect()
   const text = (el) => {
     const range = document.createRange()
     range.selectNodeContents(el)
     return range.getBoundingClientRect()
   }
-  const wrong = []
-  const squeezed = []
-  const rows = [...tip.querySelectorAll('li')].map((li) => ({
-    row: li.getBoundingClientRect(),
-    parts: [...li.children].map(text),
-    column: li.firstElementChild.getBoundingClientRect().width,
-    fontSize: parseFloat(getComputedStyle(li).fontSize),
-    lineHeight: parseFloat(getComputedStyle(li).lineHeight),
-    name: li.textContent.slice(0, 24),
-  }))
+  if ([...document.querySelectorAll('[role="tooltip"]')].some((t) => box(t).height > 0))
+    wrong.push('a card is laid out')
+  const label = wrap.querySelector('[class*="yearOnLine"]')
+  const line = svg.querySelector('line[class*="crosshair"]')
+  const heading = card.querySelector('[class*="yearHeader"]')
+  const year = label?.textContent ?? null
+  if (!label || !line) wrong.push('no year is written on the line pressed')
+  else {
+    const at = box(label)
+    const chart = box(svg)
+    const lineX = box(line).left
+    if (at.left < chart.left - 0.5 || at.right > chart.right + 0.5 || at.left < 0 || at.right > innerWidth)
+      wrong.push(`the year runs from x ${at.left} to ${at.right}, out of the chart (${chart.left} to ${chart.right})`)
+    if (lineX < at.left || lineX > at.right)
+      wrong.push(`the year (${at.left} to ${at.right}) is off its line at ${lineX}`)
+    if (Math.abs(at.bottom - box(line).top) > 1) wrong.push(`the year ends at ${at.bottom}, not on the line's top`)
+    const above = wrap.previousElementSibling
+    if (above && at.top < box(above).bottom - 0.5)
+      wrong.push(`the year reaches ${box(above).bottom - at.top}px over the text above the chart`)
+  }
+  if (heading?.textContent !== year) wrong.push(`the list is headed "${heading?.textContent}", not "${year}"`)
+  const list = heading?.parentElement.querySelector('ul')
+  const rows = [...(list?.querySelectorAll('li') ?? [])].map((li) => {
+    const row = li.firstElementChild?.tagName === 'BUTTON' ? li.firstElementChild : li
+    const [label, value] = [...row.children].slice(1)
+    return {
+      row: box(row),
+      parts: [label, value].map(text),
+      column: box(label).width,
+      fontSize: parseFloat(getComputedStyle(label).fontSize),
+      lineHeight: parseFloat(getComputedStyle(label).lineHeight),
+      name: li.textContent.slice(0, 24),
+      ended: value.textContent.includes('(ended'),
+    }
+  })
   rows.forEach(({ row, parts, column, fontSize, name }, i) => {
     for (const part of parts) {
       if (part.top < row.top - 0.5 || part.bottom > row.bottom + 0.5)
         wrong.push(`"${name}" runs from ${part.top} to ${part.bottom}, out of its row (${row.top} to ${row.bottom})`)
     }
-    // A figure that never wraps can be wider than a narrow row at large text, and leave its name no room at all
-    // (two letters and the swatch, here). How such a row should be laid out is a design question, not this check's,
-    // so it is reported and not measured sideways.
+    // A figure that never wraps can be wider than a narrow row at large text, and leave its name little room. How
+    // such a row should be laid out is a design question, not this check's, so it is reported and not measured sideways.
     if (column < fontSize * 3) {
       squeezed.push(`"${name}": its figure leaves the name ${column.toFixed(0)}px`)
       return
@@ -131,76 +163,150 @@ function measureRows() {
       if (part.left < row.left - 0.5 || part.right > row.right + 0.5)
         wrong.push(`"${name}" runs from x ${part.left} to ${part.right}, out of its row (${row.left} to ${row.right})`)
     }
-    const [label, value] = parts
-    if (label && value && label.right > value.left + 0.5)
-      wrong.push(`"${name}" runs ${label.right - value.left}px over its figure`)
+    const [name_, value] = parts
+    if (name_.right > value.left + 0.5) wrong.push(`"${name}" runs ${name_.right - value.left}px over its figure`)
     const next = rows[i + 1]
     if (next && row.bottom > next.row.top + 0.5)
       wrong.push(`"${name}" reaches ${row.bottom - next.row.top}px into the next row`)
   })
-  const visible = getComputedStyle(tip).visibility === 'visible'
-  const box = tip.getBoundingClientRect()
-  if (visible && (box.top < -0.5 || box.bottom > innerHeight + 0.5))
-    wrong.push(`the panel runs from ${box.top} to ${box.bottom}`)
-  // The room between the app's header and the chart, against the card's whole height and a little to spare.
-  const roomAbove =
-    tip.parentElement.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom
-  const need = tip.scrollHeight + 12
-  if (!visible && need <= roomAbove)
-    wrong.push(`the card fits above the chart (${need} of ${roomAbove}px) but is hidden`)
   const wrapped = rows.filter(({ parts, lineHeight }) => parts[0].height > lineHeight * 1.5).length
-  return { wrong, squeezed, rows: rows.length, wrapped, visible }
+  const told = card.querySelector('[role="status"]')?.textContent ?? ''
+  if (year && !told.startsWith(`${year}.`))
+    wrong.push(`a screen reader is told "${told.slice(0, 40)}", not the year ${year}`)
+  return { wrong, squeezed, year, rows: rows.length, wrapped, ended: rows.filter((r) => r.ended).length }
+}
+
+/** Runs in the page, on a wide screen: what a hover shows that it did not before. */
+function measureHover() {
+  const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
+  const wrong = []
+  if ([...document.querySelectorAll('[role="tooltip"]')].some((t) => t.getBoundingClientRect().height > 0))
+    wrong.push('a card is laid out')
+  if (svg.parentElement.querySelector('[class*="yearOnLine"]')) wrong.push('the year is written on the line')
+  if (!svg.querySelector('line[class*="crosshair"]')) wrong.push('the hover reached no year')
+  return wrong
+}
+
+async function openGoals(
+  browser,
+  viewport,
+  textSize,
+) {
+  const context = await browser.newContext({ viewport, hasTouch: viewport.width < 720, locale: 'en-GB' })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+  await page.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `export default ${JSON.stringify({ scenarios: scenarios() })}`,
+    }),
+  )
+  await page.goto(`${BASE}/`)
+  await page.waitForSelector('text=Recent activity', { timeout: 30000 })
+  await openingGone(page)
+  await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), textSize)
+  for (const tab of await page.getByRole('button', { name: 'Goals', exact: true }).all()) {
+    if (await tab.isVisible()) await tab.click()
+  }
+  const chart = page.locator('main svg[aria-label^="Invested portfolio projection"]').first()
+  await chart.waitFor({ timeout: 15000 })
+  return { context, page, chart }
+}
+
+/** Presses the chart's first year and its last at each width, and says what each press showed. */
+async function checkPhone(
+  engine,
+  browser,
+  textSize,
+) {
+  const { context, page, chart } = await openGoals(browser, { width: 375, height: 812 }, textSize)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 812 })
+    // Low on the screen, as it is when the list under it is mostly out of view: the case the card was for.
+    await chart.evaluate((svg) => window.scrollBy(0, svg.getBoundingClientRect().bottom - (innerHeight - 130)))
+    const box = await chart.boundingBox()
+    // The plot starts 56px in and ends 16px short of the right edge (`PAD` in linearChartGeometry.ts).
+    for (const [end, x] of [
+      ['first', box.x + 57],
+      ['last', box.x + box.width - 1],
+    ]) {
+      await page.touchscreen.tap(x, box.y + box.height * 0.5)
+      await page.waitForTimeout(SETTLE_MS)
+      const { wrong, squeezed, year, rows, wrapped, ended } = await page.evaluate(measurePress)
+      if (rows < NAMES.length) wrong.push(`only ${rows} rows in the list`)
+      if (!wrapped) wrong.push('no name wrapped, so nothing was measured')
+      if (end === 'last' && !ended) wrong.push('no figure says its line has ended')
+      const where = `${engine} ${width}px, ${textSize}px text, ${end} year`
+      console.log(
+        `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${rows} rows, ${wrapped} wrapped, ${ended} ended`,
+      )
+      for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
+      if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)
+      failures.push(...wrong.map((problem) => `${where}: ${problem}`))
+      if (engine === 'chromium' && end === 'last') {
+        const after = await yearAfterDrag(page)
+        const kept = after.label === year && after.heading === year
+        console.log(
+          `  ${kept ? 'ok  ' : 'FAIL'} ${where}, page dragged to the list: ${after.label}, list ${after.heading}`,
+        )
+        if (!kept)
+          failures.push(`${where}: dragging the page to the list left the year ${after.label}, list ${after.heading}`)
+      }
+    }
+  }
+  await context.close()
+}
+
+/**
+ * Drags the page up from just below the chart, as one does to read the list, and says what the year became: it must
+ * stay. Chromium only, through its own touch input: WebKit has no way to drag a finger.
+ */
+async function yearAfterDrag(page) {
+  const cdp = await page.context().newCDPSession(page)
+  const chart = await page.locator('main svg[aria-label^="Invested portfolio projection"]').first().boundingBox()
+  const from = chart.y + chart.height + 10
+  const touch = (
+    type,
+    y,
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 100, y }] })
+  await touch('touchStart', from)
+  for (let y = from - 20; y >= from - 300; y -= 20) {
+    await touch('touchMove', y)
+    await page.waitForTimeout(16)
+  }
+  await touch('touchEnd')
+  await page.waitForTimeout(SETTLE_MS)
+  return page.evaluate(() => {
+    const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
+    const heading = svg.closest('[class*="chartCard"]').querySelector('[class*="yearHeader"]')
+    return {
+      label: svg.parentElement.querySelector('[class*="yearOnLine"]')?.textContent,
+      heading: heading?.textContent,
+    }
+  })
+}
+
+/** Hovers the chart on a wide screen, where a phone's change must not reach. */
+async function checkWide(
+  engine,
+  browser,
+) {
+  const { context, page, chart } = await openGoals(browser, { width: 1280, height: 800 }, 16)
+  await chart.scrollIntoViewIfNeeded()
+  const box = await chart.boundingBox()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5)
+  await page.waitForTimeout(SETTLE_MS)
+  const wrong = await page.evaluate(measureHover)
+  console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${engine} 1280px, hovered: ${wrong.join('; ') || 'as before'}`)
+  failures.push(...wrong.map((problem) => `${engine} 1280px: ${problem}`))
+  await context.close()
 }
 
 async function checkEngine(engine) {
   const browser = await LAUNCH[engine].launch()
-  let shown = 0
   try {
-    for (const textSize of TEXT_SIZES) {
-      const context = await browser.newContext({
-        viewport: { width: 375, height: 812 },
-        hasTouch: true,
-        locale: 'en-GB',
-      })
-      const page = await context.newPage()
-      page.on('pageerror', (e) => failures.push(`${engine}: page error: ${e.message}`))
-      await page.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
-        route.fulfill({
-          contentType: 'application/javascript',
-          body: `export default ${JSON.stringify({ scenarios: scenarios() })}`,
-        }),
-      )
-      await page.goto(`${BASE}/`)
-      await page.waitForSelector('text=Recent activity', { timeout: 30000 })
-      await openingGone(page)
-      await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), textSize)
-      for (const tab of await page.getByRole('button', { name: 'Goals', exact: true }).all()) {
-        if (await tab.isVisible()) await tab.click()
-      }
-      const chart = page.locator('main svg[aria-label^="Invested portfolio projection"]').first()
-      await chart.waitFor({ timeout: 15000 })
-      for (const width of WIDTHS) {
-        await page.setViewportSize({ width, height: 812 })
-        // Low on the screen, so the panel has the room above the chart that it opens into.
-        await chart.evaluate((svg) => window.scrollBy(0, svg.getBoundingClientRect().bottom - (innerHeight - 130)))
-        const box = await chart.boundingBox()
-        await page.touchscreen.tap(box.x + box.width * 0.93, box.y + box.height * 0.5)
-        await page.waitForTimeout(300)
-        const { wrong, squeezed, rows, wrapped, visible } = await page.evaluate(measureRows)
-        if (rows < NAMES.length) wrong.push(`only ${rows} rows`)
-        if (!wrapped) wrong.push('no name wrapped, so nothing was measured')
-        if (visible) shown += 1
-        const where = `${engine} ${width}px, ${textSize}px text`
-        console.log(
-          `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${rows} rows, ${wrapped} wrapped, ${visible ? 'shown' : 'kept hidden'}`,
-        )
-        for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
-        if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)
-        failures.push(...wrong.map((problem) => `${where}: ${problem}`))
-      }
-      await context.close()
-    }
-    if (!shown) failures.push(`${engine}: no card was shown in any case`)
+    for (const textSize of TEXT_SIZES) await checkPhone(engine, browser, textSize)
+    await checkWide(engine, browser)
   } finally {
     await browser.close()
   }

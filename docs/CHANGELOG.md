@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The Goals chart on a phone)
+
+- **Pressing the Goals chart on a phone no longer opens a card over the page.** The year you press is written at the top of its line, and the list under the chart, headed with that year, gives every scenario's figure, and the year a finished one ended. Lift your finger and scroll down to read it: the year stays until you tap somewhere else. A screen reader is told the year and its figures once you stop on one.
+- **A tablet held upright and a narrow window work the same way.** The wide layout and the full-screen chart are unchanged.
+
 ## December 2026 (Correcting a payment you added from To review)
 
 - **When you rename a payment you added from a bank notification, Keel learns the new name** for that shop instead of the old one. It used to keep counting the name you first saved, however often you corrected it. The next payment of that shop at that price arrives with the new name filled in for you to check.
