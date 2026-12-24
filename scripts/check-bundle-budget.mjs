@@ -29,7 +29,7 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-const START_MAX_GZIP = 164_950
+const START_MAX_GZIP = 166_150
 const TOTAL_MAX_GZIP = 407_800
 const GOALS_MAX_GZIP = 100_500
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

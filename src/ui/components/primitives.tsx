@@ -29,7 +29,7 @@ export function Kpi({ label, cents, type, signed, hint }: KpiProps) {
   return (
     <div className={styles.kpi}>
       <span className={styles.kpiLabel}>{label}</span>
-      <Money cents={cents} type={type} signed={signed} className={styles.kpiValue} />
+      <Money cents={cents} type={type} signed={signed} figure className={styles.kpiValue} />
       {hint && <span className={styles.kpiHint}>{hint}</span>}
     </div>
   )
