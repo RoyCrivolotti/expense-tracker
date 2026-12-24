@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { StatementPaymentRow } from '#src/engine/index.ts'
@@ -5,59 +6,27 @@ import { TransactionList } from '../components/TransactionList'
 import { ListStats } from './ListStats'
 import { TxnFilters } from './TxnFilters'
 import { UpcomingSlot } from './UpcomingSlot'
-import { InstallmentsCard } from './InstallmentsCard'
-import { FlaggedCard } from './FlaggedCard'
 import { TransactionsTips } from '../tips/TransactionsTips'
 import type { useTransactionsTabState } from './useTransactionsTabState'
-import { scrollToResults } from './scrollToResults'
-import { useToast } from '../hooks/useToast'
 import { dayHeaderSeed } from './dayHeaderSeed'
-import type { TabOverlays } from './useTabOverlays'
 
 export type TabState = ReturnType<typeof useTransactionsTabState>
 
-interface CardsProps {
+/** The tips and the Upcoming card above the filters. */
+export function TransactionsCards({
+  model,
+  month,
+  actions,
+  phone,
+}: {
   model: ExpenseModel
   month: string
   actions: ExpenseActions
-  state: TabState
-  overlays: TabOverlays
-  onLockedFilterPress: () => void
-}
-
-/** The tips and the flagged, installments and upcoming cards above the filters. */
-export function TransactionsCards({ model, month, actions, state, overlays, onLockedFilterPress }: CardsProps) {
-  const { reimbursement, past } = overlays
-  const { showToast } = useToast()
+  phone: boolean
+}) {
   return (
     <>
-      <TransactionsTips model={model} phone={state.isMobile} />
-      <FlaggedCard
-        model={model}
-        month={month}
-        onFilterByFlag={(flagId) => {
-          // Jumping from the (all-time) card into the (month-scoped) list
-          // has to widen the date scope too, or the rows you just clicked
-          // through mostly vanish.
-          state.setFlagId(flagId)
-          state.setDateScope('allDates')
-          scrollToResults()
-        }}
-        filterLocked={state.selectMode}
-        onLockedFilterPress={onLockedFilterPress}
-        onOpenReport={overlays.setReportFlagId}
-        onSettle={reimbursement.open}
-        onManage={() => overlays.setManagingFlags(true)}
-        onViewPast={past.entry}
-        onSelect={actions.onEdit}
-        onClearFlag={(txn) => {
-          void actions.updateTransaction(txn.id, { flagId: null }).catch((error: unknown) => {
-            showToast(error instanceof Error ? error.message : 'Could not clear the flag', 'error')
-          })
-        }}
-        onClearGroup={overlays.setClearingGroup}
-      />
-      <InstallmentsCard model={model} actions={actions} month={month} />
+      <TransactionsTips model={model} phone={phone} />
       <UpcomingSlot model={model} month={month} onAdd={actions.onAdd} />
     </>
   )
@@ -67,10 +36,12 @@ export function FiltersBar({
   model,
   state,
   onLockedPress,
+  shortcuts,
 }: {
   model: ExpenseModel
   state: TabState
   onLockedPress: () => void
+  shortcuts?: ReactNode
 }) {
   return (
     <TxnFilters
@@ -97,6 +68,7 @@ export function FiltersBar({
       canSelect={state.canDelete}
       secondaryFilterCount={state.secondaryFilterCount}
       hasActiveFilters={state.hasActiveFilters}
+      shortcuts={shortcuts}
       summary={
         <ListStats count={state.count} capped={state.capped} totalCents={state.totalCents} stale={state.totalsStale} />
       }

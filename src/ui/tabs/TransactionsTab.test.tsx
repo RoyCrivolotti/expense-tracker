@@ -218,6 +218,12 @@ describe('TransactionsTab statement payments', () => {
   })
 })
 
+/** Flagged opens as a sheet from its button above the list. */
+async function openFlagged(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /^Flagged, / }))
+  return screen.getByRole('dialog', { name: 'Flagged' })
+}
+
 describe('TransactionsTab reimbursements', () => {
   const claim = () =>
     modelFor([makeTransaction({ id: 7, flagId: 1, amountCents: 10_000 })], {
@@ -229,6 +235,7 @@ describe('TransactionsTab reimbursements', () => {
   async function openSettleSheet(actions = makeActions()) {
     const user = userEvent.setup()
     render(<TransactionsTab model={claim()} month="2025-01" actions={actions} />)
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Record reimbursement' }))
     return { user, actions, sheet: screen.getByRole('dialog', { name: 'Record reimbursement' }) }
   }
@@ -284,6 +291,7 @@ describe('TransactionsTab — clearing a flag', () => {
     const user = userEvent.setup()
     render(<TransactionsTab model={claim()} month="2025-01" actions={actions} />)
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear flag' }))
 
     await waitFor(() => expect(actions.updateTransaction).toHaveBeenCalledWith(7, { flagId: null }))
@@ -294,6 +302,7 @@ describe('TransactionsTab — clearing a flag', () => {
     const user = userEvent.setup()
     render(<TransactionsTab model={claim()} month="2025-01" actions={actions} />)
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear all in this group' }))
     const sheet = screen.getByRole('alertdialog')
     await user.click(within(sheet).getByRole('button', { name: 'Cancel' }))
@@ -307,6 +316,7 @@ describe('TransactionsTab — clearing a flag', () => {
     const user = userEvent.setup()
     render(<TransactionsTab model={claim()} month="2025-01" actions={actions} />)
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear all in this group' }))
     const sheet = screen.getByRole('alertdialog')
     await user.click(within(sheet).getByRole('button', { name: 'Clear all' }))
@@ -326,6 +336,7 @@ describe('TransactionsTab — clearing a flag', () => {
       </ToastContext.Provider>,
     )
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear flag' }))
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Offline', 'error'))
@@ -342,6 +353,7 @@ describe('TransactionsTab — clearing a flag', () => {
       </ToastContext.Provider>,
     )
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear all in this group' }))
     const sheet = screen.getByRole('alertdialog')
     await user.click(within(sheet).getByRole('button', { name: 'Clear all' }))
@@ -366,6 +378,7 @@ describe('TransactionsTab — clearing a flag', () => {
     const user = userEvent.setup()
     render(<TransactionsTab model={claimOfTwo()} month="2025-01" actions={actions} />)
 
+    await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear all in this group' }))
     const sheet = screen.getByRole('alertdialog')
     await user.click(within(sheet).getByRole('button', { name: 'Clear all' }))
@@ -377,6 +390,7 @@ describe('TransactionsTab — clearing a flag', () => {
     const actions = makeActions()
     const user = userEvent.setup()
     const { rerender } = render(<TransactionsTab model={claim()} month="2025-01" actions={actions} />)
+    await openFlagged(user)
     expect(screen.getByText('Work travel')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear flag' }))
@@ -397,6 +411,8 @@ describe('TransactionsTab — clearing a flag', () => {
     )
 
     expect(screen.queryByText('Work travel')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Flagged, / })).not.toBeInTheDocument()
   })
 })
 

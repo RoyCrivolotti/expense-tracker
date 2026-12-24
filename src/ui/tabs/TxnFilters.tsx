@@ -42,6 +42,8 @@ export interface TxnFiltersProps {
   hasActiveFilters: boolean
   /** The item count and net spend, shown beside the Filters button in the sticky bar. */
   summary: ReactNode
+  /** Buttons for what sits beside the list (Flagged, Plans), on a line of their own above the sticky bar. */
+  shortcuts?: ReactNode
   onClearFilters: () => void
   onQuery: (value: string) => void
   onCategory: (value: number | 'all') => void
@@ -78,6 +80,7 @@ export function TxnFilters(props: TxnFiltersProps) {
           onLockedPress={props.onLockedPress}
         />
       </div>
+      {props.shortcuts}
       {/*
         A direct child of the page stack rather than of .filters: a sticky element only
         holds while its parent is on screen, and .filters is two rows tall. The id is the
