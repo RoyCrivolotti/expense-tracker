@@ -118,7 +118,9 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    another sign-in, when that answer was not stored tonight, when Apple may still charge them (`stillRenewing`), when
    their Apple sign-in cannot be ended at Apple, or when they now have access (their clock is cleared). Somebody paying
    under another sign-in's tag (their own row in billing retry, their clock running on, Apple still taking their money)
-   is kept by the first two of those whatever their row says, and by the third too while auto-renew is on.
+   is kept by the first two of those whatever their row says, and by the third too while auto-renew is on. Nights kept
+   for want of an answer (Apple failing, its answer not stored, Apple not set up) are counted in a row from each night's
+   report (`sweepNights.ts`); from the third, the line says so and the summary counts them `stuck`.
 5. **Held, not removed**: a person with a tag and no subscription. A tag is made when they tap Subscribe, and a purchase
    that never reached Keel cannot be found from it, since Apple answers by transaction and never by tag. They stay in
    every report until somebody decides.
@@ -155,8 +157,8 @@ Apple client: a copied `APPLE_API=fake` gives it no Apple at all.
   (`sweepPaying.integration.test.ts` states it). What closes it: the notices route keeps the tag of each purchase
   Apple tells of that no row holds, and the sweep holds anyone whose tag is among them. Until then every `removed` or
   `would-remove` line of somebody who ever had a subscription or a tag is marked `readFirst`.
-- Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone kept night after night for
-  Apple not answering, `stopped` and `failed`, and how many clocks the first night set.
+- Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone counted `stuck`, `stopped` and
+  `failed`, and how many clocks the first night set.
 
 ## Errors never entitle and never lapse
 

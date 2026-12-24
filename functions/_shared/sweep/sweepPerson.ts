@@ -35,6 +35,7 @@ import { HttpError } from '../http'
 import { storedTimeMs } from '../storedTime'
 import { recheckWithApple } from '../store/recheck'
 import { lineOf, safeLine } from './sweepLine'
+import { NO_ANSWER, NOT_SET_UP, NOT_STORED } from './sweepNights'
 import { countsOf, notAnsweredSince, personById, subscriptionsOf } from './sweepReads'
 import { kindOf, logRemoving, type PersonLine } from './sweepReport'
 
@@ -145,18 +146,17 @@ async function askAppleAbout(
   const production = rows.filter((row) => row.environment === 'Production')
   if (production.length === 0) return null
   const { apple, settings } = deps
-  if (apple === null || settings === null) return 'Apple is not set up, so their subscription could not be asked about'
+  if (apple === null || settings === null) return NOT_SET_UP
   const askedAt = deps.clock()
   for (const { originalTransactionId } of production) {
     const asked = await askApple(deps, apple, settings, { originalTransactionId, holder: user.id })
-    if (asked === 'failed') return 'Apple could not answer about their subscription'
+    if (asked === 'failed') return NO_ANSWER
     if (asked === 'not-held') return 'Apple’s answer did not hold their subscription'
     if (asked === 'not-theirs') return 'Apple’s answer is about a purchase made under another sign-in'
   }
   // Only an answer stored tonight is Apple's last word on them. This holds by itself whatever the outcomes above say: a
   // purchase left for another sign-in, with auto-renew off, is kept here and by nothing after it.
-  if ((await notAnsweredSince(deps.env.DB, user.id, askedAt)) > 0)
-    return 'Apple’s answer about them was not stored tonight'
+  if ((await notAnsweredSince(deps.env.DB, user.id, askedAt)) > 0) return NOT_STORED
   return null
 }
 

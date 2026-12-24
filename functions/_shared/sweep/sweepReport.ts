@@ -36,6 +36,11 @@ export interface PersonLine {
   readFirst: boolean
   /** The kind of error that stopped their decision, when one did. */
   error?: string
+  /**
+   * Kept for want of an answer from Apple: how many nights in a row, tonight included (`sweepNights.ts`). From
+   * `STUCK_AFTER_NIGHTS` the `why` says so too.
+   */
+  unansweredNights?: number
 }
 
 export interface SweepReport {
@@ -52,7 +57,16 @@ export interface SweepReport {
   rechecks: { due: number; stored: number; failed: number; notTheirs: number }
   clocks: { looked: number; set: number; cleared: number; unfinished: boolean }
   people: PersonLine[]
+  /** Person to nights in a row without an answer from Apple, for the next night to count on from. */
+  unanswered: Record<string, number>
 }
+
+/**
+ * From this many nights in a row without an answer from Apple a person's line says so plainly (`sweepNights.ts`). One or
+ * two nights is what an outage of Apple's or a rate limit looks like; a third in a row for one person, while the sweep
+ * goes on, is a person to look at.
+ */
+export const STUCK_AFTER_NIGHTS = 3
 
 export const reportKey = (date: string) => `_reports/sweep/${date}.json`
 
@@ -118,6 +132,7 @@ export function summary(report: SweepReport): string {
     `${report.people.filter((p) => p.readFirst).length} to read first`,
     `${count('kept', 'held', 'waiting')} kept`,
     `${report.people.filter((p) => p.error !== undefined).length} errors`,
+    `${report.people.filter((p) => (p.unansweredNights ?? 0) >= STUCK_AFTER_NIGHTS).length} stuck`,
     `Apple asked ${report.rechecks.due} (${report.rechecks.failed} failed)`,
     `clocks set ${report.clocks.set}, cleared ${report.clocks.cleared}`,
   ]
