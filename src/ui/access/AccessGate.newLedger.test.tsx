@@ -112,6 +112,26 @@ describe('a person with no ledger yet', () => {
     expect(shows('test@example.com')).toBe(true)
   })
 
+  it.each([
+    [{ state: 'none' }, 'The first month is free, and you don’t need a subscription for it.'],
+    [
+      { state: 'running', began: '2026-12-20T12:00:00.000Z', ends: '2027-01-20T12:00:00.000Z' },
+      'You deleted your account, but your free month runs until 20 January 2027.',
+    ],
+    [
+      { state: 'over', began: '2026-12-20T12:00:00.000Z', ends: '2027-01-20T12:00:00.000Z' },
+      'Your free month ended on 20 January 2027.',
+    ],
+  ])('is told what Start gives, as the server says: %j', async (freeMonth, line) => {
+    await openNew(newcomer(ANA, { ...APPLE, freeMonth }))
+    expect(screen.queryByText(line, { exact: false })).not.toBeNull()
+  })
+
+  it('is promised no month when the server could not say', async () => {
+    await openNew()
+    expect(shows(/free month|first month/)).toBe(false)
+  })
+
   it('can read both pages before agreeing to them', async () => {
     await openNew()
     const sentence = screen.getByText(/By starting, you accept/)

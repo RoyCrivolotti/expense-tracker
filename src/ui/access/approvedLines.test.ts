@@ -42,6 +42,18 @@ describe('the approved lines', () => {
     [ledger.CANT_START, "Can't reach Keel. Check your connection and try again."],
     [ledger.START_FAILED, 'Something went wrong in Keel. Try again in a few minutes.'],
     [ledger.OFFLINE_START.join(' '), "You're offline. Connect to the internet to start your ledger or sign out."],
+    [
+      ledger.monthLine({ state: 'none' }) ?? '',
+      "Your ledger starts empty. The first month is free, and you don't need a subscription for it.",
+    ],
+    [
+      ledger.monthLine({ state: 'over', began: '2026-12-20T12:00:00.000Z', ends: '2027-01-20T12:00:00.000Z' }) ?? '',
+      'Your free month ended on 20 January 2027. To add anything from now on, you need a subscription.',
+    ],
+    [
+      ledger.monthLine({ state: 'running', began: '2026-12-20T12:00:00.000Z', ends: '2027-01-20T12:00:00.000Z' }) ?? '',
+      'You deleted your account, but your free month runs until 20 January 2027. You can use Keel again until then.',
+    ],
   ])('starting a ledger: %s', (shown, approved) => {
     expect(shown.replaceAll('’', "'")).toBe(approved)
   })

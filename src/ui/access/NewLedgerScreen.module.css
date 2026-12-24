@@ -66,6 +66,13 @@
   color: var(--color-text-muted);
 }
 
+/* What Start will give: a free month, the rest of one, or none. */
+.month {
+  margin: 0;
+  font-size: 0.9375rem;
+  text-wrap: balance;
+}
+
 .start {
   display: flex;
   flex-direction: column;
