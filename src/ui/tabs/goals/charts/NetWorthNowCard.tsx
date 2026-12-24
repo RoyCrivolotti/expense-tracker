@@ -62,7 +62,7 @@ function NetWorthNowCardImpl({
   const measured = latest ? `as of ${formatCheckinDate(latest.date)}` : 'at plan start, no check-in yet'
   const fiTarget = fireNumber(draft.annualSpendCents, draft.safeWithdrawalRate)
   const pct = fiShare(draft, latest, current, fiTarget, inflationRate)
-  const targets = fiTargetsLine(draft.annualSpendCents, (c) => formatCents(c, format), format)
+  const targets = fiTargetsLine(draft.annualSpendCents, (c) => formatMoneyShort(c, format), format)
   const fiYear = useMemo(
     () =>
       yearsToFi(scenarioToParams({ ...draft, id: 0 }, inflationRate), draft.annualSpendCents, draft.safeWithdrawalRate),
@@ -101,7 +101,7 @@ function NetWorthNowCardImpl({
               {worth ? <span className={styles.nowListNote}>{worth}</span> : null}
             </li>
             <li>
-              <strong>{pct.toFixed(0)}%</strong> of your {formatCents(fiTarget, format)} FI target
+              <strong>{pct.toFixed(0)}%</strong> of your {formatMoneyShort(fiTarget, format)} FI target
               <span className={styles.nowListNote}>target is from future annual spend at FI, not current spending</span>
               <span className={styles.nowListNote}>{targetNote}</span>
               {targets ? <span className={styles.nowListNote}>{targets}</span> : null}

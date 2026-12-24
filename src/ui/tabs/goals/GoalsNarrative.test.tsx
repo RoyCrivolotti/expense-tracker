@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { GoalsNarrative } from './GoalsNarrative'
-import { formatCents } from '#src/engine/index.ts'
 import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { makeScenario } from '#src/testing/factories.ts'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
@@ -91,7 +90,6 @@ describe('GoalsNarrative in both moneys', () => {
     safeWithdrawalRate: 0.04,
     planStartDate: '2026-01-01',
   }
-  const full = (cents: number) => formatCents(cents, EU_MONEY_FORMAT)
   const short = (cents: number) => formatMoneyShort(cents, EU_MONEY_FORMAT)
   const renderIn = (
     inflation: number,
@@ -109,7 +107,7 @@ describe('GoalsNarrative in both moneys', () => {
     expect(
       screen.getByText(
         new RegExp(
-          `in 10 years, in 2026 euros \\(the net worth is about ${full(12_189_944).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} on your account in 2036\\)`,
+          `in 10 years, in 2026 euros \\(the net worth is about ${short(12_189_944).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} on your account in 2036\\)`,
         ),
       ),
     ).toBeInTheDocument()
@@ -119,7 +117,7 @@ describe('GoalsNarrative in both moneys', () => {
     renderIn(0.02)
     const target = onAccountCents(75_000_000, 10, 0.02)
     expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${full(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
+      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
     )
   })
 
@@ -134,7 +132,7 @@ describe('GoalsNarrative in both moneys', () => {
     expect(fiYear).not.toBeNull()
     renderIn(0.02, reaching)
     expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${full(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
+      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
     )
   })
 

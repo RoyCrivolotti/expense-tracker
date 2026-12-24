@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import type { Milestone } from '#src/types.ts'
-import { formatCents, formatPercent, milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
+import { formatPercent, milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { FigureText } from '#src/ui/components/Money.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
@@ -118,7 +118,7 @@ function fiSentence({
     fiYear != null
       ? `reachable around year ${fiYear} (${aboutOnAccount(target)})`
       : `not reached in the horizon (${aboutOnAccount(target)}, when the plan ends)`
-  return `FI target (${formatPercent(draft.safeWithdrawalRate, format)} SWR) is ${formatCents(fiTarget, format)} in ${target.planLabel}, ${reached}.`
+  return `FI target (${formatPercent(draft.safeWithdrawalRate, format)} SWR) is ${formatMoneyShort(fiTarget, format)} in ${target.planLabel}, ${reached}.`
 }
 
 function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; milestones: Milestone[] }) {
@@ -132,7 +132,7 @@ function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; mileston
     years: end?.year ?? 0,
     planStartDate,
     inflationRate,
-    money: (c) => formatCents(c, format),
+    money: short,
     format,
   })
   return (
@@ -140,9 +140,8 @@ function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; mileston
       <h3 className={styles.chartTitle}>What this means</h3>
       <p className={styles.narrative}>
         At {formatPercent(draft.expectedRealReturn, format)} real return and {contributionPhrase(draft, format)}{' '}
-        invested, your portfolio reaches {formatCents(end?.investedCents ?? 0, format)} invested and{' '}
-        {formatCents(end?.netWorthCents ?? 0, format)} net worth in {draft.horizonYears} years, in {worth.planLabel}{' '}
-        (the net worth is {aboutOnAccount(worth)}).
+        invested, your portfolio reaches {short(end?.investedCents ?? 0)} invested and {short(end?.netWorthCents ?? 0)}{' '}
+        net worth in {draft.horizonYears} years, in {worth.planLabel} (the net worth is {aboutOnAccount(worth)}).
         {milestoneSentences([next, top], short)}
       </p>
       <p className={`${styles.narrative} ${styles.narrativeMuted}`}>
