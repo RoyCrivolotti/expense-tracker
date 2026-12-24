@@ -65,10 +65,13 @@ export function TransactionRowBody({
   txn,
   lookup,
   showDate = false,
+  showBudgetMonth = true,
 }: {
   txn: Transaction
   lookup: Lookup
   showDate?: boolean
+  /** Whether this row carries its budget month: see `showsBudgetMonth`. */
+  showBudgetMonth?: boolean
 }) {
   const cat = lookup.category(txn.categoryId)
   // Undefined when the flag was deleted in another tab, or when this row came
@@ -97,7 +100,11 @@ export function TransactionRowBody({
         <Money cents={txn.amountCents} type={txn.type} className={styles.amount} />
         <span className={styles.railMeta}>
           <StatusWord status={txn.status} />
-          <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>{shortMonthYearLabel(txn.budgetMonth)}</Pill>
+          {showBudgetMonth ? (
+            <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>
+              {shortMonthYearLabel(txn.budgetMonth)}
+            </Pill>
+          ) : null}
         </span>
       </span>
     </>

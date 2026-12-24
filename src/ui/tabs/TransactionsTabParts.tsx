@@ -34,6 +34,7 @@ export function TransactionsCards({ model, month, actions, state, overlays, onLo
       <TransactionsTips model={model} phone={state.isMobile} />
       <FlaggedCard
         model={model}
+        month={month}
         onFilterByFlag={(flagId) => {
           // Jumping from the (all-time) card into the (month-scoped) list
           // has to widen the date scope too, or the rows you just clicked
@@ -135,6 +136,7 @@ export function ResultsList({ model, month, actions, state, onEditStatement }: R
       accountEmpty={model.months.length === 0}
       canAdd={Boolean(actions)}
       lookup={model.lookup}
+      {...(state.dateScope === 'budgetMonth' ? { listMonth: month } : {})}
       selectMode={state.selectMode}
       selectedIds={state.selected}
       swipeDelete={state.isMobile && state.canDelete && !state.selectMode}

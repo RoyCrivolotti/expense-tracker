@@ -3,6 +3,7 @@ import type { ExpenseModel } from '../expenseModel'
 import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { Money } from '../components/Money'
 import { TransactionList } from '../components/TransactionList'
+import { heldListMonth } from '../components/budgetMonthPill'
 import { FlagGlyph } from '../components/FlagGlyph'
 import styles from './FlaggedCard.module.css'
 
@@ -75,9 +76,29 @@ function FlagGroupActions({
   )
 }
 
+/** The group's line: its flag, how many rows and their total. */
+function FlagGroupSummary({ group }: { group: FlagGroup }) {
+  return (
+    <summary className={styles.summary}>
+      <FlagGlyph flag={group.flag} className={styles.summaryGlyph} decorative />
+      <span className={styles.summaryBody}>
+        <span className={styles.summaryName}>{group.flag.name}</span>
+        {group.flag.description ? <span className={styles.summaryDesc}>{group.flag.description}</span> : null}
+      </span>
+      <span className={styles.summaryStats}>
+        <span className={styles.count}>
+          {group.count} item{group.count === 1 ? '' : 's'}
+        </span>
+        <Money cents={group.totalCents} signed={group.totalCents < 0} className={styles.total} />
+      </span>
+    </summary>
+  )
+}
+
 export function FlagGroupSection({
   group,
   model,
+  month,
   onFilterByFlag,
   filterLocked,
   onLockedFilterPress,
@@ -89,6 +110,7 @@ export function FlagGroupSection({
 }: {
   group: FlagGroup
   model: ExpenseModel
+  month: string
   onFilterByFlag: (flagId: number) => void
   filterLocked: boolean
   onLockedFilterPress?: (() => void) | undefined
@@ -98,27 +120,17 @@ export function FlagGroupSection({
   onClearFlag?: ((txn: Transaction) => void) | undefined
   onClearGroup?: ((group: FlagGroup) => void) | undefined
 }) {
+  const preview = group.transactions.slice(0, PREVIEW_LIMIT)
   return (
     <details className={styles.group}>
-      <summary className={styles.summary}>
-        <FlagGlyph flag={group.flag} className={styles.summaryGlyph} decorative />
-        <span className={styles.summaryBody}>
-          <span className={styles.summaryName}>{group.flag.name}</span>
-          {group.flag.description ? <span className={styles.summaryDesc}>{group.flag.description}</span> : null}
-        </span>
-        <span className={styles.summaryStats}>
-          <span className={styles.count}>
-            {group.count} item{group.count === 1 ? '' : 's'}
-          </span>
-          <Money cents={group.totalCents} signed={group.totalCents < 0} className={styles.total} />
-        </span>
-      </summary>
+      <FlagGroupSummary group={group} />
       <div className={styles.body}>
         <TransactionList
-          rows={group.transactions.slice(0, PREVIEW_LIMIT).map((txn) => ({ kind: 'transaction' as const, txn }))}
+          rows={preview.map((txn) => ({ kind: 'transaction' as const, txn }))}
           lookup={model.lookup}
           flat
           showDate
+          listMonth={heldListMonth(preview, month)}
           {...(onSelect ? { onSelect } : {})}
           {...(onClearFlag ? { onClearFlag } : {})}
         />

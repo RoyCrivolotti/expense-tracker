@@ -41,6 +41,7 @@ function modelFor(dataset: ExpenseDataset): ExpenseModel {
 function renderCard(
   dataset: ExpenseDataset,
   filterLocked = false,
+  month = '2026-05',
 ) {
   const onFilterByFlag = vi.fn()
   const onLockedFilterPress = vi.fn()
@@ -53,6 +54,7 @@ function renderCard(
     <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
       <FlaggedCard
         model={modelFor(dataset)}
+        month={month}
         onFilterByFlag={onFilterByFlag}
         filterLocked={filterLocked}
         onLockedFilterPress={onLockedFilterPress}
@@ -72,6 +74,7 @@ describe('FlaggedCard', () => {
     const { container } = render(
       <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
         <FlaggedCard
+          month="2026-05"
           model={modelFor(makeDataset({ flags: [work] }))}
           onFilterByFlag={vi.fn()}
           onOpenReport={vi.fn()}
@@ -172,6 +175,7 @@ describe('FlaggedCard', () => {
     const { container } = render(
       <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
         <FlaggedCard
+          month="2026-05"
           model={modelFor(makeDataset({ flags: [{ ...work, active: false }], transactions: [txn({ flagId: 1 })] }))}
           onFilterByFlag={vi.fn()}
           onOpenReport={vi.fn()}
@@ -219,6 +223,7 @@ describe('FlaggedCard', () => {
     const { container } = render(
       <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
         <FlaggedCard
+          month="2026-05"
           model={modelFor(makeDataset({ flags: [], transactions: [txn({ flagId: 99 })] }))}
           onFilterByFlag={vi.fn()}
           onOpenReport={vi.fn()}
@@ -329,6 +334,7 @@ describe('FlaggedCard — clearing a flag', () => {
     render(
       <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
         <FlaggedCard
+          month="2026-05"
           model={modelFor(makeDataset({ flags: [work], transactions: [txn({ flagId: 1 })] }))}
           onFilterByFlag={vi.fn()}
           onOpenReport={vi.fn()}
@@ -360,5 +366,54 @@ describe('FlaggedCard while rows are being selected', () => {
     await userEvent.click(jump)
     expect(onFilterByFlag).not.toHaveBeenCalled()
     expect(onLockedFilterPress).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the budget month on a preview row', () => {
+    it('is left off when every row shown is in the month on screen', () => {
+      renderCard(makeDataset({ flags: [work], transactions: [txn({ flagId: 1 }), txn({ flagId: 1 })] }))
+      expect(screen.queryByText("May '26")).toBeNull()
+    })
+
+    it('is on every row once one shown is of another month', () => {
+      renderCard(
+        makeDataset({
+          flags: [work],
+          transactions: [txn({ flagId: 1 }), txn({ flagId: 1, date: '2026-04-20', budgetMonth: '2026-04' })],
+        }),
+      )
+      expect(screen.getByText("May '26")).toBeInTheDocument()
+      expect(screen.getByText("Apr '26")).toBeInTheDocument()
+    })
+
+    it('is on every row in the first days of a month, when last month\u2019s rows are still in the preview', () => {
+      renderCard(
+        makeDataset({
+          flags: [work],
+          transactions: [
+            txn({ flagId: 1, date: '2026-06-01', budgetMonth: '2026-06' }),
+            txn({ flagId: 1, date: '2026-05-30', budgetMonth: '2026-05' }),
+          ],
+        }),
+        false,
+        '2026-06',
+      )
+      expect(screen.getByText("Jun '26")).toBeInTheDocument()
+      expect(screen.getByText("May '26")).toBeInTheDocument()
+    })
+
+    it('is decided for each flag on its own', () => {
+      renderCard(
+        makeDataset({
+          flags: [work, tax],
+          transactions: [
+            txn({ flagId: 1, description: 'Calm' }),
+            txn({ flagId: 2, description: 'Mixed now' }),
+            txn({ flagId: 2, description: 'Mixed then', date: '2026-04-20', budgetMonth: '2026-04' }),
+          ],
+        }),
+      )
+      expect(screen.getByText('Calm').closest('button')).not.toHaveTextContent("May '26")
+      expect(screen.getByText('Mixed now').closest('button')).toHaveTextContent("May '26")
+    })
   })
 })

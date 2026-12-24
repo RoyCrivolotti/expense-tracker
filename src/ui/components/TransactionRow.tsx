@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { Lookup } from '../format'
 import { useLongPress } from '../hooks/useLongPress'
@@ -10,6 +11,7 @@ interface TransactionRowProps {
   txn: Transaction
   lookup: Lookup
   showDate?: boolean | undefined
+  showBudgetMonth?: boolean | undefined
   onSelect?: (txn: Transaction) => void
   onDuplicate?: (txn: Transaction) => void
   onDelete?: (id: number) => Promise<void>
@@ -37,6 +39,7 @@ function PlainTransactionRow({
   txn,
   lookup,
   showDate,
+  showBudgetMonth,
   onSelect,
   onClearFlag,
   touchProps,
@@ -44,6 +47,7 @@ function PlainTransactionRow({
   txn: Transaction
   lookup: Lookup
   showDate: boolean
+  showBudgetMonth: boolean
   onSelect?: (txn: Transaction) => void
   onClearFlag?: (txn: Transaction) => void
   touchProps: Record<string, unknown>
@@ -55,7 +59,7 @@ function PlainTransactionRow({
       onClick={onSelect ? () => onSelect(txn) : undefined}
       {...touchProps}
     >
-      <TransactionRowBody txn={txn} lookup={lookup} showDate={showDate} />
+      <TransactionRowBody txn={txn} lookup={lookup} showDate={showDate} showBudgetMonth={showBudgetMonth} />
     </button>
   )
 
@@ -68,6 +72,24 @@ function PlainTransactionRow({
         <CloseIcon />
       </button>
     </div>
+  )
+}
+
+/** The row in select mode: the whole row is the checkbox's label, so a tap anywhere on it ticks it. */
+function SelectTransactionRow({
+  selected,
+  onToggle,
+  children,
+}: {
+  selected: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  return (
+    <label className={styles.selectRow}>
+      <input type="checkbox" className={styles.checkbox} checked={selected} onChange={onToggle} />
+      <span className={styles.rowInner}>{children}</span>
+    </label>
   )
 }
 
@@ -91,6 +113,7 @@ export function TransactionRow({
   txn,
   lookup,
   showDate,
+  showBudgetMonth = true,
   onSelect,
   onDuplicate,
   onDelete,
@@ -107,17 +130,9 @@ export function TransactionRow({
 
   if (selectMode) {
     return (
-      <label className={styles.selectRow}>
-        <input
-          type="checkbox"
-          className={styles.checkbox}
-          checked={selected}
-          onChange={() => onToggleSelect?.(txn.id)}
-        />
-        <span className={styles.rowInner}>
-          <TransactionRowBody txn={txn} lookup={lookup} showDate={Boolean(showDate)} />
-        </span>
-      </label>
+      <SelectTransactionRow selected={selected} onToggle={() => onToggleSelect?.(txn.id)}>
+        <TransactionRowBody txn={txn} lookup={lookup} showDate={Boolean(showDate)} showBudgetMonth={showBudgetMonth} />
+      </SelectTransactionRow>
     )
   }
 
@@ -128,6 +143,7 @@ export function TransactionRow({
         txn={txn}
         lookup={lookup}
         showDate={Boolean(showDate)}
+        showBudgetMonth={showBudgetMonth}
         {...swipeRowProps({ onSelect, onDuplicate, onDelete, onLongPressSelect })}
       />
     )
@@ -147,6 +163,7 @@ export function TransactionRow({
       txn={txn}
       lookup={lookup}
       showDate={Boolean(showDate)}
+      showBudgetMonth={showBudgetMonth}
       touchProps={touchProps}
       {...(onSelect ? { onSelect } : {})}
       {...(onClearFlag ? { onClearFlag } : {})}

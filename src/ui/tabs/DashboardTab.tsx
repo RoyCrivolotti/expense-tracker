@@ -140,7 +140,7 @@ export function DashboardTab({ model, month, actions, onNavigate, onLogCheckin, 
         onLogCheckin={actions && onLogCheckin ? onLogCheckin : undefined}
       />
 
-      <DashboardRecentActivity model={model} actions={actions} />
+      <DashboardRecentActivity model={model} month={month} actions={actions} />
     </div>
   )
 }

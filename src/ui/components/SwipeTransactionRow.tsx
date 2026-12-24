@@ -8,12 +8,14 @@ import { useToast } from '../hooks/useToast'
 import { DeleteTransactionConfirm } from './DeleteTransactionConfirm'
 import { PresenceValue } from './Presence'
 import { SwipeRowSlide } from './SwipeRowSlide'
+import { TransactionRowBody } from './TransactionRowBody'
 import styles from './TransactionList.module.css'
 
 interface SwipeRowProps {
   txn: Transaction
   lookup: Lookup
   showDate: boolean
+  showBudgetMonth?: boolean
   onSelect?: (txn: Transaction) => void
   onDuplicate?: (txn: Transaction) => void
   onDelete?: (id: number) => Promise<void>
@@ -57,6 +59,7 @@ export function SwipeTransactionRow({
   txn,
   lookup,
   showDate,
+  showBudgetMonth = true,
   onSelect,
   onDuplicate,
   onDelete,
@@ -80,8 +83,9 @@ export function SwipeTransactionRow({
         <div className={styles.rowFoldInner}>
           <SwipeRowSlide
             txn={txn}
-            lookup={lookup}
-            showDate={showDate}
+            body={
+              <TransactionRowBody txn={txn} lookup={lookup} showDate={showDate} showBudgetMonth={showBudgetMonth} />
+            }
             swipe={swipe}
             longPress={longPress}
             onSelect={onSelect}

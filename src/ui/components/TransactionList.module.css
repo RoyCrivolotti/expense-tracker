@@ -427,12 +427,14 @@
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-/* Amount over its badges, mirroring .body's two lines so every row is the same
-   height and the budget month lines up in a column down the right edge. */
+/* Amount over its status word and budget month, mirroring .body's two lines, so a row is as
+   tall with the month as without it and the month lines up down the right edge. */
 .amountRail {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  /* The amount stays on the description's line whether or not a word or a month sits under it. */
+  align-self: stretch;
   gap: 0.15rem;
   margin-left: auto;
   flex-shrink: 0;
@@ -441,6 +443,10 @@
   display: flex;
   align-items: center;
   gap: 0.3rem;
+  /* As tall as the budget-month pill (Pill's 0.7rem text at this line height, its padding and
+     border), held open on rows without one: otherwise those rows come out shorter, and the
+     windowed list, which guesses unseen rows from seen ones, shifts as they scroll in. */
+  min-height: calc(0.7rem * 1.2 + 0.24rem + 2px);
 }
 .amount {
   font-size: 0.95rem;
@@ -456,7 +462,7 @@
 }
 
 /* Trails the description rather than joining the amount rail, which already
-   carries the status and budget-month pills. */
+   carries the status word and the budget month. */
 .receiptMark {
   display: inline-flex;
   width: 0.7rem;

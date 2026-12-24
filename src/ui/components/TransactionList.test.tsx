@@ -117,6 +117,48 @@ describe('TransactionList budget month pill', () => {
   })
 })
 
+describe('TransactionList filtered to one budget month', () => {
+  const july = rows(
+    txn({ id: 1, description: 'Same month', date: '2026-07-15', budgetMonth: '2026-07' }),
+    txn({ id: 2, description: 'Counted in July', date: '2026-06-30', budgetMonth: '2026-07' }),
+  )
+
+  it('shows the month only on a row dated in another month, the case the pill exists for', () => {
+    render(<TransactionList rows={july} lookup={lookup} listMonth="2026-07" />)
+    expect(screen.getAllByText("Jul '26")).toHaveLength(1)
+    const moved = screen.getByText('Counted in July').closest('button')
+    expect(moved).toContainElement(screen.getByText("Jul '26"))
+  })
+
+  it('shows it on a row budgeted outside the list month, which a list still holding the last filter can show', () => {
+    render(
+      <TransactionList
+        rows={rows(txn({ id: 3, date: '2026-06-10', budgetMonth: '2026-06' }))}
+        lookup={lookup}
+        listMonth="2026-07"
+      />,
+    )
+    expect(screen.getByText("Jun '26")).toBeTruthy()
+  })
+
+  it('keeps the rule in select mode, where the row is drawn inside a checkbox label', () => {
+    render(<TransactionList rows={july} lookup={lookup} listMonth="2026-07" selectMode selectedIds={new Set([1])} />)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getAllByText("Jul '26")).toHaveLength(1)
+  })
+
+  it('keeps the rule for rows that swipe', () => {
+    render(<TransactionList rows={july} lookup={lookup} listMonth="2026-07" swipeDelete onDelete={vi.fn()} />)
+    expect(screen.getAllByText("Jul '26")).toHaveLength(1)
+  })
+
+  it('keeps the rule for the rows of a flagged preview, which carry a clear-flag action', () => {
+    render(<TransactionList rows={july} lookup={lookup} listMonth="2026-07" flat onClearFlag={vi.fn()} />)
+    expect(screen.getAllByRole('button', { name: 'Clear flag' })).toHaveLength(2)
+    expect(screen.getAllByText("Jul '26")).toHaveLength(1)
+  })
+})
+
 describe('TransactionList status', () => {
   it('says forecast and cancelled as a word under the amount, not a pill', () => {
     render(
