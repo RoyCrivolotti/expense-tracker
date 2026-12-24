@@ -22,6 +22,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [CAPTURE-SHAPES.md](./CAPTURE-SHAPES.md) | Contributor | How any push is read into a template and its numbers, without a bank or language word, source words, and what to do when a bank is read wrong |
 | [PUSH.md](./PUSH.md) | Contributor | Web push for captured payments: a device's subscription, the person's choice of a push per payment or a summary, and the routes |
 | [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md) | Contributor | Who is entitled to write: the subscription states, the one function that decides, and why an error never entitles |
+| [SUBSCRIPTION-PAGE.md](./SUBSCRIPTION-PAGE.md) | Contributor | What the page says of a subscription: the card and line by state, the removal day, and what a change made without one does |
 | [IOS-APP.md](./IOS-APP.md) | Contributor | The iPhone app: building it in the simulator, its settings, what it does itself and what the web app does |
 | [IOS-PURCHASE.md](./IOS-PURCHASE.md) | Contributor | The purchase in the iPhone app: what the page and the app say to each other, what each has to hold to, and why only the server is believed |
 | [BEHAVIOR.md](./BEHAVIOR.md) | Contributor | How import, instalment plans, recurring suggestions and budget months behave |

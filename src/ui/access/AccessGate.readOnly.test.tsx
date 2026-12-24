@@ -1,6 +1,6 @@
 /**
- * An account that may not write, on a host of the app's own sign-in: the app is read-only with its data live, says so in
- * one line, and keeps its copy. The old address, whose answer says nothing of it, stays writable.
+ * An account that may not write, on a host of the app's own sign-in: the app is read-only with its data live, says why on
+ * the Dashboard, and keeps its copy. The old address, whose answer says nothing of it, stays writable and says nothing.
  */
 import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +12,7 @@ import {
   OWNER,
   accessAnswer,
   canAdd,
+  down,
   json,
   ledgerOf,
   mark,
@@ -24,7 +25,22 @@ import {
   installServer,
 } from '#src/testing/gateHarness.tsx'
 
-const READ_ONLY = 'Keel is read-only for this account.'
+/** The free month ended on 20 January 2027, and nothing was bought. */
+const MONTH_OVER = {
+  entitlement: {
+    state: 'free_month_over',
+    entitled: false,
+    until: '2027-01-20T10:00:00.000Z',
+    renews: false,
+    productId: null,
+    removeAfter: '2027-04-20T10:00:00.000Z',
+  },
+}
+const OVER_CARD = 'Your free month ended on 20 January 2027'
+const CANT_CHECK = 'Keel can’t check your subscription right now'
+/** Anything any of the subscription's words would say, on any tab. */
+const ANY_WORD =
+  /free month|your subscription|read-only|have a subscription|can’t check|keeps your ledger|couldn’t take your payment|^Subscribe$/i
 
 const server = installServer()
 const refresh = () => fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
@@ -40,13 +56,14 @@ async function anaOpens() {
 
 describe('an account that may not write', () => {
   it.each([
-    ['is not entitled', NOT_ENTITLED],
-    ['has no entitlement in the answer', { entitlement: undefined }],
-    ['has one that says something other than true', { entitlement: { entitled: 'yes' } }],
-  ])('is read-only when it %s, with its data live and kept', async (_, extra) => {
+    ['is not entitled', MONTH_OVER, OVER_CARD],
+    ['has no free month and no subscription', NOT_ENTITLED, 'You don’t have a subscription'],
+    ['has no entitlement in the answer', { entitlement: undefined }, CANT_CHECK],
+    ['has one that says something other than true', { entitlement: { entitled: 'yes' } }, CANT_CHECK],
+  ])('is read-only when it %s, with its data live and kept', async (_, extra, card) => {
     server.status = sessionAnswer(ANA, extra)
     await anaOpens()
-    expect(shows(READ_ONLY)).toBe(true)
+    expect(shows(card)).toBe(true)
     expect(canAdd()).toBe(false)
     expect(shows('Showing saved data')).toBe(false)
     expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
@@ -56,37 +73,58 @@ describe('an account that may not write', () => {
     const source = await anaOpens()
     const before = screen.getByText('Recent activity')
     const reads = source.calls.length
-    expect(shows(READ_ONLY)).toBe(false)
+    expect(shows(ANY_WORD)).toBe(false)
 
+    // The month ended while the app was open: the refusal is the first it hears of it, and it asks the server why.
+    server.status = sessionAnswer(ANA, MONTH_OVER)
     server.other = () =>
       Promise.resolve(json({ error: 'A subscription is needed', code: 'subscription_required' }, 402))
     await expect(req('/api/expenses/transactions', { method: 'POST' })).rejects.toThrow()
     await pass()
-    expect(shows(READ_ONLY)).toBe(true)
+    expect(shows(OVER_CARD)).toBe(true)
     expect(canAdd()).toBe(false)
     expect(screen.getByText('Recent activity')).toBe(before)
     expect(source.calls).toHaveLength(reads)
     expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
   })
 
+  it.each([
+    ['fails', down],
+    ['is refused too', () => Promise.resolve(json({ error: 'A subscription is needed' }, 402))],
+  ])('says Keel cannot check, with Try again, when asking why after a 402 %s', async (_, answer) => {
+    await anaOpens()
+    server.status = answer
+    server.other = () =>
+      Promise.resolve(json({ error: 'A subscription is needed', code: 'subscription_required' }, 402))
+    await expect(req('/api/expenses/transactions', { method: 'POST' })).rejects.toThrow()
+    await pass(500)
+    expect(shows(CANT_CHECK)).toBe(false)
+    await pass(1500)
+    expect(shows(CANT_CHECK)).toBe(true)
+    server.status = sessionAnswer(ANA, MONTH_OVER)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await pass(500)
+    expect(shows(OVER_CARD)).toBe(true)
+  })
+
   it('can write again once a refresh finds that it may', async () => {
-    server.status = sessionAnswer(ANA, NOT_ENTITLED)
+    server.status = sessionAnswer(ANA, MONTH_OVER)
     await anaOpens()
     server.status = sessionAnswer(ANA)
     refresh()
     await pass(1000)
-    expect(shows(READ_ONLY)).toBe(false)
+    expect(shows(ANY_WORD)).toBe(false)
     expect(canAdd()).toBe(true)
   })
 
   it('says only that it is offline while it is', async () => {
-    server.status = sessionAnswer(ANA, NOT_ENTITLED)
+    server.status = sessionAnswer(ANA, MONTH_OVER)
     await anaOpens()
     setOnline(false)
     act(() => void window.dispatchEvent(new Event('offline')))
     await pass()
     expect(shows("You're offline")).toBe(true)
-    expect(shows(READ_ONLY)).toBe(false)
+    expect(shows(OVER_CARD)).toBe(false)
   })
 })
 
@@ -96,8 +134,22 @@ describe('the old address', () => {
     openGate(appSource(ledgerOf(OWNER)))
     await pass()
     expect(canAdd()).toBe(true)
-    expect(shows(READ_ONLY)).toBe(false)
+    expect(shows(ANY_WORD)).toBe(false)
   })
+
+  it.each(['dashboard', 'transactions'])(
+    'says nothing of a subscription on %s, whatever its answer were to say',
+    async (tab) => {
+      server.status = () =>
+        Promise.resolve(json({ status: 'allowed', email: OWNER, ...MONTH_OVER, freeMonth: { state: 'over' } }))
+      openGate(appSource(ledgerOf(OWNER)))
+      await pass()
+      if (tab === 'transactions') fireEvent.click(screen.getByRole('button', { name: 'Transactions' }))
+      await pass()
+      expect(canAdd()).toBe(true)
+      expect(shows(ANY_WORD)).toBe(false)
+    },
+  )
 
   it('stays writable through a 402, which nothing there sends', async () => {
     server.status = accessAnswer(OWNER)
@@ -107,5 +159,6 @@ describe('the old address', () => {
     await expect(req('/api/expenses/transactions', { method: 'POST' })).rejects.toThrow()
     await pass()
     expect(canAdd()).toBe(true)
+    expect(shows(ANY_WORD)).toBe(false)
   })
 })

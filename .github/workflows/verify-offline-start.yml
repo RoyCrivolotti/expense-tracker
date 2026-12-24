@@ -78,6 +78,8 @@ on:
       - 'src/ui/**/*Chunk.ts'
       - 'src/ui/tabChunks.ts'
       - 'src/ui/ExpensesTabView.tsx'
+      - 'src/ui/ExpensesShell.tsx'
+      - 'src/ui/subscription/**'
       - 'src/ui/settings/CaptureView.tsx'
       - 'src/ui/capture/ReviewCardSlot.tsx'
       - 'src/ui/guide/GuideHost.tsx'

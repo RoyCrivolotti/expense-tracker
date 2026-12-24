@@ -77,6 +77,17 @@ describe('what a page still leaves open', () => {
   })
 })
 
+describe('what /support quotes of the app', () => {
+  it('is a line the app shows', () => {
+    const support = pages.find(({ name }) => name === 'support')!.html
+    const quoted = [...support.matchAll(/“([^”]+)”/g)].map(([, line]) => line)
+    // Read as text: a test of the scripts does not load the app's code.
+    const words = read('src/ui/subscription/subscriptionWords.ts')
+    expect(quoted.length).toBeGreaterThan(0)
+    for (const line of quoted) expect(words, line).toContain(`'${line}'`)
+  })
+})
+
 describe.each(pages)('/$name', ({ html }) => {
   it('has no script, and only the stylesheet and pictures of its own', () => {
     expect(html).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i)

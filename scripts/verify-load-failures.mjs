@@ -317,6 +317,10 @@ const QUIET = {
   Notice: 'the same',
   endSession: 'the same, and that of a new ledger',
   NewLedgerScreen: 'the scenario of a new ledger',
+  SubscriptionNotice:
+    'the subscription’s card and line: the app is still as the server says, and they come once it loads',
+  keelChannel: 'the same, and the sign-in scenarios',
+  storeOps: 'the same, and the scenario of Settings, Account',
 }
 
 async function tourWithout(

@@ -48,12 +48,13 @@ function usedUnasked(unattended: boolean): void {
 
 /**
  * What any answer can say of the person beside its own request. That the session was ended on purpose closes the app and
- * drops what the browser keeps; that the account may not write makes the app read-only where it is. Returns the call that
+ * drops what the browser keeps; that the account may not write makes the app read-only where it is, and asks again why. Returns the call that
  * closes the app the same way once the server has ended the session because the person asked it to here.
  */
 function useWordOfAnyAnswer(
   tell: (confirmed: boolean) => void,
   setGate: Dispatch<SetStateAction<Gate>>,
+  ask: () => void,
 ): (why: EndedWhy) => void {
   const closed = useCallback(() => {
     void dropEverything()
@@ -63,9 +64,14 @@ function useWordOfAnyAnswer(
   // Once a page: what a tab closed while it dropped everything had left goes now.
   useEffect(finishDropping, [])
   useEffect(() => {
-    const stops = [onSessionEnded(closed), onWriteBarred(() => setGate(afterBarred))]
+    // The server is asked again why, which the subscription's words need: its last answer said the person may write.
+    const barred = () => {
+      setGate(afterBarred)
+      ask()
+    }
+    const stops = [onSessionEnded(closed), onWriteBarred(barred)]
     return () => stops.forEach((stop) => stop())
-  }, [closed, setGate])
+  }, [closed, setGate, ask])
   return useCallback(
     (why) => {
       noteEndedWhy(why)
@@ -204,7 +210,7 @@ export function useAccessAnswer(shownFor: RefObject<string | null>) {
   const behind = useAskingBehind(asks, unasked, setGate)
   useAskWhenSignInLeft(aside, ask, unasked)
   useLoadedAgain(gate === CHANGED_HANDS)
-  const signedOut = useWordOfAnyAnswer(tell, setGate)
+  const signedOut = useWordOfAnyAnswer(tell, setGate, ask)
 
   const confirm = useCallback(() => {
     const confirmed = wait()
