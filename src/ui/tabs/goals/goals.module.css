@@ -926,6 +926,11 @@
   margin-top: 0.75rem;
 }
 
+/* The hero's "How to read this chart", between the chart and its legend. */
+.howToRead {
+  margin: 0.25rem 0 0.5rem;
+}
+
 .spreadTable {
   width: 100%;
   border-collapse: collapse;
