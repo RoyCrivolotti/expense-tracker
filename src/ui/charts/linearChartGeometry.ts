@@ -7,6 +7,8 @@ import { collectDomain, makeScale, niceScale, stackAreas } from './linearScale'
 const FALLBACK_W = 360
 /** The least a chart that fills its box is drawn at: below it there is no plot, only its margins. */
 const MIN_FILL_H = 120
+/** A quiet grid's most lines, the axis' own at zero among them. */
+const QUIET_TICKS = 3
 export const PAD = { top: 16, right: 16, bottom: 28, left: 56 }
 
 function envelopeOf(s: ChartSeries): number[] {
@@ -22,6 +24,7 @@ export function useGeometry(
   fitDomain: boolean | undefined,
   padTopProp: number | undefined,
   places = 0,
+  grid: 'quiet' | undefined = undefined,
 ) {
   return useMemo(() => {
     // Kept inside the box: a padTop at or past the plot's bottom edge would give the clip
@@ -62,12 +65,13 @@ export function useGeometry(
       innerW,
       stackedBands,
       areaSeries,
-      ticks: nice.ticks,
+      ticks: grid === 'quiet' ? quietTicks(nice.ticks) : nice.ticks,
       tickStep: nice.step,
+      solidGrid: grid === 'quiet',
       scaleY,
       xForIndex,
     }
-  }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places])
+  }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places, grid])
 }
 
 /**
@@ -87,6 +91,17 @@ export function useChartBox(
 /** One axis label per 26px of plot: closer than that, labels at 11px start to touch. */
 function maxTicksFor(innerH: number): number {
   return Math.max(2, Math.floor(innerH / 26) + 1)
+}
+
+/**
+ * The scale's ticks thinned evenly to three at most, counted from zero where the axis has it (so the zero line stays)
+ * and from the bottom otherwise. The scale itself is the usual one, so the lines that are left sit exactly where they
+ * would on a full grid.
+ */
+export function quietTicks(ticks: number[]): number[] {
+  const every = Math.max(1, Math.ceil((ticks.length - 1) / (QUIET_TICKS - 1)))
+  const from = Math.max(0, ticks.indexOf(0))
+  return ticks.filter((_, i) => (i - from) % every === 0)
 }
 
 function domainTuple(d: { min: number; max: number }): [number, number] {
