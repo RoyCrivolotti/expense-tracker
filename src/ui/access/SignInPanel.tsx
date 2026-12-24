@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type ComponentType, useCallback, useEffect, useState } from 'react'
 import { lastProvider } from '#src/data/lastProvider.ts'
 import { useConnectivity } from '../hooks/useConnectivity'
+import { useFocusAfterTryAgain, usePressed } from './signInPanelHooks'
 import { startSignIn, sweepTrips } from './signInFlow'
 import {
   FIRST_TIME,
@@ -54,35 +55,6 @@ function Logo({ provider }: { provider: Provider }) {
   return <span className={styles.mark} ref={put} />
 }
 
-/** Long enough for the page to have gone, when the person did agree to leave. */
-const STAYED_MS = 1000
-
-/**
- * A button stays pressed until the provider's page has replaced this one. It is let go where the page stays after all: a
- * browser that brings it back from its cache when the person goes back brings it with the button still pressed, and one
- * that asks before unsaved edits are lost (`LeaveGuardProvider`) may be told to stay, which nothing else reports.
- */
-function usePressed(): [Provider | null, (provider: Provider | null) => void] {
-  const [pressed, setPressed] = useState<Provider | null>(null)
-  useEffect(() => {
-    const shown = (event: PageTransitionEvent) => {
-      if (event.persisted) setPressed(null)
-    }
-    let stayed: ReturnType<typeof setTimeout> | undefined
-    const asked = (event: BeforeUnloadEvent) => {
-      if (event.defaultPrevented) stayed = setTimeout(() => setPressed(null), STAYED_MS)
-    }
-    window.addEventListener('pageshow', shown)
-    window.addEventListener('beforeunload', asked)
-    return () => {
-      clearTimeout(stayed)
-      window.removeEventListener('pageshow', shown)
-      window.removeEventListener('beforeunload', asked)
-    }
-  }, [])
-  return [pressed, setPressed]
-}
-
 /** The one line above the buttons: what stops a sign-in first, then what went wrong, then why the person is here. */
 function lineFor({
   online,
@@ -99,23 +71,6 @@ function lineFor({
   if (ways?.length === 0) return NO_WAYS
   if (problem) return problemLine(problem)
   return reason ? reasonLine(reason) : null
-}
-
-/**
- * "Try again" goes when there are ways after all. Whoever pressed it and is still there is put on the first of them, and
- * not at the top of the page.
- */
-function useFocusAfterTryAgain() {
-  const triedRef = useRef(false)
-  const tried = useCallback(() => {
-    triedRef.current = true
-  }, [])
-  const takeFocus = useCallback((buttons: HTMLElement | null) => {
-    if (buttons === null || !triedRef.current) return
-    triedRef.current = false
-    if (document.activeElement === document.body) buttons.querySelector('button')?.focus()
-  }, [])
-  return { tried, takeFocus }
 }
 
 /**
@@ -169,6 +124,44 @@ function Hint({ pressed, unseen }: { pressed: Provider | null; unseen: boolean }
 }
 
 /**
+ * When the buttons cannot be pressed: offline, before the host has said what it offers, when it offers nothing, while one
+ * is on its way, or while the panel moves. `busy` is the same without what the host offers, for the reviewer's code.
+ */
+function offs({
+  online,
+  ways,
+  pressed,
+  held,
+}: {
+  online: boolean
+  ways: readonly Provider[] | null
+  pressed: Provider | null
+  held: boolean
+}): { none: boolean; off: boolean; busy: boolean } {
+  const none = ways?.length === 0
+  const busy = !online || pressed !== null || held
+  return { none, off: busy || ways === null || none, busy }
+}
+
+/** In the buttons' place when the host offers no way to sign in, to ask it again. */
+function TryAgain({ off, onPress }: { off: boolean; onPress: () => void }) {
+  return (
+    <div key="none" className={styles.buttons}>
+      <button
+        type="button"
+        className={styles.again}
+        aria-disabled={off}
+        onClick={() => {
+          if (!off) onPress()
+        }}
+      >
+        {TRY_AGAIN}
+      </button>
+    </div>
+  )
+}
+
+/**
  * The two buttons with the line over them and the one under them, for the sign-in screen and for the sheet that signs in
  * again. Nothing in it moves the buttons once they are there: each opens its own account.
  */
@@ -176,6 +169,7 @@ export function SignInPanel({
   reason,
   problem: returned,
   held = false,
+  codeEntry: CodeEntry,
 }: {
   /** Why the person is here, or null. Left out where what is around the panel says it, which needs no room for it. */
   reason?: SignInReason | null | undefined
@@ -183,16 +177,17 @@ export function SignInPanel({
   problem: SignInProblem | null
   /** True while what the panel is in still moves: a press then could land on the other button. */
   held?: boolean
+  /** Drawn under everything while the host takes a reviewer's code. Only the sign-in screen has it. */
+  codeEntry?: ComponentType<{ off: boolean }>
 }) {
   const online = useConnectivity()
-  const { ways, asking, askAgain } = useWays()
+  const { ways, review, asking, askAgain } = useWays()
   const { tried, takeFocus } = useFocusAfterTryAgain()
   const [pressed, setPressed] = usePressed()
   const [problem, setProblem] = useState(returned)
   useEffect(sweepTrips, [])
 
-  const none = ways?.length === 0
-  const off = !online || ways === null || none || pressed !== null || held
+  const { none, off, busy } = offs({ online, ways, pressed, held })
   const press = (provider: Provider) => {
     setProblem(null)
     setPressed(provider)
@@ -202,8 +197,6 @@ export function SignInPanel({
     })
   }
 
-  const againOff = !online || asking
-
   return (
     <>
       <SignInLine
@@ -212,20 +205,13 @@ export function SignInPanel({
         reasons={roomFor(reason)}
       />
       {none ? (
-        <div key="none" className={styles.buttons}>
-          <button
-            type="button"
-            className={styles.again}
-            aria-disabled={againOff}
-            onClick={() => {
-              if (againOff) return
-              tried()
-              askAgain()
-            }}
-          >
-            {TRY_AGAIN}
-          </button>
-        </div>
+        <TryAgain
+          off={!online || asking}
+          onPress={() => {
+            tried()
+            askAgain()
+          }}
+        />
       ) : (
         <div key="ways" className={styles.buttons} ref={takeFocus}>
           {(ways ?? PROVIDERS).map((provider) => (
@@ -234,6 +220,7 @@ export function SignInPanel({
         </div>
       )}
       <Hint pressed={pressed} unseen={none} />
+      {review && CodeEntry ? <CodeEntry off={busy} /> : null}
     </>
   )
 }

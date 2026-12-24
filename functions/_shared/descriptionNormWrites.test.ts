@@ -91,6 +91,7 @@ describe('the statements that write a transaction description', () => {
       new Set([
         '/functions/_shared/dbTransactionWrite.ts',
         '/functions/_shared/dbInstallmentBackfill.ts',
+        '/functions/_shared/review/demoLedger.ts',
         '/scripts/gen-seed-sql.ts',
         '/scripts/gen-demo-seed-sql.ts',
         '/src/testing/seedSqlite.ts',

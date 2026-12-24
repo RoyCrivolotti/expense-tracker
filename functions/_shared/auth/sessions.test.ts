@@ -235,6 +235,13 @@ describe('a session on a computer', () => {
     }
   })
 
+  it('says which sign-in made it, which decides whether a review session may go on', async () => {
+    for (const provider of ['google', 'review'] as const) {
+      const { token } = await createSession(db, { userId: ana, provider, surface: 'web' }, START)
+      expect(await readSession(db, token, START)).toMatchObject({ kind: 'live', provider })
+    }
+  })
+
   it('used at 6 days 23 hours and again nearly 7 days later, is live both times', async () => {
     const { token } = await onComputer()
     const second = 6 * DAY + 23 * HOUR

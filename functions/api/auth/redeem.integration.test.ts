@@ -528,6 +528,7 @@ describe('the session cookie', () => {
       join('functions', '_shared', 'auth', 'answerWithSession.ts'),
       join('functions', 'api', 'auth', 'dev.ts'),
       join('functions', 'api', 'auth', 'redeem.ts'),
+      join('functions', 'api', 'auth', 'review.ts'),
     ])
   })
 
