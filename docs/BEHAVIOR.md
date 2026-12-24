@@ -137,7 +137,8 @@ derived from the transaction's own fields, anchored to its budget month. Save ap
 link, move, or unlink) via the standard create/update endpoints.
 
 Managing plans (progress, edit details, complete/reactivate, delete) lives behind the "Manage plans" button on the
-Installments card in the Transactions tab, which opens a modal listing every plan with a step-swap edit form. The card
+Installments card, which the Plans button above the transaction list opens as a sheet; "Manage plans" closes that sheet
+and opens a modal listing every plan with a step-swap edit form. The card
 shows each active plan's payment for the viewed budget month as one row with one status pill, and the pill carries the
 date so a row never says its state twice: "Due 12 Jun" (nothing logged yet, with a `+` that opens the add-transaction
 modal pre-seeded from the plan), "Forecast for Jun" (logged on a card whose statement is unpaid) or "Paid 4 Jun". The
@@ -148,8 +149,8 @@ charge date is when it hit the card, not when it was paid. There is no card due 
 its budget month rather than a day. The card is a size container and the layout follows its own width, not the viewport:
 a table with column headers on a wide card, two lines on a phone, three lines below 375px so the name still fits, and
 plain wrapping when a large text size leaves no room even for that (the thresholds are in rem, so they grow with the
-text). The styles live in `InstallmentsCard.module.css`, separate from the recurring Upcoming card's. It renders
-whenever any plan exists, so "Manage plans" is always reachable. Only the recurring Upcoming card is windowed, see
+text). The styles live in `InstallmentsCard.module.css`, separate from the recurring Upcoming card's. The Plans button
+is there whenever any plan exists, so "Manage plans" is always reachable. Only the recurring Upcoming card is windowed, see
 below.
 
 Automatic creation for credit-card plans: `backfillInstallments` (`functions/_shared/dbInstallmentBackfill.ts`) runs
