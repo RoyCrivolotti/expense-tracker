@@ -12,11 +12,6 @@
 .guide code {
   font-size: 0.78rem;
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 .fileInput {
   display: none;
 }

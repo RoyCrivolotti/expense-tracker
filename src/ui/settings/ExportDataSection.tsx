@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { ExpenseModel } from '../expenseModel'
 import { fullMonthLabel } from '#src/engine/index.ts'
 import { monthUnsaved, unsavedExportLine } from '../analytics/unsavedMonths'
-import styles from '../definitions/definitions.module.css'
+import { ActionRow, SettingGroup } from './SettingRows'
 import own from './ExportDataSection.module.css'
 import { FAILURE_LINE, useExportFile } from './useExportFile'
 
@@ -29,43 +29,42 @@ export function ExportDataSection({ model, month }: ExportDataProps) {
   // a window kept offline has `savedMonths`.
   const allOffline = exportAll !== undefined && model.savedMonths !== undefined
 
+  const notes = [
+    unsaved && (
+      <p key="month" id={monthNote}>
+        {unsavedExportLine(fullMonthLabel(month))}
+      </p>
+    ),
+    allOffline && (
+      <p key="all" id={allNote}>
+        Exporting every transaction needs a connection.
+      </p>
+    ),
+    failed && (
+      <p key="failed" role="alert" className={own.error}>
+        {FAILURE_LINE[failed]}
+      </p>
+    ),
+  ].filter(Boolean)
+
   return (
-    <div>
+    <SettingGroup title="Export" footer={notes.length > 0 ? notes : null}>
       {/* Switched off with aria-disabled, not disabled, so that it can still be reached and its reason read out. */}
-      <button
-        type="button"
-        className={styles.addBtn}
+      <ActionRow
         aria-disabled={unsaved || undefined}
         aria-describedby={unsaved ? monthNote : undefined}
         onClick={() => !unsaved && save(model.dataset, { month })}
       >
         Export {month} to CSV
-      </button>
-      {unsaved && (
-        <p id={monthNote} className={own.note}>
-          {unsavedExportLine(fullMonthLabel(month))}
-        </p>
-      )}
-      <button
-        type="button"
-        className={styles.addBtn}
+      </ActionRow>
+      <ActionRow
         disabled={reading !== null}
         aria-disabled={allOffline || undefined}
         aria-describedby={allOffline ? allNote : undefined}
         onClick={() => !allOffline && exportEverything()}
       >
         {reading === null ? 'Export all transactions to CSV' : `Exporting ${COUNT.format(reading)} rows…`}
-      </button>
-      {allOffline && (
-        <p id={allNote} className={own.note}>
-          Exporting every transaction needs a connection.
-        </p>
-      )}
-      {failed && (
-        <p role="alert" className={own.error}>
-          {FAILURE_LINE[failed]}
-        </p>
-      )}
-    </div>
+      </ActionRow>
+    </SettingGroup>
   )
 }

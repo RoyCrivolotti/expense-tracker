@@ -23,9 +23,14 @@ export function SettingGroup({
       <Card className={title ? undefined : styles.untitled}>
         <div className={styles.rows}>{children}</div>
       </Card>
-      {footer && <div className={styles.footer}>{footer}</div>}
+      {footer && <SettingFooter>{footer}</SettingFooter>}
     </>
   )
+}
+
+/** The lines under a group, for a caller that puts something between the group and them. */
+export function SettingFooter({ children }: { children: ReactNode }) {
+  return <div className={styles.footer}>{children}</div>
 }
 
 export interface SelectRowOption {

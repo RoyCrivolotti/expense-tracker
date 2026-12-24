@@ -158,19 +158,9 @@ function DataView({
     everyReceipt && !everyReceipt.read ? Math.max(1, model.receiptsPending ?? 0) : (model.receiptsPending ?? 0)
   return (
     <>
-      <SectionTitle>Export</SectionTitle>
-      <Card>
-        <ExportDataSection model={model} month={month} />
-      </Card>
+      <ExportDataSection model={model} month={month} />
 
-      {actions && (
-        <>
-          <SectionTitle>Import</SectionTitle>
-          <Card>
-            <ImportDataSection model={model} actions={actions} />
-          </Card>
-        </>
-      )}
+      {actions && <ImportDataSection model={model} actions={actions} />}
 
       <ReceiptStorageSetting
         attachments={model.dataset.attachments}
