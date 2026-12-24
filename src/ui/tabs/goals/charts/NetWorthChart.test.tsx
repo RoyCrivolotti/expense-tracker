@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NetWorthChart } from './NetWorthChart'
 import { createHeroLegendStore } from './heroLegendStore'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
@@ -16,7 +16,11 @@ import chartStyles from '#src/ui/charts/charts.module.css'
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  localStorage.clear()
 })
+
+/** Where the device keeps the Milestones switch; the lines are off without it. */
+const SHOW_MILESTONES_KEY = 'exp-goals-show-milestones'
 
 const defaultDraft = makeScenario()
 const milestones = defaultMilestones()
@@ -853,6 +857,7 @@ describe('NetWorthChart', () => {
   })
 
   it('draws only the milestones within reach of what is drawn in this view', () => {
+    localStorage.setItem(SHOW_MILESTONES_KEY, 'on')
     const realEnd = projectNetWorth(scenarioToParams(defaultDraft, 0.02)).at(-1)!.investedCents
     // On the account the plan ends at 1,02^30 (1,81) times its end in the plan's money, so a milestone
     // a little above that end is reached, and one at two and a half times is not.
@@ -1129,6 +1134,7 @@ describe('NetWorthChart', () => {
   })
 
   it('draws a reference line for a milestone the projection gets near', () => {
+    localStorage.setItem(SHOW_MILESTONES_KEY, 'on')
     const { container } = render(
       <NetWorthChart
         scenarios={[defaultDraft]}
@@ -1142,6 +1148,7 @@ describe('NetWorthChart', () => {
   })
 
   it('draws a milestone as a curve in Purchasing power and as a flat line in Nominal, in the money each view is in', () => {
+    localStorage.setItem(SHOW_MILESTONES_KEY, 'on')
     const render1 = (nominalMode: boolean) =>
       render(
         <NetWorthChart
@@ -1322,6 +1329,9 @@ describe('NetWorthChart money label', () => {
 })
 
 describe('NetWorthChart: picking a milestone', () => {
+  // The lines are off until switched on; everything here is about them, so they start on.
+  beforeEach(() => localStorage.setItem(SHOW_MILESTONES_KEY, 'on'))
+  afterEach(() => localStorage.clear())
   const draft = { ...defaultDraft, horizonYears: 30, planStartDate: '2026-01-01' }
   const hero = (nominalMode = false) => (
     <NetWorthChart milestones={milestones} scenarios={[]} draft={draft} variant="hero" nominalMode={nominalMode} />
@@ -1404,17 +1414,37 @@ describe('NetWorthChart: picking a milestone', () => {
   })
 
   describe('the Milestones switch', () => {
-    const STORAGE_KEY = 'exp-goals-show-milestones'
     const milestoneSwitch = () => screen.getByRole('switch', { name: 'Milestones' })
     const dotted = (container: HTMLElement) => container.querySelectorAll(`.${chartStyles.refLine}`).length
+    const milestoneChips = () => screen.queryAllByRole('button', { name: /€$/ })
 
-    afterEach(() => localStorage.clear())
+    it('is off on a device that never switched it, with no milestone lines, chips or note, and the FI target drawn', () => {
+      localStorage.clear()
+      const { container } = render(hero())
+      expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
+      expect(milestoneSwitch()).toBeVisible()
+      expect(milestoneChips()).toHaveLength(0)
+      expect(screen.queryByText(/Grey dotted lines are your milestones/)).not.toBeInTheDocument()
+      fireEvent.click(milestoneSwitch())
+      expect(dotted(container)).toBeGreaterThanOrEqual(milestones.length)
+      const withLines = dotted(container)
+      fireEvent.click(milestoneSwitch())
+      // What is left is the FI target, which is not a milestone and stays.
+      expect(dotted(container)).toBe(withLines - milestones.length)
+    })
 
-    it('is on by default, with the lines, the note and a chip for each milestone', () => {
+    it('stays off on a device where it was switched off before it was off by default', () => {
+      localStorage.setItem(SHOW_MILESTONES_KEY, 'off')
+      render(hero())
+      expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
+    })
+
+    it('draws the lines, the note and a chip for each milestone once switched on', () => {
       const { container } = render(hero())
       expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'true')
       expect(dotted(container)).toBeGreaterThan(milestones.length - 1)
       expect(chips()).toHaveLength(milestones.length)
+      expect(screen.getByText(/Grey dotted lines are your milestones/)).toBeInTheDocument()
     })
 
     it('takes the milestone lines, the chips and the note off the chart when turned off, and keeps the FI target', () => {
@@ -1423,7 +1453,7 @@ describe('NetWorthChart: picking a milestone', () => {
       fireEvent.click(milestoneSwitch())
       expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
       expect(dotted(container)).toBe(before - milestones.length)
-      expect(screen.queryByRole('button', { name: /€$/ })).not.toBeInTheDocument()
+      expect(milestoneChips()).toHaveLength(0)
       expect(screen.queryByText(/Grey dotted lines are your milestones/)).not.toBeInTheDocument()
     })
 
@@ -1439,25 +1469,34 @@ describe('NetWorthChart: picking a milestone', () => {
       expect(container.querySelector(`.${chartStyles.refLineOn}`)).toBeNull()
     })
 
-    it('remembers the choice on the device, and starts off when it was left off', () => {
+    it('remembers the choice on the device, either way', () => {
+      localStorage.clear()
       const first = render(hero())
       fireEvent.click(milestoneSwitch())
-      expect(localStorage.getItem(STORAGE_KEY)).toBe('off')
+      expect(localStorage.getItem(SHOW_MILESTONES_KEY)).toBe('on')
       first.unmount()
+      const second = render(hero())
+      expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'true')
+      fireEvent.click(milestoneSwitch())
+      expect(localStorage.getItem(SHOW_MILESTONES_KEY)).toBeNull()
+      second.unmount()
       render(hero())
       expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
-      fireEvent.click(milestoneSwitch())
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
 
-    it('still works when the browser will not store it', () => {
+    it('still works when the browser will not store it, starting off', () => {
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('blocked')
       })
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new Error('blocked')
       })
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+        throw new Error('blocked')
+      })
       render(hero())
+      expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
+      fireEvent.click(milestoneSwitch())
       expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'true')
       fireEvent.click(milestoneSwitch())
       expect(milestoneSwitch()).toHaveAttribute('aria-checked', 'false')
