@@ -17,6 +17,30 @@ describe('CategoryDisc', () => {
     expect(disc(<CategoryDisc category={{ id: 1, name: 'Groceries', icon: ' 🛒 ' }} />)).toHaveTextContent(/^🛒$/)
   })
 
+  it('takes the first whole character of the name, never half of one', () => {
+    const first = (name: string) => disc(<CategoryDisc category={{ id: 1, name }} />).textContent
+    expect(first('🍕 Pizza nights')).toBe('🍕')
+    expect(first('👩‍👩‍👧 Family')).toBe('👩‍👩‍👧')
+    expect(first('🇪🇸 Holidays')).toBe('🇪🇸')
+    expect(first('éclairs')).toBe('É')
+    expect(first('e\u0301clairs')).toBe('E\u0301')
+    expect(first(' gym')).toBe('G')
+    expect(first('')).toBe('?')
+  })
+
+  it('still takes a whole letter or simple emoji, without throwing, where the browser has no Intl.Segmenter', () => {
+    const saved = Object.getOwnPropertyDescriptor(Intl, 'Segmenter')!
+    Object.defineProperty(Intl, 'Segmenter', { value: undefined, configurable: true, writable: true })
+    try {
+      const first = (name: string) => disc(<CategoryDisc category={{ id: 1, name }} />).textContent
+      expect(first('gym')).toBe('G')
+      expect(first('éclairs')).toBe('É')
+      expect(first('🍕 Pizza nights')).toBe('🍕')
+    } finally {
+      Object.defineProperty(Intl, 'Segmenter', saved)
+    }
+  })
+
   it('is grey with a question mark for no category, or a category with no name to take a letter from', () => {
     const none = disc(<CategoryDisc category={null} />)
     expect(none).toHaveTextContent(/^\?$/)
