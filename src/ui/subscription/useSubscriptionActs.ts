@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus } from '#src/data/accessApi.ts'
 import { ApiError, isSignInWanted } from '#src/data/apiClient.ts'
 import { inTheApp } from '#src/native/keelChannel.ts'
-import { subscribe } from '#src/native/purchase.ts'
 import { manageInApp } from '#src/native/storeOps.ts'
 import type { Session } from '../access/sessionContext'
 import type { Act } from './subscriptionWords'
@@ -49,12 +48,12 @@ function useAskOnReturn(ask: () => void): () => void {
 export function useSubscriptionActs(
   session: Session,
   openExport: () => void,
+  buy: () => void,
 ): Acts {
   const { ask } = session
   const [sheet, setSheet] = useState(false)
   const [looked, setLooked] = useState<Looked>(null)
   const goneToApple = useAskOnReturn(ask)
-
   // One question at a time: a second press while the first is out would only ask the same again.
   const looking = useRef(false)
   const lookAgain = useCallback(async () => {
@@ -68,18 +67,16 @@ export function useSubscriptionActs(
         ask()
       } else setLooked('nothing')
     } catch (error) {
-      // Keel answered and would not say: not the network's fault.
       setLooked(error instanceof ApiError || isSignInWanted(error) ? 'unanswered' : 'unreachable')
     } finally {
       looking.current = false
     }
   }, [ask])
-
   const run = (act: Act) => {
     switch (act) {
       case 'subscribe':
       case 'see-plans':
-        if (inTheApp()) void subscribe().then(ask, ask)
+        if (inTheApp()) buy()
         else setSheet(true)
         return
       case 'subscribed':
@@ -94,11 +91,9 @@ export function useSubscriptionActs(
         }
         return
       case 'try-again':
-        ask()
-        return
+        return ask()
       case 'export':
-        openExport()
-        return
+        return openExport()
     }
   }
   return {

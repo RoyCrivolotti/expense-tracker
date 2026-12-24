@@ -197,3 +197,92 @@
     animation: none;
   }
 }
+
+/* What a purchase came to: "Thank you" with the egg, or something to wait for. */
+.done {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  padding-right: 3rem;
+}
+/* Beside the egg while its longest word fits there, under it when not: a word is never broken to stay beside it. */
+.doneTitle {
+  flex: 1 1 0;
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+.close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.7rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.waiting {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.closable {
+  padding-right: 3rem;
+}
+/* A purchase still waits for approval, under the card that came back: quiet, and no box. */
+.stillWaiting {
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+/* Read by a screen reader, not seen: one announcement for each change of what a purchase came to. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.waitingText {
+  flex: 1;
+  min-width: 0;
+}
+.waiting .title {
+  margin-top: -0.05rem;
+}
+.waiting .act {
+  flex: none;
+}
+.spinner {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  border: 2.5px solid color-mix(in srgb, var(--color-text) 18%, transparent);
+  border-top-color: var(--exp-brand);
+  border-radius: 50%;
+  animation: turn 900ms linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}

@@ -16,11 +16,12 @@ import { APPLE_SUBSCRIPTIONS } from './useSubscriptionActs'
 const edge = vi.hoisted(() => ({
   inTheApp: vi.fn(() => false),
   subscribe: vi.fn(() => Promise.resolve({ app: { outcome: 'cancelled' }, claims: [] })),
+  claimUnfinished: vi.fn(() => Promise.resolve([])),
   manageInApp: vi.fn(() => Promise.resolve({ outcome: 'managed' })),
   status: vi.fn<() => Promise<Pick<AccessStatusResponse, 'mayWrite'>>>(),
 }))
 vi.mock('#src/native/keelChannel.ts', () => ({ inTheApp: edge.inTheApp }))
-vi.mock('#src/native/purchase.ts', () => ({ subscribe: edge.subscribe }))
+vi.mock('#src/native/purchase.ts', () => ({ subscribe: edge.subscribe, claimUnfinished: edge.claimUnfinished }))
 vi.mock('#src/native/storeOps.ts', () => ({ manageInApp: edge.manageInApp }))
 vi.mock('#src/data/accessApi.ts', () => ({ fetchAccessStatus: edge.status }))
 

@@ -4,8 +4,8 @@ For a contributor working on either side of the purchase: what the app does with
 to each other, and who is believed. Who may write, and the routes a purchase is claimed with, are in
 [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md); the app and its channel are in [IOS-APP.md](./IOS-APP.md).
 
-None of Keel's screens asks for any of it yet. The page's half is there without them: `src/native/storeOps.ts` speaks to
-the app, and `src/native/purchase.ts` takes what it says to the server.
+The page's half: `src/native/storeOps.ts` speaks to the app, `src/native/purchase.ts` takes what it says to the server, and
+`src/ui/subscription/usePurchase.ts` is where the subscription's card asks for it, from Subscribe and See the plans.
 
 ## Who is believed
 
@@ -98,8 +98,29 @@ and not sold read the same after any button; the rest names the button that was 
 | `failed`, `no-click` | The plans didn’t open. Try again in a moment. | Your purchases couldn’t be restored. Try again in a moment. If it keeps failing, check your connection. | Your subscription settings didn’t open. Try again in a moment, or open the iPhone’s Settings, tap your name, then Subscriptions. |
 
 A failed Restore reads as the plans screen's own, and a failed Manage gives a way that needs nothing of Keel's, so that
-someone who wants to cancel always can. What a purchase or a restore ended in is for the subscription screens, which have
-the server's claims. Nothing at Keel's address in a browser loads any of it.
+someone who wants to cancel always can. Nothing at Keel's address in a browser loads any of it.
+
+What a purchase came to is said from the server's claims (`purchaseOutcome.ts`), never from the app's word alone, in
+place of the subscription's card on whichever tab it was made, and announced once to a screen reader:
+
+| The server said | The page says |
+| --- | --- |
+| Nothing yet, and the app has handed over a purchase | Confirming your purchase… |
+| One is the person's, and they may write | Thank you, with the egg filling; Your subscription is back when Apple found one bought before |
+| One is the person's, and they still may not write | This subscription isn't running (ended, or refunded) |
+| One is another Keel account's (409) | This subscription is used by another Keel account, over the page, with OK |
+| It could not be asked (anything but a final answer) | Apple has your purchase, with Try now. It is claimed again after 1, 2, 4, 8, 16 and 32 minutes and at each return to the front, then the card says Keel stopped trying, and Try now is one fresh try |
+| Nothing, and the app is waiting for approval | Waiting for approval. Closed, the usual card comes back with a quiet line that a purchase still waits |
+| Nothing, and the app has not said why | the words above |
+
+Each card but Confirming closes with ×. Nothing ends Apple has your purchase but a final answer or ×: an empty list from
+the app, or one that comes too late, says nothing of the purchase.
+
+What the app holds and nobody has answered for is claimed at every start of the page in the app and at each return to the
+front, which is how an approved Ask to Buy arrives. What such a claim finds is said only when the page was waiting for a
+purchase, or the person could not write before it: a renewal, or a refund the app still holds, is no news to someone who
+could write already, and the page only asks the server again. One claim or purchase runs at a time, and an answer that
+comes after something newer (a press, a close) is not shown.
 
 ## What the app holds to
 
