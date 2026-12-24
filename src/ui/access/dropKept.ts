@@ -5,6 +5,7 @@ import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteProviderOf } from '#src/data/lastProvider.ts'
 import { countsDays, forgetDays, noteNamed } from '#src/data/unusedDays.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
+import { forgetEveryonesSettings } from '../hooks/accountOwner'
 
 /** The server said the person may not read what this device kept (not allowed, or not into Expenses), so none of it stays for the next time the network is out. */
 export function dropSavedCopies(): void {
@@ -22,15 +23,48 @@ export function dropUnusedCopy(): void {
   )
 }
 
-/** The server ended the session on purpose, here or from another device: nothing this browser keeps of anyone's stays. */
-export function dropEverything(): void {
-  // Said first and at once: a tab that is slower, or a save that is on its way, finds that nothing is to be kept.
+/** Kept while what `dropEverything` began is not done, so that the next start finishes what a closed tab could not. */
+const UNFINISHED = 'keel:forgetting'
+
+function noteUnfinished(unfinished: boolean): void {
+  try {
+    if (unfinished) localStorage.setItem(UNFINISHED, '1')
+    else localStorage.removeItem(UNFINISHED)
+  } catch {
+    /* a browser that keeps nothing has nothing left for the next start */
+  }
+}
+
+function forgetTheRest(): Promise<void> {
+  return loadPart(() => import('./forgetPerson'))
+    .then((person) => person.forgetPerson())
+    .then(() => noteUnfinished(false))
+    .catch(() => undefined)
+}
+
+/**
+ * The server ended the session on purpose, here or from another device: nothing this browser keeps of anyone's stays.
+ * Settles once the rest has gone too, or could not be removed. Never rejects.
+ */
+export function dropEverything(): Promise<void> {
+  // Said first and at once: a tab that is slower, or a save that is on its way, finds that nothing is to be kept. The
+  // settings go at once too, and the rest is noted as owed, since a tab can be closed before the rest has loaded.
   noteAccountHere('')
   forgetDays()
-  void loadPart(() => import('./forgetPerson')).then(
-    (person) => person.forgetPerson(),
-    () => undefined,
-  )
+  forgetEveryonesSettings()
+  noteUnfinished(true)
+  return forgetTheRest()
+}
+
+/** At the start of a page: what a tab closed in the middle of `dropEverything` left goes now. */
+export function finishDropping(): void {
+  let unfinished = false
+  try {
+    unfinished = localStorage.getItem(UNFINISHED) !== null
+  } catch {
+    /* nothing kept, nothing owed */
+  }
+  if (unfinished) void forgetTheRest()
 }
 
 const mayOpen = (access: AccessStatusResponse): boolean =>

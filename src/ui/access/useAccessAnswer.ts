@@ -18,7 +18,7 @@ import {
   afterWord,
   type Gate,
 } from './gateState'
-import { dropEverything, dropSavedCopies, heard } from './dropKept'
+import { dropEverything, dropSavedCopies, finishDropping, heard } from './dropKept'
 import { useAskingBehind, type Asks } from './useAskingBehind'
 
 export function isAdminPath(): boolean {
@@ -56,10 +56,12 @@ function useWordOfAnyAnswer(
   setGate: Dispatch<SetStateAction<Gate>>,
 ): (why: EndedWhy) => void {
   const closed = useCallback(() => {
-    dropEverything()
+    void dropEverything()
     tell(false)
     setGate(SIGNED_OUT)
   }, [tell, setGate])
+  // Once a page: what a tab closed while it dropped everything had left goes now.
+  useEffect(finishDropping, [])
   useEffect(() => {
     const stops = [onSessionEnded(closed), onWriteBarred(() => setGate(afterBarred))]
     return () => stops.forEach((stop) => stop())
