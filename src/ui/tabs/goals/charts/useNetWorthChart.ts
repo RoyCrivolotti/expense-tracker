@@ -10,6 +10,7 @@ import { axisYearName } from './heroLegendState'
 import { readoutSentence } from './heroSheet/heroReadout'
 import { useHeroReadings } from './heroReadings'
 import { chartHint, variantProps } from './netWorthChartProps'
+import { heroTitleWords, titleReading, type TitleWords } from './heroTitle'
 import type { ChartEnv, ChartInput } from './netWorthChartTypes'
 import { projectionAtPreview, useLifeEventMarkers } from './netWorthSeriesHooks'
 import { useAxisLines, useDrawnSeries, type Drawn, type Placed } from './useNetWorthLines'
@@ -56,6 +57,19 @@ function phoneSentence(
   return readoutSentence(year, legendWithFromToday, breakdowns.length > 0, (cents) =>
     formatMoneyShort(cents, env.format),
   )
+}
+
+/** The hero's title: what the line being edited comes to, named as its chip names it. Null on a small chart. */
+function heroTitle(
+  env: ChartEnv,
+  readings: Pick<ReturnType<typeof useHeroReadings>, 'sheetReading' | 'chipRestIndex'>,
+): TitleWords | null {
+  if (!env.isHero) return null
+  const open = env.activeId === null ? undefined : env.scenarios.find((s) => s.id === env.activeId)
+  const name = open ? env.draft.name.trim() || open.name : null
+  const reading = titleReading(readings.sheetReading, name, readings.chipRestIndex)
+  const others = env.scenarios.filter((s) => s.id !== env.activeId).map((s) => s.name)
+  return reading ? heroTitleWords(reading, (cents) => formatMoneyShort(cents, env.format), others) : null
 }
 
 /** The full-screen chart's model and the sheet itself. */
@@ -121,7 +135,9 @@ export function useNetWorthChart(input: ChartInput) {
   const sheet = useSheet(env, placed, sheetChart, readings.sheetReading, drawn, lastIndex)
   const hint = chartHint(isHero, narrow, sheet.money, draft.expectedRealReturn)
   const announcement = phoneSentence(env, readings)
+  const title = heroTitle(env, readings)
   return {
+    title,
     env,
     activeIndex,
     placed,

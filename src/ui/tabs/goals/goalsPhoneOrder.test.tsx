@@ -138,7 +138,7 @@ describe('the page order of the Plan blocks', () => {
     render(<GoalsTab model={buildExpenseModel(makeDataset())} />)
     const top = [
       screen.getByRole('tablist', { name: 'Scenarios' }),
-      screen.getByRole('heading', { name: 'Invested portfolio projection' }),
+      screen.getByText(/^Invested portfolio projection, in /),
       screen.getByRole('group', { name: 'Key inputs' }),
       screen.getByRole('heading', { name: 'Detailed charts' }),
     ]

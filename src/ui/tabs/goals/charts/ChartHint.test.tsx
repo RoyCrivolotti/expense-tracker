@@ -7,10 +7,9 @@ afterEach(cleanup)
 describe('the hero chart\u2019s help', () => {
   const hint = { lead: 'In 2026 euros.', rest: 'At a purchase year, return applies.' }
 
-  it('says what the euros are above the hero chart, and nothing else there', () => {
-    render(<ChartHint hint={hint} isHero />)
-    expect(screen.getByText(hint.lead).tagName).toBe('P')
-    expect(screen.queryByText(hint.rest)).toBeNull()
+  it('says nothing above the hero chart, whose title says what its euros are', () => {
+    const { container } = render(<ChartHint hint={hint} isHero />)
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('keeps the rest under it behind "How to read this chart", word for word, one tap away', () => {

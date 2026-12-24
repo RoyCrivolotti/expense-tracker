@@ -7,7 +7,8 @@ import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
 
 const INTRO = /when you can reach financial independence/
-const CHART = 'Invested portfolio projection'
+/** The hero card's line above its title, which names the chart. */
+const CHART = /^Invested portfolio projection, in /
 const GLOSSARY = 'What do these terms mean?'
 
 /** Whether the first node comes before the second in the document. */
@@ -29,7 +30,7 @@ describe('Plan intro placement', () => {
     const intro = screen.getByText(INTRO)
 
     expect(screen.getAllByText(INTRO)).toHaveLength(1)
-    expect(before(screen.getByRole('heading', { name: CHART }), intro)).toBe(true)
+    expect(before(screen.getByText(CHART), intro)).toBe(true)
     expect(before(screen.getByLabelText('Monthly investing'), intro)).toBe(true)
     expect(before(screen.getByRole('heading', { name: 'Detailed charts' }), intro)).toBe(true)
     expect(before(intro, screen.getByText(GLOSSARY))).toBe(true)

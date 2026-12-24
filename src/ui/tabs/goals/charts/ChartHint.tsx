@@ -8,12 +8,12 @@ export interface HintText {
 }
 
 /**
- * The line above a chart. A small chart has the whole of it; the hero has only what its euros are, and the rest is under
- * the chart behind "How to read this chart" (ChartHowToRead), so the plan's result is what is read first.
+ * The line above a small chart. The hero has none: what its euros are is said with its title, and the rest is under the
+ * chart behind "How to read this chart" (ChartHowToRead), so the plan's result is what is read first.
  */
 export function ChartHint({ hint, isHero }: { hint: HintText | null; isHero: boolean }) {
-  if (hint === null) return null
-  return <p className={styles.chartHint}>{isHero ? hint.lead : `${hint.lead} ${hint.rest}`}</p>
+  if (hint === null || isHero) return null
+  return <p className={styles.chartHint}>{`${hint.lead} ${hint.rest}`}</p>
 }
 
 /**

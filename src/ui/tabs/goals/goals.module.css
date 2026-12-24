@@ -898,6 +898,62 @@
   margin-bottom: 0;
 }
 
+/* The hero's title: what the chart is and its money in small type, then the result as a sentence. */
+.heroTitleBlock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.chartEyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+}
+
+.heroTitleBlock .heroTitle {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+  /* A name with no spaces breaks where it has to rather than running out of the card. */
+  overflow-wrap: anywhere;
+}
+
+/* A wide screen keeps the title to one line beside the window buttons, so the chart under it and the bar held at the
+   bottom of the screen keep their places. A name too long for the line is cut, and read whole by a screen reader and
+   in its chip; one that would read like another scenario's once cut wraps instead. */
+@media (min-width: 900px) {
+  /* Room enough for the title before the buttons beside it, which go under it where there is not (larger text). */
+  .heroTitleBlock {
+    flex: 1 1 0;
+    min-width: min(100%, 20rem);
+  }
+
+  .heroTitleBlock .heroTitle:not([data-cut='never']) {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.28em;
+  }
+
+  /* Only the name gives way, so the figure and its year always show; it keeps enough letters not to read like another
+     scenario's (see nameCut), and past that the rest goes to a second line, as it does with larger text. */
+  .heroTitle:not([data-cut='never']) .heroTitleName {
+    flex: 1 1 8em;
+    max-width: max-content;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .heroTitle:not([data-cut='never']) .heroTitleRest {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
 /* What the chart's euros are, said once beside its title. */
 .chartMoney {
   font-size: 0.8125rem;
@@ -1115,6 +1171,16 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+/* A phone's row under the title: the window buttons, and the full-screen button at its end. */
+.chartToolsSpread {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
 }

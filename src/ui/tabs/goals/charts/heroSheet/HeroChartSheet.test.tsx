@@ -69,9 +69,10 @@ describe('the button that opens the hero chart full screen', () => {
     expect(screen.queryByRole('button', OPEN)).not.toBeInTheDocument()
   })
 
-  it('keeps the title as it was where there is no button', () => {
+  it('titles a wide hero, which has no button, as a phone\u2019s: what the chart is, then what the plan comes to', () => {
     render(<Hero />)
-    expect(screen.getByRole('heading', { name: 'Invested portfolio projection' })).toBeInTheDocument()
+    expect(screen.getByText(/^Invested portfolio projection, in /)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toMatch(/ reaches .+ invested in \d+ years?$/)
   })
 })
 
