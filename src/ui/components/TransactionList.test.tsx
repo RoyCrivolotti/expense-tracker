@@ -117,6 +117,16 @@ describe('TransactionList budget month pill', () => {
   })
 })
 
+describe('TransactionList status', () => {
+  it('says forecast and cancelled as a word under the amount, not a pill', () => {
+    render(
+      <TransactionList rows={rows(txn({ status: 'forecast' }), txn({ id: 2, status: 'cancelled' }))} lookup={lookup} />,
+    )
+    expect(screen.getByText('Forecast')).toHaveAttribute('data-status', 'forecast')
+    expect(screen.getByText('Cancelled')).toHaveAttribute('data-status', 'cancelled')
+  })
+})
+
 describe('TransactionList swipe mode', () => {
   it('hands its optional callbacks down to the swipe row once swipeDelete is on', async () => {
     // swipeEnabled only turns on with swipeDelete *and* at least one of

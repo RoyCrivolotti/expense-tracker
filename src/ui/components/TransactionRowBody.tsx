@@ -41,10 +41,14 @@ function installmentMeta(
   return plan ? `Payment ${txn.installmentIndex}/${plan.totalCount}` : null
 }
 
-function StatusPill({ status }: { status: Transaction['status'] }) {
-  if (status === 'forecast') return <Pill tone="warning">{STATUS_LABEL.forecast}</Pill>
-  if (status === 'cancelled') return <Pill>{STATUS_LABEL.cancelled}</Pill>
-  return null
+/** A word under the amount rather than a pill: it qualifies the figure above it. */
+function StatusWord({ status }: { status: Transaction['status'] }) {
+  if (status === 'posted') return null
+  return (
+    <span className={styles.statusWord} data-status={status}>
+      {STATUS_LABEL[status]}
+    </span>
+  )
 }
 
 function ReceiptMark({ count }: { count: number }) {
@@ -92,7 +96,7 @@ export function TransactionRowBody({
       <span className={styles.amountRail}>
         <Money cents={txn.amountCents} type={txn.type} className={styles.amount} />
         <span className={styles.railMeta}>
-          <StatusPill status={txn.status} />
+          <StatusWord status={txn.status} />
           <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>{shortMonthYearLabel(txn.budgetMonth)}</Pill>
         </span>
       </span>

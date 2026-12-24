@@ -434,6 +434,14 @@
   font-size: 0.95rem;
   font-weight: 600;
 }
+.statusWord {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.statusWord[data-status='forecast'] {
+  color: var(--exp-warning-text);
+}
 
 /* Trails the description rather than joining the amount rail, which already
    carries the status and budget-month pills. */
