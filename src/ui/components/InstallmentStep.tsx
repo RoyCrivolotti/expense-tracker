@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { InstallmentDraft, InstallmentMode } from './installmentIntent'
 import { planProgress } from '#src/engine/index.ts'
 import { ExistingFields, NewFields, type SetDraft } from './InstallmentFields'

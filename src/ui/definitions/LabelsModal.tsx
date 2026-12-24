@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Label } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { EmptyState } from '../components/primitives'
 import { Modal } from '../components/Modal'

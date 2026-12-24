@@ -17,7 +17,7 @@ import { randomLedger } from '#src/testing/randomLedger.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { buildLedgerModel, fixedHistoryOf } from '#src/ui/buildLedgerModel.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { buildOverviewData, type OverviewData } from './overviewModel'
 
 const windowOf = (dataMonths: number): HydrationPolicy => ({ dataMonths })

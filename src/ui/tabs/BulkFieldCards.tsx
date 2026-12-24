@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { selectableOptions, optionLabel } from '../components/pickerOptions'
 import { TypeSelector } from '../components/TransactionFields'

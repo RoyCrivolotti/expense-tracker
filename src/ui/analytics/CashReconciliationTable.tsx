@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 import type { CashRow } from '#src/engine/index.ts'
 import { computeCashReconciliation, fullMonthLabel } from '#src/engine/index.ts'

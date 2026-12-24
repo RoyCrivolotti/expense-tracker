@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { RefreshOutcome } from '../useExpenseData'
+import type { RefreshOutcome } from '../expenseModel'
 import { useToast } from './useToast'
 
 export function useRefreshToast(

@@ -5,7 +5,7 @@ import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
 import type * as PushCode from '../capture/recurringMarks'
 import { useReviewCore } from '../capture/reviewContext'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { useStoppedSuggestions } from './stoppedSuggestions'
 import type { UpcomingSuggestion } from './useUpcoming'
 

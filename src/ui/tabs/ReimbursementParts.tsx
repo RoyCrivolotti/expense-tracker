@@ -5,7 +5,7 @@ import { Field } from '../components/TransactionFields'
 import { optionLabel, selectableOptions } from '../components/pickerOptions'
 import formStyles from '../components/TransactionForm.module.css'
 import { formatDayLabel, type Lookup } from '../format'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import styles from './RecordReimbursementSheet.module.css'
 
 /** The claimed rows, each with the tick that says this payment covers it. */

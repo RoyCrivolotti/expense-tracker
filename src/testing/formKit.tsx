@@ -9,7 +9,7 @@ import type { ExpenseDataset, Transaction } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseActions, TransactionSeed } from '#src/ui/actions.ts'
 import { MoneyFormatProvider } from '#src/ui/hooks/MoneyFormatProvider.tsx'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { TransactionModal } from '#src/ui/components/TransactionModal.tsx'
 import { makeActions } from './makeActions'
 

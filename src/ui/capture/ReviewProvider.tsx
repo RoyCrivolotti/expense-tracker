@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ExpenseActions, TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { ReviewContext, type ReviewCore } from './reviewContext'
 import { useAppBadge } from './useAppBadge'
 import { useRecommendationList } from './useRecommendationList'

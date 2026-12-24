@@ -6,7 +6,7 @@ import { CardUnavailable } from '../components/ChunkFallbacks'
 import { AccessRequestsSetting } from './AccessRequestsSetting'
 import { AccountSetting } from './AccountSetting'
 import { AppVersionSetting } from './AppVersionSetting'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /** A chunk of its own: at the old address Settings never asks for it. */
 const sessionSetting = chunked(

@@ -1,6 +1,6 @@
 import type { SpendingGroupDetail } from '#src/engine/index.ts'
 import { formatCents, formatCentsCompact, shortMonthLabel } from '#src/engine/index.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { NeedsLine } from '../shared/NeedsLine'
 import { UNSAVED_WORDS } from '../unsavedMonths'

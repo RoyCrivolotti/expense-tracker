@@ -20,7 +20,7 @@ import { suggestBudgetMonth } from '../components/transactionFormState'
 import { cardBillOutcomeOf } from './reviewCardBill'
 import { namesToOffer } from './reviewNames'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { historyOf, taught } from './reviewReading'
 import { NO_HINT, seriesReading } from './reviewSeries'
 

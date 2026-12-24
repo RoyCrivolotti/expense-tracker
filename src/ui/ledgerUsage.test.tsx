@@ -9,7 +9,7 @@ import { syntheticLedger } from '../testing/syntheticLedger'
 import { patchAfterBulkUpdate } from './datasetPatches'
 import { type UsageKind, type UsageView, useRecordUsage } from './definitions/recordUsage'
 import { usageCount } from './ledgerUsage'
-import { type ExpenseData } from './useExpenseData'
+import { type ExpenseData } from './expenseModel'
 import { useLedgerData } from './useLedgerData'
 
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }

@@ -3,7 +3,7 @@ import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { Suggestion } from '#src/domain/capture/suggestion.ts'
 import { foldTitle } from '#src/domain/capture/text.ts'
 import type { SeedNameOption, SeedNames } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { dueOn } from './reviewFormat'
 
 /** How many names the form offers as buttons. The rest are counted, not listed. */

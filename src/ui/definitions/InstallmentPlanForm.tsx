@@ -1,7 +1,7 @@
 import { isNotSaved } from '#src/data/apiClient.ts'
 import { useState } from 'react'
 import type { InstallmentPlan } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { selectableOptions } from '../components/pickerOptions'

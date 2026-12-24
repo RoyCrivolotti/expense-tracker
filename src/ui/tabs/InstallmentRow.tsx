@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Account, AccountStatement, InstallmentPlan, Transaction } from '#src/types.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { finalBudgetMonth, type InstallmentSuggestion } from '#src/engine/index.ts'
 import { formatCents } from '#src/engine/money.ts'
 import { shortMonthFullYearLabel, shortMonthLabel } from '#src/engine/dates.ts'

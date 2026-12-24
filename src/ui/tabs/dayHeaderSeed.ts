@@ -1,6 +1,6 @@
 import type { TransactionSeed } from '../actions'
 import { suggestBudgetMonth } from '../components/transactionFormState'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { TxnDateScope } from './txnDateScope'
 
 /**

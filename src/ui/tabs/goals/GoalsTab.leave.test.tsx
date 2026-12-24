@@ -11,7 +11,7 @@ import { makeActions } from '#src/testing/makeActions.ts'
 import { LeaveGuardProvider } from '#src/ui/nav/LeaveGuardProvider.tsx'
 import { useGuardLeave } from '#src/ui/nav/leaveGuardContext.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 
 let media: ReturnType<typeof installFakeMatchMedia>
 

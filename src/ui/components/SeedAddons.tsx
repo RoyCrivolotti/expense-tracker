@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { ChunkBoundary } from './ChunkBoundary'
 import { SeedNotice } from './SeedNotice'
 import {

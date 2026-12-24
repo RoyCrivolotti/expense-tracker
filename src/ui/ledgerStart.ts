@@ -4,7 +4,7 @@ import { isAccessDenied, isSignInWanted } from '../data/apiClient'
 import type { LedgerSession } from '../data/ledgerSession'
 import { forgetLedgerSnapshot, loadLedgerSnapshot } from '../data/ledgerSnapshot'
 import { reason } from '../data/reason'
-import type { RefreshOutcome } from './useExpenseData'
+import type { RefreshOutcome } from './expenseModel'
 import { type Phase, keep, viewAndKeep } from './useLedgerLoad'
 
 const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine)

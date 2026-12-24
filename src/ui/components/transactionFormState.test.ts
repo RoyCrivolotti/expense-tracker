@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { TransactionSeed } from '../actions'
 import { EU_MONEY_FORMAT, parseMoneyToCents } from '#src/engine/money.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'

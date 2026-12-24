@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { TransactionsEntry } from './transactionsEntry'
 import { EmptyState, SectionTitle } from '../components/primitives'

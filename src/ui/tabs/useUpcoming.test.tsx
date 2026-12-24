@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recurringFixedGroupsFromSeries, seriesFromTransactions } from '#src/domain/engine/recurringSeries.ts'
 import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { withHistory } from '../buildLedgerModel'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { resetStoppedSuggestionsForTests, useStoppedSuggestions } from './stoppedSuggestions'
 import { upcomingOf, useUpcoming } from './useUpcoming'
 

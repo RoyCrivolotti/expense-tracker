@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { dayHeaderSeed } from './dayHeaderSeed'
 
 /** A budget that rolls over on the 25th, so 1 November files under November by the date rule. */

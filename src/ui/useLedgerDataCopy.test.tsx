@@ -9,7 +9,7 @@ import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexed
 import { memorySource } from '../testing/ledgerSource'
 import { syntheticLedger } from '../testing/syntheticLedger'
 import { buildOverviewData } from './analytics/overview/overviewModel'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 import { useLedgerData } from './useLedgerData'
 
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }

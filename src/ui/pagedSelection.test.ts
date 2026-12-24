@@ -6,7 +6,7 @@ import type { ExpenseActions } from './actions'
 import { ToastContext } from './hooks/useToast'
 import { usePagedSelection } from './pagedSelection'
 import type { ListView, SelectionView } from './transactionListView'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 const target: MatchingTarget = { filter: { categoryId: 4 }, expectedCount: 342, expectedRevision: 'r9' }
 const LOADED = [1, 2, 3]

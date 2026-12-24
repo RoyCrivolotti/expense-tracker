@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { buildImportCsvTemplate, describeExportCsvColumns, EXPORT_CSV_TYPES } from '#src/domain/data/exportCsvFormat.ts'
 import { parseExportCsv, type ParseExportResult } from '#src/domain/data/parseExportCsv.ts'

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { computeCashReconciliation } from '#src/engine/index.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 
 /** The active deferred-settlement cards, the months newest first, and each card's charge in a month. */

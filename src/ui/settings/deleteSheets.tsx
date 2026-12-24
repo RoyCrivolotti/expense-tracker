@@ -4,7 +4,7 @@ import type { Session } from '../access/sessionContext'
 import type { Provider } from '../access/signInWords'
 import { useStandsStill } from '../access/useStandsStill'
 import confirm from '../components/ConfirmSheet.module.css'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { Confirming, Problems, Scrolling, Title, type Heading } from './deleteParts'
 import {
   CANCEL,

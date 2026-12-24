@@ -1,5 +1,5 @@
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { Money } from '../components/Money'
 import { TransactionList } from '../components/TransactionList'

@@ -2,7 +2,7 @@ import type { ExpenseActions, ExpenseModalState } from './actions'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { ChunkLoading, SheetUnavailable } from './components/ChunkFallbacks'
 import { ChunkedTransactionModal as TransactionModal } from './components/transactionModalChunk'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 export function ActiveTransactionModal({
   modal,

@@ -1,5 +1,5 @@
 import type { ExpenseDataset } from '../types'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /**
  * The dataset for the engines that only add amounts: see `ExpenseModel.sums`.

@@ -2,7 +2,7 @@
  * One assembly point for everything the Overview shows, so the view renders data
  * and the engine stays the only place that computes it.
  */
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { sumsOf } from '#src/ui/modelSums.ts'
 import { type Unsaved, averageMonths, comparedMonths, paceMonths, unsavedFor } from '../unsavedMonths'
 import type {

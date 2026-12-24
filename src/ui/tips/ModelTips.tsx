@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ExpenseActions } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { GuideHost } from '../guide/GuideHost'
 import { TipsProvider } from './TipsProvider'
 

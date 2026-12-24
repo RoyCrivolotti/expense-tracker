@@ -4,7 +4,7 @@ import type { LedgerUsage } from '../data/ledgerUsage'
 import type { UsageKind, UsageView } from './definitions/recordUsage'
 import { UsageNote } from './ledgerUsageNote'
 import { NOTE_WORDS } from './ledgerUsageWords'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /** What names one record according to the server's counts, which are the whole ledger's. */
 export function usageCount(

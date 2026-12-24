@@ -5,7 +5,7 @@ import type { ExpenseDataset, Transaction } from '#src/types.ts'
 import { makeDataset, makeFlag } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { FlaggedCard } from './FlaggedCard'
 
 const work = makeFlag({ id: 1, name: 'Work travel', description: 'Reimbursable', sortOrder: 0 })

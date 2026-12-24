@@ -11,7 +11,7 @@ import { useSeedParts } from './components/seedParts'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { setMotionDisabledForTests } from './hooks/motion'
 import { CaptureView } from './settings/CaptureView'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 const gone = vi.hoisted(() => () => {
   throw new Error('the file is gone')

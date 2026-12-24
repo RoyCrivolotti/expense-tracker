@@ -5,7 +5,7 @@ import { todayLocalIso } from '../dates'
 import { suggestBudgetMonth } from '../components/transactionFormState'
 import { useStoppedSuggestions } from './stoppedSuggestions'
 import { historyPending, useHistoryWatch } from '../useHistoryWatch'
-import type { ExpenseModel, FixedHistory } from '../useExpenseData'
+import type { ExpenseModel, FixedHistory } from '../expenseModel'
 import type { Transaction } from '#src/types.ts'
 
 const NONE: UpcomingSuggestion[] = []

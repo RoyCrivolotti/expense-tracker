@@ -1,5 +1,5 @@
 import type { ExpenseActions } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { SectionTitle } from '../components/primitives'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { CashView } from './cash/CashView'

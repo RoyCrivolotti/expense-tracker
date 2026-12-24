@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 import { type CHARGES_LINE, HISTORY_WORDS } from './historyWords'
 import { isWindow } from './modelSums'
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { InstallmentPlan } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { forecastPaidCount, planProgress } from '#src/engine/index.ts'
 import { shortMonthFullYearLabel } from '#src/engine/dates.ts'

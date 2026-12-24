@@ -3,7 +3,7 @@ import type { AccountStatement, Transaction } from '#src/types.ts'
 import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { PossibleDuplicateError, RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /** What is different about a held answer to a question about a payment. */
 export interface AnswerHeld {

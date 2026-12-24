@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { ExpenseDataSource } from '../data/dataSource'
-import type { ExpenseData, ExpenseModel } from './useExpenseData'
+import type { ExpenseData, ExpenseModel } from './expenseModel'
 import { useExpenseActions } from './useExpenseActions'
 import type { ExpenseModalState } from './actions'
 import { useExpenseTheme } from './hooks/useExpenseTheme'

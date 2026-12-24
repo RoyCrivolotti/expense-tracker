@@ -6,7 +6,7 @@ import type { ExpenseActions } from '../actions'
 import { makeDataset, makeFlag } from '#src/testing/factories.ts'
 import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { FlagList } from './FlagList'
 
 const work = makeFlag({ id: 1, name: 'Work travel', description: 'Reimbursable' })

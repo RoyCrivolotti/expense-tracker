@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { makeDataset, makeLabel, makeTransaction } from '#src/testing/factories.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { SpendingView } from './SpendingView'
 
 beforeAll(() => {

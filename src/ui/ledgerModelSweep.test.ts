@@ -24,7 +24,7 @@ import { spendingDetail, spendingRows } from './analytics/spending/spendingModel
 import { buildExpenseModel } from './buildExpenseModel'
 import { sumsOf } from './modelSums'
 import { buildLedgerModel, fixedHistoryOf } from './buildLedgerModel'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
 const BASES: AnalyticsBasis[] = ['committed', 'paid']

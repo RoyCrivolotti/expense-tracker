@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import type { Transaction, TransactionAttachment } from '#src/types.ts'
 import { CameraIcon, PlusIcon } from '../icons'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { FlagField } from './FlagField'

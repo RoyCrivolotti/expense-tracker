@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { MoneyFormat } from '#src/engine/money.ts'
 import type { ToastApi } from '../hooks/useToast'
 import type { ExpenseActions } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { buildBatchTransactions, type DateBatchDraft } from './batchTransactionIntent'
 import { suggestBudgetMonth } from './transactionFormState'
 

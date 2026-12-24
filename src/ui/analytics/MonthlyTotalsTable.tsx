@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { sumsOf } from '../modelSums'
 import type { AnalyticsBasis, MonthlyTotals } from '#src/engine/index.ts'
 import { basisOptions, computeMonthlyTotals } from '#src/engine/index.ts'

@@ -6,7 +6,7 @@ import type { ExpenseDataset } from '#src/types.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { TipsProvider } from '../tips/TipsProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { Fields } from './TransactionFieldsForm'
 import type { FormFields } from './transactionFormState'
 

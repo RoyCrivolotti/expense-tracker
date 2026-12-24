@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { TransactionSeed } from '../actions'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { suggestBudgetMonth, type FormFields, type Setter } from './transactionFormState'
 
 /** What the date and budget month fields do when either is changed. */

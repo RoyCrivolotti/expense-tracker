@@ -11,7 +11,7 @@ import type { AttachmentCounts } from '../domain/data/ledgerParts'
 import { type Ledger, assembleRows, ledgerDataset, ledgerMonths } from '../domain/ledger'
 import type { Transaction } from '../types'
 import { buildLookup } from './format'
-import type { ExpenseModel, FixedHistory } from './useExpenseData'
+import type { ExpenseModel, FixedHistory } from './expenseModel'
 
 export interface LedgerModelOptions {
   /**

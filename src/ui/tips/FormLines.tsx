@@ -1,7 +1,7 @@
 import { fullMonthLabel } from '#src/engine/dates.ts'
 import { showBudgetMonthLine, showDescriptionLine, showFirstPaymentLine } from '#src/domain/onboarding/formTips.ts'
 import type { FormFields } from '../components/transactionFormState'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { useHeldWhen } from '../hooks/usePresence'
 import { FormTip } from './FormTip'
 import formStyles from '../components/TransactionForm.module.css'

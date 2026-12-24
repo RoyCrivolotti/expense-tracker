@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { AnalyticsBasis, CategoryActuals } from '#src/engine/index.ts'
 import { formatCents, shortMonthLabel } from '#src/engine/index.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'

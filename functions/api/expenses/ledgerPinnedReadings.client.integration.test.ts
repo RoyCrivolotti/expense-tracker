@@ -41,7 +41,7 @@ import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { buildLedgerModel } from '#src/ui/buildLedgerModel.ts'
 import { patchAfterBulkUpdate } from '#src/ui/datasetPatches.ts'
-import type { ExpenseModel } from '#src/ui/useExpenseData.ts'
+import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import {
   OWNER,
   createExpenseWorld,

@@ -1,6 +1,6 @@
 import type { Account, Category } from '#src/types.ts'
 import type { DeleteAccountOptions, DeleteCategoryOptions, NewAccount, NewCategory } from '#src/data/dataSource.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { ReassignOption, ReassignTarget } from '../components/ReassignDeleteSheet'
 import type { UsageView } from './recordUsage'

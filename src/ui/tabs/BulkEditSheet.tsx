@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { BulkTransactionPatch } from '#src/data/dataSource.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { offScreenNote } from './selectionCopy'
 import { Modal } from '../components/Modal'

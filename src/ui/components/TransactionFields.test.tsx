@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: () => true }))
 import type { Transaction } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { FormFields } from './transactionFormState'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { makeActions } from '#src/testing/makeActions.ts'

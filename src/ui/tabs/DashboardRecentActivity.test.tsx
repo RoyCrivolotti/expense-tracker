@@ -4,7 +4,7 @@ import type { Transaction } from '#src/domain/types.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { DashboardRecentActivity } from './DashboardRecentActivity'
 
 const row = (

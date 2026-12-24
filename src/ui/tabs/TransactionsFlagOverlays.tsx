@@ -1,4 +1,4 @@
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { PresenceValue } from '../components/Presence'
 import { FlagsModal } from '../definitions/FlagsModal'

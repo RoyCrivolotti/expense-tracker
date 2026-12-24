@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { Modal } from '../components/Modal'
 import { RecordForm } from './RecordForm'

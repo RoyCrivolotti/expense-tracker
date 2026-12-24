@@ -11,7 +11,7 @@ import { makeDataset, makeFlag, makeLookup, makeTransaction } from '#src/testing
 import { netSpendCents } from '#src/domain/engine/transactions.ts'
 import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import { RecordReimbursementSheet, type RecordInput } from './RecordReimbursementSheet'
 
 const WORK = makeFlag({ id: 1, name: 'Work travel' })

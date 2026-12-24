@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Flag } from '#src/types.ts'
 import { buildFlagGroup } from '#src/domain/engine/flagGroups.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { EmptyState } from '../components/primitives'
 import { Modal } from '../components/Modal'

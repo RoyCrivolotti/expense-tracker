@@ -9,7 +9,7 @@ import { BROWSER_LOCALE, olderThan, withOlderDescriptions } from './ledgerDescri
 import { HISTORY_WORDS } from './historyWords'
 import { ledgerUsageHook } from './ledgerUsage'
 import type { PagedList } from './transactionListView'
-import type { ExpenseModel } from './useExpenseData'
+import type { ExpenseModel } from './expenseModel'
 
 /** What a windowed model says about having no history: it is being read, the read failed, or there is no one to ask. */
 export function historyNoteOf(

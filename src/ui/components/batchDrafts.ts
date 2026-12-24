@@ -4,7 +4,7 @@ import { applyDescriptionSuggestion } from '#src/data/applyDescriptionSuggestion
 import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { addDaysIso } from '#src/engine/dates.ts'
 import type { TxnType } from '#src/types.ts'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 import type { BatchRowDraft, DateBatchDraft } from './batchTransactionIntent'
 import { todayIso } from './transactionFormState'
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { ExpenseModel } from '../useExpenseData'
+import type { ExpenseModel } from '../expenseModel'
 
 /**
  * The receipts of the transaction being edited, and how many it has. A model that reads receipt lists on
