@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { EmptyState } from './primitives'
+import { EmptyState, Kpi } from './primitives'
+import moneyStyles from './Money.module.css'
 
 describe('EmptyState', () => {
   it('shows the empty nest, a dotted egg with no gap band, where nothing has ever been', () => {
@@ -19,5 +20,14 @@ describe('EmptyState', () => {
 
     expect(screen.queryByTestId('logo')).toBeNull()
     expect(container).toHaveTextContent('◇')
+  })
+})
+
+describe('Kpi', () => {
+  it('sets its amount as a figure standing alone: natural digits, the cents and symbol small, the whole amount read', () => {
+    render(<Kpi label="Expenses" cents={13_100} type="expense" />)
+    const value = screen.getByText((_, node) => node?.textContent === '−131,00 €' && node.tagName === 'SPAN')
+    expect(value).toHaveClass(moneyStyles.figure!)
+    expect(value.querySelector(`.${moneyStyles.minor}`)).toHaveTextContent(',00 €')
   })
 })

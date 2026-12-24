@@ -52,6 +52,27 @@ describe('formatMoneyShort', () => {
   })
 })
 
+describe('what a short amount says under a million', () => {
+  it('is in full with its cents under a thousand, and whole thousands from there, rounded to the nearest', () => {
+    const edges: [number, string][] = [
+      [0, '0,00 €'],
+      [5, '0,05 €'],
+      [999_49, '999,49 €'],
+      [999_99, '999,99 €'],
+      [1_000_00, '1k €'],
+      [1_499_99, '1k €'],
+      [1_500_00, '2k €'],
+      [340_499_99, '340k €'],
+      [340_500_00, '341k €'],
+      [999_499_99, '999k €'],
+    ]
+    for (const [cents, text] of edges) {
+      expect(formatMoneyShort(cents, EU_MONEY_FORMAT), String(cents)).toBe(text)
+      expect(formatMoneyShort(-cents, EU_MONEY_FORMAT), String(-cents)).toBe(cents === 0 ? text : `-${text}`)
+    }
+  })
+})
+
 describe('what a short amount says in millions', () => {
   // Whole units, each side of a rounding edge, and how each reads with a point for the decimal mark.
   const edges: [number, string][] = [

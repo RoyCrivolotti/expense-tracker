@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { GoalsNarrative } from './GoalsNarrative'
-import { formatCents } from '#src/engine/index.ts'
 import { EU_MONEY_FORMAT } from '#src/engine/money.ts'
 import { makeScenario } from '#src/testing/factories.ts'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { onAccountCents } from './bothMoneys'
 import { formatMoneyShort } from './chartTheme'
 import { getNarrativeStats } from './narrativeStats'
+import moneyStyles from '#src/ui/components/Money.module.css'
 
 // startInvestedCents is €100k, so €150k is the next milestone and €1M the top.
 const next = { amountCents: 15_000_000, label: 'Coast FI' }
@@ -90,7 +90,6 @@ describe('GoalsNarrative in both moneys', () => {
     safeWithdrawalRate: 0.04,
     planStartDate: '2026-01-01',
   }
-  const full = (cents: number) => formatCents(cents, EU_MONEY_FORMAT)
   const short = (cents: number) => formatMoneyShort(cents, EU_MONEY_FORMAT)
   const renderIn = (
     inflation: number,
@@ -108,7 +107,7 @@ describe('GoalsNarrative in both moneys', () => {
     expect(
       screen.getByText(
         new RegExp(
-          `in 10 years, in 2026 euros \\(the net worth is about ${full(12_189_944).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} on your account in 2036\\)`,
+          `in 10 years, in 2026 euros \\(the net worth is about ${short(12_189_944).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} on your account in 2036\\)`,
         ),
       ),
     ).toBeInTheDocument()
@@ -118,7 +117,7 @@ describe('GoalsNarrative in both moneys', () => {
     renderIn(0.02)
     const target = onAccountCents(75_000_000, 10, 0.02)
     expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${full(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
+      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
     )
   })
 
@@ -133,7 +132,7 @@ describe('GoalsNarrative in both moneys', () => {
     expect(fiYear).not.toBeNull()
     renderIn(0.02, reaching)
     expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${full(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
+      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
     )
   })
 
@@ -158,5 +157,32 @@ describe('GoalsNarrative in both moneys', () => {
     expect(
       screen.getByText(/in today's euros \(the net worth is about .* on your account in year 10\)/),
     ).toBeInTheDocument()
+  })
+})
+
+describe('GoalsNarrative summary figure', () => {
+  const netWorthFigure = (container: HTMLElement) => container.querySelector<HTMLElement>(`.${moneyStyles.money}`)!
+
+  it('rounds the projected net worth, sets its symbol small and keeps its digits one width, at every size', () => {
+    const cases = [
+      { startInvestedCents: 10_000_000, monthlyContributionCents: 0, expectedRealReturn: 0, horizonYears: 10 },
+      { startInvestedCents: 50_000_000, monthlyContributionCents: 200_000, expectedRealReturn: 0.05, horizonYears: 30 },
+      { startInvestedCents: 0, monthlyContributionCents: 0, expectedRealReturn: 0, horizonYears: 5 },
+      { startInvestedCents: 99_00, monthlyContributionCents: 0, expectedRealReturn: -0.02, horizonYears: 1 },
+      { startInvestedCents: 450_00, monthlyContributionCents: 0, expectedRealReturn: 0, horizonYears: 3 },
+    ]
+    for (const scenario of cases) {
+      const draft = makeScenario({ ...scenario, housePurchaseYear: null })
+      const { container, unmount } = render(<GoalsNarrative draft={draft} milestones={[]} compact />)
+      const end = getNarrativeStats(draft, [], 0.02).end?.netWorthCents ?? 0
+      const figure = netWorthFigure(container)
+      expect(figure.textContent).toBe(formatMoneyShort(end, EU_MONEY_FORMAT))
+      if (Math.abs(end) >= 1_000_00) expect(figure.textContent).not.toMatch(/,\d\d €$/)
+      // Under a thousand the short form is the full amount, and its cents are set small with the symbol.
+      expect(figure.querySelector(`.${moneyStyles.minor}`)?.textContent).toMatch(
+        Math.abs(end) < 1_000_00 ? /^,\d\d €$/ : /^ €$/,
+      )
+      unmount()
+    }
   })
 })

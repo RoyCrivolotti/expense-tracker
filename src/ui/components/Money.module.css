@@ -1,5 +1,19 @@
+/* Equal-width digits, for amounts in a column or ones that change under a finger. */
 .money {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   font-feature-settings: 'tnum';
+}
+
+/* A figure standing alone: the font's own digits, so a 1 is not set in a slot as wide as an 8. */
+.figure {
+  font-variant-numeric: proportional-nums;
+  white-space: nowrap;
+  font-feature-settings: 'pnum';
+}
+
+/* The cents and the currency sign at about 60%, never under 11px, where they stop being readable. */
+.minor {
+  font-size: max(0.6em, 11px);
+  letter-spacing: 0;
 }

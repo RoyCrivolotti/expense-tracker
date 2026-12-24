@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import type { Milestone } from '#src/types.ts'
-import { formatCents, formatPercent, milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
+import { formatPercent, milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
+import { FigureText } from '#src/ui/components/Money.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatMoneyShort } from './chartTheme'
 import { aboutOnAccount, bothMoneys, bothMoneysTail } from './bothMoneys'
@@ -34,7 +36,7 @@ function milestoneSentences(
 
 interface PlanStat {
   label: string
-  value: string
+  value: ReactNode
   /** Under the label, for a figure that needs its money said. */
   note?: string
 }
@@ -51,10 +53,12 @@ function CompactNarrative({ draft, milestones }: { draft: NewGoalScenario; miles
     money: (cents) => formatMoneyShort(cents, format),
     format,
   })
-  const stats: PlanStat[] = [
+  const candidates: (PlanStat | null)[] = [
     {
       label: `Net worth in ${draft.horizonYears} ${draft.horizonYears === 1 ? 'yr' : 'yrs'}`,
-      value: formatCents(end?.netWorthCents ?? 0, format),
+      // A projection decades out, so rounded: its cents are not known. It follows the controls as they are
+      // dragged, so its digits keep one width.
+      value: <FigureText text={formatMoneyShort(end?.netWorthCents ?? 0, format)} steady />,
       note: bothMoneysTail(worth),
     },
     next?.year != null
@@ -65,7 +69,8 @@ function CompactNarrative({ draft, milestones }: { draft: NewGoalScenario; miles
         }
       : null,
     fiYear != null ? { label: 'Financial independence', value: `Year ${fiYear}` } : null,
-  ].filter((s): s is PlanStat => s != null)
+  ]
+  const stats = candidates.filter((s): s is PlanStat => s != null)
   return (
     <>
       <span className={styles.chartFooterLabel}>Scenario summary</span>
@@ -113,7 +118,7 @@ function fiSentence({
     fiYear != null
       ? `reachable around year ${fiYear} (${aboutOnAccount(target)})`
       : `not reached in the horizon (${aboutOnAccount(target)}, when the plan ends)`
-  return `FI target (${formatPercent(draft.safeWithdrawalRate, format)} SWR) is ${formatCents(fiTarget, format)} in ${target.planLabel}, ${reached}.`
+  return `FI target (${formatPercent(draft.safeWithdrawalRate, format)} SWR) is ${formatMoneyShort(fiTarget, format)} in ${target.planLabel}, ${reached}.`
 }
 
 function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; milestones: Milestone[] }) {
@@ -127,7 +132,7 @@ function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; mileston
     years: end?.year ?? 0,
     planStartDate,
     inflationRate,
-    money: (c) => formatCents(c, format),
+    money: short,
     format,
   })
   return (
@@ -135,9 +140,8 @@ function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; mileston
       <h3 className={styles.chartTitle}>What this means</h3>
       <p className={styles.narrative}>
         At {formatPercent(draft.expectedRealReturn, format)} real return and {contributionPhrase(draft, format)}{' '}
-        invested, your portfolio reaches {formatCents(end?.investedCents ?? 0, format)} invested and{' '}
-        {formatCents(end?.netWorthCents ?? 0, format)} net worth in {draft.horizonYears} years, in {worth.planLabel}{' '}
-        (the net worth is {aboutOnAccount(worth)}).
+        invested, your portfolio reaches {short(end?.investedCents ?? 0)} invested and {short(end?.netWorthCents ?? 0)}{' '}
+        net worth in {draft.horizonYears} years, in {worth.planLabel} (the net worth is {aboutOnAccount(worth)}).
         {milestoneSentences([next, top], short)}
       </p>
       <p className={`${styles.narrative} ${styles.narrativeMuted}`}>

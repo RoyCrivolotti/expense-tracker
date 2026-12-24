@@ -56,11 +56,10 @@ describe('NetWorthNowCard', () => {
         reached={noneReached}
       />,
     )
-    expect(
-      screen.getByText(
-        /The same spending needs 750\.000,00 € at 4,0%, 857\.142,86 € at 3,5% or 1\.000\.000,00 € at 3,0%\./,
-      ),
-    ).toBeTruthy()
+    expect(screen.getByText(/The same spending needs 750k € at 4,0%, 857k € at 3,5% or 1,00M € at 3,0%\./)).toBeTruthy()
+    // The target is a plan figure, rounded by the same rule as every other one; the balance is money held, in full.
+    expect(screen.getByText(/of your 750k € FI target/)).toBeTruthy()
+    expect(screen.getByText('117.000,00 €')).toBeTruthy()
   })
 
   it('says it is showing the plan start when there is no check-in yet', () => {

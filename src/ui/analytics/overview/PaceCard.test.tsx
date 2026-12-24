@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { SpendingPace } from '#src/engine/index.ts'
 import { PaceCard } from './PaceCard'
+import moneyStyles from '#src/ui/components/Money.module.css'
 
 function pace(partial: Partial<SpendingPace> = {}): SpendingPace {
   return {
@@ -44,5 +45,16 @@ describe('PaceCard', () => {
     )
     const widths = [...container.querySelectorAll<HTMLElement>('[style]')].map((el) => el.style.width + el.style.left)
     for (const w of widths) expect(w).not.toContain('-')
+  })
+})
+
+describe('PaceCard figure', () => {
+  it('sets the amount spent so far as a figure, with the budget after it left as it was', () => {
+    const { container } = render(
+      <PaceCard pace={pace({ flexibleSpentCents: 7_600, flexibleBudgetCents: 91_100 })} isFuture={false} />,
+    )
+    const figure = container.querySelector(`.${moneyStyles.figure}`)
+    expect(figure).toHaveTextContent(/^76 €$/)
+    expect(figure?.parentElement).toHaveTextContent(/^76 € of 911 €$/)
   })
 })

@@ -216,6 +216,9 @@
   line-height: 1.3;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+  /* Room for the widest short form ("-999,99M €"), so the figure's box keeps its size while a lever is dragged
+     across 999k and 1,00M. */
+  min-width: 8.5ch;
 }
 
 .allInputs {

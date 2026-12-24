@@ -8,6 +8,12 @@ import { makeScenario } from '#src/testing/factories.ts'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import { LeversBar } from './LeversBar'
+import moneyStyles from '#src/ui/components/Money.module.css'
+
+/** The net worth figure in the bar's result column. */
+function resultFigure(): HTMLElement {
+  return document.querySelector<HTMLElement>('[class*="leverResult"]:not([class*="leverResultNote"])')!
+}
 
 function makeDraft(overrides = {}) {
   const { id, ...rest } = makeScenario({
@@ -401,7 +407,7 @@ describe('LeversBar', () => {
     const charts = makeDraft({ startInvestedCents: 0, monthlyContributionCents: 0 })
     renderBar({ draft: live, resultDraft: charts })
     expect(screen.getByText('Net worth in 30 yrs')).toBeInTheDocument()
-    expect(screen.getByText('0 €')).toBeInTheDocument()
+    expect(resultFigure()).toHaveTextContent(/^0,00 €$/)
   })
 
   it('names the net worth after the horizon it is at, which is the lever beside it, and says "1 yr" for one', () => {
@@ -815,13 +821,48 @@ describe('LeversBar result', () => {
     expect(screen.getByText('2026 euros')).toBeInTheDocument()
   })
 
-  it('puts both in full in the hover text of the figure too', () => {
+  it('shows the figure rounded like every plan figure, and puts both to the euro in its hover text', () => {
     renderWith(0.02)
-    const value = screen.getByText(formatCentsCompact(10_000_000, EU_MONEY_FORMAT))
+    const value = resultFigure()
+    expect(value).toHaveTextContent(/^100k €$/)
     expect(value).toHaveAttribute(
       'title',
       `${formatCentsCompact(10_000_000, EU_MONEY_FORMAT)} in 2026 euros, about ${formatCentsCompact(12_189_944, EU_MONEY_FORMAT)} on your account in 2036`,
     )
+  })
+
+  it('rounds by the plan-figure rule on each side of every edge, in one box that keeps its digits one width', () => {
+    const edges: [number, string][] = [
+      [999_99, '999,99 €'],
+      [1_000_00, '1k €'],
+      [999_499_99, '999k €'],
+      [999_500_00, '1,00M €'],
+      [1_004_999_99, '1,00M €'],
+      [1_005_000_00, '1,01M €'],
+    ]
+    for (const [cents, text] of edges) {
+      const draft = makeDraft({ ...flat, startInvestedCents: cents })
+      const { unmount } = render(
+        <AssumedInflationContext.Provider value={0}>
+          <LeversBar
+            draft={draft}
+            resultDraft={draft}
+            keys={DEFAULT_LEVERS}
+            expanded={false}
+            panelId="p"
+            onChange={vi.fn()}
+            onToggle={vi.fn()}
+          />
+        </AssumedInflationContext.Provider>,
+      )
+      const value = resultFigure()
+      expect(value).toHaveTextContent(new RegExp(`^${text}$`))
+      // The symbol is set small and the digits keep one width, as on the phone's summary.
+      expect(value.querySelector(`.${moneyStyles.money}`)).not.toBeNull()
+      expect(value.querySelector(`.${moneyStyles.minor}`)).toHaveTextContent(/€$/)
+      expect(value).toHaveAttribute('title', expect.stringContaining(formatCentsCompact(cents, EU_MONEY_FORMAT)))
+      unmount()
+    }
   })
 
   it("names a plan with no start date's money today's euros and its year by the plan year", () => {

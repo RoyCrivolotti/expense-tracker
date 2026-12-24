@@ -38,6 +38,17 @@ describe('scenarioHeadline', () => {
     expect(scenarioHeadline(base, DEFAULT_INFLATION_RATE).secondary).toContain(" net worth @ 30y in today's euros")
   })
 
+  it('rounds the net worth at the end, a projection decades out, and leaves what is invested a month in full', () => {
+    const line = scenarioHeadline({ ...base, monthlyContributionCents: 40_050 }, DEFAULT_INFLATION_RATE).secondary
+    expect(line).toMatch(/^\d+,\d\dM € net worth @ 30y/)
+    expect(line).toContain('plan 400,50 €/mo')
+    const small = scenarioHeadline(
+      { ...base, startInvestedCents: 12_345_67, monthlyContributionCents: 0, expectedRealReturn: 0, horizonYears: 1 },
+      DEFAULT_INFLATION_RATE,
+    ).secondary
+    expect(small).toMatch(/^12k € net worth @ 1y/)
+  })
+
   it('includes short name and FI year in primary line', () => {
     const { primary } = scenarioHeadline(base, DEFAULT_INFLATION_RATE)
     expect(primary).toMatch(/^Rent & invest/)
