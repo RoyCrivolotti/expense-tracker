@@ -23,58 +23,139 @@
   }
 }
 
-/* KPI tiles */
-.kpiRow {
+/* Headline figures: what was spent leads, the rest follow as a list. Side by side once the
+   page is wide enough to hold both without squeezing the list. */
+.figures {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.6rem;
+  gap: 1rem;
 }
 
-@media (max-width: 1023px) {
-  .kpiRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 900px) {
+  .figures {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2.5rem;
+    align-items: start;
   }
 }
 
-.kpiTile {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 0.7rem 0.85rem 0.6rem;
+.lead {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
   min-width: 0;
 }
 
-.kpiLabel {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.leadLabel {
+  font-size: 0.84375rem;
   color: var(--color-text-muted);
 }
 
-.kpiValue {
-  font-size: 1.3rem;
+.leadValue {
+  margin: 0.25rem 0 0.375rem;
+  font-size: 2.5rem;
   font-weight: 700;
+  line-height: 1.1;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
-.kpiDelta {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
+.leadSentence {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
 }
 
-.kpiBaseline {
-  font-size: 0.7rem;
-  color: var(--color-text-muted);
+.leadSentence strong {
+  font-weight: 650;
+}
+
+.figureList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.figureRow {
+  container: figure-row / inline-size;
+  display: flex;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Spaced by margins, not a gap, so a line taken away takes its spacing with it. */
+.figureRow > svg {
+  flex: none;
+  margin-left: 0.75rem;
+}
+
+/* The 12-month line gives way to the name and the figure: narrower where the row is short of room,
+   gone where it would still be drawn over the name. The widths are in rem, so larger text, which
+   widens the name and the figure, takes the line away sooner. */
+@container figure-row (max-width: 22rem) {
+  .figureRow > svg {
+    width: 3.5rem;
+  }
+
+  .figureRow > .figureAmount {
+    flex-basis: 7.5rem;
+  }
+}
+
+@container figure-row (max-width: 17rem) {
+  .figureRow > svg {
+    display: none;
+  }
+}
+
+.figureName {
+  /* Never narrower than its longest word, so nothing is drawn over it. */
+  flex: 1 1 auto;
+  min-width: min-content;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.figureAmount {
+  /* One width for every row, so the 12-month lines stand in a column; it gives way to the name
+     where the row is short of room, by letting its change line break before "vs". */
+  flex: 0 1 9rem;
+  min-width: min-content;
+  margin-left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 1rem;
+  font-weight: 650;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
+}
+
+/* The change and what it is against wrap apart, never inside, when the row is short of room. Each
+   piece is measured on its own, which WebKit gets right where it can misjudge a line of text. */
+.figureChange {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 0.25em;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.figureChange > span {
+  white-space: nowrap;
+}
+
+.figureChangeFlat {
+  color: var(--color-text-muted);
+}
+
+.figureChangeGood {
+  color: var(--exp-success-text);
+}
+
+.figureChangeBad {
+  color: var(--exp-danger-text);
 }
 
 /* Cards */

@@ -78,7 +78,12 @@ function renderView(overrides: Partial<Parameters<typeof OverviewView>[0]> = {})
 }
 
 describe('OverviewView', () => {
-  it('shows the five KPI tiles with the same-days note for the open month', () => {
+  it('says the open month is compared on its first day, not on its "first 1 days"', () => {
+    renderView({ today: '2026-03-01' })
+    expect(screen.getByText('Open month, compared with the first day of last month.')).toBeTruthy()
+  })
+
+  it('shows the five headline figures with the same-days note for the open month', () => {
     renderView()
     // getAllByText: the legacy Insights legend repeats some labels until PR 6 removes it.
     for (const label of ['Income', 'Spent', 'Net saved', 'Savings rate', 'Invested']) {
@@ -215,10 +220,11 @@ describe('OverviewView offline, on a copy that has the rows of some months only'
     expect(screen.getByText(/income this month/)).toBeTruthy()
   })
 
-  it('keeps the open month’s tiles without the comparison when the month it is compared with is not saved', () => {
+  it('keeps the open month’s figures without the comparison when the month it is compared with is not saved', () => {
     renderView({ model: offline(['2026-03']) })
     expect(screen.getAllByText(EARLIER)).toHaveLength(3)
-    expect(screen.getAllByText('no comparison')).toHaveLength(5)
+    expect(screen.getByText('No comparison with last month.')).toBeTruthy()
+    expect(screen.getAllByText('no comparison')).toHaveLength(4)
     expect(screen.queryByText(/first 10 days of last month/)).toBeNull()
     expect(screen.getAllByText('Income').length).toBeGreaterThan(0)
   })
