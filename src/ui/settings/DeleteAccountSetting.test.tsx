@@ -189,7 +189,10 @@ describe('what deleting means, and the trip', () => {
     // Apple goes on charging: "Apple won't charge you again" would be untrue.
     ['one that renews', { entitled: true, renews: true, until: '2099-01-12T12:00:00.000Z' }],
     ['one whose renewal is not known', { entitled: true, until: '2099-01-12T12:00:00.000Z' }],
-  ])('%s is not said to be cancelled', async (_, entitlement) => {
+    // Keel's own free month runs out as a cancelled subscription would, and is none.
+    ['a free month', { state: 'free_month', entitled: true, renews: false, until: '2099-01-12T12:00:00.000Z' }],
+    ['free access', { state: 'free', entitled: true, renews: false, until: '2099-01-12T12:00:00.000Z' }],
+  ] as const)('%s is not said to be cancelled', async (_, entitlement) => {
     open({ who: { entitlement } })
     await toMain()
     expect(within(sheet()).queryByText(/already cancelled/)).toBeNull()

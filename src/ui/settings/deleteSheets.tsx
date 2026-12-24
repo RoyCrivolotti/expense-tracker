@@ -68,6 +68,8 @@ function cancelledUntil(
 ): string | null {
   const until = entitlement?.until
   if (!until || entitlement.renews !== false || entitlement.entitled !== true) return null
+  // Keel's own free month runs out the same way, and is no subscription.
+  if (entitlement.state === 'free_month' || entitlement.state === 'free') return null
   return Date.parse(until) > now ? until : null
 }
 
