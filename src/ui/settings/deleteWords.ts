@@ -62,8 +62,10 @@ export const confirmWith = (
 
 // The last question.
 export const LAST_TITLE = 'Delete your account now?'
-export const LAST_TEXT =
-  'You’ve confirmed it’s you. This deletes your account and everything in it, and you can’t undo it.'
+const LAST_DELETES = 'This deletes your account and everything in it, and you can’t undo it.'
+export const LAST_TEXT = `You’ve confirmed it’s you. ${LAST_DELETES}`
+/** For Apple's reviewer, who confirmed nothing: there was nothing to confirm with. */
+export const LAST_TEXT_UNCONFIRMED = LAST_DELETES
 export const STILL_RUNNING = [
   'Your subscription is still running.',
   'Apple goes on charging until you cancel it.',

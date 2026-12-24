@@ -15,6 +15,7 @@ import {
   EXPORT_TITLE,
   LAST_STEP,
   LAST_TEXT,
+  LAST_TEXT_UNCONFIRMED,
   LAST_TITLE,
   MAIN_TITLE,
   MANAGE,
@@ -25,6 +26,7 @@ import {
   alreadyCancelled,
   type DeleteProblem,
 } from './deleteWords'
+import { firstOf, isReviewer } from './useDeleteAccount'
 import { FAILURE_LINE, useExportFile } from './useExportFile'
 import styles from './DeleteAccount.module.css'
 
@@ -110,7 +112,14 @@ export function MainSheet({
         ) : null}
         {model ? <ExportRow model={model} /> : null}
       </Scrolling>
-      <Confirming first={first} pressed={pressed} problem={problem} onConfirm={onConfirm} onCancel={onCancel} />
+      <Confirming
+        first={first}
+        reviewer={isReviewer(session)}
+        pressed={pressed}
+        problem={problem}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />
     </>
   )
 }
@@ -120,7 +129,7 @@ export function LastSheet({
   heading,
   left,
   manage,
-  provider,
+  session,
   working,
   problem,
   onDelete,
@@ -129,12 +138,15 @@ export function LastSheet({
   heading: Heading
   left: LeftToThem | null
   manage: { open: () => void }
-  provider: Provider
+  session: Session
   working: boolean
   problem: DeleteProblem | null
   onDelete: () => void
   onCancel: () => void
 }) {
+  const provider = firstOf(session)?.provider ?? 'google'
+  // Apple's reviewer had nothing to confirm with, and is not told they did.
+  const confirmed = !isReviewer(session)
   const sheet = useRef<HTMLDivElement>(null)
   const still = useStandsStill(sheet)
   const off = working || !still
@@ -142,7 +154,7 @@ export function LastSheet({
     <div ref={sheet}>
       <Title heading={heading}>{LAST_TITLE}</Title>
       <p id="delete-text" className={styles.lines}>
-        {LAST_TEXT}
+        {confirmed ? LAST_TEXT : LAST_TEXT_UNCONFIRMED}
       </p>
       {left?.renewing.length ? (
         <div className={styles.box}>

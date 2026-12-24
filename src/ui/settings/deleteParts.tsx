@@ -4,7 +4,7 @@ import { opening, type Provider } from '../access/signInWords'
 import confirm from '../components/ConfirmSheet.module.css'
 import { NoticeRoom } from '../components/Notice'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-import { BEFORE_TRIP, CANCEL, confirmWith, problemLine, type DeleteProblem } from './deleteWords'
+import { BEFORE_TRIP, CANCEL, CONTINUE, confirmWith, problemLine, type DeleteProblem } from './deleteWords'
 import { useScrollEdges } from './useScrollEdges'
 import styles from './DeleteAccount.module.css'
 
@@ -61,12 +61,15 @@ type First = { provider: Provider; email: string | null } | null
 /** The address to confirm with, what went wrong, and the buttons, under what scrolls. */
 export function Confirming({
   first,
+  reviewer,
   pressed,
   problem,
   onConfirm,
   onCancel,
 }: {
   first: First
+  /** Apple's reviewer, who has no trip to make: Continue goes on to the last question. */
+  reviewer: boolean
   pressed: boolean
   problem: DeleteProblem | null
   onConfirm: () => void
@@ -78,10 +81,16 @@ export function Confirming({
   const centred = useMediaQuery(CENTRED)
   return (
     <div className={styles.stays}>
-      <p className={styles.confirmWith}>{confirmWith(provider, first?.email ?? null)}</p>
-      <Problems problem={problem} room={centred ? BEFORE_TRIP : []} provider={provider} />
+      {reviewer ? null : <p className={styles.confirmWith}>{confirmWith(provider, first?.email ?? null)}</p>}
+      <Problems problem={problem} room={centred && !reviewer ? BEFORE_TRIP : []} provider={provider} />
       <div className={styles.trip}>
-        <ProviderButton provider={provider} off={pressed || first === null} onPress={onConfirm} />
+        {reviewer ? (
+          <button type="button" className={confirm.confirm} onClick={onConfirm}>
+            {CONTINUE}
+          </button>
+        ) : (
+          <ProviderButton provider={provider} off={pressed || first === null} onPress={onConfirm} />
+        )}
         <button type="button" className={confirm.cancel} aria-disabled={pressed} onClick={onCancel}>
           {CANCEL}
         </button>

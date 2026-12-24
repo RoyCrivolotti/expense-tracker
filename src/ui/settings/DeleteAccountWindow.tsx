@@ -12,7 +12,7 @@ import { DeletedScreen } from './DeletedScreen'
 import { LastSheet, MainSheet } from './deleteSheets'
 import { SubscriptionSheet } from './SubscriptionSheet'
 import type { DeleteProblem } from './deleteWords'
-import { firstOf } from './useDeleteAccount'
+import { firstOf, isReviewer } from './useDeleteAccount'
 import { useManage } from './useManage'
 
 type Step = 'subscription' | 'main' | 'last'
@@ -213,7 +213,7 @@ export function DeleteAccountWindow({
           first={first}
           pressed={trip.pressed}
           problem={trip.problem ?? deleting.problem}
-          onConfirm={trip.go}
+          onConfirm={isReviewer(session) ? () => setStep('last') : trip.go}
           onCancel={cancel}
         />
       ) : (
@@ -221,7 +221,7 @@ export function DeleteAccountWindow({
           heading={heading}
           left={left}
           manage={manage}
-          provider={first?.provider ?? 'google'}
+          session={session}
           working={deleting.working}
           problem={deleting.problem}
           onDelete={() => void deleting.remove()}
