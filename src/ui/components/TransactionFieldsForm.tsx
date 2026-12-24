@@ -14,9 +14,9 @@ import { SeedAddons, SeedNameChoice, SeedOpening } from './SeedAddons'
 import type { FormFields, Setter } from './transactionFormState'
 import { plainMonthRule, type BudgetMonthRule } from './budgetMonthRule'
 import { BudgetMonthLine, DescriptionLine, FirstPaymentLine } from '../tips/FormLines'
+import { AmountField } from './AmountField'
 import { Field } from './TransactionFields'
 import { CategoryAccountRow, DateBudgetRow, TypeChips } from './TransactionFieldRows'
-import styles from './TransactionForm.module.css'
 
 interface FieldsProps {
   form: FormFields
@@ -109,18 +109,7 @@ export function Fields(props: FieldsProps) {
       <SeedOpening seed={seed} form={form} set={set} onLeave={props.onLeave} />
       <FirstPaymentLine model={model} editing={editing !== null} />
       <TypeChips form={form} set={set} investmentCategoryId={investmentCategoryId} />
-      <Field label={`Amount (${format.symbol})`}>
-        {/* Not focused on opening: the sheet first shows the whole payment, and a keyboard comes up for a tap. */}
-        <input
-          className={styles.amount}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={form.amount}
-          onChange={(e) => set('amount', e.target.value)}
-          required
-        />
-      </Field>
+      <AmountField value={form.amount} format={format} onChange={(v) => set('amount', v)} />
       <DescriptionField
         form={form}
         set={set}
