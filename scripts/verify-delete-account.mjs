@@ -17,6 +17,8 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { openingGone } from './openingGone.mjs'
+import { NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
+import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { startSignIn } from './offlineStart/signIn.mjs'
 import { startSite } from './offlineStart/site.mjs'
 
@@ -767,6 +769,62 @@ async function reviewer(
   }
 }
 
+/**
+ * Today's address, where Cloudflare Access signs people in and nothing ends a session on purpose: a note that forgetting
+ * is owed, planted by hand, deletes nothing there, with a network or without. The owner keeps their saved copy and it
+ * shows. The server's answer is held online, so a copy deleted at the start cannot be written again before it is read.
+ */
+async function todaysAddress(
+  browser,
+  engine,
+) {
+  const site = await startSite({ root: DIST })
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, demoDataset(new Date()))
+  const context = await browser.newContext({ viewport: PHONE, locale: 'en-GB' })
+  const page = await context.newPage()
+  const copy = `ledger:${OWNER}`
+  const copies = () => keptOf(page, OWNER).then((kept) => kept.filter((key) => key === copy))
+  const shows = () =>
+    page
+      .getByText(NEWEST_DESCRIPTION)
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      )
+  try {
+    await page.goto(site.origin)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+    check(
+      `${engine}, today's address`,
+      'the owner has a saved copy',
+      await until(async () => (await copies()).length === 1),
+    )
+    for (const how of ['online', 'offline']) {
+      const where = `${engine}, today's address ${how}, with a planted note`
+      await page.evaluate(() => localStorage.setItem('keel:forgetting', '1'))
+      const release = how === 'online' ? site.hold('/api/access/status') : null
+      if (how === 'offline') {
+        await site.takeDown()
+        if (engine === 'chromium') await context.setOffline(true)
+      }
+      await page.goto(site.origin).catch(() => undefined)
+      // Long enough for the forgetting chunk to have loaded and done its work, if anything had asked for it.
+      await page.waitForTimeout(2_000)
+      const kept = await copies()
+      check(where, 'the saved copy is kept', kept.length === 1, 'it was deleted')
+      if (how === 'online') release()
+      check(where, 'and the ledger shows', await shows(), await onScreen(page))
+    }
+  } finally {
+    await context.close()
+    await site.close().catch(() => undefined)
+  }
+}
+
 const LOOKS = [
   { name: 'phone-light', options: { viewport: PHONE, colorScheme: 'light' } },
   { name: 'phone-dark', options: { viewport: PHONE, colorScheme: 'dark' } },
@@ -788,6 +846,7 @@ const CHECKS = {
   arrival,
   leftBehind,
   reviewer,
+  todaysAddress,
 }
 
 for (const engine of ENGINES) {

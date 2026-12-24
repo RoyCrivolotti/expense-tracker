@@ -61,6 +61,23 @@ it('leaves what it could not finish to the next start, which finishes it', async
   expect(person.forget).toHaveBeenCalledTimes(1)
 })
 
+it('finishes it at the start too while somebody else is signed in, whose things stay', async () => {
+  localStorage.setItem('keel:forgetting', '1')
+  person.forget.mockResolvedValue(undefined)
+  finishDropping()
+  await vi.waitFor(() => expect(person.forget).toHaveBeenCalledTimes(1))
+})
+
+it('deletes nothing at the old address, where the app never leaves the note', async () => {
+  noteAccountHere(null)
+  localStorage.setItem('keel:forgetting', '1')
+  person.forget.mockResolvedValue(undefined)
+  finishDropping()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(person.forget).not.toHaveBeenCalled()
+  expect(localStorage.getItem('exp-onboarding-skipped:u7')).toBe('1')
+})
+
 it('owes nothing at a start when nothing was begun', async () => {
   finishDropping()
   await Promise.resolve()

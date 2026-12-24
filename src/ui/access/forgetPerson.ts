@@ -24,8 +24,13 @@ async function endPush(): Promise<void> {
   }
 }
 
+/**
+ * Only where a session of the app's own sign-in was ended, which notes that nobody is signed in before anything is owed.
+ * With no note at all this is the old address, where nothing ends a session on purpose, and the owner's things stay.
+ */
 export async function forgetPerson(): Promise<void> {
   const signedIn = accountHere()
+  if (signedIn === null) return
   forgetEveryonesSettings(signedIn)
   if (signedIn) return
   await Promise.all([forgetSavedCopies(), showOnAppBadge(globalThis.navigator, 0), endPush()])

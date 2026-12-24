@@ -1,6 +1,6 @@
 import { loadPart } from '#src/boot/loadPart.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
-import { noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
+import { accountHere, noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteProviderOf } from '#src/data/lastProvider.ts'
 import { countsDays, forgetDays, noteNamed } from '#src/data/unusedDays.ts'
@@ -56,7 +56,12 @@ export function dropEverything(): Promise<void> {
   return forgetTheRest()
 }
 
-/** At the start of a page: what a tab closed in the middle of `dropEverything` left goes now. */
+/**
+ * At the start of a page: what a tab closed in the middle of `dropEverything` left goes now. Only on a host of the app's
+ * own sign-in, which `dropEverything` notes before it owes anything. At the old address nothing ends a session on
+ * purpose, and every answer there removes that note, so a note found there was not left by the app and costs the owner
+ * nothing. That is known offline too, where the server cannot be asked.
+ */
 export function finishDropping(): void {
   let unfinished = false
   try {
@@ -64,7 +69,7 @@ export function finishDropping(): void {
   } catch {
     /* nothing kept, nothing owed */
   }
-  if (unfinished) void forgetTheRest()
+  if (unfinished && accountHere() !== null) void forgetTheRest()
 }
 
 const mayOpen = (access: AccessStatusResponse): boolean =>
