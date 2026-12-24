@@ -83,6 +83,13 @@ months, all dates, custom). With the list on a budget month, a row added from a 
 screen, settled or not: the day is listed there because its rows belong to that month, and the owner pressed + inside
 it on purpose (`dayHeaderSeed`). The big + button has no month in view and keeps the rule above.
 
+A row carries its budget month as a small tag ("Jan '27") only where the month says something (`showsBudgetMonth`):
+on a row budgeted in a month other than the one the screen shows. The date does not count, so with a month that starts
+on the 24th the rows dated 24 to 31 December in a January list carry no tag. The Transactions list on a budget month,
+the Dashboard's Recent activity and a flag's rows in the Flagged sheet all go by the month on screen, so in the days
+after the month turns only last month's rows carry one. A list with no month of its own (Transactions over the last 3
+months, all dates or a custom range) tags every row.
+
 Changing the date in the form moves the budget month with it only when nothing chose the month: the big +, a day's +
 under the mixed scopes, a duplicate and a captured payment. A form opened from inside a month (a day's + on a budget
 month, an installment's or an Upcoming charge's +) carries `budgetMonthFixed` and keeps its month, and so does an edit.

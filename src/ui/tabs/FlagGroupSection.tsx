@@ -3,7 +3,6 @@ import type { ExpenseModel } from '../expenseModel'
 import type { FlagGroup } from '#src/domain/engine/flagGroups.ts'
 import { Money } from '../components/Money'
 import { TransactionList } from '../components/TransactionList'
-import { heldListMonth } from '../components/budgetMonthPill'
 import { FlagGlyph } from '../components/FlagGlyph'
 import styles from './FlaggedCard.module.css'
 
@@ -130,7 +129,7 @@ export function FlagGroupSection({
           lookup={model.lookup}
           flat
           showDate
-          listMonth={heldListMonth(preview, month)}
+          listMonth={month}
           {...(onSelect ? { onSelect } : {})}
           {...(onClearFlag ? { onClearFlag } : {})}
         />

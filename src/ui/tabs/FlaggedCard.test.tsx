@@ -374,18 +374,34 @@ describe('FlaggedCard while rows are being selected', () => {
       expect(screen.queryByText("May '26")).toBeNull()
     })
 
-    it('is on every row once one shown is of another month', () => {
+    it('is on the rows of another month only', () => {
       renderCard(
         makeDataset({
           flags: [work],
-          transactions: [txn({ flagId: 1 }), txn({ flagId: 1, date: '2026-04-20', budgetMonth: '2026-04' })],
+          transactions: [
+            txn({ flagId: 1, description: 'This month' }),
+            txn({ flagId: 1, description: 'Last month', date: '2026-04-20', budgetMonth: '2026-04' }),
+          ],
         }),
       )
-      expect(screen.getByText("May '26")).toBeInTheDocument()
-      expect(screen.getByText("Apr '26")).toBeInTheDocument()
+      expect(screen.queryByText("May '26")).toBeNull()
+      expect(screen.getByText('Last month').closest('button')).toHaveTextContent("Apr '26")
     })
 
-    it('is on every row in the first days of a month, when last month\u2019s rows are still in the preview', () => {
+    it('is on every row of a flag whose rows are all of another month', () => {
+      renderCard(
+        makeDataset({
+          flags: [work],
+          transactions: [
+            txn({ flagId: 1, description: 'April one', date: '2026-04-20', budgetMonth: '2026-04' }),
+            txn({ flagId: 1, description: 'April two', date: '2026-04-12', budgetMonth: '2026-04' }),
+          ],
+        }),
+      )
+      expect(screen.getAllByText("Apr '26")).toHaveLength(2)
+    })
+
+    it('is only on last month\u2019s rows in the first days of a month', () => {
       renderCard(
         makeDataset({
           flags: [work],
@@ -397,23 +413,8 @@ describe('FlaggedCard while rows are being selected', () => {
         false,
         '2026-06',
       )
-      expect(screen.getByText("Jun '26")).toBeInTheDocument()
+      expect(screen.queryByText("Jun '26")).toBeNull()
       expect(screen.getByText("May '26")).toBeInTheDocument()
-    })
-
-    it('is decided for each flag on its own', () => {
-      renderCard(
-        makeDataset({
-          flags: [work, tax],
-          transactions: [
-            txn({ flagId: 1, description: 'Calm' }),
-            txn({ flagId: 2, description: 'Mixed now' }),
-            txn({ flagId: 2, description: 'Mixed then', date: '2026-04-20', budgetMonth: '2026-04' }),
-          ],
-        }),
-      )
-      expect(screen.getByText('Calm').closest('button')).not.toHaveTextContent("May '26")
-      expect(screen.getByText('Mixed now').closest('button')).toHaveTextContent("May '26")
     })
   })
 })

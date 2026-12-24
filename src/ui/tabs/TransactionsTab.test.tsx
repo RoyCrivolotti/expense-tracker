@@ -664,11 +664,24 @@ describe('TransactionsTab — the budget month on a row', () => {
     makeTransaction({ id: 3, description: 'In December', date: '2024-12-12', budgetMonth: '2024-12' }),
   ]
 
-  it('shows the month only on the row dated outside it while the list is one budget month', () => {
+  it('shows no month on rows of the budget month on screen, a row dated in the month before included', () => {
     render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
     expect(screen.queryByText('In December')).toBeNull()
-    expect(screen.getAllByText("Jan '25")).toHaveLength(1)
-    expect(screen.getByText('Counted in January').closest('button')).toContainElement(screen.getByText("Jan '25"))
+    expect(screen.getByText('Counted in January')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '25")).toBeNull()
+  })
+
+  it('shows none on a January that starts on 24 December, its eight December days included', () => {
+    const december = [24, 25, 26, 27, 28, 29, 30, 31].map((day) =>
+      makeTransaction({ id: day, description: `December ${day}`, date: `2026-12-${day}`, budgetMonth: '2027-01' }),
+    )
+    const january = makeTransaction({ id: 40, description: 'January 5', date: '2027-01-05', budgetMonth: '2027-01' })
+    const model = modelFor([...december, january], { settings: { ...makeDataset().settings, budgetRolloverDay: 24 } })
+    render(<TransactionsTab model={model} month="2027-01" />)
+    expect(screen.getByText('December 24')).toBeInTheDocument()
+    expect(screen.getByText('December 31')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '27")).toBeNull()
+    expect(summary().getByText('9 items')).toBeInTheDocument()
   })
 
   it('shows it on every row once the dates are widened past the month', async () => {
@@ -679,6 +692,27 @@ describe('TransactionsTab — the budget month on a row', () => {
     await waitFor(() => expect(screen.getByText('In December')).toBeInTheDocument())
     expect(screen.getAllByText("Jan '25")).toHaveLength(2)
     expect(screen.getByText("Dec '24")).toBeInTheDocument()
+  })
+
+  it('keeps a tag on every row of a search across all dates', async () => {
+    const user = userEvent.setup()
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('radio', { name: 'All' }))
+    await waitFor(() => expect(screen.getByText('In December')).toBeInTheDocument())
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search transactions' }), { target: { value: 'in' } })
+    await waitFor(() => expect(summary().getByText('3 items')).toBeInTheDocument())
+    expect(screen.getByText('Counted in January').closest('button')).toHaveTextContent("Jan '25")
+    expect(screen.getByText('In December').closest('button')).toHaveTextContent("Dec '24")
+  })
+
+  it('goes by the month on screen in select mode too', async () => {
+    const user = userEvent.setup()
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" actions={makeActions()} />)
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    expect(screen.getAllByRole('checkbox').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Counted in January')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '25")).toBeNull()
   })
 })
 
