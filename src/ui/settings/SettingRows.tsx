@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Card, SectionTitle } from '../components/primitives'
 import { ChevronIcon } from '../icons'
 import styles from './SettingRows.module.css'
@@ -141,5 +141,24 @@ export function ValueRow({ label, children }: { label: string; children: string 
         <span className={styles.value}>{children}</span>
       </span>
     </div>
+  )
+}
+
+/**
+ * A row that does something when tapped, named in the link colour. `opens` draws a chevron for a row
+ * that opens something (a sheet, the setup, the phone's file chooser); a row that acts where it is,
+ * such as a download, has none.
+ */
+export function ActionRow({
+  children,
+  opens = false,
+  className,
+  ...button
+}: ButtonHTMLAttributes<HTMLButtonElement> & { opens?: boolean }) {
+  return (
+    <button type="button" {...button} className={[styles.row, styles.action, className].filter(Boolean).join(' ')}>
+      <span className={styles.actionName}>{children}</span>
+      {opens && <ChevronIcon className={styles.chevron} aria-hidden="true" />}
+    </button>
   )
 }
