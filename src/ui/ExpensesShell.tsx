@@ -13,8 +13,9 @@ import type { useTabNavigation } from './useTabNavigation'
 import { MONTH_LOCKED_HINT } from './tabs/selectionLockHints'
 import { TabPane, TabView } from './ExpensesTabView'
 
-// Tabs without a month picker / FAB-heavy footer: trim the large bottom dead zone.
-const COMPACT_FOOTER_TABS: ReadonlySet<TabId> = new Set(['goals', 'analytics', 'settings'])
+// Tabs whose last row needs no room to scroll clear of the add button: trim the large bottom dead zone.
+// Analytics is not one of them, as its cards run to the bottom right corner where the button sits.
+const COMPACT_FOOTER_TABS: ReadonlySet<TabId> = new Set(['goals', 'settings'])
 const NO_PICKER_TABS: ReadonlySet<TabId> = new Set(['settings', 'goals'])
 
 /** Only Transactions has a selection for the month to disturb. */
