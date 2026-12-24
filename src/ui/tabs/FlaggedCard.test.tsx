@@ -417,3 +417,25 @@ describe('FlaggedCard while rows are being selected', () => {
     })
   })
 })
+
+describe('FlaggedCard drawn bare, inside the Flagged sheet', () => {
+  it('has no heading of its own and shows every group at once, with the line that totals them', () => {
+    render(
+      <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+        <FlaggedCard
+          bare
+          month="2026-05"
+          model={modelFor(makeDataset({ flags: [work, tax], transactions: [txn({ flagId: 1 }), txn({ flagId: 2 })] }))}
+          onFilterByFlag={vi.fn()}
+          onOpenReport={vi.fn()}
+          onSettle={vi.fn()}
+          onManage={vi.fn()}
+        />
+      </MoneyFormatProvider>,
+    )
+    expect(screen.queryByRole('heading', { name: 'Flagged' })).toBeNull()
+    expect(screen.getByText('2 items across 2 flags')).toBeVisible()
+    expect(screen.getByText('Work travel')).toBeVisible()
+    expect(screen.getByText('Tax deductible')).toBeVisible()
+  })
+})

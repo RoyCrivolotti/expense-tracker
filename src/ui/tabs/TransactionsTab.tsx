@@ -10,6 +10,7 @@ import { useToast } from '../hooks/useToast'
 import { FILTERS_LOCKED_HINT } from './selectionLockHints'
 import { FiltersBar, ResultsList, TransactionsCards } from './TransactionsTabParts'
 import { TabSheets } from './TransactionsTabSheets'
+import { ListShortcuts } from './ListShortcuts'
 import { useTabOverlays } from './useTabOverlays'
 import styles from './tabs.module.css'
 
@@ -46,11 +47,18 @@ export function TransactionsTab({
 
   return (
     <div className={`${styles.stack} ${styles.txnStack}`}>
-      {actions && (
-        <TransactionsCards {...{ model, month, actions, state, overlays }} onLockedFilterPress={explainFilterLock} />
-      )}
+      {actions && <TransactionsCards model={model} month={month} actions={actions} phone={state.isMobile} />}
 
-      <FiltersBar model={model} state={state} onLockedPress={explainFilterLock} />
+      <FiltersBar
+        model={model}
+        state={state}
+        onLockedPress={explainFilterLock}
+        shortcuts={
+          actions && (
+            <ListShortcuts {...{ model, month, actions, state, overlays }} onLockedFilterPress={explainFilterLock} />
+          )
+        }
+      />
 
       {/*
         The announcement is a separate, debounced node rather than role=status on

@@ -238,6 +238,8 @@ describe('putting the Flagged line away', () => {
     open(source)
     await dashboardReady()
     goTo('Transactions')
+    // The line sits at the top of the Flagged sheet, which opens from its button above the list.
+    fireEvent.click(await screen.findByRole('button', { name: /^Flagged, / }))
     const line = await screen.findByRole('region', { name: 'Flagged payments' })
 
     fireEvent.click(within(line).getByRole('button', { name: 'Got it' }))

@@ -476,6 +476,14 @@
   --txn-bar-h: 2.75rem;
 }
 
+/* Flagged and Plans, the things kept beside the list rather than over it. A line of their own above the sticky bar,
+   which keeps one fixed height that the day headers are pinned under; this line wraps with larger text instead. */
+.listShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /*
  * The Filters button and the list's totals on one line, held under the app header while
  * the list scrolls. Full-bleed (the page pads 1rem each side) so rows pass cleanly under
