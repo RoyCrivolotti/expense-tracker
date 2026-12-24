@@ -1,9 +1,107 @@
 .filterRow {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-bottom: 1rem;
+}
+
+/* One line, never wrapped into rows: where it is wider than the screen it scrolls. Each chip's
+   touch area and focus ring reach past it, and a scroller clips both, so the strip keeps that
+   room inside its padding and gives it back to the layout with its margin. */
+.chipStrip {
+  --strip-room: 0.375rem;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: var(--strip-room);
+  margin: calc(-1 * var(--strip-room));
+  scrollbar-width: none;
+}
+
+.chipStrip::-webkit-scrollbar {
+  display: none;
+}
+
+/* More to scroll to on a side: the chip there fades out instead of being cut, and a chip that
+   takes focus is brought clear of the fade, which the browser does not know is there. */
+.chipStrip[data-more-before],
+.chipStrip[data-more-after] {
+  --strip-fade: 1.25rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before, 0px),
+    #000 calc(100% - var(--fade-after, 0px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before, 0px),
+    #000 calc(100% - var(--fade-after, 0px)),
+    transparent
+  );
+  scroll-padding-inline: var(--fade-before, 0px) var(--fade-after, 0px);
+}
+
+.chipStrip[data-more-before] {
+  --fade-before: var(--strip-fade);
+}
+
+.chipStrip[data-more-after] {
+  --fade-after: var(--strip-fade);
+}
+
+.chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.chip:has(.chipSelect:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.chipChevron {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--color-text-muted);
+  transform: rotate(90deg);
+}
+
+/* The control itself, over the whole chip and a little past its top and bottom, so a finger
+   has at least 44px to land in. */
+.chipSelect {
+  position: absolute;
+  inset: -0.375rem 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* A comparison with nothing to choose: words in the line, not a chip, so it does not look like
+   something to tap. */
+.chipFixed {
+  padding-inline: 0.25rem;
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font-weight: 500;
 }
 
 .basisHint {
