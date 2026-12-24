@@ -23,8 +23,10 @@
  * so one who knows a subscription's id cannot spend Apple's limit from many addresses or with many notices at once.
  *
  * `review` counts wrong tries of the review code (`reviewSignIn.ts`) by address, as `start:new` does, at 5 a minute from
- * one and 60 from everyone: a code of 24 random characters is not found that way. The right code is never counted, so
- * nobody can use up the reviewer's tries.
+ * one and 60 from everyone, after the code is compared. That bounds what a flood of wrong tries can write and log, and
+ * keeps one address from spending the sixty alone. It does not slow a guesser: every try is compared, and past the limit
+ * a wrong code is a 429 where the right one is a 200, so each answer still says which it was. The code's length is what
+ * protects it. The right code is never counted, so nobody can use up the reviewer's tries.
  */
 import { HttpError } from '../http'
 
@@ -43,7 +45,10 @@ export const NOTICES_TOTAL_PER_MINUTE = 1200
 /** Calls to Apple that notices may lead to in a minute about one person, and about everyone. */
 export const NOTICE_ASKS_PER_MINUTE = 5
 export const NOTICE_ASKS_TOTAL_PER_MINUTE = 300
-/** Wrong tries of the review code from one address in a minute, and from everyone. */
+/**
+ * Wrong tries of the review code counted from one address in a minute, and from everyone. They bound writes, not
+ * guesses.
+ */
 export const REVIEW_TRIES_PER_MINUTE = 5
 export const REVIEW_TRIES_TOTAL_PER_MINUTE = 60
 

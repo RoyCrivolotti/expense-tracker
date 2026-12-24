@@ -41,10 +41,13 @@ function readTry(text: string): { code: string; surface: Surface } | null {
 /**
  * `POST /api/auth/review {code, surface?}`: signs Apple's reviewer in, as the one review person, while
  * `REVIEW_SIGN_IN_CODE` is set (`reviewSignIn.ts`); a 404 otherwise, decided before anything the request carries is read.
- * A wrong code, and any body that is not exactly a code, is the same 401, and only those are counted: five a minute from
- * one address (an IPv4 address or an IPv6 /64), sixty a minute from everyone, past which a wrong try is a 429 that
- * writes nothing. The right code is never counted, so wrong tries from anywhere cannot lock the reviewer out; it is 24
- * random characters or more, which no number of tries finds. The code is never logged.
+ * A wrong code, and any body that is not exactly a code, is the same 401, and only those are counted, after the code is
+ * compared: five a minute from one address (an IPv4 address or an IPv6 /64), sixty a minute from everyone, past which a
+ * wrong try is a 429 that writes and logs nothing. That count bounds what a flood can write and keeps one address from
+ * spending the sixty; it does not slow a guesser, since every try is compared and a 429 says "wrong" as a 401 does. What
+ * protects the code is its length: 24 characters or more, made with `openssl rand -base64 24` (192 random bits), and it
+ * opens only the demo account. The right code is never counted, so wrong tries from anywhere cannot lock the reviewer
+ * out. The code is never logged.
  *
  * The right code makes the review person if they do not exist, fills their ledger with the demo rows once, and starts it,
  * so the reviewer opens on a ledger with something in it. Answers as a redeem does.
@@ -55,7 +58,8 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   const now = new Date()
   const tried = readTry(await readCappedText(request, MAX_BODY_BYTES))
   if (tried === null || !(await isReviewCode(env, tried.code))) {
-    // Only a wrong try is counted, so nobody can spend the reviewer's tries: the right code always gets in.
+    // Only a wrong try is counted, so nobody can spend the reviewer's tries: the right code always gets in. The count
+    // bounds writes, not guessing: this try's code has already been compared.
     await admitAndRun(
       env.DB,
       'review',

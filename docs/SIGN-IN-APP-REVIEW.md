@@ -41,13 +41,17 @@ start's ([SIGN-IN.md](./SIGN-IN.md#signing-in)).
 | Answer | When |
 | --- | --- |
 | 404 | No code of 24 characters or more is set, or `SIGN_IN_RATE_KEY` is not. Nothing is read or counted |
-| 429 | A sixth wrong try in a minute from one address (an IPv4 address or an IPv6 /64), or a sixty-first wrong try in a minute from everyone, with `Retry-After`. Writes nothing |
+| 429 | A sixth wrong try in a minute from one address (an IPv4 address or an IPv6 /64), or a sixty-first wrong try in a minute from everyone, with `Retry-After`. Writes and logs nothing. The code was still compared, and the right one is a 200 whatever the count, so this is "wrong" as plainly as a 401 is |
 | 401 `wrong_code` | Anything that is not exactly the code: a wrong code, a missing one, a field the route does not take, a body that is not JSON. The same answer whatever was wrong, and nothing is written but the count |
 | 200 | The right code: a session for the review person, answered as a redeem is |
 
 The code is checked first and only a wrong try is counted, so wrong tries from anywhere cannot lock the reviewer out:
-the right code always gets in. The code is compared as two SHA-256 hashes in constant time and never logged; a refusal
-logs only that one happened.
+the right code always gets in. The count does not slow a guesser, who learns "wrong" from every answer, 401 or 429. It
+bounds what a flood of wrong tries can write and log, sixty a minute at most, and keeps one address from spending all
+sixty. What protects the code is its length: `openssl rand -base64 24` gives 192 random bits, which no number of tries
+finds, and the code opens only the demo account. That is why step 1 asks for a new random code each review and the
+server takes nothing shorter than 24 characters. The code is compared as two SHA-256 hashes in constant time and never
+logged; a refusal logs only that one happened.
 
 The review person is the sign-in `('review', 'reviewer')`, which no provider can make. The first right code creates
 them, fills their ledger and starts it, so the reviewer opens on a ledger and not on the start screen. They are **not
