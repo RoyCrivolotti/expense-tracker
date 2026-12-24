@@ -5,6 +5,7 @@ import { ChevronIcon } from '#src/ui/icons.tsx'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
+import { FigureText } from '#src/ui/components/Money.tsx'
 import { bothMoneys, bothMoneysSentence } from '../bothMoneys'
 import { formatMoneyShort } from '../chartTheme'
 import goalStyles from '../goals.module.css'
@@ -28,14 +29,16 @@ const LeverResult = memo(function LeverResult({ draft }: ResultProps) {
     const last = series[series.length - 1]
     return { netWorth: last?.netWorthCents ?? 0, invested: last?.investedCents ?? 0, years: last?.year ?? 0 }
   }, [draft, inflationRate])
-  const worth = bothMoneys({
+  const money = {
     cents: netWorth,
     years,
     planStartDate: draft.planStartDate,
     inflationRate,
-    money: (cents) => formatCentsCompact(cents, format),
     format,
-  })
+  }
+  // A projection decades out, so shown rounded like every plan figure; the hover text keeps it to the euro.
+  const worth = bothMoneys({ ...money, money: (cents) => formatMoneyShort(cents, format) })
+  const exact = bothMoneys({ ...money, money: (cents) => formatCentsCompact(cents, format) })
   return (
     <>
       <div className={styles.leverHead}>
@@ -46,10 +49,10 @@ const LeverResult = memo(function LeverResult({ draft }: ResultProps) {
         </span>
       </div>
       {/* Always the plan's money, whichever way the chart above is showing it, and said so under it.
-          What it comes to on the account when the plan ends is in the hover text and, in full, in the
-          line under the chart: there is no room for it here without taking it from the levers. */}
-      <span className={styles.leverResult} title={bothMoneysSentence(worth)}>
-        {worth.plan}
+          What it comes to on the account when the plan ends, and both to the euro, are in the hover text:
+          there is no room for them here without taking it from the levers. */}
+      <span className={styles.leverResult} title={bothMoneysSentence(exact)}>
+        <FigureText text={worth.plan} steady />
       </span>
       {/* The chart above draws the invested portfolio. With a house in the plan the net worth is
           more than that, and the two figures would otherwise look like a disagreement. One line for

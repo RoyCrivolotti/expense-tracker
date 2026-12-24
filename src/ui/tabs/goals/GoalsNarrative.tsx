@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import type { Milestone } from '#src/types.ts'
 import { formatCents, formatPercent, milestoneLabelWithAmount, type MoneyFormat } from '#src/engine/index.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
+import { FigureText } from '#src/ui/components/Money.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatMoneyShort } from './chartTheme'
 import { aboutOnAccount, bothMoneys, bothMoneysTail } from './bothMoneys'
@@ -34,7 +36,7 @@ function milestoneSentences(
 
 interface PlanStat {
   label: string
-  value: string
+  value: ReactNode
   /** Under the label, for a figure that needs its money said. */
   note?: string
 }
@@ -51,10 +53,12 @@ function CompactNarrative({ draft, milestones }: { draft: NewGoalScenario; miles
     money: (cents) => formatMoneyShort(cents, format),
     format,
   })
-  const stats: PlanStat[] = [
+  const candidates: (PlanStat | null)[] = [
     {
       label: `Net worth in ${draft.horizonYears} ${draft.horizonYears === 1 ? 'yr' : 'yrs'}`,
-      value: formatCents(end?.netWorthCents ?? 0, format),
+      // A projection decades out, so rounded: its cents are not known. It follows the controls as they are
+      // dragged, so its digits keep one width.
+      value: <FigureText text={formatMoneyShort(end?.netWorthCents ?? 0, format)} steady />,
       note: bothMoneysTail(worth),
     },
     next?.year != null
@@ -65,7 +69,8 @@ function CompactNarrative({ draft, milestones }: { draft: NewGoalScenario; miles
         }
       : null,
     fiYear != null ? { label: 'Financial independence', value: `Year ${fiYear}` } : null,
-  ].filter((s): s is PlanStat => s != null)
+  ]
+  const stats = candidates.filter((s): s is PlanStat => s != null)
   return (
     <>
       <span className={styles.chartFooterLabel}>Scenario summary</span>

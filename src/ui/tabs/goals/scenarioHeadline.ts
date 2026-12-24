@@ -13,6 +13,7 @@ import {
   type MoneyFormat,
   type PlanFromToday,
 } from '#src/engine/index.ts'
+import { formatMoneyShort } from './chartTheme'
 import { fiAround } from './fiAround'
 import { planMoneyLabel } from './planMoneyLabel'
 
@@ -114,7 +115,7 @@ export function scenarioHeadline(
 
   const actual = actualPhrase(scenario, actualMonthlyInvestingCents, pace, format)
   const secondaryParts = [
-    `${formatCents(end?.netWorthCents ?? 0, format)} net worth @ ${scenario.horizonYears}y in ${planMoneyLabel(scenario.planStartDate, format)}`,
+    `${formatMoneyShort(end?.netWorthCents ?? 0, format)} net worth @ ${scenario.horizonYears}y in ${planMoneyLabel(scenario.planStartDate, format)}`,
     planPhrase(scenario, pace, format),
     ...(actual ? [actual] : []),
   ]
