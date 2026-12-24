@@ -29,6 +29,7 @@ export function SessionOf({
       signIns: access?.signIns,
       sessions: access?.sessions,
       entitlement: access?.entitlement,
+      freeMonth: access?.freeMonth,
       onComputer,
       ask,
       signedOut,
