@@ -215,8 +215,20 @@
   opacity: 0.75;
 }
 
-.catIcon {
-  flex-shrink: 0;
+/* Each row body is measured on its own, so the disc below can follow the room the row actually has. */
+.row,
+.rowMain,
+.rowInner {
+  container-type: inline-size;
+}
+/* With large text on a phone, or a narrow phone with fairly large text, the disc shrinks to the width the bare letter
+   took, so the description and the category and account line keep the room they had. Up to 18rem of row: a 375px
+   screen at 20px text or a 320px one at 16px, but not a 375px one at 18px. `!important` because the disc sets its size
+   inline. */
+@container (max-width: 18rem) {
+  .disc {
+    --disc-size: 1.5rem !important;
+  }
 }
 
 .row {

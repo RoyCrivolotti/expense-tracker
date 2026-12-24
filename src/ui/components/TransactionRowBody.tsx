@@ -3,7 +3,7 @@ import { fullMonthLabel, shortMonthYearLabel } from '#src/engine/index.ts'
 import { STATUS_LABEL, shortDayLabel, type Lookup } from '../format'
 import { Money } from './Money'
 import { Pill } from './primitives'
-import { CategoryIcon } from './CategoryIcon'
+import { CategoryDisc } from './CategoryDisc'
 import { FlagGlyph } from './FlagGlyph'
 import { LabelChip, LabelChipOverflow } from './LabelChip'
 import { PaperclipIcon } from '../icons'
@@ -83,7 +83,7 @@ export function TransactionRowBody({
   ]
   return (
     <>
-      <CategoryIcon icon={cat?.icon} name={cat?.name ?? '?'} className={styles.catIcon} />
+      <CategoryDisc category={cat} className={styles.disc} />
       <span className={styles.body}>
         <span className={styles.desc}>
           {flag ? <FlagGlyph flag={flag} /> : null}
