@@ -645,6 +645,31 @@ describe('NetWorthChart', () => {
     expect(Number(svg!.getAttribute('viewBox')?.split(' ')[3] ?? 0)).toBeGreaterThan(200)
   })
 
+  it('draws the hero over three light solid gridlines at most, and a small chart over the usual dashes', () => {
+    const lines = (variant: 'hero' | 'default') => {
+      const { container, unmount } = render(
+        <NetWorthChart
+          milestones={milestones}
+          scenarios={[defaultDraft]}
+          draft={defaultDraft}
+          activeId={defaultDraft.id}
+          variant={variant}
+        />,
+      )
+      const grid = [...container.querySelectorAll(`line.${chartStyles.gridLine}`)]
+      const solid = grid.filter((line) => line.classList.contains(chartStyles.gridLineSolid!))
+      const labels = container.querySelectorAll(`text.${chartStyles.yLabel}`).length
+      unmount()
+      return { grid: grid.length, solid: solid.length, labels }
+    }
+    const hero = lines('hero')
+    expect(hero.labels).toBeLessThanOrEqual(3)
+    expect(hero.solid).toBe(hero.grid)
+    const small = lines('default')
+    expect(small.labels).toBeGreaterThan(3)
+    expect(small.solid).toBe(0)
+  })
+
   it('draws the hero taller on a wide screen, where it has the page to itself, than on a phone', () => {
     const height = (narrow: boolean) => {
       vi.stubGlobal('matchMedia', (query: string) => ({

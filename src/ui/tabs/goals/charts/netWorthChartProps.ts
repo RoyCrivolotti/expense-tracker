@@ -88,6 +88,8 @@ export function variantProps(
         tooltipMode: 'hidden' as const,
         yearOnLine: narrow,
         onActiveIndexChange,
+        // Its values are read where it is pointed at, so a few light lines are enough to place them.
+        grid: 'quiet' as const,
       }
     : { height: 210, markerYears: [], tooltipMode: 'full' as const }
 }
