@@ -97,6 +97,7 @@ describe('GET /api/access/status on a session host', () => {
         renews: false,
         productId: null,
         removeAfter: new Date(NOW.getTime() + 89 * DAY).toISOString(),
+        plan: null,
       },
       freeMonth: { state: 'none' },
       isNew: true,
@@ -209,6 +210,28 @@ describe('GET /api/access/status on a session host', () => {
     expect(status).toBe(200)
     expect(body).not.toHaveProperty('entitlement')
     expect(body).toMatchObject({ via: 'session', isNew: true })
+  })
+
+  it.each([
+    ['com.example.keel.m1,com.example.keel.y1', 'com.example.keel.y1=yearly, com.example.keel.m1=monthly', 'yearly'],
+    ['com.example.keel.m1,com.example.keel.y1', 'com.example.keel.m1=monthly', null],
+    // Named a plan, but no longer among what Keel sells: the two lists disagree, and no plan is said.
+    ['com.example.keel.m1', 'com.example.keel.y1=yearly', null],
+    [undefined, undefined, null],
+  ])('names the plan of the subscription where both settings say, from %j and %j', async (ids, plans, plan) => {
+    const id = addUser('INSERT INTO users (welcomed_at, created_at) VALUES (?, ?)', ago(DAY), ago(DAY))
+    sqlite
+      .prepare(
+        `INSERT INTO apple_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at,
+           auto_renew, in_intro_offer, apple_signed_at, checked_at, bound_at)
+         VALUES ('2000000000000001', ?, 'Production', 'com.example.keel.y1', 1, ?, 1, 0, ?, ?, ?)`,
+      )
+      .run(id, new Date(NOW.getTime() + 300 * DAY).toISOString(), ago(DAY), ago(DAY), ago(DAY))
+    if (ids !== undefined) env = { ...env, APPLE_PRODUCT_IDS: ids }
+    if (plans !== undefined) env = { ...env, APPLE_PRODUCT_PLANS: plans }
+    const { body } = await statusOf(id)
+    expect(body.entitlement).toMatchObject({ state: 'paying', productId: 'com.example.keel.y1' })
+    expect((body.entitlement as { plan?: string | null }).plan).toBe(plan)
   })
 })
 

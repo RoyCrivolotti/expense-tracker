@@ -152,7 +152,8 @@ Beside [what signing in needs](./SIGN-IN-IPHONE.md#what-a-signed-build-needs), a
 1. The plans in App Store Connect, with no introductory offer: Keel gives the free month itself.
 2. Their product ids in `KEEL_PRODUCT_IDS`, in `ios/Local.xcconfig`, in the order the screen shows them, and the same ids
    in the server's `APPLE_PRODUCT_IDS`. A plan the app sells and the server does not know is paid for and then refused
-   (422). The server's other `APPLE_` settings, without which its store routes are a 404.
+   (422). The server's other `APPLE_` settings, without which its store routes are a 404, and `APPLE_PRODUCT_PLANS`
+   (`id=monthly,id=yearly`, for the same ids), without which Settings names no plan.
 3. `/terms` and `/privacy` on the host, opening without signing in.
 
 ## What only a signed build can show

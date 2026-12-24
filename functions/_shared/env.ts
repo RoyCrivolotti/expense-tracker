@@ -89,6 +89,11 @@ export interface Env {
   APPLE_APP_APPLE_ID?: string
   /** The subscription product ids, comma-separated. */
   APPLE_PRODUCT_IDS?: string
+  /**
+   * Which plan each product id is, as `id=monthly,id=yearly`, for the page's words alone (`store/plans.ts`). Read only for
+   * an id `APPLE_PRODUCT_IDS` lists too. Unset, or for an id it does not name, the plan is null and no plan is named.
+   */
+  APPLE_PRODUCT_PLANS?: string
   /** `1` lets sandbox purchases be stored and brought up to date: during an App Review or a TestFlight round only. */
   APPLE_ACCEPT_SANDBOX?: string
   /** `fake` puts an in-memory Apple behind the store, and only for a request to a local development host. */
