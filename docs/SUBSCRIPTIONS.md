@@ -10,6 +10,8 @@ decides, its rule about errors, and the store routes that tie a purchase to a pe
 | `state` | `entitled` | `until` | When |
 | --- | --- | --- | --- |
 | `free` | yes | null | The person has the free mark, `users.free_reason`. It wins over any subscription |
+| `free_month` | yes | end of Keel's free month | Keel's own month runs, and no subscription entitles. It still counts beside one cancelled or refunded inside it |
+| `free_month_over` | no | the day the free month ended | The month is over, no subscription entitles, and none ended after it |
 | `trial` | yes | end of the free month | Apple says active, and the latest transaction is the introductory offer |
 | `paying` | yes | end of the paid period | Apple says active, before the expiry |
 | `renewing` | yes | the expiry that passed | Apple says active with auto-renew on, and the expiry passed less than 24 hours ago, in case a renewal was not heard of |
@@ -18,9 +20,10 @@ decides, its rule about errors, and the store routes that tie a purchase to a pe
 | `lapsed` | no | the expiry; null with no subscription or a row it cannot read | Expired, auto-renew off past the expiry, a stored row it cannot read, or never subscribed (then `productId` is null) |
 | `refunded` | no | the revocation date, or null when Apple gave none | Apple revoked the latest transaction, from that instant on |
 
-With several subscriptions the best one counts: entitled beats not, then the later `until`. `renews` is Apple's
-auto-renew flag while the subscription can still renew. `removeAfter` is 90 days after `users.not_entitled_since`
-while not entitled, and null otherwise or when that column is not set.
+With several subscriptions the best one counts: entitled beats not, then the later `until`. Not entitled, the free
+month's end is answered when nothing ended after it. `renews` is Apple's auto-renew flag while the subscription can still
+renew. `removeAfter` is 90 days after `users.not_entitled_since` while not entitled, or after the free month's end when
+that is later or the column is empty, and null when there is neither.
 
 ## The function
 
@@ -52,6 +55,47 @@ Apple subscription itself goes on until they cancel it. From then on:
 - **A notice about it is a 200 that asks and writes nothing,** as for any subscription Keel does not hold.
 - **An answer Apple was already asked for is not stored.** The insert needs the person's `users` row, so a claim, refresh
   or notice that was running cannot bring the number back.
+
+## The free month
+
+Keel gives the first month itself, not Apple, once per Google or Apple account and never per iPhone. The rules are in
+`functions/_shared/entitlement/freeMonth.ts`, which reads no database.
+
+- **It begins when the person starts their ledger** (`POST /api/auth/welcome`), in the same statement that writes the
+  start, and is kept in `users.free_month_began_at`, which is not the start date: somebody back within the year keeps
+  their old month. It ends at the same moment one calendar month later, counted in UTC: 20 December to 20 January,
+  31 January to 28 February (29 in a leap year). It is over from that moment.
+- **The start clears the clock**, which signing up set, so the 90 days count from the month's end. When the month a
+  returning sign-in brings is over already, the clock starts at the press instead, never at a month that ended long ago.
+- **A removal notes it.** Every way through `removeUser` (the person, the operator, a future sweep) writes, in the same
+  batch, one row of `free_month_notes` per sign-in: a keyed one-way hash of the provider and the provider's own id for
+  the account, when the month began, and the day the note goes, a year later, both moved to the end of their UTC day so
+  a note matches no person's row or log line exactly (which only adds, and keeps the month's dates). Nothing is noted
+  for somebody who never
+  started. The batch is undone when a start, or a sign-in added or taken, lands between its reads and the batch, so no
+  sign-in leaves without its note. A note already kept for the sign-in keeps the earlier begin and the later day.
+- **Back within the year, no new month.** Signing up again with a noted sign-in, the start takes the noted begin: the
+  days left if it still runs, none if it is over. A note past its day counts as gone, and the daily clean-up of ended
+  sign-ins deletes it ([BACKUPS.md](./BACKUPS.md#what-the-same-run-clears)). The daily check for what a removed person
+  left behind never touches the table.
+- **Removing one sign-in in Settings**, when it is built, notes that sign-in the same way (`noteStatements`), so a new
+  account with it gets no new month.
+- **Linking** keeps the earlier begin and never adds time. When that ends the month the account was in, the clock is the
+  day of linking. `monthAfterLinking` holds the rule for the piece that links, with what its warning shows.
+
+The status answer carries `freeMonth` beside `entitlement`: `{ "state": "none" }`, or `state` `running` or `over` with
+`began` and `ends`. Before the start it is what the start will give (`none`: a new month from the press), so the page
+never promises one by itself; after it, the person's own. It is left out when it cannot be read.
+
+**`FREE_MONTH_NOTE_KEY`** is a Pages secret of its own per environment, any random text of 32 characters or more. It is
+needed only where a month is given or noted, which only a session host reaches. The first start or removal that uses it
+records a keyed hash of a fixed word under it in `free_month_key`, and from then on any other key is refused, since its
+notes would never be found. Missing, too short or not the recorded one, a start answers 503 `not_set_up`, the status
+leaves `freeMonth` out, and removing somebody whose month began is refused, each with an error in the log saying which.
+`npm run auth:remove-user` reads the key from the shell and refuses one that is not the recorded key, or a database with
+none recorded; it never records one itself. **Changing the key** forgets every note, so it is done on purpose: set the new
+secret, deploy, then empty both tables (`npx wrangler d1 execute <database> --remote --command "DELETE FROM free_month_key;
+DELETE FROM free_month_notes"`). Starts answer 503 between the deploy and that command; the next start records the new key.
 
 ## Errors never entitle and never lapse
 

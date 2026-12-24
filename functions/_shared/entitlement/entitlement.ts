@@ -8,15 +8,26 @@
  * then their `apple_subscriptions` rows, from which `decideEntitlement` works out the state. A failed read, a missing
  * table or a person with no row throws and is never answered with a default.
  */
+import type { User } from '#src/domain/users.ts'
 import { createD1UserRepository } from '../adapters/d1UserRepository'
-import { accessEndedAt, decideEntitlement, withClock, type DecisionInput } from './decide'
+import { accessEndedAt, decideEntitlement, withClock, type DecisionInput, type StoredSubscription } from './decide'
 import { listSubscriptions } from './subscriptionRepository'
 
 export interface Entitlement {
-  state: 'free' | 'trial' | 'paying' | 'renewing' | 'grace' | 'billing_retry' | 'lapsed' | 'refunded'
+  state:
+    | 'free'
+    | 'free_month'
+    | 'free_month_over'
+    | 'trial'
+    | 'paying'
+    | 'renewing'
+    | 'grace'
+    | 'billing_retry'
+    | 'lapsed'
+    | 'refunded'
   /** May write. The only field the guard reads. */
   entitled: boolean
-  /** End of the current paid or free period, or of grace; null when there is none. */
+  /** End of the current paid or free period, or of grace; for `free_month_over` the day the free month ended. */
   until: string | null
   /** Auto-renew is on. */
   renews: boolean
@@ -40,8 +51,20 @@ async function decisionInput(
 ): Promise<DecisionInput> {
   const user = await createD1UserRepository({ DB: db }).findUser(userId)
   if (!user) throw new Error(`entitlement: person ${userId} has no row`)
-  const subscriptions = user.freeReason === null ? await listSubscriptions(db, userId) : []
-  return { free: user.freeReason, notEntitledSince: user.notEntitledSince, subscriptions }
+  return decisionInputOf(user, user.freeReason === null ? await listSubscriptions(db, userId) : [])
+}
+
+/** What the decision reads of a person's row, beside their subscriptions. Every caller builds its input here. */
+export function decisionInputOf(
+  user: Pick<User, 'freeReason' | 'notEntitledSince' | 'freeMonthBeganAt'>,
+  subscriptions: StoredSubscription[],
+): DecisionInput {
+  return {
+    free: user.freeReason,
+    notEntitledSince: user.notEntitledSince,
+    freeMonthBeganAt: user.freeMonthBeganAt,
+    subscriptions,
+  }
 }
 
 /**
@@ -73,5 +96,5 @@ export async function refreshClock(
   const input = await decisionInput(db, userId)
   const entitlement = decideEntitlement(input, now)
   await clockStatement(db, userId, entitlement, now).run()
-  return withClock(entitlement, input.notEntitledSince, now)
+  return withClock(entitlement, input, now)
 }

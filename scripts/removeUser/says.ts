@@ -24,6 +24,16 @@ export function refusal(
         ...renewals(error.renewing),
         'Only they can cancel it. Add --even-if-renewing to remove them all the same.',
       ]
+    case 'no-note-key':
+      return [
+        `Refused: person ${userId} had a free month, which Keel notes for a year so it is not given twice.`,
+        `Run it again with FREE_MONTH_NOTE_KEY set in this shell to ${database}'s value.`,
+      ]
+    case 'wrong-note-key':
+      return [
+        `Refused: the FREE_MONTH_NOTE_KEY in this shell is not the key ${database} keeps its free-month notes under,`,
+        `or ${database} has none recorded yet. Nothing was removed. Set it to that environment's value and run it again.`,
+      ]
     case 'no-photo-store':
       return [`Refused: they have photos. Name the bucket ${database} keeps them in with --receipts <bucket>.`]
     case 'operator':

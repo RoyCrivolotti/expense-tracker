@@ -28,7 +28,8 @@ whatever its row says, and is never refused.
 ## `POST /api/auth/welcome`
 
 Takes an empty body or `{}`; any field is a 400. In one statement it writes when the ledger was started
-(`users.welcomed_at`) and which version of the terms was accepted by it (`users.terms_version`), and answers `{ "ok": true }`.
+(`users.welcomed_at`), which version of the terms was accepted by it (`users.terms_version`) and when the
+[free month](./SUBSCRIPTIONS.md#the-free-month) began, and answers `{ "ok": true }`.
 It works once: pressed twice, from two tabs, or again after an answer that was lost, it answers the same and the first date
 and version stay. Somebody removed meanwhile gets 401 `Keel-Session-Ended`. It needs no subscription and leaves the ledger's
 revision alone.

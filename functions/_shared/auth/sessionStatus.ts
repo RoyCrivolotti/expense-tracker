@@ -5,7 +5,9 @@
 import { emptyGroupGrants, type GroupGrants } from '#src/domain/accessGroups.ts'
 import { hasStartedLedger, ownerOf, type User } from '#src/domain/users.ts'
 import { getEntitlement, type Entitlement } from '../entitlement/entitlement'
+import type { FreeMonth } from '../entitlement/freeMonth'
 import { storedTimeMs } from '../storedTime'
+import { freeMonthFor } from './freeMonthNotes'
 import { liveSessionCount, type SessionIdleDays } from './sessions'
 
 /** How long a sign-in added to an account is flagged on every device. */
@@ -32,6 +34,11 @@ export interface SessionStatus {
   groups: GroupGrants
   /** Missing when it could not be read: the page is read-only without it. */
   entitlement?: Entitlement
+  /**
+   * Keel's free month: once started, the person's own; before, what Start will give (`none`: a new month from the press).
+   * Missing when it could not be read, the page then promising no month.
+   */
+  freeMonth?: FreeMonth
   /** True until the person has started a ledger. */
   isNew: boolean
   sessions: number
@@ -85,17 +92,27 @@ async function signInsOf(
     .sort((a, b) => Number(b.first) - Number(a.first) || storedTimeMs(a.addedAt) - storedTimeMs(b.addedAt))
 }
 
+/** `read`'s answer, or undefined with an error in the log saying what could not be read. */
+function orMissing<T>(
+  what: string,
+  read: Promise<T>,
+): Promise<T | undefined> {
+  return read.catch((e: unknown) => {
+    console.error(`${what}: could not be read for the status answer`, e instanceof Error ? e.message : 'unknown')
+    return undefined
+  })
+}
+
 export async function sessionStatus(
-  db: D1Database,
+  env: { DB: D1Database; FREE_MONTH_NOTE_KEY?: string | undefined },
   user: User,
   idleDays: SessionIdleDays,
   now: Date = new Date(),
 ): Promise<SessionStatus> {
-  const [entitlement, sessions, signIns] = await Promise.all([
-    getEntitlement(db, user.id, now).catch((e: unknown) => {
-      console.error('entitlement: could not be read for the status answer', e instanceof Error ? e.message : 'unknown')
-      return undefined
-    }),
+  const db = env.DB
+  const [entitlement, freeMonth, sessions, signIns] = await Promise.all([
+    orMissing('entitlement', getEntitlement(db, user.id, now)),
+    orMissing('free month', freeMonthFor(env, user, now)),
     liveSessionCount(db, user.id, now),
     signInsOf(db, user.id, now),
   ])
@@ -106,6 +123,7 @@ export async function sessionStatus(
     email: user.email,
     groups: { ...emptyGroupGrants(), expenses: true },
     ...(entitlement ? { entitlement } : {}),
+    ...(freeMonth ? { freeMonth } : {}),
     isNew: !hasStartedLedger(user),
     sessions,
     idleDays,

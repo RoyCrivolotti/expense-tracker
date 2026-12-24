@@ -172,6 +172,7 @@ export async function startSignIn({ env: settings = {}, ledger = false } = {}) {
     GOOGLE_CLIENT_SECRET: STAND_IN_GOOGLE_SECRET,
     ...apple.settings,
     SIGN_IN_RATE_KEY: crypto.randomUUID(),
+    FREE_MONTH_NOTE_KEY: `${crypto.randomUUID()}${crypto.randomUUID()}`,
     IOS_APP_IDS: STAND_IN_IOS_APP,
     ...(ledger ? { RECEIPTS: fakeBucket() } : {}),
     ...settings,

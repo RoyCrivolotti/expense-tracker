@@ -9,6 +9,7 @@ function user(overrides: Partial<User> = {}): User {
     freeReason: null,
     notEntitledSince: null,
     welcomedAt: null,
+    freeMonthBeganAt: null,
     createdAt: '2027-01-02 03:04:05',
     ...overrides,
   }

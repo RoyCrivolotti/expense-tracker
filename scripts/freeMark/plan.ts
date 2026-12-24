@@ -51,7 +51,11 @@ export async function planFor(
     }
   }
   if (user.freeReason === null) return { kind: 'nothing', why: `Nothing to do: person ${user.id} has no free mark.` }
-  const without = { free: null, subscriptions: await listSubscriptions(db, user.id) }
+  const without = {
+    free: null,
+    freeMonthBeganAt: user.freeMonthBeganAt,
+    subscriptions: await listSubscriptions(db, user.id),
+  }
   const stillEntitled = decideEntitlement({ ...without, notEntitledSince: null }, now).entitled
   const notEntitledSince = stillEntitled ? null : now.toISOString()
   const { state, removeAfter } = decideEntitlement({ ...without, notEntitledSince }, now)

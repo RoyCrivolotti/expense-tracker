@@ -30,6 +30,7 @@ const LATER_TABLES = [
   '0048_same_answers.sql',
   '0049_users_and_sessions.sql',
   '0050_subscriptions.sql',
+  '0054_free_month.sql',
 ]
 const MIGRATION = readFileSync(
   join(import.meta.dirname, '..', '..', '..', 'migrations', '0039_ledger_rollup.sql'),

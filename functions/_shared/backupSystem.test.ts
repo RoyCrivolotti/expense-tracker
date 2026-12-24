@@ -198,6 +198,7 @@ describe('the key the export is stored under', () => {
     freeReason: null,
     notEntitledSince: null,
     welcomedAt: null,
+    freeMonthBeganAt: null,
     createdAt: 'a',
     ...over,
   })

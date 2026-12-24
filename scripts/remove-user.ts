@@ -7,6 +7,7 @@
  * `<userId>` is the person's number, `users.id`. `--receipts` names the bucket that database's photos are in, which the
  * database does not say, and is needed when they have any. Two refusals can be passed, each by its own flag:
  * `--even-if-renewing` for someone Apple still charges, `--even-if-carried-over` for a ledger from the old address.
+ * Somebody whose free month began needs that database's `FREE_MONTH_NOTE_KEY` in the shell, to note the month under.
  *
  * Exit codes, as in scripts/migrate.mjs: 0 removed, photos included, 1 a removal is waiting for --apply, 2 refused, the
  * arguments are wrong, the database could not be read or written, or photos are left. Then the same command again
@@ -18,6 +19,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isGuardFailure } from '#functions/_shared/batchGuard.ts'
 import { createD1UserRepository } from '#functions/_shared/adapters/d1UserRepository.ts'
+import { NoteKeyRefused, noteKey } from '#functions/_shared/auth/freeMonthNotes.ts'
 import { RemovalRefused } from '#functions/_shared/auth/removalRefused.ts'
 import { removeUser, type RunBatch } from '#functions/_shared/auth/removeUser.ts'
 import type { Env } from '#functions/_shared/env.ts'
@@ -28,7 +30,7 @@ import { remoteD1 } from './freeMark/remoteD1'
 import { parseArgs, type Request } from './removeUser/args'
 import { find, type Found } from './removeUser/found'
 import { assertBucketHolds, finishPhotos, photosDone } from './removeUser/leftPhotos'
-import { photoList } from './removeUser/photoList'
+import { photoList, type PhotoList } from './removeUser/photoList'
 import { remoteBucket } from './removeUser/remoteBucket'
 import { Stopped, type Options, type Run } from './removeUser/run'
 import { refusal, TELL_THEM } from './removeUser/says'
@@ -59,6 +61,7 @@ const DEFAULTS: Required<Options> = {
     }
   },
   lists: join(ROOT, '.tmp'),
+  noteKey: () => process.env.FREE_MONTH_NOTE_KEY,
 }
 
 /** The batch, after the script's own checks. They are in here so that `removeUser`'s rules have their say first. */
@@ -110,6 +113,24 @@ function notRemoved(
   return 2
 }
 
+/**
+ * The key in the shell, held to the one the database's notes are kept under before anything else, for somebody whose
+ * month began. The command never records a key: only the site does, so a wrong one typed here cannot become the
+ * database's.
+ */
+async function checkNoteKey(
+  env: Env,
+  userId: number,
+): Promise<void> {
+  try {
+    await noteKey(env, 'recorded')
+  } catch (error) {
+    if (!(error instanceof NoteKeyRefused)) throw error
+    const short = error.why === 'unset' || error.why === 'short'
+    throw new RemovalRefused(userId, short ? 'no-note-key' : 'wrong-note-key')
+  }
+}
+
 /** Runs the removal, or what comes before its batch, and answers the exit code. */
 async function remove(
   run: Run,
@@ -123,6 +144,7 @@ async function remove(
     log('  Their ledger is from the old address. Whether they may enter there is not changed: revoke them there.')
   }
   try {
+    if (found.user.freeMonthBeganAt !== null) await checkNoteKey(run.env, userId)
     const { failure } = await removeUser(run.env, userId, { way: 'operator', evenIfRenewing }, runBatch(run, found))
     log(`Removed person ${userId} from ${database}.`)
     if (failure) log(`They are gone, though this came back: ${failure.message}`)
@@ -138,13 +160,29 @@ const lookFor = (userId: number) =>
   `Without its list, look for them in the bucket in Cloudflare’s dashboard, under u${userId}/ or, for a ledger from the ` +
   'old address, under that address.'
 
+/** The database, and the bucket, operator and note key when this machine has them. */
+function envOf(
+  using: Required<Options>,
+  { database, receipts }: Request,
+  list: PhotoList,
+): Env {
+  const operator = using.operator()
+  const noteKey = using.noteKey()
+  return {
+    DB: remoteD1(using.exec, database),
+    ...(operator === undefined ? {} : { OWNER_EMAIL: operator }),
+    ...(noteKey === undefined ? {} : { FREE_MONTH_NOTE_KEY: noteKey }),
+    ...(receipts === null ? {} : { RECEIPTS: remoteBucket(using.exec, receipts, list) }),
+  }
+}
+
 /** Does what `argv` asks and answers the exit code. */
 export async function main(
   argv: string[],
   options: Options = {},
 ): Promise<number> {
   const using = { ...DEFAULTS, ...options }
-  const { exec, fail } = using
+  const { fail } = using
   let request: Request
   try {
     request = parseArgs(argv)
@@ -155,11 +193,7 @@ export async function main(
   const { database, userId, receipts } = request
   const list = photoList(using.lists, database, userId, receipts)
   const operator = using.operator()
-  const env: Env = {
-    DB: remoteD1(exec, database),
-    ...(operator === undefined ? {} : { OWNER_EMAIL: operator }),
-    ...(receipts === null ? {} : { RECEIPTS: remoteBucket(exec, receipts, list) }),
-  }
+  const env = envOf(using, request, list)
   const run: Run = { using, request, env, list }
   let found: Found | null
   try {

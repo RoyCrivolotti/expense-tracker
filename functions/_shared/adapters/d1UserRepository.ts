@@ -8,10 +8,20 @@ interface UserRow {
   free_reason: string | null
   not_entitled_since: string | null
   welcomed_at: string | null
+  free_month_began_at: string | null
   created_at: string
 }
 
-const COLUMN_NAMES = ['id', 'legacy_owner', 'email', 'free_reason', 'not_entitled_since', 'welcomed_at', 'created_at']
+const COLUMN_NAMES = [
+  'id',
+  'legacy_owner',
+  'email',
+  'free_reason',
+  'not_entitled_since',
+  'welcomed_at',
+  'free_month_began_at',
+  'created_at',
+]
 const COLUMNS = COLUMN_NAMES.join(', ')
 
 /**
@@ -43,6 +53,7 @@ function toUser(row: UserRow): User {
     freeReason: row.free_reason,
     notEntitledSince: row.not_entitled_since,
     welcomedAt: row.welcomed_at,
+    freeMonthBeganAt: row.free_month_began_at,
     createdAt: row.created_at,
   }
 }
@@ -68,13 +79,17 @@ export function createD1UserRepository(env: { DB: D1Database }): UserRepository 
       id,
       at,
       termsVersion,
+      month,
     ) => {
-      // The condition is in the statement, so of two that arrive at once one writes and the first date stays.
+      // The condition is in the statement, so of two that arrive at once one writes and the first dates stay. The clock
+      // is set only for somebody without the free mark, whose clock stays empty.
       const row = await db
         .prepare(
-          'UPDATE users SET welcomed_at = ?, terms_version = ? WHERE id = ? AND welcomed_at IS NULL RETURNING id',
+          `UPDATE users SET welcomed_at = ?, terms_version = ?, free_month_began_at = ?,
+             not_entitled_since = CASE WHEN free_reason IS NULL THEN ? ELSE NULL END
+           WHERE id = ? AND welcomed_at IS NULL RETURNING id`,
         )
-        .bind(at.toISOString(), termsVersion, id)
+        .bind(at.toISOString(), termsVersion, month.beganAt, month.notEntitledSince, id)
         .first()
       if (row) return 'started'
       return (await one('id', id)) ? 'already' : 'gone'

@@ -16,7 +16,7 @@ has to restore, or wants to know what else the daily run does. The schedule, buc
 ## The export of who owns what
 
 A ledger backup holds no person and no sign-in, so beside them each day's run writes `_system/{YYYY-MM-DD}/`:
-`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions` and `store_tokens`, the highest number
+`tables.json` with every row of `users`, `user_identities`, `apple_subscriptions`, `store_tokens`, `free_month_notes` and `free_month_key`, the highest number
 ever given to a person, and then a `manifest.json`. It holds email addresses and the providers' ids for people, the same
 class of data as the ledgers in the same private bucket. Left out are Apple's refresh token (signing in again gets a new
 one), sessions (after a restore everyone signs in again), trips to a provider and the sign-in counters. It is kept,
@@ -97,6 +97,7 @@ ends no live session, and where only Cloudflare Access decides who gets in it fi
 | The proof on a session, with the provider's id for the person | emptied | once it is past the 10 minutes it counts for |
 | A revoked capture key | emptied of its name, last use and secret. Its owner and its dates stay, since captured payments name the key | 30 days after it was revoked, for an owner with a Google or Apple sign-in of Keel's own |
 | A sign-in that was started and never finished, which can hold the provider's id for the person | deleted | once its 10 minutes are up, or 2 after the provider answered. Starting any sign-in deletes these too |
+| A removed sign-in's [free-month note](./SUBSCRIPTIONS.md#the-free-month) | deleted | a year after the removal |
 
 The log gets one line with the counts and nothing about anyone. All of it is one database batch, so a run that is cut
 short changes nothing, two at once do the work once, and the next run makes up for a missed one. A run changes at most

@@ -114,6 +114,12 @@ export interface Env {
    */
   SIGN_IN_RATE_KEY?: string
   /**
+   * Keys the one-way hash a removed sign-in's free month is noted under, so the note holds nothing that names anyone
+   * (`functions/_shared/auth/freeMonthNotes.ts`). A Pages secret of its own per environment, at least 32 characters.
+   * Changing it forgets every note. Unset, no ledger can be started and nobody whose month began can be removed.
+   */
+  FREE_MONTH_NOTE_KEY?: string
+  /**
    * The iPhone apps a sign-in may end in, `<team id>.<bundle id>`, comma-separated (`functions/_shared/auth/iosApp.ts`).
    * Not a secret: Keel's host tells them to anyone who asks. Unset, no sign-in starts from the iPhone app.
    */
