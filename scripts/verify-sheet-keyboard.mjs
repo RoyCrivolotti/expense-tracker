@@ -1,0 +1,336 @@
+#!/usr/bin/env node
+/**
+ * Playwright check of the payment sheet on a phone with the keyboard up: its header with Close stays on screen, the
+ * field being typed in is in sight below it, and Save can still be scrolled to, in every way the sheet opens (adding
+ * one, editing one, adding several, an installment plan).
+ *
+ * A headless browser draws no keyboard. As in `verify-review-card.mjs`, the window is cut to the room a keyboard
+ * leaves and the page is marked the way `useKeyboardOpen` marks it on a phone. What only a phone shows is not
+ * measured here: how iOS pans the visible area under the keyboard, and the status bar the sheet stays below.
+ *
+ * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
+ * nothing real. ENGINES picks the browsers (chromium and webkit unless set). Exits 1 and says what was measured if
+ * anything fails.
+ */
+import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const PORT = process.env.CAPTURE_PORT ?? '5173'
+const BASE = `http://127.0.0.1:${PORT}`
+const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
+
+/**
+ * Phones, and the height left to the sheet with the keyboard up: what the keyboard leaves less the status bar. The
+ * 393pt iPhone's is what a screenshot from one showed; the others are 48% of the screen, as measured in the iOS 27
+ * simulator for `verify-review-card.mjs`.
+ */
+const PHONES = [
+  { name: '393x852', width: 393, height: 852, keyboardUp: 390 },
+  { name: '375x667', width: 375, height: 667, keyboardUp: 320 },
+  { name: '320x568', width: 320, height: 568, keyboardUp: 273 },
+]
+
+const failures = []
+let measured = 0
+
+/** `detail` is only read when the check fails, and says what was measured instead. */
+function check(
+  where,
+  what,
+  ok,
+  detail = '',
+) {
+  measured++
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${where}: ${what}${ok ? '' : ` (${detail})`}`)
+  if (!ok) failures.push(`${where}: ${what} (${detail})`)
+}
+
+const px = (n) => `${Math.round(n * 10) / 10}px`
+
+function startDev() {
+  return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], {
+    cwd: ROOT,
+    env: { ...process.env, DOCS_CAPTURE: '1' },
+    stdio: 'ignore',
+    detached: true,
+  })
+}
+
+function stopDev(dev) {
+  if (!dev?.pid) return
+  try {
+    process.kill(-dev.pid, 'SIGTERM')
+  } catch {
+    try {
+      dev.kill('SIGTERM')
+    } catch {
+      /* already exited */
+    }
+  }
+}
+
+async function answers() {
+  try {
+    return (await fetch(BASE)).ok
+  } catch {
+    return false
+  }
+}
+
+async function waitForServer(ms = 30000) {
+  const start = Date.now()
+  while (Date.now() - start < ms) {
+    if (await answers()) return
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  throw new Error('Dev server did not start')
+}
+
+/** The Transactions tab of the demo instance, on a phone, motion off. */
+async function openList(
+  browser,
+  phone,
+) {
+  const context = await browser.newContext({
+    viewport: { width: phone.width, height: phone.height },
+    deviceScaleFactor: 2,
+    locale: 'en-GB',
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+  })
+  const page = await context.newPage()
+  await page.goto(BASE)
+  await page.getByRole('button', { name: 'Transactions' }).first().click()
+  return { context, page }
+}
+
+/** Cuts the window to what the keyboard leaves and marks the page, after the field has taken focus. */
+async function keyboardUp(
+  page,
+  phone,
+) {
+  await page.setViewportSize({ width: phone.width, height: phone.keyboardUp })
+  await page.waitForTimeout(150)
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', true))
+  await page.waitForTimeout(400)
+}
+
+/** Where a thing is against the visible window, and whether a tap at its middle reaches it rather than what covers it. */
+function placeOf(
+  page,
+  locator,
+) {
+  return locator.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return { top: r.top, bottom: r.bottom, height: innerHeight, onTop: el === hit || el.contains(hit) }
+  })
+}
+
+const inSight = (p) => p.top >= -0.5 && p.bottom <= p.height + 0.5 && p.onTop
+
+/**
+ * The sheet opened by `open`, with `field` focused and the keyboard up: Close and the field in sight together, the
+ * field and its caption below the header, and `save` reached by scrolling the sheet to its end.
+ */
+async function checkSheet(
+  browser,
+  phone,
+  { name, open, field, save },
+) {
+  const where = `${phone.name} ${name}, keyboard up`
+  const { context, page } = await openList(browser, phone)
+  await open(page)
+  const sheet = page.getByRole('dialog').last()
+  await sheet.waitFor()
+  await page.waitForTimeout(300)
+  const target = field(sheet)
+  await target.focus()
+  await keyboardUp(page, phone)
+
+  const close = sheet.getByRole('button', { name: 'Close', exact: true })
+  const closeAt = await placeOf(page, close)
+  check(
+    where,
+    'Close is on screen and can be tapped',
+    inSight(closeAt),
+    `at ${px(closeAt.top)}..${px(closeAt.bottom)} of ${px(closeAt.height)}, on top ${closeAt.onTop}`,
+  )
+  const title = await placeOf(page, sheet.getByRole('heading').first())
+  check(
+    where,
+    'the title is on screen',
+    title.top >= -0.5 && title.bottom <= title.height,
+    `at ${px(title.top)}..${px(title.bottom)}`,
+  )
+  const fieldAt = await placeOf(page, target)
+  check(
+    where,
+    'the field being typed in is in sight',
+    inSight(fieldAt),
+    `at ${px(fieldAt.top)}..${px(fieldAt.bottom)} of ${px(fieldAt.height)}, on top ${fieldAt.onTop}`,
+  )
+  // The caption as well as the field: a field just below the header can still have its caption under it.
+  const caption = await target.evaluate((el) => {
+    const sheetEl = el.closest('[role="dialog"]')
+    const header = sheetEl.querySelector('[data-sheet-header]').getBoundingClientRect()
+    // The field the keyboard's up arrow goes to, as useFieldReveal finds it.
+    const stops = [
+      ...sheetEl.querySelectorAll(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea',
+      ),
+    ].filter((f) => !f.disabled && f.getClientRects().length > 0)
+    const above = stops[stops.indexOf(el) - 1]
+    const r = above?.getBoundingClientRect()
+    return {
+      top: (el.closest('label') ?? el).getBoundingClientRect().top,
+      header: header.bottom,
+      aboveMiddle: r ? r.top + r.height / 2 : null,
+    }
+  })
+  check(
+    where,
+    'the field and its caption are below the header',
+    caption.top >= caption.header - 0.5,
+    `caption at ${px(caption.top)}, header ends at ${px(caption.header)}`,
+  )
+  if (caption.aboveMiddle !== null)
+    check(
+      where,
+      "the field above keeps its middle below the header, for the keyboard's up arrow",
+      caption.aboveMiddle >= caption.header,
+      `its middle at ${px(caption.aboveMiddle)}, header ends at ${px(caption.header)}`,
+    )
+  const sheetAt = await sheet.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { top: r.top, bottom: r.bottom, height: innerHeight, scrolls: el.scrollHeight > el.clientHeight }
+  })
+  check(
+    where,
+    'the sheet is inside the window',
+    sheetAt.top >= -0.5 && sheetAt.bottom <= sheetAt.height + 0.5,
+    `at ${px(sheetAt.top)}..${px(sheetAt.bottom)} of ${px(sheetAt.height)}`,
+  )
+
+  // Down to the end, as a finger would scroll it: the main button is there, and the header has stayed.
+  const before = await sheet.evaluate((el) => el.scrollTop)
+  await sheet.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await page.waitForTimeout(150)
+  const after = await sheet.evaluate((el) => el.scrollTop)
+  check(
+    where,
+    'the sheet scrolls',
+    !sheetAt.scrolls || after > before || after > 0,
+    `scrollTop ${before} then ${after}`,
+  )
+  const saveAt = await placeOf(page, save(sheet))
+  check(
+    where,
+    'the main button is in sight at the end',
+    inSight(saveAt),
+    `at ${px(saveAt.top)}..${px(saveAt.bottom)} of ${px(saveAt.height)}, on top ${saveAt.onTop}`,
+  )
+  // Above the header there may be the grab handle and the sheet's own colour, never a field passing under it.
+  const above = await sheet.evaluate((el) => {
+    const top = el.getBoundingClientRect().top + el.clientTop
+    const head = el.querySelector('[data-sheet-header]')
+    const header = head.getBoundingClientRect()
+    const seen = new Set()
+    for (let y = top + 1; y < header.top; y += 2) {
+      for (const x of [header.left + 24, header.left + header.width / 2, header.right - 24]) {
+        const hit = document.elementFromPoint(x, y)
+        if (hit && hit !== el && !head.contains(hit) && hit.getAttribute('aria-hidden') !== 'true')
+          seen.add(hit.tagName.toLowerCase())
+      }
+    }
+    return { gap: header.top - top, seen: [...seen] }
+  })
+  check(
+    where,
+    'nothing but the sheet shows above the header',
+    above.seen.length === 0,
+    `${px(above.gap)} above it shows ${above.seen.join(', ')}`,
+  )
+  const closeEnd = await placeOf(page, close)
+  check(
+    where,
+    'Close is still on screen at the end',
+    inSight(closeEnd),
+    `at ${px(closeEnd.top)}..${px(closeEnd.bottom)}, on top ${closeEnd.onTop}`,
+  )
+  await context.close()
+}
+
+const addNew = (page) => page.getByRole('button', { name: 'Add transaction', exact: true }).first().click()
+/** An expense from the demo data, opened for editing. */
+const editOne = (page) => page.getByText('Dining out').first().click()
+const amount = (sheet) => sheet.getByRole('textbox', { name: /^Amount/ }).first()
+const description = (sheet) =>
+  sheet
+    .getByRole('combobox', { name: 'Description' })
+    .or(sheet.getByRole('textbox', { name: 'Description' }))
+    .first()
+const submit = (sheet) => sheet.locator('button[type="submit"]').filter({ visible: true }).first()
+
+const CASES = [
+  { name: 'editing a payment, Amount', open: editOne, field: amount, save: submit },
+  { name: 'editing a payment, Description', open: editOne, field: description, save: submit },
+  { name: 'adding a payment, Amount', open: addNew, field: amount, save: submit },
+  { name: 'adding a payment, Description', open: addNew, field: description, save: submit },
+  {
+    name: 'adding several, a row amount',
+    open: async (page) => {
+      await addNew(page)
+      await page
+        .getByRole('button', { name: 'Add multiple' })
+        .or(page.getByRole('tab', { name: 'Add multiple' }))
+        .click()
+    },
+    field: (sheet) => sheet.getByLabel('Amount', { exact: true }).filter({ visible: true }).first(),
+    save: (sheet) => sheet.getByRole('button', { name: /^Add \d+ transactions?$/ }),
+  },
+  {
+    name: 'an installment plan, Total installments',
+    open: async (page) => {
+      await addNew(page)
+      await page.getByRole('button', { name: /no plan/i }).click()
+      await page.getByRole('button', { name: 'New plan' }).click()
+    },
+    field: (sheet) => sheet.getByLabel('Total installments'),
+    save: submit,
+  },
+]
+
+async function main() {
+  if (await answers()) throw new Error(`Something already answers on ${BASE}; set CAPTURE_PORT to a free port.`)
+  const dev = startDev()
+  try {
+    await waitForServer()
+    const playwright = await import('playwright')
+    for (const engine of ENGINES) {
+      const browser = await playwright[engine].launch()
+      try {
+        console.log(`\n${engine}`)
+        for (const phone of PHONES) for (const c of CASES) await checkSheet(browser, phone, c)
+      } finally {
+        await browser.close()
+      }
+    }
+  } finally {
+    stopDev(dev)
+  }
+
+  if (failures.length > 0) {
+    console.error(`\n${failures.length} of ${measured} check(s) failed:`)
+    for (const f of failures) console.error(`  - ${f}`)
+    process.exit(1)
+  }
+  console.log(`\nPayment sheet with the keyboard up OK (${measured} checks)`)
+}
+
+main().catch((err) => {
+  console.error(err.message ?? err)
+  process.exit(1)
+})

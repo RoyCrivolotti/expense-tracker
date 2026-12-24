@@ -41,6 +41,7 @@ on:
       - 'scripts/verify-review-card.mjs'
       - 'scripts/verifyReview*.mjs'
       - 'scripts/verify-review-return.mjs'
+      - 'scripts/verify-sheet-keyboard.mjs'
       - 'scripts/openingGone.mjs'
       - 'package-lock.json'
       - 'vite.config.*'
@@ -73,6 +74,7 @@ on:
       - 'scripts/verify-review-card.mjs'
       - 'scripts/verifyReview*.mjs'
       - 'scripts/verify-review-return.mjs'
+      - 'scripts/verify-sheet-keyboard.mjs'
       - 'scripts/openingGone.mjs'
       - 'package-lock.json'
       - 'vite.config.*'
@@ -126,6 +128,12 @@ jobs:
           CAPTURE_PORT: '5173'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-review-return.mjs
+
+      - name: Check the payment sheet keeps its header with the keyboard up in ${{ matrix.engine }}
+        env:
+          CAPTURE_PORT: '5173'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-sheet-keyboard.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.
