@@ -6,30 +6,34 @@ import { TransactionList } from '../components/TransactionList'
 import { ListStats } from './ListStats'
 import { TxnFilters } from './TxnFilters'
 import { UpcomingSlot } from './UpcomingSlot'
-import { TransactionsTips } from '../tips/TransactionsTips'
+import type { UpcomingNarrowing } from './UpcomingGroup'
 import type { useTransactionsTabState } from './useTransactionsTabState'
 import { dayHeaderSeed } from './dayHeaderSeed'
 
 export type TabState = ReturnType<typeof useTransactionsTabState>
 
-/** The tips and the Upcoming card above the filters. */
-export function TransactionsCards({
+/**
+ * The charges due now, as the list's first group. A search shows those it matches, as it shows the payments it matches;
+ * other filters leave them out with a line saying so, since a charge, not being a payment yet, matches none of them.
+ */
+export function UpcomingInList({
   model,
   month,
   actions,
-  phone,
+  state,
 }: {
   model: ExpenseModel
   month: string
   actions: ExpenseActions
-  phone: boolean
+  state: TabState
 }) {
-  return (
-    <>
-      <TransactionsTips model={model} phone={phone} />
-      <UpcomingSlot model={model} month={month} onAdd={actions.onAdd} />
-    </>
-  )
+  const narrowing: UpcomingNarrowing =
+    state.secondaryFilterCount > 0
+      ? 'filtered'
+      : state.filter.query
+        ? { query: state.filter.query, amount: state.filter.queryAmount }
+        : null
+  return <UpcomingSlot model={model} month={month} onAdd={actions.onAdd} group={{ swipe: state.isMobile, narrowing }} />
 }
 
 export function FiltersBar({

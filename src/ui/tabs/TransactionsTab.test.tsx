@@ -568,6 +568,74 @@ describe('TransactionsTab upcoming charges', () => {
     expect(screen.queryByText('Upcoming')).not.toBeInTheDocument()
   })
 
+  it('is the first group of the list, under the bar with the count and net spend', () => {
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    const bar = document.getElementById(RESULTS_ANCHOR_ID)!
+    const group = screen.getByRole('region', { name: 'Upcoming' })
+    expect(bar.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows the charges a search matches, as it shows the payments it matches', () => {
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Gy' } })
+    expect(screen.getByRole('button', { name: 'Add Gym' })).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Rent' } })
+    expect(screen.queryByRole('region', { name: 'Upcoming' })).not.toBeInTheDocument()
+  })
+
+  it('stays out while other filters are on, with a line saying the charges are due', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('radio', { name: 'All' }))
+
+    expect(screen.queryByRole('region', { name: 'Upcoming' })).not.toBeInTheDocument()
+    expect(screen.getByText('1 charge due, hidden while filters are on.')).toBeInTheDocument()
+  })
+
+  it('holds the first day heading in the page, which keeps a focused row clear of the pinned bar', () => {
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    const first = document.querySelector('[data-day-header]')
+    expect(screen.getByRole('region', { name: 'Upcoming' })).toContainElement(first as HTMLElement)
+    expect(first).toHaveTextContent('Upcoming')
+  })
+
+  it('lets a swipe uncover Dismiss and Stop on a phone', () => {
+    vi.mocked(window.matchMedia).mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaQueryList)
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    const slide = screen.getByRole('region', { name: 'Upcoming' }).querySelector<HTMLElement>('[class*="swipeSlide"]')!
+    const touch = (
+      type: string,
+      x: number,
+    ) => {
+      const event = new Event(type, { bubbles: true })
+      Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: 0 }] })
+      fireEvent(slide, event)
+    }
+    touch('touchstart', 300)
+    touch('touchmove', 100)
+    touch('touchend', 0)
+
+    expect(screen.getByRole('button', { name: 'Stop suggesting Gym' })).toBeInTheDocument()
+    vi.mocked(window.matchMedia).mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaQueryList)
+  })
+
+  it('is never selected, and the count and net spend leave it out', () => {
+    render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
+    expect(summary().getByText('0 items')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    const group = screen.getByRole('region', { name: 'Upcoming' })
+    expect(within(group).queryByRole('checkbox')).toBeNull()
+  })
+
   it('stops suggesting a series on the spot, and brings it back with the Undo', () => {
     const showToast = vi.fn<ToastApi['showToast']>()
     render(
@@ -576,7 +644,10 @@ describe('TransactionsTab upcoming charges', () => {
       </ToastContext.Provider>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop suggesting Gym' }))
+    fireEvent.click(screen.getByRole('button', { name: /^.?Gym/ }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Gym' })).getByRole('button', { name: 'Stop suggesting' }),
+    )
     expect(screen.queryByText('Upcoming')).not.toBeInTheDocument()
     expect(showToast).toHaveBeenCalledWith('Stopped suggesting Gym', 'info', expect.objectContaining({ label: 'Undo' }))
 
