@@ -154,6 +154,7 @@ describe('the approved lines', () => {
       deleting.LAST_TEXT,
       "You've confirmed it's you. This deletes your account and everything in it, and you can't undo it.",
     ],
+    [deleting.LAST_TEXT_UNCONFIRMED, "This deletes your account and everything in it, and you can't undo it."],
     [
       deleting.STILL_RUNNING.join(' '),
       'Your subscription is still running. Apple goes on charging until you cancel it.',

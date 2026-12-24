@@ -12,6 +12,7 @@
  * ENGINES=chromium,webkit (default), DIST=<build directory> (default `dist`), SHOTS=<directory> to save a picture of each
  * state. Exits 1 and says what was observed if anything fails.
  */
+import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
@@ -719,6 +720,53 @@ async function leftBehind(
   }
 }
 
+/**
+ * Apple's reviewer, signed in with the review code, has no sign-in to confirm with: Continue goes on to the last question,
+ * and the account goes without a trip.
+ */
+async function reviewer(
+  browser,
+  engine,
+) {
+  const where = `${engine}, Apple's reviewer`
+  const code = randomBytes(18).toString('base64url')
+  const signIn = await startSignIn({ ledger: true, env: { REVIEW_SIGN_IN_CODE: code } })
+  const site = await startSite({ root: DIST, signIn })
+  if (SHOTS) site.state.expectRefused = ({ directive }) => directive.startsWith('style-src')
+  const context = await browser.newContext({ viewport: PHONE, serviceWorkers: 'block', locale: 'en-GB' })
+  const page = await context.newPage()
+  const reviewers = () =>
+    signIn.db
+      .prepare("SELECT u.id FROM users u JOIN user_identities i ON i.user_id = u.id WHERE i.provider = 'review'")
+      .all().length
+  try {
+    await page.goto(site.origin)
+    await page.getByRole('button', { name: 'Reviewing Keel? Enter a code', exact: true }).click()
+    await page.getByLabel('Review code', { exact: true }).fill(code)
+    await page.getByLabel('Review code', { exact: true }).press('Enter')
+    await shown(page.getByRole('navigation').first())
+    await page.getByRole('button', { name: 'Settings' }).first().click()
+    await page.getByRole('tab', { name: 'Account' }).click()
+    await deleteButton(page).first().click()
+    await shown(heading(page, 'Delete your Keel account?'))
+    await openingGone(page)
+    await shot(page, `${engine}-reviewer-main`)
+    const named = async () => /Google|Apple|confirm/i.test(await dialog(page).innerText())
+    check(where, 'is not asked to confirm, and no sign-in is named', !(await named()), await onScreen(page))
+    await dialog(page).getByRole('button', { name: 'Continue', exact: true }).click()
+    await shown(heading(page, 'Delete your account now?'))
+    await openingGone(page)
+    check(where, 'nor told they confirmed it, at the last question', !(await named()), await onScreen(page))
+    await dialog(page).getByRole('button', { name: 'Delete account', exact: true }).click()
+    await shown(heading(page, 'Your account is deleted'))
+    check(where, 'and the account is gone, with no trip', reviewers() === 0, `${reviewers()}`)
+  } finally {
+    await context.close()
+    await site.close().catch(() => undefined)
+    await signIn.close()
+  }
+}
+
 const LOOKS = [
   { name: 'phone-light', options: { viewport: PHONE, colorScheme: 'light' } },
   { name: 'phone-dark', options: { viewport: PHONE, colorScheme: 'dark' } },
@@ -739,6 +787,7 @@ const CHECKS = {
   sizes: otherSizes,
   arrival,
   leftBehind,
+  reviewer,
 }
 
 for (const engine of ENGINES) {

@@ -439,6 +439,65 @@ describe('the last question', () => {
   })
 })
 
+describe("Apple's reviewer", () => {
+  it('goes on to the last question with no trip, which nothing could confirm, and deletes', async () => {
+    api.remove.mockResolvedValue(DONE)
+    open({ who: { signIns: [{ provider: 'review', email: null, first: true }] } })
+    await toMain()
+    // Nothing in the sheet names a provider they could confirm with.
+    expect(sheet().textContent).not.toMatch(/Google|Apple/)
+    expect(within(sheet()).queryByRole('button', { name: /^Continue with/ })).toBeNull()
+    press(words.CONTINUE, sheet())
+    await screen.findByRole('heading', { name: words.LAST_TITLE })
+    expect(sheet().textContent).not.toMatch(/Google|Apple/)
+    // Nor that they confirmed it was them.
+    expect(within(sheet()).getByText(words.LAST_TEXT_UNCONFIRMED)).toBeInTheDocument()
+    expect(within(sheet()).queryByText(words.LAST_TEXT)).toBeNull()
+    await waitFor(() =>
+      expect(within(sheet()).getByRole('button', { name: 'Delete account' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    )
+    press('Delete account', sheet())
+    await screen.findByRole('heading', { name: words.DELETED_TITLE })
+    expect(api.startProof).not.toHaveBeenCalled()
+    expect(api.remove).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('everyone else is asked to confirm, as before', () => {
+  it.each([
+    ['one sign-in', [{ provider: 'google', email: 'name@example.com', first: true }]],
+    ['one sign-in the server did not mark', [{ provider: 'google', email: 'name@example.com' }]],
+    [
+      'two sign-ins',
+      [
+        { provider: 'apple', email: null, first: true },
+        { provider: 'google', email: 'name@example.com' },
+      ],
+    ],
+    [
+      'the review code as a later sign-in',
+      [
+        { provider: 'google', email: 'name@example.com', first: true },
+        { provider: 'review', email: null },
+      ],
+    ],
+  ])('with %s', async (_, signIns) => {
+    open({ who: { signIns } })
+    await toMain()
+    const [first] = signIns
+    expect(within(sheet()).getByRole('button', { name: /^Continue with/ })).toBeInTheDocument()
+    expect(within(sheet()).queryByRole('button', { name: words.CONTINUE })).toBeNull()
+    expect(
+      within(sheet()).getByText(
+        words.confirmWith(first?.provider === 'apple' ? 'apple' : 'google', first?.email ?? null),
+      ),
+    ).toBeInTheDocument()
+  })
+})
+
 describe('on the way', () => {
   const model = { dataset: makeDataset() } as unknown as ExpenseModel
 

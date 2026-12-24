@@ -42,9 +42,18 @@ export function useDeleteWindow(): {
   return { opened, open: () => setOpened({ returned: null }), close: () => setOpened(null) }
 }
 
+const firstSignIn = ({ signIns }: Pick<Session, 'signIns'>) =>
+  signIns?.find((signIn) => signIn.first) ?? (signIns?.length === 1 ? signIns[0] : undefined)
+
+/**
+ * Apple's reviewer, whose one sign-in is the review code. Nothing can confirm it is them, and the server deletes their
+ * account without asking for it.
+ */
+export const isReviewer = (session: Pick<Session, 'signIns'>): boolean => firstSignIn(session)?.provider === 'review'
+
 /** The first sign-in, which alone can confirm it is the person: its provider, and the address to show, if any. */
-export function firstOf({ signIns }: Pick<Session, 'signIns'>): { provider: Provider; email: string | null } | null {
-  const first = signIns?.find((signIn) => signIn.first) ?? (signIns?.length === 1 ? signIns[0] : undefined)
+export function firstOf(session: Pick<Session, 'signIns'>): { provider: Provider; email: string | null } | null {
+  const first = firstSignIn(session)
   if (first?.provider !== 'apple' && first?.provider !== 'google') return null
   return { provider: first.provider, email: first.email }
 }
