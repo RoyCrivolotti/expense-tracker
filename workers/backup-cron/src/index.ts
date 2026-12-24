@@ -3,6 +3,7 @@ import { clearOldCaptureText } from '#functions/_shared/captureSweep.ts'
 import { clearEndedSignIns } from '#functions/_shared/endedSignIns.ts'
 import type { Env } from '#functions/_shared/env.ts'
 import { clearWhatNobodyLeft } from '#functions/_shared/leftBehind.ts'
+import { sweepEntitlements } from '#functions/_shared/sweep/entitlementSweep.ts'
 import { runJobs } from './runJobs'
 
 async function backup(env: Env): Promise<ScheduledBackup> {
@@ -30,6 +31,8 @@ export default {
       () => clearOldCaptureText(env.DB),
       // A row deleted here comes back only from today's backup, so the check waits for a day that has a whole one.
       async () => (whole ? clearWhatNobodyLeft(env) : 'left behind: not looked for, since today’s backup is not whole'),
+      // Last: it reports every night, and removes nobody on a night without a whole backup.
+      () => sweepEntitlements(env, whole),
     ])
   },
 }

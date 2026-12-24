@@ -185,6 +185,8 @@ describe('the cron worker', () => {
       `a@b.com/${today}.json`,
       `_system/${today}/tables.json`,
       `_system/${today}/manifest.json`,
+      // The daily sweep's report, written after the backup in the same run.
+      `_reports/sweep/${today}.json`,
     ])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('backup: wrote 1 owner(s)'))
   })

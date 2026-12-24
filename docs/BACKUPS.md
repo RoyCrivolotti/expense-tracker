@@ -138,6 +138,13 @@ follows the batch did). It deletes them and logs whose they were, by number, and
 Rows go first, then photos, so a delete that fails leaves the photos for the next run. A failure shows as a failed cron
 run and in the worker's log. Nobody is emailed, as for the rest of this clean-up: the alerts are for backups alone.
 
+### The removal after 90 days
+
+Last, the [daily sweep](./SUBSCRIPTIONS.md#the-daily-sweep) keeps the subscription clocks true and, with
+`REMOVE_UNENTITLED=1`, removes whoever has had no access for 90 days; on a night whose backup is not whole it removes
+nobody. Its report goes to `_reports/sweep/<date>.json` in this bucket. `_reports/sweep` is not an owner: nothing is
+backed up under it and no restore reads it, and the reports age out with the backups (`retentionDays`, 14 by default).
+
 ## Restoring
 
 Restoring only produces SQL. `scripts/restore-backup.ts` reads files, never a database or the bucket, so the statements

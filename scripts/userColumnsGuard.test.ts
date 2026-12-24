@@ -42,6 +42,11 @@ const MAY_NAME = new Map([
   ['scripts/seedDev/testKit.ts', 'fills an in-memory database for the tests of the staging copy'],
   ['functions/_shared/testing/peopleKit.ts', 'makes up people for the tests of removing one; runs in tests alone'],
   ['functions/_shared/testing/storeWorld.ts', 'makes up people for the tests of the store; runs in tests alone'],
+  ['functions/_shared/testing/sweepWorld.ts', 'makes up people for the tests of the daily sweep; runs in tests alone'],
+  [
+    'functions/_shared/sweep/sweepReads.ts',
+    'leaves carried-over ledgers out of every read of the daily sweep, in the query; decides nothing else by it',
+  ],
   ['scripts/offlineStart/signIn.mjs', 'gives the people of the browser checks a ledger, in a database in memory'],
   ['scripts/verify-new-ledger.mjs', 'reads whether a ledger was started, in that same database in memory'],
 ])

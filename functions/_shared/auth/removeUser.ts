@@ -24,6 +24,7 @@ import { NoteKeyRefused, noteKey, noteStatements, sameSignInsSql, signInsOf } fr
 import { LEDGER_TABLES, NUMBERED_TABLES } from './personTables'
 import { RemovalRefused } from './removalRefused'
 import { deletePhotos, photosOf, photosStay } from './removedPhotos'
+import { scheduledGuard, scheduledRules, type SweepRead } from './scheduledRemoval'
 import { endSessionsOfRemovedPerson } from './sessions'
 
 export type RemovalWay =
@@ -31,12 +32,15 @@ export type RemovalWay =
   | { way: 'asked' }
   /** The operator removes them. Each flag lets one refusal pass, for a caller that has said what it means. */
   | { way: 'operator'; evenIfRenewing?: boolean; evenIfPhotosStay?: boolean }
+  /** The daily sweep, 90 days after their access ended (`sweep/entitlementSweep.ts`). Nobody asked for it. */
+  | { way: 'schedule'; read: SweepRead }
 
 /** Whom each way may remove. */
 const RULES: Record<RemovalWay['way'], { carriedOver: boolean; renewing: boolean }> = {
   // Apple's charges go on either way. The person is told so before they confirm, and it is theirs to decide.
   asked: { carriedOver: false, renewing: true },
   operator: { carriedOver: true, renewing: false },
+  schedule: { carriedOver: false, renewing: false },
 }
 
 /** Runs the statements as one transaction, and rejects if it failed, with nothing written. */
@@ -192,6 +196,7 @@ async function removable(
   if (isOwnerEmail(env, ownerOf(user))) throw new RemovalRefused(userId, 'operator')
   const renewing = mayBeRenewing(how) ? [] : await stillRenewing(env.DB, userId)
   if (renewing.length > 0) throw new RemovalRefused(userId, 'renewing', renewing)
+  if (how.way === 'schedule') await scheduledRules(env, user, how.read)
   return user
 }
 
@@ -204,6 +209,7 @@ function guardFor(
   userId: number,
   how: RemovalWay,
 ): D1PreparedStatement {
+  if (how.way === 'schedule') return scheduledGuard(db, userId, how.read)
   const exists = 'EXISTS (SELECT 1 FROM users WHERE id = ?)'
   if (mayBeRenewing(how)) return db.prepare(guardSql(exists)).bind(userId)
   const nothingRenews = `NOT EXISTS (SELECT 1 FROM apple_subscriptions WHERE user_id = ? AND ${MAY_STILL_CHARGE})`

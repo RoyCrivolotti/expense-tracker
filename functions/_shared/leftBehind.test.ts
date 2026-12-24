@@ -385,7 +385,8 @@ describe('in the daily run', () => {
 
   beforeEach(async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    lines = () => warn.mock.calls.map(([line]) => String(line))
+    // The sweep runs after the check and says its own line; its tests are in `sweep/`.
+    lines = () => warn.mock.calls.map(([line]) => String(line)).filter((line) => !line.startsWith('sweep: '))
     photos.fail = new Error('R2 is down')
     await remove(BEN.id)
     photos.fail = null
@@ -429,6 +430,12 @@ describe('in the daily run', () => {
     // Capture is in no backup, so its clean-up runs whatever happened to the backup.
     expect(lines().at(-2)).toMatch(/^capture: \d+ message/)
     expect(lines().at(-1)).toBe('left behind: not looked for, since today’s backup is not whole')
+  })
+
+  it('the sweep runs last, every night, and says whether removal is on', async () => {
+    const warn = vi.mocked(console.warn)
+    await daily({ ...env, BACKUPS: backupBucket().binding })
+    expect(String(warn.mock.calls.at(-1)?.[0])).toMatch(/^sweep: removal off, /)
   })
 
   it('the worker is given the bucket the photos are in', () => {
