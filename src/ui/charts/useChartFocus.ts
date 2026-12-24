@@ -57,6 +57,10 @@ export function useChartFocus(
   // A finger sliding along the chart, from pointer down to up. Between two steps it is
   // still on the chart, so the nearest step stays rather than the tooltip blinking out.
   const dragging = useRef(false)
+  // Whether a finger picked the focus. A tap leaves a mouse pointer behind in some browsers (Chrome's touch emulation,
+  // at least), which "leaves" the chart as the page scrolls under it: that must not clear a year the finger picked,
+  // or scrolling down to the list that reads it would.
+  const byFinger = useRef(false)
 
   const dismiss = useCallback(() => {
     if (!sticky) setActive(null)
@@ -78,11 +82,13 @@ export function useChartFocus(
   )
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    byFinger.current = e.pointerType !== 'mouse'
     pick(e.clientX, e.clientY, e.currentTarget, dragging.current)
   }
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerType !== 'mouse') e.preventDefault()
+    byFinger.current = e.pointerType !== 'mouse'
     dragging.current = true
     pick(e.clientX, e.clientY, e.currentTarget, true)
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -93,7 +99,7 @@ export function useChartFocus(
   }
 
   const onPointerLeave = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.pointerType !== 'mouse') return
+    if (e.pointerType !== 'mouse' || byFinger.current) return
     dismiss()
   }
 
