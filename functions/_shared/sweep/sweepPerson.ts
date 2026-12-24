@@ -34,9 +34,11 @@ import type { Env } from '../env'
 import { HttpError } from '../http'
 import { storedTimeMs } from '../storedTime'
 import { recheckWithApple } from '../store/recheck'
-import { lineOf, safeLine } from './sweepLine'
+import { lineOf } from './sweepLine'
+import { NO_ANSWER, NOT_SET_UP, NOT_STORED } from './sweepNights'
 import { countsOf, notAnsweredSince, personById, subscriptionsOf } from './sweepReads'
-import { kindOf, type PersonLine } from './sweepReport'
+import { logRemoving, type PersonLine } from './sweepReport'
+import { AfterRemovalBatch, undecidedLine } from './sweepUndecided'
 
 /** What deciding about one person takes. */
 export interface PersonDeps {
@@ -93,8 +95,8 @@ export function isOver(
 }
 
 /**
- * `decideOne`, with any error caught here, so that one person's error leaves everyone after them decided. They are
- * reported as kept unless they are gone, which only an error after a committed batch leaves.
+ * `decideOne`, with any error caught here, so that one person's error leaves everyone after them decided
+ * (`sweepUndecided.ts`).
  */
 export async function decideSafely(
   deps: PersonDeps,
@@ -102,18 +104,8 @@ export async function decideSafely(
 ): Promise<PersonLine> {
   try {
     return await decideOne(deps, due)
-  } catch (error) {
-    console.error(`sweep: person ${due.user.id} could not be decided`, error)
-    const error_ = kindOf(error)
-    const gone = await personById(deps.env.DB, due.user.id).then(
-      (p) => p === null,
-      () => null,
-    )
-    const why =
-      gone === true
-        ? 'they are gone, though their removal ended in an error'
-        : `not decided: an error stopped it${gone === null ? ', and whether they are still here could not be read' : ''}`
-    return { ...(await safeLine(deps, due, gone === true ? 'removed' : 'kept', why)), error: error_ }
+  } catch (thrown) {
+    return undecidedLine(deps, due, thrown)
   }
 }
 
@@ -145,18 +137,17 @@ async function askAppleAbout(
   const production = rows.filter((row) => row.environment === 'Production')
   if (production.length === 0) return null
   const { apple, settings } = deps
-  if (apple === null || settings === null) return 'Apple is not set up, so their subscription could not be asked about'
+  if (apple === null || settings === null) return NOT_SET_UP
   const askedAt = deps.clock()
   for (const { originalTransactionId } of production) {
     const asked = await askApple(deps, apple, settings, { originalTransactionId, holder: user.id })
-    if (asked === 'failed') return 'Apple could not answer about their subscription'
+    if (asked === 'failed') return NO_ANSWER
     if (asked === 'not-held') return 'Apple’s answer did not hold their subscription'
     if (asked === 'not-theirs') return 'Apple’s answer is about a purchase made under another sign-in'
   }
   // Only an answer stored tonight is Apple's last word on them. This holds by itself whatever the outcomes above say: a
   // purchase left for another sign-in, with auto-renew off, is kept here and by nothing after it.
-  if ((await notAnsweredSince(deps.env.DB, user.id, askedAt)) > 0)
-    return 'Apple’s answer about them was not stored tonight'
+  if ((await notAnsweredSince(deps.env.DB, user.id, askedAt)) > 0) return NOT_STORED
   return null
 }
 
@@ -224,18 +215,23 @@ async function remove(
 ): Promise<PersonLine> {
   const { env } = deps
   const line = await lineOf(deps, read, 'removed', '90 days without access')
+  logRemoving(line)
+  let sent = false
   try {
     const { photosLeft } = await removeUser(
       env,
       read.user.id,
       { way: 'schedule', read: read.sweepRead },
-      (statements) => env.DB.batch(statements),
+      (statements) => {
+        sent = true
+        return env.DB.batch(statements)
+      },
     )
     const appleTold = await tellApple()
     return { ...line, why: `${line.why}; photos left: ${photosLeft ?? 'unknown'}; Apple told: ${appleTold}` }
   } catch (error) {
     if (error instanceof RemovalRefused) return { ...line, outcome: 'kept', why: `refused: ${error.why}` }
     if (isGuardFailure(error)) return { ...line, outcome: 'kept', why: 'changed while deciding' }
-    throw error
+    throw sent ? new AfterRemovalBatch(error) : error
   }
 }

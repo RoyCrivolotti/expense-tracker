@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sweepEntitlements } from '#functions/_shared/sweep/entitlementSweep.ts'
-import { reportKey, type SweepReport } from '#functions/_shared/sweep/sweepReport.ts'
+import { reportKey, summary, type SweepReport } from '#functions/_shared/sweep/sweepReport.ts'
 import { createSweepWorld, DAY, type SweepWorld } from '#functions/_shared/testing/sweepWorld.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 
@@ -16,7 +16,12 @@ const NOW = Date.UTC(2029, 6, 15, 3, 20)
 let w: SweepWorld
 
 beforeEach(() => {
-  for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => undefined)
+  // Cleared each time: the logs are read by some tests, and a spy keeps the calls of the tests before.
+  for (const level of ['log', 'warn', 'error'] as const) {
+    vi.spyOn(console, level)
+      .mockImplementation(() => undefined)
+      .mockClear()
+  }
   const sqlite = migratedDatabase()
   w = createSweepWorld({ sqlite, d1: sqliteD1(sqlite, newStats()) }, NOW)
 })
@@ -170,6 +175,33 @@ describe('an error with one person', () => {
     })
   })
 
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])(
+    'removal %s: they delete their account while being decided, then an error: never reported as removed',
+    async (_switch, removing) => {
+      const person = w.person({ clock: NOW - 150 * DAY })
+      const other = w.person({ clock: NOW - 95 * DAY })
+      const deleteThemself = failing((sql, args) => {
+        if (!signInsReadOf(person)(sql, args)) return false
+        w.sqlite.prepare('DELETE FROM user_identities WHERE user_id = ?').run(person)
+        w.sqlite.prepare('DELETE FROM users WHERE id = ?').run(person)
+        return true
+      })
+      const report = await w.run({ removing, db: deleteThemself })
+      expect(w.exists(person)).toBe(false)
+      expect(w.lineOf(report, person)).toMatchObject({
+        outcome: 'kept',
+        why: 'removed another way while an error stopped it',
+        error: 'Error: D1_ERROR: injected for the test',
+      })
+      expect(w.lineOf(report, other)?.outcome).toBe(removing ? 'removed' : 'would-remove')
+      expect(summary(report)).toMatch(new RegExp(`^sweep: removal ${_switch}, 2 due, ${removing ? 1 : 0} removed, `))
+      expect(await storedReport()).toEqual(report)
+    },
+  )
+
   it('nothing about them can be read after the error: a line without counts, and read first if it would remove', async () => {
     const person = w.person({ clock: NOW - 120 * DAY })
     const other = w.person({ clock: NOW - 130 * DAY })
@@ -217,5 +249,48 @@ describe('a step that fails as a whole', () => {
     const report = await storedReport()
     expect(report.failed).toMatch(/^asking Apple again failed /)
     expect(report.clocks.looked).toBe(0)
+  })
+
+  it.each([
+    ['asking Apple again', "s.environment = 'Production'"],
+    ['the removals', 'julianday(u.not_entitled_since) <= julianday(?)'],
+  ])('%s fails and storing the report fails too: a log line still names the step', async (step, sql) => {
+    const person = w.person({ clock: NOW - 91 * DAY })
+    w.row(person, { id: '2000000000000732', status: 2, checked: NOW - 30 * DAY })
+    vi.spyOn(w.bucket.binding, 'put').mockRejectedValue(new Error('R2 down'))
+    await expect(w.run({ db: failing((text) => text.includes(sql)) })).rejects.toThrow('R2 down')
+    const logged = vi.mocked(console.error).mock.calls.map((call) => String(call[0]))
+    expect(logged).toContain(
+      `sweep: ${step} failed (Error: D1_ERROR: injected for the test): nobody after it was decided; ` +
+        'removed before it: nobody',
+    )
+    expect(w.exists(person)).toBe(true)
+  })
+})
+
+describe('a run cut off during a removal', () => {
+  it('the log already names the person when their batch is written, and never does with the switch off', async () => {
+    const people = [91, 200].map((days, i) => w.person({ clock: NOW - days * DAY - i * 3_600_000 }))
+    const warned = () => vi.mocked(console.warn).mock.calls.map((call) => String(call[0]))
+    const atBatch = new Map<number, string[]>()
+    const watching = failing(
+      () => false,
+      (first, size) => {
+        if (size > 5 && typeof first[0] === 'number') atBatch.set(first[0], warned())
+        return 'through'
+      },
+    )
+    await w.run({ removing: false, db: watching })
+    expect(warned().filter((text) => text.includes('removing now'))).toEqual([])
+    expect(atBatch.size).toBe(0)
+    await w.run({ db: watching })
+    for (const person of people) {
+      expect(w.exists(person)).toBe(false)
+      const before = atBatch.get(person) ?? []
+      expect(before.filter((text) => text.startsWith(`sweep: person ${person},`))).toEqual([
+        expect.stringMatching(/: would-remove \(REMOVE_UNENTITLED is not set\)$/),
+        expect.stringMatching(/: removing now \(90 days without access\)$/),
+      ])
+    }
   })
 })

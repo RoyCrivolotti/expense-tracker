@@ -111,13 +111,16 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    through `refreshClock`, to the end that passed or to tonight, never to the sign-up day (which would give a person found
    late no warning at all). At most 1,000 clocks are written a night, the rest the next.
 3. **Who is due**: not entitled, with `removeAfter` passed, worked out by `decideEntitlement`, so Keel's free month counts
-   as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset): nobody is removed or asked about, and each is listed.
+   as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset; a value not a whole number fails the step): nobody is
+   removed or asked about, and each is listed. The [left-behind check](./BACKUPS.md)'s 20 is the same by chance.
 4. **Each one, right before**: Apple is asked again about every Production subscription of theirs. They are kept, and the
    report says why, when Apple fails in any way (`not_found` included), when its answer is about a purchase made under
    another sign-in, when that answer was not stored tonight, when Apple may still charge them (`stillRenewing`), when
    their Apple sign-in cannot be ended at Apple, or when they now have access (their clock is cleared). Somebody paying
    under another sign-in's tag (their own row in billing retry, their clock running on, Apple still taking their money)
-   is kept by the first two of those whatever their row says, and by the third too while auto-renew is on.
+   is kept by the first two of those whatever their row says, and by the third too while auto-renew is on. Nights kept
+   for want of an answer (Apple failing, its answer not stored, Apple not set up) are counted in a row from each night's
+   report (`sweepNights.ts`); from the third, the line says so and the summary counts them `stuck`.
 5. **Held, not removed**: a person with a tag and no subscription. A tag is made when they tap Subscribe, and a purchase
    that never reached Keel cannot be found from it, since Apple answers by transaction and never by tag. They stay in
    every report until somebody decides.
@@ -126,14 +129,12 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    ended or swapped) changed after the read, or a subscription of theirs was bound or answered for later. It writes the
    free-month note like any removal, and ends their Apple sign-in at Apple afterwards.
 
-An error with one person keeps them, says so in their line, and the rest are still decided. With the switch unset nobody
-is removed, and every person who would be is in the report as `would-remove`. Each line is logged as it is decided, and
-the report is stored as `_reports/sweep/<date>.json` in the backups bucket (one `put` a night) even when a step fails,
-saying which and who was removed before it. By number only: days without access, removal date, how many payments,
-subscriptions and tags, and what happened. A night with an error fails the cron run, which is the only alarm.
-
-`SWEEP_MAX_REMOVALS` and the [left-behind check](./BACKUPS.md)'s limit of 20 people are both 20 by chance; neither
-reads the other.
+An error with one person keeps them, says so in their line, and the rest are decided. With the switch unset nobody is
+removed, and each who would be is listed as `would-remove`. Each line is logged as it is decided, and a removal also
+just before its batch: a `removing now` line with no later line for them means the run was cut off there, and `users`
+says whether the batch was written. The report, `_reports/sweep/<date>.json` in the backups bucket, is stored even when
+a step fails, saying which and who was removed before it (logged first too). By number only: days without access,
+removal date, counts of payments, subscriptions and tags, the outcome. Any error fails the cron run, the only alarm.
 
 **What one run asks of D1.** One Worker invocation may make 10,000 D1 queries on Workers Paid (a `batch()` counts as
 one), shared with the backup before it ([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). Counted
@@ -156,8 +157,8 @@ Apple client: a copied `APPLE_API=fake` gives it no Apple at all.
   (`sweepPaying.integration.test.ts` states it). What closes it: the notices route keeps the tag of each purchase
   Apple tells of that no row holds, and the sweep holds anyone whose tag is among them. Until then every `removed` or
   `would-remove` line of somebody who ever had a subscription or a tag is marked `readFirst`.
-- Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone kept night after night for
-  Apple not answering, `stopped` and `failed`, and how many clocks the first night set.
+- Weeks of reports read with no surprise: every `readFirst` line, the `held` list, anyone counted `stuck`, `stopped` and
+  `failed`, and how many clocks the first night set.
 
 ## Errors never entitle and never lapse
 

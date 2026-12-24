@@ -39,7 +39,8 @@ export interface RowFields {
 
 export type RunOptions = Partial<SweepDeps> & {
   removing?: boolean
-  max?: number
+  /** `SWEEP_MAX_REMOVALS` as set, text included. */
+  max?: number | string
   /** Stands between the sweep and the database, to make some of its reads fail. */
   db?: (d1: D1Database) => D1Database
 }

@@ -14,6 +14,7 @@ import { decisionInputOf, refreshClock } from '../entitlement/entitlement'
 import type { Env } from '../env'
 import { clockedOver90Days, dueForRecheck, peoplePage, PEOPLE_PAGE, subscriptionsOf, SWEPT } from './sweepReads'
 import { bareLine, safeLine } from './sweepLine'
+import { counted, nightsAfter, nightsBefore, TOO_MANY_DUE, type Nights } from './sweepNights'
 import { askApple, decideSafely, isOver, type Due, type PersonDeps } from './sweepPerson'
 import { kindOf, record, summary, writeSweepReport, type SweepReport } from './sweepReport'
 
@@ -48,9 +49,15 @@ export function removalOn(env: Pick<Env, 'REMOVE_UNENTITLED'>): boolean {
   return (env.REMOVE_UNENTITLED ?? '').trim() === '1'
 }
 
-export function maxRemovals(env: Pick<Env, 'SWEEP_MAX_REMOVALS'>): number {
-  const n = Number((env.SWEEP_MAX_REMOVALS ?? '').trim())
-  return Number.isSafeInteger(n) && n > 0 ? n : DEFAULT_MAX_REMOVALS
+/**
+ * `SWEEP_MAX_REMOVALS`: unset is the default, and 0 removes nobody. Anything but a whole number is null, which fails the
+ * removals step: a mistyped limit must neither remove more than meant nor quietly stop removals with the run green.
+ */
+export function maxRemovals(env: Pick<Env, 'SWEEP_MAX_REMOVALS'>): number | null {
+  const text = (env.SWEEP_MAX_REMOVALS ?? '').trim()
+  if (text === '') return DEFAULT_MAX_REMOVALS
+  const n = Number(text)
+  return /^\d+$/.test(text) && Number.isSafeInteger(n) ? n : null
 }
 
 /** The daily Worker's step: builds the real Apple client (a scheduled run has no request, so never the fake). */
@@ -81,6 +88,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     rechecks: { due: 0, stored: 0, failed: 0, notTheirs: 0 },
     clocks: { looked: 0, set: 0, cleared: 0, unfinished: false },
     people: [],
+    unanswered: {},
   }
   const person: PersonDeps = {
     env,
@@ -90,21 +98,25 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     removing: report.removing,
     backupWhole: deps.backupWhole,
   }
+  const before = await nightsBefore(env.BACKUPS, report.date)
   let step = 'asking Apple again'
   try {
     await recheckDue(person, report, swept)
     step = 'the clocks'
     await keepClocks(person, report, swept)
     step = 'the removals'
-    await decideRemovals(person, report, swept)
+    await decideRemovals(person, report, swept, before)
   } catch (error) {
     // Each person's errors are caught where they are decided, so this is a step's own read failing.
     const removed = report.people.filter((p) => p.outcome === 'removed').map((p) => p.person)
     report.failed =
       `${step} failed (${kindOf(error)}): nobody after it was decided; ` +
       `removed before it: ${removed.length > 0 ? removed.join(', ') : 'nobody'}`
+    // Logged before the report is stored, so the step is named even when storing it fails too and its error wins.
+    console.error(`sweep: ${report.failed}`)
     throw error
   } finally {
+    report.unanswered = nightsAfter(report, before)
     await writeSweepReport(env.BACKUPS, report)
   }
   return report
@@ -173,18 +185,23 @@ async function decideRemovals(
   deps: PersonDeps,
   report: SweepReport,
   swept: string,
+  before: Nights,
 ): Promise<void> {
+  if (report.maxRemovals === null) {
+    const text = JSON.stringify(deps.env.SWEEP_MAX_REMOVALS).slice(0, 24)
+    throw new Error(`SWEEP_MAX_REMOVALS is ${text}, not a whole number of zero or more`)
+  }
   const due = await dueNow(deps, swept)
   if (due.length > report.maxRemovals) {
     report.stopped = `${due.length} people are due, more than ${report.maxRemovals}: nobody was removed or asked about`
     for (const [i, person] of due.entries()) {
       const line = i < MAX_COUNTED_WAITING ? safeLine : bareLine
-      record(report, await line(deps, person, 'waiting', 'too many are due tonight'))
+      record(report, await line(deps, person, 'waiting', TOO_MANY_DUE))
     }
     return
   }
   if (report.removing && !deps.backupWhole) report.stopped = 'tonight’s backup is not whole: nobody was removed'
-  for (const person of due) record(report, await decideSafely(deps, person))
+  for (const person of due) record(report, counted(await decideSafely(deps, person), before))
 }
 
 /** Everyone whose removal date has passed, by the decision, not the column. */
