@@ -6,6 +6,7 @@ import { makeDataset } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
+import { categoryColor } from '../components/categoryColor'
 import { DefinitionsEditor } from './DefinitionsEditor'
 
 const DINING: Category = { id: 1, name: 'Dining', monthlyBudgetCents: 30_000, sortOrder: 0, active: true }
@@ -34,6 +35,18 @@ describe('DefinitionsEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it("sets a category's mark in a disc of its colour, and leaves an account's row as it was", () => {
+    renderEditor()
+    const categoryRow = editCategory().parentElement!
+    const accountRow = editAccount().parentElement!
+
+    const disc = categoryRow.querySelector<HTMLElement>('[aria-hidden][style]')
+    expect(disc?.style.getPropertyValue('--disc')).toBe(categoryColor(DINING))
+    expect(disc).toHaveTextContent('D')
+    expect(categoryRow).toHaveTextContent('Dining')
+    expect(accountRow.querySelector('[style]')).toBeNull()
   })
 
   it('opens an account in the editor from its row', async () => {
