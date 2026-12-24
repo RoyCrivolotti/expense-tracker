@@ -95,6 +95,8 @@ const STATES = {
   grace: { began: null, row: { status: 4, expires: -6 * DAY, grace: 10 * DAY, renew: 1 } },
   'payment-failed': { began: null, row: { status: 3, expires: -20 * DAY, renew: 1 } },
   paying: { began: null, row: { status: 1, expires: 20 * DAY, renew: 1 } },
+  'paying-yearly': { began: null, row: { status: 1, expires: 300 * DAY, renew: 1, product: 'keel.yearly' } },
+  cancelled: { began: null, row: { status: 1, expires: 12 * DAY, renew: 0 } },
 }
 
 /** A host of the app's own sign-in, Ana signed in with a ledger of the demo rows and nothing that lets her write yet. */
@@ -103,7 +105,13 @@ async function ownHost(
   { viewport = PHONE, colorScheme = 'light', inApp = false, fontScale = 1, removal = true } = {},
 ) {
   // The daily removal switched on, unless a check says otherwise: only then are removal days named.
-  const signIn = await startSignIn({ env: removal ? { REMOVE_UNENTITLED: '1' } : {} })
+  const signIn = await startSignIn({
+    env: {
+      APPLE_PRODUCT_IDS: 'keel.monthly,keel.yearly',
+      APPLE_PRODUCT_PLANS: 'keel.monthly=monthly,keel.yearly=yearly',
+      ...(removal ? { REMOVE_UNENTITLED: '1' } : {}),
+    },
+  })
   signIn.setStarted(true)
   const site = await startSite({ root: DIST, signIn })
   // A picture in WebKit puts a style of its own in the page, which the policy stops.
@@ -151,10 +159,11 @@ async function ownHost(
         .prepare(
           `INSERT INTO apple_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at,
              grace_expires_at, auto_renew, in_intro_offer, revoked_at, apple_signed_at, checked_at, bound_at)
-           VALUES ('2000000000000001', ?, 'Production', 'keel.monthly', ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+           VALUES ('2000000000000001', ?, 'Production', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
         )
         .run(
           id,
+          row.product ?? 'keel.monthly',
           row.status,
           iso(now + row.expires),
           row.grace ? iso(now + row.grace) : null,
@@ -164,6 +173,10 @@ async function ownHost(
           iso(now),
           iso(now),
         )
+    },
+    /** Free access, Keel's own. */
+    free() {
+      signIn.db.prepare("UPDATE users SET free_reason = 'stand-in' WHERE id = ?").run(id)
     },
     /** The server cannot read the entitlement: its table is gone until `back`. */
     unreadable() {
@@ -757,6 +770,81 @@ async function addInApp(
   }
 }
 
+const KEPT = /^Keel keeps your ledger until the \d{1,2}(st|nd|rd|th) of [A-Z][a-z]+ \d{4}\. /
+
+/** What Settings, Account says of each state, as it says it, and of the day the ledger may be removed, as the Dashboard does. */
+const SETTINGS = {
+  quiet: ['Free month', /^Until \d{1,2} [A-Z][a-z]+ \d{4}\. After that/],
+  'month-over': [
+    'No subscription',
+    /^Your free month ended on \d{1,2} [A-Z][a-z]+ \d{4}\. To subscribe, open/,
+    /^Keel keeps your ledger until the \d{1,2}(st|nd|rd|th) of [A-Z][a-z]+ \d{4}\. If you haven’t subscribed by then/,
+  ],
+  'near-removal': ['No subscription', /^Your free month ended on /, new RegExp(`${KEPT.source}That’s in \\d+ days\\.`)],
+  'removal-passed': ['No subscription', /^Your free month ended on /, /^Your data can be deleted any day now\. /],
+  paying: ['Keel monthly', /^Renews on \d{1,2} [A-Z][a-z]+ \d{4}\.$/],
+  'paying-yearly': ['Keel yearly', /^Renews on \d{1,2} [A-Z][a-z]+ \d{4}\.$/],
+  cancelled: ['Keel monthly, cancelled', /^Everything works until \d{1,2} [A-Z][a-z]+ \d{4}\. After that/],
+  grace: ['Apple couldn’t take your payment', /^Everything still works until/],
+  'payment-failed': ['Apple couldn’t take your payment', /^You can look and export\./],
+  refunded: ['No subscription', /^Apple refunded it on \d{1,2} [A-Z][a-z]+ \d{4}\. To subscribe/],
+  ended: ['No subscription', /^Your subscription ended on \d{1,2} [A-Z][a-z]+ \d{4}\. To subscribe/],
+  never: ['No subscription', /^Keel is read-only without a subscription\. To subscribe/],
+}
+
+/** Settings, Account, Subscription: each state named, with the egg, and nothing of it at the old address. */
+async function settingsPart(
+  browser,
+  engine,
+) {
+  const world = await ownHost(browser)
+  const { page } = world
+  const toAccount = async () => {
+    await tab(page, 'Settings')
+    await page.getByRole('tab', { name: 'Account' }).click()
+    await page.getByRole('heading', { name: 'Subscription' }).waitFor({ timeout: 10_000 })
+  }
+  const card = () =>
+    page.getByRole('heading', { name: 'Subscription' }).locator('xpath=../following-sibling::section[1]')
+  try {
+    for (const [state, [name, text, removal]] of Object.entries(SETTINGS)) {
+      const where = `${engine}, Settings, ${state}`
+      world.set(state)
+      await world.open()
+      await toAccount()
+      const said = (await card().innerText()).split('\n').filter(Boolean)
+      check(where, `is named ${name}`, said[0] === name, said.join(' | '))
+      check(where, 'and says what it means', text.test(said[1] ?? ''), said[1])
+      if (removal)
+        check(
+          where,
+          'and the day the ledger may be removed, as the Dashboard says it',
+          removal.test(said[2] ?? ''),
+          said[2],
+        )
+      if (SHOTS) {
+        await page.waitForTimeout(400)
+        // The add button floats over whatever is under it, and is no part of this.
+        await page.getByRole('button', { name: 'Add transaction' }).evaluateAll((all) => {
+          for (const button of all) button.style.visibility = 'hidden'
+        })
+        await card().screenshot({ path: join(SHOTS, `${engine}-settings-${state}.png`) })
+      }
+    }
+    world.free()
+    await world.open()
+    await toAccount()
+    check(`${engine}, Settings, free access`, 'is named so', (await card().innerText()).startsWith('Free access'))
+    if (SHOTS) await card().screenshot({ path: join(SHOTS, `${engine}-settings-free.png`) })
+    world.set('month-over')
+    await world.open()
+    await toAccount()
+    await shot(page, `${engine}-settings-account`)
+  } finally {
+    await world.close()
+  }
+}
+
 /** Nothing sticks out at the smallest width with larger text, light and dark, nor on a computer. */
 async function fits(
   browser,
@@ -816,6 +904,14 @@ async function oldAddress(
       if (name === 'Dashboard' || name === 'Transactions')
         await shot(page, `${engine}-old-address-${name.toLowerCase()}`)
     }
+    await page.getByRole('tab', { name: 'Account' }).click()
+    await page.waitForTimeout(600)
+    check(
+      `${engine}, the old address, Settings, Account`,
+      'has no part about a subscription',
+      (await page.getByRole('heading', { name: 'Subscription' }).count()) === 0,
+    )
+    await shot(page, `${engine}-old-address-settings-account`)
   } finally {
     await context.close()
     await site.close().catch(() => undefined)
@@ -833,6 +929,7 @@ const SCENARIOS = [
   changesWithout,
   notSavedRoom,
   addInApp,
+  settingsPart,
   fits,
 ]
 
