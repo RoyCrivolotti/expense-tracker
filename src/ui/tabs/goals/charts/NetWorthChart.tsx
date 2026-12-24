@@ -13,7 +13,7 @@ import { useNetWorthChart, type NetWorthChartModel } from './useNetWorthChart'
 
 /** The card's header, the line above the chart, and the chart. */
 function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: NetWorthChartProps['headerAside'] }) {
-  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint } = m
+  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint, title } = m
   const { isHero, todayIndex } = env
   const { chartSeries, fiChartMarker, startMarks, formatValue, valueTags } = marks
   const { lines: refLines, curves: refCurves, highlight: refHighlight, annotations } = marks.pick
@@ -22,7 +22,9 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
     <>
       <ChartHeader
         isHero={isHero}
+        narrow={env.narrow}
         money={sheet.money}
+        title={title}
         aside={headerAside}
         windows={placed.heroWindows}
         value={placed.heroWindow}

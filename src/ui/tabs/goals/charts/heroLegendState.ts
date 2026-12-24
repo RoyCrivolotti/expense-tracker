@@ -34,6 +34,8 @@ export interface LineReading {
   values: readonly (number | undefined)[]
   /** Its figure on the day it ends, in the same money, which a row past its end shows with the year. */
   last?: number | undefined
+  /** Its figure on the day it starts, in the same money, whatever window the chart shows. */
+  first?: number | undefined
 }
 
 /** Everything the legend, the chips and the full-screen readout read the lines from. */

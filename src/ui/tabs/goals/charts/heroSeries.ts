@@ -222,13 +222,15 @@ export function lineReadings(
       return nominalMode ? Math.round(value * deflator(year, inflationRate)) : value
     }
     const lastYear = own[own.length - 1]?.year ?? 0
-    if (line.offsetYears === 0) return { ...s, last: s.values[lastYear] ?? read(lastYear) }
+    if (line.offsetYears === 0)
+      return { ...s, last: s.values[lastYear] ?? read(lastYear), first: s.values[0] ?? read(0) }
     return {
       id: s.id,
       color: s.color,
       dashed: s.dashed,
       values: years.map(read),
       last: read(line.offsetYears + lastYear),
+      first: read(line.offsetYears),
     }
   })
 }

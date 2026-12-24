@@ -16,9 +16,10 @@ export function floatSideFor(
 /** Pixels: tall enough on a desktop to read thirty years, short enough on a phone to fit above the fold. */
 function heroHeight(narrow: boolean): number {
   // A wide screen gives the chart the page's width, and a plot that wide needs the height to
-  // stay a chart and not a ribbon. The open scenario's chip is as tall as its tags make it, and the
-  // levers bar held at the bottom of a 1280x800 screen still has to clear the legend under the chart.
-  return narrow ? 210 : 316
+  // stay a chart and not a ribbon. The open scenario's chip is as tall as its tags make it, the
+  // title is two lines (what the chart is, then what the plan comes to), and the levers bar held
+  // at the bottom of a 1280x800 screen still has to clear the legend under the chart.
+  return narrow ? 210 : 304
 }
 
 const PROJECTION_LABEL = 'Invested portfolio projection by year'

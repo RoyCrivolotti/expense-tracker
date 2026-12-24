@@ -6,6 +6,7 @@ import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.t
 import { computeChartDisplayData, deflatePoints, inflatePoints, inflateSeries } from './nominalTransform'
 import { pointSeriesValueAt } from './checkinChartUtils'
 import { planFromToday, projectNetWorth, resolveMoneyFormat, scenarioToParams } from '#src/engine/index.ts'
+import { formatMoneyShort } from '../chartTheme'
 import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import { makeScenario } from '#src/testing/factories.ts'
 import { defaultMilestones } from '#src/engine/index.ts'
@@ -1295,33 +1296,36 @@ describe('NetWorthChart money label', () => {
       />,
     )
 
-  it("names the plan's euros beside the title of the wide hero, without changing the title", () => {
+  const eyebrow = (text: string) => screen.getByText(`Invested portfolio projection, ${text}`)
+
+  it("names the chart and the plan's euros above the wide hero's title, which says what the plan comes to", () => {
     stubWidth(false)
     renderHero()
-    expect(screen.getByRole('heading', { name: 'Invested portfolio projection' })).toBeInTheDocument()
-    expect(screen.getByText('in 2026 euros')).toBeInTheDocument()
+    expect(eyebrow('in 2026 euros')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toMatch(/^Scenario reaches .+ invested in 30 years$/)
   })
 
   it("names the account's euros in the Nominal view", () => {
     stubWidth(false)
     renderHero({ nominalMode: true })
-    expect(screen.getByText('in euros on your account in each year')).toBeInTheDocument()
-    expect(screen.queryByText('in 2026 euros')).not.toBeInTheDocument()
+    expect(eyebrow('in euros on your account in each year')).toBeInTheDocument()
+    expect(screen.queryByText(/in 2026 euros/)).not.toBeInTheDocument()
   })
 
   it("names today's euros for a plan with no start date", () => {
     stubWidth(false)
     renderHero({ draft: { ...defaultDraft, planStartDate: null } })
-    expect(screen.getByText("in today's euros")).toBeInTheDocument()
+    expect(eyebrow("in today's euros")).toBeInTheDocument()
   })
 
-  it("says it above the phone's chart, with what the marks mean folded under the chart, word for word", () => {
+  it("says it with the phone's title, and folds what the marks mean under the chart, word for word", () => {
     stubWidth(true)
     const { container } = renderHero()
-    const lead = screen.getByText('In 2026 euros.')
+    const lead = eyebrow('in 2026 euros')
     const help = screen.getByText(/^At a purchase year, return and contributions apply before the down payment/)
     const svg = container.querySelector('svg[role="img"]')!
     expect(lead.compareDocumentPosition(svg) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('In 2026 euros.')).not.toBeInTheDocument()
     expect(help.closest('details')).not.toBeNull()
     expect(help.closest('details')!.querySelector('summary')!.textContent).toBe('How to read this chart')
     expect(svg.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -1518,5 +1522,218 @@ describe('NetWorthChart: picking a milestone', () => {
   it('is a hero chart’s alone', () => {
     render(<NetWorthChart milestones={milestones} scenarios={[]} draft={draft} />)
     expect(screen.queryByRole('group', { name: 'Milestones' })).not.toBeInTheDocument()
+  })
+})
+
+describe('NetWorthChart: the hero title says what the chart draws', () => {
+  const format = resolveMoneyFormat('EUR', 'es-ES')
+  const titleOf = () => screen.getByRole('heading', { level: 3 }).textContent ?? ''
+  /** The figure the chip of the line being edited rests on, which is what the line reaches where the chart ends. */
+  const chipFigure = (store: ReturnType<typeof createHeroLegendStore>) => {
+    const item = store.get().find((i) => i.scenarioId === undefined && !i.dotted)
+    return formatMoneyShort(item!.valueCents!, format)
+  }
+
+  // Every parameter that moves the figure: inflation (none, negative, high), the money it is drawn in, the horizon,
+  // a balance large or small against the contributions, a purchase that takes most of it, and a plan with nothing.
+  const plans = [
+    { name: 'big balance, low inflation', inflation: 0.02, nominal: false, over: {} },
+    { name: 'no inflation, nominal', inflation: 0, nominal: true, over: { horizonYears: 12 } },
+    { name: 'negative inflation, nominal', inflation: -0.01, nominal: true, over: { horizonYears: 7 } },
+    { name: 'high inflation', inflation: 0.08, nominal: false, over: { horizonYears: 1 } },
+    {
+      name: 'contributions dwarf the balance',
+      inflation: 0.03,
+      nominal: true,
+      over: { startInvestedCents: 1_000, monthlyContributionCents: 900_000, horizonYears: 40 },
+    },
+    {
+      name: 'a purchase that takes most of it',
+      inflation: 0.02,
+      nominal: false,
+      over: { startInvestedCents: 200_000_000, monthlyContributionCents: 0, housePurchaseYear: 1, horizonYears: 1 },
+    },
+  ] as const
+
+  it.each(plans)('names the chip\u2019s figure for the line being edited: $name', ({ inflation, nominal, over }) => {
+    const plan = makeScenario({ id: 4, name: 'Path A: Invest only', planStartDate: '2026-06-01', ...over })
+    const store = createHeroLegendStore()
+    render(
+      <MoneyFormatContext.Provider value={format}>
+        <AssumedInflationContext.Provider value={inflation}>
+          <NetWorthChart
+            milestones={[]}
+            scenarios={[plan]}
+            draft={plan}
+            activeId={plan.id}
+            variant="hero"
+            nominalMode={nominal}
+            legendStore={store}
+          />
+        </AssumedInflationContext.Provider>
+      </MoneyFormatContext.Provider>,
+    )
+    const figure = chipFigure(store)
+    expect(titleOf()).toContain(` ${figure} invested `)
+    expect(titleOf()).toMatch(new RegExp(` in ${plan.horizonYears} years?$`))
+    // In the plan's own money the figure is what the engine says the plan has invested at its end.
+    if (!nominal) {
+      const end = projectNetWorth(scenarioToParams(plan, inflation)).at(-1)!
+      expect(figure).toBe(formatMoneyShort(end.investedCents, format))
+    }
+  })
+
+  it('reads the year the chips rest on where scenarios start on different days, and says it as a calendar year', () => {
+    const plan = makeScenario({ id: 4, name: 'Later', planStartDate: '2026-07-01', horizonYears: 30 })
+    const earlier = makeScenario({ id: 5, name: 'Earlier', planStartDate: '2025-03-01', horizonYears: 32 })
+    const store = createHeroLegendStore()
+    render(
+      <MoneyFormatContext.Provider value={format}>
+        <NetWorthChart
+          milestones={[]}
+          scenarios={[plan, earlier]}
+          draft={plan}
+          activeId={plan.id}
+          variant="hero"
+          legendStore={store}
+        />
+      </MoneyFormatContext.Provider>,
+    )
+    expect(titleOf()).toContain(` ${chipFigure(store)} invested by `)
+    const hint = screen.getByText(/The values in the chips above are for \d{4}/).textContent ?? ''
+    expect(titleOf().slice(-4)).toBe(/for (\d{4})/.exec(hint)![1])
+  })
+
+  // Every reading the title and the chips can disagree on: alone or beside others, ending before or after them,
+  // starting on one day or on different ones (where the chips rest on a calendar year), in each window the chart
+  // offers and in both moneys.
+  const open = (over: Parameters<typeof makeScenario>[0]) => makeScenario({ id: 4, name: 'Open', ...over })
+  const other = (over: Parameters<typeof makeScenario>[0]) => makeScenario({ id: 5, name: 'Other', ...over })
+  const sets = [
+    { name: 'alone', plans: [open({ planStartDate: '2026-06-01', horizonYears: 30 })] },
+    {
+      name: 'beside a longer plan',
+      plans: [open({ planStartDate: '2026-06-01', horizonYears: 12 }), other({ planStartDate: '2026-06-01' })],
+    },
+    {
+      name: 'beside a shorter plan',
+      plans: [
+        open({ planStartDate: '2026-06-01', horizonYears: 25 }),
+        other({ planStartDate: '2026-06-01', horizonYears: 8 }),
+      ],
+    },
+    {
+      name: 'starting later than another',
+      plans: [
+        open({ planStartDate: '2026-07-01', horizonYears: 30 }),
+        other({ planStartDate: '2025-03-01', horizonYears: 32 }),
+      ],
+    },
+    {
+      name: 'ending before another starts',
+      plans: [
+        open({ planStartDate: '2025-01-01', horizonYears: 4 }),
+        other({ planStartDate: '2031-01-01', horizonYears: 20 }),
+      ],
+    },
+    {
+      name: 'ending years before another on a calendar',
+      plans: [
+        open({ planStartDate: '2028-01-01', horizonYears: 10, monthlyContributionCents: 25_000 }),
+        other({ planStartDate: '2025-01-01', horizonYears: 30 }),
+      ],
+    },
+    // Five, ten and fifteen years later: some window ends before the plan starts, and one holds only its first year.
+    ...[5, 10, 15].map((later) => ({
+      name: `starting ${later} years later`,
+      plans: [
+        open({ planStartDate: `${2026 + later}-01-01`, horizonYears: 20 }),
+        other({ planStartDate: '2026-01-01', horizonYears: 30 }),
+      ],
+    })),
+  ]
+  const cases = sets.flatMap((set) => [false, true].map((nominal) => ({ ...set, nominal })))
+
+  it.each(cases)('says the figure its chip rests on: $name, nominal $nominal', ({ plans, nominal }) => {
+    const plan = plans[0]!
+    const store = createHeroLegendStore()
+    const { container } = render(
+      <MoneyFormatContext.Provider value={format}>
+        <NetWorthChart
+          milestones={[]}
+          scenarios={plans}
+          draft={plan}
+          activeId={plan.id}
+          variant="hero"
+          nominalMode={nominal}
+          legendStore={store}
+        />
+      </MoneyFormatContext.Provider>,
+    )
+    let read = 0
+    for (const label of ['5Y', '10Y', '20Y', 'All']) {
+      const radio = within(container).queryByRole('radio', { name: label })
+      if (!radio) continue
+      fireEvent.click(radio)
+      const chip = store.get().find((i) => i.scenarioId === undefined && !i.dotted)!
+      const title = titleOf()
+      expect(title, label).toMatch(
+        /^Open (reaches .+ invested (in \d+ years?|by \d{4})|starts with .+ invested( in \d{4})?)$/,
+      )
+      // Every plan here grows from its own start, so none ends lower: it starts where the year read is its first, and
+      // reaches everywhere else, before it starts included (its own end).
+      const year = /(\d{4})$/.exec(title)?.[1]
+      const starts = year !== undefined && year === plan.planStartDate!.slice(0, 4) && !title.includes(' by ')
+      expect(title, label).toMatch(starts ? / starts with / : / reaches /)
+      if (chip.valueCents != null) {
+        expect(title, label).toContain(` ${formatMoneyShort(chip.valueCents, format)} invested `)
+        read += 1
+      } else {
+        // The chip shows no figure where the line has not reached the year the chips rest on (it starts later, or
+        // ends first on one start day): the title says the line's own end instead, which no other chip claims.
+        expect(title, label).toMatch(/ invested (in \d+ years?|by \d{4}|in \d{4})$/)
+        expect(chip.outOfRun, label).toBe(true)
+      }
+    }
+    expect(read).toBeGreaterThan(0)
+  })
+
+  it('names the open scenario as typed, and the draft as the unsaved draft', () => {
+    const plan = makeScenario({ id: 4, name: 'Path A' })
+    const { rerender } = render(
+      <NetWorthChart
+        milestones={[]}
+        scenarios={[plan]}
+        draft={{ ...plan, name: 'Path A, renamed' }}
+        activeId={4}
+        variant="hero"
+      />,
+    )
+    expect(titleOf()).toMatch(/^Path A, renamed reaches /)
+    rerender(
+      <NetWorthChart milestones={[]} scenarios={[plan]} draft={{ ...plan, name: '  ' }} activeId={4} variant="hero" />,
+    )
+    expect(titleOf()).toMatch(/^Path A reaches /)
+    rerender(<NetWorthChart milestones={[]} scenarios={[plan]} draft={plan} activeId={null} variant="hero" />)
+    expect(titleOf()).toMatch(/^The unsaved draft reaches /)
+    rerender(<NetWorthChart milestones={[]} scenarios={[]} draft={plan} activeId={null} variant="hero" />)
+    expect(titleOf()).toMatch(/^The unsaved draft reaches /)
+  })
+
+  it('reads the window when it is shorter than the plan, and a plan with nothing in it as staying at nothing', () => {
+    const plan = makeScenario({ id: 4, name: 'P' })
+    const { container, rerender } = render(
+      <NetWorthChart milestones={[]} scenarios={[plan]} draft={plan} activeId={4} variant="hero" />,
+    )
+    fireEvent.click(within(container).getByRole('radio', { name: '5Y' }))
+    expect(titleOf()).toMatch(/ invested in 5 years$/)
+    const empty = { ...plan, startInvestedCents: 0, monthlyContributionCents: 0 }
+    rerender(<NetWorthChart milestones={[]} scenarios={[empty]} draft={empty} activeId={4} variant="hero" />)
+    expect(titleOf()).toMatch(/^P stays at 0[,.]00 € invested for /)
+  })
+
+  it('keeps the small chart\u2019s title as it was', () => {
+    render(<NetWorthChart milestones={[]} scenarios={[defaultDraft]} draft={defaultDraft} activeId={1} />)
+    expect(screen.getByRole('heading', { name: 'Invested portfolio projection' })).toBeInTheDocument()
   })
 })
