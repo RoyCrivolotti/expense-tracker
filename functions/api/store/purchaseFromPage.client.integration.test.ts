@@ -214,6 +214,18 @@ describe('claiming', () => {
     ])
   })
 
+  it('says the purchase is handed over before the server is asked, and only when one is', async () => {
+    session = (await person()).session
+    const handed = () => log.push('handed over')
+    app.says = (tag) => handedOver('purchased', bought(tag))
+    await subscribe(handed)
+    expect(afterHello().slice(0, 3)).toEqual(['token', 'app openStore', 'handed over'])
+    log = []
+    app.says = () => ({ ok: true, outcome: 'cancelled' })
+    await subscribe(handed)
+    expect(log).not.toContain('handed over')
+  })
+
   it('claims a purchase that the app’s own list has already dropped', async () => {
     session = (await person()).session
     app.says = (tag) => {
