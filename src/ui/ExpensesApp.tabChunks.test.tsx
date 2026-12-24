@@ -50,11 +50,12 @@ describe('ExpensesApp parts kept out of the start-up bundle', () => {
     ])
     await act(() => Promise.resolve())
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Transactions' })[0]!)
-    expect(screen.getByPlaceholderText('Search description, notes or amount…')).toBeInTheDocument()
-
     fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
     expect(screen.getByRole('tablist', { name: 'Settings section' })).toBeInTheDocument()
+
+    // From Transactions, since Settings has no add button.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Transactions' })[0]!)
+    expect(screen.getByPlaceholderText('Search description, notes or amount…')).toBeInTheDocument()
 
     fireEvent.click(screen.getAllByLabelText('Add transaction')[0]!)
     expect(screen.getByRole('dialog')).toBeInTheDocument()

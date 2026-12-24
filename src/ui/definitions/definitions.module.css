@@ -60,6 +60,39 @@
   color: var(--color-accent);
 }
 
+/* A category name too long for its line breaks rather than running under Edit. */
+.categoryName {
+  overflow-wrap: break-word;
+}
+
+/* Edit as a word on the category rows. The word stays narrow so the name keeps its room, and a
+   44px square centred on it takes the tap. */
+.textEditBtn {
+  position: relative;
+  flex-shrink: 0;
+  margin-right: -0.15rem;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.textEditBtn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+}
+.textEditBtn:hover {
+  text-decoration: underline;
+}
+
 .addBtn {
   width: 100%;
   margin-top: 0.6rem;

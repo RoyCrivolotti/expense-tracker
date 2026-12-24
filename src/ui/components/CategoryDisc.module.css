@@ -1,0 +1,18 @@
+/*
+ * The tint is mixed with transparent, not with a surface colour, so the disc reads the same on the
+ * page and on a card. The letter is 60% the hue and 40% the text colour. categoryHues.test.ts reads
+ * both figures from here and checks 4.5:1 for every hue on every surface.
+ */
+.disc {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--disc-size);
+  height: var(--disc-size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--disc) 18%, transparent);
+  color: color-mix(in srgb, var(--disc) 60%, var(--color-text));
+  font-size: calc(var(--disc-size) * 0.4);
+  font-weight: 700;
+  line-height: 1;
+}

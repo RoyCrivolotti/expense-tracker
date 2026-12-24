@@ -54,6 +54,16 @@ describe('useAutoHideFab', () => {
     expect(result.current).toBe(true)
   })
 
+  it('comes back visible when it was switched off mid-scroll', () => {
+    const { result, rerender } = renderHook(({ on }) => useAutoHideFab(on), { initialProps: { on: true } })
+
+    void act(() => fireScroll())
+    rerender({ on: false })
+    rerender({ on: true })
+
+    expect(result.current).toBe(true)
+  })
+
   it('removes its scroll listener on unmount', () => {
     const removeSpy = vi.spyOn(window, 'removeEventListener')
     const { unmount } = renderHook(() => useAutoHideFab(true))

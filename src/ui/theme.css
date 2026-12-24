@@ -253,6 +253,42 @@ html[data-exp-theme='dark'] {
   --exp-danger-contrast: #0f1115;
 }
 
+/* category-hues:start
+ * Category colours, and nothing else uses them. Five hues rotate by category id (categoryColor.ts);
+ * grey is only for no category. CategoryDisc tints them, and categoryHues.test.ts checks every hue
+ * on every page and card colour of both themes, so change them here and run that test.
+ */
+:root,
+html[data-exp-theme='light'] {
+  --category-hue-1: #2f8f5b;
+  --category-hue-2: #c2571a;
+  --category-hue-3: #3b6ea5;
+  --category-hue-4: #9c7a00;
+  --category-hue-5: #8a4fbf;
+  --category-hue-none: #6b7280;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-exp-theme='light']) {
+    --category-hue-1: #4caf7d;
+    --category-hue-2: #e07a3f;
+    --category-hue-3: #5b8fd0;
+    --category-hue-4: #d0a52a;
+    --category-hue-5: #a77bd8;
+    --category-hue-none: #8b93a1;
+  }
+}
+
+html[data-exp-theme='dark'] {
+  --category-hue-1: #4caf7d;
+  --category-hue-2: #e07a3f;
+  --category-hue-3: #5b8fd0;
+  --category-hue-4: #d0a52a;
+  --category-hue-5: #a77bd8;
+  --category-hue-none: #8b93a1;
+}
+/* category-hues:end */
+
 /* Manrope's own line is 1.37 times its size, a device font's about 1.2, so left alone every screen grows by 3 to 4%.
    A font that comes late can still move the page a little: words take other widths, so a line may wrap elsewhere, and
    Safari never makes a text field shorter than its font's own line. */

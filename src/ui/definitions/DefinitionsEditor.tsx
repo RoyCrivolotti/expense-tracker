@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { formatCents } from '#src/engine/index.ts'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
-import type { ExpenseSettings } from '#src/types.ts'
+import type { Category, ExpenseSettings } from '#src/types.ts'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import { Card, SectionTitle } from '../components/primitives'
@@ -13,6 +13,7 @@ import type { EditTarget } from './configModalConfig'
 import { FlagList } from './FlagList'
 import { LabelList } from './LabelList'
 import { CategoryIcon } from '../components/CategoryIcon'
+import { CategoryDisc } from '../components/CategoryDisc'
 import styles from './definitions.module.css'
 import tabStyles from '../tabs/tabs.module.css'
 
@@ -21,25 +22,29 @@ type OnEdit = (target: EditTarget) => void
 function DefRow({
   name,
   icon,
+  category,
   meta,
   active,
   onEdit,
 }: {
   name: string
   icon?: string | undefined
+  /** A category's row sets its mark in the category's coloured disc, and Edit as a word. */
+  category?: Category | undefined
   meta: string
   active?: boolean
   onEdit: () => void
 }) {
   return (
     <div className={active === false ? `${styles.row} ${styles.inactive}` : styles.row}>
+      {category && <CategoryDisc category={category} />}
       <div className={styles.rowMain}>
-        <span className={styles.rowName}>
-          <CategoryIcon icon={icon} name={name} /> {name}
+        <span className={category ? `${styles.rowName} ${styles.categoryName}` : styles.rowName}>
+          {!category && <CategoryIcon icon={icon} name={name} />} {name}
         </span>
         <span className={styles.rowMeta}>{meta}</span>
       </div>
-      <button type="button" className={styles.editBtn} onClick={onEdit}>
+      <button type="button" className={category ? styles.textEditBtn : styles.editBtn} onClick={onEdit}>
         Edit
       </button>
     </div>
@@ -72,7 +77,7 @@ function CategoryList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit }
         <DefRow
           key={c.id}
           name={c.name}
-          icon={c.icon}
+          category={c}
           active={c.active}
           meta={`${formatCents(c.monthlyBudgetCents, format)} · order ${c.sortOrder}`}
           onEdit={() => onEdit({ kind: 'category', record: c })}
