@@ -380,11 +380,13 @@
   line-height: 1.4;
 }
 
+/* Centred, never baseline: WebKit sizes a baseline-aligned row as if its name were on one line, so
+   a name that wraps spills out of its row and over the next one. */
 .tooltipList li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 0.875rem;
-  align-items: baseline;
+  align-items: center;
   margin-bottom: 0.3125rem;
 }
 
@@ -392,11 +394,13 @@
   margin-bottom: 0;
 }
 
+/* A name with no spaces breaks anywhere rather than run over its figure and out of the card. */
 .tooltipLabel {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
 }
 

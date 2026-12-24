@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/** The declarations of one rule of charts.module.css, without comments. */
+function rule(selector: string): string {
+  const css = readFileSync(resolve(process.cwd(), 'src/ui/charts/charts.module.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
+  const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]?.trim() === selector)
+  expect(found).toHaveLength(1)
+  return found[0]?.[2] ?? ''
+}
+
+describe('a chart tooltip row', () => {
+  // jsdom lays nothing out, so the overlap itself is measured in Safari's engine by
+  // scripts/verify-chart-tooltip-rows.mjs; this keeps the rule that prevents it.
+  it('is centred, not baseline-aligned, so a name that wraps stays inside its row in WebKit', () => {
+    const body = rule('.tooltipList li')
+
+    expect(body).toMatch(/align-items:\s*center\s*;/)
+    expect(body).not.toMatch(/baseline/)
+  })
+
+  it('breaks a name with no spaces anywhere, so it cannot run over its figure', () => {
+    expect(rule('.tooltipLabel')).toMatch(/overflow-wrap:\s*anywhere\s*;/)
+  })
+})
