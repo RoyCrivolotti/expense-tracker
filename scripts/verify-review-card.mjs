@@ -566,13 +566,18 @@ async function checkKeyboard(
     const line = el.querySelector('[data-reveal-cover]')
     const r = line.getBoundingClientRect()
     const on = document.elementFromPoint(r.x + r.width - 8, r.y + r.height / 2)
-    return { gap: r.top - el.getBoundingClientRect().top, onTop: line.contains(on) }
+    const header = el.querySelector('[data-sheet-header]').getBoundingClientRect()
+    return {
+      gap: r.top - header.bottom,
+      headerGap: header.top - el.getBoundingClientRect().top,
+      onTop: line.contains(on),
+    }
   })
   check(
     where,
-    'the line stays at the top of the sheet, over the fields, as it scrolls',
-    held.gap < 40 && held.onTop,
-    `${px(held.gap)} below the sheet top, on top ${held.onTop}`,
+    'the line stays just under the header at the top of the sheet, over the fields, as it scrolls',
+    held.gap >= -0.5 && held.gap < 20 && held.headerGap < 10 && held.onTop,
+    `${px(held.gap)} under the header, header ${px(held.headerGap)} below the sheet top, on top ${held.onTop}`,
   )
 
   await mark(false)
@@ -598,6 +603,48 @@ async function checkKeyboard(
   m = await measure()
   seen = await inView(error)
   check(where, 'a refused save keeps the bar and its reason in view', m.barShown && seen.ok, seen.at)
+  await context.close()
+}
+
+/**
+ * A save refused for a likely duplicate, sent with the keyboard up: "Same payment?" is brought into view whole, its
+ * question below the sheet's pinned header and the bank's line, not only its answers.
+ */
+async function checkSameWithKeyboard(
+  browser,
+  viewport,
+) {
+  const where = `${viewport.name} review view, refused save with the keyboard up`
+  const { page, context } = await openCard(browser, viewport, 'duplicates', { refuse: true })
+  await card(page)
+    .getByRole('button', { name: /^Review Supermercados/ })
+    .click()
+  const sheet = dialog(page)
+  await sheet.getByText(/^From your bank/).waitFor()
+  await page.waitForTimeout(300)
+  await sheet.getByLabel('Description', { exact: true }).focus()
+  await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.48) })
+  await page.waitForTimeout(150)
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', true))
+  await page.waitForTimeout(400)
+  await page.keyboard.press('Enter')
+  await sheet.getByText('Keeps your entry Coffee, the usual').waitFor()
+  await page.waitForTimeout(400)
+  const m = await sheet.evaluate((el) => {
+    const covers = [...el.querySelectorAll('[data-sheet-header], [data-reveal-cover]')]
+      .filter((c) => getComputedStyle(c).position === 'sticky')
+      .map((c) => c.getBoundingClientRect().bottom)
+    const block = el.querySelector('[aria-label="Same payment?"]').getBoundingClientRect()
+    return { top: block.top, bottom: block.bottom, covered: Math.max(el.getBoundingClientRect().top, ...covers) }
+  })
+  check(
+    where,
+    'the question starts below the header and the bank line',
+    m.top >= m.covered - 0.5,
+    `question at ${px(m.top)}, covers end at ${px(m.covered)}`,
+  )
+  const yes = await inView(sheet.getByRole('button', { name: /^Yes, same/ }))
+  check(where, 'and its answers can be pressed', yes.ok, yes.at)
   await context.close()
 }
 
@@ -700,6 +747,7 @@ async function main() {
         for (const viewport of [SHORT, PHONE, WIDE]) await checkBar(browser, viewport)
         for (const viewport of [SHORT, PHONE]) await checkKeyboard(browser, viewport)
         await checkKeyboardOnDialog(browser, TABLET)
+        for (const viewport of [SMALLEST, SHORT]) await checkSameWithKeyboard(browser, viewport)
         for (const theme of ['light', 'dark']) await checkColours(browser, theme)
         const helpers = { check, openCard, dialog, box, px, TAP }
         for (const viewport of [PHONE, TABLET, WIDE]) await checkPagerFits(helpers, browser, viewport)

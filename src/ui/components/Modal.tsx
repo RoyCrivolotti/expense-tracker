@@ -50,6 +50,26 @@ function overlayVars(
   } as CSSProperties
 }
 
+/**
+ * The header's height, as `--sheet-header-height` on the sheet, for a line that sticks just under it while a keyboard
+ * is up (the review view's summary of the bank's message). Only a sheet whose header sticks needs it.
+ */
+function useHeaderHeight(
+  sheetRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+): void {
+  useEffect(() => {
+    const sheet = sheetRef.current
+    const header = sheet?.querySelector<HTMLElement>('[data-sheet-header]')
+    if (!enabled || !sheet || !header || typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(() => {
+      sheet.style.setProperty('--sheet-header-height', `${header.getBoundingClientRect().height}px`)
+    })
+    observer.observe(header, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [sheetRef, enabled])
+}
+
 function bandPosition(viewport: { top: number; height: number } | null): CSSProperties | undefined {
   return viewport ? { top: viewport.top, height: viewport.height } : undefined
 }
@@ -83,7 +103,7 @@ function SheetHeader({
   extra: ReactNode
 }) {
   return (
-    <header className={styles.header} {...sheetGrabProps}>
+    <header className={styles.header} data-sheet-header {...sheetGrabProps}>
       {onBack && (
         <button type="button" onClick={onBack} aria-label="Back" className={`${styles.back} tapActive`}>
           <BackIcon />
@@ -133,6 +153,7 @@ export function Modal({
   useFocusTrap(sheetRef, requestClose, trapPaused || leaving, holdsReload)
   const { offset, isDragging, progress } = useSwipeDismiss(sheetRef, requestClose, !trapPaused && !leaving)
   useFieldReveal(sheetRef, revealFields && !leaving)
+  useHeaderHeight(sheetRef, revealFields)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Skip the first run: useFocusTrap already sends initial focus to the first

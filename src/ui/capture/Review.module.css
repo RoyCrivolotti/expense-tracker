@@ -169,13 +169,14 @@
 @media (max-width: 559px), (max-height: 559px) {
   :global(html[data-keyboard-open]) .from {
     /*
-     * The sheet's own colour around it, so the fields scrolling up pass behind a clean edge. Upwards it reaches the
-     * sheet's 1rem top padding (Modal.module.css), the strip above a line stuck at the top of the content, and no
-     * further. Before the sheet has scrolled the header sits above the line, a 0.75rem margin plus the quarter rem
-     * here away, so that colour stops where the header ends rather than painting over it.
+     * Stuck just under the sheet's header, which sticks too (Modal.module.css). A sticky box stops at the sheet's 1rem
+     * padding and the header is lifted to the sheet's edge, so this one starts a rem less than the header is tall. The
+     * sheet's own colour around it, so the fields scrolling up pass behind a clean edge; upwards it reaches a rem, which
+     * the header is drawn over once both stick. Before the sheet has scrolled the header sits above the line, a 0.75rem
+     * margin plus the quarter rem here away, so that colour stops where the header ends rather than painting over it.
      */
     position: sticky;
-    top: 0;
+    top: calc(var(--sheet-header-height, 1rem) - 1rem);
     z-index: 2;
     margin-top: 0.25rem;
     box-shadow:
