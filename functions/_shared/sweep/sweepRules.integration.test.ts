@@ -3,7 +3,7 @@
  * The daily sweep's rules, one breaking case each: the switch, who is never looked at, Apple asked again, the limits of
  * a run, the clock, and the 90 days as Keel's free month counts them.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppleErrorKind } from '#functions/_shared/apple/appleStoreApi.ts'
 import { keysOlderThan } from '#functions/_shared/backupPrune.ts'
 import { getEntitlement } from '#functions/_shared/entitlement/entitlement.ts'
@@ -32,6 +32,11 @@ beforeEach(() => {
   for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => undefined)
   const sqlite = migratedDatabase()
   w = createSweepWorld({ sqlite, d1: sqliteD1(sqlite, newStats()) }, NOW)
+})
+
+// A review sign-in fakes the clock; one that throws must not leave it faked for the tests after.
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 const users = () => w.sqlite.prepare('SELECT * FROM users ORDER BY id').all()
@@ -137,6 +142,55 @@ describe('who is never looked at', () => {
     const refused = await w.run({ swept: '1' })
     expect(w.lineOf(refused, reviewer.id)).toMatchObject({ outcome: 'kept', why: 'refused: review' })
     expect(w.exists(reviewer.id)).toBe(true)
+  })
+})
+
+describe('the review account’s clock', () => {
+  // Made at run time: a secret scanner reads a literal token-shaped string as a live secret.
+  const code = ['the', 'reviewer', 'clock', 'test', 'code', 'only'].join('-')
+
+  async function reviewSignIn(at: number): Promise<void> {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at)
+    const answer = await invokeAsSession(
+      postReview,
+      { ...w.s.env, REVIEW_SIGN_IN_CODE: code, SIGN_IN_RATE_KEY: 'rate-key-for-the-clock-test' },
+      {
+        path: '/api/auth/review',
+        method: 'POST',
+        body: { code },
+        headers: { 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': '198.51.100.23' },
+      },
+    )
+    vi.useRealTimers()
+    expect(answer.status).toBe(200)
+  }
+
+  it('is the moment of its first sign-in, and no later sign-in or night of the sweep moves or empties it', async () => {
+    const first = NOW - 37 * DAY - 5 * 3_600_000
+    await reviewSignIn(first)
+    const reviewer = (
+      w.sqlite.prepare("SELECT user_id AS id FROM user_identities WHERE provider = 'review'").get() as { id: number }
+    ).id
+    const clock = () => w.clockOf(reviewer)
+    expect(clock()).toBe(iso(first))
+    // Nights on which the clock step sets one person's clock and clears another's.
+    const unset = w.person({ clock: null })
+    const paying = w.person({ clock: NOW - 10 * DAY })
+    w.row(paying, { id: '2000000000000977', status: 1, autoRenew: 1, expires: NOW + 20 * DAY, checked: NOW })
+    for (const [night, removing] of [
+      [0, false],
+      [1, true],
+      [64, true],
+    ] as const) {
+      w.s.now = new Date(NOW + night * DAY)
+      if (night === 1) await reviewSignIn(NOW + DAY + 3_600_000)
+      const report = await w.run({ removing })
+      expect(w.lineOf(report, reviewer), `night ${night}`).toBeUndefined()
+      expect(clock(), `night ${night}`).toBe(iso(first))
+      if (night === 0) expect([w.clockOf(unset), w.clockOf(paying)]).toEqual([iso(NOW), null])
+    }
+    expect(w.exists(reviewer)).toBe(true)
   })
 })
 
