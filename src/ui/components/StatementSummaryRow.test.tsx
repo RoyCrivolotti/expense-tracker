@@ -35,6 +35,15 @@ describe('StatementSummaryRow', () => {
     expect(status.className).not.toContain(styles.paid!)
   })
 
+  it('keeps its tinted box unless it is asked to sit plain on its card', () => {
+    const { rerender } = render(<StatementSummaryRow name="Iberia Icon" amountCents={CHARGE} paid={false} />)
+    const item = () => screen.getByText('Iberia Icon').closest(`.${styles.item!}`)!
+
+    expect(item().className).not.toContain(styles.plain!)
+    rerender(<StatementSummaryRow name="Iberia Icon" amountCents={CHARGE} paid={false} plain />)
+    expect(item().className).toContain(styles.plain!)
+  })
+
   it('puts the subtitle before the status', () => {
     render(
       <StatementSummaryRow
@@ -63,6 +72,16 @@ describe('StatementSummaryRow', () => {
     const button = screen.getByRole('button')
     expect(button).toHaveTextContent('›')
     expect(button).not.toHaveAccessibleName(expect.stringContaining('›'))
+  })
+
+  it('keeps the amount and the chevron in one group, so a narrow row moves them under the name together', () => {
+    const { container } = render(
+      <StatementSummaryRow name="Iberia Icon" amountCents={CHARGE} paid={false} onPress={vi.fn()} plain />,
+    )
+    const end = container.querySelector(`.${styles.end!}`)!
+
+    expect(end.querySelector(`.${styles.amount!}`)).not.toBeNull()
+    expect(end.querySelector(`.${styles.chevron!}`)).not.toBeNull()
   })
 
   it('has no chevron when it cannot be pressed', () => {

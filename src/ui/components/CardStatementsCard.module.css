@@ -1,5 +1,5 @@
+/* No gap: the rows draw their own hairline between cards. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }

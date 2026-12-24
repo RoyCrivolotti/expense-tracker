@@ -7,6 +7,7 @@ import { buildLookup } from '../format'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import type { ExpenseModel } from '../expenseModel'
 import { StatementToggles } from './StatementToggles'
+import rowStyles from './StatementSummaryRow.module.css'
 
 // The native date input takes a new value in one step; the popover fallback has to be
 // clicked through.
@@ -125,6 +126,14 @@ describe('StatementToggles', () => {
 
     expect(screen.getByText('Nothing to settle')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^May 2026/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps each month in its own box: only the Dashboard draws statements plain', () => {
+    render(<StatementToggles model={modelWith()} onToggle={vi.fn()} />)
+
+    const item = screen.getByRole('button', { name: /^June 2026/ }).closest(`.${rowStyles.item}`)
+    expect(item).not.toBeNull()
+    expect(item).not.toHaveClass(rowStyles.plain!)
   })
 })
 

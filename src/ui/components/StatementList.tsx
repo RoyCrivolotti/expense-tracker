@@ -23,6 +23,7 @@ export function StatementList({ statements, canSave, pending, markPaidToday, onO
             paid={s.paid}
             paidOn={s.paidOn}
             disabled={pending.has(s.id)}
+            plain
             {...(actionable ? { onPress: () => onOpen(s.id) } : {})}
             {...(actionable && !s.paid && markPaidToday ? { onMarkPaidToday: () => void markPaidToday(s) } : {})}
           />

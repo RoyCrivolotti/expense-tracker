@@ -13,6 +13,8 @@ interface Props {
   onPress?: (() => void) | undefined
   /** Puts a "Mark as paid today" button under the row. The caller offers it only while a statement is due. */
   onMarkPaidToday?: (() => void) | undefined
+  /** Drawn straight on its section's card, with no tinted box of its own, so the section stays one surface. */
+  plain?: boolean
 }
 
 function statusText(
@@ -34,9 +36,13 @@ function statusTone(
   return paid ? styles.paid : styles.due
 }
 
+function itemClass(plain: boolean | undefined): string | undefined {
+  return plain ? `${styles.item} ${styles.plain}` : styles.item
+}
+
 /**
  * Single presentational row for a card statement: icon, name, status, amount.
- * Used identically on Dashboard, Settings, and Transactions. Tapping it opens the
+ * Used on Dashboard, Settings, and Transactions; the Dashboard draws it plain on its card. Tapping it opens the
  * statement's sheet; the Dashboard also offers a one-tap button under a due row.
  */
 export function StatementSummaryRow({
@@ -48,6 +54,7 @@ export function StatementSummaryRow({
   disabled = false,
   onPress,
   onMarkPaidToday,
+  plain,
 }: Props) {
   const tappable = Boolean(onPress)
   const Tag = tappable ? 'button' : 'div'
@@ -55,7 +62,7 @@ export function StatementSummaryRow({
 
   // The button is a sibling of the row, never inside it: a button cannot hold a button.
   return (
-    <div className={styles.item}>
+    <div className={itemClass(plain)}>
       <Tag
         type={tappable ? 'button' : undefined}
         className={[styles.row, tappable ? styles.rowButton : '', onMarkPaidToday ? styles.rowAboveAction : ''].join(
@@ -75,17 +82,19 @@ export function StatementSummaryRow({
             <span className={statusTone(paid, amountCents)}>{status}</span>
           </p>
         </div>
-        <Money
-          cents={amountCents}
-          type={amountCents === 0 ? undefined : 'expense'}
-          signed
-          className={`${styles.amount}${amountCents === 0 ? ` ${styles.amountMuted}` : ''}`}
-        />
-        {tappable ? (
-          <span className={styles.chevron} aria-hidden>
-            ›
-          </span>
-        ) : null}
+        <span className={styles.end}>
+          <Money
+            cents={amountCents}
+            type={amountCents === 0 ? undefined : 'expense'}
+            signed
+            className={`${styles.amount}${amountCents === 0 ? ` ${styles.amountMuted}` : ''}`}
+          />
+          {tappable ? (
+            <span className={styles.chevron} aria-hidden>
+              ›
+            </span>
+          ) : null}
+        </span>
       </Tag>
       {onMarkPaidToday ? (
         <button type="button" className={`${styles.markPaid} tapActive`} disabled={disabled} onClick={onMarkPaidToday}>

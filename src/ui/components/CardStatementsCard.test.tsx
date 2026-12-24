@@ -7,6 +7,7 @@ import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { ToastContext } from '../hooks/useToast'
 import { CardStatementsCard } from './CardStatementsCard'
+import rowStyles from './StatementSummaryRow.module.css'
 
 // The native date input takes a new value in one step; the popover fallback has to be
 // clicked through.
@@ -207,6 +208,13 @@ describe('CardStatementsCard — mark as paid today', () => {
     renderCard({ withActions: false })
 
     expect(button()).not.toBeInTheDocument()
+  })
+
+  it('draws the statement straight on the card, with no box of its own', () => {
+    renderCard()
+
+    const row = screen.getByRole('button', { name: /^Iberia Icon/ })
+    expect(row.parentElement!.className).toContain(rowStyles.plain!)
   })
 
   it('keeps the button beside the row rather than inside it', () => {

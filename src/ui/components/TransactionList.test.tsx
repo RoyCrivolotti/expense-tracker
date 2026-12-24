@@ -6,6 +6,7 @@ import type { TransactionListRow } from '#src/engine/index.ts'
 import { buildLookup } from '../format'
 import { makeDataset, makeLabel } from '#src/testing/factories.ts'
 import { TransactionList } from './TransactionList'
+import rowStyles from './StatementSummaryRow.module.css'
 
 const lookup = buildLookup(
   makeDataset({
@@ -114,6 +115,30 @@ describe('TransactionList budget month pill', () => {
     expect(screen.getAllByText("Jul '26")).toHaveLength(1)
     expect(screen.queryByText("Jun '26")).toBeNull()
     expect(screen.getByText(/June 2026/)).toBeTruthy()
+  })
+
+  it('keeps a statement payment in its own box: only the Dashboard draws statements plain', () => {
+    render(
+      <TransactionList
+        rows={[
+          {
+            kind: 'statement-payment',
+            key: '2:2026-06',
+            date: '2026-06-15',
+            budgetMonth: '2026-06',
+            cardAccountId: 2,
+            debitAccountId: 1,
+            amountCents: 137_345,
+            cardName: 'Iberia Icon',
+          },
+        ]}
+        lookup={lookup}
+      />,
+    )
+
+    const item = screen.getByText('Iberia Icon statement').closest(`.${rowStyles.item}`)
+    expect(item).not.toBeNull()
+    expect(item).not.toHaveClass(rowStyles.plain!)
   })
 })
 
