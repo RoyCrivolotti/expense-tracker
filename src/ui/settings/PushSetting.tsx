@@ -4,6 +4,7 @@ import { Card, SectionTitle } from '../components/primitives'
 import { shortDayLabel } from '../format'
 import { usePushDevice, type PushDevice } from '../push/usePushDevice'
 import tabStyles from '../tabs/tabs.module.css'
+import { localDayOf } from './localDay'
 import styles from './PushSetting.module.css'
 
 const MODE_LABELS: Record<PushMode, string> = {
@@ -28,9 +29,9 @@ const DENIED =
   'Notifications are off for this app in your device’s Settings, Notifications. Allow them there, then come back.'
 
 function sentText(device: PushDeviceInfo): string {
-  const since = `Since ${shortDayLabel(device.createdAt.slice(0, 10))}`
+  const since = `Since ${shortDayLabel(localDayOf(device.createdAt))}`
   if (device.lastSentAt === null) return `${since} · nothing sent yet`
-  const sent = `last sent ${shortDayLabel(device.lastSentAt.slice(0, 10))}`
+  const sent = `last sent ${shortDayLabel(localDayOf(device.lastSentAt))}`
   return device.lastStatus !== null && device.lastStatus >= 400
     ? `${since} · ${sent}, not delivered`
     : `${since} · ${sent}`
@@ -56,7 +57,7 @@ function Devices({ push }: { push: PushDevice }) {
             aria-label={
               device.id === thisId
                 ? `Turn off ${device.label} (this device)`
-                : `Turn off ${device.label}, on since ${shortDayLabel(device.createdAt.slice(0, 10))}`
+                : `Turn off ${device.label}, on since ${shortDayLabel(localDayOf(device.createdAt))}`
             }
             onClick={() => void (device.id === thisId ? push.turnOff() : push.forget(device.id))}
           >

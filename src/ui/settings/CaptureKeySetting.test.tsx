@@ -2,14 +2,26 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
 import * as api from '#src/data/captureKeysApi.ts'
+import { NOVEMBER_ZONES, inTimeZone, novemberLocal } from '#src/testing/timeZone.ts'
 import { CaptureKeySetting } from './CaptureKeySetting'
 
 vi.mock('#src/data/captureKeysApi.ts')
 
 // An invented key: the repo is public.
 const KEY = `xpk_0123456789abcdef_${'ab'.repeat(32)}`
-const phone = { keyId: '0123456789abcdef', label: 'My iPhone', createdAt: '2026-11-03T09:00:00.000Z', lastUsedAt: null }
-const used = { ...phone, keyId: 'fedcba9876543210', label: 'Old phone', lastUsedAt: '2026-11-10T18:30:00.000Z' }
+// Local times, so the days below are these whatever zone the run is in.
+const phone: api.CaptureKeyInfo = {
+  keyId: '0123456789abcdef',
+  label: 'My iPhone',
+  createdAt: new Date(2026, 10, 3, 9).toISOString(),
+  lastUsedAt: null,
+}
+const used = {
+  ...phone,
+  keyId: 'fedcba9876543210',
+  label: 'Old phone',
+  lastUsedAt: new Date(2026, 10, 10, 18, 30).toISOString(),
+}
 
 const listed = (...keys: api.CaptureKeyInfo[]) => vi.mocked(api.fetchCaptureKeys).mockResolvedValue(keys)
 
@@ -168,5 +180,27 @@ describe('revoking a key', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Key not found')
+  })
+})
+
+describe.each(NOVEMBER_ZONES)('each date as the day on the phone, in %s', (zone, offset) => {
+  inTimeZone(zone)
+  const local = (
+    day: number,
+    hour: number,
+    minute: number,
+  ) => novemberLocal(offset, day, hour, minute)
+
+  it('reads a time a minute either side of midnight as the day it was there', async () => {
+    listed(
+      { ...phone, createdAt: local(3, 23, 59) },
+      { ...used, createdAt: local(4, 0, 1), lastUsedAt: local(10, 23, 59) },
+      { ...used, keyId: '00112233aabbccdd', label: 'iPad', createdAt: local(5, 23, 59), lastUsedAt: local(11, 0, 1) },
+    )
+    render(<CaptureKeySetting />)
+
+    expect(await screen.findByText('Made 3 Nov · never used')).toBeInTheDocument()
+    expect(screen.getByText('Made 4 Nov · last used 10 Nov')).toBeInTheDocument()
+    expect(screen.getByText('Made 5 Nov · last used 11 Nov')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
 import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { shortDayLabel } from '../format'
 import { CAPTURE_SETUP_KEY as STORAGE_KEY, ownerKey } from '../hooks/accountOwner'
+import { localDay } from './localDay'
 
 /**
  * Where a bank app stands: nothing has reached the app (waiting), pushes arrive but none of the last week's was read as a
@@ -41,7 +42,6 @@ export function sourceState(
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 /** "today at 09:41", "yesterday at 18:02" or "12 Nov at 09:41", in the phone's own clock. */
 export function lastCaptureText(
