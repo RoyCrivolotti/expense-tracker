@@ -112,6 +112,7 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    late no warning at all). At most 1,000 clocks are written a night, the rest the next.
 3. **Who is due**: not entitled, with `removeAfter` passed, worked out by `decideEntitlement`, so Keel's free month counts
    as above. More due than `SWEEP_MAX_REMOVALS` (20 when unset): nobody is removed or asked about, and each is listed.
+   The [left-behind check](./BACKUPS.md)'s limit of 20 people is the same by chance; neither reads the other.
 4. **Each one, right before**: Apple is asked again about every Production subscription of theirs. They are kept, and the
    report says why, when Apple fails in any way (`not_found` included), when its answer is about a purchase made under
    another sign-in, when that answer was not stored tonight, when Apple may still charge them (`stillRenewing`), when
@@ -126,14 +127,12 @@ three again by itself. It writes nobody's ledger at the old address. In order:
    ended or swapped) changed after the read, or a subscription of theirs was bound or answered for later. It writes the
    free-month note like any removal, and ends their Apple sign-in at Apple afterwards.
 
-An error with one person keeps them, says so in their line, and the rest are still decided. With the switch unset nobody
-is removed, and every person who would be is in the report as `would-remove`. Each line is logged as it is decided, and
-the report is stored as `_reports/sweep/<date>.json` in the backups bucket (one `put` a night) even when a step fails,
-saying which and who was removed before it (also logged first, in case storing fails). By number only: days without
-access, removal date, how many payments, subscriptions and tags, and what happened. A night with an error fails the cron run, which is the only alarm.
-
-`SWEEP_MAX_REMOVALS` and the [left-behind check](./BACKUPS.md)'s limit of 20 people are both 20 by chance; neither
-reads the other.
+An error with one person keeps them, says so in their line, and the rest are decided. With the switch unset nobody is
+removed, and each who would be is listed as `would-remove`. Each line is logged as it is decided, and a removal also
+just before its batch: a `removing now` line with no later line for them means the run was cut off there, and `users`
+says whether the batch was written. The report, `_reports/sweep/<date>.json` in the backups bucket, is stored even when
+a step fails, saying which and who was removed before it (logged first too). By number only: days without access,
+removal date, counts of payments, subscriptions and tags, the outcome. Any error fails the cron run, the only alarm.
 
 **What one run asks of D1.** One Worker invocation may make 10,000 D1 queries on Workers Paid (a `batch()` counts as
 one), shared with the backup before it ([D1 limits](https://developers.cloudflare.com/d1/platform/limits/)). Counted

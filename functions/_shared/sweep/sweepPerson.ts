@@ -36,7 +36,7 @@ import { storedTimeMs } from '../storedTime'
 import { recheckWithApple } from '../store/recheck'
 import { lineOf, safeLine } from './sweepLine'
 import { countsOf, notAnsweredSince, personById, subscriptionsOf } from './sweepReads'
-import { kindOf, type PersonLine } from './sweepReport'
+import { kindOf, logRemoving, type PersonLine } from './sweepReport'
 
 /** What deciding about one person takes. */
 export interface PersonDeps {
@@ -224,6 +224,7 @@ async function remove(
 ): Promise<PersonLine> {
   const { env } = deps
   const line = await lineOf(deps, read, 'removed', '90 days without access')
+  logRemoving(line)
   try {
     const { photosLeft } = await removeUser(
       env,

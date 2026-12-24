@@ -240,3 +240,30 @@ describe('a step that fails as a whole', () => {
     expect(w.exists(person)).toBe(true)
   })
 })
+
+describe('a run cut off during a removal', () => {
+  it('the log already names the person when their batch is written, and never does with the switch off', async () => {
+    const people = [91, 200].map((days, i) => w.person({ clock: NOW - days * DAY - i * 3_600_000 }))
+    const warned = () => vi.mocked(console.warn).mock.calls.map((call) => String(call[0]))
+    const atBatch = new Map<number, string[]>()
+    const watching = failing(
+      () => false,
+      (first, size) => {
+        if (size > 5 && typeof first[0] === 'number') atBatch.set(first[0], warned())
+        return 'through'
+      },
+    )
+    await w.run({ removing: false, db: watching })
+    expect(warned().filter((text) => text.includes('removing now'))).toEqual([])
+    expect(atBatch.size).toBe(0)
+    await w.run({ db: watching })
+    for (const person of people) {
+      expect(w.exists(person)).toBe(false)
+      const before = atBatch.get(person) ?? []
+      expect(before.filter((text) => text.startsWith(`sweep: person ${person},`))).toEqual([
+        expect.stringMatching(/: would-remove \(REMOVE_UNENTITLED is not set\)$/),
+        expect.stringMatching(/: removing now \(90 days without access\)$/),
+      ])
+    }
+  })
+})

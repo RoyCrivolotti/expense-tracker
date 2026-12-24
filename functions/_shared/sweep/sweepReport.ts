@@ -1,9 +1,9 @@
 /**
  * What one run of the sweep did and would do, for the operator to read before ever setting `REMOVE_UNENTITLED`: in the
  * Worker's log, a line a person as each is decided, and as `_reports/sweep/<date>.json` in the backups bucket, where it
- * ages out with the backups (docs/BACKUPS.md). The stored report is written even when the run fails, and the log lines
- * come first, so a run the Worker cuts off still leaves who was removed. It names people by number only: no address, no
- * name, nothing from their ledger but a count.
+ * ages out with the backups (docs/BACKUPS.md). The stored report is written even when the run fails. A removal is logged
+ * just before its batch as well as after, so a run the Worker cuts off still leaves in the log everyone it may have
+ * removed. It names people by number only: no address, no name, nothing from their ledger but a count.
  */
 
 /** What became of one person whose removal date had passed. */
@@ -62,18 +62,34 @@ export function kindOf(error: unknown): string {
   return `${error.name}: ${error.message}`.slice(0, 120)
 }
 
+/** A person's line as the log has it, with `outcome` in place of theirs. */
+function logLine(
+  p: PersonLine,
+  outcome: string,
+): string {
+  const subscriptions = p.subscriptions === null ? '?' : p.subscriptions.production + p.subscriptions.sandbox
+  return (
+    `sweep: person ${p.person}, ${p.daysWithoutAccess ?? '?'} days without access, ${p.payments ?? '?'} payment(s), ` +
+    `${subscriptions} subscription(s), ${p.tags ?? '?'} tag(s): ${outcome}${p.readFirst ? ', read first' : ''} ` +
+    `(${p.why})`
+  )
+}
+
 /** Adds a person's line to the report and logs it at once. */
 export function record(
   report: SweepReport,
   p: PersonLine,
 ): void {
   report.people.push(p)
-  const subscriptions = p.subscriptions === null ? '?' : p.subscriptions.production + p.subscriptions.sandbox
-  console.warn(
-    `sweep: person ${p.person}, ${p.daysWithoutAccess ?? '?'} days without access, ${p.payments ?? '?'} payment(s), ` +
-      `${subscriptions} subscription(s), ${p.tags ?? '?'} tag(s): ${p.outcome}${p.readFirst ? ', read first' : ''} ` +
-      `(${p.why})`,
-  )
+  console.warn(logLine(p, p.outcome))
+}
+
+/**
+ * Logged right before a removal's batch. With no line for the same person after it, the run was cut off in between:
+ * whether they are still in `users` says if the batch was written.
+ */
+export function logRemoving(p: PersonLine): void {
+  console.warn(logLine(p, 'removing now'))
 }
 
 /** Stores the report whole when the bucket is bound. */
