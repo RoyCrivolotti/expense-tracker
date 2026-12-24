@@ -28,9 +28,15 @@
 
 /* ─── Compact row ─────────────────────────────────────────────────────────── */
 
+/*
+ * Two columns on a phone: amount and type, account and category, then the description across. Three to a line left
+ * each select under 75px at 375px, too narrow for a name such as "Main Debit". Where two do not fit, as at 320px with
+ * large text, one: the columns are in pixels because a phone draws every field at 16px whatever the text size
+ * (theme.css), and 120px holds "Main Debit" with the select's arrow in WebKit.
+ */
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.35rem;
   padding: 0.75rem 0;
   border-left: 3px solid var(--color-text-muted);
@@ -102,12 +108,8 @@
   outline: none;
 }
 
-.compactCategory {
-  grid-column: 1;
-}
-
 .descriptionRow {
-  grid-column: 2 / 4;
+  grid-column: 1 / -1;
   display: flex;
   gap: 0.35rem;
   align-items: center;
@@ -255,7 +257,6 @@
 
   .compactCategory {
     order: 3;
-    grid-column: unset;
   }
 
   .compactAccount {
