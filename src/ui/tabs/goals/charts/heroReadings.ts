@@ -23,6 +23,8 @@ interface Input {
   calendarOrigin: string | null
   activeIndex: number | null
   legendStore: HeroLegendStore | undefined
+  /** The chips above the chart read the year pointed at (a wide screen), or stay on where they rest (a phone). */
+  chipsFollowPointer: boolean
   fromTodayLine: ChartSeries | null
   fromTodayLabel: string
 }
@@ -73,7 +75,12 @@ export function useHeroReadings(input: Input) {
   )
   // Where the chips rest with nothing pointed at, which the hero's title reads too.
   const chipRestIndex = rest?.index ?? drawnEnd
-  usePublishHeroLegend(input.legendStore, legendInput, input.activeIndex, chipRestIndex)
+  usePublishHeroLegend(
+    input.legendStore,
+    legendInput,
+    input.chipsFollowPointer ? input.activeIndex : null,
+    chipRestIndex,
+  )
   const tooltip = useHeroTooltip(legendInput, input.fromTodayLine, input.fromTodayLabel)
   const { legendItems, readYear } = legend
   const legendWithFromToday = useMemo(

@@ -4,6 +4,7 @@ import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { yearLabel } from '../yearLabel'
 import { BreakdownExtras, type ScenarioLegendBreakdown } from './purchaseBreakdown'
+import { ReadYearRows } from './ReadYearRows'
 import styles from './ScenarioSeriesLegend.module.css'
 
 export { BreakdownExtras, BreakdownSlot, type ScenarioLegendBreakdown } from './purchaseBreakdown'
@@ -44,6 +45,11 @@ interface ScenarioSeriesLegendProps {
    * and not taller. For a card that has to be whole in a box that is short.
    */
   extrasBeside?: boolean | undefined
+  /**
+   * A phone with the chips above: the rows show only while a year is read, under a button that lets go of it, and the
+   * hint stands in their place until then.
+   */
+  whileRead?: { onClear: () => void } | undefined
 }
 
 /** What the legend says before a year is pointed at: what it is told to, else how to use it, and which year the rows are for. */
@@ -77,10 +83,21 @@ interface LegendMainProps {
   onToggle: ScenarioSeriesLegendProps['onToggle']
   layout: ScenarioSeriesLegendProps['layout']
   calendarOrigin: string | null | undefined
+  whileRead: ScenarioSeriesLegendProps['whileRead']
 }
 
 /** The year pointed at, or how to point at one, and the rows; no rows where the chips above have them. */
-function LegendMain({ items, activeYear, hint, format, onToggle, layout, calendarOrigin }: LegendMainProps) {
+function LegendMain({ items, activeYear, hint, format, onToggle, layout, calendarOrigin, whileRead }: LegendMainProps) {
+  if (whileRead)
+    return (
+      <ReadYearRows
+        activeYear={activeYear}
+        calendarOrigin={calendarOrigin}
+        hint={hint}
+        rows={<LiveLegend items={items} formatValue={(cents) => formatMoneyShort(cents, format)} layout={layout} />}
+        onClear={whileRead.onClear}
+      />
+    )
   return (
     <>
       {activeYear != null ? (
@@ -121,6 +138,7 @@ export function ScenarioSeriesLegend({
   calendarOrigin,
   chipsAbove = false,
   extrasBeside,
+  whileRead,
 }: ScenarioSeriesLegendProps) {
   const format = useMoneyFormat()
   if (items.length === 0 && !chipsAbove) return null
@@ -148,6 +166,7 @@ export function ScenarioSeriesLegend({
       onToggle={onToggle}
       layout={layout}
       calendarOrigin={calendarOrigin}
+      whileRead={whileRead}
     />
   )
   if (extrasBeside) return <Beside main={main} extras={extras} />

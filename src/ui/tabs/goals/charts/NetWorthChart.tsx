@@ -31,6 +31,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
         onChange={placed.setHeroWindow}
         onOpenSheet={sheet.onOpenSheet}
       />
+      {env.aboveChart}
       <ChartHint hint={hint} isHero={isHero} />
       <LinearChart
         {...heroVariantProps}
@@ -76,6 +77,7 @@ function ChartUnder({ m }: { m: NetWorthChartModel }) {
         floatSide={floatSideFor(activeIndex, drawn.years.length)}
         onToggle={onToggleVisible}
         calendar={calendar}
+        onClearYear={m.onClearYear}
       />
       <ChartKeys {...chartKeyMarks(isHero, drawn.displayExtraSeries.length, lifeEventMarkers)} />
       <MilestonePicker

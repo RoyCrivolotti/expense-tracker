@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { GoalScenario, Milestone, WealthAccount, WealthCheckin } from '#src/types.ts'
 import { checkinInvestedCents, yearOffsetFromDate, type PlanFromToday } from '#src/engine/index.ts'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
@@ -7,7 +7,8 @@ import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { NetWorthChart } from './charts/NetWorthChart'
 import { heroAxis } from './charts/heroSeries'
 import { TwoMoneys } from './TwoMoneys'
-import type { HeroLegendStore } from './charts/heroLegendStore'
+import { createHeroLegendStore, type HeroLegendStore } from './charts/heroLegendStore'
+import { ScenarioChips } from './desktop/ScenarioChips'
 import { GoalsNarrative } from './GoalsNarrative'
 import { NominalPreview } from './NominalPreview'
 import { PortfolioShortfallNote } from './PortfolioShortfallNote'
@@ -45,8 +46,10 @@ interface PlanHeroProps {
   /** The plan restarted from the latest check-in, drawn beside the saved one. */
   fromToday: PlanFromToday | null
   display: ValueDisplay
-  /** A wide screen's scenario chips, above the chart, read the lines from here. */
+  /** A wide screen's scenario chips, above the chart, read the lines from here. A phone has its own, in the card. */
   legendStore?: HeroLegendStore | undefined
+  /** The session can save, so a phone's chip of an edited scenario says Edited, as the Save beside it does. */
+  canSave?: boolean
 }
 
 /**
@@ -75,6 +78,49 @@ function useCheckinSeries(
   }, [activeScenario, origin, checkins, accounts])
 }
 
+/** Where today is on the chart's axis, while a scenario with a start is loaded and today is on or after the axis' origin. */
+function useHeroTodayIndex(
+  activeScenario: GoalScenario | null,
+  origin: string | null,
+): number | undefined {
+  return useMemo(() => {
+    if (!activeScenario?.planStartDate || !origin) return undefined
+    const offset = yearOffsetFromDate(origin, todayIso())
+    return offset !== null && offset >= 0 ? offset : undefined
+  }, [activeScenario, origin])
+}
+
+/**
+ * A phone's scenario chips: in the chart's card, between its title and the chart, reading the lines as a wide screen's
+ * do. Nothing on a wide screen, whose chips are above the card (ScenarioBar).
+ */
+function usePhoneChips(
+  narrow: boolean,
+  scenarios: GoalScenario[],
+  editor: ScenarioEditor,
+  canSave: boolean,
+): { legend: HeroLegendStore | undefined; chips: ReactNode } {
+  const [legend] = useState(createHeroLegendStore)
+  if (!narrow) return { legend: undefined, chips: null }
+  return {
+    legend,
+    chips: (
+      <ScenarioChips
+        scenarios={scenarios}
+        activeId={editor.activeId}
+        dirty={editor.dirty && canSave}
+        draftName={editor.draft.name}
+        showDraft={editor.activeId === null || scenarios.length === 0}
+        onSelect={editor.onSelectScenario}
+        onSelectDraft={editor.onSelectEditing}
+        legend={legend}
+        onToggleVisible={undefined}
+        layout="phone"
+      />
+    ),
+  }
+}
+
 /** The projection of every scenario, with the draft's narrative and the value display under it. */
 export function PlanHero({
   scenarios,
@@ -85,6 +131,7 @@ export function PlanHero({
   fromToday,
   display,
   legendStore,
+  canSave = false,
 }: PlanHeroProps) {
   const { activeScenario, deferredDraft } = editor
   // The chart's axis starts on the earliest start of any scenario, so the check-ins and today are
@@ -98,6 +145,7 @@ export function PlanHero({
   const extraSeries = useMemo(() => (checkinExtraSeries ? [checkinExtraSeries] : []), [checkinExtraSeries])
   const { mode, onModeChange, assumedInflation, preview, onPreview, onOpenSetting } = display
   const narrow = useGoalsNarrow()
+  const phone = usePhoneChips(narrow, scenarios, editor, canSave)
   const displaySwitch = useMemo(
     () => (
       <SegmentedControl
@@ -157,11 +205,7 @@ export function PlanHero({
     origin,
   ])
 
-  const heroTodayIndex = useMemo(() => {
-    if (!activeScenario?.planStartDate || !origin) return undefined
-    const offset = yearOffsetFromDate(origin, todayIso())
-    return offset !== null && offset >= 0 ? offset : undefined
-  }, [activeScenario, origin])
+  const heroTodayIndex = useHeroTodayIndex(activeScenario, origin)
 
   return (
     <NetWorthChart
@@ -179,7 +223,8 @@ export function PlanHero({
       displaySwitch={displaySwitch}
       extraSeries={extraSeries}
       fromToday={fromToday}
-      legendStore={legendStore}
+      legendStore={phone.legend ?? legendStore}
+      aboveChart={phone.chips}
       nominalMode={display.mode === 'nominal'}
       viewInflation={display.preview}
       {...(heroTodayIndex !== undefined ? { todayIndex: heroTodayIndex } : {})}

@@ -75,6 +75,14 @@ export function chipsAboveHint(
   return `The values in the chips above are for ${restWords(rest, origin)}, or for the year you point at.`
 }
 
+/** Said under a phone's chart, whose chips above stay on the year they rest on: which year that is. */
+export function phoneChipsRest(
+  rest: RestYear,
+  origin: string,
+): string {
+  return `The values in the chips above are for ${restWords(rest, origin)}.`
+}
+
 /** Said after a legend's own hint, on a phone and full screen, where the rows show figures before a year is pointed at. */
 export function restNote(
   rest: RestYear,

@@ -37,6 +37,8 @@ export interface ChartFocusOptions {
   turn?: 0 | 1 | undefined
   /** How far either side of an index a hover reaches it, in CSS pixels. A finger or a key always reaches it. */
   hoverReach?: number | undefined
+  /** Clears the focused index each time it changes: a button outside the chart that lets go of the year read. */
+  clearKey?: number | undefined
 }
 
 /**
@@ -49,8 +51,9 @@ export function useChartFocus(
   containerRef: RefObject<HTMLElement | null>,
   options: ChartFocusOptions = {},
 ) {
-  const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH } = options
+  const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH, clearKey } = options
   const [stored, setActive] = useState<number | null>(initial)
+  useClearOn(clearKey, setActive)
   // A sticky index outlives the data it pointed into: a shorter window shows its last step, and
   // the stored one comes back when the window grows again.
   const active = sticky && stored != null && length > 0 ? Math.min(stored, length - 1) : stored
@@ -114,6 +117,18 @@ export function useChartFocus(
     onPointerLeave,
     onKeyDown,
     onBlur: dismiss,
+  }
+}
+
+/** Sets null each time `clearKey` changes, followed while rendering as a prop is, so it lands in the commit that asked. */
+function useClearOn(
+  clearKey: number | undefined,
+  setActive: (index: null) => void,
+): void {
+  const [seen, setSeen] = useState(clearKey)
+  if (clearKey !== seen) {
+    setSeen(clearKey)
+    setActive(null)
   }
 }
 

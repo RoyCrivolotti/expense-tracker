@@ -338,6 +338,77 @@
   font-weight: 600;
 }
 
+/* A phone's chips, inside the chart's card above the chart: one row that scrolls sideways, so six scenarios cost the
+   chart one row of height and it stays on the first screen. Each has its name on one line and its value under it; the
+   whole name is in the Scenarios list, and the open one's in the chart's title. */
+.chipsPhone {
+  position: relative;
+  display: flex;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0.5rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.chipsPhone::-webkit-scrollbar {
+  display: none;
+}
+
+/* An end with more chips past it fades, so the chip cut there reads as the start of more. */
+.chipsPhone[data-more='end'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.chipsPhone[data-more='start'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+
+.chipsPhone[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+
+.chipsPhone .chip {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 7rem;
+  /* Room for the open chip's whole figure with both its tags, Plan and Edited, beside it. */
+  max-width: 14.5rem;
+  scroll-snap-align: start;
+}
+
+.chipsPhone .chipOpen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  column-gap: 0.4rem;
+  row-gap: 0.125rem;
+  padding: 0.375rem 0.625rem 0.375rem 0.5rem;
+}
+
+.chipsPhone .chipName {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chipsPhone .chipSide {
+  grid-column: 2;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chipsPhone .chipValue {
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
 /* A later scenario's chip: its name, and under it when it starts. */
 .chipNameStack {
   flex: 1;

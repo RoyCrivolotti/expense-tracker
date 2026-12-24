@@ -17,13 +17,11 @@ import {
   type ScenarioLegendItem,
 } from './ScenarioSeriesLegend'
 import styles from '../goals.module.css'
-import { chipsAboveHint, restNote, type RestYear } from './heroRestYear'
+import type { RestYear } from './heroRestYear'
+import { heroLegendWords } from './heroLegendWords'
 import { bandReach } from './netWorthChartProps'
 
 const NO_BREAKDOWNS: ScenarioLegendBreakdown[] = []
-
-/** What the line under the chart says where the scenarios' chips are above it, not under it. */
-const CHIPS_ABOVE_HINT = 'The values in the chips above are for the last year, or for the year you point at.'
 
 export function PortfolioLegend({
   isHero,
@@ -38,6 +36,7 @@ export function PortfolioLegend({
   floatSide,
   onToggle,
   calendar,
+  onClearYear,
 }: {
   isHero: boolean
   narrow: boolean
@@ -55,25 +54,23 @@ export function PortfolioLegend({
   onToggle: ((scenarioId: number) => void) | undefined
   /** On a calendar axis: its first day, and the year the figures are for before one is pointed at. */
   calendar: { origin: string; rest: RestYear } | null
+  /** Lets go of the year being read: a phone's list, with the chips above, has a button for it. */
+  onClearYear: () => void
 }) {
   if (isHero) {
+    // A wide screen's chips read the year pointed at, so the legend keeps only what has no chip.
+    const wideChips = chipsAbove && !narrow
     return (
       <ScenarioSeriesLegend
-        items={chipsAbove ? legendItems.filter((item) => item.dotted) : legendItems}
-        {...(chipsAbove
-          ? { chipsAbove: true, hint: calendar ? chipsAboveHint(calendar.rest, calendar.origin) : CHIPS_ABOVE_HINT }
-          : {})}
-        {...(calendar
-          ? {
-              calendarOrigin: calendar.origin,
-              ...(chipsAbove ? {} : { restNote: restNote(calendar.rest, calendar.origin) }),
-            }
-          : {})}
+        items={wideChips ? legendItems.filter((item) => item.dotted) : legendItems}
+        {...heroLegendWords({ chipsAbove, narrow, calendar, onClearYear })}
         activeYear={activeYear}
-        breakdowns={chipsAbove ? NO_BREAKDOWNS : breakdowns}
-        yearZeroHint={chipsAbove ? false : yearZeroHint}
+        // A wide screen floats the purchase breakdown under the chart (HeroFootnote); a phone keeps it here.
+        breakdowns={wideChips ? NO_BREAKDOWNS : breakdowns}
+        yearZeroHint={wideChips ? false : yearZeroHint}
         breakdownInTodaysMoney={breakdownInTodaysMoney}
-        onToggle={onToggle}
+        // A phone with the chips hides a line from the Scenarios list instead.
+        onToggle={chipsAbove && narrow ? undefined : onToggle}
         layout={narrow ? 'rows' : 'chips'}
         floatSide={floatSide}
       />

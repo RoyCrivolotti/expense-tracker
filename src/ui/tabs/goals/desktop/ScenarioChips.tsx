@@ -4,6 +4,7 @@ import { useRadioGroupKeys } from '#src/ui/hooks/useRadioGroupKeys.ts'
 import { useHeroLegend, type HeroLegendStore } from '../charts/heroLegendStore'
 import type { ScenarioLegendItem } from '../charts/ScenarioSeriesLegend'
 import { Chip } from './ScenarioChip'
+import { usePhoneChipRow } from './usePhoneChipRow'
 import styles from './planDesktop.module.css'
 
 /**
@@ -44,6 +45,11 @@ interface ScenarioChipsProps {
   /** Where the chart publishes its lines: the colour, value and hidden state of each. */
   legend: HeroLegendStore
   onToggleVisible: ((scenarioId: number) => void) | undefined
+  /**
+   * 'phone' sets them in one row that scrolls sideways inside the chart's card, each with its value under its name and
+   * no eye: a phone hides a line from the Scenarios list instead, where there is the width for it.
+   */
+  layout?: 'wide' | 'phone'
 }
 
 /**
@@ -61,6 +67,7 @@ export function ScenarioChips({
   onSelectDraft,
   legend,
   onToggleVisible,
+  layout = 'wide',
 }: ScenarioChipsProps) {
   const group = useRef<HTMLDivElement>(null)
   const items = useHeroLegend(legend)
@@ -76,10 +83,18 @@ export function ScenarioChips({
     onSelect: () => undefined,
   })
 
+  usePhoneChipRow(group, layout === 'phone', activeId, entries.length)
+
   return (
     // The eyes are buttons among the tabs, which a strict tab list does not allow; they are what
     // the chart's legend rows were, and there is no list of tabs without them.
-    <div ref={group} className={styles.chips} role="tablist" aria-label="Scenarios" onKeyDown={keys.onKeyDown}>
+    <div
+      ref={group}
+      className={layout === 'phone' ? `${styles.chips} ${styles.chipsPhone}` : styles.chips}
+      role="tablist"
+      aria-label="Scenarios"
+      onKeyDown={keys.onKeyDown}
+    >
       {entries.map((scenario, i) => {
         const active = (scenario?.id ?? null) === activeId
         return (
@@ -92,7 +107,7 @@ export function ScenarioChips({
             edited={scenario !== null && active && dirty}
             tabIndex={i === keys.stop ? 0 : -1}
             onOpen={() => (scenario ? onSelect(scenario) : onSelectDraft())}
-            onToggle={onToggleVisible}
+            onToggle={layout === 'phone' ? undefined : onToggleVisible}
           />
         )
       })}

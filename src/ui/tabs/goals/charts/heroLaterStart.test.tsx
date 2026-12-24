@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GoalScenario } from '#src/types.ts'
 import {
@@ -87,23 +87,36 @@ afterEach(() => installFakeMatchMedia())
 
 describe('a scenario that starts later, read on the hero chart', () => {
   it('gives the same figure in its chip, the list under the chart, the full-screen readout and the engine, at any year', () => {
-    installFakeMatchMedia((q) => q === NARROW_MQ)
+    // A wide screen's chips read the year pointed at.
     const store = createHeroLegendStore()
     const chips = svgOf(render(<Chart legendStore={store} />).container)
-    // A phone has no chips: its list under the chart reads every scenario.
-    const phone = render(<Chart />).container
-    for (const year of [2, 10, 31]) {
+    const read = (year: number) => {
       pointAt(chips, year)
-      pointAt(svgOf(phone), year)
-      const cents = engineAt(year)!
-      expect(laterChip(store)?.valueCents).toBe(cents)
-      expect(listRow(phone, 'Later')).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
+      return laterChip(store)
     }
-    // Before its start it says when it starts, in the chip and the list, and has no figure.
-    pointAt(chips, 1)
+    const wide = [2, 10, 31].map((year) => read(year)?.valueCents)
+    expect(read(1)).toMatchObject({ valueCents: null, status: 'starts Jul 2027', note: 'from Jul 2027' })
+    cleanup()
+    // A phone's list under the chart reads every scenario, with the chips above it or without; its chips stay on the
+    // year they rest on, the last every scenario reaches.
+    installFakeMatchMedia((q) => q === NARROW_MQ)
+    const phone = render(<Chart />).container
+    const phoneStore = createHeroLegendStore()
+    const withChips = render(<Chart legendStore={phoneStore} />).container
+    for (const [i, year] of [2, 10, 31].entries()) {
+      pointAt(svgOf(phone), year)
+      pointAt(svgOf(withChips), year)
+      const cents = engineAt(year)!
+      expect(wide[i]).toBe(cents)
+      expect(listRow(phone, 'Later')).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
+      expect(listRow(withChips, 'Later')).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
+      expect(laterChip(phoneStore)?.valueCents).toBe(engineAt(30))
+    }
+    // Before its start it says when it starts, in the list, and has no figure.
     pointAt(svgOf(phone), 1)
-    expect(laterChip(store)).toMatchObject({ valueCents: null, status: 'starts Jul 2027', note: 'from Jul 2027' })
+    pointAt(svgOf(withChips), 1)
     expect(within(listRow(phone, 'Later')).getByText('starts Jul 2027')).toBeInTheDocument()
+    expect(within(listRow(withChips, 'Later')).getByText('starts Jul 2027')).toBeInTheDocument()
     expect(yearOnLine(phone)).toBe('2027')
   })
 
@@ -163,13 +176,14 @@ describe('a scenario that starts later, read on the hero chart', () => {
   })
 
   it('past a scenario’s end gives its last figure and the year it ended, in the chip and the list', () => {
-    installFakeMatchMedia((q) => q === NARROW_MQ)
     const store = createHeroLegendStore()
     pointAt(svgOf(render(<Chart legendStore={store} />).container), 31)
-    const phone = render(<Chart />).container
-    pointAt(svgOf(phone), 31)
     const last = projectNetWorth(scenarioToParams(plan, RATE)).at(-1)!.investedCents
     expect(store.get().find((i) => i.label.startsWith('Plan'))).toMatchObject({ valueCents: last, endedIn: '2056' })
+    cleanup()
+    installFakeMatchMedia((q) => q === NARROW_MQ)
+    const phone = render(<Chart legendStore={createHeroLegendStore()} />).container
+    pointAt(svgOf(phone), 31)
     expect(listRow(phone, 'Plan (editing)')).toHaveTextContent(
       `${formatMoneyShort(last, EU_MONEY_FORMAT)} (ended 2056)`,
     )

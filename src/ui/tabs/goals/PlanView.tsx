@@ -132,6 +132,7 @@ function planBlocks(props: PlanViewProps): Record<PlanBlock, ReactNode> {
           accounts={props.accounts}
           fromToday={props.fromToday}
           display={props.display}
+          canSave={actions != null}
         />
       </div>
     ),

@@ -6613,18 +6613,28 @@ async function checkLaterChartPhone(
   await page.waitForSelector('text=Invested portfolio projection', { timeout: 20000 })
   await saveLaterCopy(page, { phone: true })
   const start = await laterStartOf(page, LATER_MONTHS)
-  const rest = await page.getByText(/The values are for \d{4}, the last year every scenario reaches\./).count()
-  check(where, '(later-chart) the rows show the resting year’s figures and say which year', rest === 1, String(rest))
-  const row = page.locator('[class*="heroChart"] li', { hasText: LATER_COPY }).first()
+  // A phone's chips carry the resting year's figures; the line under the chart says which year until one is pressed.
+  const rest = await page
+    .getByText(/The values in the chips above are for \d{4}, the last year every scenario reaches\./)
+    .count()
   check(
     where,
-    '(later-chart) its row carries when it starts',
-    ((await row.textContent()) ?? '').includes(`from ${MONTH_NAMES[start.month]} ${start.year}`),
-    await row.textContent(),
+    '(later-chart) the chips show the resting year’s figures and the chart says which year',
+    rest === 1,
+    String(rest),
+  )
+  const chip = page.locator('[role="tablist"][aria-label="Scenarios"] [role="tab"]', { hasText: LATER_COPY }).first()
+  check(
+    where,
+    '(later-chart) its chip carries when it starts',
+    ((await chip.textContent()) ?? '').includes(`from ${MONTH_NAMES[start.month]} ${start.year}`),
+    await chip.textContent(),
   )
   const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
   check(where, '(later-chart) the page does not scroll sideways', wide[0] <= wide[1], JSON.stringify(wide))
+  // A pressed year is read in the list under the chart, which shows while there is one.
   await pointAtYear(page, heroSvg(page), 10)
+  const row = page.locator('[class*="heroChart"] li', { hasText: LATER_COPY }).first()
   const card = ((await row.textContent()) ?? '').match(/[\d.,]+[kM]? €/)?.[0] ?? null
   await page.locator('[class*="heroChart"]').first().scrollIntoViewIfNeeded()
   await page.setViewportSize({ width: 812, height: 375 })
