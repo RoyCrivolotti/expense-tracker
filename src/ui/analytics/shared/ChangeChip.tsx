@@ -1,4 +1,5 @@
-import { changeOf, isGood } from './change'
+import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { changeOf, changeSize, isGood } from './change'
 import styles from './shared.module.css'
 
 interface Props {
@@ -13,10 +14,15 @@ interface Props {
 
 /** The change against a named baseline: direction, size, and whether that is good. */
 export function ChangeChip({ value, baseline, upGood, kind = 'money' }: Props) {
+  const format = useMoneyFormat()
   const change = changeOf(value, baseline, kind)
   if (change.kind === 'none') return <span className={styles.chip}>no comparison</span>
   if (change.kind === 'flat') return <span className={styles.chip}>flat</span>
   if (change.kind === 'new') return <span className={styles.chip}>new</span>
   const tone = isGood(change, upGood) ? styles.chipGood : styles.chipBad
-  return <span className={`${styles.chip} ${tone}`}>{`${change.kind === 'up' ? '▲' : '▼'} ${change.size}`}</span>
+  return (
+    <span
+      className={`${styles.chip} ${tone}`}
+    >{`${change.kind === 'up' ? '▲' : '▼'} ${changeSize(change, format)}`}</span>
+  )
 }
