@@ -82,9 +82,9 @@ async function settle(app: StoreOutcome): Promise<StoreVisit> {
 async function tagHere(): Promise<string | StoreOutcome> {
   const asked = req<{ token?: unknown }>('/api/store/token', { method: 'POST' }).then(
     ({ token }) => (typeof token === 'string' ? token : failed('failed')),
-    (error: unknown) => failed(error instanceof ApiError || isSignInWanted(error) ? 'failed' : 'offline'),
+    (error: unknown) => failed(error instanceof ApiError || isSignInWanted(error) ? 'failed' : 'keel-unreachable'),
   )
-  return within(asked, STORE_TAG_MS, failed('offline'))
+  return within(asked, STORE_TAG_MS, failed('keel-unreachable'))
 }
 
 /** For a tap on Subscribe. The screen opens over the page, which hears nothing until it has gone. */

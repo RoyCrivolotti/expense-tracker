@@ -4,7 +4,8 @@
 // (ignored by git), or pass them to xcodebuild: xcodebuild ... KEEL_SCHEME=https KEEL_HOST=keel.example.com KEEL_PORT=
 
 KEEL_DISPLAY_NAME = Keel
-KEEL_BUNDLE_ID = app.nulldev.keel
+// A stand-in. A build for a phone sets the app's own identifier in Local.xcconfig, and a release build stops without it.
+KEEL_BUNDLE_ID = com.example.keel
 
 // The address the app shows, in three parts because the list of the app's own domains in Info.plist needs the host
 // alone and these files cannot take an address apart. The default is a Keel served on this Mac by

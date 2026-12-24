@@ -6,7 +6,6 @@ import StoreKit
 @Observable
 final class PurchaseVisit {
     let plans: [Product]
-    private(set) var freeMonth: FreeMonth
     private var isBuying = false
     /// Apple's plans are off meanwhile, so that no purchase starts under it.
     private(set) var isRestoring = false
@@ -33,13 +32,11 @@ final class PurchaseVisit {
     init(
         tag: UUID,
         plans: [Product],
-        freeMonth: FreeMonth,
         restore: @escaping RestoreCall = Purchases.restore
     ) {
         self.tag = tag
         askApple = restore
         self.plans = plans
-        self.freeMonth = freeMonth
     }
 
     /// Put on every purchase. Apple returns it with the transaction, which is how the server knows whose it is.
@@ -83,8 +80,6 @@ final class PurchaseVisit {
         isRestoring = true
         let answer: Result<[String], Purchases.Failure>
         do { answer = .success(try await askApple()) } catch { answer = .failure(error) }
-        // Apple may have signed in another account, or found a free month already spent.
-        if case .success([]) = answer { freeMonth = await FreeMonth(of: plans) }
         isRestoring = false
         switch answer {
         case .success([]): ask(.nothingToRestore)

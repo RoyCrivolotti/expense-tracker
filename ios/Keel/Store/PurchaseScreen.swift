@@ -10,7 +10,7 @@ struct PurchaseView: View {
     var body: some View {
         NavigationStack {
             SubscriptionStoreView(subscriptions: visit.plans) {
-                PurchaseHeader(freeMonth: visit.freeMonth)
+                PurchaseHeader()
             }
             .storeButton(.visible, for: .policies)
             // Apple's own Restore button says nothing to the app about what it found, and the server has to hear.
@@ -50,8 +50,6 @@ struct PurchaseView: View {
 }
 
 struct PurchaseHeader: View {
-    let freeMonth: FreeMonth
-
     var body: some View {
         VStack(spacing: 16) {
             ZStack {
@@ -60,7 +58,7 @@ struct PurchaseHeader: View {
             }
             .frame(width: 88, height: 88)
             .accessibilityHidden(true)
-            Text(PurchaseText.header(freeMonth))
+            Text(PurchaseText.header)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }

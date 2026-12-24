@@ -12,7 +12,7 @@
 
         @State private var answer = "-"
         @State private var held = "-"
-        @State private var freeMonth = "-"
+        @State private var plans = "-"
         let presenter: () -> UIViewController?
 
         static func show(in window: UIWindow) {
@@ -30,7 +30,7 @@
             List {
                 LabeledContent("Answer") { Text(answer).accessibilityIdentifier("answer") }
                 LabeledContent("Unfinished") { Text(held).accessibilityIdentifier("unfinished") }
-                LabeledContent("Free month") { Text(freeMonth).accessibilityIdentifier("freeMonth") }
+                LabeledContent("Plans") { Text(plans).accessibilityIdentifier("plans") }
                 Button("Open the purchase screen") { Task { await open() } }
                 Button("Acknowledge all") { Task { await acknowledgeAll() } }
             }
@@ -65,7 +65,7 @@
                 lines.append("\(transaction.keelID) \(transaction.productID) \(tag)")
             }
             held = lines.isEmpty ? "none" : lines.joined(separator: "\n")
-            freeMonth = "\(await Purchases.shared.freeMonth())"
+            plans = "\(await Purchases.shared.planCount())"
         }
     }
 

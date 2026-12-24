@@ -5,10 +5,9 @@ import XCTest
 /// with `StoreBench`, which opens the screen and shows what came of it.
 @MainActor
 final class PurchaseScreenTests: StoreTestCase {
-    private static let what = "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web."
-    private static let withFreeMonth =
-        "\(what) Your first month is free. After that it renews at the price shown unless you cancel before it renews."
-    private static let withoutFreeMonth = "\(what) It renews at the price shown unless you cancel before it renews."
+    private static let header =
+        "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web. "
+        + "It renews at the price shown unless you cancel before it renews."
 
     func testAPurchaseIsTaggedAndWaitsAcrossAKillUntilItIsAcknowledged() throws {
         try openScreen()
@@ -123,29 +122,20 @@ final class PurchaseScreenTests: StoreTestCase {
         try expect(answer, toSay: "purchased(")
     }
 
-    /// The pictures of the screen, and the sentence about the free month in each.
-    func testTheScreenWithAndWithoutTheFreeMonth() async throws {
-        try look("free-month", says: Self.withFreeMonth)
-        let bought = try await store.buyProduct(identifier: "test_monthly")
-        try store.disableAutoRenewForTransaction(identifier: UInt(bought.id))
-        try store.expireSubscription(productIdentifier: "test_monthly")
-        try look("no-free-month", says: Self.withoutFreeMonth, freeMonth: "used")
-    }
-
-    private func look(
-        _ name: String,
-        says header: String,
-        freeMonth: String = "available"
-    ) throws {
+    /// The pictures of the screen. Neither Keel's words nor Apple's mention a free month: Keel gives that itself.
+    func testTheScreenSaysHowItRenewsAndNothingOfAFreeMonth() throws {
         let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         for (suffix, arguments) in [("light", []), ("dark", ["-StoreBenchDark"]), ("largest-text", largestText)] {
-            try launch(arguments, freeMonth: freeMonth)
+            try launch(arguments)
             try openScreen()
             // By a predicate: a query by name takes 128 characters at most.
-            let said = app.staticTexts.matching(NSPredicate(format: "label == %@", header)).firstMatch
+            let said = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.header)).firstMatch
             try wait(for: said, "exists == true")
             XCTAssertTrue(app.buttons["Terms of Service"].exists && app.buttons["Privacy Policy"].exists)
-            keepPicture("\(name)-\(suffix)")
+            let free = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'free'"))
+            XCTAssertEqual(free.count, 0, "a free month is mentioned: \(free.allElementsBoundByIndex.map(\.label))")
+            XCTAssertTrue(subscribe.label.contains("Subscribe"), subscribe.label)
+            keepPicture("screen-\(suffix)")
         }
     }
 }

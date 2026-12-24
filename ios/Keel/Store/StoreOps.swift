@@ -28,6 +28,7 @@ final class StoreOps {
     private let store: any StoreSeam
     private let presenter: () -> UIViewController?
     private let personAsked: () -> Bool
+    private let notices: any StoreNotices
     private(set) var isRunning = false
     /// The page that asked for what is running has gone.
     private var isOrphaned = false
@@ -40,10 +41,12 @@ final class StoreOps {
     /// `personAsked` says whether a person, and not a script alone, is behind what the page asks for now.
     init(
         store: any StoreSeam,
+        notices: any StoreNotices = AlertNotices(),
         personAsked: @escaping () -> Bool,
         presenter: @escaping () -> UIViewController?
     ) {
         self.store = store
+        self.notices = notices
         self.personAsked = personAsked
         self.presenter = presenter
     }
@@ -54,6 +57,7 @@ final class StoreOps {
         guard isRunning else { return }
         isOrphaned = true
         store.close()
+        notices.withdraw()
     }
 
     func open(_ fields: [String: Any]) async throws(Channel.OpError) -> [String: Any] {
@@ -63,9 +67,19 @@ final class StoreOps {
             // the one it has, with this person's tag, though that one may be another Keel user's.
             let running = await store.running()
             guard running.isEmpty else { return Self.found("alreadySubscribed", running) }
-            guard store.mayBuy else { throw .notAllowed }
-            guard !isOrphaned else { throw .cancelled }
-            switch try await store.open(tag: tag, over: presenter) {
+            let outcome: Purchases.Outcome
+            do throws(Purchases.Failure) {
+                guard store.mayBuy else { throw .notAllowed }
+                guard !isOrphaned else { throw .cancelled }
+                outcome = try await store.open(tag: tag, over: presenter)
+            } catch {
+                // The plans never opened. Only the app knows why, so it says so itself, and the page is told that the
+                // person has been told: a failure like one on the screen.
+                guard let notice = PurchaseText.Notice(plansDidNotOpen: error), !isOrphaned else { throw error }
+                await notices.tell(notice, over: presenter)
+                outcome = .failed(error)
+            }
+            switch outcome {
             case .purchased(let id): return Self.found("purchased", [id])
             case .restored(let ids): return Self.found("restored", ids)
             case .awaitingApproval: return ["outcome": "awaitingApproval"]
@@ -133,6 +147,51 @@ final class StoreOps {
 
     private static func transactions(_ ids: [String]) -> [String: Any] {
         ["transactions": ids.map { ["transactionId": $0] }]
+    }
+}
+
+/// Tells the person something before an op answers. A seam, so that a test can read what was said without a person
+/// to tap OK.
+@MainActor
+protocol StoreNotices: AnyObject {
+    /// Answers once the person has read it and tapped OK, or once it was withdrawn.
+    func tell(
+        _ notice: PurchaseText.Notice,
+        over presenter: UIViewController
+    ) async
+    /// Takes away what is shown, for a page that has gone.
+    func withdraw()
+}
+
+/// An alert of the system's, as the purchase screen's own notices are.
+@MainActor
+final class AlertNotices: StoreNotices {
+    private var shown: (alert: UIAlertController, read: CheckedContinuation<Void, Never>)?
+
+    func tell(
+        _ notice: PurchaseText.Notice,
+        over presenter: UIViewController
+    ) async {
+        var top = presenter
+        while let above = top.presentedViewController, !above.isBeingDismissed { top = above }
+        await withCheckedContinuation { read in
+            let alert = UIAlertController(title: notice.title, message: notice.body, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in self?.done() })
+            shown = (alert, read)
+            top.present(alert, animated: true)
+            // UIKit only logs when it cannot present. Nobody could tap OK, and every op after it would be busy.
+            if alert.presentingViewController == nil { done() }
+        }
+    }
+
+    func withdraw() {
+        shown?.alert.presentingViewController?.dismiss(animated: true)
+        done()
+    }
+
+    private func done() {
+        shown?.read.resume()
+        shown = nil
     }
 }
 

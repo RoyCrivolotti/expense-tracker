@@ -76,12 +76,11 @@ import UIKit
     }
 
     private func visit(
-        freeMonth: FreeMonth = .unknown,
         restore: @escaping PurchaseVisit.RestoreCall = Purchases.restore
     ) async throws -> PurchaseVisit {
         let plans = try await Product.products(for: Self.ids)
         let tag = try #require(UUID(uuidString: tag))
-        return PurchaseVisit(tag: tag, plans: plans, freeMonth: freeMonth, restore: restore)
+        return PurchaseVisit(tag: tag, plans: plans, restore: restore)
     }
 
     /// Buys as Apple's view does, with the options the screen gives it and the result handed back.
@@ -399,43 +398,16 @@ import UIKit
         #expect(visit.outcome == .purchased(String(own.id)), "a later one replaced the first answer")
     }
 
-    // MARK: The free month
-
-    @Test func theFreeMonthIsAvailableThenUsed() async throws {
-        try await until("the earlier tests' months are forgotten") { await purchases.freeMonth() == .available }
-        let bought = try await store.buyProduct(identifier: "test_monthly")
-        #expect(bought.offer?.type == .introductory)
-        try await until("Apple knows the month is used") { await purchases.freeMonth() == .used }
+    /// The local store's plans are the real ones' stand-ins, and those have no offer of Apple's: Keel gives the free
+    /// month itself. With one, Apple's own button would say "Accept Offer".
+    @Test func theTestPlansHaveNoFreeMonthOfApplesEither() async throws {
+        let plans = try await Product.products(for: Self.ids)
+        #expect(plans.count == Self.ids.count)
+        #expect(plans.allSatisfy { $0.subscription?.introductoryOffer == nil })
     }
 
-    /// Apple documents that "eligible" may be true for a plan with no offer. Xcode's local store says false there, so
-    /// that case is given by hand.
-    @Test func eligibilityAloneIsNotAFreeMonth() {
-        let full = FreeMonth.Terms(isEligible: true, hasFreeMonth: true)
-        let noOffer = FreeMonth.Terms(isEligible: true, hasFreeMonth: false)
-        let spent = FreeMonth.Terms(isEligible: false, hasFreeMonth: true)
-        #expect(FreeMonth([full, full]) == .available)
-        #expect(FreeMonth([noOffer, noOffer]) == .unknown)
-        #expect(FreeMonth([full, noOffer]) == .unknown)
-        #expect(FreeMonth([noOffer, full]) == .unknown)
-        #expect(FreeMonth([spent, spent]) == .used)
-        #expect(FreeMonth([full, spent]) == .used)
-        #expect(FreeMonth([FreeMonth.Terms]()) == .unknown)
-    }
-
-    @Test(arguments: [ids, ["test_yearly"]])
-    func noFreeMonthConfiguredIsNeverAvailable(without: [String]) async throws {
-        let changed = try SKTestSession(contentsOf: try Self.configuration(withoutOffers: without))
-        try await reset(changed)
-        try await until("the plans lose their offer") {
-            try await Product.products(for: without).allSatisfy { $0.subscription?.introductoryOffer == nil }
-        }
-        #expect(await purchases.freeMonth() == .unknown)
-    }
-
-    @Test func storeKitFailingOrKnowingNoPlansIsUnknownAndOpensNothing() async throws {
+    @Test func storeKitFailingOrKnowingNoPlansOpensNothing() async throws {
         let strangers = Purchases(productIDs: ["test_absent"])
-        #expect(await strangers.freeMonth() == .unknown)
         await #expect(throws: Purchases.Failure.notSoldHere) {
             try await strangers.open(tag: tag, over: presenter)
         }
@@ -443,7 +415,6 @@ import UIKit
         await #expect(throws: Purchases.Failure.notSoldHere) { try await purchases.open(tag: tag, over: presenter) }
         let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
         try await store.setSimulatedError(.generic(offline), forAPI: .loadProducts)
-        #expect(await purchases.freeMonth() == .unknown)
         await #expect(throws: Purchases.Failure.unavailable) { try await purchases.open(tag: tag, over: presenter) }
         #expect(presenter.presentedViewController == nil)
         try await store.setSimulatedError(nil, forAPI: .loadProducts)
@@ -463,21 +434,6 @@ import UIKit
         try await until("it opens") { presenter.presentedViewController is PurchaseScreen }
         presenter.dismiss(animated: false)
         #expect(try await again == .cancelled)
-    }
-
-    private static func configuration(withoutOffers ids: [String]) throws -> URL {
-        let file = try #require(Bundle(for: Loader.self).url(forResource: "Keel", withExtension: "storekit"))
-        var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        var groups = try #require(json["subscriptionGroups"] as? [[String: Any]])
-        var plans = try #require(groups[0]["subscriptions"] as? [[String: Any]])
-        for index in plans.indices where ids.contains(plans[index]["productID"] as? String ?? "") {
-            plans[index]["introductoryOffer"] = NSNull()
-        }
-        groups[0]["subscriptions"] = plans
-        json["subscriptionGroups"] = groups
-        let changed = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).storekit")
-        try JSONSerialization.data(withJSONObject: json).write(to: changed)
-        return changed
     }
 
     // MARK: Opening
@@ -657,14 +613,6 @@ import UIKit
         #expect(visit.outcome == .purchased(String(other.id)))
     }
 
-    @Test func aRestoreThatFindsNothingAsksAboutTheFreeMonthAgain() async throws {
-        try await until("the earlier tests' months are forgotten") { await purchases.freeMonth() == .available }
-        let visit = try await visit(freeMonth: .used)
-        await visit.restore()
-        #expect(visit.notice == .nothingToRestore)
-        #expect(visit.freeMonth == .available)
-    }
-
     /// The renewal's payment fails. The person taps Restore, and the server gets an id to ask Apple about, in the grace
     /// period and while Apple keeps trying the card after it. (Apple leaves the second out of what is running; Xcode's
     /// local store does not, so nothing is asserted about the ids there.)
@@ -680,7 +628,6 @@ import UIKit
         }
         try await until("the renewal fails") { try await state() == expected }
         if grace { #expect(try await Purchases.restore().count == 1) }
-        #expect(await purchases.freeMonth() == .used)
         try await until("the first month is still held") {
             await purchases.unfinished().contains(String(bought.id))
         }
@@ -709,13 +656,11 @@ import UIKit
         #expect(restore.body == "\(again).")
     }
 
-    @Test func theHeaderPromisesTheFreeMonthOnlyWhenItIsAvailable() {
-        let what = "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web."
-        let terms = "enews at the price shown unless you cancel before it renews."
+    @Test func theHeaderSaysHowItRenewsAndNothingOfAFreeMonth() {
         #expect(
-            PurchaseText.header(.available) == "\(what) Your first month is free. After that it r\(terms)"
+            PurchaseText.header
+                == "Keel keeps your spending, budgets and goals in one place, on your iPhone and on the web. "
+                + "It renews at the price shown unless you cancel before it renews."
         )
-        #expect(PurchaseText.header(.used) == "\(what) It r\(terms)")
-        #expect(PurchaseText.header(.unknown) == "\(what) It r\(terms)")
     }
 }
