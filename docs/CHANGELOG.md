@@ -6,6 +6,12 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Editing a transaction now suggests descriptions as you type, as adding one does.** Picking one changes the description only: the category, the account and everything else stay as they are. Nothing opens until you type.
 
+## December 2026 (Keel's own colours)
+
+- **Keel has its own blue, green and red, and every word and figure in them can be read** in both themes. Income in the light theme was too pale to read on a card.
+- **A figure is green when money comes in, red when something is behind, over or owed, and in the text colour otherwise.** A refund is no longer blue and an investment no longer violet: the row says Refund, Invested or Withdrawn under the amount, and the import preview says it too.
+- **Buttons and badges on the dark theme's light blue and red have dark text**, which can be read where white could not.
+
 ## December 2026 (A quieter header)
 
 - **The menu, refresh button and month in the header lose the boxes round them.** They are the same controls in the same places, and the header is as tall as before.
