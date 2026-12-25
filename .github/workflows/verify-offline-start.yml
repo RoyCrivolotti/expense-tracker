@@ -220,14 +220,28 @@ jobs:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-subscription.mjs
 
-  # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
-  # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.
+  # The one job to require once this workflow is trusted. A job that failed or was cut off part-way is not `success`, and
+  # a job skipped for its `needs` reads as passing, so this runs whatever came before it. The exceptions are not results:
+  # a run that was cancelled whole (a newer push replaced it), and a part that never got a runner, for which the run ends
+  # as cancelled, "Not run", and retry-unstarted-jobs.yml runs it again.
   offline-start-gate:
     name: offline-start gate
     needs: offline-start
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # to end the run as cancelled when nothing was tested
     steps:
+      - uses: actions/checkout@v5
+        if: needs.offline-start.result == 'cancelled'
+
+      - name: End the run as cancelled if a job never got a runner
+        if: needs.offline-start.result == 'cancelled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/end-unstarted-run.mjs
+
       - name: Every engine must have passed
         run: |
           echo "result: ${{ needs.offline-start.result }}"

@@ -4,18 +4,18 @@
  *
  *   RUN_ID=<workflow run id> GITHUB_REPOSITORY=<owner/name> GH_TOKEN=... node scripts/retry-unstarted-jobs.mjs
  *
- * Called by .github/workflows/retry-unstarted-jobs.yml when one of the browser workflows finishes. A WebKit job runs
- * on a Mac, the account runs only a few Mac jobs at once, and GitHub cancels a job that waited for a runner for 15
- * minutes or more. That job ran no step: nothing was tested, and the workflow's gate goes red for a reason that is not
- * the change. This asks GitHub to run the failed jobs of that run again.
+ * Called by .github/workflows/retry-unstarted-jobs.yml when one of the browser workflows finishes. GitHub cancels a job
+ * that waited for a runner for 15 minutes or more. That job ran no step: nothing was tested. This asks GitHub to run
+ * the failed jobs of that run again.
  *
- * What it retries: a run of one of WATCHED that ended `failure`, whose failed or cancelled jobs are all either
- * unstarted (the API lists no step for them) or a gate, and with at least one unstarted job, and that is the newest
- * run of its workflow for its branch and repository. A job that ran a step
- * and failed, or timed out part-way (the slow install that hit the 20-minute limit), has steps, so it is never
- * retried here: that is a real result, or a slowness someone should read. A run that ended `cancelled` was replaced
- * by a newer push (concurrency) and is left alone. So is any run that is not the newest of its workflow for the same
- * branch and head repository: the workflows cancel the older run of a group when a newer one starts, so re-running an
+ * What it retries: a run of one of WATCHED that ended `failure`, or that its gate ended as `cancelled` because nothing
+ * had run (scripts/end-unstarted-run.mjs), whose failed or cancelled jobs are all either unstarted (the API lists no
+ * step for them) or a gate, and with at least one unstarted job, and that is the newest run of its workflow for its
+ * branch and repository. A job that ran a step and failed, or timed out part-way (the slow install that hit the
+ * 20-minute limit), has steps, so it is never retried here: that is a real result, or a slowness someone should read.
+ * A run that ended `cancelled` before its gate ran was replaced by a newer push (concurrency) or stopped by a person,
+ * and is left alone. So is any run that is not the newest of its workflow for the same branch and head repository: the
+ * workflows cancel the older run of a group when a newer one starts, so re-running an
  * old one could cancel the newer. That is read from the runs list, which is there for a run on main, a fork's pull
  * request and a closed one alike (a pull request lookup is not).
  *
@@ -42,7 +42,11 @@ export const MAX_ATTEMPTS = 3
 /** The job that fails when an engine did not pass; it ran, so it has steps, and the re-run runs it again. */
 const GATE_NAME = / gate$/
 
-const NOT_PASSED = new Set(['failure', 'cancelled', 'timed_out', 'startup_failure'])
+/** The conclusions of a job that did not pass; `skipped` is not one. */
+export const NOT_PASSED = new Set(['failure', 'cancelled', 'timed_out', 'startup_failure'])
+
+/** A job the API lists no step for never got a runner. */
+export const neverRan = (job) => (job.steps ?? []).length === 0
 
 /**
  * Runs of one workflow share a concurrency group by pull request, or by branch for anything else, so a push and a
@@ -88,16 +92,22 @@ export function decideRetry({ run, jobs, sameBranchRuns = [] }) {
   ) => ({ retry: false, reason, unstarted })
   if (!WATCHED.includes(run.name)) return no(`${run.name} is not one of the browser checks`)
   if (run.status !== 'completed') return no('the run has not finished')
-  if (run.conclusion !== 'failure') return no(`the run ${run.conclusion}, which is not a failed gate`)
+  // A run whose gate ran and ended cancelled was ended by the gate itself (scripts/end-unstarted-run.mjs). In a run that
+  // a person or a newer push cancelled the gate has no step.
+  const endedByGate =
+    run.conclusion === 'cancelled' &&
+    jobs.some((job) => GATE_NAME.test(job.name) && job.conclusion === 'cancelled' && !neverRan(job))
+  if (run.conclusion !== 'failure' && !endedByGate)
+    return no(`the run ended ${run.conclusion}, which is not a gate that did not pass`)
   if (!run.head_repository?.id) return no('the repository the run came from is gone')
   if (sameBranchRuns.some((other) => isNewerOnSameBranch(other, run)))
     return no('a newer run of it exists on the branch')
 
   const notPassed = jobs.filter((job) => NOT_PASSED.has(job.conclusion))
-  const unstarted = notPassed.filter((job) => (job.steps ?? []).length === 0)
+  const unstarted = notPassed.filter(neverRan)
   const names = unstarted.map((job) => job.name)
   if (unstarted.length === 0) return no('every job that did not pass ran at least one step')
-  const ran = notPassed.filter((job) => (job.steps ?? []).length > 0 && !GATE_NAME.test(job.name))
+  const ran = notPassed.filter((job) => !neverRan(job) && !GATE_NAME.test(job.name))
   if (ran.length > 0) return no(`${ran.map((job) => job.name).join(', ')} ran and did not pass`, names)
   if (run.run_attempt >= MAX_ATTEMPTS) return no(`the run has already been run ${run.run_attempt} times`, names)
   return { retry: true, reason: `${names.join(', ')} never started`, unstarted: names }
@@ -194,7 +204,7 @@ export function retryRun({ repo, runId, api, report = () => {} }) {
 }
 
 /** `gh api` as the injected `api`; the token comes from GH_TOKEN. Output may be large, so the buffer is generous. */
-function ghApi(
+export function ghApi(
   method,
   path,
   jq,
