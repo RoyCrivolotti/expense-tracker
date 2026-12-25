@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '#src/types.ts'
 import type { TransactionListRow } from '#src/engine/index.ts'
 import {
+  LABEL_LINE_REM,
   RAIL_PILL_PX,
   RAIL_PILL_REM,
   RAIL_WORD_REM,
@@ -262,6 +263,25 @@ describe('the stylesheet the figures are read from', () => {
     )
     expect(Number(pill?.[1]) * Number(pill?.[2]) + Number(pill?.[3])).toBeCloseTo(RAIL_PILL_REM)
     expect(Number(pill?.[4])).toBe(RAIL_PILL_PX)
+  })
+
+  it('adds a label line as tall as a chip and the gap above it, at the text size', () => {
+    const chips = readFileSync(resolve(process.cwd(), 'src/ui/components/LabelChip.module.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    )
+    const chip = rule('.chip', chips)
+    const padding = value(chip, 'padding')?.split(' ')[0] ?? ''
+    expect(
+      Number.parseFloat(value(rule('.body'), 'gap') ?? '') +
+        Number.parseFloat(value(chip, 'font-size') ?? '') * Number(value(chip, 'line-height')) +
+        2 * Number.parseFloat(padding),
+    ).toBeCloseTo(LABEL_LINE_REM)
+    const heights = createRowHeights()
+    heights.record([{ key: '1', shape: 0, height: 50 }])
+    expect(heights.height('2', 1)).toBe(72)
+    heights.setRail({ rowWidth: 864, rem: 24 })
+    expect(heights.height('2', 1)).toBeCloseTo(50 + LABEL_LINE_REM * 24)
   })
 
   it('works out nothing for a row that does not stack', () => {

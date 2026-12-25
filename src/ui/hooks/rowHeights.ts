@@ -6,7 +6,7 @@ import { showsStatusWord, typeWord } from '../format'
 const DEFAULT_ROW_PX = 62
 const DEFAULT_HEADER_PX = 28
 const DEFAULT_GAP_PX = 16
-/** A row with labels carries a line of chips more than one without. */
+/** A row with labels carries a line of chips more than one without: this, until the text size is known. */
 const LABEL_LINE_PX = 22
 /** Smaller differences are layout rounding, and not worth re-laying-out the list for. */
 const CHANGE_PX = 0.5
@@ -28,6 +28,8 @@ export const RAIL_WORD_REM = 0.76 * 1.2
 /** The budget month's pill: Pill's 0.7rem text at a line height of 1.2 and its padding, then its border. */
 export const RAIL_PILL_REM = 0.7 * 1.2 + 0.24
 export const RAIL_PILL_PX = 2
+/** The line of label chips: `.body`'s 0.15rem gap, then a chip's 0.7rem text at a line height of 1.3 and its padding. */
+export const LABEL_LINE_REM = 0.15 + 0.7 * 1.3 + 2 * 0.12
 
 /** The status word stacks under a kind word as 1, the month as 2: a shape's step above the labels. */
 function railStack(
@@ -56,7 +58,8 @@ export function rowShape(
   return labels + STACK_STEP * railStack(word, showsStatusWord(txn.status), showsBudgetMonth(txn, listMonth))
 }
 
-/** What decides whether the words under an amount stack: how wide the row is, and the root's text size. */
+/** What decides how tall the lines a row adds are, and whether the words under an amount stack: how wide the row
+    is, and the root's text size. */
 export interface RailMetrics {
   rowWidth: number
   rem: number
@@ -85,7 +88,7 @@ export function rowFigure(
   if (shape === STATEMENT_SHAPE) return null
   const labels = shape % STACK_STEP
   const stack = Math.floor(shape / STACK_STEP)
-  const base = labels === 0 ? plain : (labelled ?? plain + LABEL_LINE_PX)
+  const base = labels === 0 ? plain : (labelled ?? plain + (metrics ? LABEL_LINE_REM * metrics.rem : LABEL_LINE_PX))
   return Math.max(base, plain + stackExtraPx(stack, metrics))
 }
 
