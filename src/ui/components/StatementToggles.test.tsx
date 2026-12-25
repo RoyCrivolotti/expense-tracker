@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -128,12 +130,43 @@ describe('StatementToggles', () => {
     expect(screen.queryByRole('button', { name: /^May 2026/ })).not.toBeInTheDocument()
   })
 
-  it('keeps each month in its own box: only the Dashboard draws statements plain', () => {
+  it('draws every month straight on the section, with no box of its own', () => {
     render(<StatementToggles model={modelWith()} onToggle={vi.fn()} />)
 
-    const item = screen.getByRole('button', { name: /^June 2026/ }).closest(`.${rowStyles.item}`)
-    expect(item).not.toBeNull()
-    expect(item).not.toHaveClass(rowStyles.plain!)
+    const due = screen.getByRole('button', { name: /^June 2026/ }).closest(`.${rowStyles.item}`)
+    const nothing = screen.getByText('Nothing to settle').closest(`.${rowStyles.item}`)
+    expect(due).toHaveClass(rowStyles.plain!)
+    expect(nothing).toHaveClass(rowStyles.plain!)
+  })
+
+  it("breaks a card's name that is one word wider than the card, rather than running it off the edge", () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/components/StatementToggles.module.css'), 'utf8')
+
+    expect(css.match(/\.accountName \{([^}]*)\}/)?.[1]).toMatch(/overflow-wrap:\s*break-word;/)
+  })
+
+  describe('months told apart without boxes', () => {
+    const read = (file: string) => readFileSync(resolve(process.cwd(), `src/ui/components/${file}`), 'utf8')
+    const block = (
+      css: string,
+      selector: string,
+    ) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.+]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
+    const toggles = read('StatementToggles.module.css')
+    const row = read('StatementSummaryRow.module.css')
+
+    it('runs the months of a card on with no gap, a hairline between each two', () => {
+      expect(block(toggles, '.months')).not.toMatch(/gap/)
+      expect(block(row, '.plain + .plain')).toMatch(/border-top:\s*1px solid var\(--color-border\);/)
+    })
+
+    it("sets each card apart by a gap, with the card's name over its months the size of a month's name", () => {
+      expect(block(toggles, '.wrap')).toMatch(/gap:\s*1rem;/)
+      const size = (
+        css: string,
+        selector: string,
+      ) => block(css, selector).match(/font-size:\s*([^;]+);/)?.[1]
+      expect(size(toggles, '.accountName')).toBe(size(row, '.title'))
+    })
   })
 })
 

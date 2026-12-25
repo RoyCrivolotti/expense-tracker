@@ -117,7 +117,7 @@ describe('TransactionList budget month pill', () => {
     expect(screen.getByText(/June 2026/)).toBeTruthy()
   })
 
-  it('keeps a statement payment in its own box: only the Dashboard draws statements plain', () => {
+  it('keeps a statement payment in its own box among the transactions: only the statement cards draw it plain', () => {
     render(
       <TransactionList
         rows={[

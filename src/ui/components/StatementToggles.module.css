@@ -9,11 +9,13 @@
   gap: 0.5rem;
 }
 .accountName {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
+  /* A card's name can be one word wider than the card. */
+  overflow-wrap: break-word;
 }
+/* No gap: the rows sit straight on the section's card and draw their own hairline between months. */
 .months {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
 }

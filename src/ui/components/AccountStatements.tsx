@@ -39,6 +39,7 @@ export function AccountStatements({ account, months, model, pending, chargeCents
               paid={paid}
               paidOn={findPaidOn(model, account.id, m)}
               disabled={pending === key}
+              plain
               {...(amountCents !== 0 ? { onPress: () => onOpen(account.id, m) } : {})}
             />
           )
