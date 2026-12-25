@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useHoldUpdateReload } from './updateReloadHold'
 
 /** What the keyboard can reach: the trap cycles through it, and a card that goes hands its focus on to the next of it. */
@@ -23,6 +23,19 @@ let onTop: RefObject<HTMLElement | null> | null = null
 
 const isUnderAnother = (ref: RefObject<HTMLElement | null>): boolean => onTop !== null && onTop !== ref
 
+/** Every trap that is mounted, in the order they opened, and whether each is paused. */
+interface LiveTrap {
+  paused: boolean
+}
+const live: LiveTrap[] = []
+
+/**
+ * A trap opened after this one, and not paused, holds the keys: a pop-up over a sheet traps focus too, and two traps
+ * each pulling focus back into their own box fight on every Tab. A sheet whose pop-ups pause it (`usePopoverTrapPause`)
+ * never gets here; one that forgets still lets its pop-up have the keyboard, and its Escape close only the pop-up.
+ */
+const isBelowAnother = (trap: LiveTrap): boolean => live.slice(live.indexOf(trap) + 1).some((later) => !later.paused)
+
 /**
  * Takes the keyboard for the dialog in `ref`, whatever else is open and has not been told: its owner is not the one that
  * opened the sheets under it, so it cannot pause their traps.
@@ -38,6 +51,37 @@ export function useTrapOverAll(
       onTop = null
     }
   }, [ref, overAll])
+}
+
+/** Tab and Shift+Tab inside the trap: wraps at its ends, and brings focus back if the browser takes it out. */
+function keepTabInside(
+  event: KeyboardEvent,
+  container: HTMLElement,
+): void {
+  const focusables = focusableWithin(container)
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (!first || !last) {
+    event.preventDefault()
+    container.focus()
+    return
+  }
+  const active = document.activeElement
+  if (event.shiftKey && active === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault()
+    first.focus()
+  } else {
+    // The browser moves focus by its own rules, which need not reach the ends listed here: WebKit passes over buttons
+    // by default, so a Tab from the last field leaves the sheet, and a Shift+Tab from the heading the sheet opens on
+    // goes behind it. Wherever focus has gone, if it is no longer inside, it comes back to the other end.
+    const back = event.shiftKey ? last : first
+    setTimeout(() => {
+      if (container.isConnected && !container.contains(document.activeElement)) back.focus()
+    }, 0)
+  }
 }
 
 /**
@@ -66,6 +110,18 @@ export function useFocusTrap(
   // an app update waits for the last one to unmount. It holds through `paused`, which only means a dialog is stacked above.
   useHoldUpdateReload(holdsReload)
 
+  const trap = useRef<LiveTrap>({ paused })
+  useLayoutEffect(() => {
+    const mine = trap.current
+    live.push(mine)
+    return () => {
+      live.splice(live.indexOf(mine), 1)
+    }
+  }, [])
+  useLayoutEffect(() => {
+    trap.current.paused = paused
+  }, [paused])
+
   useEffect(() => {
     const container = ref.current
     const focusables = container ? focusableWithin(container) : []
@@ -82,30 +138,14 @@ export function useFocusTrap(
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (paused || isUnderAnother(ref)) return
+      if (paused || isUnderAnother(ref) || isBelowAnother(trap.current)) return
       if (event.key === 'Escape') {
         onEscape()
         return
       }
       if (event.key !== 'Tab') return
       const container = ref.current
-      if (!container) return
-      const focusables = focusableWithin(container)
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      if (!first || !last) {
-        event.preventDefault()
-        container.focus()
-        return
-      }
-      const active = document.activeElement
-      if (event.shiftKey && active === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      if (container) keepTabInside(event, container)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

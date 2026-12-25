@@ -94,6 +94,16 @@ const CAPTURE_ROUTES = {
   '/api/capture-status': { sources: [], malformed: 0, endpoint: 'https://capture.example.com/push', shortcutUrl: null },
 }
 
+/** The walk's fixed day and capture answers, for this check and any other that opens the same screens. */
+export async function prepareWalk(context) {
+  await context.clock.setFixedTime(new Date(DEMO_DATE))
+  await context.addInitScript(() => localStorage.setItem('exp-theme', 'light'))
+  await context.route('**/api/**', (route) => {
+    const body = CAPTURE_ROUTES[new URL(route.request().url()).pathname]
+    return body ? route.fulfill({ json: body }) : route.continue()
+  })
+}
+
 function startDev() {
   return spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], {
     cwd: ROOT,
@@ -366,12 +376,7 @@ async function runEngine(
     reducedMotion: 'reduce',
     locale: 'en-GB',
   })
-  await context.clock.setFixedTime(new Date(DEMO_DATE))
-  await context.addInitScript(() => localStorage.setItem('exp-theme', 'light'))
-  await context.route('**/api/**', (route) => {
-    const body = CAPTURE_ROUTES[new URL(route.request().url()).pathname]
-    return body ? route.fulfill({ json: body }) : route.continue()
-  })
+  await prepareWalk(context)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   const h = helpers(page)

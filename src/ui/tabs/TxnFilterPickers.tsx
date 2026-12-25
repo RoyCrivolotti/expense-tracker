@@ -28,14 +28,20 @@ export function LabelFilterField({
   labelIds,
   selectMode,
   onLabelIds,
+  onTrapPausedChange,
 }: {
   labels: Label[]
   labelIds: number[]
   selectMode: boolean
   onLabelIds: (ids: number[]) => void
+  onTrapPausedChange?: ((paused: boolean) => void) | undefined
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onTrapPausedChange?.(next)
+  }
   const toggle = useToggleIds(labelIds, onLabelIds)
 
   return (
@@ -47,7 +53,7 @@ export function LabelFilterField({
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={selectMode}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
       >
         <span className={styles.labelTriggerText}>{labelTriggerText(labelIds, labels)}</span>
         <ChevronIcon className={styles.labelTriggerChevron} aria-hidden="true" />

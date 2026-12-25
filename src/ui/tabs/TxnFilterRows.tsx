@@ -136,6 +136,7 @@ export function DateScopeRow({
   onDateScope,
   onCustomDateFrom,
   onCustomDateTo,
+  onTrapPausedChange,
 }: {
   dateScope: TxnDateScope
   customDateFrom: string
@@ -144,6 +145,7 @@ export function DateScopeRow({
   onDateScope: (value: TxnDateScope) => void
   onCustomDateFrom: (value: string) => void
   onCustomDateTo: (value: string) => void
+  onTrapPausedChange?: ((paused: boolean) => void) | undefined
 }) {
   return (
     <div className={styles.dateScopeBlock}>
@@ -157,8 +159,20 @@ export function DateScopeRow({
       />
       {dateScope === 'custom' ? (
         <div className={styles.selectRow}>
-          <DateInput value={customDateFrom} onChange={onCustomDateFrom} disabled={selectMode} ariaLabel="From date" />
-          <DateInput value={customDateTo} onChange={onCustomDateTo} disabled={selectMode} ariaLabel="To date" />
+          <DateInput
+            value={customDateFrom}
+            onChange={onCustomDateFrom}
+            disabled={selectMode}
+            ariaLabel="From date"
+            onTrapPausedChange={onTrapPausedChange}
+          />
+          <DateInput
+            value={customDateTo}
+            onChange={onCustomDateTo}
+            disabled={selectMode}
+            ariaLabel="To date"
+            onTrapPausedChange={onTrapPausedChange}
+          />
         </div>
       ) : null}
     </div>

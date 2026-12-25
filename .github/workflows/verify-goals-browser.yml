@@ -25,6 +25,7 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-fit.mjs'
+      - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
       - 'scripts/fit/**'
@@ -46,6 +47,7 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-fit.mjs'
+      - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
       - 'scripts/fit/**'
@@ -125,6 +127,15 @@ jobs:
         env:
           CAPTURE_PORT: '5175'
         run: node scripts/verify-goals-mobile-tabs.mjs
+
+      # Every sheet the fit walk opens, with each pop-up it has: Tab stays in the pop-up and Escape closes only it. In both
+      # engines, since WebKit tabs past buttons and so leaves a pop-up by a route Chromium never takes.
+      - name: Check Tab and Escape in the pop-ups a sheet opens in ${{ matrix.engine }}
+        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 1) }}
+        env:
+          CAPTURE_PORT: '5179'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-sheet-popups.mjs
 
       # In both engines, as they time animations differently: a step of the Mac's one job, not a job of its own.
       - name: Press the app's mark in ${{ matrix.engine }}
