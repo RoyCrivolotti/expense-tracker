@@ -420,14 +420,4 @@ describe('Modal, with a phone keyboard up', () => {
     unmount()
     expect(disconnect).toHaveBeenCalled()
   })
-
-  it('leaves it unsaid on a sheet that places its fields itself', () => {
-    stubResizeObserver()
-    render(
-      <Modal title="Filters" onClose={vi.fn()} revealFields={false}>
-        <input aria-label="Min" />
-      </Modal>,
-    )
-    expect(screen.getByRole('dialog').style.getPropertyValue('--sheet-header-height')).toBe('')
-  })
 })

@@ -22,6 +22,7 @@ interface FilterFieldsProps {
   onStatus: (value: StatusFilter) => void
   onFlag?: (value: number | 'all' | 'none') => void
   onLabelIds: (ids: number[]) => void
+  onTrapPausedChange?: ((paused: boolean) => void) | undefined
 }
 
 /**
@@ -32,7 +33,7 @@ interface FilterFieldsProps {
  * stretching two boxes wider than the rest.
  */
 export function FilterFields(p: FilterFieldsProps) {
-  const { flags, flagId, onFlag, labels, labelIds, selectMode, onLabelIds } = p
+  const { flags, flagId, onFlag, labels, labelIds, selectMode, onLabelIds, onTrapPausedChange } = p
   const flagOptions = shownFlagOptions(flags, flagId, onFlag)
   const showLabels = labels.length > 0
   const fieldCount = 4 + Number(flagOptions !== null) + Number(showLabels)
@@ -45,7 +46,13 @@ export function FilterFields(p: FilterFieldsProps) {
         <FlagFilterSelect options={flagOptions} flagId={flagId} selectMode={selectMode} onFlag={onFlag} />
       ) : null}
       {showLabels ? (
-        <LabelFilterField labels={labels} labelIds={labelIds} selectMode={selectMode} onLabelIds={onLabelIds} />
+        <LabelFilterField
+          labels={labels}
+          labelIds={labelIds}
+          selectMode={selectMode}
+          onLabelIds={onLabelIds}
+          onTrapPausedChange={onTrapPausedChange}
+        />
       ) : null}
     </div>
   )

@@ -1,5 +1,6 @@
 import type { Account, Category, Flag, Label, TxnType } from '#src/types.ts'
 import { Modal } from '../components/Modal'
+import { usePopoverTrapPause } from '../hooks/usePopoverTrapPause'
 import { FilterFields } from './TxnFilterFields'
 import { DateScopeRow, LockShield } from './TxnFilterRows'
 import { AmountRangeRow } from './TxnAmountRange'
@@ -46,12 +47,14 @@ interface TxnFiltersSheetProps {
  * transaction list down by the ~170px they take up inline.
  */
 export function TxnFiltersSheet(p: TxnFiltersSheetProps) {
+  // The date and label pickers trap focus over the sheet; the sheet's own trap waits until they have gone.
+  const [popoverOpen, setPopoverOpen] = usePopoverTrapPause()
   return (
-    <Modal title="Filters" onClose={p.onClose} revealFields>
+    <Modal title="Filters" onClose={p.onClose} trapPaused={popoverOpen}>
       <div className={styles.filterSecondary}>
-        <FilterFields {...p} />
+        <FilterFields {...p} onTrapPausedChange={setPopoverOpen} />
         <AmountRangeRow {...p} />
-        <DateScopeRow {...p} />
+        <DateScopeRow {...p} onTrapPausedChange={setPopoverOpen} />
         {/* Unreachable in practice — selectMode can only start from the Select button
             beside the list, which the sheet's own focus trap makes unreachable while this
             is open — but kept so a locked field still explains itself if that ever

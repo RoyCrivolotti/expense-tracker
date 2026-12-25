@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { render, fireEvent } from '@testing-library/react'
+import { act, render, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useFocusTrap, useTrapOverAll } from './useFocusTrap'
@@ -177,5 +177,162 @@ describe('useFocusTrap — a dialog over all others', () => {
     rerender(both(false))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(form).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useFocusTrap — a browser that moves focus by its own rules', () => {
+  function Page() {
+    const ref = useRef<HTMLDivElement>(null)
+    useFocusTrap(ref, vi.fn())
+    return (
+      <>
+        <button type="button">behind the sheet</button>
+        <div ref={ref}>
+          <h2 tabIndex={-1}>Sheet</h2>
+          <button type="button">Close</button>
+          <input aria-label="Name" />
+          <select aria-label="Account">
+            <option>Main</option>
+          </select>
+          <button type="button">Save</button>
+        </div>
+      </>
+    )
+  }
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+  it('brings focus back when a Tab from the last field leaves the sheet, as WebKit passing over buttons does', async () => {
+    const { getByLabelText, getByText } = render(<Page />)
+    getByLabelText('Account').focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    // WebKit's next stop after the select is not Save but whatever follows the sheet.
+    getByText('behind the sheet').focus()
+    await settle()
+    expect(document.activeElement).toHaveTextContent('Close')
+  })
+
+  it('brings focus back to the far end when a Shift+Tab from the heading goes behind the sheet', async () => {
+    const { getByText } = render(<Page />)
+    getByText('Sheet').focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    getByText('behind the sheet').focus()
+    await settle()
+    expect(document.activeElement).toHaveTextContent('Save')
+  })
+
+  it('leaves focus alone when the Tab stays inside the sheet', async () => {
+    const { getByLabelText } = render(<Page />)
+    getByLabelText('Name').focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    getByLabelText('Account').focus()
+    await settle()
+    expect(document.activeElement).toBe(getByLabelText('Account'))
+  })
+})
+
+describe('useFocusTrap — a sheet with nothing to focus', () => {
+  function Empty() {
+    const ref = useRef<HTMLDivElement>(null)
+    useFocusTrap(ref, vi.fn())
+    return (
+      <>
+        <button type="button">behind the sheet</button>
+        <div ref={ref} tabIndex={-1} data-testid="sheet">
+          <p>Only words</p>
+        </div>
+      </>
+    )
+  }
+
+  it('keeps Tab on the sheet itself', () => {
+    const { getByTestId } = render(<Empty />)
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    document.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(getByTestId('sheet'))
+  })
+})
+
+describe('useFocusTrap — a trap opened over another', () => {
+  type Popup = 'open' | 'leaving' | 'none'
+
+  function Picker({ paused, onEscape }: { paused: boolean; onEscape: () => void }) {
+    const ref = useRef<HTMLDivElement>(null)
+    useFocusTrap(ref, onEscape, paused)
+    return (
+      <div ref={ref} role="dialog" aria-label="Picker">
+        <button type="button">Earlier</button>
+        <button type="button">Later</button>
+      </div>
+    )
+  }
+
+  // The sheet does not pause itself for the picker, as one that forgot `usePopoverTrapPause` would not.
+  function Sheet({
+    popup,
+    onSheetEscape,
+    onPickerEscape,
+  }: {
+    popup: Popup
+    onSheetEscape: () => void
+    onPickerEscape: () => void
+  }) {
+    const ref = useRef<HTMLDivElement>(null)
+    useFocusTrap(ref, onSheetEscape)
+    return (
+      <>
+        <div ref={ref}>
+          <button type="button">Close</button>
+          <button type="button">Save</button>
+        </div>
+        {popup === 'none' ? null : <Picker paused={popup === 'leaving'} onEscape={onPickerEscape} />}
+      </>
+    )
+  }
+
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+  function renderSheet() {
+    const onSheetEscape = vi.fn()
+    const onPickerEscape = vi.fn()
+    const view = render(<Sheet popup="none" onSheetEscape={onSheetEscape} onPickerEscape={onPickerEscape} />)
+    const show = (popup: Popup) =>
+      view.rerender(<Sheet popup={popup} onSheetEscape={onSheetEscape} onPickerEscape={onPickerEscape} />)
+    return { ...view, show, onSheetEscape, onPickerEscape }
+  }
+
+  it('leaves Tab to the trap opened last, though the one under it was not paused', async () => {
+    const { show, getByRole } = renderSheet()
+    show('open')
+    const picker = getByRole('dialog', { name: 'Picker' })
+    for (const shiftKey of [false, true, false, true]) {
+      fireEvent.keyDown(document, { key: 'Tab', shiftKey })
+      await settle()
+      expect(picker.contains(document.activeElement)).toBe(true)
+    }
+  })
+
+  it('lets Escape close only the trap opened last', () => {
+    const { show, onSheetEscape, onPickerEscape } = renderSheet()
+    show('open')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onPickerEscape).toHaveBeenCalledOnce()
+    expect(onSheetEscape).not.toHaveBeenCalled()
+  })
+
+  it('gives the keys back to the trap under it while the one above is paused, as a leaving pop-up is', () => {
+    const { show, onSheetEscape, onPickerEscape } = renderSheet()
+    show('leaving')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onSheetEscape).toHaveBeenCalledOnce()
+    expect(onPickerEscape).not.toHaveBeenCalled()
+  })
+
+  it('gives the keys back once the trap above has gone', () => {
+    const { show, onSheetEscape } = renderSheet()
+    show('open')
+    show('none')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onSheetEscape).toHaveBeenCalledOnce()
   })
 })

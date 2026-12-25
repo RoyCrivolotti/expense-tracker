@@ -74,6 +74,7 @@
     "verify:review-card": "node scripts/verify-review-card.mjs",
     "verify:review-return": "node scripts/verify-review-return.mjs",
     "verify:sheet-keyboard": "node scripts/verify-sheet-keyboard.mjs",
+    "verify:sheet-popups": "node scripts/verify-sheet-popups.mjs",
     "verify:offline-start": "node scripts/verify-offline-start.mjs",
     "verify:load-failures": "node scripts/verify-load-failures.mjs",
     "verify:content-policy": "node scripts/verify-content-policy.mjs",

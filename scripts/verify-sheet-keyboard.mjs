@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the payment sheet on a phone with the keyboard up: its header with Close stays on screen, the
- * field being typed in is in sight below it, and Save can still be scrolled to, in every way the sheet opens (adding
- * one, editing one, adding several, an installment plan).
+ * Playwright check of every sheet with text fields, on a phone with the keyboard up: its header with Close stays on
+ * screen, the field being typed in is in sight below it, and its main button can still be scrolled to. The payment
+ * sheet in every way it opens (adding one, editing one, adding several, an installment plan), editing several at once,
+ * adding a category or an account, editing a category, an account, a flag, a label, an installment plan or the opening
+ * balances, the filters, starting a copy of a plan later, recording a reimbursement, and each step of running setup
+ * again. Adding a flag or a label is the same form as editing one, and the To review card's sheets have their own
+ * keyboard checks in `verify-review-card.mjs`.
  *
  * A headless browser draws no keyboard. As in `verify-review-card.mjs`, the window is cut to the room a keyboard
  * leaves and the page is marked the way `useKeyboardOpen` marks it on a phone. What only a phone shows is not
  * measured here: how iOS pans the visible area under the keyboard, and the status bar the sheet stays below.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
- * nothing real. ENGINES picks the browsers (chromium and webkit unless set). Exits 1 and says what was measured if
+ * nothing real. ENGINES picks the browsers (chromium and webkit unless set), and SHEET_CASES some cases by a pattern on
+ * their names (`SHEET_CASES='label|setup'`). Exits 1 and says what was measured if
  * anything fails.
  */
 import { spawn } from 'node:child_process'
@@ -20,6 +25,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
 const BASE = `http://127.0.0.1:${PORT}`
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
+const ONLY = process.env.SHEET_CASES ? new RegExp(process.env.SHEET_CASES) : null
+const chosen = (c) => ONLY === null || ONLY.test(c.name)
 
 /**
  * Phones, and the height left to the sheet with the keyboard up: what the keyboard leaves less the status bar. The
@@ -255,13 +262,16 @@ async function checkSheet(
     !sheetAt.scrolls || after > before || after > 0,
     `scrollTop ${before} then ${after}`,
   )
-  const saveAt = await placeOf(page, save(sheet))
-  check(
-    where,
-    'the main button is in sight at the end',
-    inSight(saveAt),
-    `at ${px(saveAt.top)}..${px(saveAt.bottom)} of ${px(saveAt.height)}, on top ${saveAt.onTop}`,
-  )
+  // A sheet with no main button (the filters apply as they change) has only Close to keep in sight.
+  if (save) {
+    const saveAt = await placeOf(page, save(sheet))
+    check(
+      where,
+      'the main button is in sight at the end',
+      inSight(saveAt),
+      `at ${px(saveAt.top)}..${px(saveAt.bottom)} of ${px(saveAt.height)}, on top ${saveAt.onTop}`,
+    )
+  }
   // Above the header there may be the grab handle and the sheet's own colour, never a field passing under it.
   const above = await sheet.evaluate((el) => {
     const top = el.getBoundingClientRect().top + el.clientTop
@@ -303,6 +313,23 @@ const description = (sheet) =>
     .or(sheet.getByRole('textbox', { name: 'Description' }))
     .first()
 const submit = (sheet) => sheet.locator('button[type="submit"]').filter({ visible: true }).first()
+
+/** The first field a person types in, whatever it is called. */
+const firstField = (sheet) =>
+  sheet
+    .locator(
+      'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="color"]), textarea',
+    )
+    .filter({ visible: true })
+    .first()
+
+async function openFilters(page) {
+  await page.getByRole('button', { name: 'Transactions' }).first().click()
+  await page
+    .getByRole('button', { name: /Filters/ })
+    .first()
+    .click()
+}
 
 /** Settings, on its Setup tab. */
 async function setup(page) {
@@ -406,6 +433,135 @@ const CASES = [
     field: (sheet) => sheet.getByRole('textbox').first(),
     save: (sheet) => sheet.getByRole('button', { name: /^Record / }),
   },
+  // The other sheets with text fields, which share the header and field placement through the shared sheet.
+  { name: 'filters, the lowest amount', open: openFilters, field: firstField },
+  {
+    name: 'adding an account, its name',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: /^\+ Add account/ }).click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Add account$/ }),
+  },
+  {
+    name: 'editing a category, its name',
+    open: async (page) => {
+      await setup(page)
+      await page
+        .getByRole('button', { name: /^Edit$/ })
+        .first()
+        .click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Save category$/ }),
+  },
+  {
+    name: 'editing a flag, its name',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: 'Manage flags' }).click()
+      await page.getByRole('dialog').last().getByRole('button', { name: /^Edit/ }).first().click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Save flag$/ }),
+  },
+  {
+    name: 'editing opening balances, the cash',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: 'Edit balances' }).click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Save balances$/ }),
+  },
+  {
+    name: 'running setup again, the month start',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: /setup again/i }).click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Continue$/ }),
+  },
+  {
+    name: 'running setup again, what you spend on',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: /setup again/i }).click()
+      await page.getByRole('dialog').last().getByRole('button', { name: 'Continue', exact: true }).click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Continue$/ }),
+  },
+  {
+    name: 'running setup again, where you pay from',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: /setup again/i }).click()
+      for (let step = 0; step < 2; step++) {
+        await page.getByRole('dialog').last().getByRole('button', { name: 'Continue', exact: true }).click()
+      }
+      // A run after the first offers a new account rather than asking for one, so its name field waits for this tick.
+      const another = page.getByRole('dialog').last().getByRole('checkbox', { name: 'Add another debit account' })
+      if ((await another.count()) && !(await another.isChecked())) await another.check()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Finish setup$/ }),
+  },
+  {
+    name: 'editing an account, its name',
+    open: async (page) => {
+      await setup(page)
+      await page.locator('button[class*="_editBtn_"]').first().click()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Save account$/ }),
+  },
+  {
+    name: 'editing an installment plan, its description',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Transactions' }).first().click()
+      await page.getByRole('button', { name: 'Plans', exact: true }).first().click()
+      await page.getByRole('dialog', { name: 'Plans' }).getByRole('button', { name: 'Manage plans' }).click()
+      await page
+        .getByRole('dialog', { name: 'Installment plans' })
+        .getByRole('button', { name: 'Edit', exact: true })
+        .first()
+        .click()
+    },
+    field: (sheet) => sheet.getByLabel('Description'),
+    save: (sheet) => sheet.getByRole('button', { name: /^Save plan$/ }),
+  },
+  {
+    name: 'editing a label, its name',
+    open: async (page) => {
+      // The demo has no labels, so one is added first, then opened again to edit.
+      await setup(page)
+      await page.getByRole('button', { name: '+ Add label' }).first().click()
+      const sheet = page.getByRole('dialog').last()
+      await sheet.getByRole('button', { name: '+ Add label' }).click()
+      await firstField(sheet).fill('Trip')
+      await sheet.getByRole('button', { name: 'Add label', exact: true }).click()
+      await sheet.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      await page.getByRole('heading', { name: 'Edit Trip' }).waitFor()
+    },
+    field: firstField,
+    save: (sheet) => sheet.getByRole('button', { name: /^Save label$/ }),
+  },
+  {
+    name: 'editing several at once, the description',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Transactions' }).first().click()
+      await page.getByRole('button', { name: 'Select', exact: true }).first().click()
+      await page.locator('label').filter({ hasText: 'Weekly shop' }).first().click()
+      await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      const sheet = page.getByRole('dialog', { name: 'Edit selected' })
+      await sheet.getByRole('checkbox', { name: 'Description', exact: true }).check()
+    },
+    field: (sheet) => sheet.getByPlaceholder('e.g. Netflix'),
+    save: (sheet) => sheet.getByRole('button', { name: 'Apply changes' }),
+  },
 ]
 
 async function main() {
@@ -418,7 +574,7 @@ async function main() {
       const browser = await playwright[engine].launch()
       try {
         console.log(`\n${engine}`)
-        for (const phone of PHONES) for (const c of CASES) await checkSheet(browser, phone, c)
+        for (const phone of PHONES) for (const c of CASES.filter(chosen)) await checkSheet(browser, phone, c)
       } finally {
         await browser.close()
       }
@@ -432,7 +588,7 @@ async function main() {
     for (const f of failures) console.error(`  - ${f}`)
     process.exit(1)
   }
-  console.log(`\nPayment sheet with the keyboard up OK (${measured} checks)`)
+  console.log(`\nSheets with the keyboard up OK (${measured} checks)`)
 }
 
 main().catch((err) => {

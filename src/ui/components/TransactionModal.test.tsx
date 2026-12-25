@@ -552,9 +552,9 @@ describe('TransactionModal — withdrawals', () => {
     const { container } = renderModal()
     const form = singleForm(container)
     expect(form.getByRole('button', { name: 'No plan' })).toBeInTheDocument()
-    fireEvent.click(form.getByRole('button', { name: 'Withdraw' }))
+    fireEvent.click(form.getByRole('radio', { name: 'Withdraw' }))
     expect(form.queryByRole('button', { name: 'No plan' })).not.toBeInTheDocument()
-    fireEvent.click(form.getByRole('button', { name: 'Invest' }))
+    fireEvent.click(form.getByRole('radio', { name: 'Invest' }))
     expect(form.getByRole('button', { name: 'No plan' })).toBeInTheDocument()
   })
 
@@ -567,7 +567,7 @@ describe('TransactionModal — withdrawals', () => {
     fireEvent.change(screen.getByLabelText('Total installments'), { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     const form = singleForm(container)
-    fireEvent.click(form.getByRole('button', { name: 'Withdraw' }))
+    fireEvent.click(form.getByRole('radio', { name: 'Withdraw' }))
     fireEvent.change(form.getByLabelText(/amount/i), { target: { value: '198,40' } })
     fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: 'Sold ETF' } })
     fireEvent.click(form.getByRole('button', { name: 'Add transaction' }))
@@ -577,12 +577,34 @@ describe('TransactionModal — withdrawals', () => {
     expect(actions.createTransaction).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['Expense', 'expense', 1_234],
+    ['Income', 'income', 1_234],
+    ['Invest', 'investment', 1_234],
+    ['Withdraw', 'investment', -1_234],
+    ['Refund', 'refund', 1_234],
+  ] as const)('saves %s, chosen in the Type group, as %s with %i cents', async (label, type, amountCents) => {
+    const { container, actions } = renderModal({
+      actions: { createTransaction: vi.fn().mockResolvedValue(makeTransaction({ id: 8 })) },
+    })
+    const form = singleForm(container)
+    fireEvent.click(within(form.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name: label }))
+    fireEvent.change(form.getByLabelText(/amount/i), { target: { value: '12,34' } })
+    fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: 'Each type' } })
+    fireEvent.click(form.getByRole('button', { name: 'Add transaction' }))
+
+    await waitFor(() => expect(actions.createTransaction).toHaveBeenCalledTimes(1))
+    expect(actions.createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ type, amountCents, description: 'Each type' }),
+    )
+  })
+
   it('saves a withdrawal as a negative investment', async () => {
     const { container, actions } = renderModal({
       actions: { createTransaction: vi.fn().mockResolvedValue(makeTransaction({ id: 7 })) },
     })
     const form = singleForm(container)
-    fireEvent.click(form.getByRole('button', { name: 'Withdraw' }))
+    fireEvent.click(form.getByRole('radio', { name: 'Withdraw' }))
     fireEvent.change(form.getByLabelText(/amount/i), { target: { value: '198,40' } })
     fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: 'Sold ETF' } })
     fireEvent.click(form.getByRole('button', { name: 'Add transaction' }))

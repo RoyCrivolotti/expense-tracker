@@ -355,7 +355,7 @@ describe('what was typed for each payment', () => {
   ) {
     const user = userEvent.setup()
     const form = shown()
-    fireEvent.click(form.getByRole('button', { name: values.type }))
+    fireEvent.click(form.getByRole('radio', { name: values.type }))
     fireEvent.change(form.getByLabelText(/amount/i), { target: { value: values.amount } })
     fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: values.description } })
     fireEvent.change(form.getByLabelText('Category'), { target: { value: values.category } })

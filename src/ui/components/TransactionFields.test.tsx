@@ -283,12 +283,12 @@ describe('Fields type selector', () => {
   it('offers Withdraw as an investment with the money going out', () => {
     const set = vi.fn()
     render(<Fields form={baseForm()} set={set} model={modelWith()} editing={null} onAcceptSuggestion={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Withdraw' }))
     expect(set).toHaveBeenCalledWith('type', 'investment')
     expect(set).toHaveBeenCalledWith('outflow', true)
 
     set.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'Invest' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Invest' }))
     expect(set).toHaveBeenCalledWith('type', 'investment')
     expect(set).toHaveBeenCalledWith('outflow', false)
   })
@@ -307,7 +307,7 @@ describe('Fields type selector', () => {
     expect(screen.getByLabelText('Category')).toBeEnabled()
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Withdraw' }))
     expect(set).toHaveBeenCalledWith('categoryId', 2)
 
     rerender(
@@ -333,8 +333,8 @@ describe('Fields type selector', () => {
 
   it('shows a negative investment as Withdraw, not Invest', () => {
     renderFields(baseForm({ type: 'investment', outflow: true }), modelWith())
-    expect(screen.getByRole('button', { name: 'Withdraw' }).className).toMatch(/typeActive/)
-    expect(screen.getByRole('button', { name: 'Invest' }).className).not.toMatch(/typeActive/)
+    expect(screen.getByRole('radio', { name: 'Withdraw' }).className).toMatch(/typeActive/)
+    expect(screen.getByRole('radio', { name: 'Invest' }).className).not.toMatch(/typeActive/)
   })
 })
 
