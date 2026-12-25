@@ -285,6 +285,16 @@ describe('the keys of the edit form’s list', () => {
 })
 
 describe('the new-transaction form', () => {
+  it('leaves the height of its list alone, which the edit form fits to the room there is', async () => {
+    const editing = open(row)
+    await editing.user.type(editing.box(), '{Backspace}')
+    expect(list()!.style.maxHeight).not.toBe('')
+    editing.unmount()
+    const adding = open(null)
+    await adding.user.type(adding.box(), 'corn')
+    expect(list()!.style.maxHeight).toBe('')
+  })
+
   it('still opens its list on focus and takes the category and account of the suggestion', async () => {
     const { user, box, form } = open(null)
     await user.type(box(), 'Corner bakery')

@@ -70,7 +70,7 @@ export function DescriptionCombobox({
   }
 
   return (
-    <div className={styles.combobox} ref={rootRef}>
+    <div className={correcting ? `${styles.combobox} ${styles.correcting}` : styles.combobox} ref={rootRef}>
       <ComboboxInput
         listId={listId}
         rootRef={rootRef}
@@ -93,7 +93,13 @@ export function DescriptionCombobox({
         onPick={pick}
       />
       {open && (
-        <DescriptionSuggestionList listId={listId} suggestions={suggestions} highlight={highlight} onPick={pick} />
+        <DescriptionSuggestionList
+          listId={listId}
+          suggestions={suggestions}
+          highlight={highlight}
+          inSight={correcting}
+          onPick={pick}
+        />
       )}
     </div>
   )
