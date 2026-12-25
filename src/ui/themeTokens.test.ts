@@ -129,6 +129,9 @@ const MEASURED = {
     '--exp-warning-text': '#824704',
     '--exp-danger-contrast': '#ffffff',
     '--exp-fill-ink': '#ffffff',
+    '--exp-budget-fine': '#538c70',
+    '--exp-budget-near': '#ba701b',
+    '--exp-budget-over': '#b94d45',
   },
   dark: {
     '--exp-page': '#090b0e',
@@ -150,6 +153,9 @@ const MEASURED = {
     '--exp-warning-text': '#fbbf24',
     '--exp-danger-contrast': '#0f1115',
     '--exp-fill-ink': '#0f1115',
+    '--exp-budget-fine': '#589b75',
+    '--exp-budget-near': '#a48125',
+    '--exp-budget-over': '#b36c67',
   },
 }
 
@@ -164,6 +170,12 @@ const WORD_ON_WASH: [string, string][] = [
   ['--exp-income-text', '--exp-income'],
 ]
 const GROUNDS = ['--exp-page', '--exp-card', '--color-bg', '--color-surface', '--color-surface-muted']
+/** A budget's bar and the colour of the percentage beside it. */
+const BUDGET_BAR: [string, string][] = [
+  ['--exp-budget-fine', '--exp-success-text'],
+  ['--exp-budget-near', '--exp-warning-text'],
+  ['--exp-budget-over', '--exp-danger-text'],
+]
 /** Text on a solid fill of a colour: buttons, the chosen type in the form, the red count on the tab bar. */
 const ON_FILL: [string, string][] = [
   ['--color-accent-contrast', '--color-accent'],
@@ -248,6 +260,18 @@ describe("Keel's colours", () => {
       }
     })
 
+    it(`draw a budget's bar at 3:1 or better on the card and the empty track, and under the text, ${name}`, () => {
+      const card = draw('--exp-card', tokens)
+      const track = draw('--exp-track', tokens)
+      for (const [fill, text] of BUDGET_BAR) {
+        const onCard = contrast(draw(fill, tokens), card)
+        expect(onCard, `${fill} on a card`).toBeGreaterThanOrEqual(3)
+        expect(contrast(draw(fill, tokens), track), `${fill} on the empty track`).toBeGreaterThanOrEqual(3)
+        expect(onCard, `${fill} on a card`).toBeLessThanOrEqual(5)
+        expect(onCard, `${fill} against ${text}`).toBeLessThan(contrast(draw(text, tokens), card) * 0.7)
+      }
+    })
+
     it(`put text on a solid fill that reads at 4.5:1 or better, ${name}`, () => {
       for (const [text, fill] of ON_FILL) {
         expect(contrast(draw(text, tokens), draw(fill, tokens)), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
@@ -307,6 +331,18 @@ describe('the style sheets', () => {
       expect(rule, f).toContain('--exp-ground: var(--color-bg);')
       expect(rule, f).toContain('--exp-line: var(--color-border);')
     }
+  })
+
+  it('fill a budget’s bar with the quieter colours and keep the text colours for its percentage', () => {
+    const css = read('src/ui/components/BudgetBar.module.css')
+    const rule = (name: string) => css.match(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`))?.[1]?.trim()
+    expect(['under', 'warning', 'over', 'warningText', 'overText'].map(rule)).toEqual([
+      'background: var(--exp-budget-fine);',
+      'background: var(--exp-budget-near);',
+      'background: var(--exp-budget-over);',
+      'color: var(--exp-warning-text);',
+      'color: var(--exp-danger-text);',
+    ])
   })
 
   it('draw a day heading’s count in the muted grey at full strength, the 4.5:1 tested above, never faded under it', () => {

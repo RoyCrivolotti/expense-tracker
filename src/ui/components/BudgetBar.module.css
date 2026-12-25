@@ -61,13 +61,13 @@
   background: var(--color-text-muted);
 }
 .under {
-  background: var(--exp-success);
+  background: var(--exp-budget-fine);
 }
 .warning {
-  background: var(--exp-warning);
+  background: var(--exp-budget-near);
 }
 .over {
-  background: var(--exp-danger);
+  background: var(--exp-budget-over);
 }
 
 /* A line as tall as the bar, so a row with a percentage is no taller than one without. */
