@@ -1,15 +1,7 @@
 import { Money } from './Money'
-import { Pill } from './primitives'
 import type { BudgetStatus } from '#src/engine/categoryBudget.ts'
 import { CategoryIcon } from '../components/CategoryIcon'
 import styles from './BudgetBar.module.css'
-
-const TONE: Record<BudgetStatus, 'neutral' | 'success' | 'warning' | 'danger'> = {
-  credit: 'neutral',
-  under: 'success',
-  warning: 'warning',
-  over: 'danger',
-}
 
 interface BudgetBarProps {
   name: string
@@ -22,9 +14,8 @@ interface BudgetBarProps {
 }
 
 export function BudgetBar({ name, icon, actualCents, budgetCents, ratio, status, total }: BudgetBarProps) {
-  // A credit has no meaningful bar length — nothing was spent on balance, so the
-  // track stays empty rather than rendering Math.max(2, <negative>) as a stub.
-  const pct = status === 'credit' ? 0 : Math.max(2, Math.min(100, Math.round(ratio * 100)))
+  // Nothing spent, or a credit, leaves the track empty; any real spend shows at least a sliver.
+  const pct = actualCents === 0 || status === 'credit' ? 0 : Math.max(2, Math.min(100, Math.round(ratio * 100)))
   return (
     <div className={`${styles.row}${total ? ` ${styles.totalRow}` : ''}`}>
       <div className={styles.head}>
@@ -34,7 +25,7 @@ export function BudgetBar({ name, icon, actualCents, budgetCents, ratio, status,
         <span className={styles.values}>
           {/* Money prints |cents| unless told otherwise, so a credited category
               read "200,00 € / 120,00 €" — indistinguishable from being 67% over
-              — while the bar sat empty and the pill said the opposite. Only the
+              — while the bar sat empty and the words beside it said the opposite. Only the
               negative case takes a sign; spending must not render as "+133,55 €". */}
           <Money cents={actualCents} signed={actualCents < 0} />{' '}
           <span className={styles.muted}>
@@ -42,19 +33,19 @@ export function BudgetBar({ name, icon, actualCents, budgetCents, ratio, status,
           </span>
         </span>
       </div>
-      <div className={styles.track}>
-        <div className={`${styles.fill} ${styles[status]}`} style={{ width: `${pct}%` }} />
-      </div>
-      {budgetCents > 0 && (
-        <div className={styles.footer}>
-          <Pill
-            tone={TONE[status]}
+      <div className={styles.barLine}>
+        <div className={styles.track}>
+          <div className={`${styles.fill} ${styles[status]}`} style={{ width: `${pct}%` }} />
+        </div>
+        {budgetCents > 0 && actualCents !== 0 && (
+          <span
+            className={`${styles.percent} ${styles[`${status}Text`] ?? ''}`}
             title={status === 'credit' ? 'More came back into this category than went out this month' : undefined}
           >
             {status === 'credit' ? 'Money back' : `${Math.round(ratio * 100)}%`}
-          </Pill>
-        </div>
-      )}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

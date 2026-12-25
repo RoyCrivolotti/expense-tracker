@@ -11,12 +11,16 @@
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0 0.5rem;
   margin-bottom: 0.35rem;
 }
+/* The small basis lets a long name wrap beside the amounts, which take a line of their own only when
+   they and the name's longest word cannot share one. */
 .name {
+  flex: 1 1 6rem;
   font-size: 0.9rem;
   font-weight: 550;
   display: inline-flex;
@@ -24,12 +28,22 @@
   gap: 0.35rem;
 }
 .values {
+  margin-left: auto;
+  text-align: right;
   font-size: 0.85rem;
 }
 .muted {
   color: var(--color-text-muted);
 }
 
+/* The second column keeps its width when it is empty, so every bar is as long as the next and can be
+   compared with it; only "Money back" and percentages past three digits take more. */
+.barLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2.15rem, auto);
+  align-items: center;
+  column-gap: 0.5rem;
+}
 .track {
   height: 0.5rem;
   border-radius: 999px;
@@ -56,8 +70,19 @@
   background: var(--exp-danger);
 }
 
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.3rem;
+/* A line as tall as the bar, so a row with a percentage is no taller than one without. */
+.percent {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 0.5rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.warningText {
+  color: var(--exp-warning-text);
+}
+.overText {
+  color: var(--exp-danger-text);
 }
