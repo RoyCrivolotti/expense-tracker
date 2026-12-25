@@ -85,6 +85,7 @@
     "verify:logo-press": "node scripts/verify-logo-press.mjs",
     "verify:app-header": "node scripts/verify-app-header.mjs",
     "verify:chart-tooltip": "node scripts/verify-chart-tooltip-rows.mjs",
+    "verify:fit": "node scripts/verify-fit.mjs",
     "format": "prettier --write \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\"",
     "format:check": "prettier --check \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\""
   },

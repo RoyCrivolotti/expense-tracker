@@ -1,0 +1,3 @@
+# Fit faults main had when scripts/verify-fit.mjs arrived. This list only shrinks: a fault not here fails the check,
+# and a line here that the check no longer finds fails it too until it is taken out. Never add to it by hand; fix the
+# fault instead. Each line: screen | rule | element | engine and the sizes (width@text%) it shows at.
