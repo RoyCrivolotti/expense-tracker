@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { useActiveIndex } from './heroSheet/useActiveIndex'
+import { useListReadable } from './useListReadable'
 import { useHeroSheet } from './heroSheet/useHeroSheet'
 import { chartMoneyLabel } from '../planMoneyLabel'
 import { formatMoneyShort } from '../chartTheme'
@@ -125,7 +126,18 @@ export function useNetWorthChart(input: ChartInput) {
   const marks = useChartMarks(env, placed, drawn)
   const readings = useReadings(env, placed, drawn, activeIndex)
   const lifeEventMarkers = useLifeEventMarkers(isHero, draft, placed.windowYears, placed.draftOffset)
-  const heroVariantProps = variantProps(isHero, narrow, drawn.markerYears, lifeEventMarkers, onActiveIndexChange)
+  // The list under the chart, which the phone's card stands in for only while it cannot be read whole.
+  const listRef = useRef<HTMLDivElement>(null)
+  // Decided again whenever the rows change: the year pressed, or what the list holds.
+  const listReadable = useListReadable(listRef, isHero && narrow && activeIndex !== null, readings.legendWithFromToday)
+  const heroVariantProps = variantProps(
+    isHero,
+    narrow,
+    drawn.markerYears,
+    lifeEventMarkers,
+    onActiveIndexChange,
+    listReadable,
+  )
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,
     todayIndex,
@@ -139,6 +151,7 @@ export function useNetWorthChart(input: ChartInput) {
   return {
     title,
     env,
+    listRef,
     activeIndex,
     placed,
     drawn,

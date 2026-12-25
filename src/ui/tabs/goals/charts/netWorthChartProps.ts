@@ -77,6 +77,7 @@ export function variantProps(
   markerYears: { yearIndex: number }[],
   lifeEventMarkers: { yearIndex: number; label: string; amountCents: number }[],
   onActiveIndexChange: (index: number | null) => void,
+  listReadable = false,
 ) {
   return isHero
     ? {
@@ -84,9 +85,9 @@ export function variantProps(
         markerYears,
         lifeEventMarkers,
         // On a wide screen the chips above the chart read every line at the year pointed at, so it has no card. On a
-        // phone the card is the one readout that stays in sight while a finger is on the chart: the list under it is
-        // under the hand. It keeps above the chart, since below is where the hand is.
-        tooltipMode: narrow ? ('full' as const) : ('hidden' as const),
+        // phone the card is for while the list under the chart cannot be read whole (`useListReadable`): with the list
+        // on screen it would only cover it. It keeps above the chart, since below is where the hand is.
+        tooltipMode: narrow && !listReadable ? ('full' as const) : ('hidden' as const),
         dockBelow: false,
         // One row a line, so six lines take a fifth of a phone's screen, not half of it.
         oneLine: true,

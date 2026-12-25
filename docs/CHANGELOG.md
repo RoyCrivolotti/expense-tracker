@@ -12,6 +12,11 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **A figure is green when money comes in, red when something is behind, over or owed, and in the text colour otherwise.** A refund is no longer blue and an investment no longer violet: the row says Refund, Invested or Withdrawn under the amount, and the import preview says it too.
 - **Buttons and badges on the dark theme's light blue and red have dark text**, which can be read where white could not.
 
+## December 2026 (The Goals chart's card, only when the list is cut)
+
+- **Pressing the Goals chart on a phone shows the card only when the list under the chart can't be read whole.** When the year and every scenario's row of that list are on screen, the list is what you read and nothing covers it; when any row is cut or off screen, the card appears as before. The pressed year stays marked on the chart either way, and a screen reader hears the same sentence.
+- **Scrolling while you press decides again**, and a list right at the edge of the screen doesn't make the card flick on and off.
+
 ## December 2026 (A quieter header)
 
 - **The menu, refresh button and month in the header lose the boxes round them.** They are the same controls in the same places, and the header is as tall as before.

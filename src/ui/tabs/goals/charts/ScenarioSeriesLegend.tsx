@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { LiveLegend, type LiveLegendItem } from '#src/ui/charts/LiveLegend.tsx'
 import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
@@ -44,6 +44,8 @@ interface ScenarioSeriesLegendProps {
    * and not taller. For a card that has to be whole in a box that is short.
    */
   extrasBeside?: boolean | undefined
+  /** The year heading and rows' box, for a caller that needs to know whether they can be read whole (`useListReadable`). */
+  listRef?: RefObject<HTMLDivElement | null> | undefined
 }
 
 /** What the legend says before a year is pointed at: what it is told to, else how to use it, and which year the rows are for. */
@@ -121,6 +123,7 @@ export function ScenarioSeriesLegend({
   calendarOrigin,
   chipsAbove = false,
   extrasBeside,
+  listRef,
 }: ScenarioSeriesLegendProps) {
   const format = useMoneyFormat()
   if (items.length === 0 && !chipsAbove) return null
@@ -153,7 +156,7 @@ export function ScenarioSeriesLegend({
   if (extrasBeside) return <Beside main={main} extras={extras} />
 
   return (
-    <div className={layout === 'chips' ? `${styles.wrap} ${styles.wrapWide}` : styles.wrap}>
+    <div ref={listRef} className={layout === 'chips' ? `${styles.wrap} ${styles.wrapWide}` : styles.wrap}>
       {main}
       {floats ? <div className={floaterClass(floatSide)}>{extras}</div> : extras}
     </div>
