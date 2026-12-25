@@ -1183,6 +1183,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
+  container-type: inline-size;
+}
+
+/* With large text on a narrow phone the window buttons give up some of their padding to stay inside the card. */
+@container (max-width: 17rem) {
+  .chartToolsSpread [role='radiogroup'] > button {
+    padding-inline: 0.35rem;
+  }
 }
 
 .chartFooterLabel {
