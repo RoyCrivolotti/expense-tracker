@@ -42,8 +42,8 @@ function itemClass(plain: boolean | undefined): string | undefined {
 
 /**
  * Single presentational row for a card statement: icon, name, status, amount.
- * Used on Dashboard, Settings, and Transactions; the Dashboard draws it plain on its card. Tapping it opens the
- * statement's sheet; the Dashboard also offers a one-tap button under a due row.
+ * Used on Dashboard, Settings, and Transactions; the Dashboard and Settings draw it plain on their cards. Tapping it
+ * opens the statement's sheet; the Dashboard also offers a one-tap button under a due row.
  */
 export function StatementSummaryRow({
   name,
