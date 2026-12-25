@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultMilestones } from '#src/engine/index.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { makeScenario } from '#src/testing/factories.ts'
+import { axisFit, dippingPlan } from '#src/testing/chartAxisFit.ts'
 import { setMotionDisabledForTests } from '#src/ui/hooks/motion.ts'
 import { NARROW_MQ } from '#src/ui/tabs/goals/useGoalsNarrow.ts'
 import { NetWorthChart } from '../NetWorthChart'
@@ -394,4 +395,42 @@ describe('the readout floated over the chart', () => {
     expect(breakdown.closest('[class*="besideExtras"]')).not.toBeNull()
     expect(within(card()!).getByText('Year 5').closest('[class*="besideMain"]')).not.toBeNull()
   })
+})
+
+describe('the full-screen chart\u2019s axis', () => {
+  it('tops out at a labelled gridline, with every line at or under it, as the card does', () => {
+    phone({ upright: true })
+    render(<Hero />)
+    fireEvent.click(screen.getByRole('button', OPEN))
+    const svg = within(screen.getByRole('dialog')).getAllByRole('img')[0]!
+    const grid = [...svg.querySelectorAll('line[class*="gridLine"]')].map((l) => Number(l.getAttribute('y1')))
+    const plotTop = Number(svg.querySelector('clipPath rect')!.getAttribute('y'))
+    const points = [...svg.querySelectorAll('path[fill="none"]')]
+      .filter((p) => !p.closest('[clip-path]'))
+      .flatMap((p) =>
+        [...(p.getAttribute('d') ?? '').matchAll(/[ML]\s*([-\d.]+)[ ,]([-\d.]+)/g)].map((m) => Number(m[2])),
+      )
+    expect(Math.min(...grid)).toBeCloseTo(plotTop, 0)
+    expect(points.length).toBeGreaterThan(0)
+    for (const y of points) expect(y).toBeGreaterThanOrEqual(Math.min(...grid) - 0.5)
+  })
+
+  it.each([1, 2_000_000, 180_000_000, 400_000_000])(
+    'runs under zero only as far as a plan %i cents under zero needs, with its labels clear',
+    (dip) => {
+      phone({ upright: true })
+      const plan = makeScenario({ id: 4, name: 'Plan', planStartDate: '2026-01-01', horizonYears: 30 })
+      render(<Hero scenarios={[plan, dippingPlan(dip, { id: 5 })]} draft={plan} activeId={plan.id} />)
+      fireEvent.click(screen.getByRole('button', OPEN))
+      for (const label of ['5Y', '10Y', '20Y', 'All']) {
+        const radio = within(dialog()).queryByRole('radio', { name: label })
+        if (radio) fireEvent.click(radio)
+        const fit = axisFit(within(dialog()).getAllByRole('img')[0]!)
+        expect(fit.empty, label).toBeLessThan(1 / 3)
+        expect(fit.below, label).toBeLessThanOrEqual(0.5)
+        expect(new Set(fit.labels).size, label).toBe(fit.labels.length)
+        expect(fit.closest, label).toBeGreaterThanOrEqual(12)
+      }
+    },
+  )
 })

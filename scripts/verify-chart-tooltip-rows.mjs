@@ -19,7 +19,8 @@
  * - give the rows the list under the chart gives, in its order and with its figures, headed with its year;
  * - at the last year, ring an ended line's figure and say when it ended.
  *
- * The list's own rows must lie apart too, a screen reader must be told the year, and in Chromium the page is dragged up
+ * The same holds where lines go under zero and the plot runs below it, pressed at the dip too. The list's own rows
+ * must lie apart too, a screen reader must be told the year, and in Chromium the page is dragged up
  * to the list after a press of the last year and the year must stay. An upright tablet's card follows the finger with
  * the same rows; on a computer a hover shows no card, as before.
  *
@@ -78,6 +79,23 @@ function scenarios() {
     annualSpendCents: 4_000_000,
     safeWithdrawalRate: 0.04,
   }))
+}
+
+/**
+ * The demo's first plan beside two that a big cost in their second year takes under zero, a little (about 20k €) and
+ * a long way, so the plot runs below zero as the axis draws it there.
+ */
+function dippingScenarios() {
+  const [plan] = scenarios()
+  return [
+    { ...plan, name: 'Plan', sortOrder: 0, housePurchaseYear: null },
+    { ...plan, name: 'Small dip', sortOrder: 1, housePurchaseYear: null, lifeEvents: [cost(39_000_000)] },
+    { ...plan, name: 'Deep dip', sortOrder: 2, housePurchaseYear: null, lifeEvents: [cost(200_000_000)] },
+  ]
+}
+
+function cost(cents) {
+  return { year: 2, amountCents: -cents, label: 'Big cost' }
 }
 
 function startDev() {
@@ -327,6 +345,7 @@ async function openGoals(
   browser,
   viewport,
   textSize,
+  plans = scenarios(),
 ) {
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 900, locale: 'en-GB' })
   const page = await context.newPage()
@@ -334,7 +353,7 @@ async function openGoals(
   await page.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `export default ${JSON.stringify({ scenarios: scenarios() })}`,
+      body: `export default ${JSON.stringify({ scenarios: plans })}`,
     }),
   )
   await page.goto(`${BASE}/`)
@@ -382,6 +401,51 @@ function report(
   for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
   if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)
   failures.push(...wrong.map((problem) => `${where}: ${problem}`))
+}
+
+/**
+ * With lines under zero, the plot runs below zero (zero's label above its bottom edge), and a press at the first year,
+ * at the dip and at the last year shows a card that keeps every rule above, beside a plot drawn that way.
+ */
+async function checkBelowZero(
+  engine,
+  browser,
+) {
+  for (const [width, textSize] of [
+    [393, 16],
+    [320, 24],
+  ]) {
+    const { context, page, chart } = await openGoals(browser, { width, height: 812 }, textSize, dippingScenarios())
+    await chart.evaluate(PLACES.low)
+    const box = await chart.boundingBox()
+    const below = await chart.evaluate((svg) => {
+      const clip = svg.querySelector('clipPath rect')
+      const bottom = Number(clip.getAttribute('y')) + Number(clip.getAttribute('height'))
+      const zero = [...svg.querySelectorAll('text')].find((t) => t.textContent.startsWith('0,00'))
+      return zero ? bottom - Number(zero.getAttribute('y')) : 0
+    })
+    const where = `${engine} ${width}px, ${textSize}px text, lines under zero`
+    if (below < 1) failures.push(`${where}: the plot does not run below zero (${below}px), so nothing was measured`)
+    // The plot runs from 56px in to 16px short of the right edge (`PAD` in linearChartGeometry.ts), over 30 years.
+    const x = (year) => box.x + 57 + ((box.width - 74) * year) / 30
+    for (const [end, at] of [
+      ['first', x(0)],
+      ['dip', x(2)],
+      ['last', box.x + box.width - 1],
+    ]) {
+      await page.touchscreen.tap(at, box.y + box.height * 0.5)
+      await page.waitForTimeout(SETTLE_MS)
+      const { wrong, year, rows } = await page.evaluate(measurePress, true)
+      // The three plans and the line being edited, as the list gives them (measurePress holds the card to the list).
+      if (rows < 3) wrong.push(`only ${rows} rows in the card`)
+      console.log(
+        `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}, ${end} year: ${year}, ${rows} rows, ${Math.round(below)}px under zero`,
+      )
+      for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
+      failures.push(...wrong.map((problem) => `${where}, ${end} year: ${problem}`))
+    }
+    await context.close()
+  }
 }
 
 /** Presses the chart's first year and its last at each width and place, and checks each card. */
@@ -495,6 +559,7 @@ async function checkEngine(engine) {
   const browser = await LAUNCH[engine].launch()
   try {
     for (const textSize of TEXT_SIZES) await checkPhone(engine, browser, textSize)
+    await checkBelowZero(engine, browser)
     await checkTablet(engine, browser)
     await checkWide(engine, browser)
   } finally {

@@ -36,6 +36,57 @@ const defaultProps = {
 }
 
 describe('LinearChart', () => {
+  describe('an axis topped at a gridline', () => {
+    const ys = (container: HTMLElement) => ({
+      plotTop: Number(container.querySelector('clipPath rect')!.getAttribute('y')),
+      grid: [...container.querySelectorAll(`line.${chartStyles.gridLine}`)].map((l) => Number(l.getAttribute('y1'))),
+      labels: [...container.querySelectorAll(`text.${chartStyles.yLabel}`)].map((t) => Number(t.getAttribute('y'))),
+      // Every point of every line drawn: "M x y L x y ...".
+      lines: [...container.querySelectorAll('svg > path[fill="none"]')].flatMap((p) =>
+        [...(p.getAttribute('d') ?? '').matchAll(/[ML]\s*([-\d.]+)[ ,]([-\d.]+)/g)].map((m) => Number(m[2])),
+      ),
+    })
+    // A value just past a gridline (where the axis used to stop above its last line), one far past it, a negative line,
+    // cents, and nothing but zero; on a short chart and a tall one, with the usual grid and the quiet one.
+    it.each([
+      ['just past a gridline', [0, 4_000_000, 8_080_000], 210],
+      ['far past one', [0, 1_000, 5_010_000], 316],
+      ['below zero', [-3_370_000, 0, 2_000_000], 210],
+      ['in cents', [0, 5, 9], 200],
+      ['flat at zero', [0, 0, 0], 210],
+      ['a mini chart', [1_000_000, 4_000_000, 8_080_000], 120],
+    ] as const)('ends every line at or under the top gridline, at the plot top: %s', (_case, values, height) => {
+      for (const grid of [undefined, 'quiet'] as const) {
+        const { container, unmount } = render(
+          <LinearChart
+            {...defaultProps}
+            height={height}
+            grid={grid}
+            topAtGridline
+            series={[makeLine('s1', [...values])]}
+          />,
+        )
+        const { plotTop, grid: lines, labels, lines: points } = ys(container)
+        const top = Math.min(...lines)
+        expect(top, `${grid ?? 'usual'} grid`).toBeCloseTo(plotTop, 0)
+        expect(labels.some((y) => Math.abs(y - top) < 0.5)).toBe(true)
+        for (const y of points) expect(y).toBeGreaterThanOrEqual(top - 0.5)
+        // Labels never on top of each other.
+        const sorted = [...labels].sort((x, y) => x - y)
+        for (let i = 1; i < sorted.length; i++) expect(sorted[i]! - sorted[i - 1]!).toBeGreaterThanOrEqual(12)
+        unmount()
+      }
+    })
+
+    it('stops a little past the data without it, as every other chart does', () => {
+      const { container } = render(
+        <LinearChart {...defaultProps} height={210} series={[makeLine('s1', [0, 4_000_000, 8_080_000])]} />,
+      )
+      const { plotTop, grid } = ys(container)
+      expect(Math.min(...grid)).toBeGreaterThan(plotTop + 1)
+    })
+  })
+
   describe('a quiet grid', () => {
     it.each([
       [[0], [0]],
