@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import chartStyles from './charts.module.css'
 import { LinearChart, type ChartSeries } from './LinearChart'
 import { nearestIndex } from './useChartFocus'
+import { quietTicks } from './linearChartGeometry'
 
 beforeAll(() => {
   // The docked tooltip reads a media query; jsdom has no matchMedia.
@@ -35,6 +36,78 @@ const defaultProps = {
 }
 
 describe('LinearChart', () => {
+  describe('a quiet grid', () => {
+    it.each([
+      [[0], [0]],
+      [
+        [0, 5],
+        [0, 5],
+      ],
+      [
+        [0, 2, 4],
+        [0, 2, 4],
+      ],
+      [
+        [0, 2, 4, 6],
+        [0, 4],
+      ],
+      [
+        [0, 2, 4, 6, 8],
+        [0, 4, 8],
+      ],
+      [
+        [0, 1, 2, 3, 4, 5, 6],
+        [0, 3, 6],
+      ],
+      [
+        [-20, -10, 0, 10, 20],
+        [-20, 0, 20],
+      ],
+    ])('thins %j to %j', (ticks, kept) => {
+      expect(quietTicks(ticks)).toEqual(kept)
+    })
+
+    const labelled = (container: HTMLElement) => [...container.querySelectorAll(`text.${chartStyles.yLabel}`)]
+    const gridLines = (container: HTMLElement) => [...container.querySelectorAll(`line.${chartStyles.gridLine}`)]
+    // Values from cents to millions, on charts short and tall: the ladder of steps differs for each.
+    it.each([
+      [200, [0, 5, 9]],
+      [316, [0, 50_000, 808_034_370]],
+      [480, [12, 7_000, 41_000]],
+      [210, [0, 123_456_789, 999_999_999]],
+    ])('draws three lines at most, the axis among them, on a %ipx chart', (height, values) => {
+      const { container } = render(
+        <LinearChart {...defaultProps} height={height} grid="quiet" series={[makeLine('s1', values)]} />,
+      )
+      expect(labelled(container).length).toBeGreaterThanOrEqual(2)
+      expect(labelled(container).length).toBeLessThanOrEqual(3)
+    })
+
+    it('keeps every line it draws where the full grid has it', () => {
+      const ys = (grid: 'quiet' | undefined) => {
+        const { container, unmount } = render(
+          <LinearChart {...defaultProps} height={316} grid={grid} series={[makeLine('s1', [0, 40, 808])]} />,
+        )
+        const found = labelled(container).map((t) => `${t.textContent}@${t.getAttribute('y')}`)
+        unmount()
+        return found
+      }
+      const quiet = ys('quiet')
+      expect(quiet.length).toBe(3)
+      for (const label of quiet) expect(ys(undefined)).toContain(label)
+    })
+
+    it('draws its lines solid, where the default grid has dashes', () => {
+      const quiet = render(<LinearChart {...defaultProps} grid="quiet" series={[makeLine('s1', [0, 50, 100])]} />)
+      expect(gridLines(quiet.container).length).toBeGreaterThan(0)
+      for (const line of gridLines(quiet.container)) expect(line).toHaveClass(chartStyles.gridLineSolid!)
+      quiet.unmount()
+      const plain = render(<LinearChart {...defaultProps} series={[makeLine('s1', [0, 50, 100])]} />)
+      expect(gridLines(plain.container).length).toBeGreaterThan(3)
+      for (const line of gridLines(plain.container)) expect(line).not.toHaveClass(chartStyles.gridLineSolid!)
+    })
+  })
+
   it('names the turning points it is given, at their places on the axis', () => {
     render(
       <LinearChart

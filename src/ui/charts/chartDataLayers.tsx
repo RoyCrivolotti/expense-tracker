@@ -1,5 +1,6 @@
 import { areaPath, type ScatterPoint } from './linearScale'
 import { steppedPoints, valueAtPlace } from './steppedPoints'
+import type { ChartGeometry } from './linearChartGeometry'
 import styles from './charts.module.css'
 
 export function ChartFocusIndicator({
@@ -48,17 +49,13 @@ export function ChartFocusIndicator({
 
 /** Horizontal grid lines + Y tick labels, with the zero line drawn solid. */
 export function ChartGrid({
-  ticks,
-  step,
-  scaleY,
+  geo,
   x0,
   x1,
   formatValue,
 }: {
-  ticks: number[]
-  /** The distance between ticks, which the label's precision follows. */
-  step: number
-  scaleY: (v: number) => number
+  /** The ticks, the distance between them (which a label's precision follows), the scale, and whether lines are solid. */
+  geo: Pick<ChartGeometry, 'ticks' | 'tickStep' | 'scaleY' | 'solidGrid'>
   x0: number
   x1: number
   formatValue: (
@@ -66,15 +63,16 @@ export function ChartGrid({
     step: number,
   ) => string
 }) {
+  const line = geo.solidGrid ? `${styles.gridLine} ${styles.gridLineSolid}` : styles.gridLine
   return (
     <>
-      {ticks.map((t) => {
-        const y = scaleY(t)
+      {geo.ticks.map((t) => {
+        const y = geo.scaleY(t)
         return (
           <g key={t}>
-            <line x1={x0} x2={x1} y1={y} y2={y} className={t === 0 ? styles.axisLine : styles.gridLine} />
+            <line x1={x0} x2={x1} y1={y} y2={y} className={t === 0 ? styles.axisLine : line} />
             <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
-              {formatValue(t, step)}
+              {formatValue(t, geo.tickStep)}
             </text>
           </g>
         )

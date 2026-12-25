@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GoalScenario } from '#src/types.ts'
 import { planFromToday } from '#src/engine/index.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
@@ -155,7 +155,12 @@ beforeAll(() => {
   vi.setSystemTime(new Date('2027-03-15T12:00:00Z'))
 })
 afterAll(() => vi.useRealTimers())
-afterEach(() => installFakeMatchMedia())
+// Drawn with the milestone lines on, so the record shows them and every picked one as it always has.
+beforeEach(() => localStorage.setItem('exp-goals-show-milestones', 'on'))
+afterEach(() => {
+  installFakeMatchMedia()
+  localStorage.clear()
+})
 
 describe('the hero chart when every scenario starts on one day', () => {
   for (const c of CASES) {

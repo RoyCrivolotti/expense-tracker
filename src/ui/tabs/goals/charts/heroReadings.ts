@@ -71,7 +71,9 @@ export function useHeroReadings(input: Input) {
     () => Math.min(years.length - 1, Math.max(0, ...lines.map((l) => l.params.horizonYears))),
     [lines, years],
   )
-  usePublishHeroLegend(input.legendStore, legendInput, input.activeIndex, rest?.index ?? drawnEnd)
+  // Where the chips rest with nothing pointed at, which the hero's title reads too.
+  const chipRestIndex = rest?.index ?? drawnEnd
+  usePublishHeroLegend(input.legendStore, legendInput, input.activeIndex, chipRestIndex)
   const tooltip = useHeroTooltip(legendInput, input.fromTodayLine, input.fromTodayLabel)
   const { legendItems, readYear } = legend
   const legendWithFromToday = useMemo(
@@ -86,5 +88,5 @@ export function useHeroReadings(input: Input) {
     }),
     [legendInput, rest, calendar],
   )
-  return { ...legend, legendWithFromToday, tooltip, calendar, sheetReading }
+  return { ...legend, legendWithFromToday, tooltip, calendar, sheetReading, chipRestIndex }
 }

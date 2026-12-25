@@ -33,7 +33,8 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 const START_MAX_GZIP = 167_250
 // TOTAL last raised for the subscription's card and line, measured at 418,287 (412,519 before them).
 const TOTAL_MAX_GZIP = 421_300
-const GOALS_MAX_GZIP = 100_500
+// GOALS last raised for the plan chart's title, its quiet grid and its folded help, measured at 101,808.
+const GOALS_MAX_GZIP = 102_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
 const CAPTURE_MAX_GZIP = 39_700

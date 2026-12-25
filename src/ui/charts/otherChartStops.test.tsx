@@ -1,5 +1,5 @@
 import { act, fireEvent, render, within } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
@@ -184,8 +184,11 @@ describe('the stops of every chart other than the two check-in charts', () => {
   afterAll(() => {
     vi.useRealTimers()
   })
+  // The plan chart is drawn with its milestone lines on, as the record has always shown it.
+  beforeEach(() => localStorage.setItem('exp-goals-show-milestones', 'on'))
   afterEach(() => {
     installFakeMatchMedia()
+    localStorage.clear()
   })
 
   it('Analytics, the spending and income trend', () => {

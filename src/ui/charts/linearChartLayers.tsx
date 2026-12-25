@@ -28,14 +28,7 @@ export function ChartPlotLayers({
 }: PlotLayersProps) {
   return (
     <>
-      <ChartGrid
-        ticks={geo.ticks}
-        step={geo.tickStep}
-        scaleY={geo.scaleY}
-        x0={PAD.left}
-        x1={width - PAD.right}
-        formatValue={formatValue}
-      />
+      <ChartGrid geo={geo} x0={PAD.left} x1={width - PAD.right} formatValue={formatValue} />
       {geo.areaSeries.map((s, ai) => {
         const band = geo.stackedBands[ai]
         if (!band) return null

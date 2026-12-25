@@ -5281,12 +5281,19 @@ async function checkHeroSheet(
       (await open(page).count()) === 1 && (await open(page).boundingBox()).width >= 44,
       '',
     )
-    const titleBefore = await page.getByRole('heading', { name: 'Invested portfolio projection' }).first().boundingBox()
+    // The title has the card's whole width; the button ends the row of window buttons under it, centred on them.
+    const titleBefore = await page.locator('main [class*="heroTitleBlock"]').first().boundingBox()
+    const windows = await page.getByRole('radiogroup', { name: 'Projection window' }).first().boundingBox()
+    const button = await open(page).boundingBox()
     check(
       where,
-      '(h1) the title and the button are one line',
-      titleBefore !== null && near(titleBefore.y + titleBefore.height / 2, (await open(page).boundingBox()).y + 22, 8),
-      JSON.stringify(titleBefore),
+      "(h1) the button ends the window buttons' row, under the title",
+      titleBefore !== null &&
+        windows !== null &&
+        button.y >= titleBefore.y + titleBefore.height &&
+        Math.abs(button.y + button.height / 2 - (windows.y + windows.height / 2)) <= 2 &&
+        button.x >= windows.x + windows.width,
+      JSON.stringify({ title: titleBefore, windows, button }),
     )
     await open(page).tap()
     await dialog(page).waitFor()

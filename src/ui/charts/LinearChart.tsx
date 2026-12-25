@@ -133,6 +133,11 @@ export interface LinearChartProps {
    * reaches the nearest stop however far it is.
    */
   stops?: readonly number[] | undefined
+  /**
+   * 'quiet' draws three light solid gridlines at most, for a chart whose exact values are read where it is pointed
+   * at: a fine grid of dashes adds nothing to read there and is most of what the eye meets.
+   */
+  grid?: 'quiet' | undefined
 }
 
 function wrapClass(fillHeight: boolean | undefined): string | undefined {
@@ -181,7 +186,7 @@ function useFocusedTooltip(
 }
 
 export function LinearChart(props: LinearChartProps) {
-  const { height, padTop, series, formatValue, ariaLabel, refLines = [], places, yDomainMax, fitDomain } = props
+  const { height, padTop, series, formatValue, ariaLabel, refLines = [], places, yDomainMax, fitDomain, grid } = props
   const { tooltipMode = 'full', dockBelow, onActiveIndexChange, fillHeight } = props
   const svgRef = useRef<SVGSVGElement>(null)
   // useId can return characters (colons, in older React) that a url(#...) reference does not take.
@@ -192,7 +197,7 @@ export function LinearChart(props: LinearChartProps) {
   // The viewBox is the wrapper's width in CSS pixels, so text, strokes and hit areas
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
-  const geo = useGeometry(series, width, drawnHeight, refLines, yDomainMax, fitDomain, padTop, places)
+  const geo = useGeometry(series, width, drawnHeight, refLines, yDomainMax, fitDomain, padTop, places, grid)
   const { place, handlers, focusX, anchor, tip, showsTooltip } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.

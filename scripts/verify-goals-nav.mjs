@@ -224,7 +224,7 @@ async function checkChartAboveBottomBar(
 ) {
   const geometry = await page.evaluate(() => {
     const heading = [...document.querySelectorAll('*')].find(
-      (el) => el.children.length === 0 && el.textContent === 'Invested portfolio projection',
+      (el) => el.children.length === 0 && el.textContent.startsWith('Invested portfolio projection'),
     )
     const chart = heading?.closest('[class*="areaHero"]')?.querySelector('svg[role="img"]')
     const r = chart?.getBoundingClientRect()
@@ -235,7 +235,7 @@ async function checkChartAboveBottomBar(
     where,
     '(b) the hero chart is found',
     geometry !== null,
-    'no chart svg in the hero area that holds the "Invested portfolio projection" heading',
+    'no chart svg in the hero area that holds the "Invested portfolio projection" line',
   )
   if (!geometry) return
   check(
@@ -661,7 +661,9 @@ async function checkTabOrder(
         .slice(0, 40)
       return {
         name,
-        y: el.getBoundingClientRect().top + window.scrollY,
+        // The middle, not the top: a taller control centred on a row (the full-screen button beside the window
+        // buttons) starts above the ones before it on that row without being above them.
+        y: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 + window.scrollY,
         inChart: Boolean(el.closest('[class*="areaHero"]')),
       }
     })

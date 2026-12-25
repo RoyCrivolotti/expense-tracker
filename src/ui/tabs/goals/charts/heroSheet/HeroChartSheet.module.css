@@ -180,19 +180,6 @@
 /* The card's title with the button that opens the sheet at its end. It takes the header's whole
    first line, so the window buttons wrap under it as they did, and the button's 44px reach comes
    from a margin that gives back what it adds, so the header is no taller than it was. */
-.titleRow {
-  display: flex;
-  flex: 1 1 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.titleRow > h3 {
-  margin: 0;
-}
-
 .open {
   display: flex;
   flex: none;

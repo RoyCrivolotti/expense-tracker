@@ -10,6 +10,9 @@ import { makeDataset, makeScenario, makeWealthAccount, makeWealthCheckin } from 
 import { makeActions } from '#src/testing/makeActions.ts'
 import { defaultExpenseSettings, planValueAtDate, DEFAULT_INFLATION_RATE } from '#src/engine/index.ts'
 
+/** What the hero card says above its title, which names the chart and its money. */
+const HERO_EYEBROW = /^Invested portfolio projection, in /
+
 let media: ReturnType<typeof installFakeMatchMedia>
 
 beforeAll(() => {
@@ -817,9 +820,7 @@ describe('GoalsTab', () => {
   describe('the hero card', () => {
     it('has the display switch in its header and a line for FI and the milestone on a wide screen, with no summary box', () => {
       render(<GoalsTab model={makeModel()} />)
-      const header = screen
-        .getByRole('heading', { name: 'Invested portfolio projection' })
-        .closest<HTMLElement>('[class*="chartHeaderRow"]')!
+      const header = screen.getByText(HERO_EYEBROW).closest<HTMLElement>('[class*="chartHeaderRow"]')!
 
       // Beside the window buttons, where it is always in sight, not at the foot of the card.
       expect(within(header).getByRole('radiogroup', { name: 'Value display mode' })).toBeInTheDocument()
@@ -921,14 +922,12 @@ describe('GoalsTab', () => {
       ).toBeInTheDocument()
     })
 
-    it('keeps the summary box, the switch under it and the explanation above the chart on a phone', () => {
+    it('keeps the summary box, the switch under it and the explanation under the chart on a phone', () => {
       mockPhoneWidth()
       render(<GoalsTab model={makeModel()} />)
 
       expect(screen.getByText('Scenario summary')).toBeInTheDocument()
-      const header = screen
-        .getByRole('heading', { name: 'Invested portfolio projection' })
-        .closest<HTMLElement>('[class*="chartHeaderRow"]')!
+      const header = screen.getByText(HERO_EYEBROW).closest<HTMLElement>('[class*="chartHeaderRow"]')!
       expect(within(header).queryByRole('radiogroup', { name: 'Value display mode' })).not.toBeInTheDocument()
       expect(screen.getByRole('radiogroup', { name: 'Value display mode' })).toBeInTheDocument()
       expect(screen.getByText(/Select a year on the chart for values/)).toBeInTheDocument()
@@ -1158,7 +1157,7 @@ describe('GoalsTab', () => {
       a: Node,
       b: Node,
     ) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    const chart = screen.getByRole('heading', { name: 'Invested portfolio projection' })
+    const chart = screen.getByText(HERO_EYEBROW)
 
     expect(before(chart, screen.getByText('Where you are today'))).toBe(true)
     expect(before(chart, screen.getByText('Net worth composition'))).toBe(true)
@@ -1174,7 +1173,7 @@ describe('GoalsTab', () => {
     ) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
     expect(before(anchor(), screen.getByLabelText('Monthly investing'))).toBe(true)
-    expect(before(anchor(), screen.getByRole('heading', { name: 'Invested portfolio projection' }))).toBe(true)
+    expect(before(anchor(), screen.getByText(HERO_EYEBROW))).toBe(true)
     expect(before(anchor(), screen.getByText('What do these terms mean?'))).toBe(true)
 
     await user.click(screen.getByRole('tab', { name: 'Progress' }))

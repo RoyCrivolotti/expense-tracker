@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import styles from '../goals.module.css'
-import { ChartHint } from './ChartHint'
+import { ChartHint, ChartHowToRead } from './ChartHint'
 import { ChartKeys } from './ChartKeys'
 import { MilestonePicker } from './MilestonePicker'
 import { HeroReadoutAnnouncer } from './heroSheet/HeroReadoutParts'
@@ -13,8 +13,8 @@ import { useNetWorthChart, type NetWorthChartModel } from './useNetWorthChart'
 
 /** The card's header, the line above the chart, and the chart. */
 function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: NetWorthChartProps['headerAside'] }) {
-  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint } = m
-  const { isHero, scenarios, todayIndex } = env
+  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint, title } = m
+  const { isHero, todayIndex } = env
   const { chartSeries, fiChartMarker, startMarks, formatValue, valueTags } = marks
   const { lines: refLines, curves: refCurves, highlight: refHighlight, annotations } = marks.pick
   const { labels, years, yDomainMax } = drawn
@@ -22,14 +22,16 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
     <>
       <ChartHeader
         isHero={isHero}
+        narrow={env.narrow}
         money={sheet.money}
+        title={title}
         aside={headerAside}
         windows={placed.heroWindows}
         value={placed.heroWindow}
         onChange={placed.setHeroWindow}
         onOpenSheet={sheet.onOpenSheet}
       />
-      <ChartHint hint={hint} isHero={isHero} savedScenarios={scenarios.length} />
+      <ChartHint hint={hint} isHero={isHero} />
       <LinearChart
         {...heroVariantProps}
         aboveTop={fiChartMarker}
@@ -48,6 +50,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
         ariaLabel={projectionLabel(fiChartMarker)}
         tooltip={readings.tooltip}
       />
+      <ChartHowToRead hint={hint} isHero={isHero} />
     </>
   )
 }

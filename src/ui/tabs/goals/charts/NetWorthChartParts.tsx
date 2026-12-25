@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { RETURN_BAND_SPREAD, formatPercent } from '#src/engine/index.ts'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { HeroWindowPicker } from './HeroWindowPicker'
-import { HeroTitleRow } from './heroSheet/HeroTitleRow'
+import { OpenChartButton } from './heroSheet/OpenChartButton'
+import { useTitleName } from './useTitleName'
+import { FigureText } from '#src/ui/components/Money.tsx'
+import type { TitleWords } from './heroTitle'
 import type { HeroWindowKey, heroWindowsFor } from './heroWindow'
 import progressStyles from '../progress.module.css'
 import {
@@ -79,14 +82,56 @@ export function PortfolioLegend({
   return <ChartLegend items={staticLegend} variant="stack" />
 }
 
+/** The hero's title: what the plan comes to, its figure set as one, under what the chart is and its money. */
+function HeroTitle({ money, words, narrow }: { money: string; words: TitleWords; narrow: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const name = useTitleName(heading, words, narrow)
+  const cut = name !== words.name
+  return (
+    <div className={styles.heroTitleBlock}>
+      <span className={styles.chartEyebrow}>{`Invested portfolio projection, ${money}`}</span>
+      <h3
+        ref={heading}
+        className={`${styles.chartTitle} ${styles.heroTitle}`}
+        data-cut={words.cut}
+        // A name cut to keep the title to three lines is read whole.
+        aria-label={cut ? `${words.name}${words.lead}${words.figure}${words.after}` : undefined}
+      >
+        {/* dir=auto: a right-to-left name is cut at its own end. */}
+        <span className={styles.heroTitleName} data-title-name="" dir="auto">
+          {name}
+        </span>
+        <span className={styles.heroTitleRest}>
+          {words.lead}
+          <FigureText text={words.figure} steady />
+          {words.after}
+        </span>
+      </h3>
+    </div>
+  )
+}
+
+/** The small chart's title, with what its euros are beside it. */
+function PlainTitle({ money }: { money: string }) {
+  return (
+    <div className={styles.chartTitleBlock}>
+      <h3 className={styles.chartTitle}>Invested portfolio projection</h3>
+      <span className={styles.chartMoney}>{money}</span>
+    </div>
+  )
+}
+
 /**
- * The hero's header: the title, and on the right the window buttons, with, where a wide screen
+ * The card's header: the title, and on the right the window buttons, with, where a wide screen
  * has the room, the display switch beside them. A phone has the button that opens the chart full
- * screen at the end of the title's line.
+ * screen at the end of the window buttons' row, which leaves the title the card's whole width. The
+ * hero's title says what the line being edited comes to.
  */
 export function ChartHeader({
   isHero,
+  narrow,
   money,
+  title,
   aside,
   windows,
   value,
@@ -94,8 +139,11 @@ export function ChartHeader({
   onOpenSheet,
 }: {
   isHero: boolean
-  /** What the chart's euros are, said beside the title where the title has the room. */
+  narrow: boolean
+  /** What the chart's euros are, said with the title. */
   money: string
+  /** The hero's sentence; null on a small chart, or with no line being edited to read it from. */
+  title: TitleWords | null
   aside: ReactNode
   windows: ReturnType<typeof heroWindowsFor>
   value: HeroWindowKey
@@ -103,20 +151,15 @@ export function ChartHeader({
   onOpenSheet: (() => void) | undefined
 }) {
   const picker = isHero ? <HeroWindowPicker windows={windows} value={value} onChange={onChange} /> : null
+  const heading = title ? <HeroTitle money={money} words={title} narrow={narrow} /> : <PlainTitle money={money} />
   return (
     <div className={progressStyles.chartHeaderRow}>
-      {onOpenSheet ? (
-        <HeroTitleRow onOpen={onOpenSheet} />
-      ) : (
-        <div className={styles.chartTitleBlock}>
-          <h3 className={styles.chartTitle}>Invested portfolio projection</h3>
-          <span className={styles.chartMoney}>{money}</span>
-        </div>
-      )}
-      {isHero && aside ? (
-        <div className={styles.chartTools}>
+      {heading}
+      {isHero && (aside || onOpenSheet) ? (
+        <div className={onOpenSheet ? styles.chartToolsSpread : styles.chartTools}>
           {aside}
           {picker}
+          {onOpenSheet ? <OpenChartButton onOpen={onOpenSheet} /> : null}
         </div>
       ) : (
         picker
