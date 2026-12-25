@@ -2,6 +2,7 @@
 import type { BulkTransactionPatch, NewTransaction } from '../data/dataSource'
 import type { TxnType } from '../types'
 import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from '../data/amountSign'
+import { isBudgetMonth } from '../data/budgetMonth'
 import { parseIsoDate } from '../engine/dates'
 import { MAX_DESCRIPTION_LENGTH } from './entityValidation'
 import { ValidationError } from './validationError'
@@ -83,7 +84,7 @@ export function requireDate(value: unknown): string {
 }
 
 export function requireBudgetMonth(value: unknown): string {
-  if (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
+  if (typeof value !== 'string' || !isBudgetMonth(value)) {
     throw new ValidationError('budgetMonth must be YYYY-MM')
   }
   return value
