@@ -455,13 +455,25 @@
   color: var(--exp-danger-text);
 }
 
+.useInGoalsNote {
+  margin: 0.8rem 0 0;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+/* An amount never breaks: the words wrap round it. */
+.figure {
+  white-space: nowrap;
+}
+
 .useInGoals {
-  margin-top: 0.8rem;
+  margin-top: 0.5rem;
   align-self: flex-start;
+  min-height: 44px;
   border: 1px solid var(--color-border);
   background: none;
   color: var(--color-text);
-  border-radius: 999px;
+  border-radius: 22px;
   padding: 0.35rem 0.9rem;
   font-size: 0.8rem;
   font-weight: 650;
