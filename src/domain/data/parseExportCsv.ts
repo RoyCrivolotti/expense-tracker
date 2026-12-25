@@ -5,7 +5,9 @@
 import { unguardCsvValue } from './csvFormulaGuard'
 import type { ExpenseDataset, TxnType } from '../types'
 import type { NewTransaction } from './dataSource'
+import { parseIsoDate } from '../engine/dates'
 import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from './amountSign'
+import { isBudgetMonth } from './budgetMonth'
 import { EXPORT_CSV_HEADER, EXPORT_CSV_TYPES } from './exportCsvFormat'
 
 export { EXPORT_CSV_HEADER } from './exportCsvFormat'
@@ -120,6 +122,10 @@ function parseRow(
   const refs = resolveRowRefs(fields, line, dataset)
   if ('message' in refs) return refs
   if (!date || !budgetMonth) return { line, message: 'date and budget_month are required' }
+  // The server checks the same and refuses the whole request over one row, under its place in the request rather than
+  // its line in the file. Here the line alone is skipped, and named.
+  if (parseIsoDate(date) === null) return { line, message: `Invalid date: ${date} (expected YYYY-MM-DD)` }
+  if (!isBudgetMonth(budgetMonth)) return { line, message: `Invalid budget month: ${budgetMonth} (expected YYYY-MM)` }
   const description = unguardCsvValue(rawDescription ?? '')
   const rawNotes = fields[10] || undefined
   const notes = rawNotes === undefined ? undefined : unguardCsvValue(rawNotes)

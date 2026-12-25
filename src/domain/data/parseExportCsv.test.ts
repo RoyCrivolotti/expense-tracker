@@ -91,3 +91,104 @@ describe('parseExportCsv', () => {
     expect(rows[0]?.input.description).toBe('Shop, sale')
   })
 })
+
+/** One export line with the date and budget month given, everything else as {@link VALID_ROW}. */
+const lineDated = (
+  date: string,
+  budgetMonth = '2026-06',
+) => `1,${date},${budgetMonth},Shop,Groceries,Santander Debit,expense,1250,posted,0,`
+
+const parseLines = (...lines: string[]) => parseExportCsv(`${EXPORT_CSV_HEADER}\n${lines.join('\n')}`, DATASET)
+
+describe('parseExportCsv — dates', () => {
+  it('skips a line whose date is not a date, naming it, and still imports the lines around it', () => {
+    const { rows, errors } = parseLines(lineDated('2026-06-14'), lineDated('not-a-date'), lineDated('2026-06-16'))
+
+    expect(rows.map((r) => [r.line, r.input.date])).toEqual([
+      [2, '2026-06-14'],
+      [4, '2026-06-16'],
+    ])
+    expect(errors).toEqual([{ line: 3, message: 'Invalid date: not-a-date (expected YYYY-MM-DD)' }])
+  })
+
+  it('still asks for an empty date as a missing one', () => {
+    const { rows, errors } = parseLines(lineDated(''))
+
+    expect(rows).toHaveLength(0)
+    expect(errors).toEqual([{ line: 2, message: 'date and budget_month are required' }])
+  })
+
+  it.each([
+    ['a day past the end of its month', '2026-04-31'],
+    ['February 30th', '2026-02-30'],
+    ['a month 13', '2026-13-01'],
+    ['a month 0', '2026-00-10'],
+    ['a day 0', '2026-06-00'],
+  ])('refuses %s, a date that only looks like one', (_what, date) => {
+    const { rows, errors } = parseLines(lineDated(date))
+
+    expect(rows).toHaveLength(0)
+    expect(errors).toEqual([{ line: 2, message: `Invalid date: ${date} (expected YYYY-MM-DD)` }])
+  })
+
+  it.each([
+    ['day first, with slashes', '15/06/2026'],
+    ['month first, with slashes', '06/15/2026'],
+    ['without leading zeros', '2026-6-5'],
+    ['without separators', '20260615'],
+    ['in words', '15 Jun 2026'],
+    ['with a time', '2026-06-15T10:30:00'],
+    ['with a time and a zone', '2026-06-15T10:30:00Z'],
+    ['with a space after it', '2026-06-15 '],
+  ])('refuses a date written %s, which the export never writes', (_how, date) => {
+    const { rows, errors } = parseLines(lineDated(date))
+
+    expect(rows).toHaveLength(0)
+    expect(errors).toEqual([{ line: 2, message: `Invalid date: ${date} (expected YYYY-MM-DD)` }])
+  })
+
+  it('takes the 29th of February in a leap year, and refuses it in any other', () => {
+    const { rows, errors } = parseLines(
+      lineDated('2024-02-29', '2024-02'),
+      lineDated('2000-02-29', '2000-02'),
+      lineDated('2026-02-29', '2026-02'),
+      lineDated('1900-02-29', '1900-02'),
+    )
+
+    expect(rows.map((r) => r.input.date)).toEqual(['2024-02-29', '2000-02-29'])
+    expect(errors.map((e) => e.line)).toEqual([4, 5])
+  })
+
+  it('takes a day far in the past or the future, as the server and the form do', () => {
+    const { rows, errors } = parseLines(
+      lineDated('1900-01-01', '1900-01'),
+      lineDated('0999-12-31', '0999-12'),
+      lineDated('2999-12-31', '2999-12'),
+      lineDated('9999-12-31', '9999-12'),
+    )
+
+    expect(errors).toEqual([])
+    expect(rows.map((r) => r.input.date)).toEqual(['1900-01-01', '0999-12-31', '2999-12-31', '9999-12-31'])
+  })
+
+  it('refuses a year the server cannot read back as written', () => {
+    // A year under 100 is read as 19xx by the date helpers the server shares, so it refuses one; so does the import.
+    const { rows, errors } = parseLines(lineDated('0050-01-01', '0050-01'), lineDated('12026-01-01', '2026-01'))
+
+    expect(rows).toHaveLength(0)
+    expect(errors.map((e) => e.message)).toEqual([
+      'Invalid date: 0050-01-01 (expected YYYY-MM-DD)',
+      'Invalid date: 12026-01-01 (expected YYYY-MM-DD)',
+    ])
+  })
+
+  it.each(['2026-13', '2026-00', '2026-6', '06/2026', 'June 2026', '2026-06-15', 'not-a-month'])(
+    'refuses a budget month written %j',
+    (budgetMonth) => {
+      const { rows, errors } = parseLines(lineDated('2026-06-15', budgetMonth))
+
+      expect(rows).toHaveLength(0)
+      expect(errors).toEqual([{ line: 2, message: `Invalid budget month: ${budgetMonth} (expected YYYY-MM)` }])
+    },
+  )
+})
