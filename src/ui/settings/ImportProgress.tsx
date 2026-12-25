@@ -10,6 +10,7 @@ import type { ImportDone } from './useImportRows'
 const SHOWN = 4
 const lines = (n: number): string => `${n} ${n === 1 ? 'line' : 'lines'}`
 const more = (n: number): string => `${n} more ${n === 1 ? 'line' : 'lines'}`
+const rows = (n: number): string => `${n} ${n === 1 ? 'row' : 'rows'}`
 
 /**
  * Lines of the file that were skipped, the first few by name, and what to do about them. The import has never told a row
@@ -71,7 +72,11 @@ function PreviewTable({ result }: { result: ParseExportResult }) {
           ))}
         </tbody>
       </table>
-      {result.rows.length > 8 && <p className={importStyles.more}>+ {result.rows.length - 8} more rows</p>}
+      {result.rows.length > 8 && (
+        <p className={importStyles.more}>
+          + {result.rows.length - 8} more {result.rows.length === 9 ? 'row' : 'rows'}
+        </p>
+      )}
     </div>
   )
 }
@@ -89,7 +94,7 @@ function ImportResult({
   return (
     <>
       <p className={importStyles.summary}>
-        {result.rows.length} rows ready
+        {rows(result.rows.length)} ready
         {result.errors.length > 0 ? ` · ${result.errors.length} skipped` : ''}
       </p>
       {stopped && (

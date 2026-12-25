@@ -384,10 +384,10 @@ describe('following the note to the end', () => {
       }
       const turns = Array.from({ length: round < 8 ? pick(4) : 9 }, (): Turn => 'ok')
       if (round < 8) turns.push((['refused', 'lost', 'lost, saved'] as const)[pick(3)]!)
-      const rows = Number(/^(\d+) rows ready/.exec(screen.getByText(/rows ready/).textContent ?? '')![1])
+      const rows = Number(/^(\d+) rows? ready/.exec(screen.getByText(/rows? ready/).textContent ?? '')![1])
       if (rows === 0) break
       await importing(chosen, turns)
-      finished = screen.queryAllByText(/^Imported [a-z ]*\d+ transactions/).length > 0
+      finished = screen.queryAllByText(/^Imported [a-z ]*\d+ transactions?/).length > 0
       if (pick(3) === 0) await importing(csvOf(1 + pick(4)).replaceAll('Import ', 'Other '), ['ok'])
     }
     const ours = ledger.filter((name) => name.startsWith('Import'))

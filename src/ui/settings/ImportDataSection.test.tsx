@@ -268,3 +268,19 @@ describe('ImportDataSection, lines of the file that were skipped', () => {
     expect(screen.queryByText(/Skipped|Importing the whole file again/)).toBeNull()
   })
 })
+
+describe('ImportDataSection, one of a thing', () => {
+  it('speaks of one row and one transaction in the singular', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(1))
+    expect(await screen.findByText('1 row ready')).toBeInTheDocument()
+    confirm()
+    expect((await screen.findAllByText('Imported 1 transaction')).length).toBeGreaterThan(0)
+  })
+
+  it('counts one more row past the eight it previews as one', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(9))
+    expect(await screen.findByText('+ 1 more row')).toBeInTheDocument()
+  })
+})

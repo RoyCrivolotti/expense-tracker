@@ -19,8 +19,10 @@ export interface ImportDone {
   imported: number
 }
 
+const transactions = (n: number): string => `${n} ${n === 1 ? 'transaction' : 'transactions'}`
+
 const doneWords = ({ rows: { length: total }, saved }: PartDone): string =>
-  saved === 0 ? `Imported ${total} transactions` : `Imported the last ${total - saved} transactions, ${total} in all`
+  saved === 0 ? `Imported ${transactions(total)}` : `Imported the last ${transactions(total - saved)}, ${total} in all`
 
 /** Sends the rows with the notes kept up to date. An import that saved nothing leaves them as they were. */
 async function importNoted(
