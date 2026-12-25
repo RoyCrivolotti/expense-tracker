@@ -52,20 +52,21 @@ function PreviewTable({ result }: { result: ParseExportResult }) {
   if (result.rows.length === 0) return null
   return (
     <div className={importStyles.previewWrap}>
-      <table className={importStyles.preview}>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Amount</th>
+      {/* The roles keep it a table to a screen reader where a narrow card lays its rows out as a grid. */}
+      <table className={importStyles.preview} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader">Date</th>
+            <th role="columnheader">Description</th>
+            <th role="columnheader">Amount</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {result.rows.slice(0, 8).map((row) => (
-            <tr key={row.line}>
-              <td>{row.input.date}</td>
-              <td>{row.input.description || '—'}</td>
-              <td>
+            <tr key={row.line} role="row">
+              <td role="cell">{row.input.date}</td>
+              <td role="cell">{row.input.description || '—'}</td>
+              <td role="cell">
                 <Money cents={row.input.amountCents} type={row.input.type} />
               </td>
             </tr>

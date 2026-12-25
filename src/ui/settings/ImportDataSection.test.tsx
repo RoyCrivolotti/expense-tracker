@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
@@ -282,5 +284,36 @@ describe('ImportDataSection, one of a thing', () => {
     const { container } = renderSection(() => Promise.resolve())
     await chooseFile(container, csvOf(9))
     expect(await screen.findByText('+ 1 more row')).toBeInTheDocument()
+  })
+})
+
+describe('ImportDataSection, room on a narrow phone', () => {
+  // jsdom does no layout, so the rules that keep the card's words inside it are read from the stylesheet.
+  const css = readFileSync(resolve(process.cwd(), 'src/ui/settings/ImportDataSection.module.css'), 'utf8')
+  const rule = (
+    selector: string,
+    within = css,
+  ): string => {
+    const at = within.indexOf(`${selector} {`)
+    return at < 0 ? '' : within.slice(at, within.indexOf('}', at))
+  }
+
+  it('wraps a skipped line anywhere, so a long value with no spaces stays inside the card', () => {
+    expect(rule('.errors')).toContain('overflow-wrap: anywhere')
+  })
+
+  it('keeps a preview date whole, and puts each row on two lines when three columns do not fit', () => {
+    expect(rule('.preview td:first-child')).toContain('white-space: nowrap')
+    const narrow = css.slice(css.indexOf('@container (max-width: 16rem)'))
+    expect(rule('.preview tr', narrow)).toContain('display: grid')
+  })
+
+  it('stays a table to a screen reader when its rows are laid out as a grid', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2))
+    await screen.findByText('2 rows ready')
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.getAllByRole('cell')).toHaveLength(6)
   })
 })
