@@ -48,6 +48,13 @@ describe('the opened Flagged list', () => {
     expect(declarations('.summaryStats')).toMatch(/margin-left:\s*auto/)
   })
 
+  it('keeps the count and scope as whole phrases, with the total on a line of its own when they cannot share one', () => {
+    expect(declarations('.rollup')).toMatch(/flex-wrap:\s*wrap/)
+    // Sized from its phrases, not from nothing: a basis of 0 squeezed them to a word per line beside a long total.
+    expect(declarations('.rollupBody')).toMatch(/flex:\s*1 1 auto/)
+    expect(declarations('.rollupTotal')).toMatch(/margin-left:\s*auto/)
+  })
+
   it('offers the actions as text buttons at least 44px tall, on a line that wraps', () => {
     expect(declarations('.groupActions')).toMatch(/flex-wrap:\s*wrap/)
     for (const button of ['.filterBtn', '.packBtn', '.settleBtn', '.clearAllBtn']) {

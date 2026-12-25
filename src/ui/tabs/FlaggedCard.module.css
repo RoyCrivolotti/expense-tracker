@@ -176,10 +176,13 @@
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
+/* The count and scope keep their phrases whole: when they and the total cannot share the line, the total takes the
+   next one, at the right. */
 .rollup {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.15rem 0.6rem;
   padding: 0.35rem 0.2rem;
   cursor: pointer;
   list-style: none;
@@ -219,7 +222,7 @@
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .rollupCount {
@@ -236,6 +239,7 @@
   font-size: 1rem;
   font-weight: 700;
   flex: none;
+  margin-left: auto;
   margin-right: 0.35rem;
 }
 
