@@ -1,10 +1,51 @@
-import type { ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
+import type { ParseExportError, ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
 import { Money } from '../components/Money'
 import { Card } from '../components/primitives'
 import styles from '../definitions/definitions.module.css'
 import importStyles from './ImportDataSection.module.css'
 import type { ImportNote } from './importNote'
 import { aboutNote } from './importNoteWords'
+import type { ImportDone } from './useImportRows'
+
+const SHOWN = 4
+const lines = (n: number): string => `${n} ${n === 1 ? 'line' : 'lines'}`
+const more = (n: number): string => `${n} more ${n === 1 ? 'line' : 'lines'}`
+
+/**
+ * Lines of the file that were skipped, the first few by name, and what to do about them. The import has never told a row
+ * it already has from a new one, so importing the whole file again once it is fixed would add the rest a second time.
+ */
+function SkippedLines({ errors, imported, after }: { errors: ParseExportError[]; imported: number; after: boolean }) {
+  const one = errors.length === 1
+  const twice = `Importing the whole file again would add ${imported === 1 ? 'the other one' : `the other ${imported}`} twice.`
+  const advice = after
+    ? `Fix ${one ? 'that line and import only it' : 'those lines and import only them'}. ${twice}`
+    : `Fix the file first, or import now and then import only ${one ? 'that line' : 'those lines'}. ${twice}`
+  return (
+    <>
+      <ul className={importStyles.errors}>
+        {errors.slice(0, SHOWN).map((err) => (
+          <li key={err.line}>
+            Line {err.line}: {err.message}
+          </li>
+        ))}
+        {errors.length > SHOWN && <li>And {more(errors.length - SHOWN)}</li>}
+      </ul>
+      {imported > 0 && <p className={importStyles.advice}>{advice}</p>}
+    </>
+  )
+}
+
+function Done({ done: { words, skipped, imported } }: { done: ImportDone }) {
+  if (skipped.length === 0) return <p className={importStyles.done}>{words}</p>
+  return (
+    <>
+      <p className={importStyles.done}>{words}.</p>
+      <p className={importStyles.summary}>Skipped {lines(skipped.length)}:</p>
+      <SkippedLines errors={skipped} imported={imported} after />
+    </>
+  )
+}
 
 function PreviewTable({ result }: { result: ParseExportResult }) {
   if (result.rows.length === 0) return null
@@ -56,15 +97,7 @@ function ImportResult({
           {stopped}
         </p>
       )}
-      {result.errors.length > 0 && (
-        <ul className={importStyles.errors}>
-          {result.errors.slice(0, 4).map((err) => (
-            <li key={err.line}>
-              Line {err.line}: {err.message}
-            </li>
-          ))}
-        </ul>
-      )}
+      {result.errors.length > 0 && <SkippedLines errors={result.errors} imported={result.rows.length} after={false} />}
       <PreviewTable result={result} />
       <button
         type="button"
@@ -111,7 +144,7 @@ export function ImportProgress({
   result: ParseExportResult | null
   progress: string | null
   stopped: string | null
-  done: string | null
+  done: ImportDone | null
   onDismiss: (note: ImportNote) => void
   onConfirm: () => void
 }) {
@@ -132,7 +165,7 @@ export function ImportProgress({
           </button>
         )}
         {result && <ImportResult result={result} progress={progress} stopped={stopped} onConfirm={onConfirm} />}
-        {done && <p className={importStyles.done}>{done}</p>}
+        {done && <Done done={done} />}
       </div>
     </Card>
   )

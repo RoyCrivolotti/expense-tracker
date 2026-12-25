@@ -185,3 +185,86 @@ describe('ImportDataSection, what a chosen file shows', () => {
     )
   })
 })
+
+describe('ImportDataSection, lines of the file that were skipped', () => {
+  it('warns before the import that importing the whole file again would add the rest twice', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    await screen.findByText('3 rows ready · 2 skipped')
+    expect(
+      screen.getByText(
+        'Fix the file first, or import now and then import only those lines. Importing the whole file again would add the other 3 twice.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the skipped lines in view once imported, with what to do about them', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    confirm()
+    expect(await screen.findByText('Imported 3 transactions.')).toBeInTheDocument()
+    expect(screen.getByText('Skipped 2 lines:')).toBeInTheDocument()
+    expect(screen.getByText('Line 3: Unknown category: No such category')).toBeInTheDocument()
+    expect(screen.getByText('Line 5: Unknown category: No such category')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fix those lines and import only them. Importing the whole file again would add the other 3 twice.',
+      ),
+    ).toBeInTheDocument()
+    expect(container.textContent).toMatch(
+      /Imported 3 transactions\.Skipped 2 lines:Line 3: .*Line 5: .*Fix those lines/,
+    )
+  })
+
+  it('speaks of one line and one other row as such', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2, [2]))
+    expect(
+      await screen.findByText(
+        'Fix the file first, or import now and then import only that line. Importing the whole file again would add the other one twice.',
+      ),
+    ).toBeInTheDocument()
+    confirm()
+    expect(await screen.findByText('Skipped 1 line:')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fix that line and import only it. Importing the whole file again would add the other one twice.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('names the first four of many skipped lines and counts the rest, before the import and after', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(12, [1, 2, 3, 4, 5, 6, 7]))
+    expect(await screen.findByText('And 3 more lines')).toBeInTheDocument()
+    confirm()
+    await screen.findByText('Skipped 7 lines:')
+    expect(container.querySelectorAll('li')).toHaveLength(5)
+    expect(screen.getByText('And 3 more lines')).toBeInTheDocument()
+  })
+
+  it('says nothing of a second import when no row could be read', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2, [1, 2]))
+    await screen.findByText('0 rows ready · 2 skipped')
+    expect(screen.queryByText(/Importing the whole file again/)).toBeNull()
+  })
+
+  it('forgets the skipped lines when another file is chosen', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    confirm()
+    await screen.findByText('Skipped 2 lines:')
+    await chooseFile(container, csvOf(2))
+    await screen.findByText('2 rows ready')
+    expect(screen.queryByText(/Skipped|Line \d/)).toBeNull()
+  })
+
+  it('says the plain words, with no warning, when every line was imported', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2))
+    confirm()
+    await screen.findAllByText('Imported 2 transactions')
+    expect(screen.queryByText(/Skipped|Importing the whole file again/)).toBeNull()
+  })
+})

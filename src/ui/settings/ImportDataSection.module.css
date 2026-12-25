@@ -26,6 +26,11 @@
   font-size: 0.8rem;
   color: var(--exp-danger, #c0392b);
 }
+.advice {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
 .stopped {
   margin: 0;
   font-size: 0.82rem;
