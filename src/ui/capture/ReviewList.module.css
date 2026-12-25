@@ -505,9 +505,11 @@ section.card {
 }
 
 /* The "See all" sheet. */
+/* A pinned box stops at the sheet's padding, so `top` takes the sheet's 1rem back (as Modal's pinned header does): the day
+   then meets the sheet's edge, with no strip above it for the rows to show through. */
 .day {
   position: sticky;
-  top: 0;
+  top: -1rem;
   z-index: 2;
   margin: 0;
   padding: 0.7rem 0 0.3rem;
