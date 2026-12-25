@@ -29,7 +29,8 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-const START_MAX_GZIP = 166_150
+// START last raised for the Dashboard's two columns on a computer, measured at 166,236.
+const START_MAX_GZIP = 167_250
 // TOTAL last raised for Upcoming in the transaction list, measured at 410,602 on main and 411,335 with the Analytics figures.
 const TOTAL_MAX_GZIP = 414_300
 const GOALS_MAX_GZIP = 100_500

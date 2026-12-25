@@ -26,6 +26,8 @@ interface Props {
   /** The budget month the Dashboard is showing. */
   month: string
   actions?: ExpenseActions | undefined
+  /** Lets a description run onto a second line, for a column narrower than the phone's own. */
+  wrapDescriptions?: boolean
 }
 
 /**
@@ -53,7 +55,7 @@ function useServedActivity(
   return recent && served?.mode === mode ? served.rows : null
 }
 
-export function DashboardRecentActivity({ model, month, actions }: Props) {
+export function DashboardRecentActivity({ model, month, actions, wrapDescriptions = false }: Props) {
   const { dataset, lookup, recent } = model
   const [mode, setMode] = useState<ActivityMode>('latest')
   const served = useServedActivity(recent, mode, dataset)
@@ -80,6 +82,7 @@ export function DashboardRecentActivity({ model, month, actions }: Props) {
           listMonth={heldListMonth(activity, month)}
           accountEmpty={model.months.length === 0}
           canAdd={Boolean(actions)}
+          wrapDescriptions={wrapDescriptions}
           {...(actions ? { onSelect: actions.onEdit } : {})}
         />
       </Card>

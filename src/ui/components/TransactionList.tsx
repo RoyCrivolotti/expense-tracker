@@ -26,6 +26,9 @@ interface TransactionListProps {
   canAdd?: boolean | undefined
   lookup: Lookup
   flat?: boolean | undefined
+  /** A flat list's descriptions may take two lines, whole words, before they end in "…". Off everywhere but the
+   *  Dashboard's activity in two columns, where a row is narrower than in a single column. */
+  wrapDescriptions?: boolean | undefined
   showDate?: boolean | undefined
   /** The one budget month every row is filtered to; left out for a list that can hold several. */
   listMonth?: string | undefined
@@ -116,6 +119,7 @@ export function TransactionList({
   canAdd,
   lookup,
   flat = false,
+  wrapDescriptions = false,
   ...props
 }: TransactionListProps) {
   const [collapsedDates, toggleDateCollapsed] = useCollapsedDateGroups()
@@ -125,7 +129,12 @@ export function TransactionList({
     return <EmptyList {...{ emptyState, accountEmpty, canAdd, loading }} onClearFilters={props.onClearFilters} />
 
   const renderListRow = (row: TransactionListRow) => renderRow(row, lookup, props)
-  if (flat) return <div className={styles.list}>{rows.map(renderListRow)}</div>
+  if (flat)
+    return (
+      <div className={wrapDescriptions ? `${styles.list} ${styles.wrapDescriptions}` : styles.list}>
+        {rows.map(renderListRow)}
+      </div>
+    )
 
   const shared: DayGroupShared = {
     selectMode: props.selectMode ?? false,
