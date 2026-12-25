@@ -1,6 +1,6 @@
 import type { Label, Transaction } from '#src/types.ts'
 import { fullMonthLabel, shortMonthYearLabel } from '#src/engine/index.ts'
-import { STATUS_LABEL, shortDayLabel, type Lookup } from '../format'
+import { STATUS_LABEL, shortDayLabel, showsStatusWord, typeWord, type Lookup } from '../format'
 import { Money } from './Money'
 import { Pill } from './primitives'
 import { CategoryDisc } from './CategoryDisc'
@@ -43,12 +43,19 @@ function installmentMeta(
 
 /** A word under the amount rather than a pill: it qualifies the figure above it. */
 function StatusWord({ status }: { status: Transaction['status'] }) {
-  if (status === 'posted') return null
+  if (!showsStatusWord(status)) return null
   return (
     <span className={styles.statusWord} data-status={status}>
       {STATUS_LABEL[status]}
     </span>
   )
+}
+
+/** Under the amount, beside any status word, so it is never the part of the row that trims away. */
+function KindWord({ txn }: { txn: Transaction }) {
+  const word = typeWord(txn.type, txn.amountCents)
+  if (word === null) return null
+  return <span className={styles.kindWord}>{word}</span>
 }
 
 function ReceiptMark({ count }: { count: number }) {
@@ -99,6 +106,7 @@ export function TransactionRowBody({
       <span className={styles.amountRail}>
         <Money cents={txn.amountCents} type={txn.type} className={styles.amount} />
         <span className={styles.railMeta}>
+          <KindWord txn={txn} />
           <StatusWord status={txn.status} />
           {showBudgetMonth ? (
             <Pill title={`Budget month: ${fullMonthLabel(txn.budgetMonth)}`}>

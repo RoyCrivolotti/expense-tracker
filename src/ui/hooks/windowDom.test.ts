@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { anchorShift, captureAnchor, readChrome, readSamples } from './windowDom'
+import { anchorShift, captureAnchor, readChrome, readRail, readSamples } from './windowDom'
 
 function rect(
   top: number,
@@ -98,5 +98,37 @@ describe('anchorShift', () => {
     anchor!.el.remove()
     expect(anchorShift(anchor)).toBe(0)
     expect(anchorShift(null)).toBe(0)
+  })
+})
+
+describe('readRail', () => {
+  /** A rendered row whose body, inside its wrapper, is measured for container queries at `width`. */
+  function railList(width: number) {
+    const list = listOf({ key: '7', top: 0, height: 62 })
+    const outer = document.createElement('div')
+    const body = document.createElement('div')
+    body.dataset.container = ''
+    outer.append(body)
+    list.querySelector('[data-vrow]')!.append(outer)
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue({ ...rect(0, 62), width })
+    const real = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
+      const style = real(el)
+      if (el === document.documentElement) return { ...style, fontSize: '20px' }
+      return {
+        ...style,
+        containerType: (el as HTMLElement).dataset.container === '' ? 'inline-size' : 'normal',
+      }
+    })
+    return list
+  }
+
+  it('reads how wide the innermost measured part of a row is, and the root text size', () => {
+    expect(readRail(railList(343))).toEqual({ rowWidth: 343, rem: 20 })
+  })
+
+  it('reads nothing with no row, or where nothing has layout', () => {
+    expect(readRail(document.createElement('div'))).toBeNull()
+    expect(readRail(railList(0))).toBeNull()
   })
 })

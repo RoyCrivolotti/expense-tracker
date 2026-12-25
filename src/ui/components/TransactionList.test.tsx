@@ -68,6 +68,7 @@ describe('TransactionList budget month pill', () => {
     const rail = screen.getByText("Jul '26").closest<HTMLElement>('[class*="amountRail"]')
     expect(rail).toContainElement(screen.getByText(/2\.500,00/))
     expect(rail).toContainElement(screen.getByText('Forecast'))
+    expect(rail).toContainElement(screen.getByText('Invested'))
     expect(rail).not.toContainElement(screen.getByText('Investments · Santander Debit'))
   })
 

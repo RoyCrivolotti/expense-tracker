@@ -498,10 +498,39 @@
 .statusWord {
   font-size: 0.76rem;
   font-weight: 600;
+  /* With the kind word's, a set height that the windowed list's height model reads (rowHeights.ts). */
+  line-height: 1.2;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 .statusWord[data-status='forecast'] {
   color: var(--exp-warning-text);
+}
+/* Says what the amount is where its colour does not: a refund or an investment is in the text colour, like spending. */
+.kindWord {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.kindWord + .statusWord::before {
+  content: '· ';
+  color: var(--color-text-muted);
+}
+/* In a row as narrow as a phone's (up to 26rem: 398px on a 430px phone, the same in the Dashboard's two columns on a
+   desktop) a refund's or an investment's word, its status and its budget month stack under the figure instead of
+   standing side by side, so they take the figure's width and the description and the line under it keep their room.
+   Rows without the word keep their two lines. After the rules above, which it overrides. */
+@container (max-width: 26rem) {
+  .railMeta:has(> .kindWord) {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+  .kindWord + .statusWord::before {
+    content: none;
+  }
 }
 
 /* Trails the description rather than joining the amount rail, which already

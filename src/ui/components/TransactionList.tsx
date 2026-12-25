@@ -147,7 +147,15 @@ export function TransactionList({
   if (rows.length > WINDOW_FROM_ROWS) {
     // Row height depends on the layout of the row, so measurements are not carried over a switch.
     const signature = `${shared.selectMode}-${props.swipeDelete ?? false}`
-    return <WindowedGroups groups={groups} collapsedDates={collapsedDates} signature={signature} shared={shared} />
+    return (
+      <WindowedGroups
+        groups={groups}
+        collapsedDates={collapsedDates}
+        signature={signature}
+        shared={shared}
+        listMonth={props.listMonth}
+      />
+    )
   }
 
   return (

@@ -4,10 +4,12 @@ import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { figureParts, type FigureParts } from './figureParts'
 import styles from './Money.module.css'
 
+/** Money in is green; everything else is the text colour. A refund or an investment is named by a word beside it
+    where the kind matters, not by a colour of its own. */
 const COLOR_BY_TYPE: Record<TxnType, string> = {
   income: 'var(--exp-income)',
-  refund: 'var(--exp-refund)',
-  investment: 'var(--exp-investment)',
+  refund: 'var(--color-text)',
+  investment: 'var(--color-text)',
   expense: 'var(--color-text)',
 }
 
