@@ -242,14 +242,25 @@ describe('loadLedger, when the ledger moves while it is read', () => {
 
   it('reads the sums again when they carry the old revision and the rows the new', async () => {
     const source = memorySource(dataset)
-    // The sums are served at once under r0; the rows are slow, and the ledger moves before they are read.
-    const slowRows = source.readMonthsPart.bind(source)
+    // The sums are served under r0, then the ledger moves, and only then are the rows read. The order is held by a
+    // promise, not by timers a few milliseconds apart, which a busy machine can fire the other way round.
+    let moved = () => {}
+    const ledgerMoved = new Promise<void>((resolve) => {
+      moved = resolve
+    })
+    const rows = source.readMonthsPart.bind(source)
     source.readMonthsPart = async (range) => {
-      await new Promise((resolve) => setTimeout(resolve, 5))
-      return slowRows(range)
+      await ledgerMoved
+      return rows(range)
     }
-    source.before = (call) => {
-      if (call.startsWith('cube:') && source.revision === 'r0') setTimeout(() => source.move('r1'), 1)
+    const sums = source.readCubePart.bind(source)
+    source.readCubePart = async (range) => {
+      const served = await sums(range)
+      if (source.revision === 'r0') {
+        source.move('r1')
+        moved()
+      }
+      return served
     }
     const loaded = await loadLedger(source, { policy: { dataMonths: 3 } })
     expect(loaded.revision).toBe('r1')
