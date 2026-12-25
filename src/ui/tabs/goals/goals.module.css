@@ -85,7 +85,7 @@
   display: flex;
   align-items: center;
   height: var(--goals-nav-h);
-  background: var(--color-bg);
+  background: var(--exp-page);
 }
 
 /* What scrolls under a pinned block fades out instead of being cut along its edge: a short
@@ -99,7 +99,7 @@
   right: 0;
   top: 100%;
   height: var(--fade-h, 0.5rem);
-  background: linear-gradient(to bottom, var(--color-bg), transparent);
+  background: linear-gradient(to bottom, var(--exp-page), transparent);
   pointer-events: none;
 }
 
@@ -175,7 +175,7 @@
     );
     z-index: 5;
     padding: 0.25rem 0 0.25rem;
-    background: var(--color-bg);
+    background: var(--exp-page);
     --fade-h: 1.25rem;
   }
 
@@ -224,7 +224,7 @@
 }
 
 .controlSection {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--exp-panel-edge);
   border-radius: 8px;
   background: var(--color-surface);
 }
@@ -522,7 +522,7 @@
   flex: none;
   gap: 0.35rem;
   padding: 0.3rem 0 0.1rem 0.5rem;
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--exp-line);
 }
 
 .unsavedActions .btn {

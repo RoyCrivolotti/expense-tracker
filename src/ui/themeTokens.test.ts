@@ -110,6 +110,9 @@ function draw(
     says so; changing one is changing that table, so it is done here on purpose and not by accident. */
 const MEASURED = {
   light: {
+    '--exp-page': '#ecece8',
+    '--exp-page-line': '#d7d7d1',
+    '--exp-card': '#ffffff',
     '--color-accent': '#295c96',
     '--color-accent-contrast': '#ffffff',
     '--exp-income': '#196640',
@@ -126,6 +129,9 @@ const MEASURED = {
     '--exp-fill-ink': '#ffffff',
   },
   dark: {
+    '--exp-page': '#090b0e',
+    '--exp-page-line': '#2a2f38',
+    '--exp-card': '#181a1e',
     '--color-accent': '#7fb2f0',
     '--color-accent-contrast': '#0f1115',
     '--exp-income': '#6fcf97',
@@ -153,7 +159,7 @@ const WORD_ON_WASH: [string, string][] = [
   ['--exp-warning-text', '--exp-warning'],
   ['--exp-income-text', '--exp-income'],
 ]
-const GROUNDS = ['--color-bg', '--color-surface', '--color-surface-muted']
+const GROUNDS = ['--exp-page', '--exp-card', '--color-bg', '--color-surface', '--color-surface-muted']
 /** Text on a solid fill of a colour: buttons, the chosen type in the form, the red count on the tab bar. */
 const ON_FILL: [string, string][] = [
   ['--color-accent-contrast', '--color-accent'],
@@ -208,6 +214,21 @@ describe("Keel's colours", () => {
       }
     })
 
+    it(`tell a panel from the page by its tone, since its edge is see-through, ${name}`, () => {
+      expect(tokens['--exp-panel-edge']).toBe('transparent')
+      expect(contrast(draw('--exp-card', tokens), draw('--exp-page', tokens))).toBeGreaterThanOrEqual(1.12)
+    })
+
+    it(`keep a line on the page as clear as a line on a card was on the old one, ${name}`, () => {
+      expect(contrast(draw('--exp-page-line', tokens), draw('--exp-page', tokens))).toBeGreaterThanOrEqual(1.2)
+    })
+
+    it(`draw a focus ring at 3:1 or better on the page and on a panel, ${name}`, () => {
+      for (const ground of ['--exp-page', '--exp-card']) {
+        expect(contrast(draw('--color-accent', tokens), draw(ground, tokens)), ground).toBeGreaterThanOrEqual(3)
+      }
+    })
+
     it(`put text on a solid fill that reads at 4.5:1 or better, ${name}`, () => {
       for (const [text, fill] of ON_FILL) {
         expect(contrast(draw(text, tokens), draw(fill, tokens)), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
@@ -227,6 +248,48 @@ const sources = files('src').filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.
 const uiSources = sources.filter((f) => f.startsWith(join('src', 'ui')))
 
 describe('the style sheets', () => {
+  /** What the rule for this selector alone, first in its paragraph, sets a property to; comments left out. */
+  const sets = (
+    file: string,
+    selector: string,
+    property: string,
+  ) => {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '')
+    const at = css.indexOf(`\n\n${selector} {`)
+    const rule = css.slice(at, css.indexOf('}', at))
+    return at < 0 ? undefined : new RegExp(`[\\s;{]${property}:\\s*([^;]+);`).exec(rule)?.[1]
+  }
+
+  it('paint the body the page’s colour, which iOS shows past the ends of the page when it bounces', () => {
+    expect(sets('src/ui/theme.css', 'body', 'background')).toBe('var(--exp-page)')
+    expect(sets('src/ui/theme.css', '.expRoot', 'background')).toBe('var(--exp-page)')
+  })
+
+  it('paint what a panel scrolls under the page’s colour, so the panel’s step from the page is its step from the bar', () => {
+    const bars = [
+      ['src/ui/nav/AppShell.module.css', '.header'],
+      ['src/ui/nav/AppShell.module.css', '.bottomBar'],
+      ['src/ui/tabs/tabs.module.css', '.batchBar'],
+    ] as const
+    for (const [file, selector] of bars) expect(sets(file, selector, 'background'), selector).toBe('var(--exp-page)')
+  })
+
+  it('put the page’s own line and ground back to a card’s wherever a field’s are, so controls on a card keep their look', () => {
+    const scopes = uiSources
+      .filter((f) => f.endsWith('.css') && f !== join('src', 'ui', 'theme.css'))
+      .flatMap((f) =>
+        [...read(f).matchAll(/\{[^{}]*--exp-field: var\(--exp-field-on-card\);[^{}]*\}/g)].map(([rule]) => ({
+          f,
+          rule,
+        })),
+      )
+    expect(scopes.length).toBeGreaterThan(0)
+    for (const { f, rule } of scopes) {
+      expect(rule, f).toContain('--exp-ground: var(--color-bg);')
+      expect(rule, f).toContain('--exp-line: var(--color-border);')
+    }
+  })
+
   it('draw a day heading’s count in the muted grey at full strength, the 4.5:1 tested above, never faded under it', () => {
     const css = read('src/ui/components/TransactionList.module.css').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = css.match(/\.dayCount\s*\{([^}]*)\}/)?.[1] ?? ''

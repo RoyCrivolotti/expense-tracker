@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Panels without outlines)
+
+- **Panels no longer have an outline.** The page behind them is a little darker in both themes, and that is what sets them apart. The lines under the header and above the tab bar are gone too, and a panel that scrolls under either is told from it by the same step in tone. Nothing has moved or changed size.
+
 ## December 2026 (Suggestions when correcting a description)
 
 - **Editing a transaction now suggests descriptions as you type, as adding one does.** Picking one changes the description only: the category, the account and everything else stay as they are. Nothing opens until you type.

@@ -2,7 +2,7 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr;
-  background: var(--color-bg);
+  background: var(--exp-page);
   overflow-x: clip;
   max-width: 100%;
   min-width: 0;
@@ -70,8 +70,9 @@
   padding-bottom: env(safe-area-inset-bottom, 0);
   /* Solid (not backdrop-filter) — iOS Safari composites blur on every scroll
      frame, which makes long lists/charts feel sluggish. */
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
+  /* The page's colour, as the header has: a panel sliding under either is cut by the step in tone. */
+  background: var(--exp-page);
+  border-top: 1px solid var(--exp-panel-edge);
   z-index: 30;
   /* iOS 26.0 WKWebView (standalone home-screen apps) recomputes
      safe-area-inset-bottom mid-scroll as its new bottom toolbar animates,
@@ -279,8 +280,8 @@
   padding: 0.75rem 1rem;
   padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
   min-height: calc(var(--exp-header) + env(safe-area-inset-top, 0px));
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--exp-page);
+  border-bottom: 1px solid var(--exp-panel-edge);
 }
 
 /* Never shrinks: the name is shown whole, and what gives way on a narrow screen is the month (MonthPicker.module.css). */
@@ -429,8 +430,8 @@
     top: 0;
     height: 100dvh;
     padding: 1rem 0.5rem;
-    border-right: 1px solid var(--color-border);
-    background: var(--color-bg);
+    border-right: 1px solid var(--exp-panel-edge);
+    background: var(--exp-card);
   }
   .railNav {
     display: block;
@@ -440,7 +441,7 @@
     display: flex;
     justify-content: center;
     margin-bottom: 1rem;
-    --logo-ground: var(--color-bg);
+    --logo-ground: var(--exp-card);
   }
   /* The rail carries the mark from here up, so the header keeps the name alone. */
   .titleMark {

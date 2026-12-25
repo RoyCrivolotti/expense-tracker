@@ -69,7 +69,7 @@
 .secondary {
   background: none;
   color: var(--color-text);
-  border-color: var(--color-border);
+  border-color: var(--exp-line);
 }
 
 .primary:focus-visible,

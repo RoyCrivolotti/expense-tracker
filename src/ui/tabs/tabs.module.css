@@ -99,7 +99,7 @@
   border: 0;
   padding: 0.35rem 0.7rem;
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.85rem;
@@ -108,7 +108,7 @@
 }
 
 .filterToggle:hover:not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface-muted));
+  background: color-mix(in srgb, var(--color-text) 8%, var(--exp-field));
 }
 
 .filterToggle[aria-disabled='true'] {
@@ -124,7 +124,7 @@
 
 .filterToggleActive,
 .filterToggleActive:hover:not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-muted));
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--exp-field));
   color: var(--color-accent);
 }
 
@@ -171,7 +171,7 @@
   padding: 0.35rem 0.85rem;
   border: 0;
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-accent);
   font: inherit;
   font-size: 0.85rem;
@@ -567,8 +567,8 @@
   height: var(--txn-bar-h);
   margin-inline: -1rem;
   padding: 0.3rem 1rem 0;
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--exp-page);
+  border-bottom: 1px solid var(--exp-line);
   font-size: 0.82rem;
   color: var(--color-text-muted);
   container-type: inline-size;
@@ -610,7 +610,7 @@
 
 /* Filters are narrowing the list, so the totals beside them cover a subset. */
 .resultBar[data-filtered] {
-  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--exp-page));
   border-bottom-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
@@ -813,9 +813,9 @@
   /* Solid bg (no backdrop-filter): this bar stays fixed while the list scrolls
      under it, and iOS Safari recomposites the blur every frame, which makes
      scrolling feel sluggish. Matches the AppShell bottom bar treatment. */
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--exp-page);
+  border-top: 1px solid var(--exp-line);
+  border-bottom: 1px solid var(--exp-line);
   font-size: 0.88rem;
   animation: batchBarIn var(--motion-enter-sheet) var(--motion-ease-out);
 }
