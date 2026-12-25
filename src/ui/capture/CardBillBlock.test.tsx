@@ -121,6 +121,18 @@ describe('the card-bill block', () => {
     expect(button('Remove, already paid')).toBeInTheDocument()
   })
 
+  it('says settled, not paid, for a statement that came to a credit and was settled', () => {
+    const settled: SeedBillCard = {
+      ...TRAVEL,
+      statement: { kind: 'paid', yearMonth: '2026-11', totalCents: -29_050, paidOn: '2026-12-01' },
+    }
+    show(bill({ cards: [settled] }))
+
+    expect(screen.getByText('Already marked settled on 1 Dec.')).toBeInTheDocument()
+    expect(button('Remove, already settled')).toBeInTheDocument()
+    expect(screen.queryByText(/paid/)).not.toBeInTheDocument()
+  })
+
   it('says when the charge matches, or is less than what is logged', () => {
     const at = (totalCents: number) => ({ ...TRAVEL, statement: { ...TRAVEL.statement, totalCents } as const })
     const { unmount } = render(
