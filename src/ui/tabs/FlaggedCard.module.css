@@ -4,17 +4,21 @@
   gap: 0.4rem;
 }
 
-.group {
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
+/* Straight on the surface it sits on, with no box of its own: a flag is told from the next by its heading and a
+   hairline, so the opened Flagged list stays one surface. */
+.group + .group {
+  border-top: 1px solid var(--color-border);
 }
 
+/* The flag's line wraps: when the name's longest word and the figures cannot share it, the figures move under the
+   name, so words stay whole. */
 .summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.15rem 0.5rem;
+  padding: 0.75rem 0.25rem;
+  container-type: inline-size;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -50,24 +54,24 @@
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  min-width: 0;
+  min-width: min-content;
   flex: 1;
 }
 
+/* The flag's heading: a long name wraps rather than being cut. A single word wider than the line (beside the flag
+   mark) is capped there and breaks; 1.5rem is the mark and the gap. */
 .summaryName {
-  font-size: 0.92rem;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: calc(100cqi - 1.5rem);
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: break-word;
 }
 
 .summaryDesc {
+  max-width: calc(100cqi - 1.5rem);
   font-size: 0.75rem;
   color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .summaryStats {
@@ -76,6 +80,7 @@
   align-items: flex-end;
   gap: 0.05rem;
   flex: none;
+  margin-left: auto;
   margin-right: 0.35rem;
 }
 
@@ -90,49 +95,33 @@
 }
 
 .body {
-  border-top: 1px solid var(--color-border);
-  padding: 0.25rem 0.35rem 0.5rem;
+  padding: 0 0 0.6rem;
 }
 
-/* Two explicit rows rather than one wrapping flex row: three actions do not fit
-   one 375px row, and letting them wrap left every button's width at the mercy
-   of how much space the one before it happened to take. */
+/* One line of quiet actions under the rows, wrapping where it must. Text buttons, each at least 44px tall to press;
+   Record reimbursement alone keeps a tint, as the one that closes the claim out. */
 .groupActions {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.25rem;
+  margin-top: 0.25rem;
 }
 
-.actionsRow {
-  display: flex;
-  gap: 0.4rem;
-}
-
-/*
- * Border-box, so settleBtn's explicit calc(50% - 0.2rem) below is the final
- * outer width rather than a content width with padding added on top.
- */
-.actionsRow > button {
-  box-sizing: border-box;
-}
-
-/*
- * Same horizontal padding as packBtn and settleBtn. flex-grow with a basis of
- * 0 adds free space to each item's *content* box, not its outer box — so two
- * items with equal grow but unequal padding still end up visibly unequal
- * widths, by exactly the padding difference. Border-box sizing does not
- * change this: a flex-basis of 0 clamps to the padding regardless.
- */
-.filterBtn {
-  flex: 1 1 0;
-  padding: 0.45rem 0.8rem;
-  border: 1px dashed var(--color-border);
+.filterBtn,
+.packBtn,
+.settleBtn,
+.clearAllBtn {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
   border-radius: 0.6rem;
   background: none;
   color: var(--color-accent);
+  font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -148,52 +137,18 @@
   background: none;
 }
 
-/* Solid, unlike the dashed secondary actions above it: this is the one that
-   closes the claim out, and it is what you came to the card to do. Half width,
-   matching Expense report above it, and pushed to the right edge with the
-   other half left bare rather than stretched to fill it. */
 .settleBtn {
-  flex: 0 0 calc(50% - 0.2rem);
-  margin-left: auto;
-  padding: 0.45rem 0.8rem;
-  border: 1px solid transparent;
-  border-radius: 0.6rem;
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
+}
+.settleBtn:hover {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
-.packBtn {
-  flex: 1 1 0;
-  padding: 0.45rem 0.8rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Muted rather than accent-coloured, unlike filterBtn/packBtn above: this one
-   changes data (clears a flag from every row in the group) rather than just
-   navigating or reading, and it is not the reason the card exists the way
-   Record reimbursement is — it earns a quieter, more secondary tone. */
+/* Muted rather than accent-coloured: this one changes data (clears a flag from every row in the group) rather than
+   navigating or reading, and earns a quieter tone. Last on the line, pushed to its end. */
 .clearAllBtn {
-  flex: 1 1 0;
-  padding: 0.45rem 0.8rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
-  background: none;
+  margin-left: auto;
   color: var(--color-text-muted);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .clearAllBtn:hover {
@@ -287,7 +242,6 @@
 .groups {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--color-border);

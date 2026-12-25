@@ -7,6 +7,7 @@ import { buildLookup } from '../format'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import type { ExpenseModel } from '../expenseModel'
 import { FlaggedCard } from './FlaggedCard'
+import styles from './FlaggedCard.module.css'
 
 const work = makeFlag({ id: 1, name: 'Work travel', description: 'Reimbursable', sortOrder: 0 })
 const tax = makeFlag({ id: 2, name: 'Tax deductible', color: '#10b981', sortOrder: 1 })
@@ -437,5 +438,22 @@ describe('FlaggedCard drawn bare, inside the Flagged sheet', () => {
     expect(screen.getByText('2 items across 2 flags')).toBeVisible()
     expect(screen.getByText('Work travel')).toBeVisible()
     expect(screen.getByText('Tax deductible')).toBeVisible()
+  })
+})
+
+describe('FlaggedCard — one surface', () => {
+  it('puts a group’s actions on one line, in the order the keyboard and a screen reader meet them', async () => {
+    renderCard(makeDataset({ flags: [work], transactions: [txn({ flagId: 1 })] }))
+
+    await userEvent.click(screen.getByText('Work travel'))
+
+    const line = screen.getByRole('button', { name: 'Filter by flag' }).parentElement!
+    expect(line).toHaveClass(styles.groupActions!)
+    expect(Array.from(line.children, (button) => button.textContent)).toEqual([
+      'Filter by flag',
+      'Expense report',
+      'Record reimbursement',
+      'Clear all in this group',
+    ])
   })
 })
