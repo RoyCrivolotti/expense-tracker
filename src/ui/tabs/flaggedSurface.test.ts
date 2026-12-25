@@ -7,15 +7,35 @@ import { describe, expect, it } from 'vitest'
  * hairline, and offers its actions as one line of text buttons. jsdom draws nothing, so these read the stylesheet.
  */
 
-const css = readFileSync(resolve(process.cwd(), 'src/ui/tabs/FlaggedCard.module.css'), 'utf8').replace(
-  /\/\*[\s\S]*?\*\//g,
-  '',
-)
+function stylesheet(path: string): string {
+  return readFileSync(resolve(process.cwd(), path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+const css = stylesheet('src/ui/tabs/FlaggedCard.module.css')
+const rowCss = stylesheet('src/ui/components/TransactionList.module.css')
+
+/** The body of the one `@container` block whose condition starts with this text. */
+function containerBlock(
+  source: string,
+  condition: string,
+): string {
+  const start = source.indexOf(`@container ${condition}`)
+  if (start < 0) return ''
+  let depth = 0
+  for (let at = source.indexOf('{', start); at < source.length; at++) {
+    if (source[at] === '{') depth++
+    if (source[at] === '}' && --depth === 0) return source.slice(source.indexOf('{', start) + 1, at)
+  }
+  return ''
+}
 
 /** Every rule whose selector list names exactly this selector, joined. */
-function declarations(selector: string): string {
+function declarations(
+  selector: string,
+  source = css,
+): string {
   const found: string[] = []
-  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const match of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = match[1]!.split(',').map((part) => part.trim())
     if (selectors.includes(selector)) found.push(match[2]!)
   }
@@ -77,5 +97,17 @@ describe('the opened Flagged list', () => {
     for (const button of ['.filterBtn', '.packBtn', '.clearAllBtn']) {
       expect(declarations(button).match(/background:\s*([^;]+);/g)).toEqual(['background: none;'])
     }
+  })
+
+  it('moves the amount of a narrow payment row under its description, in rows with a Clear flag button only', () => {
+    expect(declarations('.rowWithAction', rowCss)).toMatch(/container:\s*row-with-action \/ inline-size/)
+    const narrow = containerBlock(rowCss, 'row-with-action (max-width: 20rem)')
+    expect(declarations('.rowMain', narrow)).toMatch(/display:\s*grid/)
+    expect(declarations('.rowMain .amountRail', narrow)).toMatch(/grid-column:\s*1 \/ -1/)
+    expect(declarations('.rowMain .desc', narrow)).toMatch(/-webkit-line-clamp:\s*2/)
+    expect(declarations('.clearFlagBtn', narrow)).toMatch(/width:\s*44px/)
+    // The transaction list's own rows (.row) are left as they are.
+    for (const match of narrow.matchAll(/([^{}]+)\{/g))
+      expect(match[1]!.trim()).toMatch(/^(\.rowMain|\.clearFlagBtn)\b/)
   })
 })
