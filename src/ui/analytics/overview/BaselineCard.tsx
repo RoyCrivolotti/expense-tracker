@@ -1,7 +1,8 @@
 import type { SpendingBaseline } from '#src/engine/index.ts'
-import { formatCentsCompact } from '#src/engine/index.ts'
+import { formatCents, formatCentsCompact } from '#src/engine/index.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
+import { baselineAnnualCents } from '#src/ui/tabs/goals/goalsView.ts'
 import { BASELINE_NOTES } from '../analyticsCopy'
 import { HowCalculated } from '../shared/HowCalculated'
 import { ChangeChip } from '../shared/ChangeChip'
@@ -21,9 +22,35 @@ function Row({ label, value, hint }: { label: string; value: string; hint?: stri
 }
 
 /**
+ * What the press does, said before it, then the button. The figure is in full, cents and all, so it
+ * reads the same as the box it lands in.
+ */
+function UseInGoals({
+  monthlyCents,
+  onUseInGoals,
+}: {
+  monthlyCents: number
+  onUseInGoals: (monthlyCents: number) => void
+}) {
+  const format = useMoneyFormat()
+  const figure = <span className={styles.figure}>{formatCents(baselineAnnualCents(monthlyCents), format)}</span>
+  return (
+    <>
+      <p className={styles.useInGoalsNote}>
+        Opens your plan in Goals with Annual spend at FI set to {figure} (12 × your typical month, the mean). Nothing
+        changes until you save there.
+      </p>
+      <button type="button" className={styles.useInGoals} onClick={() => onUseInGoals(monthlyCents)}>
+        Try {figure} a year in Goals
+      </button>
+    </>
+  )
+}
+
+/**
  * What a year really costs, measured: the number Goals assumes, next to the
- * number the transactions prove. "Use in Goals" opens the scenario editor with
- * the measured spend prefilled as an unsaved draft: the save stays the user's.
+ * number the transactions prove. The button opens the scenario editor with the
+ * measured spend prefilled as an unsaved draft: the save stays the user's.
  */
 export function BaselineCard({
   baseline,
@@ -67,11 +94,7 @@ export function BaselineCard({
           </div>
         )}
       </div>
-      {onUseInGoals && (
-        <button type="button" className={styles.useInGoals} onClick={() => onUseInGoals(baseline.meanMonthlyCents)}>
-          Use in Goals
-        </button>
-      )}
+      {onUseInGoals && <UseInGoals monthlyCents={baseline.meanMonthlyCents} onUseInGoals={onUseInGoals} />}
       <HowCalculated notes={BASELINE_NOTES} />
     </Card>
   )
