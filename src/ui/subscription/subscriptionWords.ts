@@ -46,13 +46,13 @@ export interface LineWords {
   act: Act
 }
 
-const NAMES: Readonly<Record<string, string>> = { apple: 'Apple', google: 'Google' }
+export const NAMES: Readonly<Record<string, string>> = { apple: 'Apple', google: 'Google' }
 
 /**
  * Where to subscribe from a browser, and with which sign-in: no brackets when Apple shared no address. An account with both
  * sign-ins is told either works; one with neither (the review account) is told nothing it could not do.
  */
-function signInThere(first: Place['first']): string {
+export function signInThere(first: Place['first']): string {
   const name = first ? NAMES[first.provider] : undefined
   if (!name) return ''
   const which = first?.email ? `${name} (${first.email})` : name
@@ -199,25 +199,18 @@ export function lineWords(standing: Standing): LineWords | null {
   }
 }
 
-/** [I've subscribed] found nothing: what to check, with the sign-in to use in the app. */
-export function nothingFound(first: Place['first']): readonly [string, string] {
-  const name = first ? NAMES[first.provider] : undefined
-  const other = first?.also ? NAMES[first.also] : undefined
-  const one = name ? (first?.email ? ` with ${name} (${first.email})` : ` with ${name}`) : ''
-  const which = name && other ? `${one} or ${other}` : one
-  return [
-    'No subscription found for this account yet.',
-    `Check that the iPhone app is signed in${which} too, then try again.`,
-  ]
+/** Said over what is open when a change was not saved for want of a subscription, with the way on. */
+export function notSavedWords(standing: Standing): LineWords {
+  const line = lineWords(standing)
+  if (standing.kind === 'barred' && standing.barred.why === 'month-over')
+    return { text: 'Not saved: your free month is over.', act: 'subscribe' }
+  if (standing.kind === 'barred' && standing.barred.why === 'never')
+    return { text: 'Not saved: you don’t have a subscription.', act: 'subscribe' }
+  if (standing.kind === 'barred' && standing.barred.why === 'refunded')
+    return { text: 'Not saved: Apple refunded your subscription.', act: 'subscribe' }
+  if (line && line.act !== 'subscribe') return { text: `Not saved: ${lowerFirst(line.text)}`, act: line.act }
+  return { text: 'Not saved: your subscription has ended.', act: 'subscribe' }
 }
 
-/** [I've subscribed] had no answer from Keel. */
-export const UNREACHABLE = 'Can’t reach Keel. Check your connection and try again.'
-/** [I've subscribed] got an answer from Keel that said nothing of the subscription: the card's own words for it. */
-export const CANT_CHECK_LINE = 'Keel can’t check your subscription right now.'
-
-/** The sheet a browser shows for anything that would need a subscription. */
-export const SHEET_TITLE = 'Subscribe in the iPhone app'
-export const sheetText = (first: Place['first']): string =>
-  `To add payments you need a subscription, and Keel sells it only in its iPhone app.${signInThere(first)}`
-export const NOT_NOW = 'Not now'
+/** A name keeps its capital: Keel, Apple. */
+const lowerFirst = (text: string) => (/^(Keel|Apple)\b/.test(text) ? text : text[0]!.toLowerCase() + text.slice(1))

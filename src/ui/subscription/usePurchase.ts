@@ -15,8 +15,11 @@ export interface Purchase {
   outcome: Outcome | null
   /** A purchase waits for approval, and the card that said so was closed: a quiet line says it still does. */
   waitingNoted: boolean
-  /** Opens the plans in the iPhone app. */
-  buy: () => void
+  /**
+   * Opens the plans in the iPhone app. Resolves true once the server says the purchase is the person's and they may write.
+   * `quietly`: for something the person tried, which goes on by itself then, so the thanks are only `thanked`.
+   */
+  buy: (quietly?: boolean) => Promise<boolean>
   /** Claims again what Apple has handed over and the server has not answered for. */
   tryNow: () => void
   close: () => void
@@ -84,6 +87,7 @@ function useRetries(
 export function usePurchase(
   ask: () => void,
   entitled: boolean | undefined,
+  thanked: () => void,
 ): Purchase {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [waitingNoted, setWaitingNoted] = useState(false)
@@ -114,14 +118,21 @@ export function usePurchase(
   useOnStartAndReturn(claimLeft)
   useRetries(outcome, claimLeft, () => setOutcome({ kind: 'unconfirmed', stopped: true }))
 
-  const buy = () => {
-    if (buying.current) return
+  const buy = async (quietly = false): Promise<boolean> => {
+    if (buying.current) return false
     buying.current = true
-    void queue(async (newestYet) => {
-      const visit = await subscribe(() => newestYet() && setOutcome({ kind: 'confirming' }))
-      ask()
-      if (newestYet()) setOutcome(visitSays(visit))
-    }).finally(() => (buying.current = false))
+    try {
+      return await queue(async (newestYet) => {
+        const said = visitSays(await subscribe(() => newestYet() && setOutcome({ kind: 'confirming' })))
+        ask()
+        const bought = said?.kind === 'thanks' || said?.kind === 'back'
+        if (newestYet()) setOutcome(bought && quietly ? null : said)
+        if (bought && quietly) thanked()
+        return bought
+      })
+    } finally {
+      buying.current = false
+    }
   }
   const close = () => {
     supersede()

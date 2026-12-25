@@ -15,6 +15,7 @@ import { InstallmentPlanForm } from './InstallmentPlanForm'
 import defStyles from './definitions.module.css'
 import styles from './InstallmentPlansManager.module.css'
 import { usePopoverTrapPause } from '../hooks/usePopoverTrapPause'
+import { unlessSaidElsewhere } from '../saveProblem'
 
 function PlanRow({
   plan,
@@ -47,7 +48,7 @@ function PlanRow({
           <button
             type="button"
             className={defStyles.editBtn}
-            onClick={() => void actions.updateInstallmentPlan(plan.id, { active: !plan.active })}
+            onClick={() => void unlessSaidElsewhere(actions.updateInstallmentPlan(plan.id, { active: !plan.active }))}
           >
             {plan.active ? 'Complete' : 'Reactivate'}
           </button>

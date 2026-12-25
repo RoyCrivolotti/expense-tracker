@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Entitlement } from '#src/data/accessApi.ts'
 import type { Claim, StoreVisit } from '#src/native/purchase.ts'
 import type { Session } from '../access/sessionContext'
+import { ToastContext } from '../hooks/useToast'
+import { answerPlansWith, askForPlans } from './plansAsk'
 import { SubscriptionNotice } from './SubscriptionNotice'
 import type { Outcome } from './purchaseOutcome'
 import { RETRY_AFTER_MS, usePurchase } from './usePurchase'
@@ -303,7 +305,7 @@ describe('once Keel stopped trying by itself', () => {
     edge.claimUnfinished.mockResolvedValue([{ id: '7', said: 'not-yet' }])
     const seen: (Outcome | null)[] = []
     const { result } = renderHook(() => {
-      const purchase = usePurchase(ask, false)
+      const purchase = usePurchase(ask, false, vi.fn())
       seen.push(purchase.outcome)
       return purchase
     })
@@ -421,5 +423,32 @@ describe('what a screen reader hears', () => {
     expect(spoken()).toBe('Apple has your purchase')
     await act(() => vi.advanceTimersByTimeAsync(RETRY_AFTER_MS[0]!))
     expect(spoken()).toBe('Apple has your purchase')
+  })
+})
+
+describe('a purchase made for something the person tried', () => {
+  afterEach(() => {
+    answerPlansWith(null)
+    Object.defineProperty(navigator, 'userActivation', { value: undefined, configurable: true })
+  })
+
+  it('says only "Thank you", over what she was doing, and lets it through', async () => {
+    const showToast = vi.fn()
+    edge.subscribe.mockResolvedValue(bought)
+    render(
+      <ToastContext.Provider value={{ showToast }}>
+        <SubscriptionNotice session={session} dashboard empty={false} openExport={() => undefined} />
+      </ToastContext.Provider>,
+    )
+    await settle()
+    Object.defineProperty(navigator, 'userActivation', { value: { isActive: true }, configurable: true })
+    let may: boolean | undefined
+    await act(async () => {
+      may = await askForPlans('change')
+    })
+    expect(may).toBe(true)
+    expect(region('Thank you')).toBeNull()
+    expect(showToast).toHaveBeenCalledOnce()
+    expect(showToast.mock.calls[0]![0]).toBe('Thank you')
   })
 })

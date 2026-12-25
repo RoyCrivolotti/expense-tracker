@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ExpenseModel } from './expenseModel'
 import type { ExpenseActions } from './actions'
+import { useConnectivityState } from './hooks/useConnectivityState'
 import type { ExpenseTheme } from './hooks/useExpenseTheme'
 import type { TabId } from './nav/navItems'
 import { DashboardTab } from './tabs/DashboardTab'
@@ -53,6 +54,9 @@ interface TabViewProps {
 
 /** Analytics and Goals, each its own chunk, read the first time they are opened. */
 function LazyTabView({ tab, model, month, onMonthChange, actions, nav }: TabViewProps) {
+  // Goals saves a lever as it moves, with no Save to press: without a subscription it is played with and not kept, as in
+  // any read-only session, rather than bringing the plans up at each move.
+  const { barred } = useConnectivityState()
   if (tab === 'analytics') {
     return (
       <ChunkedTab key={tab} loading={<div className={styles.center}>Loading analytics…</div>}>
@@ -69,13 +73,14 @@ function LazyTabView({ tab, model, month, onMonthChange, actions, nav }: TabView
   }
   return (
     <ChunkedTab key={tab} loading={<div className={styles.center}>Loading goals…</div>}>
-      <goalsTab.Component model={model} actions={actions} entry={nav.goalsEntry} />
+      <goalsTab.Component model={model} actions={barred ? undefined : actions} entry={nav.goalsEntry} />
     </ChunkedTab>
   )
 }
 
 export function TabView(props: TabViewProps) {
   const { tab, model, month, actions, theme, onThemeChange, ownerAccess, accountEmail, nav } = props
+  const { barred } = useConnectivityState()
   switch (tab) {
     case 'transactions':
       return (
@@ -104,7 +109,8 @@ export function TabView(props: TabViewProps) {
             onThemeChange={onThemeChange}
             ownerAccess={ownerAccess}
             accountEmail={accountEmail}
-            onRunSetup={props.onRunSetup}
+            // Set-up writes through the source, with no press of its own to ask for the plans on: not offered while barred.
+            onRunSetup={barred ? undefined : props.onRunSetup}
             entry={nav.settingsEntry}
           />
         </ChunkedTab>

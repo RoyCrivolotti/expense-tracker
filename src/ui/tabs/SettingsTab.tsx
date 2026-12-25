@@ -20,6 +20,7 @@ import { ImportDataSection } from '../settings/ImportDataSection'
 import { AccountView } from '../settings/AccountView'
 import { CaptureView } from '../settings/CaptureView'
 import { Definitions } from './ReadOnlyDefinitions'
+import { unlessSaidElsewhere } from '../saveProblem'
 
 export type SettingsView = 'preferences' | 'setup' | 'account' | 'capture' | 'data'
 
@@ -75,7 +76,10 @@ function PreferencesView({
       <AppearanceSetting theme={theme} onChange={onThemeChange} />
 
       {actions && (
-        <OwnerPreferences settings={model.dataset.settings} onChange={(patch) => actions.updateSettings(patch)} />
+        <OwnerPreferences
+          settings={model.dataset.settings}
+          onChange={(patch) => unlessSaidElsewhere(actions.updateSettings(patch))}
+        />
       )}
 
       {actions && (
@@ -83,7 +87,7 @@ function PreferencesView({
           accounts={model.dataset.accounts}
           categories={model.dataset.categories}
           settings={model.dataset.settings}
-          onChange={(patch) => void actions.updateSettings(patch)}
+          onChange={(patch) => void unlessSaidElsewhere(actions.updateSettings(patch))}
         />
       )}
 

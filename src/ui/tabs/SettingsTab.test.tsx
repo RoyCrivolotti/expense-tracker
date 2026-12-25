@@ -4,6 +4,7 @@ import { SettingsTab } from './SettingsTab'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { makeDataset } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
+import { notSubscribed } from '#src/data/apiClient.ts'
 import { resetStoppedSuggestionsForTests } from './stoppedSuggestions'
 
 describe('SettingsTab', () => {
@@ -27,6 +28,34 @@ describe('SettingsTab', () => {
     expect(actions.updateSettings).toHaveBeenLastCalledWith({ investmentCategoryId: 6 })
     fireEvent.change(screen.getByLabelText('Default account'), { target: { value: '2' } })
     expect(actions.updateSettings).toHaveBeenLastCalledWith({ defaultAccountId: 2 })
+  })
+
+  it('takes up a refusal for want of a subscription from the money settings, which is said over the page', () => {
+    // A refusal nobody takes up is an unhandled rejection in the browser: this one says whether it was taken up.
+    let takenUp = false
+    const refusal = {
+      then(
+        done: (value: unknown) => unknown,
+        failed?: (error: unknown) => unknown,
+      ) {
+        takenUp = typeof failed === 'function'
+        return Promise.reject(notSubscribed()).then(done, failed)
+      },
+    }
+    const actions = makeActions({ updateSettings: vi.fn(() => refusal as unknown as Promise<void>) })
+    render(
+      <SettingsTab
+        model={buildExpenseModel(makeDataset())}
+        month="2026-09"
+        actions={actions}
+        theme="dark"
+        onThemeChange={vi.fn()}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } })
+
+    expect(actions.updateSettings).toHaveBeenLastCalledWith({ currencyCode: 'USD' })
+    expect(takenUp).toBe(true)
   })
 })
 

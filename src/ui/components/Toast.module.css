@@ -100,6 +100,45 @@
 
 /* While one leaves, another slides to where its Undo was, and the second half of a double tap would press it. The stack
    takes the tap instead, so it does not reach the page under it either. */
+/*
+ * A held toast's fold is a grid only while it folds (`Folds.module.css`): WebKit keeps a one-row grid at the height it
+ * first laid out, so a toast that stayed one would cut its last line and its button when the page got narrower and its
+ * words wrapped taller. Its own keyframes are the fold's, with the grid held for as long as they run.
+ */
+.stack > .heldFold {
+  display: block;
+}
+.stack > .heldFold:not([inert]) {
+  animation-name: heldFoldIn;
+}
+.stack > .heldFold[inert] {
+  animation-name: heldFoldOut;
+}
+@keyframes heldFoldIn {
+  from {
+    display: grid;
+    grid-template-rows: 0fr;
+    margin-bottom: calc(-1 * var(--fold-gap, 0px));
+    opacity: 0;
+  }
+  to {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+}
+@keyframes heldFoldOut {
+  from {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+  to {
+    display: grid;
+    grid-template-rows: 0fr;
+    margin-bottom: calc(-1 * var(--fold-gap, 0px));
+    opacity: 0;
+  }
+}
+
 .stack:has([inert]) {
   pointer-events: auto;
 }

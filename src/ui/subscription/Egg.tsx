@@ -18,7 +18,18 @@ const BOTTOM = 67
  * `from` fills it from that share up to `share` once it is drawn, unless the person asked for less movement. It says
  * nothing to a screen reader: the words beside it say it all.
  */
-export function Egg({ share, from, size = 58 }: { share: number; from?: number; size?: number }) {
+export function Egg({
+  share,
+  from,
+  size = 58,
+  inverse = false,
+}: {
+  share: number
+  from?: number
+  size?: number
+  /** On a ground of the text's colour, as a toast is: the nest is drawn in the page's. */
+  inverse?: boolean
+}) {
   const clip = useId()
   const fill = Math.min(1, Math.max(0, share))
   const level = (part: number) => BOTTOM - (BOTTOM - TOP) * part
@@ -32,7 +43,7 @@ export function Egg({ share, from, size = 58 }: { share: number; from?: number; 
       {fill > 0 ? (
         <path className={styles.filled} d={EGG} clipPath={fill < 1 || rise ? `url(#${clip})` : undefined} />
       ) : null}
-      <path className={styles.nest} d={NEST} />
+      <path className={inverse ? `${styles.nest} ${styles.inverse}` : styles.nest} d={NEST} />
     </svg>
   )
 }

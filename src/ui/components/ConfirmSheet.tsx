@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
-import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { exitVars } from '../hooks/motion'
 import { useExit } from '../hooks/usePresence'
 import styles from './ConfirmSheet.module.css'
@@ -10,6 +10,8 @@ interface ConfirmFrameProps {
   onCancel: () => void
   labelledBy: string
   describedBy: string
+  /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
+  overAll?: boolean
   /** For a question of several lines: it scrolls where larger text makes it taller than the screen. */
   long?: boolean
   /**
@@ -36,6 +38,7 @@ export function ConfirmFrame({
   describedBy,
   long = false,
   split = false,
+  overAll = false,
   children,
 }: ConfirmFrameProps) {
   const { leaving, exitMs } = useExit()
@@ -43,6 +46,7 @@ export function ConfirmFrame({
   // is reference-counted, so a confirm leaving over a modal that stays put changes nothing.
   useBodyScrollLock(!leaving)
   const sheetRef = useRef<HTMLDivElement>(null)
+  useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, onCancel, leaving)
 
   const overlay = [styles.overlay, long ? styles.long : '', long && split ? styles.split : ''].filter(Boolean).join(' ')

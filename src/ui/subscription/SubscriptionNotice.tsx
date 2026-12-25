@@ -1,19 +1,21 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { inTheApp } from '#src/native/keelChannel.ts'
 import type { Session } from '../access/sessionContext'
 import { SignInEndedContext } from '../access/signInEnded'
-import { Presence, PresenceValue } from '../components/Presence'
+import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
 import { useConnectivityState } from '../hooks/useConnectivityState'
+import type { Standing } from './standing'
 import { Card, Fold, Line } from './NoticeCard'
 import { OutcomeCard, OutcomeSheet } from './PurchaseCards'
-import { cardWords, lineWords, type Place } from './subscriptionWords'
+import { cardWords, lineWords, type Act, type Place } from './subscriptionWords'
 import { announced, inCard, type Outcome } from './purchaseOutcome'
 import { STILL_WAITING } from './purchaseWords'
+import { usePlansAnswer, useSubscriptionToasts } from './usePlansAnswer'
 import { usePurchase } from './usePurchase'
 import { useNow } from './useNow'
 import { signInOf, useStanding } from './useStanding'
-import { useSubscriptionActs } from './useSubscriptionActs'
+import { useSubscriptionActs, type Acts } from './useSubscriptionActs'
 import { WhereToBuy } from './WhereToBuy'
 import styles from './SubscriptionNotice.module.css'
 
@@ -23,6 +25,7 @@ import styles from './SubscriptionNotice.module.css'
  * has ended), since what the server said of the subscription is not known then.
  */
 function useWhatToSay(
+  { standing, now }: { standing: Standing; now: number },
   session: Session,
   outcome: Outcome | null,
   place: Place,
@@ -30,13 +33,43 @@ function useWhatToSay(
 ) {
   const { onCopy } = useConnectivityState()
   const ended = useContext(SignInEndedContext)
-  const now = useNow()
   const quiet = onCopy || ended || session.signIns === undefined
-  const standing = useStanding(session, now)
   const told = inCard(outcome) ? outcome : null
   const card = dashboard && !quiet && !told ? cardWords(standing, now, place) : null
   const line = dashboard || quiet || told ? null : lineWords(standing)
   return { told, card, line }
+}
+
+/** What is said over the page: where to buy, in a browser, and a purchase that was another account's or never began. */
+function Sheets({
+  acts,
+  first,
+  outcome,
+  close,
+}: {
+  acts: Acts
+  first: Place['first']
+  outcome: Outcome | null
+  close: () => void
+}) {
+  return (
+    <>
+      <PresenceValue value={acts.sheet} exitMs={EXIT_MS.sheet}>
+        {(kind) => (
+          <WhereToBuy
+            kind={kind}
+            first={first}
+            looked={acts.looked}
+            onSubscribed={() => acts.run('subscribed')}
+            onClose={acts.closeSheet}
+          />
+        )}
+      </PresenceValue>
+      <PresenceValue value={outcome && !inCard(outcome) ? outcome : null} exitMs={EXIT_MS.sheet}>
+        {(shown) => <OutcomeSheet outcome={shown} onClose={close} />}
+      </PresenceValue>
+    </>
+  )
 }
 
 /**
@@ -57,11 +90,21 @@ export function SubscriptionNotice({
   empty: boolean
   openExport: () => void
 }) {
-  const purchase = usePurchase(session.ask, session.entitlement?.entitled)
-  const acts = useSubscriptionActs(session, openExport, purchase.buy)
-  const { outcome } = purchase
   const first = signInOf(session)
-  const { told, card, line } = useWhatToSay(session, outcome, { inApp: inTheApp(), first, empty }, dashboard)
+  const now = useNow()
+  const standing = useStanding(session, now)
+  // The lines said over a form lead to the same buttons as the card's.
+  const runLater = useRef<(act: Act) => void>(() => undefined)
+  const toasts = useSubscriptionToasts(standing, (act) => runLater.current(act))
+  const purchase = usePurchase(session.ask, session.entitlement?.entitled, toasts.thanked)
+  const acts = useSubscriptionActs(session, openExport, purchase.buy)
+  useEffect(() => {
+    runLater.current = acts.run
+  })
+  usePlansAnswer({ buy: purchase.buy, whereToBuy: acts.whereToBuy, notSaved: toasts.notSaved, standing })
+  const { outcome } = purchase
+  const place = { inApp: inTheApp(), first, empty }
+  const { told, card, line } = useWhatToSay({ standing, now }, session, outcome, place, dashboard)
   return (
     <>
       {/* One announcement of each change of what a purchase came to: the minute's tries do not change it. */}
@@ -90,17 +133,7 @@ export function SubscriptionNotice({
           </Fold>
         )}
       </PresenceValue>
-      <Presence show={acts.sheet} exitMs={EXIT_MS.sheet}>
-        <WhereToBuy
-          first={first}
-          looked={acts.looked}
-          onSubscribed={() => acts.run('subscribed')}
-          onClose={acts.closeSheet}
-        />
-      </Presence>
-      <PresenceValue value={outcome && !inCard(outcome) ? outcome : null} exitMs={EXIT_MS.sheet}>
-        {(shown) => <OutcomeSheet outcome={shown} onClose={purchase.close} />}
-      </PresenceValue>
+      <Sheets acts={acts} first={first} outcome={outcome} close={purchase.close} />
     </>
   )
 }

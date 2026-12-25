@@ -17,6 +17,9 @@
   stroke-width: 9;
   stroke-linecap: round;
 }
+.inverse {
+  stroke: var(--color-bg);
+}
 /* Fills from the share it had, as the person looks: the clip's top rises to the new share. */
 .rising {
   animation: rise 900ms var(--motion-ease-out) both;

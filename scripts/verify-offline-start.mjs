@@ -3383,10 +3383,15 @@ async function ownSignInReadOnly(
       .click()
     check(
       where,
-      'a write answered 402 makes the app read-only and says so',
-      (await until(() => says(page, READ_ONLY), 10_000)) && (await until(async () => !(await canAdd(page)), 5_000)),
+      'a write answered 402 says why, and the form stays with what is typed',
+      (await until(() => says(page, 'Not saved: you don’t have a subscription.'), 10_000)) &&
+        (await form.isVisible()) &&
+        (await form.getByLabel('Description').filter({ visible: true }).first().inputValue()) === 'Refused',
       await page.locator('body').innerText(),
     )
+    await form.getByRole('button', { name: 'Close' }).first().click()
+    const discard = page.getByRole('button', { name: /^Discard/ })
+    if (await until(async () => (await discard.count()) > 0, 2_000)) await discard.click()
     check(where, 'with no reload', loads.count === from, `${loads.count - from} loads`)
     check(
       where,
@@ -3411,9 +3416,9 @@ async function ownSignInReadOnly(
     await page.reload()
     check(
       where,
-      'a launch is read-only from the start, on live data',
+      'a launch says why from the start, on live data, with + there to ask for a subscription',
       (await until(() => says(page, READ_ONLY), 10_000)) &&
-        !(await canAdd(page)) &&
+        (await canAdd(page)) &&
         !(await says(page, 'Showing saved data')),
       await page.locator('body').innerText(),
     )

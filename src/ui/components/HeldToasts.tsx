@@ -100,6 +100,7 @@ function HeldBubble({ toast, newest }: { toast: HeldToast; newest: boolean }) {
 export function HeldToasts({ toasts }: { toasts: readonly HeldToast[] }) {
   const items = toasts.map((toast, i) => ({
     key: toast.heldAs,
+    className: styles.heldFold,
     node: <HeldBubble toast={toast} newest={i === toasts.length - 1} />,
   }))
   return (

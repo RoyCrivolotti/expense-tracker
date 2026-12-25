@@ -32,6 +32,7 @@ const ANA = { sub: 'stand-in-ana', email: 'name@example.com' }
 const OWNER = 'owner@example.com'
 const PHONE = { width: 375, height: 812 }
 const NARROW = { width: 320, height: 568 }
+const LARGE_PHONE = { width: 430, height: 932 }
 const COMPUTER = { width: 1280, height: 800 }
 const DAY = 24 * 60 * 60 * 1000
 const LAUNCH = { chromium, webkit }
@@ -463,6 +464,299 @@ async function buyInApp(
   }
 }
 
+/** Changing something without a subscription: what is pressed asks for it, and what is typed stays. */
+async function changesWithout(
+  browser,
+  engine,
+) {
+  const where = `${engine}, changing something without a subscription`
+  const world = await ownHost(browser)
+  const { page } = world
+  const add = () => page.getByRole('button', { name: 'Add transaction' }).first()
+  const sheet = page.getByRole('alertdialog', { name: 'Subscribe in the iPhone app' })
+  const form = (name) => page.getByRole('dialog', { name })
+  const type = async (into) => {
+    await into.getByLabel('Description').filter({ visible: true }).first().fill('Typed before the end')
+    await into
+      .getByLabel(/^Amount/)
+      .filter({ visible: true })
+      .first()
+      .fill('12.50')
+  }
+  try {
+    world.set('month-over')
+    await world.open()
+    await add().click()
+    check(where, '+ says where to buy it, in a browser', await until(() => sheet.isVisible()))
+    await sheet.getByRole('button', { name: 'Not now' }).click()
+    check(where, 'and opens no form without it', await until(async () => (await form('New transaction').count()) === 0))
+
+    await tab(page, 'Transactions')
+    await page.getByText('Corner cafe, saved copy').first().click()
+    const opened = form('Edit transaction')
+    check(where, 'a payment opens, to read', await until(() => opened.isVisible()))
+    await opened.getByRole('button', { name: 'Save changes' }).click()
+    check(where, 'its Save says where to buy', await until(() => sheet.isVisible()))
+    await shot(page, `${engine}-sheet-for-a-save`)
+    await sheet.getByRole('button', { name: 'Not now' }).click()
+    check(
+      where,
+      'closed, the form stays and says why it was not saved',
+      (await until(() => says(page, 'Not saved: your free month is over.'))) && (await opened.isVisible()),
+    )
+    await shot(page, `${engine}-not-saved-edit`)
+    await opened.getByRole('button', { name: 'Close' }).click()
+
+    // The month ends while she types: the server refuses the save, and nothing she typed is lost.
+    world.set('last-week')
+    await world.open()
+    await add().click()
+    const adding = form('New transaction')
+    await until(() => adding.isVisible())
+    await type(adding)
+    world.set('month-over')
+    await adding.getByRole('button', { name: 'Add transaction' }).click()
+    check(
+      where,
+      'a save the server refuses keeps the form with what is typed, and says why',
+      (await until(() => says(page, 'Not saved: your free month is over.'))) &&
+        (await adding.isVisible()) &&
+        (await adding.getByLabel('Description').filter({ visible: true }).first().inputValue()) ===
+          'Typed before the end',
+    )
+    await shot(page, `${engine}-not-saved-refused`)
+
+    // Keel can't check a paying person's subscription: + offers Try again, never the plans.
+    const back = world.unreadable()
+    await world.open()
+    await add().click()
+    const checking = page.getByRole('alertdialog', { name: 'Keel can’t check your subscription right now' })
+    check(
+      where,
+      'while Keel can’t check, + says so with Try again, and never where to buy',
+      (await until(() => checking.isVisible())) &&
+        (await checking.getByRole('button', { name: 'Try again' }).isVisible()) &&
+        (await sheet.count()) === 0 &&
+        (await form('New transaction').count()) === 0,
+    )
+    await shot(page, `${engine}-cant-check-add`)
+    back()
+    world.set('paying')
+    await checking.getByRole('button', { name: 'Try again' }).click()
+    check(where, 'and opens the form once Keel can check', await until(() => form('New transaction').isVisible()))
+  } finally {
+    await world.close()
+  }
+}
+
+/**
+ * The "Not saved" line over a payment's form leaves its buttons uncovered: at 320 and 430 px, with text at 100% and
+ * 150%, at full height and at 390 px high with a field focused (where a phone keyboard leaves the form). And after the
+ * page narrows from 393 to 320 px while the line is up, the line is not cut and its Subscribe is on the screen.
+ */
+async function notSavedRoom(
+  browser,
+  engine,
+) {
+  // Whether a press at the middle of each named button lands on it, not on what is over it. With `reach`, a button that
+  // is not is first scrolled into the sheet's view above the line, as a person would scroll to it.
+  const uncovered = (
+    page,
+    names,
+    reach,
+  ) =>
+    page.evaluate(
+      ([wanted, scroll]) => {
+        const sheet = document.querySelector('[role="dialog"]')
+        const line = document.querySelector('[role="status"] button[aria-label^="Subscribe: Not saved"]')
+        const lineTop = line?.closest('[role="status"]')?.getBoundingClientRect().top ?? window.innerHeight
+        const lands = (button) => {
+          const box = button.getBoundingClientRect()
+          return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+        }
+        return wanted.map((name) => {
+          const button = [...(sheet?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === name)
+          if (!button) return `${name}: missing`
+          if (!lands(button) && scroll && sheet) {
+            button.scrollIntoView({ block: 'nearest' })
+            const over = button.getBoundingClientRect().bottom + 4 - lineTop
+            if (over > 0) sheet.scrollTop += over
+          }
+          if (lands(button)) return ''
+          const box = button.getBoundingClientRect()
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+          return `${name}: under ${hit?.textContent?.trim().slice(0, 24) ?? 'nothing'}`
+        })
+      },
+      [names, reach],
+    )
+  // The line whole: its box not cut down by the fold it sits in, and its button on the screen and pressable.
+  const lineWhole = (page) =>
+    page.evaluate(() => {
+      const button = document.querySelector('[role="status"] button[aria-label^="Subscribe: Not saved"]')
+      const bubble = button?.closest('[role="status"]')
+      if (!button || !bubble) return 'no line'
+      const fold = bubble.parentElement?.parentElement
+      const cut = fold && fold.getBoundingClientRect().height + 1 < bubble.getBoundingClientRect().height
+      const box = button.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      if (cut) return 'cut by its fold'
+      if (box.bottom > window.innerHeight)
+        return `Subscribe below the screen by ${Math.round(box.bottom - window.innerHeight)}px`
+      return button.contains(hit) ? '' : 'Subscribe covered'
+    })
+  // Save, just pressed, is uncovered where it is; the others can be scrolled to.
+  const buttonsClear = async (page) => [
+    ...(await uncovered(page, ['Save changes'], false)),
+    ...(await uncovered(page, ['Duplicate', 'Delete'], true)),
+  ]
+  for (const fontScale of [1, 1.5]) {
+    const world = await ownHost(browser, { viewport: NARROW, fontScale })
+    const { page } = world
+    try {
+      world.set('month-over')
+      await world.open()
+      await tab(page, 'Transactions')
+      const cases = [
+        [NARROW.width, 812, false],
+        [NARROW.width, 390, true],
+        [LARGE_PHONE.width, 812, false],
+        [LARGE_PHONE.width, 390, true],
+        [PHONE.width, 390, true],
+        [393, 390, true],
+      ]
+      for (const [width, height, typing] of cases) {
+        const where = `${engine}, "Not saved" over a payment, ${width}x${height}, text at ${fontScale * 100}%`
+        // Each on a page of its own, so the line arrives with no room held from the one before, and grows as it does.
+        await page.goto('about:blank')
+        await page.setViewportSize({ width, height: 812 })
+        await world.open()
+        await tab(page, 'Transactions')
+        await page.getByText('Corner cafe, saved copy').first().click()
+        const opened = page.getByRole('dialog', { name: 'Edit transaction' })
+        await until(() => opened.isVisible())
+        if (typing) {
+          await page.setViewportSize({ width, height })
+          await opened.getByLabel('Description').filter({ visible: true }).first().focus()
+          await page.waitForTimeout(500)
+        }
+        await opened.getByRole('button', { name: 'Save changes' }).click()
+        const sheet = page.getByRole('alertdialog', { name: 'Subscribe in the iPhone app' })
+        await until(() => sheet.isVisible())
+        await sheet.getByRole('button', { name: 'Not now' }).click()
+        await until(() => says(page, 'Not saved: your free month is over.'))
+        // The line has folded in and published its room; and it is still so later, when a room that grew in steps has
+        // settled. Save is read where it is, before anything here scrolls.
+        await page.waitForTimeout(700)
+        const soon = (await uncovered(page, ['Save changes'], false)).filter(Boolean)
+        await page.waitForTimeout(2300)
+        const later = (await uncovered(page, ['Save changes'], false)).filter(Boolean)
+        check(
+          where,
+          'leaves Save changes uncovered while it is up',
+          soon.length + later.length === 0,
+          [...soon, ...later].join('; '),
+        )
+        const under = (await buttonsClear(page)).filter(Boolean)
+        check(
+          where,
+          'leaves Save changes uncovered, and Duplicate and Delete in reach',
+          under.length === 0,
+          under.join('; '),
+        )
+        const line = await lineWhole(page)
+        check(where, 'and is whole, with its Subscribe on the screen', line === '', line)
+        await opened.getByRole('button', { name: 'Close' }).click()
+        await until(async () => (await opened.count()) === 0)
+      }
+
+      // With the line up, a field tapped and then the view cut short, as a keyboard does: the field stays on the screen.
+      if (fontScale === 1) {
+        const where = `${engine}, "Not saved" up, a field tapped, then the keyboard`
+        await page.setViewportSize({ width: NARROW.width, height: 812 })
+        await page.getByText('Corner cafe, saved copy').first().click()
+        const opened = page.getByRole('dialog', { name: 'Edit transaction' })
+        await until(() => opened.isVisible())
+        await opened.getByRole('button', { name: 'Save changes' }).click()
+        const sheet = page.getByRole('alertdialog', { name: 'Subscribe in the iPhone app' })
+        await until(() => sheet.isVisible())
+        await sheet.getByRole('button', { name: 'Not now' }).click()
+        await until(() => says(page, 'Not saved: your free month is over.'))
+        await page.waitForTimeout(700)
+        const field = opened.getByLabel('Description').filter({ visible: true }).first()
+        await field.click()
+        await page.setViewportSize({ width: NARROW.width, height: 390 })
+        await page.waitForTimeout(600)
+        const box = await field.boundingBox()
+        check(
+          where,
+          'the field stays on the screen',
+          box !== null && box.y >= 0 && box.y + box.height <= 390,
+          JSON.stringify(box),
+        )
+        await page.setViewportSize({ width: NARROW.width, height: 812 })
+        await opened.getByRole('button', { name: 'Close' }).click()
+        await until(async () => (await opened.count()) === 0)
+      }
+
+      // The page narrows while the line is up: the line wraps taller, and still fits.
+      const where = `${engine}, "Not saved" over a payment, 393 to 320 px, text at ${fontScale * 100}%`
+      await page.setViewportSize({ width: 393, height: 812 })
+      await page.getByText('Corner cafe, saved copy').first().click()
+      const opened = page.getByRole('dialog', { name: 'Edit transaction' })
+      await until(() => opened.isVisible())
+      await opened.getByRole('button', { name: 'Save changes' }).click()
+      const sheet = page.getByRole('alertdialog', { name: 'Subscribe in the iPhone app' })
+      await until(() => sheet.isVisible())
+      await sheet.getByRole('button', { name: 'Not now' }).click()
+      await until(() => says(page, 'Not saved: your free month is over.'))
+      await page.waitForTimeout(700)
+      await page.setViewportSize({ width: NARROW.width, height: 812 })
+      await page.waitForTimeout(500)
+      const line = await lineWhole(page)
+      check(where, 'the line is whole, with its Subscribe on the screen', line === '', line)
+      const under = (await buttonsClear(page)).filter(Boolean)
+      check(where, 'and the form’s buttons are uncovered or in reach', under.length === 0, under.join('; '))
+      await shot(page, `${engine}-not-saved-narrowed-${fontScale * 100}`)
+    } finally {
+      await world.close()
+    }
+  }
+}
+
+/** In the iPhone app, + opens the plans, and once the purchase is hers the form it was pressed for. */
+async function addInApp(
+  browser,
+  engine,
+) {
+  const where = `${engine}, + in the iPhone app`
+  const world = await ownHost(browser, { inApp: true })
+  const { page, site } = world
+  site.state.api.set('/api/store/token', { token: crypto.randomUUID() })
+  site.state.api.set('/api/store/apple/transactions', () => {
+    world.set('paying')
+    return { entitlement: { state: 'paying', entitled: true } }
+  })
+  try {
+    world.set('month-over')
+    await world.open()
+    await page.evaluate(
+      () =>
+        (window.storeSays = { ok: true, outcome: 'purchased', transactions: [{ transactionId: '2000000000000001' }] }),
+    )
+    await page.getByRole('button', { name: 'Add transaction' }).first().click()
+    check(
+      where,
+      'the form opens once the purchase is hers, with a short thanks over it',
+      (await until(() => page.getByRole('dialog', { name: 'New transaction' }).isVisible())) &&
+        (await says(page, 'Thank you')),
+    )
+    await shot(page, `${engine}-add-thank-you`)
+  } finally {
+    await world.close()
+  }
+}
+
 /** Nothing sticks out at the smallest width with larger text, light and dark, nor on a computer. */
 async function fits(
   browser,
@@ -529,7 +823,18 @@ async function oldAddress(
   }
 }
 
-const SCENARIOS = [oldAddress, everyState, removalOff, subscribedInBrowser, subscribeInApp, buyInApp, fits]
+const SCENARIOS = [
+  oldAddress,
+  everyState,
+  removalOff,
+  subscribedInBrowser,
+  subscribeInApp,
+  buyInApp,
+  changesWithout,
+  notSavedRoom,
+  addInApp,
+  fits,
+]
 
 for (const engine of ENGINES) {
   console.log(engine)
