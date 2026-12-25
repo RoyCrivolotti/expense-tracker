@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Goals from the keyboard in Safari)
+
+- **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.
+
 ## December 2026 (One refund no longer makes refunds of the rest)
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
