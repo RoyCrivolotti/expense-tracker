@@ -12,19 +12,19 @@
  *
  * Faults main already had are in `fit/baseline.txt`, which may only shrink: a fault not in it fails the run, a listed
  * one more than 4px worse fails it, and a line the run no longer finds is listed as fixed, for the next refresh of the
- * baseline to take out. Its Chromium lines are what CI measures on Linux and
- * its WebKit lines what a Mac measures. A label near a wrap can wrap on one and not the other, so Chromium on a Mac
- * differs by a few dozen lines, and `ENGINES=webkit` is the local run that matches CI. Cuts that are meant are in
- * `fit/allowed.mjs`.
+ * baseline to take out. Its lines are what CI measures on Linux, in both engines (its "Measured on" line says so). A
+ * label near a wrap can wrap on one system and not another, and selects and colour inputs are drawn by the system, so a
+ * run on a Mac differs by some lines: it prints them and fails only on a screen that would not open. Cuts that are
+ * meant are in `fit/allowed.mjs`.
  *
  * Environment:
- * - ENGINES: chromium, webkit or both, comma separated. Unset, Chromium on Linux and WebKit elsewhere: the engine whose
- *   baseline lines the machine measures, so the one whose result counts there.
+ * - ENGINES: chromium, webkit or both, comma separated. Unset, Chromium on Linux and WebKit elsewhere.
  * - FIT_SCREENS: only these screens, by id, comma separated; `add-*` for every id that starts with `add-`.
  * - FIT_RECORD=1: take out of the baseline what this run no longer finds, for the engines and screens it ran, after a
  *   change that fixed faults. It never adds one: a new fault is fixed, or allowed with its reason if it is meant.
- *   Chromium's lines are what CI measures on Linux, so recording Chromium is refused anywhere else; take them from a
- *   CI run instead, with FIT_FROM.
+ *   Recording an engine is refused on a system other than the one its lines were measured on; take them from a CI run
+ *   instead, with FIT_FROM. An engine the baseline has no line for is recorded whole, which is how an engine is moved to
+ *   another system: take its lines out, name the system in "Measured on" and record.
  * - FIT_FROM: a report written by FIT_REPORT (CI uploads one with each run) to judge or record instead of running the
  *   browsers: `FIT_FROM=fit-report-chromium.json FIT_RECORD=1 node scripts/verify-fit.mjs`.
  * - FIT_REPORT: a file to write every fault to, as JSON.
@@ -35,7 +35,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALLOWED } from './fit/allowed.mjs'
-import { allowanceFor, formatBaseline, judge, parseBaseline, recordBaseline } from './fit/compare.mjs'
+import { allowanceFor, formatBaseline, judge, measuredOn, parseBaseline, recordBaseline } from './fit/compare.mjs'
 import { measureFit, measureKeyboard } from './fit/measure.mjs'
 import { SCREENS } from './fit/screens.mjs'
 import { openingGone } from './openingGone.mjs'
@@ -45,7 +45,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE = join(ROOT, 'scripts/fit/baseline.txt')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
 const BASE = `http://127.0.0.1:${PORT}`
-// The engine whose baseline lines this machine measures: Chromium's are Linux's (CI), WebKit's a Mac's.
 const ENGINES = (process.env.ENGINES ?? (process.platform === 'linux' ? 'chromium' : 'webkit'))
   .split(',')
   .filter(Boolean)
@@ -415,23 +414,23 @@ async function main() {
   let found = []
   let engines = ENGINES
   let platform = process.platform
+  const systems = measuredOn(await readFile(BASELINE, 'utf8'))
+  const judged = (engine) => systems[engine] === platform
   if (FROM) {
     const report = JSON.parse(await readFile(FROM, 'utf8'))
     found = report.found
     engines = report.engines
     platform = report.platform
-    if (engines.includes('chromium') && report.platform !== 'linux' && RECORD) {
-      throw new Error(`${FROM} was measured on ${report.platform}; Chromium's lines are recorded from CI's Linux run.`)
-    }
-  } else {
-    if (RECORD && ENGINES.includes('chromium') && process.platform !== 'linux') {
-      throw new Error(
-        "Chromium's lines in the baseline are what CI measures on Linux, and a label near a wrap can wrap differently " +
-          'here, so they are not recorded on this machine. Record WebKit here (ENGINES=webkit FIT_RECORD=1), and ' +
-          "take Chromium's from the fit report CI uploads with the Goals browser run: " +
-          'FIT_FROM=fit-report-chromium.json FIT_RECORD=1 node scripts/verify-fit.mjs',
-      )
-    }
+  }
+  const elsewhere = engines.filter((engine) => !judged(engine))
+  if (RECORD && elsewhere.length) {
+    throw new Error(
+      `The baseline's lines for ${elsewhere.join(' and ')} are not measured on ${platform}, where a label near a wrap ` +
+        'can wrap differently, so they are not recorded from it. Take them from the fit report CI uploads with the ' +
+        `Goals browser run: FIT_FROM=fit-report-${elsewhere[0]}.json FIT_RECORD=1 node scripts/verify-fit.mjs`,
+    )
+  }
+  if (!FROM) {
     if (await answers()) throw new Error(`Something already answers on ${BASE}; set CAPTURE_PORT to a free port.`)
     const dev = startDev()
     // Stop the server however the run ends, Ctrl-C included: it runs in its own process group.
@@ -479,10 +478,8 @@ async function main() {
     ran,
   )
 
-  // Chromium's lines are what CI measures on Linux. Measured anywhere else, a label near a wrap can wrap differently,
-  // so Chromium's differences are shown for information and decide nothing: CI's Linux run decides for Chromium, and
-  // WebKit, whose lines are a Mac's, is the run that decides on a Mac.
-  const judged = (engine) => engine !== 'chromium' || platform === 'linux'
+  // Off the system an engine's lines were measured on, its differences are shown for information and decide nothing:
+  // CI's Linux run decides.
   const judgedEngines = engines.filter(judged)
   const failing = {
     fresh: fresh.filter((f) => judged(f.engine)),
@@ -506,13 +503,11 @@ async function main() {
         'next baseline refresh (docs/TESTING.md, "Refreshing the fit baseline").',
     )
   }
-  if (engines.some((engine) => !judged(engine))) {
-    const differ =
-      fresh.length + worse.length + gone.length - failing.fresh.length - failing.worse.length - failing.gone.length
+  if (elsewhere.length) {
+    for (const f of [...fresh, ...worse].filter((f) => !judged(f.engine))) console.log(`DIFFERS ${line(f)}`)
     console.log(
-      `\nChromium on ${platform}: ${differ} differences from the baseline, not judged here. Chromium's lines are what ` +
-        "CI's Linux run measures, and that run decides for Chromium; on this machine the check that decides is " +
-        '`ENGINES=webkit npm run verify:fit`.',
+      `\nThe baseline's lines for ${elsewhere.join(' and ')} are not measured on ${platform}, so what differs is listed ` +
+        "and not judged: look through it for the screen you changed. CI's Linux run decides.",
     )
   }
   const counts = `${screens.length} screens × ${engines.length} engine(s) × ${SIZES.length} sizes in ${seconds}s`
