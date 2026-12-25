@@ -202,6 +202,14 @@ describe('useFieldReveal', () => {
     expect(sheet!.scrollTop).toBe(200 - REVEAL_EDGE_GAP_PX)
   })
 
+  it('lets the field above go out of sight rather than leave the field below what the sheet shows', async () => {
+    const { getByLabelText } = open({ tallChips: true })
+    await keyboard(true)
+    focus(getByLabelText('Notes'))
+    // Keeping the middle of Description in sight would leave Notes 500px further down, past the sheet's 300px.
+    expect(sheet!.scrollTop).toBe(800 - REVEAL_EDGE_GAP_PX)
+  })
+
   it('moves nothing without the keyboard: a hardware keyboard, a desktop, or a field focused by Tab', () => {
     const { getByLabelText } = open()
     focus(getByLabelText('Description'))

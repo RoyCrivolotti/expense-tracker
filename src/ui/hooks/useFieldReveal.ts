@@ -83,8 +83,9 @@ function fieldBefore(
 
 /**
  * Where the scroller has to be for the field to sit at its top: the field's caption, when it has one, a gap below the
- * top of what the sheet shows, but never so far that the middle of the field above goes out of sight. The
- * browser clamps it at the end of what can scroll, which leaves a field near the end where it is, above the keyboard.
+ * top of what the sheet shows, but never so far that the middle of the field above goes out of sight, unless keeping
+ * it would leave the field itself below what the sheet shows (a tall row of chips between the two). The browser clamps
+ * it at the end of what can scroll, which leaves a field near the end where it is, above the keyboard.
  */
 export function revealTop(
   field: Element,
@@ -92,13 +93,15 @@ export function revealTop(
 ): number {
   const { top, gap } = visibleTop(scroller)
   const anchor = field.closest('label') ?? field
-  let target = scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
+  const target = scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
   const before = fieldBefore(field, scroller)
-  if (before) {
-    const { bottom, height } = before.getBoundingClientRect()
-    target = Math.min(target, scroller.scrollTop + bottom - height / 2 - top - REVEAL_PEEK_PX)
-  }
-  return Math.max(0, target)
+  if (!before) return Math.max(0, target)
+  const { bottom, height } = before.getBoundingClientRect()
+  const peek = scroller.scrollTop + bottom - height / 2 - top - REVEAL_PEEK_PX
+  if (peek >= target) return Math.max(0, target)
+  const shownBottom = scroller.getBoundingClientRect().bottom
+  const fieldBottomThere = field.getBoundingClientRect().bottom - (peek - scroller.scrollTop)
+  return Math.max(0, fieldBottomThere <= shownBottom ? peek : target)
 }
 
 /**
