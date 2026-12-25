@@ -98,9 +98,20 @@ function SheetFooter({
   )
 }
 
-/** What the month comes to and where it stands: a charge with its minus, or a credit as money coming back. */
+/**
+ * What the month comes to and where it stands: a charge with its minus, a credit as money coming back, or nothing to
+ * settle, as its row says, for a month whose spending and refunds cancel out.
+ */
 function AmountRow({ amountCents, paid, words }: { amountCents: number; paid: boolean; words: Words }) {
   const credit = amountCents < 0
+  if (amountCents === 0) {
+    return (
+      <p className={styles.amountRow}>
+        <Money cents={0} />
+        <Pill>Nothing to settle</Pill>
+      </p>
+    )
+  }
   return (
     <p className={styles.amountRow}>
       <span>
@@ -182,24 +193,29 @@ export function StatementPaymentSheet({
       trapPaused={datePopoverOpen}
     >
       <AmountRow amountCents={amountCents} paid={paid} words={words} />
-      <Field label={words.on} as="div">
-        <DateInput
-          value={paid ? (paidOn ?? '') : draftDate}
-          ariaLabel={`Statement ${words.on.toLowerCase()}`}
-          disabled={disabled}
-          onChange={pickDate}
-          onTrapPausedChange={setDatePopoverOpen}
-        />
-      </Field>
-      <PaymentHint amountCents={amountCents} />
-      <SheetFooter
-        error={error}
-        paid={paid}
-        disabled={disabled}
-        draftDate={draftDate}
-        persist={persist}
-        words={words}
-      />
+      {/* The lists open no sheet for a month at 0,00: this one reached it while open, and has nothing to mark. */}
+      {amountCents !== 0 && (
+        <>
+          <Field label={words.on} as="div">
+            <DateInput
+              value={paid ? (paidOn ?? '') : draftDate}
+              ariaLabel={`Statement ${words.on.toLowerCase()}`}
+              disabled={disabled}
+              onChange={pickDate}
+              onTrapPausedChange={setDatePopoverOpen}
+            />
+          </Field>
+          <PaymentHint amountCents={amountCents} />
+          <SheetFooter
+            error={error}
+            paid={paid}
+            disabled={disabled}
+            draftDate={draftDate}
+            persist={persist}
+            words={words}
+          />
+        </>
+      )}
     </Modal>
   )
 }
