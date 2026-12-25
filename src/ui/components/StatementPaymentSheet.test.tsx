@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
@@ -6,6 +6,7 @@ import { ApiError } from '#src/data/apiClient.ts'
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: vi.fn(() => true) }))
 import { isNativeDatePicker } from '../hooks/isNativeDatePicker'
 import { StatementPaymentSheet } from './StatementPaymentSheet'
+import pillStyles from './primitives.module.css'
 
 function renderSheet(overrides: Partial<Parameters<typeof StatementPaymentSheet>[0]> = {}) {
   const onSave = vi.fn().mockResolvedValue(undefined)
@@ -217,5 +218,48 @@ describe('StatementPaymentSheet — a statement that is paid', () => {
 
     expect(dateField()).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Mark as due' })).toBeDisabled()
+  })
+})
+
+describe('StatementPaymentSheet — a month that comes to a credit', () => {
+  it('reads Credit with no minus and Nothing to pay, and offers to settle it on a date, as a payment is marked', async () => {
+    const { onSave } = renderSheet({ amountCents: -29_050, paid: false, paidOn: undefined })
+
+    expect(screen.getByText(/^Credit/)).toHaveTextContent(/^Credit 290,50\s€$/)
+    expect(screen.getByText('Nothing to pay')).toBeInTheDocument()
+    expect(screen.queryByText(/Charge|Due|Paid date controls/)).toBeNull()
+    expect(screen.getByLabelText('Statement settled on')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as settled' }))
+
+    expect(onSave).toHaveBeenCalledWith(true, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+  })
+
+  it('reads a settled credit as Settled, and undoes it the way Mark as due undoes a payment', async () => {
+    const { onSave } = renderSheet({ amountCents: -29_050, paid: true, paidOn: '2026-09-05' })
+
+    expect(screen.getByText('Settled')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as not settled' }))
+
+    expect(onSave).toHaveBeenCalledWith(false, undefined)
+  })
+
+  it('draws Nothing to pay in the neutral tone, not the due one, and Settled in the paid one', () => {
+    renderSheet({ amountCents: -29_050, paid: false, paidOn: undefined })
+    const open = screen.getByText('Nothing to pay')
+    expect(open.className).toContain(pillStyles.neutral!)
+    expect(open.className).not.toContain(pillStyles.warning!)
+    cleanup()
+
+    renderSheet({ amountCents: -29_050, paid: true, paidOn: '2026-09-05' })
+    expect(screen.getByText('Settled').className).toContain(pillStyles.success!)
+  })
+
+  it('keeps a charge, and a month of zero, as they were', () => {
+    renderSheet({ amountCents: 0, paid: false, paidOn: undefined })
+
+    expect(screen.getByText(/^Charge/)).toBeInTheDocument()
+    expect(screen.getByText('Due')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mark as paid' })).toBeInTheDocument()
+    expect(screen.getByText('Paid date controls where this debit appears in Transactions.')).toBeInTheDocument()
   })
 })

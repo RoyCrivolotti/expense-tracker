@@ -32,19 +32,39 @@ type Persist = (
   closeAfter: boolean,
 ) => Promise<void>
 
-/** The save error, and the one button that flips the statement between due and paid. */
+/**
+ * The words for a month that owes money, and for a credit, which is settled rather than paid: the same mark on the
+ * statement, with the same effect on cash, in words that do not ask for money.
+ */
+function wordsFor(amountCents: number) {
+  return amountCents < 0
+    ? {
+        open: 'Nothing to pay',
+        done: 'Settled',
+        mark: 'Mark as settled',
+        undo: 'Mark as not settled',
+        on: 'Settled on',
+      }
+    : { open: 'Due', done: 'Paid', mark: 'Mark as paid', undo: 'Mark as due', on: 'Paid on' }
+}
+
+type Words = ReturnType<typeof wordsFor>
+
+/** The save error, and the one button that flips the statement between open and done. */
 function SheetFooter({
   error,
   paid,
   disabled,
   draftDate,
   persist,
+  words,
 }: {
   error: string | null
   paid: boolean
   disabled: boolean
   draftDate: string
   persist: Persist
+  words: Words
 }) {
   return (
     <>
@@ -61,7 +81,7 @@ function SheetFooter({
             disabled={disabled}
             onClick={() => void persist(false, undefined, true)}
           >
-            Mark as due
+            {words.undo}
           </button>
         ) : (
           <button
@@ -70,12 +90,62 @@ function SheetFooter({
             disabled={disabled}
             onClick={() => void persist(true, draftDate, true)}
           >
-            Mark as paid
+            {words.mark}
           </button>
         )}
       </div>
     </>
   )
+}
+
+/** What the month comes to and where it stands: a charge with its minus, or a credit as money coming back. */
+function AmountRow({ amountCents, paid, words }: { amountCents: number; paid: boolean; words: Words }) {
+  const credit = amountCents < 0
+  return (
+    <p className={styles.amountRow}>
+      <span>
+        {credit ? (
+          <>
+            Credit <Money cents={-amountCents} />
+          </>
+        ) : (
+          <>
+            Charge <Money cents={amountCents} type="expense" signed />
+          </>
+        )}
+      </span>
+      <Pill tone={paid ? 'success' : credit ? 'neutral' : 'warning'}>{paid ? words.done : words.open}</Pill>
+    </p>
+  )
+}
+
+/** Where a paid statement shows in Transactions. A credit has no payment row there to place. */
+function PaymentHint({ amountCents }: { amountCents: number }) {
+  if (amountCents < 0) return null
+  return <p className={styles.hint}>Paid date controls where this debit appears in Transactions.</p>
+}
+
+/** Saves the statement's mark. The sheet stays open when the save fails, so the user can see why and try again. */
+function useStatementSave(
+  onSave: Props['onSave'],
+  onClose: () => void,
+) {
+  const [error, setError] = useState<string | null>(null)
+  const persist: Persist = async (
+    nextPaid,
+    nextPaidOn,
+    closeAfter,
+  ) => {
+    setError(null)
+    try {
+      await onSave(nextPaid, nextPaidOn)
+    } catch (e) {
+      setError(isNotSaved(e) ? null : failureMessage(e))
+      return
+    }
+    if (closeAfter) onClose()
+  }
+  return { error, persist }
 }
 
 export function StatementPaymentSheet({
@@ -88,29 +158,14 @@ export function StatementPaymentSheet({
   onSave,
   onClose,
 }: Props) {
-  // While the statement is due the date is only a draft, sent with "Mark as paid". Once it
-  // is paid the date is the saved one, and picking another saves at once.
+  // The date is a draft until the button sends it; once marked, picking another saves at once.
   const [draftDate, setDraftDate] = useState(todayLocalIso)
-  const [error, setError] = useState<string | null>(null)
   // Pauses this Modal's own trap while the date popover is open, the same way
   // TransactionModal does for its fields — otherwise Escape closes both at once.
   const [datePopoverOpen, setDatePopoverOpen] = usePopoverTrapPause()
+  const words = wordsFor(amountCents)
 
-  // The sheet stays open when the save fails, so the user can see why and try again.
-  const persist = async (
-    nextPaid: boolean,
-    nextPaidOn: string | undefined,
-    closeAfter: boolean,
-  ) => {
-    setError(null)
-    try {
-      await onSave(nextPaid, nextPaidOn)
-    } catch (e) {
-      setError(isNotSaved(e) ? null : failureMessage(e))
-      return
-    }
-    if (closeAfter) onClose()
-  }
+  const { error, persist } = useStatementSave(onSave, onClose)
 
   const pickDate = (iso: string) => {
     // A paid statement without a date is rejected by the server, so a blank is never saved.
@@ -126,23 +181,25 @@ export function StatementPaymentSheet({
       onClose={onClose}
       trapPaused={datePopoverOpen}
     >
-      <p className={styles.amountRow}>
-        <span>
-          Charge <Money cents={amountCents} type="expense" signed />
-        </span>
-        <Pill tone={paid ? 'success' : 'warning'}>{paid ? 'Paid' : 'Due'}</Pill>
-      </p>
-      <Field label="Paid on" as="div">
+      <AmountRow amountCents={amountCents} paid={paid} words={words} />
+      <Field label={words.on} as="div">
         <DateInput
           value={paid ? (paidOn ?? '') : draftDate}
-          ariaLabel="Statement paid on"
+          ariaLabel={`Statement ${words.on.toLowerCase()}`}
           disabled={disabled}
           onChange={pickDate}
           onTrapPausedChange={setDatePopoverOpen}
         />
       </Field>
-      <p className={styles.hint}>Paid date controls where this debit appears in Transactions.</p>
-      <SheetFooter error={error} paid={paid} disabled={disabled} draftDate={draftDate} persist={persist} />
+      <PaymentHint amountCents={amountCents} />
+      <SheetFooter
+        error={error}
+        paid={paid}
+        disabled={disabled}
+        draftDate={draftDate}
+        persist={persist}
+        words={words}
+      />
     </Modal>
   )
 }

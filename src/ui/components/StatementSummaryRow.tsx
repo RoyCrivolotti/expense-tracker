@@ -2,6 +2,7 @@ import { shortDayLabel } from '../format'
 import { Money } from './Money'
 import { CardPaymentIcon } from '../icons'
 import styles from './StatementSummaryRow.module.css'
+import { statementOwes } from './statementOwes'
 
 interface Props {
   name: string
@@ -23,17 +24,38 @@ function statusText(
   paidOn?: string,
 ): string {
   if (amountCents === 0) return 'Nothing to settle'
-  if (!paid) return 'Due'
-  return paidOn ? `Paid · ${shortDayLabel(paidOn)}` : 'Paid'
+  const done = amountCents < 0 ? 'Settled' : 'Paid'
+  if (!paid) return amountCents < 0 ? 'Nothing to pay' : 'Due'
+  return paidOn ? `${done} · ${shortDayLabel(paidOn)}` : done
 }
 
-/** A statement with nothing to settle is neither due nor paid, so it keeps the muted meta colour. */
+/** Nothing to settle, or a credit not yet settled, is neither due nor done, so it keeps the muted meta colour. */
 function statusTone(
   paid: boolean,
   amountCents: number,
 ): string | undefined {
   if (amountCents === 0) return undefined
-  return paid ? styles.paid : styles.due
+  if (paid) return styles.paid
+  return statementOwes(amountCents) ? styles.due : undefined
+}
+
+/** What a month comes to: a charge with its minus, a credit as money coming back, or a muted zero. */
+function StatementAmount({ amountCents }: { amountCents: number }) {
+  if (amountCents < 0) {
+    return (
+      <span className={`${styles.amount} ${styles.amountCredit}`}>
+        Credit <Money cents={-amountCents} />
+      </span>
+    )
+  }
+  return (
+    <Money
+      cents={amountCents}
+      type={amountCents === 0 ? undefined : 'expense'}
+      signed
+      className={`${styles.amount}${amountCents === 0 ? ` ${styles.amountMuted}` : ''}`}
+    />
+  )
 }
 
 function itemClass(plain: boolean | undefined): string | undefined {
@@ -83,12 +105,7 @@ export function StatementSummaryRow({
           </p>
         </div>
         <span className={styles.end}>
-          <Money
-            cents={amountCents}
-            type={amountCents === 0 ? undefined : 'expense'}
-            signed
-            className={`${styles.amount}${amountCents === 0 ? ` ${styles.amountMuted}` : ''}`}
-          />
+          <StatementAmount amountCents={amountCents} />
           {tappable ? (
             <span className={styles.chevron} aria-hidden>
               ›
