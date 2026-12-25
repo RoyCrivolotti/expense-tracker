@@ -12,6 +12,8 @@ import { CardStatementsCard } from '../components/CardStatementsCard'
 import { DashboardRecentActivity } from './DashboardRecentActivity'
 import { DashboardGettingStarted } from '../tips/GettingStartedCard'
 import { ReviewCardSlot } from '../capture/ReviewCardSlot'
+import { useDashboardColumns } from './useDashboardColumns'
+import { DashboardSections } from './DashboardSections'
 import styles from './tabs.module.css'
 
 import type { TabId } from '../nav/navItems'
@@ -113,34 +115,40 @@ export function DashboardTab({ model, month, actions, onNavigate, onLogCheckin, 
   }, [dataset, sums, month, budgetSort])
   const categoryIcons = useMemo(() => new Map(dataset.categories.map((c) => [c.id, c.icon])), [dataset.categories])
 
+  const figures = (
+    <Card className={styles.kpiGrid}>
+      <Kpi label="Income" cents={totals?.incomeCents ?? 0} type="income" />
+      <Kpi label="Expenses" cents={totals?.expensesCents ?? 0} type="expense" />
+      <Kpi label="Net saving" cents={totals?.netSavingCents ?? 0} signed />
+      <Kpi label="Invested" cents={totals?.investmentsCents ?? 0} type="investment" />
+    </Card>
+  )
+  const statements = <CardStatementsCard dataset={sums} month={month} actions={actions} />
+  const budgetSection = (
+    <BudgetsSection
+      budgets={budgets}
+      icons={categoryIcons}
+      sort={budgetSort}
+      onSort={setBudgetSort}
+      onOpenSettings={() => onNavigate?.('settings')}
+    />
+  )
+  const goals = (
+    <GoalsCard
+      dataset={sums}
+      onOpenGoals={() => onNavigate?.('goals')}
+      onLogCheckin={actions && onLogCheckin ? onLogCheckin : undefined}
+    />
+  )
+  const columns = useDashboardColumns()
+  // A narrower column gives a description less room than the single column: two lines there rather than one.
+  const recent = <DashboardRecentActivity model={model} month={month} actions={actions} wrapDescriptions={columns} />
+
   return (
     <div className={styles.stack}>
       <ReviewCardSlot />
       <DashboardGettingStarted model={model} actions={actions} onOpenImport={onOpenImport} />
-      <Card className={styles.kpiGrid}>
-        <Kpi label="Income" cents={totals?.incomeCents ?? 0} type="income" />
-        <Kpi label="Expenses" cents={totals?.expensesCents ?? 0} type="expense" />
-        <Kpi label="Net saving" cents={totals?.netSavingCents ?? 0} signed />
-        <Kpi label="Invested" cents={totals?.investmentsCents ?? 0} type="investment" />
-      </Card>
-
-      <CardStatementsCard dataset={sums} month={month} actions={actions} />
-
-      <BudgetsSection
-        budgets={budgets}
-        icons={categoryIcons}
-        sort={budgetSort}
-        onSort={setBudgetSort}
-        onOpenSettings={() => onNavigate?.('settings')}
-      />
-
-      <GoalsCard
-        dataset={sums}
-        onOpenGoals={() => onNavigate?.('goals')}
-        onLogCheckin={actions && onLogCheckin ? onLogCheckin : undefined}
-      />
-
-      <DashboardRecentActivity model={model} month={month} actions={actions} />
+      <DashboardSections columns={columns} sections={{ figures, statements, budgets: budgetSection, goals, recent }} />
     </div>
   )
 }

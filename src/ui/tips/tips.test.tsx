@@ -173,7 +173,13 @@ describe('the Home Screen line', () => {
   ) {
     vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent)
     vi.mocked(window.matchMedia).mockImplementation(
-      (query: string) => ({ matches: standalone && query.includes('standalone'), media: query }) as MediaQueryList,
+      (query: string) =>
+        ({
+          matches: standalone && query.includes('standalone'),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
     )
   }
 

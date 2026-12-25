@@ -410,6 +410,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Two lines at most, broken between words, then "…"; a single word too long for the row breaks inside itself. */
+.wrapDescriptions .desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .meta {
   display: block;
   font-size: 0.76rem;
