@@ -49,15 +49,30 @@ function ChipSelect<T extends string>({
   value: T
   onChange: (next: T) => void
 }) {
+  const chip = useRef<HTMLSpanElement>(null)
+  const chosen = useRef(false)
+  // A new choice can make the chip wider, and the last chip then ends under the strip's fade: the strip is scrolled to
+  // show all of it, after a choice and not on the first draw. One frame later, not now: the strip measures itself in
+  // this same redraw and only then turns on its fade, with the scroll padding that keeps a chip clear of it, so a
+  // scroll now would line the chip up with the very edge and leave its end under the fade.
+  useLayoutEffect(() => {
+    if (!chosen.current) return
+    chosen.current = false
+    const frame = requestAnimationFrame(() => chip.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
+    return () => cancelAnimationFrame(frame)
+  }, [value])
   return (
-    <span className={styles.chip}>
+    <span ref={chip} className={styles.chip}>
       <span aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronIcon className={styles.chipChevron} aria-hidden="true" />
       <select
         className={styles.chipSelect}
         aria-label={label}
         value={value}
-        onChange={(e) => onChange(e.target.value as T)}
+        onChange={(e) => {
+          chosen.current = true
+          onChange(e.target.value as T)
+        }}
         // Browsers bring a focused control into view only when none of it shows, and a chip
         // half under the strip's fade shows a little, so the strip is scrolled here.
         onFocus={(e) => e.currentTarget.parentElement?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
