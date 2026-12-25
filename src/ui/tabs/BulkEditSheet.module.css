@@ -82,7 +82,7 @@
   border: 0;
   border-radius: 0.7rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-accent-contrast);
   font: inherit;
   font-weight: 650;
   cursor: pointer;

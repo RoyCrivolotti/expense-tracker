@@ -61,7 +61,7 @@
 /* What is left owed after this payment — the number that decides whether you
    are done with the claim or still chasing it. */
 .remaining {
-  color: var(--exp-warning);
+  color: var(--exp-warning-text);
 }
 
 .credit {
@@ -79,7 +79,7 @@
   margin: 0.3rem 0 0.7rem;
   font-size: 0.78rem;
   line-height: 1.4;
-  color: var(--exp-warning);
+  color: var(--exp-warning-text);
 }
 
 .hint {

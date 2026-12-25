@@ -254,8 +254,8 @@
 }
 
 .accountKindCash {
-  background: color-mix(in srgb, #3b82f6 12%, transparent);
-  color: #3b82f6;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
 }
 
 .accountKindDebt {

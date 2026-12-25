@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const root = process.cwd()
@@ -214,4 +214,33 @@ describe("Keel's colours", () => {
       }
     })
   }
+})
+
+function files(dir: string): string[] {
+  return readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    return entry.isDirectory() ? files(path) : [path]
+  })
+}
+
+const uiSources = files(join('src', 'ui')).filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f))
+
+describe('the style sheets', () => {
+  it('draw a day heading’s count in the muted grey at full strength, the 4.5:1 tested above, never faded under it', () => {
+    const css = read('src/ui/components/TransactionList.module.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = css.match(/\.dayCount\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toMatch(/(^|[\s;])color:\s*var\(--color-text-muted\)/)
+    expect(rule).not.toMatch(/opacity|color-mix/)
+  })
+
+  it('never set text in white by hand, which cannot be read on the dark theme’s light fills', () => {
+    const white = uiSources
+      .filter((f) => f.endsWith('.css'))
+      .flatMap((f) =>
+        read(f)
+          .split('\n')
+          .flatMap((line, i) => (/(^|[\s;{])color:\s*(#fff\b|#ffffff\b|white\b)/i.test(line) ? [`${f}:${i + 1}`] : [])),
+      )
+    expect(white).toEqual([])
+  })
 })

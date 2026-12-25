@@ -208,11 +208,12 @@
   background: color-mix(in srgb, var(--color-accent) 40%, var(--color-bg));
   border-color: var(--color-accent);
 }
+/* Quieter than the date by its colour, not by opacity, which took it under 4.5:1. */
 .dayCount {
   margin-left: auto;
   font-size: 0.68rem;
   font-weight: 600;
-  opacity: 0.75;
+  color: var(--color-text-muted);
 }
 
 /* Each row body is measured on its own, so the disc below can follow the room the row actually has. */
@@ -379,8 +380,8 @@
 .deleteAction {
   width: 4.5rem;
   border: 0;
-  background: var(--exp-expense, #e5484d);
-  color: #fff;
+  background: var(--exp-danger);
+  color: var(--exp-danger-contrast);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;

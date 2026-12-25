@@ -53,7 +53,7 @@
   inset: min(0px, calc(50% - 22px)) 0;
 }
 .typeActive {
-  color: #fff;
+  color: var(--exp-fill-ink);
   border-color: transparent;
 }
 .typeActive[data-type='expense'] {
@@ -253,7 +253,7 @@
   border: 0;
   border-radius: 0.7rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-accent-contrast);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
