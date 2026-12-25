@@ -231,7 +231,7 @@ async function captureTransactionsDefault(
 /**
  * Expand every <details> on the page.
  *
- * The Flagged card and each flag group inside it are collapsed <details>.
+ * Each flag group in the Flagged sheet is a collapsed <details>.
  * Chrome hides a closed one's content with content-visibility, so its buttons
  * fail Playwright's visibility check *and* drop out of the accessibility tree —
  * getByRole matches nothing even though getBoundingClientRect reports a real box.
@@ -256,35 +256,48 @@ async function closeOverlay(page) {
   throw new Error('No Back/Close control found on the open overlay')
 }
 
+/** The Flagged sheet, opened from its button above the list unless it is open already, with every flag open. */
+async function openFlaggedSheet(page) {
+  const sheet = page.getByRole('dialog', { name: 'Flagged' })
+  if (!(await sheet.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /^Flagged, / }).click()
+    await sheet.waitFor({ timeout: 15000 })
+    await page.waitForTimeout(350)
+  }
+  await expandDetails(page)
+  return sheet
+}
+
 async function captureFlagsAndReports(
   page,
   suffix,
 ) {
   await goToTransactions(page)
-  await page.waitForSelector('text=Flagged', { timeout: 15000 })
-  await expandDetails(page)
-  await page.locator('text=Manage flags').scrollIntoViewIfNeeded()
+  let sheet = await openFlaggedSheet(page)
+  await sheet.getByText('Manage flags').scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   await page.screenshot({ path: join(OUT, `flagged-card-${suffix}.png`) })
 
-  await page.getByRole('button', { name: 'Expense report' }).first().click()
+  await sheet.getByRole('button', { name: 'Expense report' }).first().click()
   await page.waitForSelector('text=EXPENSE REPORT', { timeout: 15000 })
   await page.waitForTimeout(400)
   await page.screenshot({ path: join(OUT, `expense-report-${suffix}.png`) })
   await closeOverlay(page)
 
-  await expandDetails(page)
-  await page.getByRole('button', { name: 'Record reimbursement' }).first().click()
+  sheet = await openFlaggedSheet(page)
+  await sheet.getByRole('button', { name: 'Record reimbursement' }).first().click()
   await page.waitForSelector('text=Tick what this payment covers', { timeout: 15000 })
   await page.waitForTimeout(400)
   await page.screenshot({ path: join(OUT, `record-reimbursement-${suffix}.png`) })
   await closeOverlay(page)
 
-  await expandDetails(page)
-  await page.getByRole('button', { name: 'Past reports' }).first().click()
+  sheet = await openFlaggedSheet(page)
+  await sheet.getByRole('button', { name: 'Past reports' }).first().click()
   await page.waitForTimeout(500)
   await page.screenshot({ path: join(OUT, `past-reports-${suffix}.png`) })
   await closeOverlay(page)
+  // Back to the list for the captures that follow.
+  if (await sheet.isVisible().catch(() => false)) await closeOverlay(page)
 }
 
 async function captureAnalyticsDesktop(page) {
