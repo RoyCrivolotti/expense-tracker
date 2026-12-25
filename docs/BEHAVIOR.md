@@ -97,7 +97,7 @@ since the owner put them there (an edit left alone, a day's + in a month they we
 date), except for a duplicate, whose old date is the mistake the question is for. A form opened in a far month by an
 edit or a day's + is someone filling in that month, so a new day there saves at once; moving the row to another
 budget month asks, and so does a date more than three months from that month (a slip of the year). A retry after a partial save does
-not ask again. Rows saved without this form (an import, the batch tab, a one-tap add on the To review card) never ask.
+not ask again. Rows saved without this form (an import, the Add multiple form, a one-tap add on the To review card) never ask.
 
 The cash reconciliation table derives a never-stored `reconciled` flag per month (`actualCashCents !== null &&
 unpaidLiabilityCents === 0`) and shows a ✓ badge; it does not block editing.

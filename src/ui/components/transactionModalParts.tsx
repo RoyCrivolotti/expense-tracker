@@ -2,33 +2,17 @@ import { EXIT_MS } from '../hooks/motion'
 import { ConfirmSheet } from './ConfirmSheet'
 import { Presence } from './Presence'
 import type { useDraftGuards } from './transactionModalState'
+import formStyles from './TransactionForm.module.css'
 import styles from './TransactionModal.module.css'
 
-export function ModeToggle({
-  mode,
-  onChange,
-}: {
-  mode: 'single' | 'batch'
-  onChange: (mode: 'single' | 'batch') => void
-}) {
+/**
+ * The way into adding several payments at once. A button rather than one half of a toggle: adding one is what the sheet
+ * is for, so it needs no button of its own, and the header's Back arrow is the way back from the batch form.
+ */
+export function AddMultipleButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className={styles.modeToggle} role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === 'single'}
-        className={`${styles.modeBtn} ${mode === 'single' ? styles.modeActive : ''}`}
-        onClick={() => onChange('single')}
-      >
-        Add one
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === 'batch'}
-        className={`${styles.modeBtn} ${mode === 'batch' ? styles.modeActive : ''}`}
-        onClick={() => onChange('batch')}
-      >
+    <div className={styles.addMultiple}>
+      <button type="button" className={`${formStyles.secondary} tapActive`} onClick={onClick}>
         Add multiple
       </button>
     </div>
