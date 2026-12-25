@@ -94,6 +94,8 @@ export function variantProps(
         onActiveIndexChange,
         // Its values are read where it is pointed at, so a few light lines are enough to place them.
         grid: 'quiet' as const,
+        // Every line ends at or under its top labelled gridline: a line above the last one reads as leaving the chart.
+        topAtGridline: true,
       }
     : { height: 210, markerYears: [], tooltipMode: 'full' as const }
 }

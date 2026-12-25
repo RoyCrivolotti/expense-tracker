@@ -83,6 +83,8 @@ function NetWorthMiniChartImpl({ draft }: { draft: NewGoalScenario }) {
         ariaLabel={readout ? `${LABEL}, ${money}, ending at ${readout.money} in year ${readout.year}` : LABEL}
         tooltip={tooltip}
         tooltipMode="hidden"
+        // As the plan chart: the line ends at or under the top labelled gridline, not above the last one.
+        topAtGridline
       />
       {readout ? (
         <span className={styles.readout} data-side={side} aria-hidden="true">

@@ -4,6 +4,7 @@ import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { NetWorthMiniChart } from './NetWorthMiniChart'
 import { makeScenario } from '#src/testing/factories.ts'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
+import { axisFit, dippingPlan } from '#src/testing/chartAxisFit.ts'
 
 function draftOf(overrides: Parameters<typeof makeScenario>[0]): NewGoalScenario {
   const { id, isActive, ...draft } = makeScenario(overrides)
@@ -111,4 +112,38 @@ describe('NetWorthMiniChart', () => {
       expect(screen.getByText(/^Year 30/)).toHaveAttribute('data-side', 'bottom')
     })
   })
+
+  it('tops out at a labelled gridline, with the line at or under it, however far past a gridline it ends', () => {
+    for (const startInvestedCents of [100_000_000, 123_456_789, 808_034_370]) {
+      const { container, unmount } = render(
+        <NetWorthMiniChart draft={draftOf({ horizonYears: 30, startInvestedCents })} />,
+      )
+      const grid = [...container.querySelectorAll('line[class*="gridLine"]')].map((l) => Number(l.getAttribute('y1')))
+      const plotTop = Number(container.querySelector('clipPath rect')!.getAttribute('y'))
+      const points = [...container.querySelectorAll('path[fill="none"]')]
+        .filter((p) => !p.closest('[clip-path]'))
+        .flatMap((p) =>
+          [...(p.getAttribute('d') ?? '').matchAll(/[ML]\s*([-\d.]+)[ ,]([-\d.]+)/g)].map((m) => Number(m[2])),
+        )
+      expect(Math.min(...grid)).toBeCloseTo(plotTop, 0)
+      expect(points.length).toBeGreaterThan(0)
+      for (const y of points) expect(y).toBeGreaterThanOrEqual(Math.min(...grid) - 0.5)
+      unmount()
+    }
+  })
+
+  it.each([1, 2_000_000, 180_000_000, 400_000_000])(
+    'runs under zero only as far as a plan %i cents under zero needs, with its labels clear',
+    (dip) => {
+      const { id, isActive, ...draft } = dippingPlan(dip, { horizonYears: 30 })
+      void id
+      void isActive
+      const { container } = render(<NetWorthMiniChart draft={draft} />)
+      const fit = axisFit(container.querySelector('svg[role="img"]') ?? container.querySelector('svg')!)
+      expect(fit.empty).toBeLessThan(1 / 3)
+      expect(fit.below).toBeLessThanOrEqual(0.5)
+      expect(new Set(fit.labels).size).toBe(fit.labels.length)
+      expect(fit.closest).toBeGreaterThanOrEqual(12)
+    },
+  )
 })

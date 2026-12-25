@@ -25,8 +25,9 @@
  *
  * The list's own rows must lie apart too, a screen reader must be told the year, and in Chromium the page is dragged up
  * to the list after a press of the last year and the year must stay, and a finger slid across the chart and back while
- * the page wobbles 3px over the list's edge may bring the card once, not make it come and go. An upright tablet's card
- * follows the finger with
+ * the page wobbles 3px over the list's edge may bring the card once, not make it come and go. Where lines go under zero
+ * and the plot runs below it, a press at the first year, the dip and the last year keeps the same rules: a card that
+ * gives the list's rows where the list is cut, none where it is whole. An upright tablet's card follows the finger with
  * the same rows; on a computer a hover shows no card, as before.
  *
  * Larger text is the page's root size turned up, which is what the app's sizes are counted in; WebKit has no switch
@@ -94,6 +95,23 @@ function scenarios(
     annualSpendCents: 4_000_000,
     safeWithdrawalRate: 0.04,
   }))
+}
+
+/**
+ * The demo's first plan beside two that a big cost in their second year takes under zero, a little (about 20k €) and
+ * a long way, so the plot runs below zero as the axis draws it there.
+ */
+function dippingScenarios() {
+  const [plan] = scenarios(1)
+  return [
+    { ...plan, name: 'Plan', sortOrder: 0, housePurchaseYear: null },
+    { ...plan, name: 'Small dip', sortOrder: 1, housePurchaseYear: null, lifeEvents: [cost(39_000_000)] },
+    { ...plan, name: 'Deep dip', sortOrder: 2, housePurchaseYear: null, lifeEvents: [cost(200_000_000)] },
+  ]
+}
+
+function cost(cents) {
+  return { year: 2, amountCents: -cents, label: 'Big cost' }
 }
 
 function startDev() {
@@ -371,6 +389,7 @@ async function openGoals(
   textSize,
   count = NAMES.length,
   names = NAMES,
+  plans = scenarios(count, names),
 ) {
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 900, locale: 'en-GB' })
   const page = await context.newPage()
@@ -378,7 +397,7 @@ async function openGoals(
   await page.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `export default ${JSON.stringify({ scenarios: scenarios(count, names) })}`,
+      body: `export default ${JSON.stringify({ scenarios: plans })}`,
     }),
   )
   await page.goto(`${BASE}/`)
@@ -545,6 +564,69 @@ async function checkPhone(
 }
 
 /**
+ * With lines under zero, the plot runs below zero (zero's label above its bottom edge), and a press at the first year,
+ * at the dip and at the last year keeps every rule above beside a plot drawn that way: pressed with the list whole on
+ * screen, no card; with the chart high and the list cut, a card giving the list's rows. Both must be seen.
+ */
+async function checkBelowZero(
+  engine,
+  browser,
+) {
+  const seen = { card: 0, none: 0 }
+  for (const [width, textSize] of [
+    [393, 16],
+    [320, 24],
+  ]) {
+    const { context, page, chart } = await openGoals(
+      browser,
+      { width, height: 812 },
+      textSize,
+      3,
+      NAMES,
+      dippingScenarios(),
+    )
+    for (const place of ['list', 'high']) {
+      await chart.evaluate(letGo)
+      await chart.evaluate(PLACES[place])
+      const box = await chart.boundingBox()
+      const below = await chart.evaluate((svg) => {
+        const clip = svg.querySelector('clipPath rect')
+        const bottom = Number(clip.getAttribute('y')) + Number(clip.getAttribute('height'))
+        const zero = [...svg.querySelectorAll('text')].find((t) => t.textContent.startsWith('0,00'))
+        return zero ? bottom - Number(zero.getAttribute('y')) : 0
+      })
+      const where = `${engine} ${width}px, ${textSize}px text, lines under zero, chart ${place}`
+      if (below < 1) failures.push(`${where}: the plot does not run below zero (${below}px), so nothing was measured`)
+      // The plot runs from 56px in to 16px short of the right edge (`PAD` in linearChartGeometry.ts), over 30 years.
+      const x = (year) => box.x + 57 + ((box.width - 74) * year) / 30
+      for (const [end, at] of [
+        ['first', x(0)],
+        ['dip', x(2)],
+        ['last', box.x + box.width - 1],
+      ]) {
+        await chart.evaluate(letGo)
+        await page.touchscreen.tap(at, box.y + box.height * 0.5)
+        await page.waitForTimeout(SETTLE_MS)
+        const measured = await page.evaluate(measurePress, true)
+        const { wrong, year, rows, list } = measured
+        // The three plans and the line being edited, as the list gives them (measurePress holds the card to the list).
+        if (rows && rows < 3) wrong.push(`only ${rows} rows in the card`)
+        seen[rows ? 'card' : 'none'] += 1
+        console.log(
+          `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}, ${end} year: ${year}, list ${list}, ${rows ? `a card of ${rows} rows` : 'no card'}, ${Math.round(below)}px under zero`,
+        )
+        for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
+        failures.push(...wrong.map((problem) => `${where}, ${end} year: ${problem}`))
+      }
+    }
+    await context.close()
+  }
+  if (!seen.card) failures.push(`${engine} lines under zero: no press showed a card, so the card was not checked there`)
+  if (!seen.none)
+    failures.push(`${engine} lines under zero: no press had the list whole, so its giving way was not checked`)
+}
+
+/**
  * Slides a finger across the chart and back with the list at the bottom edge of the screen while the page wobbles a
  * few pixels either side of it: the card may come once, and must not come and go. Chromium only, through its own touch
  * input: WebKit has no way to drag a finger.
@@ -696,6 +778,7 @@ async function checkEngine(engine) {
       for (const width of [320, 393, 430]) for (const count of [2, 6]) await checkSlide(browser, width, count)
     // Long names whose rows take a line more at some years, which grows the list over the edge as the finger moves.
     if (engine === 'chromium') await checkSlide(browser, 430, 4, NAMES)
+    await checkBelowZero(engine, browser)
     await checkTablet(engine, browser)
     await checkWide(engine, browser)
   } finally {

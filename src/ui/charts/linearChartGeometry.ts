@@ -3,29 +3,39 @@ import { useElementSize } from '../hooks/useElementSize'
 import type { ChartSeries } from './LinearChart'
 import { drawnValuesOf, placesOf } from './steppedPoints'
 import { collectDomain, makeScale, niceScale, stackAreas } from './linearScale'
+import { topAtGridlineScale } from './axisTop'
 
 const FALLBACK_W = 360
 /** The least a chart that fills its box is drawn at: below it there is no plot, only its margins. */
 const MIN_FILL_H = 120
 /** A quiet grid's most lines, the axis' own at zero among them. */
 const QUIET_TICKS = 3
+/** The height an axis label needs clear between it and the next, in px (they are 11px, charts.module.css). */
+const LABEL_GAP_PX = 16
 export const PAD = { top: 16, right: 16, bottom: 28, left: 56 }
 
 function envelopeOf(s: ChartSeries): number[] {
   return s.band ? [...s.band.lo, ...s.band.hi, ...(s.band.loPre ?? []), ...(s.band.hiPre ?? [])] : []
 }
 
+/** How the value axis is set, as LinearChart's props of the same names say. */
+export interface AxisOptions {
+  refLines: number[]
+  yDomainMax: number | undefined
+  fitDomain: boolean | undefined
+  padTop: number | undefined
+  places: number | undefined
+  grid: 'quiet' | undefined
+  topAtGridline: boolean | undefined
+}
+
 export function useGeometry(
   series: ChartSeries[],
   width: number,
   height: number,
-  refLines: number[],
-  yDomainMax: number | undefined,
-  fitDomain: boolean | undefined,
-  padTopProp: number | undefined,
-  places = 0,
-  grid: 'quiet' | undefined = undefined,
+  axis: AxisOptions,
 ) {
+  const { refLines, yDomainMax, fitDomain, padTop: padTopProp, places = 0, grid, topAtGridline = false } = axis
   return useMemo(() => {
     // Kept inside the box: a padTop at or past the plot's bottom edge would give the clip
     // path a negative height and draw nothing, and a negative one pushes the plot off the top.
@@ -55,7 +65,15 @@ export function useGeometry(
     // holding the scale still (the Nominal view while a rate is previewed) can never
     // clip a line or check-in that legitimately extends past it.
     const effectiveMax = yDomainMax !== undefined ? Math.max(domain.max, yDomainMax) : domain.max
-    const nice = niceScale(...domainTuple({ min: domain.min, max: effectiveMax }), 5, maxTicksFor(innerH))
+    // Topped at a gridline, the axis ends on a round figure close above the highest line, with its lines evenly under
+    // it: a quiet grid's few, or what the height can label.
+    const quietTop = grid === 'quiet' && topAtGridline
+    // A quiet grid below zero gets one line more, so zero keeps its line and the top can still sit close above.
+    const quietLines = domain.min < 0 ? QUIET_TICKS + 1 : QUIET_TICKS
+    const lines = quietTop ? Math.min(quietLines, Math.max(QUIET_TICKS, maxTicksFor(innerH))) : maxTicksFor(innerH)
+    const nice = topAtGridline
+      ? topAtGridlineScale(domain.min, effectiveMax, lines, LABEL_GAP_PX / Math.max(1, innerH))
+      : niceScale(...domainTuple({ min: domain.min, max: effectiveMax }), 5, lines)
     const scaleY = makeScale(nice.min, nice.max, padTop + innerH, padTop)
     const xForIndex = (i: number) => (n <= 1 ? PAD.left + innerW / 2 : PAD.left + (i / (n - 1)) * innerW)
     return {
@@ -65,13 +83,13 @@ export function useGeometry(
       innerW,
       stackedBands,
       areaSeries,
-      ticks: grid === 'quiet' ? quietTicks(nice.ticks) : nice.ticks,
+      ticks: grid === 'quiet' && !quietTop ? quietTicks(nice.ticks) : nice.ticks,
       tickStep: nice.step,
       solidGrid: grid === 'quiet',
       scaleY,
       xForIndex,
     }
-  }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places, grid])
+  }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places, grid, topAtGridline])
 }
 
 /**

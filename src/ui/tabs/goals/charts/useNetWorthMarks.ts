@@ -83,6 +83,8 @@ export function useSheetChart(
       lifeEventMarkers,
       ...todayProp(todayIndex, windowYears),
       yDomainMax,
+      // As the card's chart: every line ends at or under the top labelled gridline.
+      topAtGridline: true,
       aboveTop: fiChartMarker,
       ariaLabel: projectionLabel(fiChartMarker),
       formatValue,
