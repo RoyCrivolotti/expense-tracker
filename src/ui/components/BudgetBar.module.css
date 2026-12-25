@@ -36,6 +36,14 @@
   color: var(--color-text-muted);
 }
 
+/* The second column keeps its width when it is empty, so every bar is as long as the next and can be
+   compared with it; only "Money back" and percentages past three digits take more. */
+.barLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2.15rem, auto);
+  align-items: center;
+  column-gap: 0.5rem;
+}
 .track {
   height: 0.5rem;
   border-radius: 999px;
@@ -62,8 +70,19 @@
   background: var(--exp-danger);
 }
 
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.3rem;
+/* A line as tall as the bar, so a row with a percentage is no taller than one without. */
+.percent {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 0.5rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.warningText {
+  color: var(--exp-warning-text);
+}
+.overText {
+  color: var(--exp-danger-text);
 }
