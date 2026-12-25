@@ -1,7 +1,8 @@
 /*
  * The month and its arrows with no pill round them, as every control in the app header is drawn. The picker keeps the
  * width the pill gave it, so nothing beside it moves, and each arrow gets a 44px-tall tap area (::before). The last
- * reaches towards the screen's edge too.
+ * reaches towards the screen's edge too, and where the header tightens the arrows reach over the month, which is not
+ * pressed, to be 44px wide.
  */
 .picker {
   display: inline-flex;
@@ -139,5 +140,25 @@
     align-self: flex-start;
     margin: 0.15rem -0.45rem 0 0;
     pointer-events: none;
+  }
+}
+
+/* Narrow header (AppShell.module.css): with no pill to fill, the month and its arrows close up. */
+@media (min-width: 19em) {
+  [data-header-room='tight'] .picker {
+    padding-inline: 0;
+    border-width: 0;
+  }
+  [data-header-room='tight'] .picker button {
+    flex-shrink: 0;
+    width: 1rem;
+    min-width: 24px;
+  }
+  /* Previous reaches right over the month and next left over it. */
+  [data-header-room='tight'] .picker button:first-child::before {
+    right: min(0px, 100% - 44px);
+  }
+  [data-header-room='tight'] .picker button:nth-of-type(2)::before {
+    left: min(0px, 100% - 44px);
   }
 }

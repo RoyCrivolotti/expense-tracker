@@ -42,6 +42,17 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 0;
 }
+/*
+ * Narrow header: large text on a phone, where one row has to hold the menu, the name, refresh and the month with its
+ * arrows (data-header-room, from useHeaderRoom). The bare icons give up the width their boxes needed and are as wide
+ * as they are drawn; their tap areas stay. Not where the header is two rows (the 19em step), which has room.
+ */
+@media (min-width: 19em) {
+  .header[data-header-room='tight'] .hubHeader {
+    width: 1rem;
+    padding: 0;
+  }
+}
 @media (hover: hover) {
   .header .hubHeader:hover {
     background: none;

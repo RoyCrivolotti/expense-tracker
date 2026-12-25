@@ -9,6 +9,7 @@ const source = (path: string) => readFileSync(join(process.cwd(), 'src/ui', path
 const shell = source('nav/AppShell.module.css')
 const picker = source('components/MonthPicker.module.css')
 const refresh = source('components/RefreshButton.module.css')
+const actions = source('ExpensesApp.module.css')
 const theme = source('theme.css')
 
 /** The body of the first rule whose selector is exactly `selector`. */
@@ -65,5 +66,13 @@ describe('the quiet header', () => {
     expect(rule(shell, '.header .hubHeader:active')).toMatch(/color: var\(--color-accent\);/)
     expect(rule(refresh, '.btn:active:not(:disabled)')).toMatch(/color: var\(--color-accent\);/)
     expect(picker).toMatch(/\.picker button:not\(:disabled\):not\(\[aria-disabled='true'\]\):active \{\s*color/)
+  })
+
+  // Larger text set as the root font size moves rem and not the em steps, so these go by the header's width in rem,
+  // measured in script (useHeaderRoom): a size container on the sticky header makes WebKit move the page.
+  it('tightens one row by its own width in rem, and not where it has a second row', () => {
+    expect(rule(shell, '.header')).not.toMatch(/container/)
+    for (const css of [shell, refresh, picker, actions])
+      expect(css).toMatch(/@media \(min-width: 19em\) \{\s*(\.header)?\[data-header-room='tight'\] /)
   })
 })

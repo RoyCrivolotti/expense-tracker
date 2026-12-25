@@ -2,7 +2,7 @@
  * A bare icon, as every control in the app header is. The button keeps the size its ring had, so nothing beside it
  * moves, and a finger gets 44px tall, drawn by ::before, which also reaches across the gaps either side: towards the
  * name no further than the header's gap (0.4rem on a phone, 0.75rem wider), and towards the month as far as the gap
- * before it. That is 44px wide or more.
+ * before it. That is 44px wide or more except where the header tightens and the icon is narrower.
  */
 .btn {
   position: relative;
@@ -27,6 +27,15 @@
 @media (min-width: 26em) {
   .btn::before {
     left: max(-0.75rem, min(0px, 100% - 44px));
+  }
+}
+/* Narrow header (AppShell.module.css): the icon's own width. */
+@media (min-width: 19em) {
+  [data-header-room='tight'] .btn {
+    width: 1.05rem;
+  }
+  [data-header-room='tight'] .btn::before {
+    right: -0.25rem;
   }
 }
 .btn:focus-visible {
