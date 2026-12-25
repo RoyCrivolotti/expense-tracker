@@ -364,7 +364,9 @@ function measurePress(docked) {
       return
     }
     const [name_, value] = parts
-    if (name_.right > value.left + 0.5) wrong.push(`list "${name}" runs ${name_.right - value.left}px over its figure`)
+    // Beside its name, or under it where the list is too narrow for both (large text on a narrow phone).
+    if (name_.right > value.left + 0.5 && value.top < name_.bottom - 0.5)
+      wrong.push(`list "${name}" runs ${name_.right - value.left}px over its figure`)
     const next = listRows[i + 1]
     if (next && row.bottom > next.row.top + 0.5)
       wrong.push(`list "${name}" reaches ${row.bottom - next.row.top}px into the next row`)
