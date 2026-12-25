@@ -38,8 +38,11 @@ export const WORSE_BY = 4
  */
 const BY_PRESENCE = new Set(['keyboard', 'word-break'])
 
-/** The only rules a fault can be allowed under: a cut or a sideways strip can be a design; the others never are. */
-export const ALLOWABLE_RULES = new Set(['cut', 'scroll-x'])
+/**
+ * The only rules a fault can be allowed under: a cut or a sideways strip (with the fade that says so) can be a design;
+ * the others never are.
+ */
+export const ALLOWABLE_RULES = new Set(['cut', 'scroll-x', 'fade'])
 
 const SEP = ' | '
 

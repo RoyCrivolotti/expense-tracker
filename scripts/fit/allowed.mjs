@@ -1,12 +1,28 @@
 /**
- * Cuts that are meant, for `scripts/verify-fit.mjs`. Only a cut text (`cut`) or a strip that scrolls sideways
- * (`scroll-x`) can be allowed: overlapping text, a split word, a small control and a hint wider than its field never
- * are. Each entry names one element on one screen, exactly as the check prints it, and says why the cut is the design.
- * An entry that allows nothing in a run is listed as fixed, for the next refresh of the baseline to take out.
+ * Cuts that are meant, for `scripts/verify-fit.mjs`. Only a cut text (`cut`), or a strip that scrolls sideways
+ * (`scroll-x`) and its fade (`fade`), can be allowed: overlapping text, a split word, a small control and a hint wider
+ * than its field never are. Each entry names one element on one screen, exactly as the check prints it, and says why
+ * the cut is the design. An entry that allows nothing in a run is listed as fixed, for the next refresh of the baseline
+ * to take out.
  *
  * @type {import('./compare.mjs').Allowed[]}
  */
 export const ALLOWED = [
+  {
+    screen: 'analytics-*',
+    rule: 'scroll-x',
+    element: 'div.chipStrip *',
+    sizes: ['320@100', '320@125', '320@150', '375@125', '375@150', '393@125', '393@150', '430@125', '430@150'],
+    reason:
+      'The Analytics options are one line that scrolls, with a fade on each side that has more, where a phone is narrower than 375px or the text is larger; from 375px at normal size every choice fits.',
+  },
+  {
+    screen: 'analytics-*',
+    rule: 'fade',
+    element: 'div.chipStrip *',
+    sizes: ['320@100', '320@125', '320@150', '375@125', '375@150', '393@125', '393@150', '430@125', '430@150'],
+    reason: 'The fade that shows the Analytics options scroll, at the same sizes as the line itself.',
+  },
   {
     screen: 'goals-chart',
     rule: 'scroll-x',

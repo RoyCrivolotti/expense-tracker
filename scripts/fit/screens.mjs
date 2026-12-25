@@ -430,6 +430,31 @@ export const SCREENS = [
     },
   },
 
+  // Every state of the Analytics option chips, which must stay on one line on a phone: the words change with the
+  // choice, so each is measured on its own, the row alone.
+  ...[
+    ['month', 'vs last month'],
+    ['month', 'vs 3-mo avg'],
+    ['month', 'vs last year'],
+    ['year-to-date', null],
+    ['12-months', null],
+  ].flatMap(([period, compare], i, all) =>
+    ['Committed', 'Paid only'].map((basis, j) => ({
+      id: `analytics-chips-${period}${compare ? `-${compare.replace(/\W+/g, '-').replace(/^vs-/, '')}` : ''}-${basis === 'Committed' ? 'committed' : 'paid'}`,
+      scope: /** @type {const} */ ('page'),
+      root: (h) => h.page.locator('[class*="_filterRow_"]').first(),
+      open: async (h) => {
+        await h.nav('Analytics')
+        const periodLabel = { month: 'Month', 'year-to-date': 'Year to date', '12-months': '12 months' }[period]
+        await h.page.getByRole('combobox', { name: 'Period' }).selectOption({ label: periodLabel })
+        if (compare) await h.page.getByRole('combobox', { name: 'Compare against' }).selectOption({ label: compare })
+        await h.page.getByRole('combobox', { name: 'Spending basis' }).selectOption({ label: basis })
+      },
+      // The choice lasts while Analytics is open, so the walk starts again from a fresh page after the last one.
+      ...(i === all.length - 1 && j === 1 ? { reloadAfter: true } : {}),
+    })),
+  ),
+
   // Goals.
   {
     id: 'goals-chart-full-screen',

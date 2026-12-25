@@ -211,6 +211,38 @@ describe('the Analytics options', () => {
     }
   })
 
+  it('brings a chip wholly into view a frame after a choice widens it, once the fade it must clear is on', () => {
+    const frames: FrameRequestCallback[] = []
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback)
+      return frames.length
+    })
+    const calls: { chip: Element; fading: boolean }[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      const strip = this.parentElement as HTMLElement
+      calls.push({ chip: this, fading: strip.hasAttribute('data-more-after') })
+    })
+    try {
+      renderShell()
+      const strip = choice('Period').closest('div') as HTMLDivElement
+      Object.defineProperty(strip, 'clientWidth', { configurable: true, get: () => 300 })
+      Object.defineProperty(strip, 'scrollWidth', { configurable: true, get: () => 340 })
+      frames.length = 0
+      expect(calls).toEqual([])
+
+      fireEvent.change(choice('Period'), { target: { value: 'last12' } })
+      // Not in the redraw that widens the chip, in which the strip turns its fade on only afterwards.
+      expect(calls).toEqual([])
+      expect(strip.hasAttribute('data-more-after')).toBe(true)
+
+      act(() => frames.forEach((callback) => callback(0)))
+      expect(calls).toEqual([{ chip: choice('Period').parentElement, fading: true }])
+    } finally {
+      frame.mockRestore()
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
   it('offers only the basis on Spending', () => {
     renderShell()
     fireEvent.click(screen.getByRole('tab', { name: 'Spending' }))
