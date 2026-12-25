@@ -157,7 +157,8 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       return signIn.serve(req, res, async () => {
         const answer = state.api.get(url.pathname)
         if (answer === undefined) return Response.json({ error: 'There is no API behind this server' }, { status: 404 })
-        return Response.json(await (typeof answer === 'function' ? answer(url) : answer))
+        const body = await (typeof answer === 'function' ? answer(url) : answer)
+        return body instanceof Response ? body : Response.json(body)
       })
     }
     if (url.pathname.startsWith('/api/')) {

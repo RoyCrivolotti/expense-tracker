@@ -87,12 +87,18 @@ async function tagHere(): Promise<string | StoreOutcome> {
   return within(asked, STORE_TAG_MS, failed('keel-unreachable'))
 }
 
-/** For a tap on Subscribe. The screen opens over the page, which hears nothing until it has gone. */
-export async function subscribe(): Promise<StoreVisit> {
+/**
+ * For a tap on Subscribe. The screen opens over the page, which hears nothing until it has gone. `onHanded` is told when
+ * the app has handed over transactions, before the server is asked about them: the purchase is not confirmed until then.
+ */
+export async function subscribe(onHanded?: () => void): Promise<StoreVisit> {
   const none = await whyNoStore()
   if (none) return { app: none, claims: [] }
   const tag = await tagHere()
-  return typeof tag === 'string' ? settle(await openStore(tag)) : { app: tag, claims: [] }
+  if (typeof tag !== 'string') return { app: tag, claims: [] }
+  const app = await openStore(tag)
+  if ('ids' in app) onHanded?.()
+  return settle(app)
 }
 
 /** For a tap on Restore. */

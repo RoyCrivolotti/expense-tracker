@@ -1,0 +1,33 @@
+.egg {
+  flex: none;
+  overflow: visible;
+}
+.filled {
+  fill: var(--exp-brand);
+}
+.outline {
+  fill: none;
+  stroke: var(--exp-brand);
+  stroke-width: 3.4;
+  stroke-dasharray: 6.5 5;
+}
+.nest {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+/* Fills from the share it had, as the person looks: the clip's top rises to the new share. */
+.rising {
+  animation: rise 900ms var(--motion-ease-out) both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(var(--egg-from, 0));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rising {
+    animation: none;
+  }
+}
