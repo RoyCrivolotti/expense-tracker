@@ -37,6 +37,17 @@ function setup() {
 }
 
 describe('useScenarioEditor', () => {
+  it('draws the plan and its edits in orange, and never puts the orange in what is saved', () => {
+    const { result, other } = setup()
+    expect(result.current.deferredDraft.color).toBe('var(--exp-plan)')
+    expect(result.current.startLater.source.color).toBe('var(--exp-plan)')
+    act(() => result.current.patchDraft({ monthlyContributionCents: 77_000 }))
+    expect(result.current.deferredDraft).toMatchObject({ color: 'var(--exp-plan)', monthlyContributionCents: 77_000 })
+    expect(result.current.draft.color).toBe('#6366f1')
+    act(() => result.current.selectScenario(other))
+    expect(result.current.deferredDraft.color).toBe(other.color)
+  })
+
   describe('when the saved scenario changes under it', () => {
     /** The data a refresh brings back after another device re-baselined the plan. */
     function refreshWith(

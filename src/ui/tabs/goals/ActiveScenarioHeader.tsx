@@ -4,7 +4,7 @@ import type { GoalScenario } from '#src/types.ts'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
 import { SCENARIO_NAME_MAX_LENGTH, saveAsNewName } from '#src/engine/index.ts'
-import { ColorSwatchPicker } from '#src/ui/components/ColorSwatchPicker.tsx'
+import { ScenarioColorPicker } from './ScenarioColorPicker'
 import { ConfirmSheet } from '#src/ui/components/ConfirmSheet.tsx'
 import { Presence } from '#src/ui/components/Presence.tsx'
 import { EXIT_MS } from '#src/ui/hooks/motion.ts'
@@ -126,7 +126,7 @@ export function ActiveScenarioHeader({
   return (
     <div className={styles.activeHeader}>
       <div className={styles.activeHeaderTop}>
-        <ColorSwatchPicker color={draft.color} onChange={(color) => onPatch({ color })} label="Scenario color" />
+        <ScenarioColorPicker draft={draft} loaded={activeScenario} onPatch={onPatch} />
         <input
           className={styles.renameInput}
           value={draft.name}

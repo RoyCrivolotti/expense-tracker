@@ -14,6 +14,11 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **On a phone, the card no longer sits over the list under the Goals chart.** With the chart near the top of the screen there is no room for the card above it, and below it the card would cover the list's own rows; while a line of that list can be read it now shows nothing there, and the rows you can see are the reading, with the pressed year marked on the chart and heading the list. With room above the chart the card shows there as before, and with the list out of sight altogether the card can still sit below the chart.
 
+## December 2026 (The plan in orange)
+
+- **On Goals your plan is drawn in Keel's orange everywhere**: its line, its "from today" line, its chip and its dot in the lists and tables. Every other scenario keeps the colour you gave it, and one that stops being the plan goes back to its own. The line styles have not changed.
+- **A scenario saved in amber is now drawn in plum, and one in lime in a darker green.** Both were too close to the orange, lime for someone who does not see red or green. Flags and labels keep the two colours.
+
 ## December 2026 (Suggestions when correcting a description)
 
 - **Editing a transaction now suggests descriptions as you type, as adding one does.** Picking one changes the description only: the category, the account and everything else stay as they are. Nothing opens until you type.

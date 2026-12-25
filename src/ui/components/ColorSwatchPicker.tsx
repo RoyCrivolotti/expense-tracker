@@ -17,6 +17,8 @@ interface ColorSwatchPickerProps {
   disabled?: boolean
   /** Names the group for assistive tech, e.g. "Scenario color", "Flag colour". */
   label: string
+  /** How a preset is shown where it is drawn as another colour than the one saved. */
+  shownAs?: (preset: string) => string
 }
 
 /**
@@ -24,7 +26,7 @@ interface ColorSwatchPickerProps {
  * escape hatch. The presets are chosen to stay legible on both themes, so
  * prefer them; a custom value is allowed but is the user's own risk.
  */
-export function ColorSwatchPicker({ color, onChange, disabled, label }: ColorSwatchPickerProps) {
+export function ColorSwatchPicker({ color, onChange, disabled, label, shownAs }: ColorSwatchPickerProps) {
   const colorInputRef = useRef<HTMLInputElement>(null)
   const current = normalizeHex(color)
   const isPreset = SCENARIO_COLORS.some((c) => normalizeHex(c) === current)
@@ -36,7 +38,7 @@ export function ColorSwatchPicker({ color, onChange, disabled, label }: ColorSwa
           key={preset}
           type="button"
           className={`${styles.colorSwatch}${normalizeHex(preset) === current ? ` ${styles.colorSwatchActive}` : ''}`}
-          style={{ background: preset }}
+          style={{ background: shownAs ? shownAs(preset) : preset }}
           aria-label={`Use color ${preset}`}
           aria-pressed={normalizeHex(preset) === current}
           disabled={disabled}

@@ -5,6 +5,7 @@ import { purchaseYearBreakdown } from '#src/engine/index.ts'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { pointSeriesValueAt } from './checkinChartUtils'
 import type { ScenarioLegendBreakdown, ScenarioLegendItem } from './ScenarioSeriesLegend'
+import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { yearLabel } from '../yearLabel'
 
 /** One line of the hero chart: a saved scenario, or the draft being edited. */
@@ -164,7 +165,7 @@ export function legendRows(
   const drawnById = new Map(drawn.flatMap((d) => (d.scenarioId !== undefined ? [[d.scenarioId, d] as const] : [])))
   const rows = scenarios.flatMap((s) => {
     if (hiddenIds.has(s.id))
-      return [{ label: s.name, color: s.color, scenarioId: s.id, hidden: true, valueCents: null }]
+      return [{ label: s.name, color: scenarioInk(scenarioColor(s)), scenarioId: s.id, hidden: true, valueCents: null }]
     const item = drawnById.get(s.id)
     return item ? [item] : []
   })

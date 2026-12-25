@@ -4,7 +4,7 @@ import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { checkinInvestedCents } from '#src/engine/index.ts'
 import type { StartLater } from './StartLaterSheet'
 
-/** What the "Start a copy later…" sheet reads from the editor: the draft as it stands, every check-in's invested total, and the create path. */
+/** What the "Start a copy later…" sheet reads from the editor: the draft as it is drawn (the copy takes a colour of its own), every check-in's invested total, and the create path. */
 export function useStartLater(
   dataset: ExpenseDataset,
   draft: NewGoalScenario,

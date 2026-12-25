@@ -208,7 +208,7 @@ describe('a scenario that starts later, read on the hero chart', () => {
   it('marks where it starts, and says when while nothing is pointed at', () => {
     const { container } = render(<Chart legendStore={createHeroLegendStore()} />)
     expect(screen.getByText('starts Jul 2027')).toBeInTheDocument()
-    expect(svgOf(container).querySelectorAll('circle[style*="245, 158, 11"]').length).toBeGreaterThanOrEqual(1)
+    expect(svgOf(container).querySelectorAll('circle[style*="162, 28, 175"]').length).toBeGreaterThanOrEqual(1)
     pointAt(svgOf(container), 5)
     expect(screen.queryByText('starts Jul 2027')).not.toBeInTheDocument()
   })

@@ -4,6 +4,7 @@ import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { crossingYears, scenarioToParams, wholeYearsToAmount, yearsBetween } from '#src/engine/index.ts'
 
 export { yearsBetween }
+import { scenarioColor } from '../scenarioInk'
 import { tableName } from '../scenarioNames'
 
 export type RowKind = 'plan' | 'saved' | 'fromToday' | 'draft'
@@ -60,7 +61,7 @@ function sourcesOf(
         id: String(s.id),
         kind: s.isActive ? 'plan' : 'saved',
         name: tableName(s.name, names),
-        color: s.color,
+        color: scenarioColor(s),
         startDate: s.planStartDate,
         params: scenarioToParams(s, inflationRate),
       },
@@ -71,7 +72,7 @@ function sourcesOf(
               id: 'from-today',
               kind: 'fromToday' as const,
               name: `${tableName(s.name, names)}, from today`,
-              color: s.color,
+              color: scenarioColor(s),
               startDate: fromToday.since,
               params: scenarioToParams(fromToday.scenario, inflationRate),
             },

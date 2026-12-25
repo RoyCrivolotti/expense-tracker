@@ -13,7 +13,7 @@ import {
 } from '#src/engine/index.ts'
 import { planMoneyLabel } from '../planMoneyLabel'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
-import { scenarioInk } from '../scenarioInk'
+import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { monthYear } from './heroAxisText'
 import { NO_HIDDEN, type LineReading, type ScenarioLine } from './heroLegendState'
 
@@ -71,7 +71,14 @@ export function scenarioLines(
 ): ScenarioLine[] {
   const sources: LineSource[] = saved
     .filter((s) => (s.id !== activeId || dirty) && !hiddenIds.has(s.id))
-    .map((s) => ({ id: `saved-${s.id}`, scenarioId: s.id, name: s.name, color: s.color, dashed: false, scenario: s }))
+    .map((s) => ({
+      id: `saved-${s.id}`,
+      scenarioId: s.id,
+      name: s.name,
+      color: scenarioColor(s),
+      dashed: false,
+      scenario: s,
+    }))
   sources.push({
     id: 'draft',
     scenarioId: null,

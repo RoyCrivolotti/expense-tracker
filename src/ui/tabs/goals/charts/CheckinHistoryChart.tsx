@@ -10,6 +10,7 @@ import { planLineOf, projectNetWorth, scenarioToParams, yearOffsetFromDate, form
 import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { PLAN_COLOR } from '../scenarioInk'
 import { planMoneyLabel } from '../planMoneyLabel'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { buildCheckinTooltip, placeOfStop, planStops, readingTooltip, realCheckinReadings } from './checkinChartUtils'
@@ -104,7 +105,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
     [plan, planStartDate, window, checkins, accounts, elapsedYears, inflationRate, narrow],
   )
 
-  const planColor = plan?.color
+  const planColor = plan ? PLAN_COLOR : undefined
   const tooltip = useCallback(
     (i: number) => (model ? stopTooltip(model, i, format, planColor) : { title: '', lines: [] }),
     [model, format, planColor],
@@ -115,7 +116,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
   const chartSeries: ChartSeries[] = [
     {
       id: 'plan',
-      color: plan.color,
+      color: PLAN_COLOR,
       values: model.series.values,
       ...(model.series.preStep ? { preStep: model.series.preStep } : {}),
       // Placed on the axis' own places, so its dot is drawn on the line at a check-in between two of them.
@@ -164,7 +165,7 @@ export function CheckinHistoryChart({ checkins, accounts, plan }: Props) {
       />
       <ChartLegend
         items={[
-          { label: 'Plan', color: plan.color },
+          { label: 'Plan', color: PLAN_COLOR },
           { label: 'Actual', color: ACTUAL_COLOR },
         ]}
       />

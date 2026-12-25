@@ -55,6 +55,9 @@
   --exp-brand: #e07b1a;
   /* What sits on the orange. White on it is 3.0:1 in light and 2.2:1 in dark; this ink is 5.8 and 8.8. */
   --exp-brand-ink: #1a1a1a;
+  /* The plan on Goals: the orange of the mark, darker in light by as little as keeps its line and its dot over 3:1 on
+     every ground they sit on. The selected chip on a computer is the hardest, at 3.02. Text on it is --exp-brand-ink. */
+  --exp-plan: color-mix(in srgb, var(--exp-brand) 89%, black);
   --exp-expense: #a82117;
   --exp-refund: var(--color-accent);
   --exp-investment: #7c3aed;
@@ -221,6 +224,7 @@ html[data-keyboard-open] {
     --exp-income: #6fcf97;
     --exp-brand: #fb9a3c;
     --exp-brand-ink: #0f1115;
+    --exp-plan: var(--exp-brand);
     --exp-expense: #f28b82;
     --exp-refund: var(--color-accent);
     --exp-investment: #c4b5fd;
@@ -262,6 +266,7 @@ html[data-exp-theme='light'] {
   --exp-income: #196640;
   --exp-brand: #e07b1a;
   --exp-brand-ink: #1a1a1a;
+  --exp-plan: color-mix(in srgb, var(--exp-brand) 89%, black);
   --exp-expense: #a82117;
   --exp-refund: var(--color-accent);
   --exp-investment: #7c3aed;
@@ -302,6 +307,7 @@ html[data-exp-theme='dark'] {
   --exp-income: #6fcf97;
   --exp-brand: #fb9a3c;
   --exp-brand-ink: #0f1115;
+  --exp-plan: var(--exp-brand);
   --exp-expense: #f28b82;
   --exp-refund: var(--color-accent);
   --exp-investment: #c4b5fd;
