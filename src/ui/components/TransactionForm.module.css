@@ -94,12 +94,6 @@
   outline: none;
 }
 
-.amount {
-  font-size: 1.4rem !important;
-  font-weight: 680;
-  font-variant-numeric: tabular-nums;
-}
-
 .row {
   display: flex;
   gap: 0.7rem;

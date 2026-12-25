@@ -138,7 +138,7 @@ const inSight = (p) => p.top >= -0.5 && p.bottom <= p.height + 0.5 && p.onTop
 async function checkSheet(
   browser,
   phone,
-  { name, open, field, save },
+  { name, open, field, save, from },
 ) {
   const where = `${phone.name} ${name}, keyboard up`
   const { context, page } = await openList(browser, phone)
@@ -147,8 +147,13 @@ async function checkSheet(
   await sheet.waitFor()
   await page.waitForTimeout(300)
   const target = field(sheet)
-  await target.focus()
+  // `from` is the field the keyboard's next arrow comes from: focused first, with the keyboard up, then the target.
+  await (from ? from(sheet) : target).focus()
   await keyboardUp(page, phone)
+  if (from) {
+    await target.focus()
+    await page.waitForTimeout(400)
+  }
 
   const close = sheet.getByRole('button', { name: 'Close', exact: true })
   const closeAt = await placeOf(page, close)
@@ -183,11 +188,27 @@ async function checkSheet(
       ),
     ].filter((f) => !f.disabled && f.getClientRects().length > 0)
     const above = stops[stops.indexOf(el) - 1]
+    /** The box of the field above, and whether it and the focused field can both fit between the header and the sheet's foot. */
+    function tallBox(
+      box,
+      focused,
+      sheetNode,
+      headerBottom,
+    ) {
+      const b = box.getBoundingClientRect()
+      const room = sheetNode.getBoundingClientRect().bottom - headerBottom
+      return { boxTop: b.top, boxBottom: b.bottom, bothFit: focused.getBoundingClientRect().bottom - b.top <= room }
+    }
     const r = above?.getBoundingClientRect()
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
     return {
       top: (el.closest('label') ?? el).getBoundingClientRect().top,
       header: header.bottom,
+      // A field taller than usual (the large amount) is shown whole, box and all, below the header, so the keyboard's
+      // arrows can reach it (useFieldReveal); wholly under it only where it and this field cannot both fit.
+      aboveTall: r ? r.height > 3 * rem : false,
       aboveMiddle: r ? r.top + r.height / 2 : null,
+      ...(above ? tallBox(above.closest('label') ?? above, el, sheetEl, header.bottom) : {}),
     }
   })
   check(
@@ -196,12 +217,21 @@ async function checkSheet(
     caption.top >= caption.header - 0.5,
     `caption at ${px(caption.top)}, header ends at ${px(caption.header)}`,
   )
-  if (caption.aboveMiddle !== null)
+  if (caption.aboveMiddle !== null && !caption.aboveTall)
     check(
       where,
       "the field above keeps its middle below the header, for the keyboard's up arrow",
       caption.aboveMiddle >= caption.header,
       `its middle at ${px(caption.aboveMiddle)}, header ends at ${px(caption.header)}`,
+    )
+  if (caption.aboveTall)
+    check(
+      where,
+      caption.bothFit
+        ? "the tall field above is wholly in sight below the header, for the keyboard's up arrow"
+        : 'the tall field above, which cannot fit with this one, is wholly under the header, never sliced',
+      caption.bothFit ? caption.boxTop >= caption.header - 0.5 : caption.boxBottom <= caption.header + 0.5,
+      `its box ${px(caption.boxTop)} to ${px(caption.boxBottom)}, header ends at ${px(caption.header)}`,
     )
   const sheetAt = await sheet.evaluate((el) => {
     const r = el.getBoundingClientRect()
@@ -279,6 +309,14 @@ const CASES = [
   { name: 'editing a payment, Description', open: editOne, field: description, save: submit },
   { name: 'adding a payment, Amount', open: addNew, field: amount, save: submit },
   { name: 'adding a payment, Description', open: addNew, field: description, save: submit },
+  {
+    name: 'editing a payment, Description by the arrow',
+    open: editOne,
+    field: description,
+    save: submit,
+    from: amount,
+  },
+  { name: 'adding a payment, Description by the arrow', open: addNew, field: description, save: submit, from: amount },
   {
     name: 'adding several, a row amount',
     open: async (page) => {

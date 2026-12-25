@@ -1,0 +1,82 @@
+/* The whole band is the label, so a tap anywhere along it puts the caret in the amount. */
+.amount {
+  display: block;
+  padding: 0.35rem 0 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+  cursor: text;
+}
+/* No box around the number, so focus shows on its line instead. */
+.amount:focus-within {
+  border-bottom-color: var(--color-accent);
+  box-shadow: 0 1px 0 var(--color-accent);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15em;
+  min-width: 0;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+/* The sizes amountFit.ts steps through, largest first, never under 16px. */
+.line,
+.line[data-size='large'] {
+  font-size: 2.5rem;
+}
+.line[data-size='medium'] {
+  font-size: 2rem;
+}
+.line[data-size='small'] {
+  font-size: 1.5rem;
+}
+.line[data-size='smaller'] {
+  font-size: 1.25rem;
+}
+.line[data-size='smallest'] {
+  font-size: max(1rem, 16px);
+}
+
+/*
+ * The selector repeats theme.css's phone rule, which pins every field to 16px so that iOS does not zoom the page,
+ * and adds this class to out-rank it. The amount is drawn larger than that and never smaller, so the page still
+ * does not zoom.
+ */
+.input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='hidden']) {
+  font-size: 1em !important;
+}
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  letter-spacing: -0.01em;
+  outline: none;
+  /* One height at every size, that of the largest, so nothing below the amount moves as it steps down while typed.
+     Set, not left to the line: Chromium also draws an empty field at the font's own line height. */
+  height: 3.125rem;
+  line-height: 3.125rem;
+}
+/* The hint in the browser's own colour, as "e.g. Mercadona" below it, and at regular weight, so an empty field does
+   not read as a typed zero. */
+.input::placeholder {
+  font-weight: 400;
+}
+/* Where a field can be as wide as its text, the symbol sits right after the number rather than at the far edge. */
+@supports (field-sizing: content) {
+  .input {
+    flex: 0 1 auto;
+    field-sizing: content;
+    min-width: 1ch;
+  }
+}
+
+.symbol {
+  flex: none;
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}

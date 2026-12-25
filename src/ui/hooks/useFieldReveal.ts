@@ -25,6 +25,8 @@ export const REVEAL_EDGE_GAP_PX = 32
  * its lower third showing, the up arrow did nothing, and with a little over half of it showing it moved there.
  */
 export const REVEAL_PEEK_PX = 12
+/** A field above taller than this, in rem, is a tall one (the large amount is 3.125rem; a usual field 2.75rem). */
+export const TALL_FIELD_REM = 3
 
 /** What the keyboard's arrows move between. A select is skipped by them, and so are checkboxes and file pickers. */
 const ARROW_STOPS =
@@ -97,11 +99,32 @@ export function revealTop(
   const before = fieldBefore(field, scroller)
   if (!before) return Math.max(0, target)
   const { bottom, height } = before.getBoundingClientRect()
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  if (height > TALL_FIELD_REM * rem) return tallAbove(before, field, scroller, { top, target })
   const peek = scroller.scrollTop + bottom - height / 2 - top - REVEAL_PEEK_PX
   if (peek >= target) return Math.max(0, target)
   const shownBottom = scroller.getBoundingClientRect().bottom
   const fieldBottomThere = field.getBoundingClientRect().bottom - (peek - scroller.scrollTop)
   return Math.max(0, fieldBottomThere <= shownBottom ? peek : target)
+}
+
+/**
+ * Where the scroller goes when the field above is taller than usual, as the large amount is: that field is shown whole,
+ * its box just under what sticks to the top, so the amount just typed stays in sight and the keyboard's up arrow, which
+ * moves only to a field whose middle is on screen, can go back to it. Only where it and the focused field cannot both
+ * fit above the keyboard does its box go wholly under the top, never a slice of it.
+ */
+function tallAbove(
+  above: Element,
+  field: Element,
+  scroller: HTMLElement,
+  { top, target }: { top: number; target: number },
+): number {
+  const box = (above.closest('label') ?? above).getBoundingClientRect()
+  const whole = scroller.scrollTop + box.top - top
+  const fieldBottomThere = field.getBoundingClientRect().bottom - (whole - scroller.scrollTop)
+  if (fieldBottomThere <= scroller.getBoundingClientRect().bottom) return Math.max(0, whole)
+  return Math.max(0, target, scroller.scrollTop + box.bottom - top)
 }
 
 /**
@@ -179,6 +202,12 @@ export function useFieldReveal(
       else stop()
     })
     observer.observe(document.documentElement, { attributes: true, attributeFilter: [KEYBOARD_OPEN_ATTR] })
+    // As the keyboard comes up the sheet grows to the whole visible area, its header takes its pinned height and a line
+    // that sticks under it moves down with it (the review view's bank message), all after the field was first placed:
+    // it is placed again when any of them changes size.
+    const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => keyboardOpen() && reveal()) : null
+    resized?.observe(scroller)
+    for (const cover of scroller.querySelectorAll('[data-sheet-header], [data-reveal-cover]')) resized?.observe(cover)
     scroller.addEventListener('focusin', onFocusIn)
     scroller.addEventListener('touchstart', stop, { passive: true })
     scroller.addEventListener('wheel', stop, { passive: true })
@@ -186,6 +215,7 @@ export function useFieldReveal(
       stop()
       if (pending !== undefined) clearTimeout(pending)
       observer.disconnect()
+      resized?.disconnect()
       scroller.removeEventListener('focusin', onFocusIn)
       scroller.removeEventListener('touchstart', stop)
       scroller.removeEventListener('wheel', stop)

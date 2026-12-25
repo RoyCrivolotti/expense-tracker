@@ -435,6 +435,43 @@ async function checkBar(
  * top, the field being typed in just under it with the middle of the field above still in sight, and all of it back
  * once the mark goes.
  */
+/**
+ * How much further down Description may sit under the bank's line when the field above it is the large amount: that
+ * field is kept wholly in sight so the keyboard's arrows can reach it (useFieldReveal), where a field of the usual
+ * height kept only its lower half in sight. Its box is 66px against half of a usual 61px one, so about 36px more over
+ * Description's caption at the app's text size, which costs about one suggestion row at 375x667.
+ */
+const TALL_AMOUNT_EXTRA_PX = 36
+
+/**
+ * Amount above Description, with the keyboard up: a usual field keeps its middle in sight for the keyboard's up arrow;
+ * the large amount is wholly in sight below the bank's line, its whole box, and wholly under it only where it and
+ * Description cannot both fit above the keyboard. Never a slice of it.
+ */
+function amountInSight(
+  where,
+  how,
+  m,
+) {
+  if (!m.amountTall) {
+    check(
+      where,
+      `the middle of Amount above it stays in sight, ${how}`,
+      m.amountMiddle > m.coverBottom,
+      `middle at ${px(m.amountMiddle)}, line ends at ${px(m.coverBottom)}`,
+    )
+    return
+  }
+  check(
+    where,
+    m.bothFit
+      ? `the amount above it is wholly in sight below the line, for the keyboard's up arrow, ${how}`
+      : `the amount above it, which cannot fit with Description, is wholly under the line, ${how}`,
+    m.bothFit ? m.amountBoxTop >= m.coverBottom - 0.5 : m.amountBoxBottom <= m.coverBottom + 0.5,
+    `its box ${px(m.amountBoxTop)} to ${px(m.amountBoxBottom)}, line ends at ${px(m.coverBottom)}`,
+  )
+}
+
 async function checkKeyboard(
   browser,
   viewport,
@@ -493,11 +530,20 @@ async function checkKeyboard(
         sheetTop: rect(el).top,
         captionTop: label ? rect(label).top : NaN,
         amountMiddle: rect(amountField).top + rect(amountField).height / 2,
+        amountBoxTop: rect(amountField.closest('label') ?? amountField).top,
+        amountBoxBottom: rect(amountField.closest('label') ?? amountField).bottom,
+        // Whether the amount's box and the focused field can both fit between the line and the sheet's foot.
+        bothFit:
+          rect(focused).bottom - rect(amountField.closest('label') ?? amountField).top <=
+          rect(el).bottom - rect(from).bottom,
+        // The large amount is taller than a usual field, and useFieldReveal keeps it wholly in sight.
+        amountTall: rect(amountField).height > 3 * parseFloat(getComputedStyle(document.documentElement).fontSize),
         atEnd: el.scrollTop >= el.scrollHeight - el.clientHeight - 1,
       }
     })
   let m = await measure()
   check(where, 'the bar is out of the way', !m.barShown)
+  amountInSight(where, 'by a tap', m)
   // Scrolled back to the top, the line sits under the header, and the sheet's colour it carries above it must stop
   // short of the header.
   await sheet.evaluate((el) => el.scrollTo(0, 0))
@@ -528,27 +574,34 @@ async function checkKeyboard(
   check(
     where,
     'Description is just under the line',
-    m.captionTop >= m.coverBottom - 0.5 && (m.captionTop - m.coverBottom < 60 || m.atEnd),
+    m.captionTop >= m.coverBottom - 0.5 &&
+      (m.captionTop - m.coverBottom < 60 + (m.amountTall ? TALL_AMOUNT_EXTRA_PX : 0) || m.atEnd),
     `caption at ${px(m.captionTop)}, line ends at ${px(m.coverBottom)}`,
   )
-  check(
-    where,
-    "the middle of Amount above it stays in sight, for the keyboard's up arrow",
-    m.amountMiddle > m.coverBottom,
-    `middle at ${px(m.amountMiddle)}, line ends at ${px(m.coverBottom)}`,
-  )
+  amountInSight(where, 'by the arrow', m)
 
   await description.fill('din')
   await page.waitForTimeout(200)
   const options = await sheet.getByRole('listbox').getByRole('option').all()
   let shown = 0
   for (const option of options) if ((await inView(option)).ok) shown++
+  // The large amount kept wholly in sight above Description takes about one suggestion row (TALL_AMOUNT_EXTRA_PX); the
+  // one it pushes out is a scroll away.
+  const pushedOut = m.amountTall ? 1 : 0
   check(
     where,
-    'every suggestion under Description is in view',
-    options.length > 1 && shown === options.length,
+    m.amountTall
+      ? 'every suggestion under Description but the one the large amount takes the room of is in view'
+      : 'every suggestion under Description is in view',
+    options.length > 1 && shown >= options.length - pushedOut,
     `${shown} of ${options.length}`,
   )
+  if (pushedOut) {
+    const last = options[options.length - 1]
+    await last.scrollIntoViewIfNeeded()
+    const reached = await inView(last)
+    check(where, 'and the last suggestion can be scrolled to and pressed', reached.ok, reached.at)
+  }
 
   await amount.focus()
   await page.waitForTimeout(200)

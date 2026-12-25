@@ -37,17 +37,36 @@ function placeElements(scroller: () => HTMLElement | null) {
   })
 }
 
+/** Where the amount's box and field sit and how tall they are: usual, tall, or too tall to fit with Description. */
+const AMOUNT_AT = {
+  usual: { label: { y: 200, h: 70 }, input: { y: 224, h: 46 } },
+  near: { label: { y: 200, h: 70 }, input: { y: 224, h: 52 } },
+  // So tall that, shown whole, it would leave Description below the 300px the sheet shows.
+  far: { label: { y: 60, h: 220 }, input: { y: 84, h: 196 } },
+}
+
+function amountAt(
+  tall: 'near' | 'far' | false,
+  part: 'label' | 'input',
+) {
+  const { y, h } = AMOUNT_AT[tall || 'usual'][part]
+  return { 'data-y': y, 'data-h': h }
+}
+
 function Sheet({
   enabled = true,
   cover = false,
   header = 'none',
   tallChips = false,
+  tallAmount = false,
 }: {
   enabled?: boolean
   cover?: boolean
   header?: 'none' | 'scrolls' | 'sticks'
   /** A row of chips between Category and Notes taller than the sheet shows. */
   tallChips?: boolean
+  /** An amount field taller than usual, as the payment sheet's large amount, close above Description or further. */
+  tallAmount?: 'near' | 'far' | false
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useFieldReveal(ref, enabled)
@@ -75,9 +94,9 @@ function Sheet({
           From your bank
         </section>
       ) : null}
-      <label data-y="200" data-h="70">
+      <label {...amountAt(tallAmount, 'label')}>
         Amount
-        <input aria-label="Amount" data-y="224" data-h="46" />
+        <input aria-label="Amount" {...amountAt(tallAmount, 'input')} />
       </label>
       <label data-y="290" data-h="70">
         Description
@@ -128,7 +147,13 @@ afterEach(() => {
 })
 
 function open(
-  props: { enabled?: boolean; cover?: boolean; header?: 'none' | 'scrolls' | 'sticks'; tallChips?: boolean } = {},
+  props: {
+    enabled?: boolean
+    cover?: boolean
+    header?: 'none' | 'scrolls' | 'sticks'
+    tallChips?: boolean
+    tallAmount?: 'near' | 'far' | false
+  } = {},
 ) {
   const view = render(<Sheet {...props} />)
   sheet = view.getByTestId('sheet')
@@ -208,6 +233,30 @@ describe('useFieldReveal', () => {
     focus(getByLabelText('Notes'))
     // Keeping the middle of Description in sight would leave Notes 500px further down, past the sheet's 300px.
     expect(sheet!.scrollTop).toBe(800 - REVEAL_EDGE_GAP_PX)
+  })
+
+  it('shows a tall field above whole, its box just under the header, so the up arrow can go back to it', async () => {
+    const { getByLabelText } = open({ header: 'sticks', tallAmount: 'near' })
+    await keyboard(true)
+    focus(getByLabelText('Description'))
+    // The amount's box starts at 200: it goes just under the 50px header, with Description whole below it.
+    expect(sheet!.scrollTop).toBe(200 - 50)
+  })
+
+  it('scrolls a tall field above wholly under the header only when it and the field cannot both fit', async () => {
+    const { getByLabelText } = open({ header: 'sticks', tallAmount: 'far' })
+    await keyboard(true)
+    focus(getByLabelText('Description'))
+    // Whole, the amount would leave Description's foot at 350, past the 300px the sheet shows. Description's own place
+    // (290 - 50 - 12 = 228) would leave the last 2px of the amount's box (60 to 280) showing, so it goes to 280 - 50.
+    expect(sheet!.scrollTop).toBe(230)
+  })
+
+  it('keeps the middle of a usual field above in sight as before', async () => {
+    const { getByLabelText } = open({ header: 'sticks' })
+    await keyboard(true)
+    focus(getByLabelText('Description'))
+    expect(sheet!.scrollTop).toBe(224 + 23 - 50 - REVEAL_PEEK_PX)
   })
 
   it('moves nothing without the keyboard: a hardware keyboard, a desktop, or a field focused by Tab', () => {
@@ -351,5 +400,46 @@ describe('clearOfCovers', () => {
     act(() => void (sheet!.scrollTop = 200))
     clearOfCovers(getByText('Amount', { selector: 'label' }))
     expect(sheet!.scrollTop).toBe(200)
+  })
+})
+
+describe('useFieldReveal, when something in the sheet changes size', () => {
+  /** Stands in for the browser's ResizeObserver; `resize()` reports a change to every observer made. */
+  function stubResizeObserver() {
+    const observers: (() => void)[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly report: () => void
+        constructor(report: () => void) {
+          this.report = report
+          observers.push(report)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    return { resize: () => act(() => observers.forEach((report) => report())) }
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('places the field again while the keyboard is up, as the sheet grows or the header takes its pinned height', async () => {
+    const { resize } = stubResizeObserver()
+    const { getByLabelText } = open({ header: 'sticks' })
+    await keyboard(true)
+    focus(getByLabelText('Description'))
+    const placed = sheet!.scrollTop
+    act(() => void (sheet!.scrollTop = 0))
+    resize()
+    expect(sheet!.scrollTop).toBe(placed)
+  })
+
+  it('moves nothing without the keyboard', () => {
+    const { resize } = stubResizeObserver()
+    open({ header: 'sticks' })
+    act(() => void (sheet!.scrollTop = 40))
+    resize()
+    expect(sheet!.scrollTop).toBe(40)
   })
 })

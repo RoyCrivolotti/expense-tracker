@@ -152,8 +152,9 @@ export function Modal({
   useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, requestClose, trapPaused || leaving, holdsReload)
   const { offset, isDragging, progress } = useSwipeDismiss(sheetRef, requestClose, !trapPaused && !leaving)
-  useFieldReveal(sheetRef, revealFields && !leaving)
+  // Before useFieldReveal: its observer of the header must find the line under it already moved by the new height.
   useHeaderHeight(sheetRef, revealFields)
+  useFieldReveal(sheetRef, revealFields && !leaving)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Skip the first run: useFocusTrap already sends initial focus to the first
