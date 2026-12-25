@@ -29,14 +29,24 @@ describe('retry-unstarted-jobs.yml', () => {
     }
   })
 
-  it('has the gates unchanged: each still fails unless every engine passed', () => {
+  it('leaves nothing but every engine passing to turn a gate green, and lets a gate end the run when a job never started', () => {
     for (const [file, job] of [
       ['verify-goals-browser.yml', 'goals-browser'],
       ['verify-review-browser.yml', 'review-browser'],
       ['verify-offline-start.yml', 'offline-start'],
     ]) {
       const text = code(workflow(file))
-      expect(text, file).toContain('if: always()')
+      const gate = text.slice(text.indexOf(`\n  ${job}-gate:\n`))
+      // Not `always()`: a run a newer push replaced is cancelled whole, and its gate with it, not failed.
+      expect(gate, file).toContain('\n    if: ${{ !cancelled() }}\n')
+      // Only the gate may cancel, and only where no job failed.
+      expect(text.match(/actions: write/g), file).toHaveLength(1)
+      expect(gate, file).toContain('\n      actions: write')
+      expect(gate.match(/^ +if: .+$/gm)?.slice(1), file).toEqual([
+        `        if: needs.${job}.result == 'cancelled'`,
+        `        if: needs.${job}.result == 'cancelled'`,
+      ])
+      expect(gate, file).toContain('run: node scripts/end-unstarted-run.mjs\n')
       expect(text, file).toMatch(new RegExp(`\\[ "\\$\\{\\{ needs\\.${job}\\.result \\}\\}" = success \\]`))
       expect(text, file).not.toContain('continue-on-error')
     }
