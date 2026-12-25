@@ -32,6 +32,24 @@
   margin-top: 0.5rem;
 }
 
+/* With large text on a narrow phone a row of segments ran off the card: "Horizon" 29px past the screen's edge at 320px,
+   "Nominal" mostly off its other edge. A row of them is never wider than its row now: a card header's wraps, and the
+   money switch's "Purchasing power" breaks onto two lines. Where they fit, which is everywhere at the usual text size,
+   nothing moves. No container query: a size container in a card's header made WebKit move the page when a lever in the
+   bar on a computer took focus. */
+.chartHeaderRow [role='radiogroup'] {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.displayModeRow [role='radiogroup'] {
+  max-width: 100%;
+}
+
+.displayModeRow [role='radiogroup'] > button {
+  white-space: normal;
+}
+
 /* The stepper can carry an error line under it, so the label lines up with its text rather
    than with the middle of the pair. */
 .inflationRow {
