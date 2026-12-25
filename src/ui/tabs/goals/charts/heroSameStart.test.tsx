@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GoalScenario } from '#src/types.ts'
 import { planFromToday } from '#src/engine/index.ts'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
@@ -166,8 +167,10 @@ describe('the hero chart when every scenario starts on one day', () => {
   for (const c of CASES) {
     it(`draws and says what it always has: ${c.name}`, () => {
       media(c.narrow)
+      const io = installFakeIntersectionObserver()
       const { container, store, unmount } = renderCase(c)
       const svg = container.querySelector('svg[role="img"]')!
+      if (c.narrow) svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
       const seen: Record<string, unknown> = { rest: reading(container, store) }
       for (const [label, key, times] of [
         ['first year', 'Home', 0],
@@ -177,6 +180,8 @@ describe('the hero chart when every scenario starts on one day', () => {
       ] as const) {
         fireEvent.keyDown(svg, { key })
         for (let i = 0; i < times; i++) fireEvent.keyDown(svg, { key: 'ArrowRight' })
+        // On a phone the tooltip shows while the legend is out of view and the chart is in it.
+        if (c.narrow) act(() => io.emit(0.8))
         seen[label] = reading(container, store)
       }
       fireEvent.keyDown(svg, { key: 'Escape' })

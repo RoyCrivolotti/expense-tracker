@@ -83,11 +83,11 @@ export function variantProps(
         height: heroHeight(narrow),
         markerYears,
         lifeEventMarkers,
-        // The list under the chart, or on a wide screen the chips above it, reads every line at the year pointed at,
-        // so the hero has no tooltip. On a phone the year is written on its line instead, so the chart itself says
-        // which year the list is reading.
-        tooltipMode: 'hidden' as const,
-        yearOnLine: narrow,
+        // On a wide screen the chips above the chart read every line at the year pointed at, so it has no card. On a
+        // phone the card is the one readout that stays in sight while a finger is on the chart: the list under it is
+        // under the hand. It keeps above the chart, since below is where the hand is.
+        tooltipMode: narrow ? ('full' as const) : ('hidden' as const),
+        dockBelow: false,
         onActiveIndexChange,
         // Its values are read where it is pointed at, so a few light lines are enough to place them.
         grid: 'quiet' as const,

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { NetWorthChart } from './NetWorthChart'
 import { createHeroLegendStore } from './heroLegendStore'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
@@ -732,63 +733,87 @@ describe('NetWorthChart', () => {
     expect(legendClass(true)).not.toContain('chips')
   })
 
-  it('shows no tooltip on a phone: the year goes on its line, heads the list, and is read out with its values', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  it('shows a card on a phone for every press, while the list under the chart reads the same year', () => {
+    const media = (matches: boolean) =>
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    const heroProps = {
+      milestones,
+      scenarios: [defaultDraft],
+      draft: defaultDraft,
+      activeId: defaultDraft.id,
+      variant: 'hero' as const,
+    }
+    media(true)
+    const io = installFakeIntersectionObserver()
+    const { container, unmount } = render(<NetWorthChart {...heroProps} />)
+    const svg = container.querySelector('svg[role="img"]')!
+    const legend = container.querySelector('ul')!.parentElement!
+    // Room above the chart: jsdom lays nothing out, so an unmocked rect reads as {0,0,0,0}, which the card would read
+    // as no room above. This test is about when the card shows, not which side it takes.
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+    // The one observer is the card's, on its chart.
+    const chartIs = (ratio: number) => act(() => io.emit(ratio, 0))
+
+    fireEvent.keyDown(svg, { key: 'Home' })
+    chartIs(0.8)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Year 0')
+    expect(legend).toHaveTextContent('Year 0')
+    // The chart scrolls away: the card goes with it, and the list still reads the year.
+    chartIs(0.1)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(legend).toHaveTextContent('Year 0')
+    chartIs(0.8)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Year 0')
+    fireEvent.keyDown(svg, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    unmount()
+    // On a wide screen the chips above the chart are the readout: nothing is observed or floats.
+    media(false)
+    const wide = render(<NetWorthChart {...heroProps} />)
+    expect(io.live()).toHaveLength(0)
+    fireEvent.keyDown(wide.container.querySelector('svg[role="img"]')!, { key: 'Home' })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('never docks its tooltip below the chart: with no room above, the legend is the readout instead', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: true,
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }))
-    const draft = makeScenario({ name: 'Rent and invest', startInvestedCents: 10_000_000 })
-    const { container } = render(
-      <NetWorthChart milestones={milestones} scenarios={[draft]} draft={draft} activeId={draft.id} variant="hero" />,
-    )
+    const io = installFakeIntersectionObserver()
+    const heroProps = {
+      milestones,
+      scenarios: [defaultDraft],
+      draft: defaultDraft,
+      activeId: defaultDraft.id,
+      variant: 'hero' as const,
+    }
+    const { container } = render(<NetWorthChart {...heroProps} />)
     const svg = container.querySelector('svg[role="img"]')!
     const legend = container.querySelector('ul')!.parentElement!
-    const onLine = () => container.querySelector(`.${chartStyles.yearOnLine}`)
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('')
-
+    // No room above the chart, plenty below: without a legend to fall back to, the tooltip
+    // would dock below instead.
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 10, bottom: 110, height: 100 }) as DOMRect
     fireEvent.keyDown(svg, { key: 'Home' })
-    // However much of the list is on screen: nothing is ever observed for it, and no card is laid out at all.
-    expect(container.ownerDocument.querySelector('[role="tooltip"]')).toBeNull()
-    expect(onLine()).toHaveTextContent('Year 0')
-    expect(legend).toHaveTextContent('Year 0')
-    expect(legend).toHaveTextContent('100k')
-    // Told once the year has settled, as the full-screen chart tells it: the year and each line's figure.
-    act(() => {
-      vi.advanceTimersByTime(600)
-    })
-    expect(status).toHaveTextContent(/^Year 0\. Rent and invest \(editing\) 100k/)
-
-    fireEvent.keyDown(svg, { key: 'Escape' })
-    expect(onLine()).toBeNull()
-    expect(legend).not.toHaveTextContent('Year 0')
-    vi.useRealTimers()
-  })
-
-  it('leaves the wide hero as it was: no tooltip, no year on the line and nothing read out', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }))
-    const { container } = render(
-      <NetWorthChart
-        milestones={milestones}
-        scenarios={[defaultDraft]}
-        draft={defaultDraft}
-        activeId={defaultDraft.id}
-        variant="hero"
-      />,
-    )
-    fireEvent.keyDown(container.querySelector('svg[role="img"]')!, { key: 'Home' })
+    act(() => io.emit(0.8, 0)) // chart on screen
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-    expect(container.querySelector(`.${chartStyles.yearOnLine}`)).toBeNull()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(container.querySelector('ul')!.parentElement!).toHaveTextContent('Year 0')
+    expect(legend).toHaveTextContent('Year 0')
+    // Not just absent from the accessibility tree for some unrelated reason: this is
+    // specifically the below-docked panel, drawn invisible, proving `dockBelow: false` made it
+    // all the way from variantProps through LinearChart to the panel itself. If a future change
+    // dropped it anywhere along that chain, the panel would render as an ordinary visible
+    // below-docked tooltip and the assertion above would already have failed, but this pins down
+    // *why* nothing showed.
+    const panel = container.querySelector(`.${chartStyles.tooltipDocked}`)
+    expect(panel).not.toBeNull()
+    expect(panel).toHaveClass(chartStyles.tooltipBelow!, chartStyles.tooltipDockedBelowSuppressed!)
   })
 
   it('renders without crashing in the nominal view', () => {
