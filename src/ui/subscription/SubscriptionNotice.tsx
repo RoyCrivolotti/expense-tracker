@@ -12,7 +12,7 @@ import { cardWords, lineWords, type Act, type Place } from './subscriptionWords'
 import { announced, inCard, type Outcome } from './purchaseOutcome'
 import { STILL_WAITING } from './purchaseWords'
 import { usePlansAnswer, useSubscriptionToasts } from './usePlansAnswer'
-import { usePurchase } from './usePurchase'
+import { usePurchase, useRefreshWhileRenewing } from './usePurchase'
 import { useNow } from './useNow'
 import { signInOf, useStanding } from './useStanding'
 import { useSubscriptionActs, type Acts } from './useSubscriptionActs'
@@ -62,6 +62,7 @@ function Sheets({
             looked={acts.looked}
             onSubscribed={() => acts.run('subscribed')}
             onClose={acts.closeSheet}
+            returnTo={acts.sheetReturnTo}
           />
         )}
       </PresenceValue>
@@ -97,6 +98,7 @@ export function SubscriptionNotice({
   const runLater = useRef<(act: Act) => void>(() => undefined)
   const toasts = useSubscriptionToasts(standing, (act) => runLater.current(act))
   const purchase = usePurchase(session.ask, session.entitlement?.entitled, toasts.thanked)
+  useRefreshWhileRenewing(session.entitlement, session.ask)
   const acts = useSubscriptionActs(session, openExport, purchase.buy)
   useEffect(() => {
     runLater.current = acts.run

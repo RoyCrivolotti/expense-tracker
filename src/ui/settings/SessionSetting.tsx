@@ -12,6 +12,7 @@ import { EXIT_MS } from '../hooks/motion'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { OfflineCloudIcon } from '../icons'
 import type { ExpenseModel } from '../expenseModel'
+import { SubscriptionSetting } from '../subscription/SubscriptionSetting'
 import { DeleteAccountSetting } from './DeleteAccountSetting'
 import { SignOutEverywhereQuestion } from './SignOutEverywhereQuestion'
 import { signOut, signOutEverywhere, type SignOutOutcome } from './endSession'
@@ -137,8 +138,8 @@ function cardLine(
 }
 
 /**
- * Settings, Account at a host of the app's own sign-in: who is signed in, on how many devices, the two ways out, and the
- * way to delete the account. The page says a session is over only once the server has ended it. Offline all three are
+ * Settings, Account at a host of the app's own sign-in: who is signed in, on how many devices, the two ways out, the
+ * subscription, and the way to delete the account. The page says a session is over only once the server has ended it. Offline all three are
  * off, since nothing here can end one, and the card says so once for them all.
  */
 export function SessionSetting({
@@ -189,6 +190,7 @@ export function SessionSetting({
           </PresenceValue>
         </div>
       </Card>
+      <SubscriptionSetting session={session} />
       <DeleteAccountSetting session={session} model={model} off={!online || ended || !live} />
     </>
   )

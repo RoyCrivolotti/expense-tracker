@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchAccessStatus } from '#src/data/accessApi.ts'
 import { ApiError, isSignInWanted } from '#src/data/apiClient.ts'
 import { inTheApp } from '#src/native/keelChannel.ts'
+import { refreshWithApple } from '#src/native/purchase.ts'
 import { manageInApp } from '#src/native/storeOps.ts'
 import type { Session } from '../access/sessionContext'
 import type { Act } from './subscriptionWords'
+import { lastPressed } from './plansAsk'
 
 /** Apple's own page of a person's subscriptions, as Settings opens it (`useManage`, which a chunk of Settings keeps). */
 export const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions'
@@ -30,6 +32,8 @@ export interface Acts {
   whereToBuy: (kind?: SheetKind) => Promise<SheetAnswer>
   /** The sheet up, if any: where to buy, in a browser, or that Keel can't check. */
   sheet: SheetKind | null
+  /** What the sheet gives focus back to as it goes: the button pressed for it. */
+  sheetReturnTo: HTMLElement | null
   closeSheet: () => void
   looked: Looked
 }
@@ -41,7 +45,7 @@ function useAskOnReturn(ask: () => void): () => void {
     const seen = () => {
       if (document.visibilityState !== 'visible' || !away.current) return
       away.current = false
-      ask()
+      void refreshWithApple().finally(ask)
     }
     document.addEventListener('visibilitychange', seen)
     return () => document.removeEventListener('visibilitychange', seen)
@@ -58,6 +62,7 @@ function useAskOnReturn(ask: () => void): () => void {
 function useWhereToBuySheet(ask: () => void) {
   const [shown, setShown] = useState<SheetKind | null>(null)
   const [looked, setLooked] = useState<Looked>(null)
+  const [returnTo, setReturnTo] = useState<HTMLElement | null>(null)
   const waiting = useRef<((may: SheetAnswer) => void) | null>(null)
   const settle = useCallback((may: SheetAnswer) => {
     waiting.current?.(may)
@@ -94,6 +99,7 @@ function useWhereToBuySheet(ask: () => void) {
   const open = (kind: SheetKind = 'buy') => {
     settle(false)
     setLooked(null)
+    setReturnTo(lastPressed())
     setShown(kind)
     return new Promise<SheetAnswer>((resolve) => (waiting.current = resolve))
   }
@@ -102,7 +108,7 @@ function useWhereToBuySheet(ask: () => void) {
     setLooked(null)
     settle(false)
   }
-  return { shown, looked, lookAgain, open, close }
+  return { shown, looked, returnTo, lookAgain, open, close }
 }
 
 /**
@@ -130,7 +136,7 @@ export function useSubscriptionActs(
         return
       case 'manage':
         // Opened in the press itself: a browser lets a new tab open only then.
-        if (inTheApp()) void manageInApp().then(ask, ask)
+        if (inTheApp()) void manageInApp().then(refreshWithApple).finally(ask)
         else {
           goneToApple()
           window.open(APPLE_SUBSCRIPTIONS, '_blank', 'noopener')
@@ -144,5 +150,12 @@ export function useSubscriptionActs(
         return
     }
   }
-  return { run, whereToBuy: sheet.open, sheet: sheet.shown, closeSheet: sheet.close, looked: sheet.looked }
+  return {
+    run,
+    whereToBuy: sheet.open,
+    sheet: sheet.shown,
+    sheetReturnTo: sheet.returnTo,
+    closeSheet: sheet.close,
+    looked: sheet.looked,
+  }
 }

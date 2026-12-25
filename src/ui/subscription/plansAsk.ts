@@ -4,8 +4,11 @@
  * included, nothing is asked and the answer is no.
  */
 
-/** Why the plans are asked for: something to open once she may write, or a change already made that waits on it. */
-export type PlansFor = 'open' | 'change'
+/**
+ * Why the plans are asked for: something to open once she may write, a change already made that waits on it, or the plans
+ * themselves, pressed for by name (Settings' See the plans), which open whatever she has.
+ */
+export type PlansFor = 'open' | 'change' | 'see'
 
 type Asker = (wanted: PlansFor) => Promise<boolean>
 
@@ -27,6 +30,22 @@ export function mayWriteNow(may: boolean): void {
   granted = may
 }
 
+/**
+ * The button the person pressed last, which a sheet brought up by the press gives focus back to: a form's Save is
+ * disabled while its save waits, so it has lost focus by the time the sheet is up, and the browser cannot say what it was.
+ */
+let lastButton: HTMLElement | null = null
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'click',
+    ({ target }) => {
+      const button = target instanceof Element ? target.closest('button') : null
+      lastButton = button instanceof HTMLElement ? button : null
+    },
+    true,
+  )
+export const lastPressed = (): HTMLElement | null => lastButton
+
 /** Whether the person's press is still fresh, as the browser says. */
 export const pressed = (): boolean =>
   (navigator as { userActivation?: { isActive?: boolean } }).userActivation?.isActive === true
@@ -36,7 +55,7 @@ export const pressed = (): boolean =>
  * it (`navigator.userActivation`). Resolves true once the server says she may write, and at once while it already has.
  */
 export async function askForPlans(wanted: PlansFor): Promise<boolean> {
-  if (granted) return true
+  if (granted && wanted !== 'see') return true
   if (!asker || !pressed()) return false
   const may = await asker(wanted)
   if (may) granted = true

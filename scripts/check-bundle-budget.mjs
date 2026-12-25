@@ -31,8 +31,8 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
 // START last raised for asking for a subscription before a change, measured at 167,354 (166,878 before it).
 const START_MAX_GZIP = 168_300
-// TOTAL last raised for asking for a subscription before a change, measured at 426,222 (424,039 before it).
-const TOTAL_MAX_GZIP = 429_200
+// TOTAL last raised for the subscription in Settings, measured at 429,932 (426,312 before it).
+const TOTAL_MAX_GZIP = 432_900
 // GOALS last raised for the plan chart's title, its quiet grid and its folded help, measured at 101,808.
 const GOALS_MAX_GZIP = 102_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

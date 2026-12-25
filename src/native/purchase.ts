@@ -109,3 +109,12 @@ export const restorePurchases = async (): Promise<StoreVisit> => settle(await re
  * since, or one the server could not be asked about.
  */
 export const claimUnfinished = async (): Promise<Claim[]> => claim(await unfinishedInApp())
+
+/**
+ * Asks the server to ask Apple again about the person's subscriptions (`POST /api/store/apple/refresh`): after Apple's own
+ * sheet, where they may have cancelled or changed the plan, and while a renewal is not yet heard of. The server asks at
+ * most once in 10 minutes per subscription, and a refusal or a failure changes nothing, so nothing waits on it.
+ */
+export async function refreshWithApple(): Promise<void> {
+  await req('/api/store/apple/refresh', { method: 'POST' }).catch(() => undefined)
+}

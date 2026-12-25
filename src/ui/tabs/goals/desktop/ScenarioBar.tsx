@@ -2,7 +2,7 @@ import type { GoalScenario } from '#src/types.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
 import { DiscardSheet } from '../DiscardSheet'
 import type { HeroLegendStore } from '../charts/heroLegendStore'
-import { readOnlyScenarioNote } from '../readOnlyCopy'
+import { readOnlyScenarioNote, useUnsubscribed } from '../readOnlyCopy'
 import type { ScenarioEditor } from '../useScenarioEditor'
 import { ScenarioChips } from './ScenarioChips'
 import styles from './planDesktop.module.css'
@@ -18,9 +18,10 @@ interface ScenarioBarProps {
 
 /** What the edits are worth in a session that cannot save: warm when there are some to lose. */
 function ReadOnlyNote({ unsaved }: { unsaved: boolean }) {
+  const unsubscribed = useUnsubscribed()
   return (
     <p role="status" className={unsaved ? `${styles.readOnly} ${styles.readOnlyEdited}` : styles.readOnly}>
-      {readOnlyScenarioNote(unsaved)}
+      {readOnlyScenarioNote(unsaved, unsubscribed)}
     </p>
   )
 }

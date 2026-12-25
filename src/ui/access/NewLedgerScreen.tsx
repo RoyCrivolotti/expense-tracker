@@ -18,6 +18,7 @@ import {
   TERMS,
   TERMS_SENTENCE,
   WAY_BACK,
+  monthLine,
 } from './newLedgerWords'
 import { SessionContext, type Session } from './sessionContext'
 import { useStartOrLeave } from './useStartOrLeave'
@@ -102,6 +103,7 @@ function Screen({
   // It may have been started in another tab or on another device since.
   useAskWhenLookedAt(session.ask)
   const off = !online || doing !== null
+  const month = monthLine(session.freeMonth)
   return (
     <main className={inAppFont ? styles.screen : `${styles.screen} ${styles.deviceFont}`}>
       {mark}
@@ -112,6 +114,7 @@ function Screen({
         </Press>
       </AccountBox>
       <NoticeRoom line={online ? wrong : OFFLINE} room={MESSAGES} noticeOf={noticeOf} />
+      {month ? <p className={styles.month}>{month}</p> : null}
       <div className={styles.start}>
         <Press className={styles.primary} off={off} onPress={() => void start()}>
           {doing === 'start' ? STARTING : START}

@@ -176,6 +176,16 @@ describe('a subscription that ends while a form is open', () => {
   })
 })
 
+describe('Goals, without a subscription', () => {
+  it('lets the levers be tried and says why nothing is kept, which no move of them asks about', async () => {
+    await anaOverOpens()
+    fireEvent.click(screen.getByRole('button', { name: 'Goals' }))
+    await pass(500)
+    expect(shows('Without a subscription, scenarios can’t be saved.')).toBe(true)
+    expect(sheet()).toBeNull()
+  })
+})
+
 describe('the line said over a form', () => {
   it('comes down once the person may write', async () => {
     await anaOverOpens()

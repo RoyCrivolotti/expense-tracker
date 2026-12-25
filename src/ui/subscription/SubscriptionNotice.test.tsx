@@ -17,11 +17,16 @@ const edge = vi.hoisted(() => ({
   inTheApp: vi.fn(() => false),
   subscribe: vi.fn(() => Promise.resolve({ app: { outcome: 'cancelled' }, claims: [] })),
   claimUnfinished: vi.fn(() => Promise.resolve([])),
+  refreshWithApple: vi.fn(() => Promise.resolve()),
   manageInApp: vi.fn(() => Promise.resolve({ outcome: 'managed' })),
   status: vi.fn<() => Promise<Pick<AccessStatusResponse, 'mayWrite'>>>(),
 }))
 vi.mock('#src/native/keelChannel.ts', () => ({ inTheApp: edge.inTheApp }))
-vi.mock('#src/native/purchase.ts', () => ({ subscribe: edge.subscribe, claimUnfinished: edge.claimUnfinished }))
+vi.mock('#src/native/purchase.ts', () => ({
+  subscribe: edge.subscribe,
+  claimUnfinished: edge.claimUnfinished,
+  refreshWithApple: edge.refreshWithApple,
+}))
 vi.mock('#src/native/storeOps.ts', () => ({ manageInApp: edge.manageInApp }))
 vi.mock('#src/data/accessApi.ts', () => ({ fetchAccessStatus: edge.status }))
 
@@ -197,7 +202,7 @@ describe('the buttons', () => {
     expect(screen.queryByText('No subscription found for this account yet.')).toBeNull()
   })
 
-  it('open Apple’s page in a browser, and ask again once the person is back', () => {
+  it('open Apple’s page in a browser, and have Apple asked again once the person is back', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null)
     show({ state: 'grace', entitled: true, until: new Date(2027, 1, 8, 12).toISOString() })
     press('Manage subscription')
@@ -205,8 +210,11 @@ describe('the buttons', () => {
     expect(opened).toHaveBeenCalledWith(APPLE_SUBSCRIPTIONS, '_blank', 'noopener')
     expect(ask).not.toHaveBeenCalled()
     act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(edge.refreshWithApple).toHaveBeenCalledOnce()
     expect(ask).toHaveBeenCalledOnce()
     act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await settle()
     expect(ask).toHaveBeenCalledOnce()
   })
 
@@ -216,6 +224,27 @@ describe('the buttons', () => {
     press('Manage subscription')
     await settle()
     expect(edge.manageInApp).toHaveBeenCalledOnce()
+    expect(edge.refreshWithApple).toHaveBeenCalledOnce()
+    expect(ask).toHaveBeenCalledOnce()
+  })
+
+  it('have Apple asked once while a renewal is not yet heard of, and not while paid', async () => {
+    show({ state: 'paying', entitled: true, until: new Date(2027, 1, 20, 12).toISOString(), renews: true })
+    await settle()
+    expect(edge.refreshWithApple).not.toHaveBeenCalled()
+    const renewing = {
+      state: 'renewing',
+      entitled: true,
+      until: new Date(2027, 0, 31, 12).toISOString(),
+      renews: true,
+    } as const
+    const view = show(renewing)
+    await settle()
+    view.rerender(
+      <SubscriptionNotice session={sessionWith(renewing)} dashboard empty={false} openExport={openExport} />,
+    )
+    await settle()
+    expect(edge.refreshWithApple).toHaveBeenCalledOnce()
     expect(ask).toHaveBeenCalledOnce()
   })
 

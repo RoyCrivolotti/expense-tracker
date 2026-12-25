@@ -37,9 +37,9 @@ describe('the card in the iPhone app', () => {
     ['nothing to say', { kind: 'quiet' }, null],
     [
       'the last week',
-      { kind: 'last-week', ends: at(2027, 1, 20) },
+      { kind: 'last-week', ends: at(2027, 2, 6) },
       {
-        title: 'Your free month ends on 20 January 2027',
+        title: 'Your free month ends on 6 February 2027',
         text: 'After that you need a subscription to add or change anything.',
         acts: ['see-plans'],
         warn: true,
@@ -150,7 +150,7 @@ describe('the card in the iPhone app', () => {
 
 describe('the card in a browser, where nothing is sold', () => {
   it('says where to buy the plans, and has no way into them', () => {
-    expect(cardWords({ kind: 'last-week', ends: at(2027, 1, 20) }, now, WEB)).toMatchObject({
+    expect(cardWords({ kind: 'last-week', ends: at(2027, 2, 6) }, now, WEB)).toMatchObject({
       text: 'After that you need a subscription, which you buy in the Keel iPhone app.',
       acts: [],
     })
@@ -375,5 +375,38 @@ describe('what a refused change says over the form', () => {
     [{ kind: 'cant-check' }, 'Not saved: Keel can’t check your subscription.', 'try-again'],
   ])('%j', (standing, text, act) => {
     expect(notSavedWords(standing)).toEqual({ text, act })
+  })
+})
+
+describe('the card’s day, on either side of today', () => {
+  const today = new Date(2027, 1, 1, 12).getTime()
+  const days = { yesterday: at(2027, 1, 31), tomorrow: at(2027, 2, 2) }
+  const FUTURE = /ends on|still works until|After that/
+  const PAST = /ended on|worked until/
+
+  it.each<[string, (day: string) => Standing]>([
+    ['the free month’s last week', (ends) => ({ kind: 'last-week', ends })],
+    ['grace', (until) => ({ kind: 'grace', until })],
+  ])('is never said in the future once it has passed, nor in the past before it: %s', (_, standing) => {
+    for (const place of [APP, WEB]) {
+      const before = cardWords(standing(days.yesterday), today, place)!
+      const after = cardWords(standing(days.tomorrow), today, place)!
+      expect(`${before.title} ${before.text}`).not.toMatch(FUTURE)
+      expect(`${before.title} ${before.text}`).toMatch(PAST)
+      expect(`${after.title} ${after.text}`).toMatch(FUTURE)
+      expect(`${after.title} ${after.text}`).not.toMatch(PAST)
+    }
+  })
+
+  it('says the free month ended, once its day has passed while the page was open', () => {
+    expect(cardWords({ kind: 'last-week', ends: days.yesterday }, today, APP)).toEqual({
+      title: 'Your free month ended on 31 January 2027',
+      text: 'You need a subscription to add or change anything.',
+      acts: ['see-plans'],
+      warn: true,
+    })
+    expect(cardWords({ kind: 'last-week', ends: days.yesterday }, today, WEB)?.text).toBe(
+      'You need a subscription, which you buy in the Keel iPhone app.',
+    )
   })
 })

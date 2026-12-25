@@ -4,6 +4,9 @@ import { answerPlansWith, askForPlans, mayWriteNow } from './plansAsk'
 import type { Standing } from './standing'
 import { usePlansAnswer, useSubscriptionToasts } from './usePlansAnswer'
 
+const edge = vi.hoisted(() => ({ inTheApp: vi.fn(() => true) }))
+vi.mock('#src/native/keelChannel.ts', () => ({ inTheApp: edge.inTheApp }))
+
 const PAYING: Standing = { kind: 'quiet' }
 const BARRED: Standing = { kind: 'barred', barred: { why: 'month-over', on: '2026-12-15' }, removeAfter: null }
 
@@ -49,5 +52,26 @@ describe('Try again on the sheet for a subscription Keel could not check', () =>
     expect(notSaved).not.toHaveBeenCalled()
     rerender(props(BARRED))
     expect(notSaved).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the plans asked for by name', () => {
+  afterEach(() => {
+    answerPlansWith(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('open in the iPhone app in the free month, while she may write, where a change would just go ahead', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { isActive: true } })
+    const buy = vi.fn(() => Promise.resolve(false))
+    const props = { buy, whereToBuy: vi.fn(), notSaved: vi.fn(), standing: PAYING }
+    renderHook(() => usePlansAnswer(props))
+    mayWriteNow(true)
+
+    await expect(askForPlans('open')).resolves.toBe(true)
+    expect(buy).not.toHaveBeenCalled()
+    await askForPlans('see')
+    // Not quietly: what the purchase came to is said where See the plans was pressed.
+    expect(buy).toHaveBeenCalledWith(false)
   })
 })

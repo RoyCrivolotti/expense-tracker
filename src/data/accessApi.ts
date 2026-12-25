@@ -59,6 +59,8 @@ export interface Entitlement {
   removeAfter?: string | null
   /** The daily removal is switched on: until it is, no removal day is true to name. */
   removalOn?: boolean
+  /** Which plan the subscription is, where the server's settings say, null where they do not: for the words alone. */
+  plan?: 'monthly' | 'yearly' | null
 }
 
 /**
