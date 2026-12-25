@@ -97,7 +97,7 @@ const text = (el: Element | null) => (el?.textContent ?? '').trim()
 
 /**
  * The card's rows as name and figure, an ended row's figure with the year it ended in: from beside its figure where the
- * lines ended in different years, from the title where they share one. An ended row is the one with a hollow dot.
+ * lines ended in different years, from the title where they share one. An ended row is the one whose figure has a ring.
  */
 function cardRows(): string[][] {
   const card = screen.getByRole('tooltip')
@@ -106,7 +106,7 @@ function cardRows(): string[][] {
     .getAllByRole('listitem')
     .map((li) => {
       const value = text(li.querySelector(`.${chartStyles.tooltipValue}`))
-      const ended = li.querySelector(`.${chartStyles.tooltipLabel} .${chartStyles.tooltipSwatchEnded}`) !== null
+      const ended = li.querySelector(`.${chartStyles.tooltipValue} .${chartStyles.tooltipEndedRing}`) !== null
       const own = li.querySelector(`.${chartStyles.tooltipEnded}`) !== null
       return [
         text(li.querySelector(`.${chartStyles.tooltipLabel}`)),

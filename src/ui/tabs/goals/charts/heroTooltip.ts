@@ -15,7 +15,16 @@ function lineOf(
   const figure =
     row.valueCents != null ? formatMoneyShort(row.valueCents, format) : row.outOfRun ? (row.status ?? '-') : ''
   const status = row.valueCents == null && row.status !== undefined
-  return { label: row.label, value: figure, color: row.color, tone: 'neutral', endedIn: row.endedIn, status }
+  return {
+    label: row.label,
+    value: figure,
+    color: row.color,
+    tone: 'neutral',
+    endedIn: row.endedIn,
+    status,
+    dashed: row.dashed,
+    dotted: row.dotted,
+  }
 }
 
 /**

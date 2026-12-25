@@ -224,13 +224,16 @@ describe('a line that has ended', () => {
     { label: 'Third', value: '80k €', color: '#333333' },
   ]
   const row = (name: string) => screen.getByText(name).closest('li')!
-  const ring = (name: string) => row(name).querySelector(`.${chartStyles.tooltipSwatchEnded}`)
+  const ring = (name: string) =>
+    row(name).querySelector(`.${chartStyles.tooltipValue} .${chartStyles.tooltipEndedRing}:first-child`)
 
-  it('says the year once in the title where every ended line shares it, and draws their dots hollow', () => {
+  it('says the year once in the title where every ended line shares it, and rings their figures', () => {
     render(<ChartTooltip title="2060" lines={lines('2056', '2056')} anchor={{ x: 10, y: 10 }} />)
-    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060 · ended 2056$/)
+    const title = screen.getByRole('tooltip').querySelector('p')!
+    expect(title).toHaveTextContent(/^2060 · ended 2056$/)
+    expect(title.querySelector(`.${chartStyles.tooltipEndedRing}`)).not.toBeNull()
     expect(row('First')).toHaveTextContent(/^First1,2M €$/)
-    expect(ring('First')).toHaveStyle({ borderColor: '#111111' })
+    expect(ring('First')).not.toBeNull()
     expect(ring('Second')).not.toBeNull()
     expect(ring('Third')).toBeNull()
   })
@@ -246,7 +249,7 @@ describe('a line that has ended', () => {
   it('leaves a card with no ended line as it was', () => {
     render(<ChartTooltip title="2060" lines={lines(undefined, undefined)} anchor={{ x: 10, y: 10 }} />)
     expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
-    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipSwatchEnded}`)).toBeNull()
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipEndedRing}`)).toBeNull()
   })
 })
 
@@ -299,6 +302,24 @@ describe('a one-line card', () => {
       'B',
     ])
     expect(b.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+  })
+
+  it('keys each row with the list’s own swatch, dashed or dotted as its line is drawn', () => {
+    const keyed = [
+      { label: 'Saved', value: '1k €', color: '#111111' },
+      { label: 'Open', value: '2k €', color: '#222222', dashed: true },
+      { label: 'From today', value: '3k €', color: '#222222', dotted: true },
+    ]
+    const { unmount } = render(<ChartTooltip title="2040" lines={keyed} anchor={{ x: 10, y: 10 }} oneLine />)
+    const keys = screen.getAllByRole('listitem').map((li) => li.querySelector(`.${chartStyles.tooltipKey}`)!)
+    expect(keys.map((key) => key.querySelectorAll('path').length)).toEqual([0, 4, 0])
+    expect(keys.map((key) => key.querySelectorAll('circle').length)).toEqual([0, 0, 3])
+    expect(keys[0]!.firstElementChild).toHaveStyle({ background: '#111111' })
+    unmount()
+    // A card of another chart keeps its round dots.
+    render(<ChartTooltip title="2040" lines={keyed} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipKey}`)).toBeNull()
+    expect(screen.getByRole('tooltip').querySelectorAll(`.${chartStyles.tooltipSwatch}`)).toHaveLength(3)
   })
 
   it('marks words in place of a figure, which alone may wrap', () => {

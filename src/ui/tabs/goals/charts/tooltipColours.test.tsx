@@ -23,7 +23,7 @@ const { id, isActive, ...draft } = scenario
 void id
 void isActive
 
-/** The coloured dots in the tooltip of a chart, after a point is picked. */
+/** The coloured keys in the tooltip of a chart, after a point is picked. */
 function swatches(
   chart: ReactElement,
   steps = 0,
@@ -32,7 +32,8 @@ function swatches(
   const svg = container.querySelector('svg[role="img"]')!
   fireEvent.keyDown(svg, { key: 'Home' })
   for (let i = 0; i < steps; i++) fireEvent.keyDown(svg, { key: 'ArrowRight' })
-  const count = screen.getByRole('tooltip').querySelectorAll('[class*="tooltipSwatch"]').length
+  // A plain dot, or on the plan chart's phone card the list's own swatch.
+  const count = screen.getByRole('tooltip').querySelectorAll('[class*="tooltipSwatch"], [class*="tooltipKey"]').length
   unmount()
   return count
 }

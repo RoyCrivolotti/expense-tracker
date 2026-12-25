@@ -6,6 +6,7 @@ import { useInBand } from './useInBand'
 import { useTooltipPosition } from './useTooltipPosition'
 import { useTooltipSide } from './useTooltipSide'
 import { nameParts, type NameParts } from './tooltipNames'
+import { SeriesSwatch } from './LiveLegend'
 
 /** How much of its chart has to be on screen for a phone tooltip to be shown at all. */
 const CHART_ON_SCREEN_SHARE = 0.4
@@ -16,8 +17,11 @@ export interface TooltipLine {
   color?: string | undefined
   tone?: 'income' | 'expense' | 'neutral'
   variant?: 'default' | 'detail'
-  /** The year the line ended in, where it has: `value` is then its last figure. Its dot is drawn hollow. */
+  /** The year the line ended in, where it has: `value` is then its last figure, with a hollow ring before it. */
   endedIn?: string | undefined
+  /** How its line is drawn, which a one-line card's key shows as the list beside the chart does. */
+  dashed?: boolean | undefined
+  dotted?: boolean | undefined
   /**
    * `value` is words ("starts Jul 2027"), not a figure. In a one-line card they may wrap under themselves where they
    * would otherwise leave the name no room; a figure never wraps.
@@ -62,13 +66,19 @@ function sharedEnd(lines: TooltipLine[]): string | null {
   return years.size === 1 ? [...years][0]! : null
 }
 
-function Swatch({ line }: { line: TooltipLine }) {
+/**
+ * The key to a row's line. A one-line card draws the list's own (`SeriesSwatch`), dashed or dotted as the line is, so
+ * where two colours look alike to someone, the shape still tells the open plan and the plan from today apart.
+ */
+function Swatch({ line, keyed }: { line: TooltipLine; keyed: boolean }) {
   if (!line.color) return null
-  return line.endedIn ? (
-    <span className={`${styles.tooltipSwatch} ${styles.tooltipSwatchEnded}`} style={{ borderColor: line.color }} />
-  ) : (
-    <span className={styles.tooltipSwatch} style={{ background: line.color }} />
-  )
+  if (keyed)
+    return (
+      <span className={styles.tooltipKey}>
+        <SeriesSwatch color={line.color} dashed={line.dashed ?? false} dotted={line.dotted ?? false} />
+      </span>
+    )
+  return <span className={styles.tooltipSwatch} style={{ background: line.color }} />
 }
 
 /** A name's first word, with the spaces after it, and the rest. */
@@ -118,7 +128,7 @@ function TooltipBody({ title, lines, oneLine }: Pick<Props, 'title' | 'lines' | 
         {end ? (
           <span className={styles.tooltipEnded}>
             {' · '}
-            <span className={`${styles.tooltipSwatch} ${styles.tooltipSwatchEnded}`} />
+            <span className={styles.tooltipEndedRing} />
             ended {end}
           </span>
         ) : null}
@@ -130,10 +140,11 @@ function TooltipBody({ title, lines, oneLine }: Pick<Props, 'title' | 'lines' | 
             className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
           >
             <span className={styles.tooltipLabel}>
-              <Swatch line={line} />
+              <Swatch line={line} keyed={oneLine === true} />
               {names ? <CutName parts={names[i]!} /> : line.label}
             </span>
             <span className={line.status ? `${styles.tooltipValue} ${styles.tooltipStatus}` : styles.tooltipValue}>
+              {line.endedIn ? <span className={styles.tooltipEndedRing} /> : null}
               {line.value}
               {line.endedIn && !end ? <span className={styles.tooltipEnded}> (ended {line.endedIn})</span> : null}
             </span>
