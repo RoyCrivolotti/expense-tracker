@@ -113,6 +113,8 @@ const MEASURED = {
     '--exp-page': '#ecece8',
     '--exp-page-line': '#d7d7d1',
     '--exp-card': '#ffffff',
+    '--exp-field': '#ffffff',
+    '--exp-field-on-card': '#f7f7f5',
     '--color-accent': '#295c96',
     '--color-accent-contrast': '#ffffff',
     '--exp-income': '#196640',
@@ -131,7 +133,9 @@ const MEASURED = {
   dark: {
     '--exp-page': '#090b0e',
     '--exp-page-line': '#2a2f38',
-    '--exp-card': '#181a1e',
+    '--exp-card': '#212327',
+    '--exp-field': '#20242c',
+    '--exp-field-on-card': '#292d35',
     '--color-accent': '#7fb2f0',
     '--color-accent-contrast': '#0f1115',
     '--exp-income': '#6fcf97',
@@ -218,6 +222,21 @@ describe("Keel's colours", () => {
       expect(tokens['--exp-panel-edge']).toBe('transparent')
       expect(contrast(draw('--exp-card', tokens), draw('--exp-page', tokens))).toBeGreaterThanOrEqual(1.12)
     })
+
+    it(`read the answers to "Same payment?" on their own tint over its amber wash, ${name}`, () => {
+      const wash = 'color-mix(in srgb, var(--exp-warning) 12%, var(--exp-sheet))'
+      const button = colour(`color-mix(in srgb, var(--color-accent) 16%, ${wash})`, tokens)
+      expect(contrast(draw('--color-accent', tokens), button)).toBeGreaterThanOrEqual(4.5)
+    })
+
+    if (name.startsWith('dark')) {
+      it(`keep a dark panel 1.25 from the page, and a field and a line apart from the panel, ${name}`, () => {
+        const card = draw('--exp-card', tokens)
+        expect(Math.abs(contrast(card, draw('--exp-page', tokens)) - 1.25)).toBeLessThanOrEqual(0.02)
+        expect(contrast(draw('--exp-field-on-card', tokens), card)).toBeGreaterThanOrEqual(1.12)
+        expect(contrast(draw('--color-border', tokens), card)).toBeGreaterThanOrEqual(1.25)
+      })
+    }
 
     it(`keep a line on the page as clear as a line on a card was on the old one, ${name}`, () => {
       expect(contrast(draw('--exp-page-line', tokens), draw('--exp-page', tokens))).toBeGreaterThanOrEqual(1.2)

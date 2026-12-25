@@ -206,6 +206,11 @@ html[data-keyboard-open] {
        including the Date/Budget-month picker popups — rendered light, since
        only the manual html[data-exp-theme='dark'] override below sets this. */
     color-scheme: dark;
+    /* What lies on a card is lighter with the card, whose step from the page is 1.25: a panel or a chip in its tone, a
+       field a step over it and the line between its rows. What lies on the page keeps --exp-field and --exp-page-line. */
+    --color-surface: #21242a;
+    --color-surface-muted: #292d35;
+    --color-border: #31363f;
     --color-accent: #7fb2f0;
     --color-accent-contrast: #0f1115;
     --exp-income: #6fcf97;
@@ -217,13 +222,13 @@ html[data-keyboard-open] {
     --exp-success: #6fcf97;
     --exp-warning: #fbbf24;
     --exp-danger: #f28b82;
-    --exp-track: #2a2f38;
+    --exp-track: #31363f;
     --exp-page: #090b0e;
-    --exp-page-line: var(--color-border);
+    --exp-page-line: #2a2f38;
     --exp-panel-edge: transparent;
-    --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
+    --exp-card: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
     --exp-sheet: var(--color-bg);
-    --exp-field: var(--color-surface-muted);
+    --exp-field: #20242c;
     --exp-field-on-card: var(--color-surface-muted);
     --exp-field-edge: transparent;
     --exp-success-text: var(--exp-success);
@@ -276,11 +281,11 @@ html[data-exp-theme='light'] {
 html[data-exp-theme='dark'] {
   color-scheme: dark;
   --color-bg: #0f1115;
-  --color-surface: #181b21;
-  --color-surface-muted: #20242c;
+  --color-surface: #21242a;
+  --color-surface-muted: #292d35;
   --color-text: #eef1f5;
   --color-text-muted: #9aa3b0;
-  --color-border: #2a2f38;
+  --color-border: #31363f;
   --color-accent: #7fb2f0;
   --color-accent-contrast: #0f1115;
   --exp-income: #6fcf97;
@@ -292,13 +297,13 @@ html[data-exp-theme='dark'] {
   --exp-success: #6fcf97;
   --exp-warning: #fbbf24;
   --exp-danger: #f28b82;
-  --exp-track: #2a2f38;
+  --exp-track: #31363f;
   --exp-page: #090b0e;
-  --exp-page-line: var(--color-border);
+  --exp-page-line: #2a2f38;
   --exp-panel-edge: transparent;
-  --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
+  --exp-card: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
   --exp-sheet: var(--color-bg);
-  --exp-field: var(--color-surface-muted);
+  --exp-field: #20242c;
   --exp-field-on-card: var(--color-surface-muted);
   --exp-field-edge: transparent;
   --exp-success-text: var(--exp-success);
