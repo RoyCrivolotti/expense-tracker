@@ -173,6 +173,26 @@ describe('ChartTooltip on a phone', () => {
   })
 
   describe('with dockBelow false, for a chart with its own list below it, under the hand', () => {
+    it('is not shown where the room on its side cannot hold its title and a row', () => {
+      docked = true
+      // 30px above the chart and less below: capped to 24px, under half the 60px floor.
+      const s = scene(30, 760, 300)
+      const { container } = render(
+        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />,
+      )
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      expect(container.querySelector(`.${chartStyles.tooltipDocked}`)).toHaveClass(chartStyles.tooltipHeldBack!)
+    })
+
+    it('keeps to the screen above a chart near the top of a short screen, under the least it is shrunk to', () => {
+      docked = true
+      // 50px above the chart, header included, and less still below it: kept above, capped to 44px, not the 60px floor.
+      const s = scene(50, 760, 300)
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
+      const panel = screen.getByRole('tooltip')
+      expect(panel).toHaveClass(chartStyles.tooltipAbove!)
+      expect(panel.style.maxHeight).toBe('44px')
+    })
 
     it('opens above a chart with room there', () => {
       docked = true

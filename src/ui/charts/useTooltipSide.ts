@@ -162,6 +162,22 @@ export function sideKeepingAbove(
 export interface TooltipPlacement {
   side: TooltipSide
   maxHeight: number | null
+  /** Capped under half the least a panel is shrunk to: too small to hold its title and a row, so not shown. */
+  squeezed: boolean
+}
+
+/**
+ * The least a panel is shrunk to. One that keeps above its chart may cover the header, so above it is the screen's
+ * edge, and below it is the tab bar: on a short screen it is capped to the room on its side rather than held at the
+ * floor and run off the top or under the bar.
+ */
+function floorFor(
+  kept: boolean,
+  roomForSide: number,
+  minPanel: number,
+  gap: number,
+): number {
+  return kept ? Math.min(minPanel, Math.max(0, roomForSide - gap)) : minPanel
 }
 
 /**
@@ -190,9 +206,9 @@ function settleSide(
   const side = keepAbove
     ? sideKeepingAbove(room, rawHeight, minPanel, gap, current)
     : chooseSide(current, room, rawHeight + gap)
-  const maxHeight = capHeight(room[side], rawHeight, minPanel, gap)
+  const maxHeight = capHeight(room[side], rawHeight, floorFor(keepAbove, room[side], minPanel, gap), gap)
   if (held.current && held.current.side === side && held.current.maxHeight === maxHeight) return
-  const next: TooltipPlacement = { side, maxHeight }
+  const next: TooltipPlacement = { side, maxHeight, squeezed: maxHeight !== null && maxHeight < minPanel / 2 }
   held.current = next
   setPlacement(next)
 }
@@ -211,7 +227,7 @@ export function useTooltipSide(
   content: string,
   keepAbove = false,
 ): TooltipPlacement {
-  const [placement, setPlacement] = useState<TooltipPlacement>({ side: 'above', maxHeight: null })
+  const [placement, setPlacement] = useState<TooltipPlacement>({ side: 'above', maxHeight: null, squeezed: false })
   const held = useRef<TooltipPlacement | null>(null)
   const bars = useRef<Bars | null>(null)
   // Before paint, so the panel is never seen on the wrong side first, and again when what it

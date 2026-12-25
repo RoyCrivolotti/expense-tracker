@@ -211,10 +211,11 @@ function DockedPanel({
   const ref = useRef<HTMLDivElement>(null)
   // dockBelow left unset means true, so only an explicit false or 'never' keeps the panel above.
   const keepAbove = dockBelow === false || dockBelow === 'never'
-  const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove)
+  const { side, maxHeight, squeezed } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove)
   const sideClass = side === 'above' ? styles.tooltipAbove : styles.tooltipBelow
-  // Below a chart whose list is in sight there: laid out all the same, since its height decides the side, but not shown.
-  const heldBack = dockBelow === 'never' && side === 'below'
+  // Below a chart whose list is in sight there, or kept to a room too small for a row on a short screen: laid out all
+  // the same, since its height decides the side, but not shown.
+  const heldBack = (dockBelow === 'never' && side === 'below') || (keepAbove && squeezed)
   return (
     <div
       ref={ref}
