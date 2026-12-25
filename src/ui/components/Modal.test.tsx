@@ -381,7 +381,7 @@ describe('Modal and an app update', () => {
   })
 })
 
-describe('Modal, a sheet that keeps the field being typed in at its top', () => {
+describe('Modal, with a phone keyboard up', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -406,13 +406,13 @@ describe('Modal, a sheet that keeps the field being typed in at its top', () => 
     return disconnect
   }
 
-  it('says how tall its header is, for a line that sticks under it while a keyboard is up', () => {
+  it('says how tall its header is, for a line that sticks under it while a keyboard is up, on any sheet', () => {
     const disconnect = stubResizeObserver()
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       return DOMRect.fromRect({ x: 0, y: 0, width: 375, height: this.hasAttribute('data-sheet-header') ? 52 : 0 })
     })
     const { unmount } = render(
-      <Modal title="Edit transaction" onClose={vi.fn()} revealFields>
+      <Modal title="Filters" onClose={vi.fn()}>
         <input aria-label="Amount" />
       </Modal>,
     )
@@ -421,10 +421,10 @@ describe('Modal, a sheet that keeps the field being typed in at its top', () => 
     expect(disconnect).toHaveBeenCalled()
   })
 
-  it('leaves it unsaid on a sheet whose header never sticks', () => {
+  it('leaves it unsaid on a sheet that places its fields itself', () => {
     stubResizeObserver()
     render(
-      <Modal title="Filters" onClose={vi.fn()}>
+      <Modal title="Filters" onClose={vi.fn()} revealFields={false}>
         <input aria-label="Min" />
       </Modal>,
     )
