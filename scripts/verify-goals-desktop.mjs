@@ -2082,12 +2082,14 @@ async function checkTouchTargets(
       digits: h('[class*="leverValue"]'),
     }
   })
+  // The slider has no height of its own in the app, so it is the browser's: 16 or 17px, and 20 in WebKit on Linux.
+  const linuxWebkit = engine === 'webkit' && process.platform === 'linux'
   check(
     `${engine} mouse`,
-    '(t) with a fine pointer the controls keep their size (stepper 25.6, field 26, chip 44.6 (the row of the tagged chip), slider 16 or 17, digits row under 40)',
+    '(t) with a fine pointer the controls keep their size (stepper 25.6, field 26, chip 44.6 (the row of the tagged chip), slider as the browser draws it, digits row under 40)',
     near(small.stepper, 25.6, 0.7) &&
       near(small.chip, 44.6, 1.5) &&
-      near(small.range, 16.5, 1) &&
+      (near(small.range, 16.5, 1) || (linuxWebkit && near(small.range, 20, 0.5))) &&
       near(small.field, 26, 0.5) &&
       small.digits < 40,
     JSON.stringify(small),
