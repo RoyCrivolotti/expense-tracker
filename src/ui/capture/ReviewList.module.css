@@ -17,12 +17,15 @@ section.card {
 .strip {
   all: unset;
   box-sizing: border-box;
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.35rem 0.7rem;
   width: 100%;
   min-height: 3.25rem;
-  padding: 0.5rem 1rem;
+  /* The chevron's room, kept clear on every line: it sits over the right end, so the totals never run under it. */
+  padding: 0.5rem calc(1rem + 14px + 0.7rem) 0.5rem 1rem;
   cursor: pointer;
 }
 
@@ -41,17 +44,22 @@ section.card {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
+/* With larger text the count may break between its words, never inside one. */
 .count {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: min-content;
   font-size: 1rem;
   font-weight: 650;
-  white-space: nowrap;
 }
 
-/* The totals wrap under each other when two six-digit sums do not fit side by side. */
+/*
+ * The totals wrap under each other when two six-digit sums do not fit side by side, and go under the count, still at the
+ * right, when even one does not fit beside it. They never shrink past their widest sum, so a sum is never drawn over the
+ * count or cut.
+ */
 .totals {
   flex: 1;
-  min-width: 0;
+  min-width: min-content;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -81,7 +89,9 @@ section.card {
 }
 
 .chevron {
-  flex: none;
+  position: absolute;
+  right: 1rem;
+  top: calc(50% - 7px);
   color: var(--color-text-muted);
   transition: transform var(--motion-fold) var(--motion-ease-out);
 }
