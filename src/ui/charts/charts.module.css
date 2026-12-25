@@ -409,6 +409,25 @@
   forced-color-adjust: none;
 }
 
+/* An ended line's dot is a ring in its colour, and the title's note draws the same ring in the text's colour. */
+.tooltipSwatchEnded {
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+
+/* When the ended lines ended: once in the title, or beside each figure where they ended in different years. */
+.tooltipEnded {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.tooltipEnded .tooltipSwatch {
+  margin-right: 0.25rem;
+  vertical-align: 0.0625rem;
+}
+
 .tooltipValue {
   text-align: right;
   white-space: nowrap;

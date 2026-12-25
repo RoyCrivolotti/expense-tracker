@@ -13,6 +13,7 @@ import {
 import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
+import chartStyles from '#src/ui/charts/charts.module.css'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { NARROW_MQ } from '../useGoalsNarrow'
@@ -168,9 +169,15 @@ describe('a scenario that starts later, read on the hero chart', () => {
     act(() => io.emit(0.5))
     const last = projectNetWorth(scenarioToParams(plan, RATE)).at(-1)!.investedCents
     expect(store.get().find((i) => i.label.startsWith('Plan'))).toMatchObject({ valueCents: last, endedIn: '2056' })
+    // The card says the year once, in its title, and the row gives the figure with a hollow dot.
+    const card = screen.getByRole('tooltip')
+    expect(card.querySelector('p')).toHaveTextContent('2057 · ended 2056')
+    const row = within(card).getByText('Plan (editing)').closest('li')!
+    expect(row).toHaveTextContent(new RegExp(`^Plan \\(editing\\)${formatMoneyShort(last, EU_MONEY_FORMAT)}$`))
+    expect(row.querySelector(`.${chartStyles.tooltipSwatchEnded}`)).not.toBeNull()
     expect(
-      within(screen.getByRole('tooltip')).getByText(`${formatMoneyShort(last, EU_MONEY_FORMAT)} (ended 2056)`),
-    ).toBeInTheDocument()
+      within(card).getByText('Later').closest('li')!.querySelector(`.${chartStyles.tooltipSwatchEnded}`),
+    ).toBeNull()
   })
 
   it('rests on the last year every scenario reaches with one hidden, as the comparison table does', () => {

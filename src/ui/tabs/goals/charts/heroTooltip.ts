@@ -4,7 +4,6 @@ import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import type { MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
-import { withEnded } from '#src/ui/charts/withEnded.ts'
 import { axisYearName, legendRows, withFromToday, type LegendInput } from './heroLegendState'
 import type { ScenarioLegendItem } from './ScenarioSeriesLegend'
 
@@ -15,7 +14,7 @@ function lineOf(
 ): TooltipLine {
   const figure =
     row.valueCents != null ? formatMoneyShort(row.valueCents, format) : row.outOfRun ? (row.status ?? '-') : ''
-  return { label: row.label, value: withEnded(figure, row.endedIn), color: row.color, tone: 'neutral' }
+  return { label: row.label, value: figure, color: row.color, tone: 'neutral', endedIn: row.endedIn }
 }
 
 /**

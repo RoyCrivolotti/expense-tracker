@@ -15,6 +15,8 @@ export interface TooltipLine {
   color?: string | undefined
   tone?: 'income' | 'expense' | 'neutral'
   variant?: 'default' | 'detail'
+  /** The year the line ended in, where it has: `value` is then its last figure. Its dot is drawn hollow. */
+  endedIn?: string | undefined
 }
 
 interface Anchor {
@@ -39,10 +41,38 @@ interface Props {
   dockBelow?: boolean | undefined
 }
 
+/**
+ * The one year every ended line ended in, said once in the title rather than on every row. Null where no line has ended,
+ * or where they ended in different years, which each of those rows then says beside its figure.
+ */
+function sharedEnd(lines: TooltipLine[]): string | null {
+  const years = new Set(lines.flatMap((line) => (line.endedIn ? [line.endedIn] : [])))
+  return years.size === 1 ? [...years][0]! : null
+}
+
+function Swatch({ line }: { line: TooltipLine }) {
+  if (!line.color) return null
+  return line.endedIn ? (
+    <span className={`${styles.tooltipSwatch} ${styles.tooltipSwatchEnded}`} style={{ borderColor: line.color }} />
+  ) : (
+    <span className={styles.tooltipSwatch} style={{ background: line.color }} />
+  )
+}
+
 function TooltipBody({ title, lines }: Pick<Props, 'title' | 'lines'>) {
+  const end = sharedEnd(lines)
   return (
     <>
-      <p className={styles.tooltipTitle}>{title}</p>
+      <p className={styles.tooltipTitle}>
+        {title}
+        {end ? (
+          <span className={styles.tooltipEnded}>
+            {' · '}
+            <span className={`${styles.tooltipSwatch} ${styles.tooltipSwatchEnded}`} />
+            ended {end}
+          </span>
+        ) : null}
+      </p>
       <ul className={styles.tooltipList}>
         {lines.map((line) => (
           <li
@@ -50,10 +80,13 @@ function TooltipBody({ title, lines }: Pick<Props, 'title' | 'lines'>) {
             className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
           >
             <span className={styles.tooltipLabel}>
-              {line.color ? <span className={styles.tooltipSwatch} style={{ background: line.color }} /> : null}
+              <Swatch line={line} />
               {line.label}
             </span>
-            <span className={styles.tooltipValue}>{line.value}</span>
+            <span className={styles.tooltipValue}>
+              {line.value}
+              {line.endedIn && !end ? <span className={styles.tooltipEnded}> (ended {line.endedIn})</span> : null}
+            </span>
           </li>
         ))}
       </ul>
@@ -65,7 +98,7 @@ function contentKey(
   title: string,
   lines: TooltipLine[],
 ) {
-  return `${title}|${lines.map((line) => `${line.label}:${line.value}`).join('|')}`
+  return `${title}|${lines.map((line) => `${line.label}:${line.value}:${line.endedIn ?? ''}`).join('|')}`
 }
 
 function FloatingTooltip({ title, lines, anchor }: Props) {

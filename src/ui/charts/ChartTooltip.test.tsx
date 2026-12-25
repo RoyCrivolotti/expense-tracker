@@ -197,3 +197,39 @@ describe('ChartTooltip on a wide screen', () => {
     expect(io.live()).toHaveLength(0)
   })
 })
+
+describe('a line that has ended', () => {
+  const lines = (
+    a: string | undefined,
+    b: string | undefined,
+  ) => [
+    { label: 'First', value: '1,2M €', color: '#111111', endedIn: a },
+    { label: 'Second', value: '900k €', color: '#222222', endedIn: b },
+    { label: 'Third', value: '80k €', color: '#333333' },
+  ]
+  const row = (name: string) => screen.getByText(name).closest('li')!
+  const ring = (name: string) => row(name).querySelector(`.${chartStyles.tooltipSwatchEnded}`)
+
+  it('says the year once in the title where every ended line shares it, and draws their dots hollow', () => {
+    render(<ChartTooltip title="2060" lines={lines('2056', '2056')} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060 · ended 2056$/)
+    expect(row('First')).toHaveTextContent(/^First1,2M €$/)
+    expect(ring('First')).toHaveStyle({ borderColor: '#111111' })
+    expect(ring('Second')).not.toBeNull()
+    expect(ring('Third')).toBeNull()
+  })
+
+  it('says each year beside its figure where they differ, and nothing in the title', () => {
+    render(<ChartTooltip title="2060" lines={lines('2040', '2056')} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
+    expect(row('First')).toHaveTextContent(/^First1,2M € \(ended 2040\)$/)
+    expect(row('Second')).toHaveTextContent(/^Second900k € \(ended 2056\)$/)
+    expect(row('Third')).toHaveTextContent(/^Third80k €$/)
+  })
+
+  it('leaves a card with no ended line as it was', () => {
+    render(<ChartTooltip title="2060" lines={lines(undefined, undefined)} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipSwatchEnded}`)).toBeNull()
+  })
+})

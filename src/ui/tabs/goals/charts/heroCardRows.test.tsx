@@ -95,15 +95,24 @@ function Chart({ c, nominalMode }: { c: Case; nominalMode: boolean }) {
 
 const text = (el: Element | null) => (el?.textContent ?? '').trim()
 
-/** The card's rows as name and figure. */
+/**
+ * The card's rows as name and figure, an ended row's figure with the year it ended in: from beside its figure where the
+ * lines ended in different years, from the title where they share one. An ended row is the one with a hollow dot.
+ */
 function cardRows(): string[][] {
   const card = screen.getByRole('tooltip')
+  const sharedEnd = /ended (\d{4})$/.exec(text(card.querySelector('p')))?.[1]
   return within(card)
     .getAllByRole('listitem')
-    .map((li) => [
-      text(li.querySelector(`.${chartStyles.tooltipLabel}`)),
-      text(li.querySelector(`.${chartStyles.tooltipValue}`)),
-    ])
+    .map((li) => {
+      const value = text(li.querySelector(`.${chartStyles.tooltipValue}`))
+      const ended = li.querySelector(`.${chartStyles.tooltipLabel} .${chartStyles.tooltipSwatchEnded}`) !== null
+      const own = li.querySelector(`.${chartStyles.tooltipEnded}`) !== null
+      return [
+        text(li.querySelector(`.${chartStyles.tooltipLabel}`)),
+        ended && !own ? `${value} (ended ${sharedEnd ?? 'missing'})` : value,
+      ]
+    })
 }
 
 /** The list's rows that are drawn, as name and figure. */
