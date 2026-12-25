@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Goals from the keyboard in Safari)
+
+- **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.
+
 ## December 2026 (A quieter header)
 
 - **The menu, refresh button and month in the header lose the boxes round them.** They are the same controls in the same places, and the header is as tall as before.

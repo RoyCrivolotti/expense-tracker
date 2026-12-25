@@ -435,6 +435,13 @@ async function checkLayout(
   }
 }
 
+/**
+ * The key that goes to the next control whatever it is. Playwright's WebKit on a Mac does as Safari does by default: Tab
+ * passes sliders and buttons by and Option+Tab stops at them, as Tab does once "Press Tab to highlight each item" is
+ * on. Its Linux build stops at all of them with Tab.
+ */
+const nextControlKey = (where) => (where.startsWith('webkit') && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+
 async function checkSticky(
   page,
   where,
@@ -462,7 +469,7 @@ async function checkSticky(
   await monthly.focus()
   const before = await page.evaluate(() => window.scrollY)
   // Two Tabs reach the real return and its slider; a third and later would leave the bar.
-  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 2; i++) await page.keyboard.press(nextControlKey(where))
   await page.waitForTimeout(150)
   const after = await page.evaluate(() => ({
     y: window.scrollY,
@@ -1486,7 +1493,7 @@ async function checkLeverFocus(
     const real = page.getByRole('textbox', { name: 'Real return (%/yr, after inflation)', exact: true })
     const realBox = await real.boundingBox()
     await page.mouse.click(realBox.x + realBox.width / 2, realBox.y + realBox.height / 2)
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(nextControlKey(where))
     await page.waitForTimeout(350)
     const tabbed = await leverState(page)
     check(
@@ -2075,12 +2082,14 @@ async function checkTouchTargets(
       digits: h('[class*="leverValue"]'),
     }
   })
+  // The slider has no height of its own in the app, so it is the browser's: 16 or 17px, and 20 in WebKit on Linux.
+  const linuxWebkit = engine === 'webkit' && process.platform === 'linux'
   check(
     `${engine} mouse`,
-    '(t) with a fine pointer the controls keep their size (stepper 25.6, field 26, chip 44.6 (the row of the tagged chip), slider 16 or 17, digits row under 40)',
+    '(t) with a fine pointer the controls keep their size (stepper 25.6, field 26, chip 44.6 (the row of the tagged chip), slider as the browser draws it, digits row under 40)',
     near(small.stepper, 25.6, 0.7) &&
       near(small.chip, 44.6, 1.5) &&
-      near(small.range, 16.5, 1) &&
+      (near(small.range, 16.5, 1) || (linuxWebkit && near(small.range, 20, 0.5))) &&
       near(small.field, 26, 0.5) &&
       small.digits < 40,
     JSON.stringify(small),

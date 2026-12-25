@@ -8,7 +8,10 @@ const BOTTOM_AIR_PX = 12
 /**
  * The bottom padding as a custom property, for the bar's own controls to take back out of their
  * scroll margin (planDesktop.module.css): Chromium scrolls to uncover a focused control before it
- * says it has focus, which is too early for the lift below to help.
+ * says it has focus, which is too early for the lift below to help. It goes while the padding is
+ * lifted: there is nothing to take back out then, and a margin taller than the control gives
+ * Safari's engine a box of less than no height, which it scrolls to the middle of the screen. Tab
+ * from a figure to its slider moved the page by hundreds of pixels.
  */
 const BOTTOM_PADDING_VAR = '--scroll-pad-bottom'
 
@@ -114,13 +117,10 @@ export function useBarScrollPadding(bar: RefObject<HTMLElement | null>): void {
       const heldHeight = el !== null && getComputedStyle(el).bottom !== 'auto' ? el.offsetHeight : null
       const held = heldHeight !== null ? `${heldHeight + BOTTOM_AIR_PX + PINNED_AIR_PX}px` : null
       root.style.scrollPaddingBottom = held !== null && !focusInside ? held : before
-      if (held !== null) {
-        root.style.setProperty(BOTTOM_PADDING_VAR, held)
-        root.style.setProperty(HELD_BAR_VAR, `${heldHeight}px`)
-      } else {
-        root.style.removeProperty(BOTTOM_PADDING_VAR)
-        root.style.removeProperty(HELD_BAR_VAR)
-      }
+      if (held !== null && !focusInside) root.style.setProperty(BOTTOM_PADDING_VAR, held)
+      else root.style.removeProperty(BOTTOM_PADDING_VAR)
+      if (held !== null) root.style.setProperty(HELD_BAR_VAR, `${heldHeight}px`)
+      else root.style.removeProperty(HELD_BAR_VAR)
       if (!lifted) anchoringOff(false)
     }
     apply()
