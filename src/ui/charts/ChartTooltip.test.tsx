@@ -146,32 +146,31 @@ describe('ChartTooltip on a phone', () => {
     expect(panel.style.maxHeight).not.toBe('')
   })
 
-  describe('with dockBelow false, for a chart with its own readout to fall back to', () => {
-    it('still opens above a chart with room there', () => {
+  describe('with dockBelow false, for a chart with its own list below it, under the hand', () => {
+    it('opens above a chart with room there', () => {
       docked = true
       const low = scene(window.innerHeight - 300, window.innerHeight - 70)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={low.ref} dockBelow={false} />)
       expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)
+      expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipScrollable!)
     })
 
-    it('stays mounted but invisible, and out of the accessibility tree, where it would go below', () => {
+    it('stays above and scrolls its rows where it does not fit there, though below has more room', () => {
       docked = true
-      // No room above: without dockBelow this docks below instead.
-      const high = scene(80, 310)
-      const { container } = render(
-        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={high.ref} dockBelow={false} />,
-      )
-      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-      const panel = container.querySelector(`.${chartStyles.tooltipDocked}`)
-      expect(panel).not.toBeNull()
-      expect(panel).toHaveClass(chartStyles.tooltipBelow!, chartStyles.tooltipDockedBelowSuppressed!)
+      // 140px above the chart under a 60px header, 278px below it, and a 300px panel: without dockBelow it goes below.
+      const s = scene(200, 430, 300)
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
+      const panel = screen.getByRole('tooltip')
+      expect(panel).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipScrollable!)
+      expect(panel.style.maxHeight).toBe('134px')
     })
 
-    it('reappears once scrolling gives it room above again', () => {
+    it('goes below, shown, only where not even a short panel fits above, and comes back above with room', () => {
       docked = true
+      // 20px above the chart: less than the least a panel is shrunk to (60px here).
       const s = scene(80, 310)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
-      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipBelow!)
       s.move(window.innerHeight - 300, window.innerHeight - 70)
       scrolled()
       expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)

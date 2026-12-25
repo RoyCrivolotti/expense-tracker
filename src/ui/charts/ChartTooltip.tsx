@@ -40,9 +40,9 @@ interface Props {
    */
   chart?: RefObject<HTMLElement | null>
   /**
-   * Whether the docked panel may sit below the chart. False for a chart with its own
-   * always-present readout to fall back to (see `DockedPanel`): below, the panel stays mounted
-   * but invisible, and that readout is what shows instead. Defaults to true.
+   * Whether the docked panel may take whichever side has more room. False for a chart with its own list below it, which
+   * the hand covers: the panel keeps above, scrolling its rows where it does not fit, and goes below only where not even
+   * a short panel fits above (`sideKeepingAbove`). Defaults to true.
    */
   dockBelow?: boolean | undefined
   /**
@@ -187,11 +187,6 @@ function FloatingTooltip({ title, lines, anchor, oneLine }: Props) {
  * rows instead of being drawn over the header or tab bar. `pointer-events` is switched back on
  * only then, so the ordinary case (nearly all of them) still passes a tap straight through to the
  * page underneath, exactly as before.
- *
- * Where `dockBelow` is false, a panel that would sit below the chart is drawn invisible instead:
- * it stays mounted, since useTooltipSide needs its rendered height to keep judging which side
- * has room, but nothing about it is shown. A chart with its own always-present readout uses this
- * so that readout, not a second below-the-chart one, is what a reader falls back to.
  */
 function DockedPanel({
   title,
@@ -201,17 +196,15 @@ function DockedPanel({
   oneLine,
 }: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines))
-  // dockBelow left unset means true, so this only ever suppresses on an explicit false.
-  const suppressed = dockBelow === false && side === 'below'
+  // dockBelow left unset means true, so only an explicit false keeps the panel above.
+  const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines), dockBelow === false)
   const sideClass = side === 'above' ? styles.tooltipAbove : styles.tooltipBelow
   return (
     <div
       ref={ref}
-      className={`${styles.tooltipDocked} ${sideClass}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}${suppressed ? ` ${styles.tooltipDockedBelowSuppressed}` : ''}`}
+      className={`${styles.tooltipDocked} ${sideClass}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}`}
       style={maxHeight !== null ? { maxHeight } : undefined}
       role="tooltip"
-      aria-hidden={suppressed || undefined}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} />
     </div>

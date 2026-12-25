@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installFakeBars } from '#src/testing/fakeBars.ts'
 import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { NetWorthChart } from './NetWorthChart'
 import { createHeroLegendStore } from './heroLegendStore'
@@ -781,40 +782,32 @@ describe('NetWorthChart', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
-  it('never docks its tooltip below the chart: with no room above, the legend is the readout instead', () => {
+  it('keeps its card above the chart, scrolling its rows, where it does not fit there', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: true,
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }))
-    const io = installFakeIntersectionObserver()
-    const heroProps = {
-      milestones,
-      scenarios: [defaultDraft],
-      draft: defaultDraft,
-      activeId: defaultDraft.id,
-      variant: 'hero' as const,
-    }
-    const { container } = render(<NetWorthChart {...heroProps} />)
+    installFakeBars()
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300)
+    const { container } = render(
+      <NetWorthChart
+        milestones={milestones}
+        scenarios={[defaultDraft]}
+        draft={defaultDraft}
+        activeId={defaultDraft.id}
+        variant="hero"
+      />,
+    )
     const svg = container.querySelector('svg[role="img"]')!
-    const legend = container.querySelector('ul')!.parentElement!
-    // No room above the chart, plenty below: without a legend to fall back to, the tooltip
-    // would dock below instead.
-    svg.parentElement!.getBoundingClientRect = () => ({ top: 10, bottom: 110, height: 100 }) as DOMRect
+    // 140px above the chart under the header, 278px below it, and a 300px card: a card free to choose goes below. This
+    // one stays above, capped, so `dockBelow: false` made it from variantProps through LinearChart to the panel.
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 200, bottom: 430, height: 230 }) as DOMRect
     fireEvent.keyDown(svg, { key: 'Home' })
-    act(() => io.emit(0.8, 0)) // chart on screen
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-    expect(legend).toHaveTextContent('Year 0')
-    // Not just absent from the accessibility tree for some unrelated reason: this is
-    // specifically the below-docked panel, drawn invisible, proving `dockBelow: false` made it
-    // all the way from variantProps through LinearChart to the panel itself. If a future change
-    // dropped it anywhere along that chain, the panel would render as an ordinary visible
-    // below-docked tooltip and the assertion above would already have failed, but this pins down
-    // *why* nothing showed.
-    const panel = container.querySelector(`.${chartStyles.tooltipDocked}`)
-    expect(panel).not.toBeNull()
-    expect(panel).toHaveClass(chartStyles.tooltipBelow!, chartStyles.tooltipDockedBelowSuppressed!)
+    const card = screen.getByRole('tooltip')
+    expect(card).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipScrollable!)
+    expect(card.style.maxHeight).toBe('134px')
   })
 
   it('renders without crashing in the nominal view', () => {

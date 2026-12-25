@@ -1,7 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeBars } from '#src/testing/fakeBars.ts'
-import { capHeight, chooseSide, pickSide, roomAround, useTooltipSide, visibleBand } from './useTooltipSide'
+import {
+  capHeight,
+  chooseSide,
+  pickSide,
+  roomAround,
+  sideKeepingAbove,
+  useTooltipSide,
+  visibleBand,
+} from './useTooltipSide'
 
 const BAR = 60
 const PANEL = 200
@@ -130,6 +138,22 @@ describe('capHeight', () => {
   it('never caps to more than the content actually needs', () => {
     // The floor is roomier than the content itself would ever require.
     expect(capHeight(50, 80, 100)).toBe(80)
+  })
+})
+
+describe('sideKeepingAbove', () => {
+  it('keeps above while it fits there, and while it would only need to scroll', () => {
+    expect(sideKeepingAbove({ above: 400, below: 600 }, 200, 104)).toBe('above')
+    expect(sideKeepingAbove({ above: 120, below: 600 }, 200, 104)).toBe('above')
+  })
+
+  it('keeps above a short panel that fits, even under the floor', () => {
+    expect(sideKeepingAbove({ above: 70, below: 600 }, 60, 104)).toBe('above')
+  })
+
+  it('goes below only where not even the floor fits above and below has more room', () => {
+    expect(sideKeepingAbove({ above: 100, below: 600 }, 200, 104)).toBe('below')
+    expect(sideKeepingAbove({ above: 100, below: 50 }, 200, 104)).toBe('above')
   })
 })
 
