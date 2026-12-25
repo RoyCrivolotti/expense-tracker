@@ -8,6 +8,8 @@ import styles from './StatementToggles.module.css'
 
 interface GroupProps {
   account: Account
+  /** Listed only for its months still to pay or to settle. */
+  archived?: boolean
   months: string[]
   model: ExpenseModel
   pending: string | null
@@ -22,10 +24,13 @@ interface GroupProps {
 }
 
 /** One card's name over its monthly statement rows. */
-export function AccountStatements({ account, months, model, pending, chargeCents, onOpen }: GroupProps) {
+export function AccountStatements({ account, archived, months, model, pending, chargeCents, onOpen }: GroupProps) {
   return (
     <div className={styles.account}>
-      <div className={styles.accountName}>{account.name}</div>
+      <div className={styles.accountName}>
+        {account.name}
+        {archived && <span className={styles.archived}> · Archived</span>}
+      </div>
       <div className={styles.months}>
         {months.map((m) => {
           const paid = isStatementPaid(model.dataset.accountStatements, account.id, m)

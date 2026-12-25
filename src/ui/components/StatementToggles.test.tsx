@@ -10,6 +10,7 @@ import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
 import type { ExpenseModel } from '../expenseModel'
 import { StatementToggles } from './StatementToggles'
 import rowStyles from './StatementSummaryRow.module.css'
+import styles from './StatementToggles.module.css'
 
 // The native date input takes a new value in one step; the popover fallback has to be
 // clicked through.
@@ -283,5 +284,75 @@ describe('StatementToggles — a credit month between two ordinary ones', () => 
     render(<StatementToggles model={model} onToggle={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: /^June 2026.*Settled · 3 Jul.*Credit 290,50/ })).toBeInTheDocument()
+  })
+})
+
+describe('StatementToggles — an archived card', () => {
+  const OLD: Account = { id: 5, name: 'Old Card', kind: 'credit', settlement: 'deferred', active: false }
+  /** Old Card, archived: May paid, June still due, July at 0,00 and August a credit left unsettled. */
+  function archivedModel(statements: AccountStatement[] = []): ExpenseModel {
+    const card = (
+      id: number,
+      budgetMonth: string,
+      amountCents: number,
+      type: 'expense' | 'refund' = 'expense',
+    ) => makeTransaction({ id, accountId: 5, date: `${budgetMonth}-10`, budgetMonth, amountCents, type })
+    const dataset = makeDataset({
+      accounts: [...ACCOUNTS, OLD],
+      transactions: [
+        card(1, '2026-05', 4_000),
+        card(2, '2026-06', 7_500),
+        card(3, '2026-07', 2_000),
+        card(4, '2026-07', 2_000, 'refund'),
+        card(5, '2026-08', 1_000),
+        card(6, '2026-08', 5_000, 'refund'),
+      ],
+      accountStatements: [{ accountId: 5, yearMonth: '2026-05', paid: true, paidOn: '2026-06-02' }, ...statements],
+    })
+    return {
+      dataset,
+      lookup: buildLookup(dataset),
+      descriptionIndex: { search: () => [], resolve: () => undefined },
+      months: ['2026-05', '2026-06', '2026-07', '2026-08'],
+    }
+  }
+  const oldCard = () => screen.getByText('Old Card').closest(`.${styles.account}`) as HTMLElement
+
+  it('lists it, marked as archived, for just the months still to pay or to settle', () => {
+    render(<StatementToggles model={archivedModel()} onToggle={vi.fn()} />)
+
+    expect(within(oldCard()).getByText('· Archived')).toBeInTheDocument()
+    expect(
+      within(oldCard())
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([expect.stringMatching(/^August 2026Nothing to payCredit 40,00/), expect.stringMatching(/^June 2026Due/)])
+  })
+
+  it('offers the same sheet and mark for an open month', async () => {
+    vi.setSystemTime(new Date(2026, 8, 20, 12))
+    const onToggle = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(<StatementToggles model={archivedModel()} onToggle={onToggle} />)
+
+    await user.click(within(oldCard()).getByRole('button', { name: /^June 2026/ }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Old Card statement' })).getByRole('button', { name: 'Mark as paid' }),
+    )
+
+    expect(onToggle).toHaveBeenCalledWith(5, '2026-06', true, '2026-09-20')
+  })
+
+  it('drops out once nothing of it is open', () => {
+    const marked = (yearMonth: string): AccountStatement => ({
+      accountId: 5,
+      yearMonth,
+      paid: true,
+      paidOn: '2026-09-01',
+    })
+    render(<StatementToggles model={archivedModel([marked('2026-06'), marked('2026-08')])} onToggle={vi.fn()} />)
+
+    expect(screen.queryByText('Old Card')).not.toBeInTheDocument()
+    expect(screen.getByText('Iberia Icon')).toBeInTheDocument()
   })
 })
