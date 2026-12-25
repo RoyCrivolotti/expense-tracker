@@ -233,3 +233,68 @@ describe('a line that has ended', () => {
     expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipSwatchEnded}`)).toBeNull()
   })
 })
+
+describe('a one-line card', () => {
+  const lines = ['Buy a flat in 2028, 20% down', 'Buy a flat in 2028, 30% down', 'Rent'].map((label) => ({
+    label,
+    value: '1,2M €',
+    color: '#111111',
+  }))
+
+  it('keeps each whole name in the page, so a screen reader reads all of it', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} oneLine />)
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((li) => li.textContent)).toEqual([
+      'Buy a flat in 2028, 20% down1,2M €',
+      'Buy a flat in 2028, 30% down1,2M €',
+      'Rent1,2M €',
+    ])
+    expect(screen.getByRole('list')).toHaveClass(chartStyles.tooltipOneLine!)
+  })
+
+  it('lets the start of two names that start alike give way first, so where they part stays in sight', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} oneLine />)
+    const [first, , rent] = screen.getAllByRole('listitem')
+    // The parts that give way in turn: the middle, the rest of the tail, where they part, and the first word last.
+    const parts = (cls: string) => first!.querySelector(`.${cls}`)?.textContent
+    expect(parts(chartStyles.tooltipNameGives!)).toBe('a flat in 2028, ')
+    expect(parts(chartStyles.tooltipNameRest!)).toBe('down')
+    expect(parts(chartStyles.tooltipNameFirst!)).toBe('Buy ')
+    expect(parts(chartStyles.tooltipNameTail!)).toBe('20% ')
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameFirst}`)).toBeNull()
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameTail}`)).toBeNull()
+  })
+
+  it('keeps a middle of a letter or two as it is, at its own width', () => {
+    const plans = ['Buy a flat', 'Buy a house'].map((label) => ({ label, value: '1,2M €', color: '#111111' }))
+    render(<ChartTooltip title="2040" lines={plans} anchor={{ x: 10, y: 10 }} oneLine />)
+    const flat = screen.getAllByRole('listitem')[0]!
+    expect(flat.querySelector(`.${chartStyles.tooltipNameKept}`)).toHaveTextContent(/^a$/)
+    expect(flat.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+  })
+
+  it('keeps a one-word start whole beside its tail, with no middle to give way', () => {
+    const plans = ['Plan', 'Plan B'].map((label) => ({ label, value: '1,2M €', color: '#111111' }))
+    render(<ChartTooltip title="2040" lines={plans} anchor={{ x: 10, y: 10 }} oneLine />)
+    const b = screen.getAllByRole('listitem')[1]!
+    expect([...b.querySelectorAll(`.${chartStyles.tooltipName} > span`)].map((part) => part.textContent)).toEqual([
+      'Plan ',
+      'B',
+    ])
+    expect(b.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+  })
+
+  it('marks words in place of a figure, which alone may wrap', () => {
+    const withStatus = [...lines, { label: 'Later', value: 'starts Jul 2027', color: '#444444', status: true }]
+    render(<ChartTooltip title="2040" lines={withStatus} anchor={{ x: 10, y: 10 }} oneLine />)
+    const values = screen.getAllByRole('listitem').map((li) => li.querySelector(`.${chartStyles.tooltipValue}`)!)
+    expect(values.map((v) => v.classList.contains(chartStyles.tooltipStatus!))).toEqual([false, false, false, true])
+  })
+
+  it('leaves a card without it as it was', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('list')).not.toHaveClass(chartStyles.tooltipOneLine!)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipName}`)).toBeNull()
+  })
+})

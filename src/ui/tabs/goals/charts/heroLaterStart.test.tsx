@@ -92,7 +92,7 @@ describe('a scenario that starts later, read on the hero chart', () => {
       act(() => io.emit(0.5))
       const cents = engineAt(year)!
       expect(laterChip(store)?.valueCents).toBe(cents)
-      const row = within(screen.getByRole('tooltip')).getByText('Later').parentElement!
+      const row = within(screen.getByRole('tooltip')).getByText('Later').closest('li')!
       expect(row).toHaveTextContent(formatMoneyShort(cents, EU_MONEY_FORMAT))
     }
     // Before its start it says when it starts, in the chip and the tooltip, and has no figure.

@@ -409,6 +409,53 @@
   forced-color-adjust: none;
 }
 
+/* One row a line: the name keeps to one line and gives way to its figure, which never moves or wraps. Words in place
+   of a figure ("starts Jul 2027") take half the row at most and wrap under themselves beyond it, so at large text on a
+   narrow phone they leave the name room. */
+.tooltipOneLine li {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+.tooltipOneLine .tooltipLabel {
+  overflow-wrap: normal;
+}
+.tooltipOneLine .tooltipStatus {
+  white-space: normal;
+}
+
+.tooltipName {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.tooltipNameFirst,
+.tooltipNameHead,
+.tooltipNameTail,
+.tooltipNameRest {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where the name has a tail to keep, it gives way in turn: the middle of its start down to an ellipsis, then the rest
+   of the tail (its room goes to the word before it, which says more), then the word where it parts from another name
+   from its end, and its first word last, only where that word alone is wider than the room. Each shrinks so much faster than the next that the next loses less than a layout
+   unit, which would otherwise be enough for an ellipsis. */
+.tooltipNameGives {
+  flex-shrink: 1000000000000;
+  min-width: 1em;
+}
+.tooltipNameRest {
+  flex-shrink: 100000000;
+}
+.tooltipNameKept {
+  flex-shrink: 0;
+}
+.tooltipNameTail {
+  flex-shrink: 10000;
+}
+
 /* An ended line's dot is a ring in its colour, and the title's note draws the same ring in the text's colour. */
 .tooltipSwatchEnded {
   box-sizing: border-box;

@@ -176,6 +176,8 @@ describe('the plan chart’s card on a phone', () => {
     fireEvent.keyDown(svg, { key: 'ArrowRight' })
     const early = cardRows()
     expect(early.find(([n]) => n === later.name)?.[1]).toBe('starts Jul 2027')
+    const laterRow = within(screen.getByRole('tooltip')).getByText(later.name).closest('li')!
+    expect(laterRow.querySelector(`.${chartStyles.tooltipValue}`)).toHaveClass(chartStyles.tooltipStatus!)
     fireEvent.keyDown(svg, { key: 'End' })
     const end = cardRows()
     expect(end.map(([n]) => n)).not.toContain(hidden.name)
@@ -183,5 +185,6 @@ describe('the plan chart’s card on a phone', () => {
     expect(end.find(([n]) => n === underwater.name)?.[1]).toMatch(/^-/)
     expect(end.find(([n]) => n === rich.name)?.[1]).toMatch(/^\d+,\d+M €/)
     expect(end).toHaveLength(6)
+    expect(screen.getByRole('tooltip').querySelector('ul')).toHaveClass(chartStyles.tooltipOneLine!)
   })
 })

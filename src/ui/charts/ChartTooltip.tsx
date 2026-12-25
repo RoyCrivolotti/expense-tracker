@@ -5,6 +5,7 @@ import { useDockedTooltip } from './useDockedTooltip'
 import { useInBand } from './useInBand'
 import { useTooltipPosition } from './useTooltipPosition'
 import { useTooltipSide } from './useTooltipSide'
+import { nameParts, type NameParts } from './tooltipNames'
 
 /** How much of its chart has to be on screen for a phone tooltip to be shown at all. */
 const CHART_ON_SCREEN_SHARE = 0.4
@@ -17,6 +18,11 @@ export interface TooltipLine {
   variant?: 'default' | 'detail'
   /** The year the line ended in, where it has: `value` is then its last figure. Its dot is drawn hollow. */
   endedIn?: string | undefined
+  /**
+   * `value` is words ("starts Jul 2027"), not a figure. In a one-line card they may wrap under themselves where they
+   * would otherwise leave the name no room; a figure never wraps.
+   */
+  status?: boolean | undefined
 }
 
 interface Anchor {
@@ -39,6 +45,11 @@ interface Props {
    * but invisible, and that readout is what shows instead. Defaults to true.
    */
   dockBelow?: boolean | undefined
+  /**
+   * One row a line: each name on one line, cut where it does not fit (see `nameParts`), and its figure beside it, so a
+   * card of many lines stays short. A cut name is still whole in the page, so a screen reader reads all of it.
+   */
+  oneLine?: boolean | undefined
 }
 
 /**
@@ -59,8 +70,46 @@ function Swatch({ line }: { line: TooltipLine }) {
   )
 }
 
-function TooltipBody({ title, lines }: Pick<Props, 'title' | 'lines'>) {
+/** A name's first word, with the spaces after it, and the rest. */
+function firstWord(text: string): [string, string] {
+  const word = /^\S+\s*/.exec(text)?.[0] ?? ''
+  return [word, text.slice(word.length)]
+}
+
+/** A middle of one or two letters ("a ") keeps its width: cut, it would leave an ellipsis as wide as itself. */
+function middleClass(middle: string): string {
+  return middle.trim().length > 2
+    ? `${styles.tooltipNameHead} ${styles.tooltipNameGives}`
+    : (styles.tooltipNameKept ?? '')
+}
+
+/**
+ * A name in a one-line card. A name with a tail to keep is drawn in parts that give way in turn (`.tooltipNameGives`):
+ * the middle of its start, the rest of the tail, the word where it parts from another name, and its first word last,
+ * so "Buy… 20% down" reads where there is room, and "Buy… quart…" where there is less.
+ */
+function CutName({ parts }: { parts: NameParts }) {
+  if (!parts.tail)
+    return (
+      <span className={styles.tooltipName}>
+        <span className={styles.tooltipNameHead}>{parts.head}</span>
+      </span>
+    )
+  const [first, middle] = firstWord(parts.head)
+  const [parting, rest] = firstWord(parts.tail)
+  return (
+    <span className={styles.tooltipName}>
+      <span className={styles.tooltipNameFirst}>{first}</span>
+      {middle ? <span className={middleClass(middle)}>{middle}</span> : null}
+      <span className={styles.tooltipNameTail}>{parting}</span>
+      {rest ? <span className={styles.tooltipNameRest}>{rest}</span> : null}
+    </span>
+  )
+}
+
+function TooltipBody({ title, lines, oneLine }: Pick<Props, 'title' | 'lines' | 'oneLine'>) {
   const end = sharedEnd(lines)
+  const names = oneLine ? nameParts(lines.map((line) => line.label)) : null
   return (
     <>
       <p className={styles.tooltipTitle}>
@@ -73,17 +122,17 @@ function TooltipBody({ title, lines }: Pick<Props, 'title' | 'lines'>) {
           </span>
         ) : null}
       </p>
-      <ul className={styles.tooltipList}>
-        {lines.map((line) => (
+      <ul className={oneLine ? `${styles.tooltipList} ${styles.tooltipOneLine}` : styles.tooltipList}>
+        {lines.map((line, i) => (
           <li
             key={line.label}
             className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
           >
             <span className={styles.tooltipLabel}>
               <Swatch line={line} />
-              {line.label}
+              {names ? <CutName parts={names[i]!} /> : line.label}
             </span>
-            <span className={styles.tooltipValue}>
+            <span className={line.status ? `${styles.tooltipValue} ${styles.tooltipStatus}` : styles.tooltipValue}>
               {line.value}
               {line.endedIn && !end ? <span className={styles.tooltipEnded}> (ended {line.endedIn})</span> : null}
             </span>
@@ -101,7 +150,7 @@ function contentKey(
   return `${title}|${lines.map((line) => `${line.label}:${line.value}:${line.endedIn ?? ''}`).join('|')}`
 }
 
-function FloatingTooltip({ title, lines, anchor }: Props) {
+function FloatingTooltip({ title, lines, anchor, oneLine }: Props) {
   const key = contentKey(title, lines)
   const { ref, pos } = useTooltipPosition(anchor?.x ?? null, anchor?.y ?? null, key)
 
@@ -118,7 +167,7 @@ function FloatingTooltip({ title, lines, anchor }: Props) {
       }}
       role="tooltip"
     >
-      <TooltipBody title={title} lines={lines} />
+      <TooltipBody title={title} lines={lines} oneLine={oneLine} />
     </div>,
     document.body,
   )
@@ -149,7 +198,8 @@ function DockedPanel({
   lines,
   chart,
   dockBelow,
-}: Pick<Props, 'title' | 'lines' | 'dockBelow'> & { chart: Props['chart'] | undefined }) {
+  oneLine,
+}: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
   const ref = useRef<HTMLDivElement>(null)
   const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines))
   // dockBelow left unset means true, so this only ever suppresses on an explicit false.
@@ -163,7 +213,7 @@ function DockedPanel({
       role="tooltip"
       aria-hidden={suppressed || undefined}
     >
-      <TooltipBody title={title} lines={lines} />
+      <TooltipBody title={title} lines={lines} oneLine={oneLine} />
     </div>
   )
 }
@@ -173,18 +223,19 @@ function DockedTooltip({
   lines,
   chart,
   dockBelow,
-}: Pick<Props, 'title' | 'lines' | 'dockBelow'> & { chart: Props['chart'] | undefined }) {
+  oneLine,
+}: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
   // A panel is only as useful as the chart it belongs to: with the chart scrolled away it would
   // hang over whatever is there now. Where nothing can be observed it is shown.
   const chartOnScreen = useInBand(chart, CHART_ON_SCREEN_SHARE, { enabled: chart !== undefined, fallback: true })
   if (chart !== undefined && !chartOnScreen) return null
-  return <DockedPanel title={title} lines={lines} chart={chart} dockBelow={dockBelow} />
+  return <DockedPanel title={title} lines={lines} chart={chart} dockBelow={dockBelow} oneLine={oneLine} />
 }
 
-export function ChartTooltip({ title, lines, anchor, chart, dockBelow }: Props) {
+export function ChartTooltip({ title, lines, anchor, chart, dockBelow, oneLine }: Props) {
   const docked = useDockedTooltip()
 
-  if (docked) return <DockedTooltip title={title} lines={lines} chart={chart} dockBelow={dockBelow} />
+  if (docked) return <DockedTooltip title={title} lines={lines} chart={chart} dockBelow={dockBelow} oneLine={oneLine} />
 
-  return <FloatingTooltip title={title} lines={lines} anchor={anchor} />
+  return <FloatingTooltip title={title} lines={lines} anchor={anchor} oneLine={oneLine} />
 }

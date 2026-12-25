@@ -88,6 +88,8 @@ export function variantProps(
         // under the hand. It keeps above the chart, since below is where the hand is.
         tooltipMode: narrow ? ('full' as const) : ('hidden' as const),
         dockBelow: false,
+        // One row a line, so six lines take a fifth of a phone's screen, not half of it.
+        oneLine: true,
         onActiveIndexChange,
         // Its values are read where it is pointed at, so a few light lines are enough to place them.
         grid: 'quiet' as const,

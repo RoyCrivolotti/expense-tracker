@@ -14,7 +14,8 @@ function lineOf(
 ): TooltipLine {
   const figure =
     row.valueCents != null ? formatMoneyShort(row.valueCents, format) : row.outOfRun ? (row.status ?? '-') : ''
-  return { label: row.label, value: figure, color: row.color, tone: 'neutral', endedIn: row.endedIn }
+  const status = row.valueCents == null && row.status !== undefined
+  return { label: row.label, value: figure, color: row.color, tone: 'neutral', endedIn: row.endedIn, status }
 }
 
 /**
