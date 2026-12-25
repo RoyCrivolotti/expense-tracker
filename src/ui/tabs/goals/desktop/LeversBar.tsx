@@ -13,6 +13,7 @@ import { LEVER_SPECS } from '../leverFields'
 import { Lever } from './Lever'
 import { STAR_HOME_ATTR } from './starFocus'
 import { useBarScrollPadding } from './useBarScrollPadding'
+import { useLeverRoom } from './useLeverRoom'
 import styles from './planDesktop.module.css'
 
 interface ResultProps {
@@ -99,6 +100,7 @@ export function LeversBar({
 }: LeversBarProps) {
   const bar = useRef<HTMLDivElement>(null)
   useBarScrollPadding(bar)
+  useLeverRoom(bar)
   return (
     <div ref={bar} className={styles.leversBar} data-levers-bar="">
       <Card className={styles.levers}>

@@ -64,10 +64,11 @@
 }
 
 /* Five levers in a row where there is room, and fewer to a row where there is not: the bar
-   grows taller instead of squeezing a slider. */
+   grows taller instead of squeezing a slider. A column is never narrower than the widest figure the row cut
+   (--lever-least, which useLeverRoom sets), so a long figure takes the levers to fewer to a row, not to a cut. */
 .leverGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(8rem, var(--lever-least, 0px)), 1fr));
   gap: 0.75rem 1.1rem;
   min-width: 0;
 }
@@ -76,12 +77,25 @@
    The result's column is as wide as its figure, and a net worth of 15 characters (5.675.259.434 €) took 18px from
    the levers, which at 1200px left room for four of them: the fifth went to a second row, the
    bar grew from 99px to 178, and its top edge went up over the legend by 60px while someone
-   typed. The levers share what is left instead, and their names and digits clip a little first. */
+   typed. The levers share what is left instead.
+
+   Only where its figures and names are whole in it, though, which useLeverRoom reads from the row itself, since a media
+   query counts rem at the browser's size and a width tuned on one font cuts names on another. With larger text in the
+   same window five in a row left "1.000.000" showing as "1.000" and the names cut to a few letters; there the
+   levers wrap, and the bar is taller, as it is on a narrower screen. A little less gap than the wrapping grid's keeps
+   "Monthly investing" whole at 1200px with a classic scroll bar and a Mac's font, where it lost its last letter. */
 @media (min-width: 75rem) and (min-height: 50rem) {
-  .leverGrid {
+  .leversBar[data-room='row'] .leverGrid {
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    column-gap: 0.6rem;
+  }
+
+  .leversBar[data-room='row'] .leverLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -93,14 +107,12 @@
   min-width: 0;
 }
 
+/* A name wraps where the levers wrap; in the one row (below) it keeps to one line. */
 .leverLabel {
   min-width: 0;
-  overflow: hidden;
   font-size: 0.6875rem;
   letter-spacing: 0.03em;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
   color: var(--color-text-muted);
 }
 

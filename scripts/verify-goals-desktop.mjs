@@ -272,11 +272,28 @@ async function scrollTo(
   return settled(page)
 }
 
+/**
+ * Waits for the app's own font. Every width this check measures is Manrope's; until it has loaded the page is drawn in
+ * the device's font, which on a Linux machine is much wider than a Mac's, and a check that measures then reports faults
+ * that are not there (GitHub's runner wrapped the levers bar at 1200px and cut its names, three runs in a row). Asking
+ * for the font loads it whether or not the page has drawn any text in it yet.
+ */
+async function appFontReady(page) {
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.load('1em Manrope')
+    await document.fonts.ready
+    return [...document.fonts].some(
+      (face) => face.family.replace(/["']/g, '') === 'Manrope' && face.status === 'loaded',
+    )
+  })
+  if (!loaded) throw new Error("The app's font (Manrope) did not load, so nothing measured would be true.")
+}
+
 /** A fresh page on the demo instance, on Goals' Plan. The rail's labels are hidden below 1024px, so it is found by place there. */
 async function openPlan(
   browser,
   { width, height },
-  { scheme = 'dark', zoom = null, touch = false } = {},
+  { scheme = 'dark', zoom = null, touch = false, css = null, lateFont = 0 } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -289,7 +306,32 @@ async function openPlan(
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
+  // Styles in place before the app draws, as a font or a scroll bar is.
+  if (css)
+    await page.addInitScript((rules) => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = rules
+        document.head.append(style)
+      })
+    }, css)
+  // The app's font held back by `lateFont` ms, with a wide fallback drawn meanwhile, as a slow network and a Linux
+  // machine's device font give.
+  if (lateFont) {
+    await page.route('**/*manrope*.woff2', async (route) => {
+      await new Promise((done) => setTimeout(done, lateFont))
+      await route.continue()
+    })
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = ':root { --font-device: Verdana, "DejaVu Sans", sans-serif !important }'
+        document.head.append(style)
+      })
+    })
+  }
   await page.goto(`${BASE}/`)
+  if (!lateFont) await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   if (process.env.FONT) await page.addStyleTag({ content: `*{font-family:${process.env.FONT} !important}` })
@@ -1609,6 +1651,130 @@ async function checkLeverFocus(
     await resetLevers(page)
   }
   await context.close()
+  await checkLeversBesideScrollBar(browser, engine)
+  await checkLeversAfterLateFont(browser, engine)
+}
+
+/**
+ * (z1) When the app's font arrives late, the levers bar decides again once it has: drawn first in a wide fallback
+ * font (where it may wrap), it is one row at 1200 and 1280 by 800 once Manrope has landed, with no name or figure cut
+ * and the legend clear of it, as it is when the font is there from the start.
+ */
+async function checkLeversAfterLateFont(
+  browser,
+  engine,
+) {
+  for (const width of [1200, 1280]) {
+    const where = `${engine} ${width}x800, the font 3s late`
+    const { page, context } = await openPlan(browser, { width, height: 800 }, { lateFont: 3000 })
+    await appFontReady(page)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await scrollTo(page, 0)
+    const state = await page.evaluate(() => {
+      const bar = document.querySelector('[data-levers-bar]')
+      const box = bar.getBoundingClientRect()
+      const labels = [...bar.querySelectorAll('[class*="leverLabel"]')]
+      const parts = [...bar.querySelectorAll('[class*="lever_"] [class*="leverLabel"], [class*="leverValue"]')]
+      const legend = document.querySelector('[data-goals-plan-wide] ul[class*="chips"]').getBoundingClientRect()
+      return {
+        rows: new Set(labels.map((l) => Math.round(l.getBoundingClientRect().top))).size,
+        cut: parts.filter((p) => p.scrollWidth > p.clientWidth).map((p) => p.textContent),
+        clear: legend.bottom <= box.top + 0.5,
+      }
+    })
+    check(
+      where,
+      '(z1) once the font lands the bar is one row, nothing in it cut, the legend clear of it',
+      state.rows === 1 && state.cut.length === 0 && state.clear,
+      `${state.rows} rows, cut: ${state.cut.join(', ') || 'none'}, legend ${state.clear ? 'clear' : 'under the bar'}`,
+    )
+    await context.close()
+  }
+}
+
+/**
+ * (z1) With a scroll bar that takes room (a Mac with a mouse, or "always show"), the held bar keeps every lever's name
+ * and figure whole at every width from 1180 to 1260px: where it is one row, nothing in it is cut, and the legend is
+ * clear of it; where something would be, the levers wrap. The window is widened 1px at a time, so the bar decides again
+ * at each, and then a long figure is typed while the bar keeps its width, so it must decide again from what changed in
+ * it. The text in the bar is also spaced wider, at three spacings, standing for a wider font than the Mac's: a
+ * Linux machine's cut "Monthly investing" by 3 to 5px where the bar went by a width measured on a Mac. Playwright
+ * hides scroll bars, so Chromium is opened here without that and given one the width of a classic macOS scroll bar;
+ * WebKit draws none even so, and its page is made as much narrower instead, which is what such a scroll bar does.
+ */
+async function checkLeversBesideScrollBar(
+  browser,
+  engine,
+) {
+  const shown =
+    engine === 'chromium'
+      ? await (await import('playwright')).chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+      : null
+  const scrollBar = shown
+    ? 'html { overflow-y: scroll } ::-webkit-scrollbar { width: 15px } ::-webkit-scrollbar-thumb { background: #999 }'
+    : 'html { overflow-y: scroll; padding-right: 15px }'
+  try {
+    for (const spacing of [null, '0.05em', '0.07em', '0.09em']) {
+      const text = spacing ? `[data-levers-bar] * { letter-spacing: ${spacing} !important }` : ''
+      const { page, context } = await openPlan(
+        shown ?? browser,
+        { width: 1180, height: 800 },
+        { css: `${text} ${scrollBar}` },
+      )
+      const faults = []
+      let oneRow = 0
+      const frames = () =>
+        page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+      const read = () =>
+        page.evaluate(() => {
+          const bar = document.querySelector('[data-levers-bar]')
+          const box = bar.getBoundingClientRect()
+          const labels = [...bar.querySelectorAll('[class*="leverLabel"]')]
+          const parts = [...bar.querySelectorAll('[class*="lever_"] [class*="leverLabel"], [class*="leverValue"]')]
+          const legend = document.querySelector('[data-goals-plan-wide] ul[class*="chips"]').getBoundingClientRect()
+          const html = document.documentElement
+          return {
+            gutter: window.innerWidth - html.clientWidth + parseFloat(getComputedStyle(html).paddingRight),
+            rows: new Set(labels.map((l) => Math.round(l.getBoundingClientRect().top))).size,
+            cut: parts
+              .filter((p) => p.scrollWidth > p.clientWidth)
+              .map((p) => `${p.textContent} by ${p.scrollWidth - p.clientWidth}px`),
+            clear: legend.bottom <= box.top + 0.5,
+            barWidth: box.width,
+          }
+        })
+      for (let width = 1180; width <= 1260; width += 1) {
+        await page.setViewportSize({ width, height: 800 })
+        await frames()
+        await scrollTo(page, 0)
+        const state = await read()
+        if (state.rows === 1) oneRow += 1
+        if (state.gutter < 14) faults.push(`${width}px: the scroll bar took ${state.gutter}px`)
+        else if (state.rows === 1 && state.cut.length)
+          faults.push(`${width}px: one row ${px(state.barWidth)} wide cuts ${state.cut.join(', ')}`)
+        else if (state.rows === 1 && !state.clear) faults.push(`${width}px: the one-row bar is over the legend`)
+      }
+      // A figure typed longer while the bar keeps its width, so nothing about its size changes: the bar decides again.
+      const field = page.getByRole('textbox', { name: 'Starting invested', exact: true })
+      await field.fill('9999999999')
+      await field.press('Enter')
+      await page.evaluate(() => document.activeElement?.blur())
+      await frames()
+      const typed = await read()
+      if (typed.rows === 1 && typed.cut.length)
+        faults.push(`9.999.999.999 typed at 1260px: one row ${px(typed.barWidth)} wide cuts ${typed.cut.join(', ')}`)
+      check(
+        `${engine} 1180 to 1260px wide with a 15px scroll bar${spacing ? `, text spaced ${spacing}` : ''}`,
+        '(z1) a one-row bar cuts no name or figure and is clear of the legend; where it would cut one, it wraps',
+        faults.length === 0,
+        `${faults.length} wrong of 81 widths and a typed figure (${oneRow} widths in one row): ${faults.slice(0, 3).join('; ')}`,
+      )
+      console.log(`         ${engine}${spacing ? ` ${spacing}` : ''}: ${oneRow} of 81 widths in one row`)
+      await context.close()
+    }
+  } finally {
+    await shown?.close()
+  }
 }
 
 async function checkThemesAndZoom(
@@ -2233,6 +2399,7 @@ async function checkToastPlace(
   const page = await context.newPage()
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.locator('[class*="bottomBar"] button').filter({ hasText: 'Goals' }).first().click()
@@ -2681,6 +2848,7 @@ async function openPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).click()
@@ -3331,6 +3499,7 @@ async function openPhoneMilestones(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -3555,6 +3724,7 @@ async function checkTouchLeftovers(
     p.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
     await p.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
     await p.goto(`${BASE}/`)
+    await appFontReady(p)
     await p.waitForSelector('text=Recent activity', { timeout: 20000 })
     await openingGone(p)
     await p.locator('[class*="railList"] button').nth(3).click()
@@ -3828,6 +3998,7 @@ async function openPhoneWithMilestones(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -4054,6 +4225,7 @@ async function openPhoneUnreached(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -4278,6 +4450,7 @@ async function checkSettingsNumbers(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -5239,6 +5412,7 @@ async function openChartTab(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -6043,6 +6217,7 @@ async function checkLayoutFaults(
       page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
       await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
       await page.goto(`${BASE}/`)
+      await appFontReady(page)
       await page.waitForSelector('text=Recent activity', { timeout: 20000 })
       await openingGone(page)
       await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -6619,6 +6794,7 @@ async function checkLaterChartPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).last().click()
@@ -6836,6 +7012,7 @@ async function checkStartLaterPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).last().click()
@@ -6957,6 +7134,14 @@ async function main() {
         }
         if (process.env.ONLY === 'k2') {
           await checkStarOverlap(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'lever-scrollbar') {
+          await checkLeversBesideScrollBar(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'lever-late-font') {
+          await checkLeversAfterLateFont(browser, engine)
           continue
         }
         if (process.env.ONLY === 'lever-focus') {

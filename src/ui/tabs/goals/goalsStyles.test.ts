@@ -419,7 +419,7 @@ describe('the legend chips on a touch screen', () => {
 
 describe('the levers bar where it is held to the bottom edge', () => {
   const held = underQuery('tabs/goals/desktop/planDesktop.module.css', '(min-width: 75rem) and (min-height: 50rem)')
-  const grid = held.inside.find((r) => r.selector === '.leverGrid')?.body ?? ''
+  const grid = held.inside.find((r) => r.selector === ".leversBar[data-room='row'] .leverGrid")?.body ?? ''
 
   it('lays its levers out in one row, however wide the result beside them gets, so it cannot grow over the legend', () => {
     expect(grid).toMatch(/grid-auto-flow:\s*column/)
@@ -440,5 +440,23 @@ describe('the levers bar where it is held to the bottom edge', () => {
 
     expect(label).toMatch(/min-width:\s*0/)
     expect(label).toMatch(/overflow-wrap:\s*anywhere/)
+  })
+})
+
+describe('what a large text size keeps whole on Goals', () => {
+  it('lays five levers in a row only where the bar is marked as having the room, which a script counts in rem', () => {
+    const held = underQuery('tabs/goals/desktop/planDesktop.module.css', '(min-width: 75rem) and (min-height: 50rem)')
+    const rule = (selector: string) => held.inside.find((r) => r.selector === selector)?.body ?? ''
+    expect(rule(".leversBar[data-room='row'] .leverGrid")).toMatch(/grid-auto-flow:\s*column/)
+    // The gap between levers in the row is what keeps "Monthly investing" whole in a 913px bar (1200px less a classic
+    // scroll bar) with a Mac's font, so the bar keeps one row there: 0.9rem cut its last letters, and the row wrapped.
+    expect(rule(".leversBar[data-room='row'] .leverGrid")).toMatch(/column-gap:\s*0\.6rem/)
+    // A name keeps to one line in the row, and wraps where the levers wrap.
+    expect(rule(".leversBar[data-room='row'] .leverLabel")).toMatch(/white-space:\s*nowrap/)
+    const label = /\.leverLabel\s*\{([^}]*)\}/.exec(held.outside)?.[1]
+    expect(label).toMatch(/font-size/)
+    expect(label).not.toMatch(/nowrap|ellipsis/)
+    // No size container in the bar: one made WebKit move the page when a figure's unit was clicked.
+    expect(stylesheet('tabs/goals/desktop/planDesktop.module.css')).not.toMatch(/container(-type)?:/)
   })
 })
