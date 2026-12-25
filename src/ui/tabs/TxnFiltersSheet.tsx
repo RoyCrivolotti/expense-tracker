@@ -50,7 +50,7 @@ export function TxnFiltersSheet(p: TxnFiltersSheetProps) {
   // The date and label pickers trap focus over the sheet; the sheet's own trap waits until they have gone.
   const [popoverOpen, setPopoverOpen] = usePopoverTrapPause()
   return (
-    <Modal title="Filters" onClose={p.onClose} revealFields trapPaused={popoverOpen}>
+    <Modal title="Filters" onClose={p.onClose} trapPaused={popoverOpen}>
       <div className={styles.filterSecondary}>
         <FilterFields {...p} onTrapPausedChange={setPopoverOpen} />
         <AmountRangeRow {...p} />

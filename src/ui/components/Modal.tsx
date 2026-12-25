@@ -20,12 +20,6 @@ interface ModalProps {
   children: ReactNode
   /** True while a nested dialog (e.g. a `ConfirmSheet`) is open on top of this modal — see `useFocusTrap`. */
   trapPaused?: boolean
-  /**
-   * With a phone keyboard up, keep the header at the top of the sheet and the field being typed in just below it
-   * (see `useFieldReveal`). On for every sheet, so a new one cannot lose its Close under the keyboard; off only for a
-   * sheet that places its fields itself.
-   */
-  revealFields?: boolean
   /** Controls drawn in the header between the title and the close cross. */
   headerExtra?: ReactNode
   /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
@@ -56,36 +50,35 @@ function overlayVars(
 
 /**
  * The header's height, as `--sheet-header-height` on the sheet, for a line that sticks just under it while a keyboard
- * is up (the review view's summary of the bank's message). Only a sheet whose header sticks needs it.
+ * is up (the review view's summary of the bank's message).
  */
-function useHeaderHeight(
-  sheetRef: RefObject<HTMLDivElement | null>,
-  enabled: boolean,
-): void {
+function useHeaderHeight(sheetRef: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
     const sheet = sheetRef.current
     const header = sheet?.querySelector<HTMLElement>('[data-sheet-header]')
-    if (!enabled || !sheet || !header || typeof ResizeObserver !== 'function') return
+    if (!sheet || !header || typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(() => {
       sheet.style.setProperty('--sheet-header-height', `${header.getBoundingClientRect().height}px`)
     })
     observer.observe(header, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [sheetRef, enabled])
+  }, [sheetRef])
 }
 
 function bandPosition(viewport: { top: number; height: number } | null): CSSProperties | undefined {
   return viewport ? { top: viewport.top, height: viewport.height } : undefined
 }
 
-/** The sheet's classes: its size while a keyboard is up, and whether a finger or an exit is moving it. */
+/**
+ * The sheet's classes: its size while a keyboard is up, and whether a finger or an exit is moving it. Every sheet keeps
+ * its header at the top and the field being typed in just below it while a phone keyboard is up (`useFieldReveal`), so
+ * a new one cannot lose its Close under the keyboard.
+ */
 function sheetClassName(
-  revealFields: boolean,
   dragging: boolean,
   leaving: boolean,
 ): string {
-  const classes = [styles.sheet]
-  if (revealFields) classes.push(styles.sheetTall)
+  const classes = [styles.sheet, styles.sheetTall]
   if (dragging) classes.push(styles.sheetDragging)
   if (leaving) classes.push(styles.sheetClosing)
   return classes.join(' ')
@@ -134,7 +127,6 @@ export function Modal({
   onBack,
   children,
   trapPaused = false,
-  revealFields = true,
   headerExtra,
   overAll = false,
   holdsReload,
@@ -157,8 +149,8 @@ export function Modal({
   useFocusTrap(sheetRef, requestClose, trapPaused || leaving, holdsReload)
   const { offset, isDragging, progress } = useSwipeDismiss(sheetRef, requestClose, !trapPaused && !leaving)
   // Before useFieldReveal: its observer of the header must find the line under it already moved by the new height.
-  useHeaderHeight(sheetRef, revealFields)
-  useFieldReveal(sheetRef, revealFields && !leaving)
+  useHeaderHeight(sheetRef)
+  useFieldReveal(sheetRef, !leaving)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Skip the first run: useFocusTrap already sends initial focus to the first
@@ -190,7 +182,7 @@ export function Modal({
       <div className={styles.band} style={bandPosition(viewport)}>
         <div
           ref={sheetRef}
-          className={sheetClassName(revealFields, isDragging, leaving)}
+          className={sheetClassName(isDragging, leaving)}
           style={!leaving && offset > 0 ? { transform: `translateY(${offset}px)` } : undefined}
           role="dialog"
           aria-modal="true"
