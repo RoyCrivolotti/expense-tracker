@@ -88,6 +88,27 @@ describe('where to buy, as it goes', () => {
     save.remove()
   })
 
+  it('gives it back too when the browser had not yet taken focus from the disabled button', async () => {
+    const save = document.createElement('button')
+    document.body.append(save)
+    save.focus()
+    save.disabled = true
+    const sheet = render(
+      <WhereToBuy kind="buy" first={first} looked={null} onSubscribed={vi.fn()} onClose={vi.fn()} returnTo={save} />,
+    )
+    // The sheet's own trap moves focus; the browser still names Save when the sheet has gone.
+    const named = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(save)
+    sheet.unmount()
+    await frames()
+    named.mockRestore()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.activeElement).toBe(document.body)
+    save.disabled = false
+    await frames()
+    expect(document.activeElement).toBe(save)
+    save.remove()
+  })
+
   it('leaves focus where something else has taken it', async () => {
     const save = document.createElement('button')
     const field = document.createElement('input')
