@@ -11,7 +11,12 @@ const TAB_BAR_HEIGHT = 'calc(var(--exp-bottom-bar, 4rem) + env(safe-area-inset-b
  *  sliver that scrolls is worse than a slightly bigger box that clips into a bar. */
 const MIN_PANEL_HEIGHT = '6.5rem'
 
-/** The gap the panel keeps from the chart (`.tooltipAbove` / `.tooltipBelow`), which its height does not include. */
+/**
+ * The gap the panel keeps from the chart (`.tooltipAbove` / `.tooltipBelow`), which its height does not include: 6px at
+ * the usual text size, and measured, since it grows with the text and a cap that took 6px off left a larger card 3px
+ * under the header.
+ */
+const PANEL_GAP_CSS = '0.375rem'
 const PANEL_GAP = 6
 
 /** How much less the other side must cut off, in pixels, before a panel that no longer fits swaps to it. */
@@ -33,10 +38,16 @@ export interface Bars {
   header: number
   tabBar: number
   minPanel: number
+  gap: number
 }
 
 export function measureBars(): Bars {
-  return { header: lengthPx(HEADER_HEIGHT), tabBar: lengthPx(TAB_BAR_HEIGHT), minPanel: lengthPx(MIN_PANEL_HEIGHT) }
+  return {
+    header: lengthPx(HEADER_HEIGHT),
+    tabBar: lengthPx(TAB_BAR_HEIGHT),
+    minPanel: lengthPx(MIN_PANEL_HEIGHT),
+    gap: lengthPx(PANEL_GAP_CSS),
+  }
 }
 
 /** The part of the screen the app's bars leave free, in client coordinates. */
@@ -81,8 +92,9 @@ export function capHeight(
   roomForSide: number,
   need: number,
   floor: number,
+  gap = PANEL_GAP,
 ): number | null {
-  const available = roomForSide - PANEL_GAP
+  const available = roomForSide - gap
   if (need <= available) return null
   return Math.min(need, Math.max(floor, available))
 }
@@ -120,8 +132,9 @@ export function sideKeepingAbove(
   room: { above: number; below: number },
   need: number,
   floor: number,
+  gap = PANEL_GAP,
 ): TooltipSide {
-  return room.above - PANEL_GAP >= Math.min(need, floor) || room.above >= room.below ? 'above' : 'below'
+  return room.above - gap >= Math.min(need, floor) || room.above >= room.below ? 'above' : 'below'
 }
 
 /** Which side a panel is on, and how tall to draw it there. */
@@ -150,10 +163,11 @@ function settleSide(
   bars.current ??= measureBars()
   const room = roomAround(box.getBoundingClientRect(), visibleBand(bars.current))
   const rawHeight = el.scrollHeight
+  const { minPanel, gap } = bars.current
   const side = keepAbove
-    ? sideKeepingAbove(room, rawHeight, bars.current.minPanel)
-    : chooseSide(held.current?.side ?? null, room, rawHeight + PANEL_GAP)
-  const maxHeight = capHeight(room[side], rawHeight, bars.current.minPanel)
+    ? sideKeepingAbove(room, rawHeight, minPanel, gap)
+    : chooseSide(held.current?.side ?? null, room, rawHeight + gap)
+  const maxHeight = capHeight(room[side], rawHeight, minPanel, gap)
   if (held.current && held.current.side === side && held.current.maxHeight === maxHeight) return
   const next: TooltipPlacement = { side, maxHeight }
   held.current = next

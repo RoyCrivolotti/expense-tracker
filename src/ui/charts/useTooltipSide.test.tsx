@@ -141,6 +141,18 @@ describe('capHeight', () => {
   })
 })
 
+describe('the gap between panel and chart, as text grows', () => {
+  it('comes off the room before the cap, so a larger gap leaves a shorter panel', () => {
+    expect(capHeight(200, 300, 60)).toBe(194)
+    expect(capHeight(200, 300, 60, 9)).toBe(191)
+  })
+
+  it('counts against the room above for a panel that keeps there', () => {
+    expect(sideKeepingAbove({ above: 110, below: 600 }, 200, 104, 6)).toBe('above')
+    expect(sideKeepingAbove({ above: 110, below: 600 }, 200, 104, 9)).toBe('below')
+  })
+})
+
 describe('sideKeepingAbove', () => {
   it('keeps above while it fits there, and while it would only need to scroll', () => {
     expect(sideKeepingAbove({ above: 400, below: 600 }, 200, 104)).toBe('above')
