@@ -521,7 +521,7 @@ async function receiptsAndFiles(
 
     await goTo(page, 'Transactions')
     await page.getByRole('button', { name: 'Filters' }).waitFor()
-    // The flagged card above the list names the payment too, folded away, and can be drawn before the list has its rows.
+    // The Flagged sheet names the payment too, but it is closed; the list's row is the one on screen.
     await page.getByText('Corner cafe, saved copy').filter({ visible: true }).click()
     const edit = page.getByRole('dialog').last()
     const [thumb] = await widths(edit.locator('img[src*="variant=thumb"]'))
@@ -543,13 +543,11 @@ async function receiptsAndFiles(
     await page.reload()
 
     await goTo(page, 'Transactions')
-    // The flagged card opens folded, and so does each flag in it.
-    await page
-      .locator('summary')
-      .filter({ hasText: /across 1 flag/ })
-      .click()
-    await page.locator('summary').filter({ hasText: 'Work trip' }).click()
-    await page.getByRole('button', { name: 'Expense report' }).click()
+    // The flagged payments sit in a sheet opened from beside the list, each flag in it folded.
+    await page.getByRole('button', { name: /^Flagged, / }).click()
+    const flagged = page.getByRole('dialog', { name: 'Flagged' })
+    await flagged.locator('summary').filter({ hasText: 'Work trip' }).click()
+    await flagged.getByRole('button', { name: 'Expense report' }).click()
     await page.getByRole('button', { name: 'Download CSV' }).waitFor()
     const [inReport] = await widths(page.locator('img[alt^="Receipt for"]'))
     check(engine, 'the report shows its receipts', inReport === 1600, `${inReport}px wide`)

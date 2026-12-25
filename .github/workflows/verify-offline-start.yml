@@ -19,6 +19,10 @@ name: Verify the offline start in a browser
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
+# The content-policy check walks the Transactions tab to a flagged payment's receipts and its expense report, so the
+# files on that path are listed below too. Without them, moving the Flagged card into a sheet passed its own PR and
+# turned main red only when a later merge touched a listed file.
+#
 # Its own workflow, like the Goals one: it needs browsers, and the checks that tell a reviewer whether the code builds
 # should not wait for it. Make it required in the branch protection rules once it has proved itself.
 
@@ -79,6 +83,14 @@ on:
       - 'src/ui/guide/GuideHost.tsx'
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
+      - 'src/ui/tabs/TransactionsTab*'
+      - 'src/ui/tabs/TxnFilter*'
+      - 'src/ui/tabs/ListShortcuts*'
+      - 'src/ui/tabs/FlaggedCard*'
+      - 'src/ui/tabs/FlagGroup*'
+      - 'src/ui/tabs/ExpenseReport*'
+      - 'src/ui/tabs/Report*'
+      - 'src/ui/tabs/DashboardRecentActivity*'
       - 'scripts/verify-public-pages.mjs'
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
@@ -96,6 +108,14 @@ on:
       - 'scripts/verify-offline-start.mjs'
       - 'scripts/verify-load-failures.mjs'
       - 'scripts/verify-content-policy.mjs'
+      - 'src/ui/tabs/TransactionsTab*'
+      - 'src/ui/tabs/TxnFilter*'
+      - 'src/ui/tabs/ListShortcuts*'
+      - 'src/ui/tabs/FlaggedCard*'
+      - 'src/ui/tabs/FlagGroup*'
+      - 'src/ui/tabs/ExpenseReport*'
+      - 'src/ui/tabs/Report*'
+      - 'src/ui/tabs/DashboardRecentActivity*'
       - 'scripts/verify-public-pages.mjs'
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
