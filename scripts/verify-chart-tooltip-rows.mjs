@@ -10,8 +10,9 @@
  * screen and high, at 320, 375, 393 and 430px, at the usual text size and larger; with two and four plans too, with the
  * list placed whole on screen. Each press reads from the page whether the list (its year and every row) is inside the
  * screen below what is pinned at the top and above the tab bar: clear of those edges by 8px there must be no card, cut
- * there must be one, and between the two the app may hold what it decided a moment before. Where there is a card it
- * must:
+ * there must be one unless its only place was over the list (it is then laid out but held back), and between the two
+ * the app may hold what it decided a moment before. A card is never drawn over a line of the list that can be read. Where there
+ * is a card it must:
  *
  * - lie on screen above the tab bar, over the app's header only where it needs that room and then drawn on top of it,
  *   and off the chart, so the point pressed stays in sight;
@@ -197,8 +198,42 @@ function measurePress(docked) {
   const told = chartCard.querySelector('[role="status"]')?.textContent ?? ''
   if (docked && year && !told.startsWith(`${year}.`))
     wrong.push(`a screen reader is told "${told.slice(0, 40)}", not the year ${year}`)
+  // A cut list with no card is right only where the card's one place was over the list: it is then laid out there,
+  // held back, and the rows in sight are the reading.
+  const heldBack = document.querySelector('[class*="tooltipHeldBack"]')
+  result.heldBack = heldBack !== null
   if (shown.length === 0) {
-    if (listState === 'cut') wrong.push('the list is cut, and no card stands in for it')
+    // A card belongs to a chart mostly on screen (40% of it inside the band): with less, there is none, as before.
+    const plotBox = box(svg)
+    const chartShown = Math.max(0, Math.min(plotBox.bottom, barTop) - Math.max(plotBox.top, pinnedTop)) / plotBox.height
+    if (listState === 'cut' && !heldBack && chartShown >= 0.45)
+      wrong.push('the list is cut, and no card stands in for it')
+    // Held back only with a line of the list to read: a line row whose first line of words is inside the screen, or
+    // within the 8px the app keeps a list counted in sight while it moves. The heading alone is not a reading.
+    const firstLine = (row) => {
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode()
+      while (node && !node.textContent.trim()) node = walker.nextNode()
+      if (!node) return null
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getClientRects()[0] ?? null
+    }
+    const readable = readRows.slice(1).some((r) => {
+      const line = firstLine(r)
+      return line && line.top < barTop + 8 && line.bottom > pinnedTop - 8
+    })
+    // Or held back because the room on its side is under half the least card (6.5rem), too small for a row.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const squeezed = heldBack && parseFloat(heldBack.style.maxHeight) < 3.25 * rem
+    if (heldBack && !readable && !squeezed) wrong.push('the card is held back with no line of the list to read')
+    // Out of the way while held back: not read out, and a tap where it would be reaches the page under it.
+    if (heldBack) {
+      const at = box(heldBack)
+      if (heldBack.getAttribute('aria-hidden') !== 'true') wrong.push('the held-back card is still read out')
+      const hit = document.elementFromPoint(at.left + at.width / 2, Math.min(at.top + at.height / 2, innerHeight - 1))
+      if (hit && heldBack.contains(hit)) wrong.push('a tap where the held-back card would be lands on it')
+    }
     return result
   }
   if (listState === 'whole') wrong.push('the list is whole on screen, and a card covers the page all the same')
@@ -208,6 +243,21 @@ function measurePress(docked) {
   }
   const [tip] = shown
   const at = box(tip)
+  // Never drawn over a line of the list that can be read: a line row whose first line of words is inside the screen.
+  // The heading alone, or a sliver of a row, is not a reading, and a card may sit there.
+  const covered = readRows.slice(1).filter((r) => {
+    const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT)
+    let node = walker.nextNode()
+    while (node && !node.textContent.trim()) node = walker.nextNode()
+    if (!node) return false
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const line = range.getClientRects()[0]
+    const b = box(r)
+    const readable = line && line.top >= pinnedTop - 0.5 && line.bottom <= barTop + 0.5
+    return readable && b.top < at.bottom - 0.5 && b.bottom > at.top + 0.5
+  }).length
+  if (covered) wrong.push(`the card covers ${covered} rows of the list in sight`)
 
   // On screen, over the header if it needs that room but drawn on top of it, above the tab bar, and off the chart. A
   // browser has no status bar, so the screen's top is the limit.
@@ -444,12 +494,15 @@ function report(
   measured,
   end,
 ) {
-  const { wrong, squeezed, year, list, lines, rows, cut, scrolls, side, overHeader, ended, wrapped } = measured
+  const { wrong, squeezed, year, list, lines, rows, cut, scrolls, side, overHeader, ended, wrapped, heldBack } =
+    measured
   if (rows && rows < lines) wrong.push(`only ${rows} rows in the card, of ${lines} in the list`)
   if (rows && end === 'last' && !ended) wrong.push('no row says its line has ended')
   const card = rows
     ? `card of ${rows} rows ${side}${overHeader ? ' over the header' : ''}, ${cut} cut, ${ended} ended${scrolls ? ', scrolls' : ''}`
-    : 'no card'
+    : heldBack
+      ? 'no card (held back below, over the list)'
+      : 'no card'
   console.log(
     `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${lines} lines ${list}, ${card}; list ${wrapped} wrapped`,
   )
@@ -469,7 +522,9 @@ function startFrames() {
   window.__frames = frames
   window.__sampling = true
   const sample = () => {
-    const card = [...document.querySelectorAll('[role="tooltip"]')].some((t) => box(t).height > 0)
+    const card = [...document.querySelectorAll('[role="tooltip"]')].some(
+      (t) => box(t).height > 0 && getComputedStyle(t).visibility === 'visible',
+    )
     const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
     const heading = svg?.closest('[class*="chartCard"]').querySelector('[class*="yearHeader"]')
     const rows = heading ? [heading, ...heading.parentElement.querySelectorAll(':scope > ul > li')] : []
@@ -483,7 +538,8 @@ function startFrames() {
     const bar = document.querySelector('[class*="bottomBar"]')
     const bottom = bar && box(bar).height > 0 ? box(bar).top : innerHeight
     const cut = rows.length ? Math.max(...rows.map((r) => Math.max(top - box(r).top, box(r).bottom - bottom))) : 0
-    frames.push({ card, cut, rows: rows.length })
+    const heldBack = document.querySelector('[class*="tooltipHeldBack"]') !== null
+    frames.push({ card, cut, rows: rows.length, heldBack })
   }
   const tick = () => {
     if (!window.__sampling) return
@@ -587,7 +643,8 @@ async function checkBelowZero(
       NAMES,
       dippingScenarios(),
     )
-    for (const place of ['list', 'high']) {
+    // Low as well as high: with the chart high its card is held back under the list, and low it shows above.
+    for (const place of ['list', 'high', 'low']) {
       await chart.evaluate(letGo)
       await chart.evaluate(PLACES[place])
       const box = await chart.boundingBox()
@@ -638,20 +695,29 @@ async function checkSlide(
   width,
   count,
   names = SHORT_NAMES,
+  threshold = false,
 ) {
   const { context, page, chart } = await openGoals(browser, { width, height: 812 }, 16, count, names)
-  const where = `chromium ${width}px, ${count} plans with ${names === SHORT_NAMES ? 'short' : 'long'} names`
+  const where = `chromium ${width}px, ${count} plans with ${names === SHORT_NAMES ? 'short' : 'long'} names${threshold ? ', the chart where the card stops fitting above it' : ''}`
   await chart.evaluate(PLACES.low)
   const box = await chart.boundingBox()
   const y = box.y + box.height * 0.5
   await page.touchscreen.tap(box.x + 57, y)
   await page.waitForTimeout(SETTLE_MS)
-  // The list's last row 2px inside the tab bar's top, at the first year.
-  await chart.evaluate((svg) => {
-    const rows = svg.closest('[class*="chartCard"]').querySelectorAll('ul[class*="_list_"] > li')
-    const bar = document.querySelector('[class*="bottomBar"]').getBoundingClientRect().top
-    window.scrollBy(0, rows[rows.length - 1].getBoundingClientRect().bottom - (bar - 1))
-  })
+  if (threshold)
+    // The chart's top just where a card stops fitting above it (the least a card is shrunk to, 6.5rem, and its gap),
+    // with the list cut under the chart: the card's best place flips between above and nowhere as the page wobbles.
+    await chart.evaluate((svg) => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      window.scrollBy(0, svg.parentElement.getBoundingClientRect().top - (6.875 * rem + 1))
+    })
+  // Otherwise the list's last row 1px inside the tab bar's top, at the first year.
+  else
+    await chart.evaluate((svg) => {
+      const rows = svg.closest('[class*="chartCard"]').querySelectorAll('ul[class*="_list_"] > li')
+      const bar = document.querySelector('[class*="bottomBar"]').getBoundingClientRect().top
+      window.scrollBy(0, rows[rows.length - 1].getBoundingClientRect().bottom - (bar - 1))
+    })
   await page.waitForTimeout(200)
   const at = await chart.boundingBox()
   const cdp = await page.context().newCDPSession(page)
@@ -675,7 +741,9 @@ async function checkSlide(
     await page.waitForTimeout(40)
     shown.push(
       await page.evaluate(() =>
-        [...document.querySelectorAll('[role="tooltip"]')].some((t) => t.getBoundingClientRect().height > 0),
+        [...document.querySelectorAll('[role="tooltip"]')].some(
+          (t) => t.getBoundingClientRect().height > 0 && getComputedStyle(t).visibility === 'visible',
+        ),
       ),
     )
   }
@@ -683,7 +751,8 @@ async function checkSlide(
   const frames = await page.evaluate(stopFrames)
   await context.close()
   // The card is there in the frame the list is cut in, never a frame or two after.
-  const bare = frames.filter((f) => !f.card && f.cut > 1)
+  // Held back is right: the card's only place was over the list, whose rows in sight are the reading.
+  const bare = frames.filter((f) => !f.card && !f.heldBack && f.cut > 1)
   console.log(
     `  ${bare.length ? 'FAIL' : 'ok  '} ${where}: ${frames.length} frames drawn, ${bare.length} with the list cut and no card`,
   )
@@ -735,6 +804,51 @@ async function checkDrag(
 }
 
 /** An upright tablet: narrow enough for the phone's layout, wide enough that the card floats by the finger. */
+/**
+ * Short screens, where the list's heading and the first line meet the tab bar as the chart moves down: a phone 568px
+ * tall at 24px text, and a phone on its side. The chart is put from just under the pinned tabs down, a few pixels at a
+ * time, and its last year pressed at each step.
+ */
+async function checkShort(
+  engine,
+  browser,
+) {
+  for (const [width, height, textSize] of [
+    [320, 568, 24],
+    [667, 375, 16],
+    [568, 320, 16],
+  ]) {
+    const { context, page, chart } = await openGoals(browser, { width, height }, textSize)
+    let held = 0
+    for (let offset = -90; offset <= 72; offset += 6) {
+      await chart.evaluate(letGo)
+      await chart.evaluate((svg, off) => {
+        const tabs = [...document.querySelectorAll('[class*="nav"]')].filter(
+          (el) => getComputedStyle(el).position === 'sticky' && el.getBoundingClientRect().height < 200,
+        )
+        const top = Math.max(
+          document.querySelector('header').getBoundingClientRect().bottom,
+          ...tabs.map((el) => el.getBoundingClientRect().bottom),
+        )
+        window.scrollBy(0, svg.getBoundingClientRect().top - (top + off))
+      }, offset)
+      const box = await chart.boundingBox()
+      const x = box.x + box.width - 1
+      const y = Math.min(box.y + box.height * 0.5, height - 90)
+      const onChart = await chart.evaluate((svg, [px, py]) => svg.contains(document.elementFromPoint(px, py)), [x, y])
+      if (!onChart) continue
+      await page.touchscreen.tap(x, y)
+      await page.waitForTimeout(SETTLE_MS)
+      const measured = await page.evaluate(measurePress, true)
+      if (measured.heldBack) held += 1
+      // Whichever year the tap reaches near the screen's foot: this sweep is about where the card may go, not the ended note.
+      report(`${engine} ${width}x${height}, ${textSize}px text, chart ${offset}px under the tabs`, measured, 'any')
+    }
+    console.log(`       ${engine} ${width}x${height}: ${held} presses with the card held back`)
+    await context.close()
+  }
+}
+
 async function checkTablet(
   engine,
   browser,
@@ -778,9 +892,12 @@ async function checkEngine(engine) {
     if (!none) failures.push(`${engine}: no press had the list whole, so the card's giving way was never checked`)
     if (engine === 'chromium')
       for (const width of [320, 393, 430]) for (const count of [2, 6]) await checkSlide(browser, width, count)
+    // The chart where the card's place flips between above it and nowhere (over the list, so held back).
+    if (engine === 'chromium') for (const width of [320, 393]) await checkSlide(browser, width, 6, NAMES, true)
     // Long names whose rows take a line more at some years, which grows the list over the edge as the finger moves.
     if (engine === 'chromium') await checkSlide(browser, 430, 4, NAMES)
     await checkBelowZero(engine, browser)
+    await checkShort(engine, browser)
     await checkTablet(engine, browser)
     await checkWide(engine, browser)
   } finally {
@@ -803,5 +920,7 @@ try {
     /* already exited */
   }
 }
+// Everything that failed, including what no case line printed (a page error, a run that measured nothing).
+for (const failure of failures) if (!failure.includes('px')) console.log(`  FAIL ${failure}`)
 console.log(failures.length ? `\n${failures.length} failed` : '\nAll good')
 process.exit(failures.length ? 1 : 0)
