@@ -459,4 +459,15 @@ describe('what a large text size keeps whole on Goals', () => {
     // No size container in the bar: one made WebKit move the page when a figure's unit was clicked.
     expect(stylesheet('tabs/goals/desktop/planDesktop.module.css')).not.toMatch(/container(-type)?:/)
   })
+
+  it('keeps a row of segments inside its row: a card header’s wraps, the money switch’s names break', () => {
+    const progress = rules('tabs/goals/progress.module.css')
+    const rule = (selector: string) => progress.find((r) => r.selector === selector)?.body ?? ''
+    expect(rule(".chartHeaderRow [role='radiogroup']")).toMatch(/flex-wrap:\s*wrap/)
+    expect(rule(".chartHeaderRow [role='radiogroup']")).toMatch(/max-width:\s*100%/)
+    expect(rule(".displayModeRow [role='radiogroup']")).toMatch(/max-width:\s*100%/)
+    expect(rule(".displayModeRow [role='radiogroup'] > button")).toMatch(/white-space:\s*normal/)
+    // No size container: one in a card's header made WebKit move the page when a lever took focus.
+    expect(stylesheet('tabs/goals/progress.module.css')).not.toMatch(/container(-type)?:/)
+  })
 })
