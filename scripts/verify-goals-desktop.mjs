@@ -6473,6 +6473,18 @@ async function checkComparisonTable(
 const LATER_COPY = 'Later copy'
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/** A row of a list of lines (LiveLegend), under the chart or in the full-screen readout. */
+const LIST_ROW = 'li:has([class*="_value_"])'
+
+/**
+ * A list row's figure, read from its value alone: the row's whole text runs its "from Mar 2028" note into the figure,
+ * which a pattern then reads as "2028748k €".
+ */
+async function rowFigure(row) {
+  const value = (await row.locator('[class*="_value_"]').first().textContent()) ?? ''
+  return value.match(/^-?[\d.,]+[kM]? €/)?.[0] ?? null
+}
+
 /** The copy's start ("Jul 2028"), and its years from the demo's start (the first of the month six months back). */
 function laterStartOf(
   page,
@@ -6615,7 +6627,8 @@ async function checkLaterChartPhone(
   const start = await laterStartOf(page, LATER_MONTHS)
   const rest = await page.getByText(/The values are for \d{4}, the last year every scenario reaches\./).count()
   check(where, '(later-chart) the rows show the resting year’s figures and say which year', rest === 1, String(rest))
-  const row = page.locator('[class*="heroChart"] li', { hasText: LATER_COPY }).first()
+  // The list's row, not the card's a press shows over the chart: a row with a value, as only the list's rows have.
+  const row = page.locator(`[class*="heroChart"] ${LIST_ROW}`, { hasText: LATER_COPY }).first()
   check(
     where,
     '(later-chart) its row carries when it starts',
@@ -6625,7 +6638,7 @@ async function checkLaterChartPhone(
   const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
   check(where, '(later-chart) the page does not scroll sideways', wide[0] <= wide[1], JSON.stringify(wide))
   await pointAtYear(page, heroSvg(page), 10)
-  const card = ((await row.textContent()) ?? '').match(/[\d.,]+[kM]? €/)?.[0] ?? null
+  const card = await rowFigure(row)
   await page.locator('[class*="heroChart"]').first().scrollIntoViewIfNeeded()
   await page.setViewportSize({ width: 812, height: 375 })
   await page.waitForTimeout(500)
@@ -6634,9 +6647,7 @@ async function checkLaterChartPhone(
   await dialog.waitFor()
   await page.waitForTimeout(400)
   await pointAtYear(page, dialog.locator('svg[role="img"]').first(), 10)
-  const sheetRow =
-    ((await dialog.locator('li', { hasText: LATER_COPY }).first().textContent()) ?? '').match(/[\d.,]+[kM]? €/)?.[0] ??
-    null
+  const sheetRow = await rowFigure(dialog.locator(LIST_ROW, { hasText: LATER_COPY }).first())
   check(
     where,
     '(later-chart) full screen reads the copy’s figure the card reads, at the same year',

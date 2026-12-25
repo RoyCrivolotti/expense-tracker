@@ -1,18 +1,27 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the Goals plan chart on a phone, in Chromium and WebKit: a press shows no card, writes the year on
- * its line, and the list under the chart reads that year with its rows apart.
+ * Playwright check of the Goals plan chart's card on a phone, in Chromium and WebKit: a press shows a card above the
+ * chart, one line a scenario, saying what the list under the chart says.
  *
- * The chart once had a card over the page, and Safari drew every wrapped name in it half over the row above; the card
- * only repeated the list under the chart, so a phone now has none. The demo plan is given six scenarios with names long
- * enough to wrap two to eight times, one of them a single word, starting on different days so some figures read
- * "(ended ...)", and the chart is pressed at its first year and its last at 320, 375 and 430px, at the usual text size
- * and larger. Each time no card may be laid out; the year must be written on the line pressed, whole inside the chart
- * and below what is above it, and be the year the list is headed with and the year a screen reader is told; every
- * list row's name and figure must lie inside the row and apart, no row may reach into the next, and at least one name
- * must have wrapped (or the check measured nothing). At the last year some figure must say when its line ended. On a
- * wide screen the chart is hovered too, and must show neither a card nor the year on its line, as before. In Chromium
- * the page is also dragged up to the list after each press of the last year, and the year must stay.
+ * Safari once drew every wrapped name of this card half over the row above, and a card with six long names took half
+ * the screen or, where it did not fit above the chart, was hidden. So the demo plan is given six scenarios with long
+ * names, two of them starting alike, one a single word, starting on different days so some lines have ended by the
+ * last year, and the chart is pressed at its first year and its last, with the page at its top, the chart low on the
+ * screen and high, at 320, 375, 393 and 430px, at the usual text size and larger. Each time a card must be shown and:
+ *
+ * - lie on screen above the tab bar, over the app's header only where it needs that room and then drawn on top of it,
+ *   and off the chart, so the point pressed stays in sight;
+ * - keep each name to one line, apart from its figure, and the figure whole and on one line too (words in its place,
+ *   such as "starts Jul 2027", take half the row at most and wrap beyond it);
+ * - cut a name that does not fit, never draw it over the figure, keep its first word whole and, in two names that start
+ *   alike, the letters up to where they differ;
+ * - scroll its own rows where they do not all fit;
+ * - give the rows the list under the chart gives, in its order and with its figures, headed with its year;
+ * - at the last year, ring an ended line's figure and say when it ended.
+ *
+ * The list's own rows must lie apart too, a screen reader must be told the year, and in Chromium the page is dragged up
+ * to the list after a press of the last year and the year must stay. An upright tablet's card follows the finger with
+ * the same rows; on a computer a hover shows no card, as before.
  *
  * Larger text is the page's root size turned up, which is what the app's sizes are counted in; WebKit has no switch
  * for the browser's own text size.
@@ -35,13 +44,13 @@ const LAUNCH = { chromium, webkit }
 /** Long enough for the screen reader's line, which waits for the year to settle. */
 const SETTLE_MS = 800
 
-const WIDTHS = [320, 375, 430]
+const WIDTHS = [320, 375, 393, 430]
 const TEXT_SIZES = [16, 20, 24]
 const NAMES = [
   'Keep renting and invest everything until sixty',
   'Buy a flat in year 10 and keep investing (a quarter down, 25-year loan)',
   'Take_a_sabbatical_year_then_invest_twice_as_much',
-  'Move to the coast in year 10 and buy a smaller place (30% down)',
+  'Buy a flat in year 10 and keep investing (a third down, 30-year loan)',
   'Start a business in year 3 and invest what it earns after year 8',
   'Buy a house with a friend in year 10 and split every cost (20% down)',
 ]
@@ -98,13 +107,13 @@ async function waitForServer(ms = 30000) {
 }
 
 /**
- * Runs in the page: what is wrong with what a press on the chart shows. A part of a row is measured by its text, not
- * its box, since text that cannot break runs out of a box that keeps its size.
+ * Runs in the page: what is wrong with the card a press shows, and with the list under the chart. A part of a row is
+ * measured by its text, not its box, since text that cannot break runs out of a box that keeps its size. `docked` is
+ * false for the tablet's card, which floats by the finger instead of sitting on the chart's edge.
  */
-function measurePress() {
+function measurePress(docked) {
   const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
-  const wrap = svg.parentElement
-  const card = svg.closest('[class*="chartCard"]')
+  const chartCard = svg.closest('[class*="chartCard"]')
   const wrong = []
   const squeezed = []
   const box = (el) => el.getBoundingClientRect()
@@ -113,76 +122,203 @@ function measurePress() {
     range.selectNodeContents(el)
     return range.getBoundingClientRect()
   }
-  if ([...document.querySelectorAll('[role="tooltip"]')].some((t) => box(t).height > 0))
-    wrong.push('a card is laid out')
-  const label = wrap.querySelector('[class*="yearOnLine"]')
-  const line = svg.querySelector('line[class*="crosshair"]')
-  const heading = card.querySelector('[class*="yearHeader"]')
-  const year = label?.textContent ?? null
-  if (!label || !line) wrong.push('no year is written on the line pressed')
-  else {
-    const at = box(label)
-    const chart = box(svg)
-    const lineX = box(line).left
-    if (at.left < chart.left - 0.5 || at.right > chart.right + 0.5 || at.left < 0 || at.right > innerWidth)
-      wrong.push(`the year runs from x ${at.left} to ${at.right}, out of the chart (${chart.left} to ${chart.right})`)
-    if (lineX < at.left || lineX > at.right)
-      wrong.push(`the year (${at.left} to ${at.right}) is off its line at ${lineX}`)
-    if (Math.abs(at.bottom - box(line).top) > 1) wrong.push(`the year ends at ${at.bottom}, not on the line's top`)
-    const above = wrap.previousElementSibling
-    if (above && at.top < box(above).bottom - 0.5)
-      wrong.push(`the year reaches ${box(above).bottom - at.top}px over the text above the chart`)
+  const shown = [...document.querySelectorAll('[role="tooltip"]')].filter(
+    (t) => box(t).height > 0 && getComputedStyle(t).visibility === 'visible',
+  )
+  const heading = chartCard.querySelector('[class*="yearHeader"]')
+  const year = heading?.textContent ?? null
+  const result = {
+    wrong,
+    squeezed,
+    year,
+    rows: 0,
+    cut: 0,
+    scrolls: false,
+    side: '-',
+    overHeader: false,
+    ended: 0,
+    wrapped: 0,
   }
-  if (heading?.textContent !== year) wrong.push(`the list is headed "${heading?.textContent}", not "${year}"`)
+  if (shown.length !== 1) {
+    wrong.push(`${shown.length} cards are shown`)
+    return result
+  }
+  const [tip] = shown
+  const at = box(tip)
+
+  // On screen, over the header if it needs that room but drawn on top of it, above the tab bar, and off the chart. A
+  // browser has no status bar, so the screen's top is the limit.
+  const header = box(document.querySelector('header')).bottom
+  const tabBar = document.querySelector('[class*="bottomBar"]')
+  const bottom = tabBar && box(tabBar).height > 0 ? box(tabBar).top : innerHeight
+  if (at.left < -0.5 || at.right > innerWidth + 0.5) wrong.push(`the card runs from x ${at.left} to ${at.right}`)
+  // A pixel's slack at the bottom: the tab bar's top border is not in the height the card is capped by.
+  if (at.top < -0.5 || at.bottom > bottom + 1.5)
+    wrong.push(`the card runs from y ${at.top} to ${at.bottom}, off the screen or under the tab bar (${bottom})`)
+  result.overHeader = docked && at.top < header - 0.5
+  // The card lets taps through, so what is drawn on top is asked with that switched off for a moment.
+  const taps = tip.style.pointerEvents
+  tip.style.pointerEvents = 'auto'
+  const onTop = tip.contains(document.elementFromPoint(at.left + at.width / 2, Math.max(at.top + 2, 1)))
+  tip.style.pointerEvents = taps
+  if (result.overHeader && !onTop)
+    wrong.push(`the card reaches ${header - at.top}px into the header but is drawn under it`)
+  const plot = box(svg)
+  if (docked && at.bottom > plot.top + 0.5 && at.top < plot.bottom - 0.5)
+    wrong.push(`the card (${at.top} to ${at.bottom}) lies over the chart (${plot.top} to ${plot.bottom})`)
+  result.side = at.bottom <= plot.top + 0.5 ? 'above' : at.top >= plot.bottom - 0.5 ? 'below' : 'over'
+
+  // Its rows reachable: what does not fit scrolls.
+  result.scrolls = tip.scrollHeight > tip.clientHeight + 1
+  if (result.scrolls && getComputedStyle(tip).overflowY !== 'auto')
+    wrong.push(`${tip.scrollHeight - tip.clientHeight}px of rows are cut off and cannot be scrolled to`)
+
+  // The year pressed heads both.
+  const title = tip.querySelector('p')?.textContent ?? ''
+  if (!year || !title.startsWith(year)) wrong.push(`the card is headed "${title}", the list "${year}"`)
+  const sharedEnd = /ended (\d{4})$/.exec(title)?.[1]
+
+  // One line a row, the name apart from its figure, the figure whole, and the word where two names part in sight.
+  const cardRows = [...tip.querySelectorAll('li')].map((li) => {
+    const name = li.querySelector('[class*="tooltipName"]')
+    const value = li.querySelector('[class*="tooltipValue"]')
+    const tail = li.querySelector('[class*="tooltipNameTail"]')
+    const lineHeight = parseFloat(getComputedStyle(li).lineHeight)
+    const label = li.querySelector('[class*="tooltipLabel"]').textContent.trim()
+    const ended = value.querySelector('[class*="tooltipEndedRing"]') !== null
+    // The note beside the figure, not the ring before it, whose name starts the same.
+    const own = value.querySelector('[class*="_tooltipEnded_"]') !== null
+    const figure = value.textContent.trim()
+    if (!name) wrong.push(`"${label.slice(0, 24)}" is not drawn on one line`)
+    else {
+      // Words in place of a figure may wrap under themselves; a name and a figure never do.
+      const status = value.matches('[class*="tooltipStatus"]')
+      if (box(name).height > lineHeight * 1.5 || (!status && box(li).height > lineHeight * 1.5))
+        wrong.push(`"${label.slice(0, 24)}" takes ${box(li).height}px, more than one line (${lineHeight}px)`)
+      if (status && box(value).width > box(li).width * 0.5 + 0.5)
+        wrong.push(`"${label.slice(0, 24)}": "${figure}" takes ${box(value).width}px, over half its row`)
+      if (box(name).right > text(value).left + 0.5)
+        wrong.push(`"${label.slice(0, 24)}" runs ${box(name).right - text(value).left}px over its figure`)
+      if (value.scrollWidth > value.clientWidth + 0.5 || text(value).right > box(li).right + 0.5)
+        wrong.push(`"${label.slice(0, 24)}": its figure "${figure}" is cut`)
+      const parts = [name, ...name.children]
+      if (parts.some((p) => p.scrollWidth > p.clientWidth + 0.5)) result.cut += 1
+      // A part with more name than room must hide the rest behind an ellipsis, not draw it over the figure.
+      if (parts.some((p) => p.scrollWidth > p.clientWidth + 0.5 && getComputedStyle(p).overflowX === 'visible'))
+        wrong.push(`"${label.slice(0, 24)}" draws what does not fit over its figure`)
+      // The name's start never vanishes, and its first word stays whole, with an ellipsis after it where more was cut,
+      // unless that alone is wider than the name's room.
+      const start = name.firstElementChild
+      const em = parseFloat(getComputedStyle(start).fontSize)
+      const range = (
+        el,
+        end,
+      ) => {
+        const r = document.createRange()
+        r.setStart(el.firstChild, 0)
+        r.setEnd(el.firstChild, end)
+        return r.getBoundingClientRect().width
+      }
+      const dots = document.createElement('span')
+      dots.textContent = '\u2026'
+      start.append(dots)
+      const ellipsis = dots.getBoundingClientRect().width
+      dots.remove()
+      const firstWord = start.textContent.match(/^\S+/)?.[0].length ?? 0
+      const startCut = start.scrollWidth > start.clientWidth + 0.5
+      const needs = range(start, firstWord) + (startCut ? ellipsis : 0)
+      // Where the name has less than five letters' room, as at 320px with larger text beside "starts Jul 2026", it cannot
+      // keep both its first word and where it differs: that is reported, not judged.
+      const squeezedName = box(name).width < em * 5
+      if (start.clientWidth < em * 0.5 && box(name).width >= em * 3)
+        wrong.push(`"${label.slice(0, 24)}": the start of its name has vanished`)
+      else if (squeezedName && (startCut || tail))
+        squeezed.push(`"${label.slice(0, 24)}": ${box(name).width.toFixed(0)}px for its name`)
+      else if (start.clientWidth + 0.5 < Math.min(needs, box(name).width))
+        wrong.push(`"${label.slice(0, 24)}": its first word is cut to ${start.clientWidth}px of ${needs}px`)
+      // Two names that start alike must keep their endings, or cut at the end they read the same.
+      const labels = [...tip.querySelectorAll('[class*="tooltipLabel"]')].map((l) => l.textContent.trim())
+      if (labels.filter((other) => other.slice(0, 12) === label.slice(0, 12)).length > 1 && !tail)
+        wrong.push(`"${label.slice(0, 24)}" starts like another name but keeps no ending`)
+      if (tail && !squeezedName) {
+        // The word where it parts may lose its end, never the letter where it differs from a name cut at the same
+        // place; from a name cut elsewhere its tail differs from its first letter.
+        const headOf = (el) => {
+          const parts = [...el.querySelector('[class*="tooltipName"]').children]
+          const t = parts.findIndex((p) => p.matches('[class*="tooltipNameTail"]'))
+          return t < 0 ? -1 : parts.slice(0, t).reduce((n, p) => n + p.textContent.length, 0)
+        }
+        const head = headOf(li)
+        const differs = [...tip.querySelectorAll('li')]
+          .filter((other) => other !== li && headOf(other) === head)
+          .map((other) => {
+            const text = other.querySelector('[class*="tooltipLabel"]').textContent.trim()
+            return [...label].findIndex((c, k) => c !== text[k]) - head
+          })
+        const at = Math.max(0, ...differs)
+        const tailCut = tail.scrollWidth > tail.clientWidth + 0.5
+        const letters = range(tail, Math.min(at + 1, tail.textContent.length)) + (tailCut ? ellipsis : 0)
+        if (tail.clientWidth + 0.5 < letters)
+          wrong.push(`"${label.slice(0, 24)}": the letter where it differs from another name is cut`)
+      }
+    }
+    if (ended) result.ended += 1
+    return [label, ended && !own ? `${figure} (ended ${sharedEnd ?? 'not said'})` : figure]
+  })
+  result.rows = cardRows.length
+
+  // The same rows as the list, which must lie apart itself.
   const list = heading?.parentElement.querySelector('ul')
-  const rows = [...(list?.querySelectorAll('li') ?? [])].map((li) => {
+  const listItems = [...(list?.querySelectorAll('li') ?? [])].filter((li) => !li.querySelector('[class*="rowHidden"]'))
+  const listRows = listItems.map((li) => {
     const row = li.firstElementChild?.tagName === 'BUTTON' ? li.firstElementChild : li
     const [label, value] = [...row.children].slice(1)
+    const nameEl = label.querySelector('[class*="label"]') ?? label
     return {
+      said: [nameEl.textContent.trim(), value.textContent.trim()],
       row: box(row),
       parts: [label, value].map(text),
       column: box(label).width,
       fontSize: parseFloat(getComputedStyle(label).fontSize),
       lineHeight: parseFloat(getComputedStyle(label).lineHeight),
       name: li.textContent.slice(0, 24),
-      ended: value.textContent.includes('(ended'),
     }
   })
-  rows.forEach(({ row, parts, column, fontSize, name }, i) => {
+  const card = JSON.stringify(cardRows)
+  const said = JSON.stringify(listRows.map((r) => r.said))
+  if (card !== said) wrong.push(`the card says ${card.slice(0, 160)}, the list ${said.slice(0, 160)}`)
+  listRows.forEach(({ row, parts, column, fontSize, name }, i) => {
     for (const part of parts) {
       if (part.top < row.top - 0.5 || part.bottom > row.bottom + 0.5)
-        wrong.push(`"${name}" runs from ${part.top} to ${part.bottom}, out of its row (${row.top} to ${row.bottom})`)
+        wrong.push(
+          `list "${name}" runs from ${part.top} to ${part.bottom}, out of its row (${row.top} to ${row.bottom})`,
+        )
     }
     // A figure that never wraps can be wider than a narrow row at large text, and leave its name little room. How
     // such a row should be laid out is a design question, not this check's, so it is reported and not measured sideways.
     if (column < fontSize * 3) {
-      squeezed.push(`"${name}": its figure leaves the name ${column.toFixed(0)}px`)
+      squeezed.push(`list "${name}": its figure leaves the name ${column.toFixed(0)}px`)
       return
     }
-    for (const part of parts) {
-      if (part.left < row.left - 0.5 || part.right > row.right + 0.5)
-        wrong.push(`"${name}" runs from x ${part.left} to ${part.right}, out of its row (${row.left} to ${row.right})`)
-    }
     const [name_, value] = parts
-    if (name_.right > value.left + 0.5) wrong.push(`"${name}" runs ${name_.right - value.left}px over its figure`)
-    const next = rows[i + 1]
+    if (name_.right > value.left + 0.5) wrong.push(`list "${name}" runs ${name_.right - value.left}px over its figure`)
+    const next = listRows[i + 1]
     if (next && row.bottom > next.row.top + 0.5)
-      wrong.push(`"${name}" reaches ${row.bottom - next.row.top}px into the next row`)
+      wrong.push(`list "${name}" reaches ${row.bottom - next.row.top}px into the next row`)
   })
-  const wrapped = rows.filter(({ parts, lineHeight }) => parts[0].height > lineHeight * 1.5).length
-  const told = card.querySelector('[role="status"]')?.textContent ?? ''
-  if (year && !told.startsWith(`${year}.`))
+  result.wrapped = listRows.filter(({ parts, lineHeight }) => parts[0].height > lineHeight * 1.5).length
+  const told = chartCard.querySelector('[role="status"]')?.textContent ?? ''
+  if (docked && year && !told.startsWith(`${year}.`))
     wrong.push(`a screen reader is told "${told.slice(0, 40)}", not the year ${year}`)
-  return { wrong, squeezed, year, rows: rows.length, wrapped, ended: rows.filter((r) => r.ended).length }
+  return result
 }
 
-/** Runs in the page, on a wide screen: what a hover shows that it did not before. */
+/** Runs in the page, on a computer: what a hover shows that it did not before. */
 function measureHover() {
   const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
   const wrong = []
   if ([...document.querySelectorAll('[role="tooltip"]')].some((t) => t.getBoundingClientRect().height > 0))
     wrong.push('a card is laid out')
-  if (svg.parentElement.querySelector('[class*="yearOnLine"]')) wrong.push('the year is written on the line')
   if (!svg.querySelector('line[class*="crosshair"]')) wrong.push('the hover reached no year')
   return wrong
 }
@@ -192,7 +328,7 @@ async function openGoals(
   viewport,
   textSize,
 ) {
-  const context = await browser.newContext({ viewport, hasTouch: viewport.width < 720, locale: 'en-GB' })
+  const context = await browser.newContext({ viewport, hasTouch: viewport.width < 900, locale: 'en-GB' })
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
@@ -205,63 +341,100 @@ async function openGoals(
   await page.waitForSelector('text=Recent activity', { timeout: 30000 })
   await openingGone(page)
   await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), textSize)
-  for (const tab of await page.getByRole('button', { name: 'Goals', exact: true }).all()) {
-    if (await tab.isVisible()) await tab.click()
+  // The tab bar's button on a phone; on a tablet the menu's, whose name says more.
+  for (const tab of await page.locator('button:has-text("Goals")').all()) {
+    if (await tab.isVisible()) {
+      await tab.click()
+      break
+    }
   }
   const chart = page.locator('main svg[aria-label^="Invested portfolio projection"]').first()
   await chart.waitFor({ timeout: 15000 })
   return { context, page, chart }
 }
 
-/** Presses the chart's first year and its last at each width, and says what each press showed. */
+/**
+ * Where the chart is put on the screen before a press: with the page at its top, as Goals opens; low, with room above
+ * it; and high, just under the header.
+ */
+const PLACES = {
+  top: () => window.scrollTo(0, 0),
+  low: (svg) => window.scrollBy(0, svg.getBoundingClientRect().bottom - (innerHeight - 130)),
+  high: (svg) =>
+    window.scrollBy(
+      0,
+      svg.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom - 8,
+    ),
+}
+
+/** Says what a press showed, and keeps what was wrong. */
+function report(
+  where,
+  measured,
+  end,
+) {
+  const { wrong, squeezed, year, rows, cut, scrolls, side, overHeader, ended, wrapped } = measured
+  if (rows && rows < NAMES.length) wrong.push(`only ${rows} rows in the card`)
+  if (end === 'last' && !ended) wrong.push('no row says its line has ended')
+  console.log(
+    `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${rows} rows ${side}${overHeader ? ' over the header' : ''}, ${cut} cut, ${ended} ended${scrolls ? ', scrolls' : ''}; list ${wrapped} wrapped`,
+  )
+  for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
+  if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)
+  failures.push(...wrong.map((problem) => `${where}: ${problem}`))
+}
+
+/** Presses the chart's first year and its last at each width and place, and checks each card. */
 async function checkPhone(
   engine,
   browser,
   textSize,
 ) {
   const { context, page, chart } = await openGoals(browser, { width: 375, height: 812 }, textSize)
+  let cut = 0
+  let wrapped = 0
   for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 812 })
-    // Low on the screen, as it is when the list under it is mostly out of view: the case the card was for.
-    await chart.evaluate((svg) => window.scrollBy(0, svg.getBoundingClientRect().bottom - (innerHeight - 130)))
-    const box = await chart.boundingBox()
-    // The plot starts 56px in and ends 16px short of the right edge (`PAD` in linearChartGeometry.ts).
-    for (const [end, x] of [
-      ['first', box.x + 57],
-      ['last', box.x + box.width - 1],
-    ]) {
-      await page.touchscreen.tap(x, box.y + box.height * 0.5)
-      await page.waitForTimeout(SETTLE_MS)
-      const { wrong, squeezed, year, rows, wrapped, ended } = await page.evaluate(measurePress)
-      if (rows < NAMES.length) wrong.push(`only ${rows} rows in the list`)
-      if (!wrapped) wrong.push('no name wrapped, so nothing was measured')
-      if (end === 'last' && !ended) wrong.push('no figure says its line has ended')
-      const where = `${engine} ${width}px, ${textSize}px text, ${end} year`
-      console.log(
-        `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${rows} rows, ${wrapped} wrapped, ${ended} ended`,
-      )
-      for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
-      if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)
-      failures.push(...wrong.map((problem) => `${where}: ${problem}`))
-      if (engine === 'chromium' && end === 'last') {
-        const after = await yearAfterDrag(page)
-        const kept = after.label === year && after.heading === year
-        console.log(
-          `  ${kept ? 'ok  ' : 'FAIL'} ${where}, page dragged to the list: ${after.label}, list ${after.heading}`,
-        )
-        if (!kept)
-          failures.push(`${where}: dragging the page to the list left the year ${after.label}, list ${after.heading}`)
+    const height = 812
+    await page.setViewportSize({ width, height })
+    for (const [place, put] of Object.entries(PLACES)) {
+      await chart.evaluate(put)
+      const box = await chart.boundingBox()
+      // The plot starts 56px in and ends 16px short of the right edge (`PAD` in linearChartGeometry.ts).
+      // With large text the page's top can leave the chart below the screen, with nothing there to press.
+      if (box.y + box.height * 0.5 > height - 80) {
+        console.log(`  --   ${engine} ${width}px, ${textSize}px text, chart ${place}: below the screen, not pressed`)
+        continue
+      }
+      for (const [end, x] of [
+        ['first', box.x + 57],
+        ['last', box.x + box.width - 1],
+      ]) {
+        await page.touchscreen.tap(x, box.y + box.height * 0.5)
+        await page.waitForTimeout(SETTLE_MS)
+        const measured = await page.evaluate(measurePress, true)
+        cut += measured.cut
+        wrapped += measured.wrapped
+        const where = `${engine} ${width}px, ${textSize}px text, chart ${place}, ${end} year`
+        report(where, measured, end)
+        if (engine === 'chromium' && end === 'last' && place === 'low') await checkDrag(page, where, measured.year)
       }
     }
   }
+  // Long names at a phone's width must be cut somewhere, or the one-line rules measured nothing.
+  if (!cut) failures.push(`${engine} ${textSize}px text: no name in any card was cut, so nothing was measured`)
+  if (!wrapped) failures.push(`${engine} ${textSize}px text: no name in the list wrapped, so the list measured nothing`)
   await context.close()
 }
 
 /**
- * Drags the page up from just below the chart, as one does to read the list, and says what the year became: it must
- * stay. Chromium only, through its own touch input: WebKit has no way to drag a finger.
+ * Drags the page up from just below the chart, as one does to read the list, and checks the year stays. Chromium only,
+ * through its own touch input: WebKit has no way to drag a finger.
  */
-async function yearAfterDrag(page) {
+async function checkDrag(
+  page,
+  where,
+  year,
+) {
   const cdp = await page.context().newCDPSession(page)
   const chart = await page.locator('main svg[aria-label^="Invested portfolio projection"]').first().boundingBox()
   const from = chart.y + chart.height + 10
@@ -276,17 +449,33 @@ async function yearAfterDrag(page) {
   }
   await touch('touchEnd')
   await page.waitForTimeout(SETTLE_MS)
-  return page.evaluate(() => {
-    const svg = document.querySelector('main svg[aria-label^="Invested portfolio projection"]')
-    const heading = svg.closest('[class*="chartCard"]').querySelector('[class*="yearHeader"]')
-    return {
-      label: svg.parentElement.querySelector('[class*="yearOnLine"]')?.textContent,
-      heading: heading?.textContent,
-    }
-  })
+  const heading = await page.evaluate(
+    () =>
+      document
+        .querySelector('main svg[aria-label^="Invested portfolio projection"]')
+        .closest('[class*="chartCard"]')
+        .querySelector('[class*="yearHeader"]')?.textContent,
+  )
+  const kept = heading === year
+  console.log(`  ${kept ? 'ok  ' : 'FAIL'} ${where}, page dragged to the list: list ${heading}`)
+  if (!kept) failures.push(`${where}: dragging the page to the list left the year ${heading}, not ${year}`)
 }
 
-/** Hovers the chart on a wide screen, where a phone's change must not reach. */
+/** An upright tablet: narrow enough for the phone's layout, wide enough that the card floats by the finger. */
+async function checkTablet(
+  engine,
+  browser,
+) {
+  const { context, page, chart } = await openGoals(browser, { width: 820, height: 1180 }, 16)
+  await chart.evaluate(PLACES.low)
+  const box = await chart.boundingBox()
+  await page.touchscreen.tap(box.x + box.width - 1, box.y + box.height * 0.5)
+  await page.waitForTimeout(SETTLE_MS)
+  report(`${engine} 820px tablet, last year`, await page.evaluate(measurePress, false), 'last')
+  await context.close()
+}
+
+/** Hovers the chart on a computer, where a phone's change must not reach. */
 async function checkWide(
   engine,
   browser,
@@ -306,6 +495,7 @@ async function checkEngine(engine) {
   const browser = await LAUNCH[engine].launch()
   try {
     for (const textSize of TEXT_SIZES) await checkPhone(engine, browser, textSize)
+    await checkTablet(engine, browser)
     await checkWide(engine, browser)
   } finally {
     await browser.close()

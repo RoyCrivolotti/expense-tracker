@@ -76,11 +76,9 @@
 }
 
 .chartWrap {
-  /* Named, so the year label (ChartYearOnLine) can find the plot's top from the wrapper's. */
-  --chart-wrap-top: 0.25rem;
   position: relative;
   width: 100%;
-  padding: var(--chart-wrap-top) 0 0.375rem;
+  padding: 0.25rem 0 0.375rem;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -89,7 +87,6 @@
 /* A chart that fills its box: the box is measured, so it has no padding to take off the height, and
    it holds the drawing to itself so a frame drawn at the old size is cut off, not spilled. */
 .chartWrapFill {
-  --chart-wrap-top: 0;
   height: 100%;
   padding: 0;
   overflow: hidden;
@@ -167,22 +164,6 @@
   stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
   stroke-width: 1;
   stroke-dasharray: 3 3;
-  pointer-events: none;
-}
-
-/* The year pointed at, on the top end of its line (ChartYearOnLine): as strong as the text, so there is no doubt
-   which year the list under the chart is reading. */
-.yearOnLine {
-  position: absolute;
-  padding: 0.0625rem 0.375rem;
-  border-radius: 999px;
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -349,6 +330,11 @@
   box-shadow: 0 6px 20px color-mix(in srgb, var(--color-text) 14%, transparent);
   pointer-events: none;
 }
+/* A panel that keeps above its chart may take the header's room while it shows (useTooltipSide), so it is drawn over
+   the header (z-index 20) and still under the tab bar (30). */
+.tooltipOverHeader {
+  z-index: 25;
+}
 .tooltipAbove {
   bottom: 100%;
   margin-bottom: 0.375rem;
@@ -367,15 +353,6 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   pointer-events: auto;
-}
-
-/* Where a chart has a fixed, always-present readout to fall back to (the main projection
-   chart's legend), the docked panel is only ever drawn above the chart: below is this instead,
-   invisible and out of the way, rather than a second, shorter-lived readout of its own. The
-   panel stays mounted so its own height keeps informing which side useTooltipSide picks. */
-.tooltipDockedBelowSuppressed {
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .tooltipTitle {
@@ -426,6 +403,82 @@
   flex-shrink: 0;
   /* A swatch is the key to a colour on a chart: forced colours would paint it the page colour. */
   forced-color-adjust: none;
+}
+
+/* One row a line: the name keeps to one line and gives way to its figure, which never moves or wraps. Words in place
+   of a figure ("starts Jul 2027") take half the row at most and wrap under themselves beyond it, so at large text on a
+   narrow phone they leave the name room. */
+.tooltipOneLine li {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+.tooltipOneLine .tooltipLabel {
+  overflow-wrap: normal;
+}
+.tooltipOneLine .tooltipStatus {
+  white-space: normal;
+}
+
+.tooltipName {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.tooltipNameFirst,
+.tooltipNameHead,
+.tooltipNameTail,
+.tooltipNameRest {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where the name has a tail to keep, it gives way in turn: the middle of its start down to an ellipsis, then the rest
+   of the tail (its room goes to the word before it, which says more), then the word where it parts from another name
+   from its end, and its first word last, only where that word alone is wider than the room. Each shrinks so much faster than the next that the next loses less than a layout
+   unit, which would otherwise be enough for an ellipsis. */
+.tooltipNameGives {
+  flex-shrink: 1000000000000;
+  min-width: 1em;
+}
+.tooltipNameRest {
+  flex-shrink: 100000000;
+}
+.tooltipNameKept {
+  flex-shrink: 0;
+}
+.tooltipNameTail {
+  flex-shrink: 10000;
+}
+
+/* A one-line card's key is the list's swatch (LiveLegend), set level with the row rather than with a first line. */
+.tooltipKey {
+  display: flex;
+  flex-shrink: 0;
+}
+.tooltipKey > span,
+.tooltipKey > svg {
+  margin-top: 0;
+}
+
+/* An ended line's ring, before its figure, and once in the title beside the year the lines ended. */
+.tooltipEndedRing {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.3125rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.0625rem;
+}
+
+/* When the ended lines ended: once in the title, or beside each figure where they ended in different years. */
+.tooltipEnded {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .tooltipValue {

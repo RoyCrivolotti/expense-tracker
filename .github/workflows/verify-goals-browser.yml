@@ -135,7 +135,7 @@ jobs:
         run: node scripts/verify-logo-press.mjs
 
       # WebKit is the engine that once drew rows over each other; Chromium runs it in part 3, which has no other extra step.
-      - name: Check the plan chart's year and list on a phone in ${{ matrix.engine }}
+      - name: Check the plan chart's card on a phone in ${{ matrix.engine }}
         if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 3) }}
         env:
           CAPTURE_PORT: '5177'

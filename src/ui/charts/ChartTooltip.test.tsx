@@ -146,32 +146,48 @@ describe('ChartTooltip on a phone', () => {
     expect(panel.style.maxHeight).not.toBe('')
   })
 
-  describe('with dockBelow false, for a chart with its own readout to fall back to', () => {
-    it('still opens above a chart with room there', () => {
+  describe('with dockBelow false, for a chart with its own list below it, under the hand', () => {
+    it('opens above a chart with room there', () => {
       docked = true
       const low = scene(window.innerHeight - 300, window.innerHeight - 70)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={low.ref} dockBelow={false} />)
       expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)
+      expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipScrollable!)
     })
 
-    it('stays mounted but invisible, and out of the accessibility tree, where it would go below', () => {
+    it('stays above and scrolls its rows where it does not fit there, though below has more room', () => {
       docked = true
-      // No room above: without dockBelow this docks below instead.
-      const high = scene(80, 310)
-      const { container } = render(
-        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={high.ref} dockBelow={false} />,
-      )
-      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-      const panel = container.querySelector(`.${chartStyles.tooltipDocked}`)
-      expect(panel).not.toBeNull()
-      expect(panel).toHaveClass(chartStyles.tooltipBelow!, chartStyles.tooltipDockedBelowSuppressed!)
-    })
-
-    it('reappears once scrolling gives it room above again', () => {
-      docked = true
-      const s = scene(80, 310)
+      // 200px above the chart, header included, 278px below it, and a 300px panel: without dockBelow it goes below.
+      const s = scene(200, 430, 300)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
-      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      const panel = screen.getByRole('tooltip')
+      expect(panel).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipScrollable!)
+      expect(panel.style.maxHeight).toBe('194px')
+    })
+
+    it('takes the header’s room too, drawn over the header, where it would not fit under it', () => {
+      docked = true
+      // 130px above the chart, 70px of it under the 60px header: a 100px panel fits only with the header's room.
+      const s = scene(130, 360, 100)
+      const { unmount } = render(
+        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />,
+      )
+      const panel = screen.getByRole('tooltip')
+      expect(panel).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipOverHeader!)
+      expect(panel).not.toHaveClass(chartStyles.tooltipScrollable!)
+      unmount()
+      // A panel free to choose keeps under the header, and goes where there is room.
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} />)
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipBelow!)
+      expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipOverHeader!)
+    })
+
+    it('goes below, shown, only where not even a short panel fits above, and comes back above with room', () => {
+      docked = true
+      // 50px above the chart, header included: less than the least a panel is shrunk to (60px here).
+      const s = scene(50, 280)
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipBelow!)
       s.move(window.innerHeight - 300, window.innerHeight - 70)
       scrolled()
       expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)
@@ -195,5 +211,127 @@ describe('ChartTooltip on a wide screen', () => {
     const s = scene(80, 310)
     render(<ChartTooltip title="Year 5" lines={[]} anchor={{ x: 10, y: 10 }} chart={s.ref} />)
     expect(io.live()).toHaveLength(0)
+  })
+})
+
+describe('a line that has ended', () => {
+  const lines = (
+    a: string | undefined,
+    b: string | undefined,
+  ) => [
+    { label: 'First', value: '1,2M €', color: '#111111', endedIn: a },
+    { label: 'Second', value: '900k €', color: '#222222', endedIn: b },
+    { label: 'Third', value: '80k €', color: '#333333' },
+  ]
+  const row = (name: string) => screen.getByText(name).closest('li')!
+  const ring = (name: string) =>
+    row(name).querySelector(`.${chartStyles.tooltipValue} .${chartStyles.tooltipEndedRing}:first-child`)
+
+  it('says the year once in the title where every ended line shares it, and rings their figures', () => {
+    render(<ChartTooltip title="2060" lines={lines('2056', '2056')} anchor={{ x: 10, y: 10 }} />)
+    const title = screen.getByRole('tooltip').querySelector('p')!
+    expect(title).toHaveTextContent(/^2060 · ended 2056$/)
+    expect(title.querySelector(`.${chartStyles.tooltipEndedRing}`)).not.toBeNull()
+    expect(row('First')).toHaveTextContent(/^First1,2M €$/)
+    expect(ring('First')).not.toBeNull()
+    expect(ring('Second')).not.toBeNull()
+    expect(ring('Third')).toBeNull()
+  })
+
+  it('says each year beside its figure where they differ, and nothing in the title', () => {
+    render(<ChartTooltip title="2060" lines={lines('2040', '2056')} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
+    expect(row('First')).toHaveTextContent(/^First1,2M € \(ended 2040\)$/)
+    expect(row('Second')).toHaveTextContent(/^Second900k € \(ended 2056\)$/)
+    expect(row('Third')).toHaveTextContent(/^Third80k €$/)
+  })
+
+  it('leaves a card with no ended line as it was', () => {
+    render(<ChartTooltip title="2060" lines={lines(undefined, undefined)} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipEndedRing}`)).toBeNull()
+  })
+})
+
+describe('a one-line card', () => {
+  const lines = ['Buy a flat in 2028, 20% down', 'Buy a flat in 2028, 30% down', 'Rent'].map((label) => ({
+    label,
+    value: '1,2M €',
+    color: '#111111',
+  }))
+
+  it('keeps each whole name in the page, so a screen reader reads all of it', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} oneLine />)
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((li) => li.textContent)).toEqual([
+      'Buy a flat in 2028, 20% down1,2M €',
+      'Buy a flat in 2028, 30% down1,2M €',
+      'Rent1,2M €',
+    ])
+    expect(screen.getByRole('list')).toHaveClass(chartStyles.tooltipOneLine!)
+  })
+
+  it('lets the start of two names that start alike give way first, so where they part stays in sight', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} oneLine />)
+    const [first, , rent] = screen.getAllByRole('listitem')
+    // The parts that give way in turn: the middle, the rest of the tail, where they part, and the first word last.
+    const parts = (cls: string) => first!.querySelector(`.${cls}`)?.textContent
+    expect(parts(chartStyles.tooltipNameGives!)).toBe('a flat in 2028, ')
+    expect(parts(chartStyles.tooltipNameRest!)).toBe('down')
+    expect(parts(chartStyles.tooltipNameFirst!)).toBe('Buy ')
+    expect(parts(chartStyles.tooltipNameTail!)).toBe('20% ')
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameFirst}`)).toBeNull()
+    expect(rent!.querySelector(`.${chartStyles.tooltipNameTail}`)).toBeNull()
+  })
+
+  it('keeps a middle of a letter or two as it is, at its own width', () => {
+    const plans = ['Buy a flat', 'Buy a house'].map((label) => ({ label, value: '1,2M €', color: '#111111' }))
+    render(<ChartTooltip title="2040" lines={plans} anchor={{ x: 10, y: 10 }} oneLine />)
+    const flat = screen.getAllByRole('listitem')[0]!
+    expect(flat.querySelector(`.${chartStyles.tooltipNameKept}`)).toHaveTextContent(/^a$/)
+    expect(flat.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+  })
+
+  it('keeps a one-word start whole beside its tail, with no middle to give way', () => {
+    const plans = ['Plan', 'Plan B'].map((label) => ({ label, value: '1,2M €', color: '#111111' }))
+    render(<ChartTooltip title="2040" lines={plans} anchor={{ x: 10, y: 10 }} oneLine />)
+    const b = screen.getAllByRole('listitem')[1]!
+    expect([...b.querySelectorAll(`.${chartStyles.tooltipName} > span`)].map((part) => part.textContent)).toEqual([
+      'Plan ',
+      'B',
+    ])
+    expect(b.querySelector(`.${chartStyles.tooltipNameGives}`)).toBeNull()
+  })
+
+  it('keys each row with the list’s own swatch, dashed or dotted as its line is drawn', () => {
+    const keyed = [
+      { label: 'Saved', value: '1k €', color: '#111111' },
+      { label: 'Open', value: '2k €', color: '#222222', dashed: true },
+      { label: 'From today', value: '3k €', color: '#222222', dotted: true },
+    ]
+    const { unmount } = render(<ChartTooltip title="2040" lines={keyed} anchor={{ x: 10, y: 10 }} oneLine />)
+    const keys = screen.getAllByRole('listitem').map((li) => li.querySelector(`.${chartStyles.tooltipKey}`)!)
+    expect(keys.map((key) => key.querySelectorAll('path').length)).toEqual([0, 4, 0])
+    expect(keys.map((key) => key.querySelectorAll('circle').length)).toEqual([0, 0, 3])
+    expect(keys[0]!.firstElementChild).toHaveStyle({ background: '#111111' })
+    unmount()
+    // A card of another chart keeps its round dots.
+    render(<ChartTooltip title="2040" lines={keyed} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipKey}`)).toBeNull()
+    expect(screen.getByRole('tooltip').querySelectorAll(`.${chartStyles.tooltipSwatch}`)).toHaveLength(3)
+  })
+
+  it('marks words in place of a figure, which alone may wrap', () => {
+    const withStatus = [...lines, { label: 'Later', value: 'starts Jul 2027', color: '#444444', status: true }]
+    render(<ChartTooltip title="2040" lines={withStatus} anchor={{ x: 10, y: 10 }} oneLine />)
+    const values = screen.getAllByRole('listitem').map((li) => li.querySelector(`.${chartStyles.tooltipValue}`)!)
+    expect(values.map((v) => v.classList.contains(chartStyles.tooltipStatus!))).toEqual([false, false, false, true])
+  })
+
+  it('leaves a card without it as it was', () => {
+    render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} />)
+    expect(screen.getByRole('list')).not.toHaveClass(chartStyles.tooltipOneLine!)
+    expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipName}`)).toBeNull()
   })
 })

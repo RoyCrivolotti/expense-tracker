@@ -43,9 +43,9 @@ function useReadings(
 }
 
 /**
- * What a screen reader is told of the year pointed at on a phone, where no tooltip shows it: what the list under the
- * chart reads, in the words the full-screen chart uses. Null where the chart has no such announcement (a wide screen,
- * where it never had one), and empty while no year is pointed at.
+ * What a screen reader is told of the year pointed at on a phone: what the list under the chart reads, whole names
+ * included, in the words the full-screen chart uses. The card says the same, but nothing announces a card. Null where
+ * the chart has no such announcement (a wide screen, where it never had one), and empty while no year is pointed at.
  */
 function phoneSentence(
   env: ChartEnv,

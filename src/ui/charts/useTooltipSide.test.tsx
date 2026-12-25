@@ -1,7 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeBars } from '#src/testing/fakeBars.ts'
-import { capHeight, chooseSide, pickSide, roomAround, useTooltipSide, visibleBand } from './useTooltipSide'
+import {
+  capHeight,
+  chooseSide,
+  pickSide,
+  roomAround,
+  sideKeepingAbove,
+  useTooltipSide,
+  visibleBand,
+} from './useTooltipSide'
 
 const BAR = 60
 const PANEL = 200
@@ -61,6 +69,15 @@ describe('visibleBand and roomAround', () => {
     withBars()
     vi.stubGlobal('visualViewport', { offsetTop: 40, height: 500 })
     expect(visibleBand()).toEqual({ top: 40 + BAR, bottom: 40 + 500 - BAR })
+  })
+})
+
+describe('visibleBand over the header', () => {
+  it('starts at the status bar, not under the header, for a panel drawn over the header', () => {
+    const bars = { header: 60, tabBar: 64, minPanel: 104, gap: 6, safeTop: 47 }
+    expect(visibleBand(bars).top).toBe(60)
+    expect(visibleBand(bars, true).top).toBe(47)
+    expect(visibleBand(bars, true).bottom).toBe(visibleBand(bars).bottom)
   })
 })
 
@@ -130,6 +147,34 @@ describe('capHeight', () => {
   it('never caps to more than the content actually needs', () => {
     // The floor is roomier than the content itself would ever require.
     expect(capHeight(50, 80, 100)).toBe(80)
+  })
+})
+
+describe('the gap between panel and chart, as text grows', () => {
+  it('comes off the room before the cap, so a larger gap leaves a shorter panel', () => {
+    expect(capHeight(200, 300, 60)).toBe(194)
+    expect(capHeight(200, 300, 60, 9)).toBe(191)
+  })
+
+  it('counts against the room above for a panel that keeps there', () => {
+    expect(sideKeepingAbove({ above: 110, below: 600 }, 200, 104, 6)).toBe('above')
+    expect(sideKeepingAbove({ above: 110, below: 600 }, 200, 104, 9)).toBe('below')
+  })
+})
+
+describe('sideKeepingAbove', () => {
+  it('keeps above while it fits there, and while it would only need to scroll', () => {
+    expect(sideKeepingAbove({ above: 400, below: 600 }, 200, 104)).toBe('above')
+    expect(sideKeepingAbove({ above: 120, below: 600 }, 200, 104)).toBe('above')
+  })
+
+  it('keeps above a short panel that fits, even under the floor', () => {
+    expect(sideKeepingAbove({ above: 70, below: 600 }, 60, 104)).toBe('above')
+  })
+
+  it('goes below only where not even the floor fits above and below has more room', () => {
+    expect(sideKeepingAbove({ above: 100, below: 600 }, 200, 104)).toBe('below')
+    expect(sideKeepingAbove({ above: 100, below: 50 }, 200, 104)).toBe('above')
   })
 })
 

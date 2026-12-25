@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useId, useRef, type RefObject } from 'react'
 import { claimActiveTooltip, releaseActiveTooltip } from './activeTooltipRegistry'
 import { ChartTooltip, type TooltipLine } from './ChartTooltip'
-import { describedBy, tabIndexFor, tooltipShows, yearOnLineText } from './linearChartKeys'
-import { ChartYearOnLine } from './ChartYearOnLine'
+import { describedBy, tabIndexFor, tooltipShows } from './linearChartKeys'
 import { StepKeysHint } from './StepKeysHint'
 import type { AnnotationDot, ChartAnnotations, RefHighlight } from './chartReferenceLayers'
 import type { LabeledMarker, LifeEventMarker } from './linearChartParts'
@@ -103,13 +102,10 @@ export interface LinearChartProps {
   /** Index of the current year in the x-axis for a "today" vertical marker. */
   todayIndex?: number
   tooltipMode?: 'full' | 'hidden'
-  /**
-   * While no tooltip shows, write the focused place's name (the tooltip's title) on its line above the plot: for a
-   * chart whose values are read in a list beside it, so the list's year is also marked on the chart.
-   */
-  yearOnLine?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. Defaults to true. */
   dockBelow?: boolean | undefined
+  /** Passed straight through to `ChartTooltip`; see its own doc comment. */
+  oneLine?: boolean | undefined
   /** A target above the top of the chart (the FI number), marked on its top edge instead of stretching the axis to it. */
   aboveTop?: { label: string; title: string } | undefined
   onActiveIndexChange?: (index: number | null) => void
@@ -187,7 +183,7 @@ function useFocusedTooltip(
 
 export function LinearChart(props: LinearChartProps) {
   const { height, padTop, series, formatValue, ariaLabel, refLines = [], places, yDomainMax, fitDomain, grid } = props
-  const { tooltipMode = 'full', dockBelow, onActiveIndexChange, fillHeight } = props
+  const { tooltipMode = 'full', dockBelow, oneLine, onActiveIndexChange, fillHeight } = props
   const svgRef = useRef<SVGSVGElement>(null)
   // useId can return characters (colons, in older React) that a url(#...) reference does not take.
   const uid = useId().replace(/:/g, '')
@@ -238,14 +234,8 @@ export function LinearChart(props: LinearChartProps) {
         />
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
-      <ChartYearOnLine
-        text={yearOnLineText(props.yearOnLine, tip, showsTooltip)}
-        x={focusX}
-        plotTop={geo.padTop}
-        width={width}
-      />
       {tip && showsTooltip ? (
-        <ChartTooltip anchor={anchor} chart={containerRef} title={tip.title} lines={tip.lines} dockBelow={dockBelow} />
+        <ChartTooltip anchor={anchor} chart={containerRef} {...tip} dockBelow={dockBelow} oneLine={oneLine} />
       ) : null}
     </div>
   )

@@ -149,6 +149,29 @@ function missingRow(
 }
 
 /**
+ * The list's rows, read at `readIndex`: the scenarios in their own order, a hidden one dimmed in its place so it can be
+ * brought back from there rather than dropping to the bottom and moving the rows under it, then the draft. A loaded,
+ * unchanged scenario is drawn as the draft and has no row of its own. The phone's card reads its rows here too, so the
+ * two cannot disagree.
+ */
+export function legendRows(
+  input: LegendInput,
+  readIndex: number | null,
+): ScenarioLegendItem[] {
+  const { lines, readings, names, years, scenarios, hiddenIds = NO_HIDDEN } = input
+  const readYear = readIndex != null ? (years[readIndex] ?? null) : null
+  const drawn = readings.map((s, idx) => rowOf(s, lines[idx], names[idx], readIndex, readYear))
+  const drawnById = new Map(drawn.flatMap((d) => (d.scenarioId !== undefined ? [[d.scenarioId, d] as const] : [])))
+  const rows = scenarios.flatMap((s) => {
+    if (hiddenIds.has(s.id))
+      return [{ label: s.name, color: s.color, scenarioId: s.id, hidden: true, valueCents: null }]
+    const item = drawnById.get(s.id)
+    return item ? [item] : []
+  })
+  return [...rows, ...drawn.filter((d) => d.scenarioId === undefined)]
+}
+
+/**
  * What the legend beside a hero chart shows for a pointed-at year, and the breakdown under it. With
  * nothing pointed at, the rows read `restIndex` when given one, and nothing otherwise.
  */
@@ -157,24 +180,11 @@ export function useChartLegendState(
   activeIndex: number | null,
   restIndex: number | null = null,
 ) {
-  const { lines, readings, names, years, scenarios, hiddenIds = NO_HIDDEN } = input
+  const { lines, years } = input
   const activeYear = activeIndex != null ? (years[activeIndex] ?? null) : null
   const readIndex = activeIndex ?? restIndex
   const readYear = readIndex != null ? (years[readIndex] ?? null) : null
-  const legendItems: ScenarioLegendItem[] = useMemo(() => {
-    const drawn = readings.map((s, idx) => rowOf(s, lines[idx], names[idx], readIndex, readYear))
-    const drawnById = new Map(drawn.flatMap((d) => (d.scenarioId !== undefined ? [[d.scenarioId, d] as const] : [])))
-    // In the scenarios' own order, a hidden one dimmed in its place so it can be brought
-    // back from here, rather than dropping to the bottom and moving the rows under it. A
-    // loaded, unchanged scenario is drawn as the draft and has no row of its own.
-    const rows = scenarios.flatMap((s) => {
-      if (hiddenIds.has(s.id))
-        return [{ label: s.name, color: s.color, scenarioId: s.id, hidden: true, valueCents: null }]
-      const item = drawnById.get(s.id)
-      return item ? [item] : []
-    })
-    return [...rows, ...drawn.filter((d) => d.scenarioId === undefined)]
-  }, [readings, names, lines, readIndex, readYear, scenarios, hiddenIds])
+  const legendItems: ScenarioLegendItem[] = useMemo(() => legendRows(input, readIndex), [input, readIndex])
   const breakdowns: ScenarioLegendBreakdown[] = useMemo(() => {
     if (activeYear == null) return []
     return lines.flatMap((line) => {
