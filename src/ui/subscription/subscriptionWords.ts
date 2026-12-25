@@ -3,7 +3,7 @@
  * Every date carries its year. In a browser nothing is sold: what would buy says where to buy instead, and names the
  * sign-in to use there.
  */
-import { dayOf } from '../dayWords'
+import { dayOf, dayPassed } from '../dayWords'
 import { buy, keepsUntil, removalCard } from './removalWords'
 import { nearRemoval, type Barred, type Standing } from './standing'
 
@@ -131,6 +131,22 @@ function barredCard(
   }
 }
 
+/** The free month's last week; its day can pass while the page is open, before the server says the month is over. */
+function lastWeekCard(
+  ends: string,
+  now: number,
+  place: Place,
+): CardWords {
+  const passed = dayPassed(ends, now)
+  const need = passed ? 'You need a subscription' : 'After that you need a subscription'
+  return {
+    title: passed ? `Your free month ended on ${dayOf(ends)}` : `Your free month ends on ${dayOf(ends)}`,
+    text: place.inApp ? `${need} to add or change anything.` : `${need}, which you buy in the Keel iPhone app.`,
+    acts: place.inApp ? ['see-plans'] : [],
+    warn: true,
+  }
+}
+
 /** What the Dashboard says, or null when it says nothing. */
 export function cardWords(
   standing: Standing,
@@ -141,18 +157,14 @@ export function cardWords(
     case 'quiet':
       return null
     case 'last-week':
-      return {
-        title: `Your free month ends on ${dayOf(standing.ends)}`,
-        text: place.inApp
-          ? 'After that you need a subscription to add or change anything.'
-          : 'After that you need a subscription, which you buy in the Keel iPhone app.',
-        acts: place.inApp ? ['see-plans'] : [],
-        warn: true,
-      }
+      return lastWeekCard(standing.ends, now, place)
     case 'grace':
       return {
         title: PAYMENT_TITLE,
-        text: `Everything still works until ${dayOf(standing.until)}. Before then, update how you pay in your Apple account.`,
+        // Its day can pass while the page is open, before the server says the grace is over.
+        text: dayPassed(standing.until, now)
+          ? `Everything worked until ${dayOf(standing.until)}. Update how you pay in your Apple account.`
+          : `Everything still works until ${dayOf(standing.until)}. Before then, update how you pay in your Apple account.`,
         acts: ['manage'],
         warn: true,
       }

@@ -3,8 +3,8 @@
  * one way on, and how full the egg is. The words are the ones Roy approved, every date with its year.
  */
 import type { Entitlement, FreeMonth } from '#src/data/accessApi.ts'
-import { dayOf } from '../dayWords'
-import { gone, nextPayment, withRemoval, type Removal } from './settingDays'
+import { dayOf, dayPassed as gone } from '../dayWords'
+import { nextPayment, withRemoval, type Removal } from './settingDays'
 import { signInThere, type Act, type Place } from './subscriptionWords'
 
 export interface SettingWords {

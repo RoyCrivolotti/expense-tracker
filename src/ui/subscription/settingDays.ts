@@ -3,7 +3,7 @@
  * ledger may be removed, in the Dashboard's own words.
  */
 import type { Entitlement } from '#src/data/accessApi.ts'
-import { dayOf } from '../dayWords'
+import { dayOf, dayPassed as gone } from '../dayWords'
 import { keepsUntil, removalCard } from './removalWords'
 import type { SettingWords } from './settingWords'
 import { nearRemoval, type Barred } from './standing'
@@ -20,12 +20,6 @@ export interface Removal {
   barred: Barred
   removeAfter: string
 }
-
-/** Whether the server's day has passed: a sentence about it is then said in the past. At its very moment it has not. */
-export const gone = (
-  iso: string,
-  now: number,
-) => Date.parse(iso) < now
 
 /** The next payment Apple takes: the first one for a trial. Past its day, it was due. */
 export function nextPayment(
