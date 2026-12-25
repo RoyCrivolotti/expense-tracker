@@ -43,7 +43,6 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
       onClose={guards.modalOnClose}
       onBack={backFor(formView, mode, setFormView, setMode)}
       trapPaused={guards.confirming || guards.discardingOther || popoverOpen}
-      revealFields
       headerExtra={<SheetPager sheet={sheet} seed={seed} view={formView} pickerOpen={popoverOpen} />}
     >
       {canBatch && (

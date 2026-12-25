@@ -20,7 +20,11 @@ interface ModalProps {
   children: ReactNode
   /** True while a nested dialog (e.g. a `ConfirmSheet`) is open on top of this modal — see `useFocusTrap`. */
   trapPaused?: boolean
-  /** With a phone keyboard up, keep the field being typed in at the top of the sheet (see `useFieldReveal`). */
+  /**
+   * With a phone keyboard up, keep the header at the top of the sheet and the field being typed in just below it
+   * (see `useFieldReveal`). On for every sheet, so a new one cannot lose its Close under the keyboard; off only for a
+   * sheet that places its fields itself.
+   */
   revealFields?: boolean
   /** Controls drawn in the header between the title and the close cross. */
   headerExtra?: ReactNode
@@ -130,7 +134,7 @@ export function Modal({
   onBack,
   children,
   trapPaused = false,
-  revealFields = false,
+  revealFields = true,
   headerExtra,
   overAll = false,
   holdsReload,
