@@ -28,7 +28,14 @@ describe('monthCloseStatus', () => {
     expect(monthCloseStatus(row({ actualCashCents: 949800, monthGapCents: -200 }))).toBe('counted')
     expect(monthCloseStatus(row({ actualCashCents: 940000, monthGapCents: -10000 }))).toBe('drift')
     expect(monthCloseStatus(row({}))).toBe('ready')
-    expect(monthCloseStatus(row({ unpaidLiabilityCents: 5000 }))).toBe('waiting')
+    expect(
+      monthCloseStatus(
+        row({
+          cardCharges: new Map([[2, { chargeCents: 5000, paid: false }]]),
+          unpaidLiabilityCents: 5000,
+        }),
+      ),
+    ).toBe('waiting')
   })
 
   it('calls the month under way open until its cash is counted', () => {
@@ -78,7 +85,11 @@ describe('readyToCountMonth', () => {
     const rows = [
       row({ month: '2026-01' }),
       row({ month: '2026-02', actualCashCents: 5, monthGapCents: 0 }),
-      row({ month: '2026-03', unpaidLiabilityCents: 5000 }),
+      row({
+        month: '2026-03',
+        cardCharges: new Map([[2, { chargeCents: 5000, paid: false }]]),
+        unpaidLiabilityCents: 5000,
+      }),
     ]
     expect(readyToCountMonth(rows, '2026-04')).toBeNull()
   })
@@ -87,7 +98,11 @@ describe('readyToCountMonth', () => {
     const rows = [
       row({ month: '2026-01' }),
       row({ month: '2026-02' }),
-      row({ month: '2026-03', unpaidLiabilityCents: 5000 }),
+      row({
+        month: '2026-03',
+        cardCharges: new Map([[2, { chargeCents: 5000, paid: false }]]),
+        unpaidLiabilityCents: 5000,
+      }),
       row({ month: '2026-04' }),
     ]
     expect(readyToCountMonth(rows, '2026-04')).toBe('2026-02')

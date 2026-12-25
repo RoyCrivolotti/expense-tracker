@@ -56,7 +56,11 @@ describe('computeSignals', () => {
     const rows = [
       cashRow({ month: '2026-01' }),
       cashRow({ month: '2026-02' }),
-      cashRow({ month: '2026-03', unpaidLiabilityCents: 4000 }),
+      cashRow({
+        month: '2026-03',
+        cardCharges: new Map([[2, { chargeCents: 4000, paid: false }]]),
+        unpaidLiabilityCents: 4000,
+      }),
     ]
     const signals = computeSignals({ pace: pace({ open: false }), movers: [], cashRows: rows })
     expect(signals[0]).toMatchObject({ kind: 'cashReady', month: '2026-02' })

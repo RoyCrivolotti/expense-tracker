@@ -24,8 +24,8 @@ import styles from './cash.module.css'
 const STATUS_NOTE = {
   counted: 'Counted — this month is square.',
   drift: 'Counted, with drift beyond the band: a transaction is missing or mistyped.',
-  ready: 'Statements are paid. Count the cash you hold and enter it below.',
-  waiting: 'A card statement is unpaid, so the cash cannot be counted yet.',
+  ready: 'Card statements are paid or settled. Count the cash you hold and enter it below.',
+  waiting: 'A card statement is still to pay or to settle, so the cash cannot be counted yet.',
   open: 'This month has not ended yet. Count the cash once it does.',
   untracked: 'From before you started counting, so there is nothing to reconcile here.',
 } as const

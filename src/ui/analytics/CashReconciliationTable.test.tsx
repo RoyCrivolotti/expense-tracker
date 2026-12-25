@@ -75,7 +75,7 @@ describe('CashReconciliationTable', () => {
     })
     const model = modelWith([paidCard], [{ yearMonth: '2026-01', actualCashCents: 70000 }])
     render(<CashReconciliationTable model={model} />)
-    expect(screen.getByTitle('Reconciled: all card statements paid and cash entered')).toBeTruthy()
+    expect(screen.getByTitle('Reconciled: all card statements paid or settled, and cash entered')).toBeTruthy()
   })
 
   it('omits the checkmark when the card statement is still unpaid', () => {
@@ -88,6 +88,6 @@ describe('CashReconciliationTable', () => {
     })
     const model = modelWith([unpaidCard], [{ yearMonth: '2026-01', actualCashCents: 70000 }])
     render(<CashReconciliationTable model={model} />)
-    expect(screen.queryByTitle('Reconciled: all card statements paid and cash entered')).toBeNull()
+    expect(screen.queryByTitle('Reconciled: all card statements paid or settled, and cash entered')).toBeNull()
   })
 })

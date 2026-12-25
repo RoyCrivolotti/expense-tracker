@@ -56,7 +56,7 @@ describe('CashView', () => {
     expect(screen.getByRole('group', { name: 'Month close status' })).toBeInTheDocument()
     // February is selected (the header month) and waiting; January is ready.
     expect(screen.getByText(/January 2026 is ready to count/)).toBeInTheDocument()
-    expect(screen.getByText(/card statement is unpaid/)).toBeInTheDocument()
+    expect(screen.getByText(/card statement is still to pay or to settle/)).toBeInTheDocument()
   })
 
   it('never calls the month under way ready to count', () => {
@@ -86,7 +86,7 @@ describe('CashView', () => {
     expect(screen.getByText(/Count the cash you hold/)).toBeInTheDocument()
     rerender(<CashView model={model()} month="2026-02" openMonth="2026-03" />)
     // The header moved back to February, so the earlier January tap is forgotten.
-    expect(screen.getByText(/card statement is unpaid/)).toBeInTheDocument()
+    expect(screen.getByText(/card statement is still to pay or to settle/)).toBeInTheDocument()
   })
 
   it('labels the balances as cost and keeps the full table one fold away', () => {
@@ -100,7 +100,7 @@ describe('CashView', () => {
 
   it('tells a month that has not ended apart from one that is ready to count', () => {
     render(<CashView model={model()} month="2026-01" openMonth="2026-02" />)
-    expect(screen.getByText(/Statements are paid\. Count the cash/)).toBeInTheDocument()
+    expect(screen.getByText(/Card statements are paid or settled\. Count the cash/)).toBeInTheDocument()
     fireEvent.click(screen.getByTitle('Feb: not ended yet'))
     expect(screen.getByText(/has not ended yet/)).toBeInTheDocument()
   })
@@ -125,5 +125,46 @@ describe('CashView', () => {
     const empty = buildExpenseModel(makeDataset({ accounts, transactions: [], cashActuals: [] }))
     render(<CashView model={empty} month="2026-01" openMonth="2026-01" />)
     expect(screen.getByText('No months to reconcile yet.')).toBeInTheDocument()
+  })
+})
+
+describe('CashView, a credit beside an amount due', () => {
+  /** February: 100 € due on Card; Other spent 189,50 € and got 480 € back, unsettled. January is all paid. */
+  function creditModel(settled: boolean) {
+    // The model takes each row's status as stored: a statement's rows are posted once it is marked.
+    const credit = settled ? 'posted' : 'forecast'
+    const other: Account = { id: 3, name: 'Other', kind: 'credit', settlement: 'deferred', active: true }
+    return buildExpenseModel(
+      makeDataset({
+        accounts: [...accounts, other],
+        accountStatements: [
+          { accountId: 2, yearMonth: '2026-01', paid: true, paidOn: '2026-02-01' },
+          ...(settled ? [{ accountId: 3, yearMonth: '2026-02', paid: true, paidOn: '2026-03-01' }] : []),
+        ],
+        transactions: [
+          txn({ date: '2026-01-05', budgetMonth: '2026-01', accountId: 2, amountCents: 20_000 }),
+          txn({ date: '2026-02-05', budgetMonth: '2026-02', accountId: 2, amountCents: 10_000, status: 'forecast' }),
+          txn({ date: '2026-02-06', budgetMonth: '2026-02', accountId: 3, amountCents: 18_950, status: credit }),
+          txn({
+            date: '2026-02-07',
+            budgetMonth: '2026-02',
+            accountId: 3,
+            amountCents: 48_000,
+            type: 'refund',
+            status: credit,
+          }),
+        ],
+      }),
+    )
+  }
+
+  it('keeps the month waiting, and points the banner at the month before, whether or not the credit is settled', () => {
+    for (const settled of [false, true]) {
+      const { unmount } = render(<CashView model={creditModel(settled)} month="2026-02" openMonth="2026-03" />)
+      expect(screen.getByText(/card statement is still to pay or to settle/)).toBeInTheDocument()
+      expect(screen.getByText(/January 2026 is ready to count/)).toBeInTheDocument()
+      expect(screen.getByTitle('Feb: waiting on a card statement')).toBeInTheDocument()
+      unmount()
+    }
   })
 })

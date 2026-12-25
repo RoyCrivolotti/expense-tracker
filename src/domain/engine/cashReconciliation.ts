@@ -22,6 +22,15 @@ export interface CardCharge {
   paid: boolean
 }
 
+/**
+ * Whether every card statement of a month is marked (paid, or settled for a credit) or has nothing to settle. Each card
+ * on its own: a credit is not owed, but it is not counted in cash until it is settled, and it never pays another card.
+ */
+export function statementsSettled(cards: Iterable<CardCharge>): boolean {
+  for (const card of cards) if (!card.paid && card.chargeCents !== 0) return false
+  return true
+}
+
 export interface CashRow {
   month: string
   incomeCents: number
@@ -140,7 +149,7 @@ export function computeCashReconciliation(
       carryoverGapCents,
       monthGapCents,
       unpaidLiabilityCents: unpaid,
-      reconciled: actual !== null && unpaid === 0,
+      reconciled: actual !== null && statementsSettled(agg.cardCharges.values()),
     })
   }
   return rows

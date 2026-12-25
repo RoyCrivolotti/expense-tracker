@@ -7,7 +7,11 @@ const rows = [
   makeCashRow({ month: '2026-01', actualCashCents: 100, monthGapCents: 0 }),
   makeCashRow({ month: '2026-02', actualCashCents: 100, monthGapCents: 9_000 }),
   makeCashRow({ month: '2026-03' }),
-  makeCashRow({ month: '2026-04', unpaidLiabilityCents: 4_000 }),
+  makeCashRow({
+    month: '2026-04',
+    cardCharges: new Map([[2, { chargeCents: 4_000, paid: false }]]),
+    unpaidLiabilityCents: 4_000,
+  }),
 ]
 
 describe('MonthCloseDots', () => {
