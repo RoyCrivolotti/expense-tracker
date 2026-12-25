@@ -1,5 +1,6 @@
 import type { StatementRow } from './cardStatementRows'
 import { StatementSummaryRow } from './StatementSummaryRow'
+import { statementOwes } from './statementOwes'
 import styles from './CardStatementsCard.module.css'
 
 interface Props {
@@ -25,7 +26,9 @@ export function StatementList({ statements, canSave, pending, markPaidToday, onO
             disabled={pending.has(s.id)}
             plain
             {...(actionable ? { onPress: () => onOpen(s.id) } : {})}
-            {...(actionable && !s.paid && markPaidToday ? { onMarkPaidToday: () => void markPaidToday(s) } : {})}
+            {...(actionable && statementOwes(s.chargeCents) && !s.paid && markPaidToday
+              ? { onMarkPaidToday: () => void markPaidToday(s) }
+              : {})}
           />
         )
       })}

@@ -37,6 +37,40 @@ describe('StatementSummaryRow', () => {
     expect(status.className).not.toContain(styles.paid!)
   })
 
+  it('reads a month with more refunds than spending as a credit, with nothing to pay and no minus', () => {
+    render(<StatementSummaryRow name="October 2026" amountCents={-29_050} paid={false} />)
+
+    const status = screen.getByText('Nothing to pay')
+    expect(status.className).not.toContain(styles.due!)
+    expect(status.className).not.toContain(styles.paid!)
+    const amount = screen.getByText(/^Credit/)
+    expect(amount).toHaveTextContent(/^Credit 290,50\s€$/)
+    expect(amount.className).toContain(styles.amountCredit!)
+    expect(screen.queryByText(/−/)).toBeNull()
+  })
+
+  it('reads a settled credit as Settled with its day, in the paid tone', () => {
+    render(<StatementSummaryRow name="October 2026" amountCents={-29_050} paid paidOn="2026-11-03" />)
+
+    expect(screen.getByText('Settled · 3 Nov').className).toContain(styles.paid!)
+    expect(screen.queryByText(/Paid/)).toBeNull()
+  })
+
+  it("draws a credit's amount in the positive-money colour on its card", () => {
+    // jsdom does no styling, so the rule is read from the stylesheet.
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/components/StatementSummaryRow.module.css'), 'utf8')
+    expect(css.match(/\.amountCredit \{([^}]*)\}/)?.[1]).toMatch(/color:\s*var\(--exp-income-text\);/)
+  })
+
+  it('keeps a month of exactly zero as it was, and a charge with its minus', () => {
+    const { rerender } = render(<StatementSummaryRow name="October 2026" amountCents={0} paid={false} />)
+    expect(screen.getByText('Nothing to settle')).toBeInTheDocument()
+    expect(screen.queryByText(/^Credit/)).toBeNull()
+
+    rerender(<StatementSummaryRow name="October 2026" amountCents={CHARGE} paid={false} />)
+    expect(screen.getByText(/−1\.373,45/)).toBeInTheDocument()
+  })
+
   it('keeps its tinted box unless it is asked to sit plain on its card', () => {
     const { rerender } = render(<StatementSummaryRow name="Iberia Icon" amountCents={CHARGE} paid={false} />)
     const item = () => screen.getByText('Iberia Icon').closest(`.${styles.item!}`)!

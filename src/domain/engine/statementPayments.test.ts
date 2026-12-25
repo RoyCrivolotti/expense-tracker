@@ -54,3 +54,27 @@ describe('buildStatementPayments', () => {
     expect(buildStatementPayments(statements, cashRows, accounts, 1)).toHaveLength(0)
   })
 })
+
+describe('buildStatementPayments — a credit month between two ordinary ones', () => {
+  const row = (
+    month: string,
+    chargeCents: number,
+  ): CashRow => ({ ...cashRows[0]!, month, cardCharges: new Map([[2, { chargeCents, paid: true }]]) })
+
+  it('gives Transactions a payment for each month that owed money, and none for the credit', () => {
+    const months = [row('2026-05', 12_000), row('2026-06', -29_050), row('2026-07', 8_000)]
+    const statements: AccountStatement[] = months.map((m) => ({
+      accountId: 2,
+      yearMonth: m.month,
+      paid: true,
+      paidOn: `${m.month}-20`,
+    }))
+
+    const rows = buildStatementPayments(statements, months, accounts, 1)
+
+    expect(rows.map((r) => [r.budgetMonth, r.amountCents])).toEqual([
+      ['2026-07', 8_000],
+      ['2026-05', 12_000],
+    ])
+  })
+})

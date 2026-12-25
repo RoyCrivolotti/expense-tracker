@@ -303,3 +303,55 @@ describe('CardStatementsCard — mark as paid today', () => {
     })
   })
 })
+
+describe('CardStatementsCard — a card whose month is a credit, between two that owe', () => {
+  beforeEach(() => vi.setSystemTime(new Date(2026, 5, 20, 12)))
+
+  const accounts: Account[] = [
+    ...ACCOUNTS,
+    { id: 3, name: 'Nimbus Visa', kind: 'credit', settlement: 'deferred', active: true },
+    { id: 4, name: 'Orbit Card', kind: 'credit', settlement: 'deferred', active: true },
+  ]
+  const card = (
+    id: number,
+    accountId: number,
+    amountCents: number,
+    type: 'expense' | 'refund' = 'expense',
+  ) => makeTransaction({ id, accountId, date: '2026-06-10', budgetMonth: '2026-06', amountCents, type })
+
+  const creditDataset = () =>
+    makeDataset({
+      accounts,
+      transactions: [card(1, 2, 12_000), card(2, 3, 18_950), card(3, 3, 48_000, 'refund'), card(4, 4, 8_000)],
+    })
+  const renderCredit = (actions = makeActions()) => {
+    render(
+      <ToastContext.Provider value={{ showToast: vi.fn() }}>
+        <CardStatementsCard dataset={creditDataset()} month="2026-06" actions={actions} />
+      </ToastContext.Provider>,
+    )
+    return actions
+  }
+
+  it('counts the credit as nothing to settle: never Due and no Mark as paid today, the others unchanged', () => {
+    renderCredit()
+
+    expect(screen.getAllByRole('button', { name: /^Mark as paid today/ }).map((b) => b.textContent)).toEqual([
+      'Mark as paid today for Iberia Icon',
+      'Mark as paid today for Orbit Card',
+    ])
+    const credit = screen.getByRole('button', { name: /^Nimbus Visa/ })
+    expect(within(credit).getByText('Nothing to pay')).toBeInTheDocument()
+    expect(within(credit).getByText(/^Credit/)).toHaveTextContent(/^Credit 290,50\s€$/)
+    expect(screen.getAllByText('Due')).toHaveLength(2)
+  })
+
+  it('settles the credit from its sheet with the same call a payment makes', async () => {
+    const actions = renderCredit()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Nimbus Visa/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as settled' }))
+
+    expect(actions.setStatementPaid).toHaveBeenCalledWith(3, '2026-06', true, '2026-06-20')
+  })
+})

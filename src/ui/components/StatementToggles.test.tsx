@@ -222,3 +222,66 @@ describe('StatementToggles — the sheet while it leaves', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
+
+describe('StatementToggles — a credit month between two ordinary ones', () => {
+  /** May and July owe money; June's refunds (480 €) are larger than its spending (189,50 €). */
+  function creditModel(): ExpenseModel {
+    const card = (
+      id: number,
+      budgetMonth: string,
+      amountCents: number,
+      type: 'expense' | 'refund' = 'expense',
+    ) => makeTransaction({ id, accountId: 2, date: `${budgetMonth}-10`, budgetMonth, amountCents, type })
+    const dataset = makeDataset({
+      accounts: ACCOUNTS,
+      transactions: [
+        card(1, '2026-05', 12_000),
+        card(2, '2026-06', 18_950),
+        card(3, '2026-06', 48_000, 'refund'),
+        card(4, '2026-07', 8_000),
+      ],
+      accountStatements: [{ accountId: 2, yearMonth: '2026-05', paid: true, paidOn: '2026-06-02' }],
+    })
+    return {
+      dataset,
+      lookup: buildLookup(dataset),
+      descriptionIndex: { search: () => [], resolve: () => undefined },
+      months: ['2026-05', '2026-06', '2026-07'],
+    }
+  }
+
+  it('reads the credit as Nothing to pay, never Due, and leaves the months either side as they were', () => {
+    vi.setSystemTime(new Date(2026, 6, 20, 12))
+    render(<StatementToggles model={creditModel()} onToggle={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: /^July 2026.*Due/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^May 2026.*Paid · 2 Jun/ })).toBeInTheDocument()
+    const june = screen.getByRole('button', { name: /^June 2026/ })
+    expect(within(june).getByText('Nothing to pay')).toBeInTheDocument()
+    expect(within(june).getByText(/^Credit/)).toHaveTextContent(/^Credit 290,50\s€$/)
+    expect(june).not.toHaveTextContent(/−|Due/)
+  })
+
+  it('settles the credit from its sheet with the same mark a payment makes, and undoes it', async () => {
+    vi.setSystemTime(new Date(2026, 6, 20, 12))
+    const onToggle = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(<StatementToggles model={creditModel()} onToggle={onToggle} />)
+
+    await user.click(screen.getByRole('button', { name: /^June 2026/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Iberia Icon statement' })
+    expect(within(sheet).getByLabelText('Statement settled on')).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Mark as settled' }))
+
+    expect(onToggle).toHaveBeenCalledWith(2, '2026-06', true, '2026-07-20')
+  })
+
+  it('reads a settled credit as Settled with its day, where a paid month reads Paid', () => {
+    vi.setSystemTime(new Date(2026, 6, 20, 12))
+    const model = creditModel()
+    model.dataset.accountStatements.push({ accountId: 2, yearMonth: '2026-06', paid: true, paidOn: '2026-07-03' })
+    render(<StatementToggles model={model} onToggle={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: /^June 2026.*Settled · 3 Jul.*Credit 290,50/ })).toBeInTheDocument()
+  })
+})
