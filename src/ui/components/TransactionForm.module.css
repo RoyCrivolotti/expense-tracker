@@ -104,6 +104,13 @@
   display: flex;
   gap: 0.7rem;
 }
+/* The date and the budget month each on a line of their own once they cannot share one, as at 320px with large text. */
+.dateRow {
+  flex-wrap: wrap;
+}
+.dateRow > .field {
+  flex: 1 1 8rem;
+}
 
 .error {
   color: var(--exp-danger);
@@ -176,6 +183,8 @@
 
 .actions {
   display: flex;
+  /* With large text, Delete, Duplicate and Save do not fit one line on a phone: Save takes the next line whole. */
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.3rem;
 }
@@ -232,7 +241,7 @@
   }
 }
 .save {
-  flex: 1;
+  flex: 1 1 auto;
   padding: 0.8rem;
   border: 0;
   border-radius: 0.7rem;

@@ -107,7 +107,7 @@ export function DateBudgetRow({
 }) {
   return (
     <>
-      <div className={styles.row}>
+      <div className={`${styles.row} ${styles.dateRow}`}>
         <Field label="Date" as="div">
           <DateInput
             value={form.date}
