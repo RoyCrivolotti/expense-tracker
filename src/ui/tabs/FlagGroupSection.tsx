@@ -27,50 +27,38 @@ function FlagGroupActions({
   onSettle: (group: FlagGroup) => void
   onClearGroup?: ((group: FlagGroup) => void) | undefined
 }) {
+  // One line of quiet actions under the group's rows, wrapping where it must; the order is the old rows' order, so
+  // the keyboard and a screen reader meet them as before.
   return (
     <div className={styles.groupActions}>
-      <div className={styles.actionsRow}>
-        <button
-          type="button"
-          className={styles.filterBtn}
-          onClick={filterLocked ? onLockedFilterPress : () => onFilterByFlag(group.flag.id)}
-          {...(filterLocked ? { 'aria-disabled': true } : {})}
-        >
-          Filter by flag
+      <button
+        type="button"
+        className={styles.filterBtn}
+        onClick={filterLocked ? onLockedFilterPress : () => onFilterByFlag(group.flag.id)}
+        {...(filterLocked ? { 'aria-disabled': true } : {})}
+      >
+        Filter by flag
+      </button>
+      {/* Only where somebody owes the money back. On a flag you keep just to find things later, an expense report is a
+          document addressed to nobody for money that is not coming. */}
+      {group.flag.reimbursable ? (
+        <button type="button" className={styles.packBtn} onClick={() => onOpenReport(group.flag.id)}>
+          Expense report
         </button>
-        {/* Only where somebody owes the money back. On a flag you keep just
-                to find things later, an expense report is a document addressed to
-                nobody for money that is not coming. */}
-        {group.flag.reimbursable ? (
-          <button type="button" className={styles.packBtn} onClick={() => onOpenReport(group.flag.id)}>
-            Expense report
-          </button>
-        ) : null}
-      </div>
-      {/*
-            Hidden once nothing is outstanding: the amount would prefill 0,00 €
-            and the form rejects that, so the button would only ever fail. Its
-            own row, half width and right-aligned under Expense report — the
-            button it most often follows — rather than stretched or wrapped
-            wherever flex happens to leave room for it.
-          */}
-      {group.flag.reimbursable && group.totalCents > 0 ? (
-        <div className={styles.actionsRow}>
-          <button type="button" className={styles.settleBtn} onClick={() => onSettle(group)}>
-            Record reimbursement
-          </button>
-        </div>
       ) : null}
-      {/* Every flag can be cleared this way, reimbursable or not — a flag is
-              "needs attention", and this is how you say a group of them no
-              longer does without reimbursing anything. Its own row: the two
-              rows above already fill 375px between them. */}
+      {/* Hidden once nothing is outstanding: the amount would prefill 0,00 € and the form rejects that, so the button
+          would only ever fail. */}
+      {group.flag.reimbursable && group.totalCents > 0 ? (
+        <button type="button" className={styles.settleBtn} onClick={() => onSettle(group)}>
+          Record reimbursement
+        </button>
+      ) : null}
+      {/* Every flag can be cleared this way, reimbursable or not: a flag is "needs attention", and this is how you say
+          a group of them no longer does without reimbursing anything. */}
       {onClearGroup ? (
-        <div className={styles.actionsRow}>
-          <button type="button" className={styles.clearAllBtn} onClick={() => onClearGroup(group)}>
-            Clear all in this group
-          </button>
-        </div>
+        <button type="button" className={styles.clearAllBtn} onClick={() => onClearGroup(group)}>
+          Clear all in this group
+        </button>
       ) : null}
     </div>
   )
