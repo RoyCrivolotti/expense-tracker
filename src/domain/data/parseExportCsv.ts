@@ -6,6 +6,8 @@ import { unguardCsvValue } from './csvFormulaGuard'
 import type { ExpenseDataset, TxnType } from '../types'
 import type { NewTransaction } from './dataSource'
 import { parseIsoDate } from '../engine/dates'
+import { MAX_DESCRIPTION_LENGTH } from '../application/entityValidation'
+import { MAX_NOTES_LENGTH } from '../application/transactionValidation'
 import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from './amountSign'
 import { isBudgetMonth } from './budgetMonth'
 import { EXPORT_CSV_HEADER, EXPORT_CSV_TYPES } from './exportCsvFormat'
@@ -112,6 +114,21 @@ function resolveRowRefs(
   return { categoryId: category.id, accountId: account.id, type, amountCents: amount }
 }
 
+/** The server's limits, measured as it measures them: the description trimmed, the note as it is. */
+function lengthProblem(
+  description: string,
+  notes: string | undefined,
+  line: number,
+): ParseExportError | null {
+  if (description.trim().length > MAX_DESCRIPTION_LENGTH) {
+    return { line, message: `Description is longer than ${MAX_DESCRIPTION_LENGTH} characters` }
+  }
+  if (notes && notes.length > MAX_NOTES_LENGTH) {
+    return { line, message: `Note is longer than ${MAX_NOTES_LENGTH.toLocaleString('en-US')} characters` }
+  }
+  return null
+}
+
 function parseRow(
   fields: string[],
   line: number,
@@ -129,6 +146,8 @@ function parseRow(
   const description = unguardCsvValue(rawDescription ?? '')
   const rawNotes = fields[10] || undefined
   const notes = rawNotes === undefined ? undefined : unguardCsvValue(rawNotes)
+  const tooLong = lengthProblem(description, notes, line)
+  if (tooLong) return tooLong
   return {
     line,
     input: {
