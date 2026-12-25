@@ -79,8 +79,8 @@ describe('BulkEditSheet', () => {
     const user = userEvent.setup()
     render(<BulkEditSheet count={2} model={makeModel()} busy={false} onApply={vi.fn()} onCancel={vi.fn()} />)
     await user.click(screen.getByLabelText('Type'))
-    expect(screen.getByRole('button', { name: 'Expense' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Income' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Expense' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Income' })).toBeInTheDocument()
   })
 
   it('calls onApply with only toggled fields', async () => {
@@ -167,7 +167,7 @@ describe('BulkEditSheet', () => {
     const user = userEvent.setup()
     render(<BulkEditSheet count={2} model={makeModel()} busy={false} onApply={onApply} onCancel={vi.fn()} />)
     await user.click(screen.getByLabelText('Type'))
-    await user.click(screen.getByRole('button', { name: 'Income' }))
+    await user.click(screen.getByRole('radio', { name: 'Income' }))
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
     expect(onApply).toHaveBeenCalledWith({ type: 'income' }, [])
   })

@@ -69,7 +69,7 @@ export const SCREENS = [
     covers: ['src/ui/components/Modal.tsx', 'src/ui/components/TransactionModal.tsx'],
     open: async (h) => {
       await h.btn('Add transaction').click()
-      await h.dialog('New transaction').getByRole('button', { name: type, exact: true }).click()
+      await h.dialog('New transaction').getByRole('radio', { name: type, exact: true }).click()
     },
     field: (h) => inDialog(h).getByRole('textbox', { name: /^Amount \(/ }),
     main: (h) => inDialog(h).getByRole('button', { name: 'Add transaction', exact: true }),

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { useRadioGroupKeys } from '../hooks/useRadioGroupKeys'
 import type { TypeChoice } from './transactionTypes'
 import styles from './TransactionForm.module.css'
 
@@ -29,6 +30,10 @@ export function Field({
   )
 }
 
+/**
+ * The kind of payment, one of a few: a radio group, as the app's other choices are, so a screen reader hears the group's
+ * name and which one is chosen, and the arrow keys move the choice within it (useRadioGroupKeys).
+ */
 export function TypeSelector<T extends TypeChoice>({
   options,
   value,
@@ -38,12 +43,26 @@ export function TypeSelector<T extends TypeChoice>({
   value: T
   onChange: (t: T) => void
 }) {
+  const group = useRef<HTMLDivElement>(null)
+  const selected = options.findIndex((t) => t.value === value)
+  const { stop, onKeyDown } = useRadioGroupKeys({
+    groupRef: group,
+    count: options.length,
+    selected,
+    onSelect: (index) => {
+      const option = options[index]
+      if (option && option.value !== value) onChange(option.value)
+    },
+  })
   return (
-    <div className={styles.types}>
-      {options.map((t) => (
+    <div ref={group} className={styles.types} role="radiogroup" aria-label="Type" onKeyDown={onKeyDown}>
+      {options.map((t, i) => (
         <button
           key={t.value}
           type="button"
+          role="radio"
+          aria-checked={value === t.value}
+          tabIndex={i === stop ? 0 : -1}
           data-type={t.value}
           className={`${styles.typeBtn} ${value === t.value ? styles.typeActive : ''}`}
           onClick={() => onChange(t.value)}
