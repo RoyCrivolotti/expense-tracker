@@ -4,6 +4,7 @@ import type { CategoryActuals } from '../engine'
 import { makeDataset } from '../testing/factories'
 import { parseExportCsv } from '../domain/data/parseExportCsv'
 import { exportTransactionsCsv, monthlySummaryCsv } from './exportCsv'
+import { parseDemoFixture } from './csvDataSource'
 
 function txn(overrides: Partial<Transaction> = {}): Transaction {
   return {
@@ -117,5 +118,28 @@ describe('monthlySummaryCsv', () => {
     ]
     const line = monthlySummaryCsv(rows, [], '2026').split('\n')[1]!
     expect(line.startsWith('=')).toBe(false)
+  })
+})
+
+describe('exportTransactionsCsv — read back by the import', () => {
+  it('gives back every transaction of the demo ledger as it was, dates and budget months included', () => {
+    const dataset = parseDemoFixture()
+    const { rows, errors } = parseExportCsv(exportTransactionsCsv(dataset), dataset)
+
+    expect(dataset.transactions.length).toBeGreaterThan(50)
+    expect(errors).toEqual([])
+    expect(rows.map((r) => r.input)).toEqual(
+      dataset.transactions.map((t) => ({
+        date: t.date,
+        budgetMonth: t.budgetMonth,
+        description: t.description,
+        categoryId: t.categoryId,
+        accountId: t.accountId,
+        type: t.type,
+        amountCents: t.amountCents,
+        cancelled: t.cancelled,
+        ...(t.notes ? { notes: t.notes } : {}),
+      })),
+    )
   })
 })

@@ -25,6 +25,14 @@
   padding-left: 1.1rem;
   font-size: 0.8rem;
   color: var(--exp-danger, #c0392b);
+  /* A line repeats the value it could not read, whole, since that is what to look for in the file; one with no spaces
+     (a misplaced column) still wraps inside the card. */
+  overflow-wrap: anywhere;
+}
+.advice {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 .stopped {
   margin: 0;
@@ -40,6 +48,7 @@
 }
 .previewWrap {
   overflow-x: auto;
+  container-type: inline-size;
 }
 .preview {
   width: 100%;
@@ -51,6 +60,12 @@
   padding: 0.35rem 0.5rem;
   text-align: left;
   border-bottom: 1px solid var(--color-border);
+}
+.preview td:first-child {
+  white-space: nowrap;
+}
+.preview td:nth-child(2) {
+  overflow-wrap: anywhere;
 }
 .preview th {
   font-weight: 600;
@@ -65,4 +80,43 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--exp-success, #2d8a4e);
+}
+
+/* A phone at a large text size has no room for three columns with the date whole, so each row takes two lines: the
+   description and amount, with the date under them. Last, so it wins over the rules above. */
+@container (max-width: 16rem) {
+  .preview,
+  .preview tbody {
+    display: block;
+  }
+  .preview thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .preview tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: 0.75rem;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .preview td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .preview td:nth-child(1) {
+    grid-area: 2 / 1;
+    color: var(--color-text-muted);
+  }
+  .preview td:nth-child(2) {
+    grid-area: 1 / 1;
+  }
+  .preview td:nth-child(3) {
+    grid-area: 1 / 2;
+    white-space: nowrap;
+  }
 }

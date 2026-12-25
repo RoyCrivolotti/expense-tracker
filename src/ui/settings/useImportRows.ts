@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
+import type { ParseExportError, ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
 import type { ExpenseActions } from '../actions'
 import { useAccountOwner } from '../hooks/accountOwner'
 import { useToast } from '../hooks/useToast'
@@ -11,8 +11,18 @@ import { useImportNotes } from './useImportNotes'
 /** A file whose import stopped: all its rows, those saved included, and how far it got. */
 interface PartDone extends ImportReach, ParseExportResult {}
 
+/** An import that has ended: what it says, and the lines of the file it skipped, which stay in view until another file. */
+export interface ImportDone {
+  words: string
+  skipped: ParseExportError[]
+  /** Every row of the file is in the ledger now. */
+  imported: number
+}
+
+const transactions = (n: number): string => `${n} ${n === 1 ? 'transaction' : 'transactions'}`
+
 const doneWords = ({ rows: { length: total }, saved }: PartDone): string =>
-  saved === 0 ? `Imported ${total} transactions` : `Imported the last ${total - saved} transactions, ${total} in all`
+  saved === 0 ? `Imported ${transactions(total)}` : `Imported the last ${transactions(total - saved)}, ${total} in all`
 
 /** Sends the rows with the notes kept up to date. An import that saved nothing leaves them as they were. */
 async function importNoted(
@@ -52,7 +62,7 @@ export function useImportRows(
   const { running, stopped: notes, dismiss } = useImportNotes(key)
   /** The import this section has under way. */
   const [own, setOwn] = useState<{ saved: number; total: number } | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<ImportDone | null>(null)
   const [stopped, setStopped] = useState<string | null>(null)
   const [partDone, setPartDone] = useState<PartDone | null>(null)
 
@@ -72,7 +82,7 @@ export function useImportRows(
       await importNoted(key, file, actions.createTransactions, (saved) => setOwn({ saved, total }))
       const message = doneWords(file)
       clear()
-      setDone(message)
+      setDone({ words: message, skipped: result.errors, imported: total })
       setResult(null)
       showToast(message, 'success')
     }

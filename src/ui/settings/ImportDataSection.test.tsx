@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
@@ -183,5 +185,135 @@ describe('ImportDataSection, what a chosen file shows', () => {
     await waitFor(() =>
       expect(container.querySelector('section p:last-child')).toHaveTextContent('Imported 2 transactions'),
     )
+  })
+})
+
+describe('ImportDataSection, lines of the file that were skipped', () => {
+  it('warns before the import that importing the whole file again would add the rest twice', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    await screen.findByText('3 rows ready · 2 skipped')
+    expect(
+      screen.getByText(
+        'Fix the file first, or import now and then import only those lines. Importing the whole file again would add the other 3 twice.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the skipped lines in view once imported, with what to do about them', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    confirm()
+    expect(await screen.findByText('Imported 3 transactions.')).toBeInTheDocument()
+    expect(screen.getByText('Skipped 2 lines:')).toBeInTheDocument()
+    expect(screen.getByText('Line 3: Unknown category: No such category')).toBeInTheDocument()
+    expect(screen.getByText('Line 5: Unknown category: No such category')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fix those lines and import only them. Importing the whole file again would add the other 3 twice.',
+      ),
+    ).toBeInTheDocument()
+    expect(container.textContent).toMatch(
+      /Imported 3 transactions\.Skipped 2 lines:Line 3: .*Line 5: .*Fix those lines/,
+    )
+  })
+
+  it('speaks of one line and one other row as such', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2, [2]))
+    expect(
+      await screen.findByText(
+        'Fix the file first, or import now and then import only that line. Importing the whole file again would add the other one twice.',
+      ),
+    ).toBeInTheDocument()
+    confirm()
+    expect(await screen.findByText('Skipped 1 line:')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fix that line and import only it. Importing the whole file again would add the other one twice.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('names the first four of many skipped lines and counts the rest, before the import and after', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(12, [1, 2, 3, 4, 5, 6, 7]))
+    expect(await screen.findByText('And 3 more lines')).toBeInTheDocument()
+    confirm()
+    await screen.findByText('Skipped 7 lines:')
+    expect(container.querySelectorAll('li')).toHaveLength(5)
+    expect(screen.getByText('And 3 more lines')).toBeInTheDocument()
+  })
+
+  it('says nothing of a second import when no row could be read', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2, [1, 2]))
+    await screen.findByText('0 rows ready · 2 skipped')
+    expect(screen.queryByText(/Importing the whole file again/)).toBeNull()
+  })
+
+  it('forgets the skipped lines when another file is chosen', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(5, [2, 4]))
+    confirm()
+    await screen.findByText('Skipped 2 lines:')
+    await chooseFile(container, csvOf(2))
+    await screen.findByText('2 rows ready')
+    expect(screen.queryByText(/Skipped|Line \d/)).toBeNull()
+  })
+
+  it('says the plain words, with no warning, when every line was imported', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2))
+    confirm()
+    await screen.findAllByText('Imported 2 transactions')
+    expect(screen.queryByText(/Skipped|Importing the whole file again/)).toBeNull()
+  })
+})
+
+describe('ImportDataSection, one of a thing', () => {
+  it('speaks of one row and one transaction in the singular', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(1))
+    expect(await screen.findByText('1 row ready')).toBeInTheDocument()
+    confirm()
+    expect((await screen.findAllByText('Imported 1 transaction')).length).toBeGreaterThan(0)
+  })
+
+  it('counts one more row past the eight it previews as one', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(9))
+    expect(await screen.findByText('+ 1 more row')).toBeInTheDocument()
+  })
+})
+
+describe('ImportDataSection, room on a narrow phone', () => {
+  // jsdom does no layout, so the rules that keep the card's words inside it are read from the stylesheet.
+  const css = readFileSync(resolve(process.cwd(), 'src/ui/settings/ImportDataSection.module.css'), 'utf8')
+  const rule = (
+    selector: string,
+    within = css,
+  ): string => {
+    const at = within.indexOf(`${selector} {`)
+    return at < 0 ? '' : within.slice(at, within.indexOf('}', at))
+  }
+
+  it('wraps a skipped line anywhere, so a long value with no spaces stays inside the card', () => {
+    expect(rule('.errors')).toContain('overflow-wrap: anywhere')
+  })
+
+  it('keeps a preview date whole, and puts each row on two lines when three columns do not fit', () => {
+    expect(rule('.preview td:first-child')).toContain('white-space: nowrap')
+    const narrow = css.slice(css.indexOf('@container (max-width: 16rem)'))
+    expect(rule('.preview tr', narrow)).toContain('display: grid')
+  })
+
+  it('stays a table to a screen reader when its rows are laid out as a grid', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    await chooseFile(container, csvOf(2))
+    await screen.findByText('2 rows ready')
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.getAllByRole('cell')).toHaveLength(6)
   })
 })
