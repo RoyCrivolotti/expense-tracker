@@ -19,6 +19,9 @@
  * - `target`: a control under 44px tall, counting a tap area drawn by `::before` or `::after`. A link inside running
  *   text is exempt, as WCAG exempts it; a hidden checkbox or radio is judged by its label.
  * - `scroll-x`: a strip that scrolls sideways because its content is wider than it.
+ * - `fade`: a strip showing the fade the app draws where there is more to scroll (it marks the strip with
+ *   `data-more-before` or `data-more-after`). Any overflow counts, however small, since the fade then covers the end of
+ *   what the strip holds.
  * - `keyboard` (from `measureKeyboard`): with a phone keyboard up, a sheet that cannot keep its title, the focused field
  *   and its main button within reach.
  */
@@ -411,6 +414,12 @@ export function measureFit(options) {
     if (!/auto|scroll/.test(s.overflowX)) continue
     const over = el.scrollWidth - el.clientWidth
     if (over > 1 && shown(el)) note({ rule: 'scroll-x', element: describe(el), px: round(over) })
+  }
+
+  // fade
+  for (const strip of root.querySelectorAll('[data-more-before], [data-more-after]')) {
+    if (!shown(strip)) continue
+    note({ rule: 'fade', element: describe(strip), px: round(Math.max(strip.scrollWidth - strip.clientWidth, 1)) })
   }
 
   faults.push(...worst.values())
