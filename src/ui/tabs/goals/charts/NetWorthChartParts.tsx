@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { RETURN_BAND_SPREAD, formatPercent } from '#src/engine/index.ts'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
@@ -38,6 +38,7 @@ export function PortfolioLegend({
   floatSide,
   onToggle,
   calendar,
+  listRef,
 }: {
   isHero: boolean
   narrow: boolean
@@ -55,6 +56,8 @@ export function PortfolioLegend({
   onToggle: ((scenarioId: number) => void) | undefined
   /** On a calendar axis: its first day, and the year the figures are for before one is pointed at. */
   calendar: { origin: string; rest: RestYear } | null
+  /** The hero's list, which the phone's card stands in for while it cannot be read whole. */
+  listRef?: RefObject<HTMLDivElement | null> | undefined
 }) {
   if (isHero) {
     return (
@@ -76,6 +79,7 @@ export function PortfolioLegend({
         onToggle={onToggle}
         layout={narrow ? 'rows' : 'chips'}
         floatSide={floatSide}
+        listRef={listRef}
       />
     )
   }
