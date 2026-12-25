@@ -42,6 +42,15 @@ describe('retry-unstarted-jobs.yml', () => {
     }
   })
 
+  it('has no job on a Mac to wait for', () => {
+    for (const file of ['verify-goals-browser.yml', 'verify-review-browser.yml', 'verify-offline-start.yml']) {
+      expect(code(workflow(file)).match(/runs-on: .+/g), file).toEqual([
+        'runs-on: ubuntu-latest',
+        'runs-on: ubuntu-latest',
+      ])
+    }
+  })
+
   it('asks for actions: write and nothing else', () => {
     expect(retry).toMatch(/^permissions:\n {2}actions: write\n\n/m)
     expect(code(retry).match(/^ *\w[\w-]*: (?:read|write|none)$/gm)).toEqual(['  actions: write'])
