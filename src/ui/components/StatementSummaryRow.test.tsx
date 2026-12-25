@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -170,5 +172,39 @@ describe('StatementSummaryRow', () => {
       expect(markPaid()).toBeDisabled()
       expect(screen.getByRole('button', { name: /^Iberia Icon/ })).toBeDisabled()
     })
+  })
+})
+
+/** The declarations of one rule in the row's stylesheet: jsdom lays nothing out, so the fit is read from the rules. */
+function rule(selector: string): string {
+  const css = readFileSync(resolve(process.cwd(), 'src/ui/components/StatementSummaryRow.module.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
+  const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]?.replace(/\s+/g, ' ').trim() === selector)
+  expect(found).toHaveLength(1)
+  return found[0]?.[2] ?? ''
+}
+
+describe('a statement row that runs out of room', () => {
+  it('lets every row, boxed or plain, move the amount and chevron under the name rather than overlap them', () => {
+    expect(rule('.row')).toMatch(/flex-wrap:\s*wrap;/)
+    expect(rule('.body')).toMatch(/min-width:\s*min-content;/)
+    expect(rule('.end')).toMatch(/display:\s*flex;/)
+    expect(rule('.end')).toMatch(/margin-left:\s*auto;/)
+  })
+
+  it('caps a name at the room its own box leaves, so a word wider than that breaks instead of running out', () => {
+    expect(rule('.item')).toMatch(/container-type:\s*inline-size;/)
+    // Boxed: 0.85rem padding on each side, the 2rem icon and the 0.75rem gap. Plain: 0.25rem padding a side.
+    expect(rule('.title, .meta')).toMatch(/max-width:\s*calc\(100cqi - 4\.45rem\);/)
+    expect(rule('.plain .title, .plain .meta')).toMatch(/max-width:\s*calc\(100cqi - 3\.25rem\);/)
+  })
+
+  it('breaks inside a word only once it is wider than that room, not whenever the row is squeezed', () => {
+    // break-word, unlike anywhere, leaves a word's width in the name's min-content, so the amount moves under the name
+    // before any word is broken.
+    expect(rule('.title, .meta')).toMatch(/overflow-wrap:\s*break-word;/)
+    expect(rule('.title, .meta')).not.toMatch(/anywhere/)
   })
 })

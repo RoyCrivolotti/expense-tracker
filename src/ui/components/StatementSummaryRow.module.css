@@ -4,11 +4,13 @@
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
   overflow: hidden;
+  container-type: inline-size;
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.15rem 0.75rem;
   width: 100%;
   padding: 0.65rem 0.85rem;
   border: 0;
@@ -84,7 +86,15 @@
 }
 .body {
   flex: 1;
-  min-width: 0;
+  min-width: min-content;
+}
+/* The name never runs into the amount. The name may shrink to its longest word and no further, so when that word and
+   the amount cannot share the line, the amount moves under the name and the words stay whole. A single word wider
+   than the row (beside its icon) is capped there and breaks; 4.45rem is the row's padding, the icon and the gap. */
+.title,
+.meta {
+  max-width: calc(100cqi - 4.45rem);
+  overflow-wrap: break-word;
 }
 .title {
   margin: 0;
@@ -120,10 +130,13 @@
   font-size: 1.2rem;
   line-height: 1;
 }
-/* The amount and the chevron, kept together. Only the plain row lays them out as a group; elsewhere they sit in the
-   row as if the group were not there. */
+/* The amount and the chevron, kept together, so a narrow row moves them under the name as one. */
 .end {
-  display: contents;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
 }
 .amountMuted {
   color: var(--color-text-muted);
@@ -136,33 +149,17 @@
   border-radius: 0;
   background: none;
   overflow: visible;
-  container-type: inline-size;
 }
 .plain + .plain {
   border-top: 1px solid var(--color-border);
 }
 .plain .row {
-  flex-wrap: wrap;
-  row-gap: 0.15rem;
   padding: 0.6rem 0.25rem;
 }
-/* The name never runs into the amount. The name may shrink to its longest word and no further, so when that word and
-   the amount cannot share the line, the amount moves under the name and the words stay whole. A single word wider
-   than the row (beside its icon) is capped there and breaks; 3.25rem is the row's padding, the icon and the gap. */
-.plain .body {
-  min-width: min-content;
-}
+/* The plain row's narrower padding leaves the name more room: 3.25rem is that padding, the icon and the gap. */
 .plain .title,
 .plain .meta {
   max-width: calc(100cqi - 3.25rem);
-  overflow-wrap: break-word;
-}
-.plain .end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.75rem;
-  margin-left: auto;
 }
 .plain .rowButton:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-text) 4%, transparent);
