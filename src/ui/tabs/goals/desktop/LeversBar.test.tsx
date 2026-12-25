@@ -696,17 +696,19 @@ describe('LeversBar', () => {
     await userEvent.click(screen.getByRole('textbox', { name: 'Monthly investing' }))
     expect(root.style.scrollPaddingTop).toBe('')
     expect(root.style.scrollPaddingBottom).toBe('5px')
-    // The margin that does the same for Chromium is driven by the property, which does not lift.
-    expect(root.style.getPropertyValue('--scroll-pad-bottom')).toBe('20px')
+    // The controls' margin goes with it: taller than a slider, it had Safari's engine scroll the slider to the middle.
+    expect(root.style.getPropertyValue('--scroll-pad-bottom')).toBe('')
 
     // From one control of the bar to another it stays lifted.
     await userEvent.tab()
     expect(root.style.scrollPaddingTop).toBe('')
     expect(root.style.scrollPaddingBottom).toBe('5px')
+    expect(root.style.getPropertyValue('--scroll-pad-bottom')).toBe('')
 
     screen.getByRole('button', { name: 'Outside' }).focus()
     expect(root.style.scrollPaddingTop).toBe('18px')
     expect(root.style.scrollPaddingBottom).toBe('20px')
+    expect(root.style.getPropertyValue('--scroll-pad-bottom')).toBe('20px')
 
     unmount()
     expect(root.style.scrollPaddingTop).toBe('')

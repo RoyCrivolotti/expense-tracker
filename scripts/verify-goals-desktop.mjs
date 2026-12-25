@@ -435,6 +435,13 @@ async function checkLayout(
   }
 }
 
+/**
+ * The key that goes to the next control whatever it is. Playwright's WebKit on a Mac does as Safari does by default: Tab
+ * passes sliders and buttons by and Option+Tab stops at them, as Tab does once "Press Tab to highlight each item" is
+ * on. Its Linux build stops at all of them with Tab.
+ */
+const nextControlKey = (where) => (where.startsWith('webkit') && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+
 async function checkSticky(
   page,
   where,
@@ -462,7 +469,7 @@ async function checkSticky(
   await monthly.focus()
   const before = await page.evaluate(() => window.scrollY)
   // Two Tabs reach the real return and its slider; a third and later would leave the bar.
-  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 2; i++) await page.keyboard.press(nextControlKey(where))
   await page.waitForTimeout(150)
   const after = await page.evaluate(() => ({
     y: window.scrollY,
@@ -1486,7 +1493,7 @@ async function checkLeverFocus(
     const real = page.getByRole('textbox', { name: 'Real return (%/yr, after inflation)', exact: true })
     const realBox = await real.boundingBox()
     await page.mouse.click(realBox.x + realBox.width / 2, realBox.y + realBox.height / 2)
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(nextControlKey(where))
     await page.waitForTimeout(350)
     const tabbed = await leverState(page)
     check(
