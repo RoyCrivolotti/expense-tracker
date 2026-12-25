@@ -1,20 +1,46 @@
+/*
+ * A bare icon, as every control in the app header is. The button keeps the size its ring had, so nothing beside it
+ * moves, and a finger gets 44px tall, drawn by ::before, which also reaches across the gaps either side: towards the
+ * name no further than the header's gap (0.4rem on a phone, 0.75rem wider), and towards the month as far as the gap
+ * before it. That is 44px wide or more.
+ */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: 999px;
-  background: var(--color-bg);
+  background: none;
   color: var(--color-text-muted);
   cursor: pointer;
   flex: none;
 }
-.btn:hover:not(:disabled) {
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, 50% - 22px) -0.5rem min(0px, 50% - 22px) max(-0.4rem, min(0px, 100% - 44px));
+}
+@media (min-width: 26em) {
+  .btn::before {
+    left: max(-0.75rem, min(0px, 100% - 44px));
+  }
+}
+.btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    color: var(--color-accent);
+  }
+}
+/* With no ring to light up, a press shows in the icon's colour. */
+.btn:active:not(:disabled) {
   color: var(--color-accent);
-  border-color: var(--color-accent);
 }
 .btn:disabled {
   opacity: 0.55;

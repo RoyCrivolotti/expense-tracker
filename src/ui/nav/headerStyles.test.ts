@@ -8,7 +8,14 @@ const source = (path: string) => readFileSync(join(process.cwd(), 'src/ui', path
 
 const shell = source('nav/AppShell.module.css')
 const picker = source('components/MonthPicker.module.css')
+const refresh = source('components/RefreshButton.module.css')
 const theme = source('theme.css')
+
+/** The body of the first rule whose selector is exactly `selector`. */
+const rule = (
+  css: string,
+  selector: string,
+) => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
 
 /** The stylesheet's `max-width: <n>em` steps, widest first. */
 const steps = (css: string) => [...css.matchAll(/@media \(max-width: (\d+)em\)/g)].map((match) => Number(match[1]))
@@ -28,5 +35,35 @@ describe('the app header on a phone', () => {
   it('tells what sticks under it about the second row at the width it gets one', () => {
     expect(shell).toMatch(/@media \(max-width: 19em\) \{\s*\.header \{\s*flex-wrap: wrap;/)
     expect(theme).toMatch(/@media \(max-width: 19em\) \{\s*:root \{\s*--exp-header:/)
+  })
+})
+
+describe('the quiet header', () => {
+  it('draws no box round the menu, refresh or the month', () => {
+    expect(rule(shell, '.header .hubHeader')).toMatch(/background: none;/)
+    expect(rule(refresh, '.btn')).toMatch(/border: 0;[\s\S]*background: none;/)
+    expect(rule(picker, '.picker')).toMatch(/border: 1px solid transparent;/)
+    expect(rule(picker, '.picker')).not.toMatch(/background/)
+  })
+
+  it('gives the menu, refresh and each arrow a 44px tap area', () => {
+    for (const [css, selector] of [
+      [shell, '.hubHeader::before'],
+      [refresh, '.btn::before'],
+      [picker, '.picker button::before'],
+    ] as const)
+      expect(rule(css, selector)).toMatch(/position: absolute;\s*inset: min\(0px, 50% - 22px\)/)
+    // Refresh reaches across the gaps either side of it and no further: 0.4rem to the name on a phone, 0.75rem wider.
+    expect(rule(refresh, '.btn::before')).toMatch(
+      /inset: [^;]+ -0\.5rem [^;]+ max\(-0\.4rem, min\(0px, 100% - 44px\)\);/,
+    )
+    expect(refresh).toMatch(/@media \(min-width: 26em\) \{\s*\.btn::before \{\s*left: max\(-0\.75rem,/)
+    expect(shell).toMatch(/@media \(max-width: 26em\) \{\s*\.header \{\s*gap: 0\.4rem;/)
+  })
+
+  it('shows a press in the colour of each control', () => {
+    expect(rule(shell, '.header .hubHeader:active')).toMatch(/color: var\(--color-accent\);/)
+    expect(rule(refresh, '.btn:active:not(:disabled)')).toMatch(/color: var\(--color-accent\);/)
+    expect(picker).toMatch(/\.picker button:not\(:disabled\):not\(\[aria-disabled='true'\]\):active \{\s*color/)
   })
 })

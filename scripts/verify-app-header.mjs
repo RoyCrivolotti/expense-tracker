@@ -9,8 +9,10 @@
  * nothing may leave the header or lie over its neighbour, the mark may cover no letter and no arrow's sign, the arrows
  * must be at least 24px wide and far enough apart that a press a little off one does not land on the next, the month a
  * screen reader reads must lie over the one shown, and the header must be as tall as --exp-header says, which is what
- * sticks under it goes by. In Chromium it does the same with the browser's text size turned up (WebKit has no switch
- * for it).
+ * sticks under it goes by. No control in the header may draw a box, the menu and refresh must offer a finger 44px on
+ * the screen and each arrow 44px tall (one that runs to the screen's edge at least 30px wide), and no tap area may lie
+ * over another control's or over the letters of the name. In Chromium it does the same with the
+ * browser's text size turned up (WebKit has no switch for it).
  *
  * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
  * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
@@ -32,6 +34,8 @@ const LAUNCH = { chromium, webkit }
 
 const WIDTHS = [320, 352, 353, 360, 375, 390, 402, 416, 417, 430, 480, 481, 767]
 const TEXT_SIZES = [20, 24, 32]
+/** A finger's width: what each tap area must offer. */
+const FINGER = 44
 const SIX_LETTERS = 'Keddan'
 /** How far from the middle of an arrow a finger may come down and still not be on the next one. */
 const PRESS_REACH = 14
@@ -65,7 +69,7 @@ async function waitForServer(ms = 30000) {
 }
 
 /** Runs in the page: writes each case into the header as it stands and returns what is wrong, and the least room left. */
-async function measureHeader({ sixLetters, reach }) {
+async function measureHeader({ sixLetters, reach, finger }) {
   const { default: styles } = await import('/src/ui/components/MonthPicker.module.css')
   const { fullMonthLabel, shortMonthFullYearLabel } = await import('/src/engine/dates.ts')
   const header = document.querySelector('header')
@@ -142,6 +146,51 @@ async function measureHeader({ sixLetters, reach }) {
       const away = Math.min(box.left - (before.left + before.right) / 2, (box.left + box.right) / 2 - before.right)
       if (away < reach) say(`an arrow starts ${away}px from the middle of the next`)
     })
+    const clear = (colour) => colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour)
+    for (const element of [picker, ...header.querySelectorAll('button')]) {
+      if (!element.offsetWidth) continue
+      const style = getComputedStyle(element)
+      const edged = ['Top', 'Right', 'Bottom', 'Left'].some(
+        (side) => parseFloat(style[`border${side}Width`]) > 0 && !clear(style[`border${side}Color`]),
+      )
+      if (edged || !clear(style.backgroundColor))
+        say(`${element.getAttribute('aria-label') ?? 'the month'} draws a box`)
+    }
+    /** The area a finger can press on the screen: the button, and its ::before where that reaches further. */
+    const tapArea = (button) => {
+      const box = button.getBoundingClientRect()
+      const before = getComputedStyle(button, '::before')
+      const at = (side) => (before.content === 'none' || before.position !== 'absolute' ? 0 : parseFloat(before[side]))
+      return {
+        left: Math.max(0, Math.min(box.left, box.left + at('left'))),
+        right: Math.min(innerWidth, Math.max(box.right, box.right - at('right'))),
+        top: Math.min(box.top, box.top + at('top')),
+        bottom: Math.max(box.bottom, box.bottom - at('bottom')),
+      }
+    }
+    const control = (label) => header.querySelector(`button[aria-label="${label}"]`)
+    const pressed = [control('Open navigation'), control('Refresh data'), ...picker.querySelectorAll('button')].filter(
+      Boolean,
+    )
+    for (const button of pressed) {
+      const area = tapArea(button)
+      // The arrows are as wide as they are drawn. A tap area that runs to the screen's edge has all the room there is
+      // on that side.
+      let wide = finger
+      if (picker.contains(button)) wide = 24
+      else if (area.left < 0.5 || area.right > innerWidth - 0.5) wide = 30
+      if (area.bottom - area.top < finger - 0.5 || area.right - area.left < wide - 0.5)
+        say(`${button.getAttribute('aria-label')} offers ${area.right - area.left} by ${area.bottom - area.top}px`)
+      for (const other of header.querySelectorAll('button'))
+        if (
+          other !== button &&
+          other.offsetWidth &&
+          !apart(area, pressed.includes(other) ? tapArea(other) : other.getBoundingClientRect())
+        )
+          say(`${button.getAttribute('aria-label')}'s tap area lies over ${other.getAttribute('aria-label')}'s`)
+      if (!inkBoxes(name).every((ink) => apart(ink, area)))
+        say(`${button.getAttribute('aria-label')}'s tap area lies over the name`)
+    }
     if (mark) {
       const spot = mark.getBoundingClientRect()
       const signs = [...picker.querySelectorAll('button')].flatMap(inkBoxes)
@@ -214,7 +263,11 @@ async function checkEngine(
       if (past) await page.click('button[aria-label="Previous month"]')
       for (const width of widths) {
         await page.setViewportSize({ width, height: 812 })
-        const { wrong, spare } = await page.evaluate(measureHeader, { sixLetters: SIX_LETTERS, reach: PRESS_REACH })
+        const { wrong, spare } = await page.evaluate(measureHeader, {
+          sixLetters: SIX_LETTERS,
+          reach: PRESS_REACH,
+          finger: FINGER,
+        })
         const where = `${engine} ${width}px${textSize ? `, ${textSize}px text` : ''}, ${past ? 'earlier' : 'latest'} month`
         console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: at least ${spare}px beside the name`)
         for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)

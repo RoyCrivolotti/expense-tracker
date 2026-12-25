@@ -22,8 +22,35 @@
   display: none;
 }
 
-.hubHeader {
+/*
+ * The menu in the header is a bare icon, as the refresh button and the month are: the shared menu button's tinted
+ * square is taken off here. It keeps its size so nothing beside it moves. A finger gets 44px (::before), reaching
+ * towards the screen's edge and away from the mark beside it, which has a tap area of its own.
+ */
+.header .hubHeader {
+  position: relative;
   flex: none;
+  background: none;
+  color: var(--color-text);
+}
+.hubHeader::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, 50% - 22px) 0 min(0px, 50% - 22px) min(0px, 100% - 44px);
+}
+.hubHeader:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .header .hubHeader:hover {
+    background: none;
+    color: var(--color-accent);
+  }
+}
+/* With no box to light up, a press shows in the icon's colour. */
+.header .hubHeader:active {
+  color: var(--color-accent);
 }
 
 .bottomBar {
