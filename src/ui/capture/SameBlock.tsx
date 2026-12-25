@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore, type MouseEvent }
 import type { SeedSame, SeedSameAsk, TransactionSeed } from '../actions'
 import { Folds } from '../components/Folds'
 import type { FormFields, Setter } from '../components/transactionFormState'
+import { clearOfCovers } from '../hooks/useFieldReveal'
 import { endDoubleTap } from './doubleTap'
 import styles from './Review.module.css'
 
@@ -30,8 +31,11 @@ function Question({
 }) {
   const block = useRef<HTMLElement>(null)
   const show = useCallback(() => {
-    block.current?.scrollIntoView?.({ block: 'center' })
-    block.current?.focus({ preventScroll: true })
+    const el = block.current
+    if (!el) return
+    el.scrollIntoView?.({ block: 'center' })
+    clearOfCovers(el)
+    el.focus({ preventScroll: true })
   }, [])
   useEffect(() => offerShow(same, show), [same, show])
   // It came above fields the person has scrolled past, as the answer to a press on Add.

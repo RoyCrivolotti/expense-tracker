@@ -136,6 +136,22 @@
   :global(html[data-keyboard-open]) .sheetTall {
     max-height: 100%;
   }
+  /*
+   * The header stays at the top of that sheet while the fields scroll under it, so its title and Close are on screen
+   * whichever field the keyboard is in; useFieldReveal places the field below it. A sticky box stops at the sheet's
+   * padding, so `top` takes the sheet's 1rem back and the header meets the sheet's edge, with no strip above it for the
+   * fields to show through. The half rem it takes from the space above (and gives back as padding) is sheet colour
+   * behind its title once it sticks, and leaves the grab handle clear. `--sheet-header-height` (Modal.tsx) is where a
+   * line that sticks under it starts.
+   */
+  :global(html[data-keyboard-open]) .sheetTall .header {
+    position: sticky;
+    top: -1rem;
+    z-index: 3;
+    margin-top: -0.5rem;
+    padding-top: 0.5rem;
+    background: var(--color-bg);
+  }
 }
 
 .sheetDragging {

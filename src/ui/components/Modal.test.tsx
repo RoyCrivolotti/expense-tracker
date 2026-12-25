@@ -380,3 +380,54 @@ describe('Modal and an app update', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Modal, a sheet that keeps the field being typed in at its top', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** Stands in for the browser's ResizeObserver: reports once, when told to observe. */
+  function stubResizeObserver() {
+    const disconnect = vi.fn()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly report: () => void
+        constructor(report: () => void) {
+          this.report = report
+        }
+        observe() {
+          this.report()
+        }
+        disconnect = disconnect
+      },
+    )
+    return disconnect
+  }
+
+  it('says how tall its header is, for a line that sticks under it while a keyboard is up', () => {
+    const disconnect = stubResizeObserver()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return DOMRect.fromRect({ x: 0, y: 0, width: 375, height: this.hasAttribute('data-sheet-header') ? 52 : 0 })
+    })
+    const { unmount } = render(
+      <Modal title="Edit transaction" onClose={vi.fn()} revealFields>
+        <input aria-label="Amount" />
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog').style.getPropertyValue('--sheet-header-height')).toBe('52px')
+    unmount()
+    expect(disconnect).toHaveBeenCalled()
+  })
+
+  it('leaves it unsaid on a sheet whose header never sticks', () => {
+    stubResizeObserver()
+    render(
+      <Modal title="Filters" onClose={vi.fn()}>
+        <input aria-label="Min" />
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog').style.getPropertyValue('--sheet-header-height')).toBe('')
+  })
+})

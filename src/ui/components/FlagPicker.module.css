@@ -5,7 +5,8 @@
      position: fixed is what stays pinned to those. */
   position: fixed;
   z-index: 1000;
-  min-width: 17rem;
+  /* Both held to the screen: a minimum wins over a maximum, and 17rem is 408px with large text. */
+  min-width: min(17rem, calc(100vw - 1rem));
   max-width: min(22rem, calc(100vw - 1rem));
   padding: 0.4rem;
   border-radius: 1rem;

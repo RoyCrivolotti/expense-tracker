@@ -46,16 +46,26 @@ function keyboardOpen(): boolean {
 }
 
 /**
- * Where the sheet's visible part starts, and the room a caption keeps below it: the foot of a line that sticks to the
- * top while a keyboard is up (`data-reveal-cover`, the review view's one-line summary of the bank's message), or else
- * the sheet's top edge. The line is measured where it is: until the sheet has scrolled far enough for it to stick it
- * sits lower, which only asks for less scrolling, and the next measurement finds it in place.
+ * Where the sheet's visible part starts, and the room a caption keeps below it: the foot of whatever sticks to the top
+ * while a keyboard is up (the sheet's own header, `data-sheet-header`, and a line under it marked `data-reveal-cover`,
+ * the review view's one-line summary of the bank's message), or else the sheet's top edge. Each is measured where it
+ * is: until the sheet has scrolled far enough for a line to stick it sits lower, which only asks for less scrolling,
+ * and the next measurement finds it in place.
  */
 function visibleTop(scroller: HTMLElement): { top: number; gap: number } {
   const edge = scroller.getBoundingClientRect().top + scroller.clientTop
-  const cover = scroller.querySelector('[data-reveal-cover]')
-  if (!cover || getComputedStyle(cover).position !== 'sticky') return { top: edge, gap: REVEAL_EDGE_GAP_PX }
-  return { top: Math.max(edge, cover.getBoundingClientRect().bottom), gap: REVEAL_GAP_PX }
+  const covered = coversBottom(scroller)
+  if (covered === null) return { top: edge, gap: REVEAL_EDGE_GAP_PX }
+  return { top: Math.max(edge, covered), gap: REVEAL_GAP_PX }
+}
+
+/** The foot of whatever sticks to the top of the sheet right now, or null when nothing does. */
+function coversBottom(scroller: HTMLElement): number | null {
+  const covers = Array.from(scroller.querySelectorAll('[data-sheet-header], [data-reveal-cover]')).filter(
+    (cover) => getComputedStyle(cover).position === 'sticky',
+  )
+  if (covers.length === 0) return null
+  return Math.max(...covers.map((cover) => cover.getBoundingClientRect().bottom))
 }
 
 /** The last field before this one that the keyboard's up arrow could move to, if any. */
@@ -73,8 +83,9 @@ function fieldBefore(
 
 /**
  * Where the scroller has to be for the field to sit at its top: the field's caption, when it has one, a gap below the
- * top of what the sheet shows, but never so far that the middle of the field above goes out of sight. The
- * browser clamps it at the end of what can scroll, which leaves a field near the end where it is, above the keyboard.
+ * top of what the sheet shows, but never so far that the middle of the field above goes out of sight, unless keeping
+ * it would leave the field itself below what the sheet shows (a tall row of chips between the two). The browser clamps
+ * it at the end of what can scroll, which leaves a field near the end where it is, above the keyboard.
  */
 export function revealTop(
   field: Element,
@@ -82,13 +93,27 @@ export function revealTop(
 ): number {
   const { top, gap } = visibleTop(scroller)
   const anchor = field.closest('label') ?? field
-  let target = scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
+  const target = scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
   const before = fieldBefore(field, scroller)
-  if (before) {
-    const { bottom, height } = before.getBoundingClientRect()
-    target = Math.min(target, scroller.scrollTop + bottom - height / 2 - top - REVEAL_PEEK_PX)
-  }
-  return Math.max(0, target)
+  if (!before) return Math.max(0, target)
+  const { bottom, height } = before.getBoundingClientRect()
+  const peek = scroller.scrollTop + bottom - height / 2 - top - REVEAL_PEEK_PX
+  if (peek >= target) return Math.max(0, target)
+  const shownBottom = scroller.getBoundingClientRect().bottom
+  const fieldBottomThere = field.getBoundingClientRect().bottom - (peek - scroller.scrollTop)
+  return Math.max(0, fieldBottomThere <= shownBottom ? peek : target)
+}
+
+/**
+ * Brings `el` out from under whatever sticks to the top of its sheet while a keyboard is up (the header, the review
+ * view's line about the bank's message), for an element placed with `scrollIntoView`, which knows nothing of them.
+ */
+export function clearOfCovers(el: HTMLElement): void {
+  const scroller = el.closest<HTMLElement>('[role="dialog"]')
+  const covered = scroller ? coversBottom(scroller) : null
+  if (!scroller || covered === null) return
+  const under = covered + REVEAL_GAP_PX - el.getBoundingClientRect().top
+  if (under > 0) scroller.scrollTop -= under
 }
 
 /**

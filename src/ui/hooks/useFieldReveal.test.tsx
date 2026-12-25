@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import {
+  clearOfCovers,
   PHONE_LAYOUT,
   REVEAL_EDGE_GAP_PX,
   REVEAL_GAP_PX,
@@ -36,13 +37,41 @@ function placeElements(scroller: () => HTMLElement | null) {
   })
 }
 
-function Sheet({ enabled = true, cover = false }: { enabled?: boolean; cover?: boolean }) {
+function Sheet({
+  enabled = true,
+  cover = false,
+  header = 'none',
+  tallChips = false,
+}: {
+  enabled?: boolean
+  cover?: boolean
+  header?: 'none' | 'scrolls' | 'sticks'
+  /** A row of chips between Category and Notes taller than the sheet shows. */
+  tallChips?: boolean
+}) {
   const ref = useRef<HTMLDivElement>(null)
   useFieldReveal(ref, enabled)
+  const notesAt = tallChips ? 800 : 470
   return (
-    <div ref={ref} data-testid="sheet">
+    <div ref={ref} data-testid="sheet" role="dialog">
+      {header === 'sticks' ? (
+        <header data-sheet-header data-h="50" data-pinned="0" style={{ position: 'sticky' }}>
+          Edit transaction
+        </header>
+      ) : null}
+      {header === 'scrolls' ? (
+        <header data-sheet-header data-y="0" data-h="50">
+          Edit transaction
+        </header>
+      ) : null}
       {cover ? (
-        <section data-reveal-cover data-y="0" data-h="40" data-pinned="0" style={{ position: 'sticky' }}>
+        <section
+          data-reveal-cover
+          data-y="50"
+          data-h="40"
+          data-pinned={header === 'sticks' ? '50' : '0'}
+          style={{ position: 'sticky' }}
+        >
           From your bank
         </section>
       ) : null}
@@ -61,9 +90,9 @@ function Sheet({ enabled = true, cover = false }: { enabled?: boolean; cover?: b
         </select>
       </label>
       <input hidden aria-label="Hidden" data-y="0" />
-      <label data-y="470" data-h="70">
+      <label data-y={notesAt} data-h="70">
         Notes
-        <textarea aria-label="Notes" data-y="494" data-h="46" />
+        <textarea aria-label="Notes" data-y={notesAt + 24} data-h="46" />
       </label>
     </div>
   )
@@ -98,7 +127,9 @@ afterEach(() => {
   sheet = null
 })
 
-function open(props: { enabled?: boolean; cover?: boolean } = {}) {
+function open(
+  props: { enabled?: boolean; cover?: boolean; header?: 'none' | 'scrolls' | 'sticks'; tallChips?: boolean } = {},
+) {
   const view = render(<Sheet {...props} />)
   sheet = view.getByTestId('sheet')
   return view
@@ -148,6 +179,35 @@ describe('useFieldReveal', () => {
     focus(getByLabelText('Amount'))
     // The line covers the sheet's first 40px, so the caption lands a small gap below it.
     expect(sheet!.scrollTop).toBe(200 - 40 - REVEAL_GAP_PX)
+  })
+
+  it('starts the fields below the sheet header while it sticks, so Close stays in sight', async () => {
+    const { getByLabelText } = open({ header: 'sticks' })
+    await keyboard(true)
+    focus(getByLabelText('Amount'))
+    expect(sheet!.scrollTop).toBe(200 - 50 - REVEAL_GAP_PX)
+  })
+
+  it('starts the fields below the lower of a sticking header and the line under it', async () => {
+    const { getByLabelText } = open({ header: 'sticks', cover: true })
+    await keyboard(true)
+    focus(getByLabelText('Amount'))
+    expect(sheet!.scrollTop).toBe(200 - 90 - REVEAL_GAP_PX)
+  })
+
+  it('takes no room for a header that scrolls with the fields', async () => {
+    const { getByLabelText } = open({ header: 'scrolls' })
+    await keyboard(true)
+    focus(getByLabelText('Amount'))
+    expect(sheet!.scrollTop).toBe(200 - REVEAL_EDGE_GAP_PX)
+  })
+
+  it('lets the field above go out of sight rather than leave the field below what the sheet shows', async () => {
+    const { getByLabelText } = open({ tallChips: true })
+    await keyboard(true)
+    focus(getByLabelText('Notes'))
+    // Keeping the middle of Description in sight would leave Notes 500px further down, past the sheet's 300px.
+    expect(sheet!.scrollTop).toBe(800 - REVEAL_EDGE_GAP_PX)
   })
 
   it('moves nothing without the keyboard: a hardware keyboard, a desktop, or a field focused by Tab', () => {
@@ -267,5 +327,29 @@ describe('revealTop', () => {
     sheet = scroller
     expect(revealTop(editable, scroller)).toBe(300 - REVEAL_EDGE_GAP_PX)
     scroller.remove()
+  })
+})
+
+describe('clearOfCovers', () => {
+  it('moves something placed under a sticking header down below it', () => {
+    const { getByText } = open({ header: 'sticks' })
+    act(() => void (sheet!.scrollTop = 200))
+    // Amount's caption is at the sheet's top edge, under the 50px header.
+    clearOfCovers(getByText('Amount', { selector: 'label' }))
+    expect(sheet!.scrollTop).toBe(200 - 50 - REVEAL_GAP_PX)
+  })
+
+  it('leaves alone what is already clear of the header', () => {
+    const { getByText } = open({ header: 'sticks' })
+    act(() => void (sheet!.scrollTop = 100))
+    clearOfCovers(getByText('Amount', { selector: 'label' }))
+    expect(sheet!.scrollTop).toBe(100)
+  })
+
+  it('moves nothing when nothing sticks, as without a keyboard', () => {
+    const { getByText } = open({ header: 'scrolls' })
+    act(() => void (sheet!.scrollTop = 200))
+    clearOfCovers(getByText('Amount', { selector: 'label' }))
+    expect(sheet!.scrollTop).toBe(200)
   })
 })
