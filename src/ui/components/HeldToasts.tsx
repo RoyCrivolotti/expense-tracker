@@ -59,7 +59,7 @@ function HeldBubble({ toast, newest }: { toast: HeldToast; newest: boolean }) {
   useToastShortcut(action, newest && !leaving)
   const [first = '', ...rest] = message.split('\n')
   return (
-    <div ref={ref} className={bubbleClass(toast, newest)} role="status" aria-live="polite">
+    <div ref={ref} className={bubbleClass(toast, newest)} role="status" aria-live="polite" data-held-notice={roomAs}>
       {icon ? (
         <span className={styles.icon} aria-hidden>
           {icon}

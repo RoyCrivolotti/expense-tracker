@@ -1,18 +1,29 @@
 import { useRef } from 'react'
 import type { DescriptionSuggestion } from '#src/data/descriptionIndex.ts'
+import { useListInSight } from '../hooks/useListInSight'
 import styles from './DescriptionCombobox.module.css'
 
 interface DescriptionSuggestionListProps {
   listId: string
   suggestions: DescriptionSuggestion[]
   highlight: number
+  /** Fit the list into what the sheet around it shows (see `useListInSight`). */
+  inSight: boolean
   onPick: (suggestion: DescriptionSuggestion) => void
 }
 
 /** A press longer ago than this is not the one a click belongs to. */
 const PRESS_MS = 1000
 
-export function DescriptionSuggestionList({ listId, suggestions, highlight, onPick }: DescriptionSuggestionListProps) {
+export function DescriptionSuggestionList({
+  listId,
+  suggestions,
+  highlight,
+  inSight,
+  onPick,
+}: DescriptionSuggestionListProps) {
+  const list = useRef<HTMLUListElement>(null)
+  useListInSight(list, { rows: suggestions.length, highlight, enabled: inSight })
   const pressed = useRef<{ label: string; at: number } | null>(null)
   const pick = (
     clicked: DescriptionSuggestion,
@@ -26,7 +37,7 @@ export function DescriptionSuggestionList({ listId, suggestions, highlight, onPi
     onPick(touched ?? clicked)
   }
   return (
-    <ul id={listId} className={styles.list} role="listbox">
+    <ul ref={list} id={listId} className={styles.list} role="listbox">
       {suggestions.map((s, i) => (
         <li
           key={s.label}

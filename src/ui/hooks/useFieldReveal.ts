@@ -70,6 +70,16 @@ function coversBottom(scroller: HTMLElement): number | null {
   return Math.max(...covers.map((cover) => cover.getBoundingClientRect().bottom))
 }
 
+/** Where the scroller has to be for the field's caption, when it has one, to sit a gap below the top of what it shows. */
+export function captionAtTop(
+  field: Element,
+  scroller: HTMLElement,
+): number {
+  const { top, gap } = visibleTop(scroller)
+  const anchor = field.closest('label') ?? field
+  return scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
+}
+
 /** The last field before this one that the keyboard's up arrow could move to, if any. */
 function fieldBefore(
   field: Element,
@@ -93,9 +103,8 @@ export function revealTop(
   field: Element,
   scroller: HTMLElement,
 ): number {
-  const { top, gap } = visibleTop(scroller)
-  const anchor = field.closest('label') ?? field
-  const target = scroller.scrollTop + anchor.getBoundingClientRect().top - top - gap
+  const { top } = visibleTop(scroller)
+  const target = captionAtTop(field, scroller)
   const before = fieldBefore(field, scroller)
   if (!before) return Math.max(0, target)
   const { bottom, height } = before.getBoundingClientRect()

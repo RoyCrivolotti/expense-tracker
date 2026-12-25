@@ -36,3 +36,12 @@
   background: var(--color-surface);
   color: var(--color-accent);
 }
+
+/* Under the sheet's header where it sticks (3 in Modal.module.css), so the open list scrolls beneath it and Close stays. */
+.correcting {
+  z-index: 2;
+}
+/* A name with no space in it breaks onto the next line instead of making the list scroll sideways. */
+.correcting .option {
+  overflow-wrap: anywhere;
+}

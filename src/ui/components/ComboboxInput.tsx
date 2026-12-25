@@ -11,6 +11,8 @@ interface ComboboxInputProps {
   open: boolean
   highlight: number
   suggestions: DescriptionSuggestion[]
+  /** Escape closes the open list and goes no further, or the sheet around it would close as well. */
+  ownsEscape: boolean
   onChange: (value: string) => void
   onFocus: () => void
   onDismiss: () => void
@@ -27,6 +29,7 @@ export function ComboboxInput({
   open,
   highlight,
   suggestions,
+  ownsEscape,
   onChange,
   onFocus,
   onDismiss,
@@ -56,6 +59,7 @@ export function ComboboxInput({
           open,
           suggestions,
           highlight,
+          ownsEscape,
           setHighlight,
           setFocused,
           accept: onPick,
