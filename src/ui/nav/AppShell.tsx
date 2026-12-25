@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { HubMenuRoot, HubMenuTrigger } from 'folio-shell'
 import { getExpenseHubNavItems, type HubGrants } from '#src/hubNavItems.ts'
 import { navItems, type TabId } from './navItems'
@@ -11,6 +11,7 @@ import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
 import { useOpeningAnimation } from '../hooks/openingAnimation'
 import { useExit } from '../hooks/usePresence'
 import { useReviewCount } from '../capture/reviewContext'
+import { useHeaderRoom } from './useHeaderRoom'
 import styles from './AppShell.module.css'
 
 interface AppShellProps {
@@ -105,6 +106,32 @@ function NavList({
   )
 }
 
+interface AppHeaderProps {
+  title: string
+  headerRight: ReactNode
+  hubGrants: HubGrants
+  opening: boolean
+  endOpening: () => void
+}
+
+/** The header over the content, marked when its one row has to tighten (useHeaderRoom). */
+function AppHeader({ title, headerRight, hubGrants, opening, endOpening }: AppHeaderProps) {
+  const header = useRef<HTMLElement>(null)
+  useHeaderRoom(header)
+  return (
+    <header ref={header} className={styles.header}>
+      {hubGrants && <HubMenuTrigger className={styles.hubHeader} iconOnly />}
+      <span className={styles.titleMark}>
+        <LogoButton size={26} opening={opening} onOpeningEnd={endOpening} />
+      </span>
+      <h1 className={styles.title}>
+        <span className={opening ? styles.titleOpening : undefined}>{title}</span>
+      </h1>
+      <div className={styles.headerRight}>{headerRight}</div>
+    </header>
+  )
+}
+
 export function AppShell({
   activeId,
   onSelect,
@@ -138,16 +165,13 @@ export function AppShell({
         </aside>
 
         <div className={styles.main}>
-          <header className={styles.header}>
-            {hubGrants && <HubMenuTrigger className={styles.hubHeader} iconOnly />}
-            <span className={styles.titleMark}>
-              <LogoButton size={26} opening={opening} onOpeningEnd={endOpening} />
-            </span>
-            <h1 className={styles.title}>
-              <span className={opening ? styles.titleOpening : undefined}>{title}</span>
-            </h1>
-            <div className={styles.headerRight}>{headerRight}</div>
-          </header>
+          <AppHeader
+            title={title}
+            headerRight={headerRight}
+            hubGrants={hubGrants}
+            opening={opening}
+            endOpening={endOpening}
+          />
           <main
             ref={contentRef}
             className={`${styles.content} ${compactFooter ? styles.contentCompact : ''} ${wide ? styles.contentGoals : ''}`}

@@ -37,6 +37,12 @@
   min-width: 0;
   max-width: 100%;
 }
+/* Narrow header (AppShell.module.css). */
+@media (min-width: 19em) {
+  [data-header-room='tight'] .headerActions {
+    gap: 0.25rem;
+  }
+}
 
 /* Subtle opacity-only crossfade when switching tabs. */
 .tabPane {

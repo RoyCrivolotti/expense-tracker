@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the app's header on phones, in Chromium and WebKit, on the demo instance: the app's name is shown
- * whole beside the month, whatever the month.
+ * Playwright check of the app's header and bottom tab bar on phones, in Chromium and WebKit, on the demo instance: the
+ * app's name is shown whole beside the month, whatever the month, and every tab is on the screen with its name.
  *
  * For every width it writes each month of the year into the month control, for the latest month and for an earlier one
  * (which adds the "latest" button), with and without the mark of a saved month, under the app's name and under one of
@@ -9,8 +9,19 @@
  * nothing may leave the header or lie over its neighbour, the mark may cover no letter and no arrow's sign, the arrows
  * must be at least 24px wide and far enough apart that a press a little off one does not land on the next, the month a
  * screen reader reads must lie over the one shown, and the header must be as tall as --exp-header says, which is what
- * sticks under it goes by. In Chromium it does the same with the browser's text size turned up (WebKit has no switch
- * for it).
+ * sticks under it goes by. No control in the header may draw a box, the menu and refresh must offer a finger 44px on
+ * the screen and each arrow 44px tall (one that runs to the screen's edge at least 30px wide; where the header
+ * tightens, each arrow 44px wide too and refresh at least 24px), and no tap area may lie over another control's or
+ * over the letters of the name.
+ *
+ * Text is made larger two ways, since the app meets both. In Chromium the browser's default text size is turned up
+ * (WebKit has no switch for it), which moves the stylesheets' em steps as well as rem. In both engines the root font
+ * size is set as well, which only moves rem: that is what the fit check does, and the header and the tab bar tighten
+ * by their own width in rem so that they fit either way. That second way is measured under the app's own name only:
+ * the header has a second row for a longer one only where the em steps give it one.
+ *
+ * At every width and text size the tab bar must keep all five tabs on the screen and at least 44px tall, each name
+ * shown inside its tab and clear of the next, at its normal size wherever five fit at that size.
  *
  * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
  * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
@@ -32,6 +43,11 @@ const LAUNCH = { chromium, webkit }
 
 const WIDTHS = [320, 352, 353, 360, 375, 390, 402, 416, 417, 430, 480, 481, 767]
 const TEXT_SIZES = [20, 24, 32]
+/** Root font sizes for the second way of making text larger: 125% and 150%. */
+const ROOT_SIZES = [20, 24]
+const PHONES = [320, 375, 393, 430]
+/** A finger's width: what each tap area must offer. */
+const FINGER = 44
 const SIX_LETTERS = 'Keddan'
 /** How far from the middle of an arrow a finger may come down and still not be on the next one. */
 const PRESS_REACH = 14
@@ -65,10 +81,12 @@ async function waitForServer(ms = 30000) {
 }
 
 /** Runs in the page: writes each case into the header as it stands and returns what is wrong, and the least room left. */
-async function measureHeader({ sixLetters, reach }) {
+async function measureHeader({ sixLetters, reach, finger }) {
   const { default: styles } = await import('/src/ui/components/MonthPicker.module.css')
   const { fullMonthLabel, shortMonthFullYearLabel } = await import('/src/engine/dates.ts')
   const header = document.querySelector('header')
+  // The header is marked tight or not from a ResizeObserver, which reports before the next frame is drawn.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
   const name = header.querySelector('h1 > span')
   const label = header.querySelector(`.${styles.label}`)
   const picker = label.parentElement
@@ -142,6 +160,54 @@ async function measureHeader({ sixLetters, reach }) {
       const away = Math.min(box.left - (before.left + before.right) / 2, (box.left + box.right) / 2 - before.right)
       if (away < reach) say(`an arrow starts ${away}px from the middle of the next`)
     })
+    const clear = (colour) => colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour)
+    for (const element of [picker, ...header.querySelectorAll('button')]) {
+      if (!element.offsetWidth) continue
+      const style = getComputedStyle(element)
+      const edged = ['Top', 'Right', 'Bottom', 'Left'].some(
+        (side) => parseFloat(style[`border${side}Width`]) > 0 && !clear(style[`border${side}Color`]),
+      )
+      if (edged || !clear(style.backgroundColor))
+        say(`${element.getAttribute('aria-label') ?? 'the month'} draws a box`)
+    }
+    /** The area a finger can press on the screen: the button, and its ::before where that reaches further. */
+    const tapArea = (button) => {
+      const box = button.getBoundingClientRect()
+      const before = getComputedStyle(button, '::before')
+      const at = (side) => (before.content === 'none' || before.position !== 'absolute' ? 0 : parseFloat(before[side]))
+      return {
+        left: Math.max(0, Math.min(box.left, box.left + at('left'))),
+        right: Math.min(innerWidth, Math.max(box.right, box.right - at('right'))),
+        top: Math.min(box.top, box.top + at('top')),
+        bottom: Math.max(box.bottom, box.bottom - at('bottom')),
+      }
+    }
+    const control = (label) => header.querySelector(`button[aria-label="${label}"]`)
+    const refresh = control('Refresh data')
+    // The narrow-header rules apply to one row only: under 19em the header has a second.
+    const tight = header.dataset.headerRoom === 'tight' && matchMedia('(min-width: 19em)').matches
+    const pressed = [control('Open navigation'), refresh, ...picker.querySelectorAll('button')].filter(Boolean)
+    for (const button of pressed) {
+      const area = tapArea(button)
+      // Where the header tightens, refresh reaches only across the gaps either side of it, less than 44px; only there
+      // do the arrows reach over the month. A tap area that runs to the screen's edge has all the room on that side.
+      const arrow = picker.contains(button)
+      let wide = finger
+      if (tight && button === refresh) wide = 24
+      else if (!tight && arrow) wide = 24
+      else if (area.left < 0.5 || area.right > innerWidth - 0.5) wide = 30
+      if (area.bottom - area.top < finger - 0.5 || area.right - area.left < wide - 0.5)
+        say(`${button.getAttribute('aria-label')} offers ${area.right - area.left} by ${area.bottom - area.top}px`)
+      for (const other of header.querySelectorAll('button'))
+        if (
+          other !== button &&
+          other.offsetWidth &&
+          !apart(area, pressed.includes(other) ? tapArea(other) : other.getBoundingClientRect())
+        )
+          say(`${button.getAttribute('aria-label')}'s tap area lies over ${other.getAttribute('aria-label')}'s`)
+      if (!inkBoxes(name).every((ink) => apart(ink, area)))
+        say(`${button.getAttribute('aria-label')}'s tap area lies over the name`)
+    }
     if (mark) {
       const spot = mark.getBoundingClientRect()
       const signs = [...picker.querySelectorAll('button')].flatMap(inkBoxes)
@@ -163,7 +229,7 @@ async function measureHeader({ sixLetters, reach }) {
   }
 
   const before = [...label.children].map((part) => part.textContent)
-  for (const shownName of [ownName, sixLetters]) {
+  for (const shownName of sixLetters ? [ownName, sixLetters] : [ownName]) {
     name.textContent = shownName
     for (const saved of [false, true]) {
       const mark = document.createElement('span')
@@ -184,10 +250,44 @@ async function measureHeader({ sixLetters, reach }) {
   return { wrong, spare: Math.round(spare * 10) / 10 }
 }
 
+/** Runs in the page: what is wrong with the bottom tab bar as it stands. */
+function measureTabBar({ finger }) {
+  const wrong = []
+  const vw = document.documentElement.clientWidth
+  const bar = [...document.querySelectorAll('nav[aria-label="Sections"]')].find(
+    (nav) => getComputedStyle(nav).position === 'fixed',
+  )
+  const tabs = [...bar.querySelectorAll('button')]
+  if (tabs.length !== 5) wrong.push(`${tabs.length} tabs`)
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  // Five names at their normal size (0.72rem) take 24 times it with room between them, and the tabs 40px of padding.
+  const roomForNormal = bar.clientWidth >= 40 + root * 24 * 0.72
+  const labels = tabs.map((tab) => {
+    const label = tab.lastElementChild
+    const box = tab.getBoundingClientRect()
+    const text = label.getBoundingClientRect()
+    const name = label.textContent
+    if (box.left < -0.5 || box.right > vw + 0.5) wrong.push(`${name} reaches ${box.left} to ${box.right}`)
+    if (box.height < finger - 0.5) wrong.push(`${name} is ${box.height}px tall`)
+    if (text.width < 2 || label.scrollWidth > label.clientWidth + 0.5) wrong.push(`${name}'s name is not shown whole`)
+    if (text.left < box.left - 0.5 || text.right > box.right + 0.5) wrong.push(`${name}'s name leaves its tab`)
+    const size = parseFloat(getComputedStyle(label).fontSize)
+    if (roomForNormal && Math.abs(size - root * 0.72) > 0.05)
+      wrong.push(`${name} is ${size}px with room for its normal size`)
+    return text
+  })
+  labels.slice(1).forEach((text, i) => {
+    if (text.left < labels[i].right + 2)
+      wrong.push(`${tabs[i + 1].lastElementChild.textContent} touches the name before it`)
+  })
+  return wrong
+}
+
 async function checkEngine(
   engine,
   widths,
   textSize,
+  rootSize,
 ) {
   const args = textSize ? [`--blink-settings=defaultFontSize=${textSize}`] : []
   const browser = await LAUNCH[engine].launch({ args })
@@ -206,16 +306,24 @@ async function checkEngine(
     if (!ownFont) failures.push(`${engine}: the app's own font did not load`)
     // The name slides in when the app opens, and a name on its way is not where it will be.
     await page.waitForFunction(() => !document.querySelector('header').getAnimations({ subtree: true }).length)
-    if (textSize) {
+    if (rootSize) await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), rootSize)
+    if (textSize || rootSize) {
       const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
-      if (root !== textSize) failures.push(`${engine}: text size ${textSize} was not applied (${root})`)
+      if (root !== (textSize ?? rootSize))
+        failures.push(`${engine}: text size ${textSize ?? rootSize} was not applied (${root})`)
     }
     for (const past of [false, true]) {
       if (past) await page.click('button[aria-label="Previous month"]')
       for (const width of widths) {
         await page.setViewportSize({ width, height: 812 })
-        const { wrong, spare } = await page.evaluate(measureHeader, { sixLetters: SIX_LETTERS, reach: PRESS_REACH })
-        const where = `${engine} ${width}px${textSize ? `, ${textSize}px text` : ''}, ${past ? 'earlier' : 'latest'} month`
+        const { wrong, spare } = await page.evaluate(measureHeader, {
+          sixLetters: rootSize ? null : SIX_LETTERS,
+          reach: PRESS_REACH,
+          finger: FINGER,
+        })
+        wrong.push(...(await page.evaluate(measureTabBar, { finger: FINGER })).map((problem) => `tab bar: ${problem}`))
+        const text = textSize ? `, ${textSize}px text` : rootSize ? `, ${rootSize}px root font` : ''
+        const where = `${engine} ${width}px${text}, ${past ? 'earlier' : 'latest'} month`
         console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: at least ${spare}px beside the name`)
         for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
         failures.push(...wrong.map((problem) => `${where}: ${problem}`))
@@ -237,6 +345,7 @@ try {
   if (ENGINES.includes('chromium')) {
     for (const size of TEXT_SIZES) await checkEngine('chromium', [320, 375, 390, 430], size)
   }
+  for (const engine of ENGINES) for (const size of ROOT_SIZES) await checkEngine(engine, PHONES, undefined, size)
 } finally {
   try {
     process.kill(-dev.pid, 'SIGTERM')
