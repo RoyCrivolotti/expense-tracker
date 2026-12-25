@@ -1567,8 +1567,11 @@ async function leftWhileScriptsLoadIn(
   }
 }
 
-/** The words of the line shown to an account that may not write (`src/ui/components/ReadOnlyBanner.tsx`). */
-const READ_ONLY = 'Keel is read-only for this account.'
+/**
+ * What the Dashboard's card and every other tab's line say to an account that may not write and never had a free month,
+ * as these stand-in people have none (`src/ui/subscription/subscriptionWords.ts`).
+ */
+const READ_ONLY = 'You don’t have a subscription'
 
 const ANA = { sub: 'stand-in-ana', email: 'ana@example.com' }
 const BEN = { sub: 'stand-in-ben', email: 'ben@example.com' }

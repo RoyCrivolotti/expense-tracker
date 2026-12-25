@@ -66,7 +66,7 @@ export interface ReadyProps {
 /** Whether the app is online or showing the saved copy, and the pull, button and toast that refresh it. */
 function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
   const online = useConnectivity()
-  const { onCopy, readOnly, barred, catchingUp = false, snapshotAt } = useConnectivityState()
+  const { onCopy, readOnly, catchingUp = false, snapshotAt } = useConnectivityState()
   const signInEnded = useContext(SignInEndedContext)
   const contentRef = useRef<HTMLElement>(null)
   const refresh = useRefreshAll(reload)
@@ -86,8 +86,6 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
     online,
     readOnly,
     banner,
-    // One thing is said at a time: with no network, that the account may not write changes nothing yet.
-    barred: barred && !banner,
     reading: refreshing || catchingUp,
     snapshotAt,
     contentRef,

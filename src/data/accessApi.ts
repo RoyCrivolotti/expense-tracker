@@ -27,17 +27,45 @@ interface SentStatus extends AnswerOnBoth {
   account?: string
   email: string | null
   entitlement?: Entitlement
+  freeMonth?: FreeMonth
   isNew?: boolean
 }
 
-/** What the person's subscription allows, as far as the page reads it. */
+/** Why the person may or may not write, as the server decides it (docs/SUBSCRIPTIONS.md, "The states"). */
+export type EntitlementState =
+  | 'free'
+  | 'free_month'
+  | 'free_month_over'
+  | 'trial'
+  | 'paying'
+  | 'renewing'
+  | 'grace'
+  | 'billing_retry'
+  | 'lapsed'
+  | 'refunded'
+
+/**
+ * What the person's subscription allows, as far as the page reads it. Every field is the server's, and may be missing from
+ * an answer of an older server: only `entitled` decides anything, and the screens read the rest to say why.
+ */
 export interface Entitlement {
+  state?: EntitlementState
   entitled?: boolean
   /** End of the period they have, null when there is none. */
   until?: string | null
   /** Apple goes on charging. */
   renews?: boolean
+  /** When the account may be removed while it may not write, null when there is no such day. */
+  removeAfter?: string | null
+  /** The daily removal is switched on: until it is, no removal day is true to name. */
+  removalOn?: boolean
 }
+
+/**
+ * Keel's own free month. Before the ledger is started, what starting it will give (`none`: a new month from the press);
+ * after, the person's own.
+ */
+export type FreeMonth = { state: 'none' } | { state: 'running' | 'over'; began: string; ends: string }
 
 /** One way the person signs in, as far as the page shows it. */
 export interface SignIn {
@@ -62,7 +90,10 @@ export interface AccessStatusResponse extends AnswerOnBoth {
   mayWrite: boolean
   /** True until the person has started a ledger: until then nothing but that is open to them. Never at the old address. */
   isNew: boolean
+  /** Missing when the server could not read it: the person may not write, and the screens say Keel can't check. */
   entitlement?: Entitlement
+  /** Missing when the server could not read it, and then nothing promises a month. */
+  freeMonth?: FreeMonth
 }
 
 export interface AccessGroupMeta {

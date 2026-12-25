@@ -1,7 +1,9 @@
 # Subscriptions: who is entitled
 
 For contributors. How Keel decides whether a person on a session host may write: the states, the one function that
-decides, its rule about errors, and the store routes that tie a purchase to a person. Who may write and what a refusal looks like is in [SIGN-IN.md](./SIGN-IN.md#who-may-write).
+decides, its rule about errors, and the store routes that tie a purchase to a person. Who may write and what a refusal
+looks like is in [SIGN-IN.md](./SIGN-IN.md#who-may-write). What the page shows of it is in
+[SUBSCRIPTION-PAGE.md](./SUBSCRIPTION-PAGE.md).
 
 ## The states
 

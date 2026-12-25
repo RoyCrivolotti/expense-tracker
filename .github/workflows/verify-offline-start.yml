@@ -15,7 +15,8 @@ name: Verify the offline start in a browser
 # `scripts/verify-new-ledger.mjs`: a first sign-in starts one ledger, however Start is pressed. And so does
 # `scripts/verify-review-sign-in.mjs`: Apple's reviewer's code opens the demo ledger only while one is set. And so does
 # `scripts/verify-delete-account.mjs`: deleting an account is told truly, whatever the server does, and leaves nothing of the
-# person on the device. All seven are served with the policy on and fail when it stops something they did not expect.
+# person on the device. And so does `scripts/verify-subscription.mjs`: the subscription's card and line say each state the
+# server stores, and nothing at the old address. All eight are served with the policy on and fail when it stops something they did not expect.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -78,6 +79,8 @@ on:
       - 'src/ui/**/*Chunk.ts'
       - 'src/ui/tabChunks.ts'
       - 'src/ui/ExpensesTabView.tsx'
+      - 'src/ui/ExpensesShell.tsx'
+      - 'src/ui/subscription/**'
       - 'src/ui/settings/CaptureView.tsx'
       - 'src/ui/capture/ReviewCardSlot.tsx'
       - 'src/ui/guide/GuideHost.tsx'
@@ -95,6 +98,7 @@ on:
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
       - 'scripts/verify-delete-account.mjs'
+      - 'scripts/verify-subscription.mjs'
       - 'scripts/publicPageMarks.mjs'
       - 'config/public-pages.json'
       - 'vite.startGuard.ts'
@@ -120,6 +124,7 @@ on:
       - 'scripts/verify-new-ledger.mjs'
       - 'scripts/verify-review-sign-in.mjs'
       - 'scripts/verify-delete-account.mjs'
+      - 'scripts/verify-subscription.mjs'
       - 'scripts/publicPageMarks.mjs'
       - 'config/public-pages.json'
       - 'public/**'
@@ -208,6 +213,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-delete-account.mjs
+
+      - name: Say where the subscription stands in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-subscription.mjs
 
   # The one job to require once this workflow is trusted: a matrix job that failed, was cancelled or never started is
   # not `success`, and without `always()` this job would be skipped, which reads as passing to anything that requires it.

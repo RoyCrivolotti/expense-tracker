@@ -14,7 +14,7 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 | 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings, but not the [note of an import that stopped](./BEHAVIOR.md#csv-import-format), which says nothing of the rows. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
 | Any other 401, or a 403, to the status or a read of the ledger | refused: drops the saved copies, as at the old address |
 | The status, with `isNew` | shows [the screen that starts a ledger](./SIGN-IN-NEW-LEDGER.md) and nothing of the app |
-| 402 to any request | read-only where it is, with one line that says so. The copy stays and nothing is reloaded |
+| 402 to any request | read-only where it is, and asks the status again, whose `entitlement` says why ([what the page says](./SUBSCRIPTION-PAGE.md)). The copy stays and nothing is reloaded |
 | 409, 503, or no answer | nothing happens to the copy |
 | The status, for another `account` than the copy names | that copy is removed, and from then on never shown. Before the server has answered it can be: see [below](#what-signing-in-has-to-do) |
 
