@@ -83,6 +83,7 @@
   transition:
     opacity var(--motion-enter-fade) var(--motion-ease-out),
     visibility 0s linear 0s;
+  container: tab-bar / inline-size;
 }
 
 /* A phone keyboard pans the page up and carries every bottom-fixed surface with it, so the bar
@@ -121,7 +122,8 @@
   justify-content: center;
   gap: 0.2rem;
   min-height: var(--exp-bottom-bar);
-  padding: 0.45rem 0.25rem 0.35rem;
+  /* The sides stay at 4px when text is larger: five tabs need the width for their names. */
+  padding: 0.45rem min(0.25rem, 4px) 0.35rem;
   border: 0;
   background: none;
   color: var(--color-text-muted);
@@ -189,6 +191,15 @@
 }
 .navLabel {
   line-height: 1;
+}
+/*
+ * The five names side by side take 23 times their font size, 24 with room between them, and the tabs 40px of padding.
+ * With large text on a phone that is more than the bar's width and the last tabs would leave the screen, so the names
+ * stop growing at the size that fits; they keep their normal size wherever that fits. cqi is the bar's own width (its
+ * container), so this follows the text however it was made larger.
+ */
+.barList .navLabel {
+  font-size: min(0.72rem, (100cqi - 40px) / 24);
 }
 
 .content {

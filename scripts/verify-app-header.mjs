@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the app's header on phones, in Chromium and WebKit, on the demo instance: the app's name is shown
- * whole beside the month, whatever the month.
+ * Playwright check of the app's header and bottom tab bar on phones, in Chromium and WebKit, on the demo instance: the
+ * app's name is shown whole beside the month, whatever the month, and every tab is on the screen with its name.
  *
  * For every width it writes each month of the year into the month control, for the latest month and for an earlier one
  * (which adds the "latest" button), with and without the mark of a saved month, under the app's name and under one of
@@ -16,9 +16,12 @@
  *
  * Text is made larger two ways, since the app meets both. In Chromium the browser's default text size is turned up
  * (WebKit has no switch for it), which moves the stylesheets' em steps as well as rem. In both engines the root font
- * size is set as well, which only moves rem: that is what the fit check does, and the header tightens by its own width
- * in rem so that it fits either way. That second way is measured under the app's own name only: the header has a
- * second row for a longer one only where the em steps give it one.
+ * size is set as well, which only moves rem: that is what the fit check does, and the header and the tab bar tighten
+ * by their own width in rem so that they fit either way. That second way is measured under the app's own name only:
+ * the header has a second row for a longer one only where the em steps give it one.
+ *
+ * At every width and text size the tab bar must keep all five tabs on the screen and at least 44px tall, each name
+ * shown inside its tab and clear of the next, at its normal size wherever five fit at that size.
  *
  * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
  * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
@@ -247,6 +250,39 @@ async function measureHeader({ sixLetters, reach, finger }) {
   return { wrong, spare: Math.round(spare * 10) / 10 }
 }
 
+/** Runs in the page: what is wrong with the bottom tab bar as it stands. */
+function measureTabBar({ finger }) {
+  const wrong = []
+  const vw = document.documentElement.clientWidth
+  const bar = [...document.querySelectorAll('nav[aria-label="Sections"]')].find(
+    (nav) => getComputedStyle(nav).position === 'fixed',
+  )
+  const tabs = [...bar.querySelectorAll('button')]
+  if (tabs.length !== 5) wrong.push(`${tabs.length} tabs`)
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  // Five names at their normal size (0.72rem) take 24 times it with room between them, and the tabs 40px of padding.
+  const roomForNormal = bar.clientWidth >= 40 + root * 24 * 0.72
+  const labels = tabs.map((tab) => {
+    const label = tab.lastElementChild
+    const box = tab.getBoundingClientRect()
+    const text = label.getBoundingClientRect()
+    const name = label.textContent
+    if (box.left < -0.5 || box.right > vw + 0.5) wrong.push(`${name} reaches ${box.left} to ${box.right}`)
+    if (box.height < finger - 0.5) wrong.push(`${name} is ${box.height}px tall`)
+    if (text.width < 2 || label.scrollWidth > label.clientWidth + 0.5) wrong.push(`${name}'s name is not shown whole`)
+    if (text.left < box.left - 0.5 || text.right > box.right + 0.5) wrong.push(`${name}'s name leaves its tab`)
+    const size = parseFloat(getComputedStyle(label).fontSize)
+    if (roomForNormal && Math.abs(size - root * 0.72) > 0.05)
+      wrong.push(`${name} is ${size}px with room for its normal size`)
+    return text
+  })
+  labels.slice(1).forEach((text, i) => {
+    if (text.left < labels[i].right + 2)
+      wrong.push(`${tabs[i + 1].lastElementChild.textContent} touches the name before it`)
+  })
+  return wrong
+}
+
 async function checkEngine(
   engine,
   widths,
@@ -285,6 +321,7 @@ async function checkEngine(
           reach: PRESS_REACH,
           finger: FINGER,
         })
+        wrong.push(...(await page.evaluate(measureTabBar, { finger: FINGER })).map((problem) => `tab bar: ${problem}`))
         const text = textSize ? `, ${textSize}px text` : rootSize ? `, ${rootSize}px root font` : ''
         const where = `${engine} ${width}px${text}, ${past ? 'earlier' : 'latest'} month`
         console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: at least ${spare}px beside the name`)
