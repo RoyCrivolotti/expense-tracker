@@ -22,6 +22,23 @@
   align-items: center;
   gap: 0.5rem;
   background: var(--color-bg);
+  container-type: inline-size;
+}
+
+/* The amount and Add side by side, or stacked where the row is narrow (a small phone or larger text), so the
+   description keeps the room to be read. */
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+@container (max-width: 19rem) {
+  .end {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+  }
 }
 
 /* The row's text is the button that opens its actions; Add beside it is the one most taps want. */
@@ -70,18 +87,17 @@
   font-size: 0.76rem;
   color: var(--color-text-muted);
 }
-/* Its parts wrap whole, never mid-word: on a narrow screen or with larger text the date moves to a second line
-   rather than "Due tomorrow" being cut short. */
+/* Its parts wrap whole where they can, never mid-word: on a narrow screen or with larger text the date moves to a
+   second line, and a part wider than the whole line breaks between its own words ("Due / tomorrow") rather than
+   running under the amount. */
 .meta {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.3em;
 }
-.meta > * {
-  white-space: nowrap;
-}
+/* A no-break space, so the dot stays with the word before it. */
 .meta > :not(:last-child)::after {
-  content: ' ·';
+  content: '\00a0·';
 }
 /* Today is said plainly, a late one in the warning colour; the words say it too, never the colour alone. */
 .today {

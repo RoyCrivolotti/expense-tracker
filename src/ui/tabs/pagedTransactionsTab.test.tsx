@@ -100,7 +100,7 @@ function renderTab(
 const stats = () => within(document.getElementById(RESULTS_ANCHOR_ID)!)
 const statsNode = () => document.getElementById(RESULTS_ANCHOR_ID)!.querySelector('[data-stale]')
 const listFrame = () => document.querySelector('[aria-busy]')
-const search = () => screen.getByPlaceholderText(/search description/i)
+const search = () => screen.getByPlaceholderText(/description, notes or amount/i)
 
 beforeEach(() => {
   FakeObserver.live = []

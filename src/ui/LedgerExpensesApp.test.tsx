@@ -188,7 +188,7 @@ describe('LedgerExpensesApp, the Transactions tab', () => {
     renderApp(source)
     await screen.findByText('Recent activity')
     fireEvent.click(screen.getAllByRole('button', { name: 'Transactions' })[0]!)
-    return screen.findByPlaceholderText(/Search description/)
+    return screen.findByPlaceholderText(/Description, notes or amount/)
   }
 
   it('lists the month from a page read from the server, with its count and net spend, not from the rows it holds', async () => {

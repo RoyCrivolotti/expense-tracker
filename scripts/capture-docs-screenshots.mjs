@@ -169,7 +169,7 @@ async function waitForDashboard(page) {
 
 async function goToTransactions(page) {
   await page.getByRole('button', { name: 'Transactions' }).click()
-  await page.waitForSelector('input[placeholder*="Search description"]', { timeout: 15000 })
+  await page.waitForSelector('input[placeholder*="Description, notes or amount"]', { timeout: 15000 })
 }
 
 async function filtersExpanded(page) {

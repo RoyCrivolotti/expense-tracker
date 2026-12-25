@@ -9,7 +9,7 @@ import styles from './FlaggedCard.module.css'
 
 interface Props {
   model: ExpenseModel
-  /** The budget month on screen, against which each group's preview decides whether its rows show their month. */
+  /** The budget month on screen: a flag's row budgeted in another month shows its month. */
   month: string
   onFilterByFlag: (flagId: number) => void
   /**

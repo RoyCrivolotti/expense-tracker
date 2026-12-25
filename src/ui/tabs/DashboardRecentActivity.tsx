@@ -6,7 +6,6 @@ import { latestTransactions, recentlyAdded } from '#src/engine/index.ts'
 import { Card, SectionTitle } from '../components/primitives'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { TransactionList } from '../components/TransactionList'
-import { heldListMonth } from '../components/budgetMonthPill'
 import styles from './tabs.module.css'
 
 type ActivityMode = 'latest' | 'added'
@@ -79,7 +78,7 @@ export function DashboardRecentActivity({ model, month, actions, wrapDescription
           lookup={lookup}
           flat
           showDate
-          listMonth={heldListMonth(activity, month)}
+          listMonth={month}
           accountEmpty={model.months.length === 0}
           canAdd={Boolean(actions)}
           wrapDescriptions={wrapDescriptions}

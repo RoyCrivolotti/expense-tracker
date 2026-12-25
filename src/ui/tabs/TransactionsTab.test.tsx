@@ -11,6 +11,7 @@ import { ToastContext, type ToastApi } from '../hooks/useToast'
 import { TransactionsTab } from './TransactionsTab'
 import { resetStoppedSuggestionsForTests } from './stoppedSuggestions'
 import { RESULTS_ANCHOR_ID } from './scrollToResults'
+import styles from './tabs.module.css'
 
 // The native date input takes a new value in one step; the popover fallback has to be
 // clicked through.
@@ -577,9 +578,9 @@ describe('TransactionsTab upcoming charges', () => {
 
   it('shows the charges a search matches, as it shows the payments it matches', () => {
     render(<TransactionsTab model={modelWithGym()} month="2026-10" actions={makeActions()} />)
-    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Gy' } })
+    fireEvent.change(screen.getByPlaceholderText(/Description, notes or amount/), { target: { value: 'Gy' } })
     expect(screen.getByRole('button', { name: 'Add Gym' })).toBeInTheDocument()
-    fireEvent.change(screen.getByPlaceholderText(/Search description/), { target: { value: 'Rent' } })
+    fireEvent.change(screen.getByPlaceholderText(/Description, notes or amount/), { target: { value: 'Rent' } })
     expect(screen.queryByRole('region', { name: 'Upcoming' })).not.toBeInTheDocument()
   })
 
@@ -663,11 +664,24 @@ describe('TransactionsTab — the budget month on a row', () => {
     makeTransaction({ id: 3, description: 'In December', date: '2024-12-12', budgetMonth: '2024-12' }),
   ]
 
-  it('shows the month only on the row dated outside it while the list is one budget month', () => {
+  it('shows no month on rows of the budget month on screen, a row dated in the month before included', () => {
     render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
     expect(screen.queryByText('In December')).toBeNull()
-    expect(screen.getAllByText("Jan '25")).toHaveLength(1)
-    expect(screen.getByText('Counted in January').closest('button')).toContainElement(screen.getByText("Jan '25"))
+    expect(screen.getByText('Counted in January')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '25")).toBeNull()
+  })
+
+  it('shows none on a January that starts on 24 December, its eight December days included', () => {
+    const december = [24, 25, 26, 27, 28, 29, 30, 31].map((day) =>
+      makeTransaction({ id: day, description: `December ${day}`, date: `2026-12-${day}`, budgetMonth: '2027-01' }),
+    )
+    const january = makeTransaction({ id: 40, description: 'January 5', date: '2027-01-05', budgetMonth: '2027-01' })
+    const model = modelFor([...december, january], { settings: { ...makeDataset().settings, budgetRolloverDay: 24 } })
+    render(<TransactionsTab model={model} month="2027-01" />)
+    expect(screen.getByText('December 24')).toBeInTheDocument()
+    expect(screen.getByText('December 31')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '27")).toBeNull()
+    expect(summary().getByText('9 items')).toBeInTheDocument()
   })
 
   it('shows it on every row once the dates are widened past the month', async () => {
@@ -678,5 +692,72 @@ describe('TransactionsTab — the budget month on a row', () => {
     await waitFor(() => expect(screen.getByText('In December')).toBeInTheDocument())
     expect(screen.getAllByText("Jan '25")).toHaveLength(2)
     expect(screen.getByText("Dec '24")).toBeInTheDocument()
+  })
+
+  it('keeps a tag on every row of a search across all dates', async () => {
+    const user = userEvent.setup()
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('radio', { name: 'All' }))
+    await waitFor(() => expect(screen.getByText('In December')).toBeInTheDocument())
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search transactions' }), { target: { value: 'in' } })
+    await waitFor(() => expect(summary().getByText('3 items')).toBeInTheDocument())
+    expect(screen.getByText('Counted in January').closest('button')).toHaveTextContent("Jan '25")
+    expect(screen.getByText('In December').closest('button')).toHaveTextContent("Dec '24")
+  })
+
+  it('goes by the month on screen in select mode too', async () => {
+    const user = userEvent.setup()
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" actions={makeActions()} />)
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    expect(screen.getAllByRole('checkbox').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Counted in January')).toBeInTheDocument()
+    expect(screen.queryByText("Jan '25")).toBeNull()
+  })
+})
+
+describe('TransactionsTab — the search line', () => {
+  const ledger = [makeTransaction({ id: 1, description: 'Rent', date: '2025-01-10', budgetMonth: '2025-01' })]
+
+  it('clears what was typed with the button that shows once something is', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const search = screen.getByRole('textbox', { name: 'Search transactions' })
+    expect(search).toHaveAttribute('placeholder', 'Description, notes or amount')
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+    fireEvent.change(search, { target: { value: 'Re' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveValue('')
+  })
+
+  it('draws the glass inside the field, before the hint, and hides it from screen readers', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const search = screen.getByRole('textbox', { name: 'Search transactions' })
+    const glass = search.parentElement!.querySelector('svg')
+    expect(glass).toHaveClass(styles.searchIcon!)
+    expect(glass).toHaveAttribute('aria-hidden', 'true')
+    expect(glass!.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('gives the Filters button’s word the class that lets a narrow bar read it out only', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    expect(summary().getByText('Filters')).toHaveClass(styles.filterToggleText!)
+  })
+
+  it('keeps "Net spend" and its figure as items of their own beside the count, so the label can stand over it', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const label = summary().getByText('Net spend')
+    expect(label).toHaveClass(styles.resultLabel!)
+    expect(label.parentElement).toHaveClass(styles.resultStats!)
+    expect(label.nextElementSibling).toHaveClass(styles.resultAmount!)
+  })
+
+  it('keeps Select off the search line, with nothing flagged and no plans beside it', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" actions={makeActions()} />)
+    expect(screen.queryByRole('button', { name: /^Flagged/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Plans' })).toBeNull()
+    const select = screen.getByRole('button', { name: 'Select' })
+    const search = screen.getByPlaceholderText('Description, notes or amount')
+    expect(search.parentElement).not.toContainElement(select)
+    expect(search.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

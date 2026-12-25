@@ -6,7 +6,7 @@ import { buildActiveFilterChips } from './txnFilterChips'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { Presence } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
-import { FilterToggle, SearchRow } from './TxnFilterRows'
+import { FilterToggle, SearchRow, SelectToggle } from './TxnFilterRows'
 import { RESULTS_ANCHOR_ID } from './scrollToResults'
 import { TxnFiltersSheet } from './TxnFiltersSheet'
 
@@ -35,14 +35,14 @@ export interface TxnFiltersProps {
   customDateFrom: string
   customDateTo: string
   selectMode: boolean
-  /** A bulk action is running; see SearchRow. */
+  /** A bulk action is running; see SelectToggle. */
   selectBusy?: boolean
   canSelect: boolean
   secondaryFilterCount: number
   hasActiveFilters: boolean
   /** The item count and net spend, shown beside the Filters button in the sticky bar. */
   summary: ReactNode
-  /** Buttons for what sits beside the list (Flagged, Plans), on a line of their own above the sticky bar. */
+  /** Buttons for what sits beside the list (Flagged, Plans), on the line under the search field, before Select. */
   shortcuts?: ReactNode
   onClearFilters: () => void
   onQuery: (value: string) => void
@@ -69,18 +69,22 @@ export function TxnFilters(props: TxnFiltersProps) {
 
   return (
     <>
-      <div className={styles.filters}>
-        <SearchRow
-          query={props.query}
+      {/* The field has a line to itself so its hint fits on the narrowest phones with large text. */}
+      <SearchRow
+        query={props.query}
+        selectMode={props.selectMode}
+        onQuery={props.onQuery}
+        onLockedPress={props.onLockedPress}
+      />
+      <div className={styles.listTools}>
+        {props.shortcuts}
+        <SelectToggle
           selectMode={props.selectMode}
           selectBusy={props.selectBusy ?? false}
           canSelect={props.canSelect}
-          onQuery={props.onQuery}
           onToggleSelectMode={props.onToggleSelectMode}
-          onLockedPress={props.onLockedPress}
         />
       </div>
-      {props.shortcuts}
       {/*
         A direct child of the page stack rather than of .filters: a sticky element only
         holds while its parent is on screen, and .filters is two rows tall. The id is the

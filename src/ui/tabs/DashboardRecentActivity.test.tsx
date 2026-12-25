@@ -84,14 +84,15 @@ describe('DashboardRecentActivity', () => {
     await waitFor(() => expect(latest).toHaveBeenCalledTimes(2))
   })
 
-  it('shows the budget month on every row once the list holds a month other than the one on screen', () => {
+  it('shows the budget month only on the rows of another month than the one on screen', () => {
     render(<DashboardRecentActivity month="2026-03" model={model()} />)
-    expect(screen.getByText("Mar '26")).toBeInTheDocument()
-    expect(screen.getByText("Feb '26")).toBeInTheDocument()
-    expect(screen.getByText("Jan '26")).toBeInTheDocument()
+    expect(screen.getByText('Held newest').closest('button')).not.toHaveTextContent(/'26/)
+    expect(screen.getByText('Held middle').closest('button')).toHaveTextContent("Feb '26")
+    expect(screen.getByText('Held oldest').closest('button')).toHaveTextContent("Jan '26")
+    expect(screen.queryByText("Mar '26")).toBeNull()
   })
 
-  it('leaves it off rows of the month on screen when every row is of it, but not off a row dated outside it', () => {
+  it('leaves it off every row when every row is of the month on screen, one dated in the month before included', () => {
     const march = makeDataset({
       transactions: [
         row(3, 'Held newest', '2026-03-10'),
@@ -99,16 +100,16 @@ describe('DashboardRecentActivity', () => {
       ],
     })
     render(<DashboardRecentActivity month="2026-03" model={buildExpenseModel(march)} />)
-    expect(screen.getAllByText("Mar '26")).toHaveLength(1)
-    expect(screen.getByText('Held moved').closest('button')).toContainElement(screen.getByText("Mar '26"))
+    expect(screen.getByText('Held moved')).toBeInTheDocument()
+    expect(screen.queryByText("Mar '26")).toBeNull()
   })
 
-  it('shows it on every row in the first days of a month, when last month\u2019s rows are still among the latest', () => {
+  it('shows it only on last month\u2019s rows in the first days of a month, while they are still among the latest', () => {
     const april = makeDataset({
       transactions: [row(5, 'Held first of April', '2026-04-01'), row(4, 'Held end of March', '2026-03-31')],
     })
     render(<DashboardRecentActivity month="2026-04" model={buildExpenseModel(april)} />)
-    expect(screen.getByText("Apr '26")).toBeInTheDocument()
-    expect(screen.getByText("Mar '26")).toBeInTheDocument()
+    expect(screen.queryByText("Apr '26")).toBeNull()
+    expect(screen.getByText('Held end of March').closest('button')).toHaveTextContent("Mar '26")
   })
 })
