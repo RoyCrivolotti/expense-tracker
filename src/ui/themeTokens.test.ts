@@ -223,7 +223,8 @@ function files(dir: string): string[] {
   })
 }
 
-const uiSources = files(join('src', 'ui')).filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f))
+const sources = files('src').filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f))
+const uiSources = sources.filter((f) => f.startsWith(join('src', 'ui')))
 
 describe('the style sheets', () => {
   it('draw a day heading’s count in the muted grey at full strength, the 4.5:1 tested above, never faded under it', () => {
@@ -242,5 +243,25 @@ describe('the style sheets', () => {
           .flatMap((line, i) => (/(^|[\s;{])color:\s*(#fff\b|#ffffff\b|white\b)/i.test(line) ? [`${f}:${i + 1}`] : [])),
       )
     expect(white).toEqual([])
+  })
+
+  it('use only custom properties that something defines, since an undefined one silently draws its fallback', () => {
+    const defined = new Set<string>()
+    for (const f of [...sources, 'node_modules/folio-shell/src/theme/tokens.css']) {
+      const text = read(f)
+      for (const m of text.matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1]!)
+      // Set from script, by `style.setProperty('--x', …)`, `{ '--x': … }` or a name kept in a constant.
+      if (!f.endsWith('.css')) for (const m of text.matchAll(/['"`](--[\w-]+)['"`]/g)) defined.add(m[1]!)
+    }
+    const missing = uiSources.flatMap((f) =>
+      [...read(f).matchAll(/var\(\s*(--[\w-]+)(\$\{)?/g)]
+        .filter((m) => {
+          const name = m[1]!
+          // `var(--category-hue-${n})`: some defined property starts with the written part.
+          return m[2] ? ![...defined].some((d) => d.startsWith(name)) : !defined.has(name)
+        })
+        .map((m) => `${f}: ${m[1]}`),
+    )
+    expect(missing).toEqual([])
   })
 })

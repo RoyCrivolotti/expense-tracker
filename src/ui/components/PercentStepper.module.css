@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 .btn:hover:not(:disabled) {
-  background: var(--color-surface-hover, rgba(0, 0, 0, 0.04));
+  background: rgba(0, 0, 0, 0.04);
 }
 .btn:disabled {
   opacity: 0.45;

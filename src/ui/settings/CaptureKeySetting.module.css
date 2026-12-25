@@ -44,7 +44,7 @@
 
 .fieldLabel {
   font-size: 0.88rem;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .input {
