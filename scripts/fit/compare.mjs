@@ -6,7 +6,9 @@
  *
  *     transactions | field | input "Search description…" | chromium 320@100:121.5 393@100:48.5 | webkit 320@100:121.5
  *
- * A size is the screen's width and the text size in percent.
+ * A size is the screen's width and the text size in percent. Its header says which system each engine's lines were
+ * measured on (`# Measured on: chromium linux, webkit linux`): a label near a wrap, a native select and a colour input
+ * differ between a Mac and Linux, so a run elsewhere is not judged by them.
  */
 
 /** @typedef {{ engine: string, screen: string, size: string, rule: string, element: string, px: number, detail?: string }} Found */
@@ -45,6 +47,34 @@ const BY_PRESENCE = new Set(['keyboard', 'word-break'])
 export const ALLOWABLE_RULES = new Set(['cut', 'scroll-x', 'fade'])
 
 const SEP = ' | '
+
+/** What each engine was measured on before the header said it. */
+const FIRST_MEASURED_ON = { chromium: 'linux', webkit: 'darwin' }
+
+/**
+ * The system each engine's lines were measured on, as Node names it.
+ * @param {string} text the baseline file
+ * @returns {Record<string, string>}
+ */
+export function measuredOn(text) {
+  const listed = /^# Measured on: (.+)$/m.exec(text)?.[1]
+  if (!listed) return FIRST_MEASURED_ON
+  return Object.fromEntries(listed.split(', ').map((entry) => entry.split(' ')))
+}
+
+/**
+ * The engines a change measures on another system than the base branch did. Their lines are a new measurement, so
+ * neither copy says what the other should hold.
+ * @param {string} baseText
+ * @param {string} headText
+ */
+export function movedEngines(
+  baseText,
+  headText,
+) {
+  const before = measuredOn(baseText)
+  return Object.entries(measuredOn(headText)).flatMap(([engine, system]) => (before[engine] === system ? [] : [engine]))
+}
 
 export const keyOf = (f) => [f.screen, f.rule, f.element].join(SEP)
 
@@ -240,19 +270,22 @@ export function recordBaseline(
 /**
  * What a change adds to the baseline, which it may never do: a line, an engine or size on a line, or a measure raised
  * at all (a raised one would let the fault grow that much more before a run calls it worse). Compared with the base
- * branch's copy.
+ * branch's copy, leaving out the engines the change measures on another system (`movedEngines`).
  *
  * @param {Baseline} base
  * @param {Baseline} head
+ * @param {string[]} [moved]
  * @returns {string[]} one description for each addition
  */
 export function baselineGrowth(
   base,
   head,
+  moved = [],
 ) {
   const added = []
   for (const [key, engines] of head) {
     for (const [engine, sizes] of engines) {
+      if (moved.includes(engine)) continue
       for (const [size, px] of sizes) {
         const was = base.get(key)?.get(engine)?.get(size)
         if (was === undefined) added.push(`${key} | ${engine} ${size}: not in the base branch's baseline`)
