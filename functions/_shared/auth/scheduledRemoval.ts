@@ -11,6 +11,7 @@ import { MAY_STILL_CHARGE } from '../entitlement/subscriptionRepository'
 import type { Env } from '../env'
 import type { SignInId } from './freeMonthNotes'
 import { RemovalRefused } from './removalRefused'
+import { removalOn } from './removalSwitch'
 import { isReviewAccountSql } from './reviewAccount'
 
 /**
@@ -39,7 +40,7 @@ export async function scheduledRules(
   user: User,
   read: SweepRead,
 ): Promise<void> {
-  if ((env.REMOVE_UNENTITLED ?? '').trim() !== '1') throw new RemovalRefused(user.id, 'switched-off')
+  if (!removalOn(env)) throw new RemovalRefused(user.id, 'switched-off')
   if (user.freeReason !== null) throw new RemovalRefused(user.id, 'free')
   const review = await env.DB.prepare(`SELECT ${isReviewAccountSql('?')} AS yes`)
     .bind(user.id)

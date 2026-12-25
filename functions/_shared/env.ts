@@ -89,6 +89,11 @@ export interface Env {
   APPLE_APP_APPLE_ID?: string
   /** The subscription product ids, comma-separated. */
   APPLE_PRODUCT_IDS?: string
+  /**
+   * Which plan each product id is, as `id=monthly,id=yearly`, for the page's words alone (`store/plans.ts`). Read only for
+   * an id `APPLE_PRODUCT_IDS` lists too. Unset, or for an id it does not name, the plan is null and no plan is named.
+   */
+  APPLE_PRODUCT_PLANS?: string
   /** `1` lets sandbox purchases be stored and brought up to date: during an App Review or a TestFlight round only. */
   APPLE_ACCEPT_SANDBOX?: string
   /** `fake` puts an in-memory Apple behind the store, and only for a request to a local development host. */
@@ -120,8 +125,10 @@ export interface Env {
    */
   FREE_MONTH_NOTE_KEY?: string
   /**
-   * `1` lets the daily sweep remove somebody 90 days after their access ended (`functions/_shared/sweep/`). Unset, it
-   * removes nobody and writes a report of whom it would. A variable of the daily Worker only.
+   * `1` lets the daily sweep remove somebody 90 days after their access ended (`functions/_shared/sweep/`); unset, it
+   * removes nobody and writes a report of whom it would. Read by both the daily Worker, which removes, and the site, whose
+   * page warns of the removal day only while it is on, through the one reading of it (`auth/removalSwitch.ts`). Set on
+   * the site first and the Worker second, and unset the other way round, so nobody is removed without being warned.
    */
   REMOVE_UNENTITLED?: string
   /** The most people one run of the sweep may remove; with more due, it removes none. Unset, 20. */
