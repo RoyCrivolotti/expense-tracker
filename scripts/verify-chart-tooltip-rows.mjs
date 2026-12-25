@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
  * Playwright check of the Goals plan chart on a phone, in Chromium and WebKit: a press shows no card, writes the year on
- * its line, and the list under the chart reads that year with its rows apart.
+ * its line, the list under the chart reads that year with its rows apart, and the scenarios' chips above it stay as they
+ * were.
  *
  * The chart once had a card over the page, and Safari drew every wrapped name in it half over the row above; the card
  * only repeated the list under the chart, so a phone now has none. The demo plan is given six scenarios with names long
  * enough to wrap two to eight times, one of them a single word, starting on different days so some figures read
- * "(ended ...)", and the chart is pressed at its first year and its last at 320, 375 and 430px, at the usual text size
+ * "(ended ...)", and the chart is pressed at its first year and its last at 320, 375, 393 and 430px, at the usual text size
  * and larger. Each time no card may be laid out; the year must be written on the line pressed, whole inside the chart
  * and below what is above it, and be the year the list is headed with and the year a screen reader is told; every
  * list row's name and figure must lie inside the row and apart, no row may reach into the next, and at least one name
- * must have wrapped (or the check measured nothing). At the last year some figure must say when its line ended. On a
+ * must have wrapped (or the check measured nothing). There must be a chip above the chart for every scenario, reading
+ * what it read before the press, its name and figure inside it and the name above the figure, no chip into the next,
+ * and the row ending above the chart. At the last year some figure must say when its line ended. On a
  * wide screen the chart is hovered too, and must show neither a card nor the year on its line, as before. In Chromium
  * the page is also dragged up to the list after each press of the last year, and the year must stay.
  *
@@ -35,7 +38,7 @@ const LAUNCH = { chromium, webkit }
 /** Long enough for the screen reader's line, which waits for the year to settle. */
 const SETTLE_MS = 800
 
-const WIDTHS = [320, 375, 430]
+const WIDTHS = [320, 375, 393, 430]
 const TEXT_SIZES = [16, 20, 24]
 const NAMES = [
   'Keep renting and invest everything until sixty',
@@ -134,7 +137,8 @@ function measurePress() {
       wrong.push(`the year reaches ${box(above).bottom - at.top}px over the text above the chart`)
   }
   if (heading?.textContent !== year) wrong.push(`the list is headed "${heading?.textContent}", not "${year}"`)
-  const list = heading?.parentElement.querySelector('ul')
+  // The heading shares a line with the button that clears the year; the rows are under that line.
+  const list = (heading?.closest('[class*="readStack"]') ?? heading?.parentElement)?.querySelector('ul')
   const rows = [...(list?.querySelectorAll('li') ?? [])].map((li) => {
     const row = li.firstElementChild?.tagName === 'BUTTON' ? li.firstElementChild : li
     const [label, value] = [...row.children].slice(1)
@@ -164,7 +168,9 @@ function measurePress() {
         wrong.push(`"${name}" runs from x ${part.left} to ${part.right}, out of its row (${row.left} to ${row.right})`)
     }
     const [name_, value] = parts
-    if (name_.right > value.left + 0.5) wrong.push(`"${name}" runs ${name_.right - value.left}px over its figure`)
+    // Beside its name, or under it where the row is too narrow for both (large text on a narrow phone).
+    if (name_.right > value.left + 0.5 && value.top < name_.bottom - 0.5)
+      wrong.push(`"${name}" runs ${name_.right - value.left}px over its figure`)
     const next = rows[i + 1]
     if (next && row.bottom > next.row.top + 0.5)
       wrong.push(`"${name}" reaches ${row.bottom - next.row.top}px into the next row`)
@@ -173,7 +179,63 @@ function measurePress() {
   const told = card.querySelector('[role="status"]')?.textContent ?? ''
   if (year && !told.startsWith(`${year}.`))
     wrong.push(`a screen reader is told "${told.slice(0, 40)}", not the year ${year}`)
-  return { wrong, squeezed, year, rows: rows.length, wrapped, ended: rows.filter((r) => r.ended).length }
+  /**
+   * The scenarios' chips above the chart. Each name and figure inside its chip,
+   * the name above the figure, no chip into the next, the row ending above the chart. Says what each chip reads, which a
+   * press must not change: a phone's chips stay on where each plan ends, and the list reads the year.
+   */
+  function measureChips(
+    card,
+    svg,
+    wrong,
+  ) {
+    const box = (el) => el.getBoundingClientRect()
+    const text = (el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getBoundingClientRect()
+    }
+    const strip = card.querySelector('[role="tablist"][aria-label="Scenarios"]')
+    if (!strip) {
+      wrong.push('there are no chips above the chart')
+      return []
+    }
+    if (box(strip).bottom > box(svg).top + 0.5)
+      wrong.push(`the chips end at ${box(strip).bottom}, over the chart at ${box(svg).top}`)
+    const chips = [...strip.querySelectorAll('[role="tab"]')].map((tab) => {
+      // The name itself, not the stack that holds it and a later scenario's start under it.
+      const name = tab.querySelector('[class*="chipName"]:not([class*="chipNameStack"])')
+      const value = tab.querySelector('[class*="chipValue"]')
+      // The name is cut where it is too long, so its box is what is drawn; the figure is never cut, so its text is.
+      return { chip: box(tab.parentElement), name: box(name), value: text(value), label: tab.textContent.slice(0, 24) }
+    })
+    chips.forEach(({ chip, name, value, label }, i) => {
+      for (const part of value.width > 0 ? [name, value] : [name]) {
+        if (part.top < chip.top - 0.5 || part.bottom > chip.bottom + 0.5)
+          wrong.push(
+            `chip "${label}" runs from ${part.top} to ${part.bottom}, out of it (${chip.top} to ${chip.bottom})`,
+          )
+        if (part.left < chip.left - 0.5 || part.right > chip.right + 0.5)
+          wrong.push(
+            `chip "${label}" runs from x ${part.left} to ${part.right}, out of it (${chip.left} to ${chip.right})`,
+          )
+      }
+      if (value.width > 0 && name.bottom > value.top + 0.5)
+        wrong.push(`chip "${label}" has its name ${name.bottom - value.top}px over its figure`)
+      const next = chips[i + 1]
+      if (next && chip.right > next.chip.left + 0.5)
+        wrong.push(`chip "${label}" reaches ${chip.right - next.chip.left}px into the next chip`)
+    })
+    return [...strip.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
+  }
+  const chips = measureChips(card, svg, wrong)
+  return { wrong, squeezed, year, rows: rows.length, wrapped, ended: rows.filter((r) => r.ended).length, chips }
+}
+
+/** Runs in the page: what each scenario chip above the chart reads. */
+function chipTexts() {
+  const strip = document.querySelector('main [role="tablist"][aria-label="Scenarios"]')
+  return [...(strip?.querySelectorAll('[role="tab"]') ?? [])].map((tab) => tab.textContent)
 }
 
 /** Runs in the page, on a wide screen: what a hover shows that it did not before. */
@@ -230,15 +292,18 @@ async function checkPhone(
       ['first', box.x + 57],
       ['last', box.x + box.width - 1],
     ]) {
+      const resting = await page.evaluate(chipTexts)
       await page.touchscreen.tap(x, box.y + box.height * 0.5)
       await page.waitForTimeout(SETTLE_MS)
-      const { wrong, squeezed, year, rows, wrapped, ended } = await page.evaluate(measurePress)
+      const { wrong, squeezed, year, rows, wrapped, ended, chips } = await page.evaluate(measurePress)
       if (rows < NAMES.length) wrong.push(`only ${rows} rows in the list`)
+      if (chips.length < NAMES.length) wrong.push(`only ${chips.length} chips above the chart`)
+      if (resting.length && chips.join('|') !== resting.join('|')) wrong.push('a press changed what the chips say')
       if (!wrapped) wrong.push('no name wrapped, so nothing was measured')
       if (end === 'last' && !ended) wrong.push('no figure says its line has ended')
       const where = `${engine} ${width}px, ${textSize}px text, ${end} year`
       console.log(
-        `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${rows} rows, ${wrapped} wrapped, ${ended} ended`,
+        `  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: ${year}, ${rows} rows, ${wrapped} wrapped, ${ended} ended, ${chips.length} chips`,
       )
       for (const problem of wrong.slice(0, 4)) console.log(`         ${problem}`)
       if (squeezed.length) console.log(`         not measured sideways: ${squeezed.join('; ')}`)

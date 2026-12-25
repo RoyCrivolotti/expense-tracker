@@ -77,6 +77,7 @@ export function variantProps(
   markerYears: { yearIndex: number }[],
   lifeEventMarkers: { yearIndex: number; label: string; amountCents: number }[],
   onActiveIndexChange: (index: number | null) => void,
+  clearKey = 0,
 ) {
   return isHero
     ? {
@@ -89,6 +90,8 @@ export function variantProps(
         tooltipMode: 'hidden' as const,
         yearOnLine: narrow,
         onActiveIndexChange,
+        // The list a phone shows under the chart while a year is read has a button that lets go of the year.
+        focus: { clearKey },
         // Its values are read where it is pointed at, so a few light lines are enough to place them.
         grid: 'quiet' as const,
       }

@@ -39,6 +39,8 @@ export interface NetWorthChartProps {
    * chart lists only what has no chip (the plan from today).
    */
   legendStore?: HeroLegendStore | undefined
+  /** Between the hero's title and the chart: a phone's scenario chips, which read the lines from `legendStore`. */
+  aboveChart?: ReactNode
 }
 
 /** The props the chart works from, with their defaults filled in. */

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useAssumedInflation } from '#src/ui/hooks/assumedInflationContext.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
@@ -37,6 +37,8 @@ function useReadings(
     calendarOrigin: placed.calendarOrigin,
     activeIndex,
     legendStore,
+    // A phone's chips say where each plan ends; the year pressed is read by the list under the chart.
+    chipsFollowPointer: !env.narrow,
     fromTodayLine: drawn.fromTodayLine,
     fromTodayLabel: drawn.fromTodayLabel,
   })
@@ -125,7 +127,16 @@ export function useNetWorthChart(input: ChartInput) {
   const marks = useChartMarks(env, placed, drawn)
   const readings = useReadings(env, placed, drawn, activeIndex)
   const lifeEventMarkers = useLifeEventMarkers(isHero, draft, placed.windowYears, placed.draftOffset)
-  const heroVariantProps = variantProps(isHero, narrow, drawn.markerYears, lifeEventMarkers, onActiveIndexChange)
+  const [clearKey, setClearKey] = useState(0)
+  const onClearYear = useCallback(() => setClearKey((key) => key + 1), [])
+  const heroVariantProps = variantProps(
+    isHero,
+    narrow,
+    drawn.markerYears,
+    lifeEventMarkers,
+    onActiveIndexChange,
+    clearKey,
+  )
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,
     todayIndex,
@@ -149,6 +160,7 @@ export function useNetWorthChart(input: ChartInput) {
     sheet,
     hint,
     announcement,
+    onClearYear,
   }
 }
 
