@@ -6,6 +6,7 @@ import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { ClearableDescription } from './ClearableDescription'
+import { DescriptionCombobox } from './DescriptionCombobox'
 import { resolveInvestmentCategoryId } from '#src/data/investmentCategory.ts'
 import type { PendingReceipt } from '#src/data/pendingReceipts.ts'
 import { ActionRows, ReadOnlyRows } from './TransactionFieldActions'
@@ -73,10 +74,14 @@ function DescriptionField({
   return (
     <Field label="Description">
       {editing ? (
-        <input
+        // Only the text: the row has its own category and account, which a new one takes from the suggestion.
+        <DescriptionCombobox
+          correcting
           value={form.description}
-          onChange={(e) => set('description', e.target.value)}
+          index={model.descriptionIndex}
           placeholder="e.g. Mercadona"
+          onChange={(v) => set('description', v)}
+          onAccept={(suggestion) => set('description', suggestion.label)}
         />
       ) : (
         <ClearableDescription

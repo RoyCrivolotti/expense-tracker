@@ -97,6 +97,10 @@
   font: inherit;
   font-size: 0.95rem;
 }
+/* The description, which is typed in and tapped on a phone: never less than a finger needs, whatever the font's lines. */
+.field input[role='combobox'] {
+  min-height: 44px;
+}
 .field input:focus,
 .field select:focus {
   border-color: var(--color-accent);

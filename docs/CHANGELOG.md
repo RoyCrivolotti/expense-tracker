@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Suggestions when correcting a description)
+
+- **Editing a transaction now suggests descriptions as you type, as adding one does.** Picking one changes the description only: the category, the account and everything else stay as they are. Nothing opens until you type.
+
 ## December 2026 (A quieter header)
 
 - **The menu, refresh button and month in the header lose the boxes round them.** They are the same controls in the same places, and the header is as tall as before.

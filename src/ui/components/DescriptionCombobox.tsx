@@ -8,6 +8,12 @@ interface DescriptionComboboxProps {
   value: string
   index: DescriptionIndex
   placeholder?: string
+  /**
+   * The box opens holding a saved description that is being corrected. The list then waits for typing instead of opening
+   * with the focus, leaves out what the box already says (the row being edited is in the index too), and keeps Escape to
+   * itself while it is open, so that the sheet stays.
+   */
+  correcting?: boolean
   onChange: (value: string) => void
   onAccept: (suggestion: DescriptionSuggestion) => void
 }
@@ -20,25 +26,44 @@ function useOwnSuggestions(
   return useMemo(() => (value.trim() ? index.search(value) : []), [value, index])
 }
 
-export function DescriptionCombobox({ value, index, placeholder, onChange, onAccept }: DescriptionComboboxProps) {
-  const listId = useId()
-  const rootRef = useRef<HTMLDivElement>(null)
-  const [focused, setFocused] = useState(false)
+/** What the box offers, which of it is highlighted, and whether its list shows. */
+function useOffered(
+  index: DescriptionIndex,
+  value: string,
+  correcting: boolean,
+) {
+  // Whether the list may show: from the focus on, or from the first key typed when correcting.
+  const [listening, setListening] = useState(false)
   // The suggestion that is highlighted, not its place in the list: older matches can arrive and move it, and Enter has to
   // accept the one the user chose.
   const [highlighted, setHighlighted] = useState<string | null>(null)
   const useSuggestions = index.useSuggestions ?? useOwnSuggestions
-  const suggestions = useSuggestions(index, value)
+  // Nothing is asked for a description that is only being looked at: an index of a window reads the server's.
+  const found = useSuggestions(index, correcting && !listening ? '' : value)
+  const suggestions = correcting ? found.filter((s) => s.label.trim() !== value.trim()) : found
   const highlight = suggestions.findIndex((s) => s.label === highlighted)
   const setHighlight = (next: number | ((h: number) => number)) => {
     const at = typeof next === 'function' ? next(highlight) : next
     setHighlighted(suggestions[at]?.label ?? null)
   }
-  const open = focused && suggestions.length > 0
   const dismiss = () => {
-    setFocused(false)
+    setListening(false)
     setHighlighted(null)
   }
+  return { suggestions, open: listening && suggestions.length > 0, setListening, highlight, setHighlight, dismiss }
+}
+
+export function DescriptionCombobox({
+  value,
+  index,
+  placeholder,
+  correcting = false,
+  onChange,
+  onAccept,
+}: DescriptionComboboxProps) {
+  const listId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const { suggestions, open, setListening, highlight, setHighlight, dismiss } = useOffered(index, value, correcting)
   const pick = (suggestion: DescriptionSuggestion) => {
     onAccept(suggestion)
     dismiss()
@@ -54,11 +79,17 @@ export function DescriptionCombobox({ value, index, placeholder, onChange, onAcc
         open={open}
         highlight={highlight}
         suggestions={suggestions}
-        onChange={onChange}
-        onFocus={() => setFocused(true)}
+        ownsEscape={correcting}
+        onChange={(next) => {
+          if (correcting) setListening(true)
+          onChange(next)
+        }}
+        onFocus={() => {
+          if (!correcting) setListening(true)
+        }}
         onDismiss={dismiss}
         setHighlight={setHighlight}
-        setFocused={setFocused}
+        setFocused={setListening}
         onPick={pick}
       />
       {open && (
