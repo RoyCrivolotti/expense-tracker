@@ -272,6 +272,22 @@ async function scrollTo(
   return settled(page)
 }
 
+/**
+ * Waits for the app's own font. Every width this check measures is Manrope's; until it has loaded the page is drawn in
+ * the device's font, which on a Linux machine is much wider than a Mac's, and a check that measures then reports faults
+ * that are not there. Asking for the font loads it whether or not the page has drawn any text in it yet.
+ */
+async function appFontReady(page) {
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.load('1em Manrope')
+    await document.fonts.ready
+    return [...document.fonts].some(
+      (face) => face.family.replace(/["']/g, '') === 'Manrope' && face.status === 'loaded',
+    )
+  })
+  if (!loaded) throw new Error("The app's font (Manrope) did not load, so nothing measured would be true.")
+}
+
 /** A fresh page on the demo instance, on Goals' Plan. The rail's labels are hidden below 1024px, so it is found by place there. */
 async function openPlan(
   browser,
@@ -290,6 +306,7 @@ async function openPlan(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   if (process.env.FONT) await page.addStyleTag({ content: `*{font-family:${process.env.FONT} !important}` })
@@ -2233,6 +2250,7 @@ async function checkToastPlace(
   const page = await context.newPage()
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.locator('[class*="bottomBar"] button').filter({ hasText: 'Goals' }).first().click()
@@ -2681,6 +2699,7 @@ async function openPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).click()
@@ -3331,6 +3350,7 @@ async function openPhoneMilestones(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -3555,6 +3575,7 @@ async function checkTouchLeftovers(
     p.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
     await p.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
     await p.goto(`${BASE}/`)
+    await appFontReady(p)
     await p.waitForSelector('text=Recent activity', { timeout: 20000 })
     await openingGone(p)
     await p.locator('[class*="railList"] button').nth(3).click()
@@ -3828,6 +3849,7 @@ async function openPhoneWithMilestones(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -4054,6 +4076,7 @@ async function openPhoneUnreached(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -4278,6 +4301,7 @@ async function checkSettingsNumbers(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -5239,6 +5263,7 @@ async function openChartTab(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -6043,6 +6068,7 @@ async function checkLayoutFaults(
       page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
       await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
       await page.goto(`${BASE}/`)
+      await appFontReady(page)
       await page.waitForSelector('text=Recent activity', { timeout: 20000 })
       await openingGone(page)
       await page.getByRole('button', { name: /Goals/ }).last().click()
@@ -6619,6 +6645,7 @@ async function checkLaterChartPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).last().click()
@@ -6836,6 +6863,7 @@ async function checkStartLaterPhone(
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
   await page.goto(`${BASE}/`)
+  await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   await page.getByRole('button', { name: 'Goals', exact: true }).last().click()
