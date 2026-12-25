@@ -378,7 +378,7 @@ describe('NetWorthChart', () => {
       expect(rows.find((r) => r.startsWith('Short'))).toMatch(/\d/)
     })
 
-    it('leaves a scenario out of the tooltip for a year past its horizon', () => {
+    it('gives a scenario a dash in the tooltip for a year past its horizon, as the list under the chart does', () => {
       const { container } = render(
         <NetWorthChart milestones={milestones} scenarios={[short]} draft={draft} activeId={null} />,
       )
@@ -391,7 +391,8 @@ describe('NetWorthChart', () => {
       fireEvent.keyDown(svg, { key: 'End' })
       const tooltip = screen.getByRole('tooltip')
       expect(tooltip).toHaveTextContent('Year 30')
-      expect(tooltip).not.toHaveTextContent('Short')
+      const shortRow = within(tooltip).getByText('Short').closest('li')!
+      expect(shortRow).toHaveTextContent(/^Short-$/)
       expect(tooltip).toHaveTextContent('(editing)')
     })
   })

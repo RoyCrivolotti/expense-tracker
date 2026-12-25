@@ -1,0 +1,178 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { GoalScenario } from '#src/types.ts'
+import { startLater, suggestedStart } from '#src/engine/index.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
+import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
+import chartStyles from '#src/ui/charts/charts.module.css'
+import legendStyles from '#src/ui/charts/LiveLegend.module.css'
+import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
+import { NARROW_MQ } from '../useGoalsNarrow'
+import { NetWorthChart } from './NetWorthChart'
+
+/**
+ * The card a press on the plan chart shows on a phone says what the list under the chart says for that year: the same
+ * rows in the same order with the same figures, hidden lines left out. Checked at every year of every window, in both
+ * money views, for one, two and six scenarios, on a calendar (a plan that starts later, one that has ended) and where
+ * every scenario starts on one day (a dash past a line's end). Every figure here is invented.
+ */
+const RATE = 0.02
+const DOCK_MQ = '(max-width: 719px)'
+
+const plan = samplePlan({ id: 1, name: 'Plan', sortOrder: 0, isActive: true })
+const later: GoalScenario = (() => {
+  const date = '2027-07-01'
+  const start = suggestedStart(plan, null, date, RATE)!
+  return {
+    ...plan,
+    ...startLater(plan, { date, investedCents: start.cents }, RATE)!.patch,
+    id: 2,
+    name: 'Plan, a year and a half later',
+    sortOrder: 1,
+    isActive: false,
+    color: '#f59e0b',
+    planStartDate: date,
+  }
+})()
+const short = samplePlan({ id: 3, name: 'Twelve years', sortOrder: 2, isActive: false, horizonYears: 12 })
+const underwater = samplePlan({
+  id: 4,
+  name: 'Big house early',
+  sortOrder: 3,
+  isActive: false,
+  housePriceCents: 400_000_000,
+  downPaymentFraction: 0.5,
+  housePurchaseYear: 2,
+})
+const rich = samplePlan({ id: 5, name: 'Large start', sortOrder: 4, isActive: false, startInvestedCents: 900_000_000 })
+const hidden = samplePlan({
+  id: 6,
+  name: 'Hidden one',
+  sortOrder: 5,
+  isActive: false,
+  monthlyContributionCents: 300_000,
+})
+const sixth = samplePlan({
+  id: 7,
+  name: 'Saves more',
+  sortOrder: 6,
+  isActive: false,
+  monthlyContributionCents: 250_000,
+})
+
+interface Case {
+  name: string
+  scenarios: GoalScenario[]
+  hiddenIds?: ReadonlySet<number>
+}
+
+const CASES: Case[] = [
+  { name: 'one scenario', scenarios: [plan] },
+  { name: 'two, one start day, one shorter', scenarios: [plan, short] },
+  {
+    name: 'six drawn and one hidden, on a calendar',
+    scenarios: [plan, later, short, underwater, rich, hidden, sixth],
+    hiddenIds: new Set([hidden.id]),
+  },
+]
+
+function Chart({ c, nominalMode }: { c: Case; nominalMode: boolean }) {
+  return (
+    <AssumedInflationContext.Provider value={RATE}>
+      <NetWorthChart
+        milestones={SAMPLE_MILESTONES}
+        scenarios={c.scenarios}
+        draft={plan}
+        activeId={plan.id}
+        variant="hero"
+        nominalMode={nominalMode}
+        hiddenIds={c.hiddenIds}
+        onToggleVisible={() => {}}
+      />
+    </AssumedInflationContext.Provider>
+  )
+}
+
+const text = (el: Element | null) => (el?.textContent ?? '').trim()
+
+/** The card's rows as name and figure. */
+function cardRows(): string[][] {
+  const card = screen.getByRole('tooltip')
+  return within(card)
+    .getAllByRole('listitem')
+    .map((li) => [
+      text(li.querySelector(`.${chartStyles.tooltipLabel}`)),
+      text(li.querySelector(`.${chartStyles.tooltipValue}`)),
+    ])
+}
+
+/** The list's rows that are drawn, as name and figure. */
+function listRows(root: HTMLElement): string[][] {
+  const list = root.querySelector(`ul.${legendStyles.list}`)!
+  return [...list.querySelectorAll('li')]
+    .filter((li) => !li.querySelector(`.${legendStyles.rowHidden}`))
+    .map((li) => [text(li.querySelector(`.${legendStyles.label}`)), text(li.querySelector(`.${legendStyles.value}`))])
+}
+
+const cardTitle = () => text(screen.getByRole('tooltip').querySelector('p'))
+
+/** Presses every year of the window shown, first to last, and compares the card with the list at each. */
+function compareEveryYear(
+  svg: Element,
+  root: HTMLElement,
+  window: string,
+): number {
+  fireEvent.keyDown(svg, { key: 'End' })
+  const last = cardTitle()
+  fireEvent.keyDown(svg, { key: 'Home' })
+  let compared = 0
+  for (let step = 0; step < 60; step++) {
+    const rows = cardRows()
+    expect(rows, `${window}, ${cardTitle()}`).toEqual(listRows(root))
+    expect(rows.length).toBeGreaterThan(0)
+    compared++
+    if (cardTitle() === last) break
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+  }
+  return compared
+}
+
+afterEach(() => installFakeMatchMedia())
+
+describe('the plan chart’s card on a phone', () => {
+  it.each(CASES)('says what the list says at every year of every window: $name', (c) => {
+    installFakeMatchMedia((q) => q === NARROW_MQ || q === DOCK_MQ)
+    let compared = 0
+    for (const nominalMode of [false, true]) {
+      const { container, unmount } = render(<Chart c={c} nominalMode={nominalMode} />)
+      const svg = container.querySelector('svg[role="img"]')!
+      svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+      const windows = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? text(r))
+      for (const name of windows) {
+        fireEvent.click(screen.getByRole('radio', { name }))
+        compared += compareEveryYear(svg, container, name)
+      }
+      unmount()
+    }
+    expect(compared).toBeGreaterThan(20)
+  })
+
+  it('covers what it should: a later start, an end, a negative and a seven-figure value, a hidden line', () => {
+    installFakeMatchMedia((q) => q === NARROW_MQ || q === DOCK_MQ)
+    const { container } = render(<Chart c={CASES[2]!} nominalMode={false} />)
+    const svg = container.querySelector('svg[role="img"]')!
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    fireEvent.keyDown(svg, { key: 'Home' })
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    const early = cardRows()
+    expect(early.find(([n]) => n === later.name)?.[1]).toBe('starts Jul 2027')
+    fireEvent.keyDown(svg, { key: 'End' })
+    const end = cardRows()
+    expect(end.map(([n]) => n)).not.toContain(hidden.name)
+    expect(end.find(([n]) => n === short.name)?.[1]).toMatch(/\(ended 2038\)$/)
+    expect(end.find(([n]) => n === underwater.name)?.[1]).toMatch(/^-/)
+    expect(end.find(([n]) => n === rich.name)?.[1]).toMatch(/^\d+,\d+M €/)
+    expect(end).toHaveLength(6)
+  })
+})

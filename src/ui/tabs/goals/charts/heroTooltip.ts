@@ -2,15 +2,25 @@ import { useCallback } from 'react'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import type { MoneyFormat } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
-import { pointSeriesValueAt } from './checkinChartUtils'
 import { withEnded } from '#src/ui/charts/withEnded.ts'
-import { axisYearName, endedReading, rowStatus, type LegendInput } from './heroLegendState'
+import { axisYearName, legendRows, withFromToday, type LegendInput } from './heroLegendState'
+import type { ScenarioLegendItem } from './ScenarioSeriesLegend'
+
+/** A row of the list as the card says it: its figure, or a dash or a status where it has none, as the list does. */
+function lineOf(
+  row: ScenarioLegendItem,
+  format: MoneyFormat,
+): TooltipLine {
+  const figure =
+    row.valueCents != null ? formatMoneyShort(row.valueCents, format) : row.outOfRun ? (row.status ?? '-') : ''
+  return { label: row.label, value: withEnded(figure, row.endedIn), color: row.color, tone: 'neutral' }
+}
 
 /**
- * The hero chart's tooltip: each line's figure at the year pointed at, read where the legend reads it.
- * A scenario that has not started there says when it does, and on a calendar one that has ended gives
- * its last figure and the year it ended in; where every scenario starts on one day a line past its horizon has no row, as it never had.
+ * The hero chart's card: the rows of the list under the chart at the year pointed at, in its order and with its figures,
+ * the plan from today last. A hidden line is left out, as it is not drawn.
  */
 export function useHeroTooltip(
   input: LegendInput,
@@ -21,28 +31,11 @@ export function useHeroTooltip(
   return useCallback(
     (i: number): { title: string; lines: TooltipLine[] } => {
       const year = input.years[i] ?? i
-      const tooltipLines: TooltipLine[] = input.readings.flatMap((s, idx) => {
-        const value = s.values[i]
-        const ended = value === undefined ? endedReading(input.lines[idx], s, year) : null
-        const status = value === undefined && !ended ? rowStatus(input.lines[idx], year) : null
-        if (value === undefined && !ended && status === null) return []
-        const text = ended
-          ? withEnded(formatMoneyShort(ended.valueCents, format), ended.endedIn)
-          : value !== undefined
-            ? formatMoneyShort(value, format)
-            : (status ?? '')
-        return [{ label: input.names[idx] ?? s.id, value: text, color: s.color, tone: 'neutral' as const }]
-      })
-      const fromTodayValue = fromTodayLine ? pointSeriesValueAt(fromTodayLine.points ?? [], year) : null
-      if (fromTodayValue !== null) {
-        tooltipLines.push({
-          label: fromTodayLabel,
-          value: formatMoneyShort(fromTodayValue, format),
-          color: fromTodayLine?.color,
-          tone: 'neutral',
-        })
+      const rows = withFromToday(legendRows(input, i), fromTodayLine, fromTodayLabel, year)
+      return {
+        title: axisYearName(year, input.calendarOrigin),
+        lines: rows.filter((row) => !row.hidden).map((row) => lineOf(row, format)),
       }
-      return { title: axisYearName(year, input.calendarOrigin), lines: tooltipLines }
     },
     [input, format, fromTodayLine, fromTodayLabel],
   )
