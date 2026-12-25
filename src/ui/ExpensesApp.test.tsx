@@ -1,14 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ExpenseDataset } from '../types'
 import { defaultExpenseSettings } from '../engine'
 import { allGroupsGranted } from '../domain/accessGroups'
 import { type AppSource, appSource } from '../testing/appSource'
 import { makeScenario, makeWealthAccount } from '../testing/factories'
 import { installFakeIndexedDb } from '../testing/fakeIndexedDb'
+import { installFakeMatchMedia } from '../testing/fakeMatchMedia'
 import { ExpensesApp } from './ExpensesApp'
 import { setMotionDisabledForTests } from './hooks/motion'
 import { ToastProvider } from './hooks/ToastProvider'
+import { NARROW_MQ } from './tabs/goals/useGoalsNarrow'
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {
@@ -367,14 +369,29 @@ describe('ExpensesApp Analytics handoffs', () => {
   }, 20_000)
 
   it('opens Goals with the measured spend waiting as an unsaved edit', async () => {
-    render(<ExpensesApp source={sourceThatSucceeds(dataset())} hubGrants={allGroupsGranted()} />)
+    const data = dataset()
+    // June a cent over, so the mean of the two closed months ends in half a cent and rounds.
+    data.transactions[1] = spend(2, '2026-06', 'Shop june', 1, 24001)
+    const wide = window.matchMedia
+    const media = installFakeMatchMedia()
+    onTestFinished(() => {
+      Object.defineProperty(window, 'matchMedia', { writable: true, configurable: true, value: wide })
+    })
+    render(<ExpensesApp source={sourceThatSucceeds(data)} hubGrants={allGroupsGranted()} />)
     await openedWithoutSetup()
 
     fireEvent.click(nav('Analytics'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Use in Goals' }, { timeout: 15_000 }))
+    const press = await screen.findByRole('button', { name: /a year in Goals$/ }, { timeout: 15_000 })
+    // July is the open month: May and June spent 200,00 and 240,01.
+    expect(press).toHaveAccessibleName('Try 2.640,12 € a year in Goals')
+    fireEvent.click(press)
 
     expect(await screen.findByLabelText('Unsaved changes', {}, { timeout: 15_000 })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true')
+    // The phone's layout, where every input of the plan is on the Scenarios view.
+    act(() => media.change(NARROW_MQ, true))
+    fireEvent.click(screen.getByRole('tab', { name: 'Scenarios' }))
+    expect(screen.getByRole('textbox', { name: 'Annual spend at FI' })).toHaveValue('2.640,12')
   }, 40_000)
 })
 

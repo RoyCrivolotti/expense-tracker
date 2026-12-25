@@ -19,5 +19,5 @@ export const ALLOCATION_NOTES: string[] = [
 
 export const BASELINE_NOTES: string[] = [
   'Total, mean and median are your spending in the months before this one (up to 12), with refunds netted and investing left out.',
-  'After instalments end takes off the instalment plans that finish within a year. Use in Goals sets the plan’s annual spend to the mean times 12, as an unsaved edit.',
+  'After instalments end takes off the instalment plans that finish within a year. The Goals button sets the plan’s annual spend to the mean times 12, as an unsaved edit.',
 ]
