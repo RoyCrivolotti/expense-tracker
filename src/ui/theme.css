@@ -43,18 +43,24 @@
   --font-device: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-sans: 'Manrope', var(--font-device);
 
-  --exp-income: #16a34a;
+  /* Keel's colours. One blue for buttons and links, the same hue in both themes; money in is green, and red says
+     behind, over or owing. Each is dark enough in light, and light enough in dark, to be read as text at 4.5:1 on the
+     page, a card, a field and on a wash of 18% of itself, so a word can take the bare colour. The blue is set here too
+     and not only in the overrides below, so the system's own theme gets it. */
+  --color-accent: #295c96;
+  --color-accent-contrast: #ffffff;
+  --exp-income: #196640;
   /* The egg in the logo, the egg under the tab you are on and the Add button. Amber already means a
      warning here, so the orange stays a shape and never colours words or figures. */
   --exp-brand: #e07b1a;
   /* What sits on the orange. White on it is 3.0:1 in light and 2.2:1 in dark; this ink is 5.8 and 8.8. */
   --exp-brand-ink: #1a1a1a;
-  --exp-expense: #dc2626;
-  --exp-refund: #2563eb;
+  --exp-expense: #a82117;
+  --exp-refund: var(--color-accent);
   --exp-investment: #7c3aed;
-  --exp-success: #16a34a;
+  --exp-success: #196640;
   --exp-warning: #d97706;
-  --exp-danger: #dc2626;
+  --exp-danger: #a82117;
   --exp-track: #e7e7e2;
   /* A card and a sheet in light are white on the off-white page, as on the sign-in screen. A field is the other way
      round from what it sits on: white with a hairline on the page, and the page's colour with a hairline on a card or a
@@ -64,15 +70,18 @@
   --exp-field: var(--color-surface);
   --exp-field-on-card: var(--color-bg);
   --exp-field-edge: var(--color-border);
-  /* Text on a tinted pill, measured on the card surface. The bare tone is 2.3 to 3.3:1
-     against its own tint in the light theme; mixing in black brings it above 5:1. Dark
-     tones already clear 4.9:1. */
-  --exp-success-text: color-mix(in srgb, var(--exp-success) 60%, black);
+  /* Text on a tinted pill. The bare green and red already read on a wash of themselves over a card; a fifth of black
+     gives a word room on a wash over something darker. Amber is too light to read in the light theme (2.8:1 on a card),
+     so it stays a mark there, and its words are mixed with more black, which brings them above 5:1. */
+  --exp-success-text: color-mix(in srgb, var(--exp-success) 80%, black);
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
-  --exp-danger-text: color-mix(in srgb, var(--exp-danger) 60%, black);
-  --exp-income-text: color-mix(in srgb, var(--exp-income) 60%, black);
-  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 4.8:1, and on the dark theme's lighter red it is 2.8, so the dark theme takes dark text (6.8:1). */
+  --exp-danger-text: color-mix(in srgb, var(--exp-danger) 80%, black);
+  --exp-income-text: color-mix(in srgb, var(--exp-income) 80%, black);
+  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.4, so the dark theme takes dark text (7.9:1). */
   --exp-danger-contrast: #ffffff;
+  /* Text on any money colour used as a fill (the chosen type in a form): white on light's dark tones, the page's ink on
+     dark's light ones. */
+  --exp-fill-ink: #ffffff;
   /* The warm yellow of a notice about the app itself (the offline banner, the sign-in notice). Mixed from the theme's
      own colours, so it follows light and dark without a value of its own. */
   --exp-warning-surface: color-mix(in srgb, var(--exp-warning) 12%, var(--color-bg));
@@ -187,15 +196,17 @@ html[data-keyboard-open] {
        including the Date/Budget-month picker popups — rendered light, since
        only the manual html[data-exp-theme='dark'] override below sets this. */
     color-scheme: dark;
-    --exp-income: #4ade80;
+    --color-accent: #7fb2f0;
+    --color-accent-contrast: #0f1115;
+    --exp-income: #6fcf97;
     --exp-brand: #fb9a3c;
     --exp-brand-ink: #0f1115;
-    --exp-expense: #f87171;
-    --exp-refund: #60a5fa;
+    --exp-expense: #f28b82;
+    --exp-refund: var(--color-accent);
     --exp-investment: #c4b5fd;
-    --exp-success: #4ade80;
+    --exp-success: #6fcf97;
     --exp-warning: #fbbf24;
-    --exp-danger: #f87171;
+    --exp-danger: #f28b82;
     --exp-track: #2a2f38;
     --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
     --exp-sheet: var(--color-bg);
@@ -207,6 +218,7 @@ html[data-keyboard-open] {
     --exp-danger-text: var(--exp-danger);
     --exp-income-text: var(--exp-income);
     --exp-danger-contrast: #0f1115;
+    --exp-fill-ink: #0f1115;
   }
 }
 
@@ -219,29 +231,30 @@ html[data-exp-theme='light'] {
   --color-text: #1a1a1a;
   --color-text-muted: #5b5b5b;
   --color-border: #e2e2dd;
-  --color-accent: #2e5e8c;
+  --color-accent: #295c96;
   --color-accent-contrast: #ffffff;
-  --exp-income: #16a34a;
+  --exp-income: #196640;
   --exp-brand: #e07b1a;
   --exp-brand-ink: #1a1a1a;
-  --exp-expense: #dc2626;
-  --exp-refund: #2563eb;
+  --exp-expense: #a82117;
+  --exp-refund: var(--color-accent);
   --exp-investment: #7c3aed;
-  --exp-success: #16a34a;
+  --exp-success: #196640;
   --exp-warning: #d97706;
-  --exp-danger: #dc2626;
+  --exp-danger: #a82117;
   --exp-track: #e7e7e2;
   --exp-card: var(--color-surface);
   --exp-sheet: var(--color-surface);
   --exp-field: var(--color-surface);
   --exp-field-on-card: var(--color-bg);
   --exp-field-edge: var(--color-border);
-  --exp-success-text: color-mix(in srgb, var(--exp-success) 60%, black);
+  --exp-success-text: color-mix(in srgb, var(--exp-success) 80%, black);
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
-  --exp-danger-text: color-mix(in srgb, var(--exp-danger) 60%, black);
-  --exp-income-text: color-mix(in srgb, var(--exp-income) 60%, black);
-  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 4.8:1, and on the dark theme's lighter red it is 2.8, so the dark theme takes dark text (6.8:1). */
+  --exp-danger-text: color-mix(in srgb, var(--exp-danger) 80%, black);
+  --exp-income-text: color-mix(in srgb, var(--exp-income) 80%, black);
+  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.4, so the dark theme takes dark text (7.9:1). */
   --exp-danger-contrast: #ffffff;
+  --exp-fill-ink: #ffffff;
 }
 
 html[data-exp-theme='dark'] {
@@ -252,17 +265,17 @@ html[data-exp-theme='dark'] {
   --color-text: #eef1f5;
   --color-text-muted: #9aa3b0;
   --color-border: #2a2f38;
-  --color-accent: #6fb1ff;
+  --color-accent: #7fb2f0;
   --color-accent-contrast: #0f1115;
-  --exp-income: #4ade80;
+  --exp-income: #6fcf97;
   --exp-brand: #fb9a3c;
   --exp-brand-ink: #0f1115;
-  --exp-expense: #f87171;
-  --exp-refund: #60a5fa;
+  --exp-expense: #f28b82;
+  --exp-refund: var(--color-accent);
   --exp-investment: #c4b5fd;
-  --exp-success: #4ade80;
+  --exp-success: #6fcf97;
   --exp-warning: #fbbf24;
-  --exp-danger: #f87171;
+  --exp-danger: #f28b82;
   --exp-track: #2a2f38;
   --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
   --exp-sheet: var(--color-bg);
@@ -274,6 +287,7 @@ html[data-exp-theme='dark'] {
   --exp-danger-text: var(--exp-danger);
   --exp-income-text: var(--exp-income);
   --exp-danger-contrast: #0f1115;
+  --exp-fill-ink: #0f1115;
 }
 
 /* category-hues:start

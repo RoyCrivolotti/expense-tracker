@@ -22,7 +22,7 @@
   gap: 0.65rem;
   margin: 0 0 var(--banner-gap, 0.85rem);
   padding: 0.65rem 0.85rem;
-  border-radius: var(--exp-radius, 0.75rem);
+  border-radius: 0.75rem;
   border: 1px solid var(--exp-warning-border);
   background: var(--exp-warning-surface);
   color: var(--color-text);
@@ -32,7 +32,7 @@
   width: 1.35rem;
   height: 1.35rem;
   margin-top: 0.05rem;
-  color: var(--exp-warning);
+  color: var(--exp-warning-text);
 }
 /* Centred for a single line, which is shorter than the icon. Two lines are taller, and stay where they are. */
 .text {

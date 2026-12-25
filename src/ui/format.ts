@@ -8,6 +8,7 @@ import type {
   Transaction,
   TransactionAttachment,
   TxnStatus,
+  TxnType,
 } from '../types'
 import type { AttachmentCounts } from '../domain/data/ledgerParts'
 import { buildReimbursementLinks } from '../domain/engine/reimbursementLinks'
@@ -89,8 +90,24 @@ export function shortDayLabel(iso: string): string {
   return SHORT_DAY_FMT.format(new Date(Date.UTC(y, m - 1, d)))
 }
 
+/** A posted row says nothing about its status; the others say what they are under the amount. */
+export function showsStatusWord(status: TxnStatus): boolean {
+  return status !== 'posted'
+}
+
 export const STATUS_LABEL: Record<TxnStatus, string> = {
   posted: 'Posted',
   forecast: 'Forecast',
   cancelled: 'Cancelled',
+}
+
+/** The kind of an amount that is neither money in nor spent. Its figure is in the text colour, like spending, so
+    wherever such an amount is shown this word goes with it. */
+export function typeWord(
+  type: TxnType,
+  amountCents: number,
+): string | null {
+  if (type === 'refund') return 'Refund'
+  if (type !== 'investment') return null
+  return amountCents < 0 ? 'Withdrawn' : 'Invested'
 }

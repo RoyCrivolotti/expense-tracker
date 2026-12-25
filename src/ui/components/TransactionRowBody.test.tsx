@@ -60,3 +60,48 @@ describe('TransactionRowBody, the category disc', () => {
     expect(disc.style.getPropertyValue('--disc')).toBe('var(--category-hue-none)')
   })
 })
+
+describe('TransactionRowBody, the kind of an amount', () => {
+  function renderKind(
+    type: 'expense' | 'income' | 'refund' | 'investment',
+    amountCents: number,
+    status: 'posted' | 'forecast' = 'posted',
+  ) {
+    const { container } = render(
+      <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+        <TransactionRowBody
+          txn={makeTransaction({ id: 4, type, amountCents, status })}
+          lookup={makeLookup()}
+          showBudgetMonth={false}
+        />
+      </MoneyFormatProvider>,
+    )
+    const amount = container.querySelector<HTMLElement>('[style*="color"]')!
+    const rail = container.querySelector<HTMLElement>('[class*="railMeta"]')!
+    const meta = container.querySelector<HTMLElement>('[class*="meta"]:not([class*="railMeta"])')!
+    return { rail: rail.textContent ?? '', meta: meta.textContent ?? '', color: amount.style.color }
+  }
+
+  it('names a refund under its amount, not in the line that trims, and draws the amount in the text colour, not blue', () => {
+    const { rail, meta, color } = renderKind('refund', 1_499)
+    expect(rail).toBe('Refund')
+    expect(meta).not.toMatch(/Refund/)
+    expect(color).toBe('var(--color-text)')
+  })
+
+  it('names money put into an investment, and money taken back out of one, in the text colour', () => {
+    expect(renderKind('investment', 40_000)).toMatchObject({ color: 'var(--color-text)', rail: 'Invested' })
+    expect(renderKind('investment', -40_000).rail).toBe('Withdrawn')
+  })
+
+  it('keeps the word beside a forecast', () => {
+    expect(renderKind('investment', 40_000, 'forecast').rail).toBe('InvestedForecast')
+  })
+
+  it('adds no word to money in or spent, and keeps money in green', () => {
+    const income = renderKind('income', 320_000)
+    expect(income.rail).toBe('')
+    expect(income.color).toBe('var(--exp-income)')
+    expect(renderKind('expense', 6_320).rail).toBe('')
+  })
+})

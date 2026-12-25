@@ -171,6 +171,21 @@ describe('ImportDataSection, what a chosen file shows', () => {
     expect(summary.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('names an investment, a withdrawal and a refund in the preview, since their amounts are in the text colour like spending', async () => {
+    const { container } = renderSection(() => Promise.resolve())
+    const csv = csvOf(4)
+      .replace(',expense,100,', ',investment,100,')
+      .replace(',expense,101,', ',investment,-101,')
+      .replace(',expense,102,', ',refund,102,')
+    await chooseFile(container, csv)
+    await screen.findByText('4 rows ready')
+    const amounts = [...container.querySelectorAll('tbody tr td:last-child')].map((cell) => cell.textContent)
+    expect(amounts[0]).toMatch(/Invested$/)
+    expect(amounts[1]).toMatch(/Withdrawn$/)
+    expect(amounts[2]).toMatch(/Refund$/)
+    expect(amounts[3]).not.toMatch(/Invested|Withdrawn|Refund/)
+  })
+
   it('previews at most eight rows of a longer file', async () => {
     const { container } = renderSection(() => Promise.resolve())
     await chooseFile(container, csvOf(12))

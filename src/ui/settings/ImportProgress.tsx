@@ -1,5 +1,7 @@
 import type { ParseExportError, ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
+import type { TxnType } from '#src/types.ts'
 import { Money } from '../components/Money'
+import { typeWord } from '../format'
 import { Card } from '../components/primitives'
 import styles from '../definitions/definitions.module.css'
 import importStyles from './ImportDataSection.module.css'
@@ -48,6 +50,12 @@ function Done({ done: { words, skipped, imported } }: { done: ImportDone }) {
   )
 }
 
+/** A refund or an investment is in the text colour, like spending, so the preview says which it is. */
+function KindWord({ type, amountCents }: { type: TxnType; amountCents: number }) {
+  const word = typeWord(type, amountCents)
+  return word === null ? null : <span className={importStyles.kind}>{word}</span>
+}
+
 function PreviewTable({ result }: { result: ParseExportResult }) {
   if (result.rows.length === 0) return null
   return (
@@ -68,6 +76,7 @@ function PreviewTable({ result }: { result: ParseExportResult }) {
               <td role="cell">{row.input.description || '—'}</td>
               <td role="cell">
                 <Money cents={row.input.amountCents} type={row.input.type} />
+                <KindWord type={row.input.type} amountCents={row.input.amountCents} />
               </td>
             </tr>
           ))}

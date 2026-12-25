@@ -100,7 +100,7 @@
   margin: 0 0 0.85rem;
   padding: 0.65rem 0.85rem;
   border: 1px solid var(--exp-warning-border);
-  border-radius: var(--exp-radius, 0.75rem);
+  border-radius: 0.75rem;
   background: var(--exp-warning-surface);
   color: var(--color-text);
 }
@@ -109,7 +109,7 @@
   width: 1.35rem;
   height: 1.35rem;
   margin-top: 0.05rem;
-  color: var(--exp-warning);
+  color: var(--exp-warning-text);
 }
 .noticeText {
   flex: 1;
@@ -139,7 +139,7 @@
   margin: 0 0 0.85rem;
   padding: 0 0.85rem;
   border: 1px solid var(--exp-warning-border);
-  border-radius: var(--exp-radius, 0.75rem);
+  border-radius: 0.75rem;
   background: var(--exp-warning-surface);
   color: var(--color-text);
   font-size: 0.85rem;

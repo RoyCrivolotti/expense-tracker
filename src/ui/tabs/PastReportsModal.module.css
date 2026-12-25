@@ -50,7 +50,7 @@
    something only the person who edited the row knows. */
 .drift {
   font-size: 0.76rem;
-  color: var(--exp-warning);
+  color: var(--exp-warning-text);
 }
 
 /* Wraps below the name on a narrow screen rather than squeezing it. */

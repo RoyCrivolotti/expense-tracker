@@ -18,9 +18,10 @@ interface WindowedDayGroupProps {
   slice: RowSlice
   collapsed: boolean
   shared: DayGroupShared
+  listMonth: string | undefined
 }
 
-function WindowedDayGroup({ group, slice, collapsed, shared }: WindowedDayGroupProps) {
+function WindowedDayGroup({ group, slice, collapsed, shared, listMonth }: WindowedDayGroupProps) {
   const shown = useFoldedSlice(slice, collapsed)
   return (
     <DayGroup group={group} collapsed={collapsed} {...shared}>
@@ -30,7 +31,7 @@ function WindowedDayGroup({ group, slice, collapsed, shared }: WindowedDayGroupP
         // The wrapper is what gets measured (see windowDom.ts); a row's own root differs too much
         // from one kind to the next to measure directly.
         return (
-          <div key={key} data-vrow={key} data-shape={rowShape(row)}>
+          <div key={key} data-vrow={key} data-shape={rowShape(row, listMonth)}>
             {shared.renderRow(row)}
           </div>
         )
@@ -46,6 +47,8 @@ interface WindowedGroupsProps {
   /** Names whatever changes how tall a row is, so measurements made under another value are dropped. */
   signature: string
   shared: DayGroupShared
+  /** The month the list shows, which decides which rows carry their budget month. */
+  listMonth: string | undefined
 }
 
 /**
@@ -53,9 +56,9 @@ interface WindowedGroupsProps {
  * rows near the screen. Padding stands in for everything left out, so the page is as long as it
  * would be and the scroll bar and every sticky header behave as before.
  */
-export function WindowedGroups({ groups, collapsedDates, signature, shared }: WindowedGroupsProps) {
+export function WindowedGroups({ groups, collapsedDates, signature, shared, listMonth }: WindowedGroupsProps) {
   const listRef = useRef<HTMLDivElement>(null)
-  const plan = useWindowedList(listRef, groups, collapsedDates, signature)
+  const plan = useWindowedList(listRef, groups, collapsedDates, signature, listMonth)
   return (
     <div
       ref={listRef}
@@ -72,6 +75,7 @@ export function WindowedGroups({ groups, collapsedDates, signature, shared }: Wi
             slice={slice}
             collapsed={collapsedDates.has(day.date)}
             shared={shared}
+            listMonth={listMonth}
           />
         )
       })}

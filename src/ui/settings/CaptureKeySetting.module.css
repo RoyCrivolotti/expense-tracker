@@ -44,7 +44,7 @@
 
 .fieldLabel {
   font-size: 0.88rem;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .input {
@@ -70,7 +70,7 @@
   border: 0;
   border-radius: 0.7rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-accent-contrast);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

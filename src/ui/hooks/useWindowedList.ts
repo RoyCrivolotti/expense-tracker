@@ -2,7 +2,7 @@ import { useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStor
 import type { ListDayGroup } from '#src/engine/index.ts'
 import { useElementWidth } from './useElementWidth'
 import { createRowHeights, rowKey, rowShape, type RowHeights } from './rowHeights'
-import { readChrome, readSamples } from './windowDom'
+import { readChrome, readRail, readSamples } from './windowDom'
 import { buildLayout, nextBand, planWindow, type Band, type Plan } from './windowLayout'
 
 interface Flat {
@@ -11,13 +11,16 @@ interface Flat {
   shapes: number[]
 }
 
-function flatten(groups: readonly ListDayGroup[]): Flat {
+function flatten(
+  groups: readonly ListDayGroup[],
+  listMonth: string | undefined,
+): Flat {
   const flat: Flat = { sizes: [], keys: [], shapes: [] }
   for (const group of groups) {
     flat.sizes.push(group.rows.length)
     for (const row of group.rows) {
       flat.keys.push(rowKey(row))
-      flat.shapes.push(rowShape(row))
+      flat.shapes.push(rowShape(row, listMonth))
     }
   }
   return flat
@@ -71,6 +74,8 @@ function useMeasuredRows(
     store.record(readSamples(list))
     const chrome = readChrome(list)
     if (chrome) store.setChrome(chrome.header, chrome.gap)
+    const rail = readRail(list)
+    if (rail) store.setRail(rail)
   })
 }
 
@@ -87,16 +92,18 @@ function useHeightStore(key: string): RowHeights {
  * What to put in the DOM for a long list of day groups: only the rows near the screen, with
  * padding standing in for the rest. Row heights are measured as rows are shown and guessed from
  * rows like them until then. `signature` names whatever changes how tall rows are, so the
- * measurements are started again when it does.
+ * measurements are started again when it does. `listMonth` is the month the list shows, which
+ * decides which rows carry their budget month (see `rowShape`).
  */
 export function useWindowedList(
   listRef: RefObject<HTMLElement | null>,
   groups: readonly ListDayGroup[],
   collapsedDates: ReadonlySet<string>,
   signature: string,
+  listMonth: string | undefined,
 ): Plan {
   const width = useElementWidth(listRef, 0)
-  const flat = useMemo(() => flatten(groups), [groups])
+  const flat = useMemo(() => flatten(groups, listMonth), [groups, listMonth])
   const store = useHeightStore(`${signature}-${width}`)
   const version = useSyncExternalStore(store.subscribe, store.version)
   const layout = useMemo(
