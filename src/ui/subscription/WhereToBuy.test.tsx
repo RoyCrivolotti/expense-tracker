@@ -66,3 +66,40 @@ describe('where to buy, over a form', () => {
     expect(form).not.toHaveBeenCalled()
   })
 })
+
+describe('where to buy, as it goes', () => {
+  const frames = () => new Promise((resolve) => setTimeout(resolve, 80))
+
+  it('gives focus back to the button it was opened from, once that button can take it again', async () => {
+    const save = document.createElement('button')
+    save.textContent = 'Save changes'
+    document.body.append(save)
+    save.disabled = true
+    const sheet = render(
+      <WhereToBuy kind="buy" first={first} looked={null} onSubscribed={vi.fn()} onClose={vi.fn()} returnTo={save} />,
+    )
+    sheet.unmount()
+    await frames()
+    // Still waiting on its save: it cannot take focus yet.
+    expect(document.activeElement).toBe(document.body)
+    save.disabled = false
+    await frames()
+    expect(document.activeElement).toBe(save)
+    save.remove()
+  })
+
+  it('leaves focus where something else has taken it', async () => {
+    const save = document.createElement('button')
+    const field = document.createElement('input')
+    document.body.append(save, field)
+    const sheet = render(
+      <WhereToBuy kind="buy" first={first} looked={null} onSubscribed={vi.fn()} onClose={vi.fn()} returnTo={save} />,
+    )
+    sheet.unmount()
+    field.focus()
+    await frames()
+    expect(document.activeElement).toBe(field)
+    save.remove()
+    field.remove()
+  })
+})

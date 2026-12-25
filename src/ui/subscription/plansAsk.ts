@@ -30,6 +30,22 @@ export function mayWriteNow(may: boolean): void {
   granted = may
 }
 
+/**
+ * The button the person pressed last, which a sheet brought up by the press gives focus back to: a form's Save is
+ * disabled while its save waits, so it has lost focus by the time the sheet is up, and the browser cannot say what it was.
+ */
+let lastButton: HTMLElement | null = null
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'click',
+    ({ target }) => {
+      const button = target instanceof Element ? target.closest('button') : null
+      lastButton = button instanceof HTMLElement ? button : null
+    },
+    true,
+  )
+export const lastPressed = (): HTMLElement | null => lastButton
+
 /** Whether the person's press is still fresh, as the browser says. */
 export const pressed = (): boolean =>
   (navigator as { userActivation?: { isActive?: boolean } }).userActivation?.isActive === true

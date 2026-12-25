@@ -62,6 +62,7 @@ function Sheets({
             looked={acts.looked}
             onSubscribed={() => acts.run('subscribed')}
             onClose={acts.closeSheet}
+            returnTo={acts.sheetReturnTo}
           />
         )}
       </PresenceValue>

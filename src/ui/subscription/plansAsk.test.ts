@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { answerPlansWith, askForPlans } from './plansAsk'
+import { answerPlansWith, askForPlans, lastPressed } from './plansAsk'
 
 const pressed = (isActive: boolean | undefined) =>
   Object.defineProperty(navigator, 'userActivation', {
@@ -33,5 +33,21 @@ describe('asking for the plans', () => {
   it('is no where nothing answers it, as at the old address', async () => {
     pressed(true)
     await expect(askForPlans('open')).resolves.toBe(false)
+  })
+})
+
+describe('the button pressed last', () => {
+  it('is what was clicked, a button or the button around what was clicked, and nothing else', () => {
+    const button = document.createElement('button')
+    const icon = document.createElement('span')
+    button.append(icon)
+    const text = document.createElement('p')
+    document.body.append(button, text)
+    icon.click()
+    expect(lastPressed()).toBe(button)
+    text.click()
+    expect(lastPressed()).toBeNull()
+    button.remove()
+    text.remove()
   })
 })

@@ -5,6 +5,7 @@ import confirm from '../components/ConfirmSheet.module.css'
 import { Notice } from '../components/Notice'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
+import { giveFocusBack } from './focusBack'
 import {
   CANT_CHECK_LINE,
   CANT_CHECK_SHEET,
@@ -43,18 +44,22 @@ export function WhereToBuy({
   looked,
   onSubscribed,
   onClose,
+  returnTo = null,
 }: {
   kind: SheetKind
   first: Place['first']
   looked: Looked
   onSubscribed: () => void
   onClose: () => void
+  /** The button pressed for the sheet, which has focus back once the sheet has gone and it can take it. */
+  returnTo?: HTMLElement | null
 }) {
   const checking = kind === 'cant-check'
   const shownAt = useRef(0)
   useEffect(() => {
     shownAt.current = performance.now()
   }, [])
+  useEffect(() => () => giveFocusBack(returnTo), [returnTo])
   // The second tap of a double tap on what opened the sheet lands on the shade around it while it slides in: that is
   // no answer, and closing on it would say "Not saved" before the person had read the sheet. Escape and Not now still
   // close it at once.

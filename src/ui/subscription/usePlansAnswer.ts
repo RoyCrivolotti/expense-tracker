@@ -6,7 +6,8 @@ import { HELD_NOTICE_ROOM, NOTICE_OVER_SHEETS } from '../access/signInEnded'
 import { useToast } from '../hooks/useToast'
 import { Egg } from './Egg'
 import { keepSheetEndsInView } from './keepSheetEnds'
-import { answerPlansWith, mayWriteNow, pressed, type PlansFor } from './plansAsk'
+import { giveFocusBack } from './focusBack'
+import { answerPlansWith, lastPressed, mayWriteNow, pressed, type PlansFor } from './plansAsk'
 import { THANK_YOU } from './purchaseWords'
 import type { Standing } from './standing'
 import type { SheetAnswer, SheetKind } from './useSubscriptionActs'
@@ -109,6 +110,10 @@ export function usePlansAnswer({
   useEffect(() => {
     answerPlansWith(async (wanted: PlansFor) => {
       const { buy: plans, whereToBuy: sheet, notSaved: refused, standing: now } = latest.current
+      const finish = (may: boolean) => {
+        if (!may && wanted === 'change') refused()
+        return may
+      }
       // Someone who has a subscription (its payment failed), or whose subscription Keel can't check, is never sent to buy
       // one: the line says what stands in the way, with its own button. The plans asked for by name open all the same.
       if (wanted !== 'see' && lineWords(now)?.act !== 'subscribe') {
@@ -118,10 +123,13 @@ export function usePlansAnswer({
         else if (answer !== true) refused(wanted === 'change')
         return answer === true
       }
-      // Asked for by name, what the purchase came to is said where it was pressed, as the card's own button does.
-      const may = inTheApp() ? await plans(wanted !== 'see') : (await sheet()) === true
-      if (!may && wanted === 'change') refused()
-      return may
+      if (!inTheApp()) return finish((await sheet()) === true)
+      // Apple's plans have no trap of ours to give the keyboard back: it goes back to what was pressed for them. Asked for
+      // by name, what the purchase came to is said where it was pressed, as the card's own button does.
+      const from = lastPressed()
+      const bought = await plans(wanted !== 'see')
+      giveFocusBack(from)
+      return finish(bought)
     })
     return () => answerPlansWith(null)
   }, [])

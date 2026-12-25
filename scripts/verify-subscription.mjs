@@ -518,6 +518,23 @@ async function changesWithout(
       (await until(() => says(page, 'Not saved: your free month is over.'))) && (await opened.isVisible()),
     )
     await shot(page, `${engine}-not-saved-edit`)
+    // Closed by any route, the sheet gives the keyboard back to Save, and Tab stays in the form, not the page behind it.
+    const backOnSave = async (route) => {
+      const back = await until(() =>
+        page.evaluate(() => document.activeElement?.textContent?.trim() === 'Save changes'),
+      )
+      await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+      const inForm = await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[role="dialog"][aria-label="Edit transaction"], [role="dialog"]')),
+      )
+      check(where, `closed with ${route}, the keyboard is back on Save and Tab stays in the form`, back && inForm)
+    }
+    await backOnSave('Not now')
+    await opened.getByRole('button', { name: 'Save changes' }).click()
+    await until(() => sheet.isVisible())
+    await page.keyboard.press('Escape')
+    await until(async () => (await sheet.count()) === 0)
+    await backOnSave('Escape')
     await opened.getByRole('button', { name: 'Close' }).click()
 
     // The month ends while she types: the server refuses the save, and nothing she typed is lost.
@@ -753,6 +770,24 @@ async function addInApp(
   try {
     world.set('month-over')
     await world.open()
+    // A Save pressed in the app and cancelled at Apple's: the keyboard goes back to Save, and Tab stays in the form.
+    await tab(page, 'Transactions')
+    await page.getByText('Corner cafe, saved copy').first().click()
+    const opened = page.getByRole('dialog', { name: 'Edit transaction' })
+    await until(() => opened.isVisible())
+    await opened.getByRole('button', { name: 'Save changes' }).click()
+    check(
+      where,
+      'a Save cancelled at Apple’s says it was not saved',
+      await until(() => says(page, 'Not saved: your free month is over.')),
+    )
+    const back = await until(() => page.evaluate(() => document.activeElement?.textContent?.trim() === 'Save changes'))
+    await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+    const inForm = await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))
+    check(where, 'and the keyboard is back on Save, Tab staying in the form', back && inForm)
+    await opened.getByRole('button', { name: 'Close' }).click()
+    await until(async () => (await opened.count()) === 0)
+    await tab(page, 'Dashboard')
     await page.evaluate(
       () =>
         (window.storeSays = { ok: true, outcome: 'purchased', transactions: [{ transactionId: '2000000000000001' }] }),
