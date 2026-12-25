@@ -24,6 +24,10 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-fit.mjs'
+      - 'scripts/check-fit-baseline.mjs'
+      - 'scripts/verifyReviewCardData.mjs'
+      - 'scripts/fit/**'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
@@ -41,6 +45,10 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-fit.mjs'
+      - 'scripts/check-fit-baseline.mjs'
+      - 'scripts/verifyReviewCardData.mjs'
+      - 'scripts/fit/**'
       - 'scripts/openingGone.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
@@ -133,6 +141,34 @@ jobs:
           CAPTURE_PORT: '5177'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-chart-tooltip-rows.mjs
+
+      # A change may take faults out of scripts/fit/baseline.txt and never put any in: compared with the base branch.
+      - name: Check that the fit baseline only shrinks
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.engine == 'chromium' && matrix.shard == 2 }}
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          node scripts/check-fit-baseline.mjs --base FETCH_HEAD
+
+      # Every screen and sheet at four phone widths and three text sizes; it fails on a fit fault main did not already
+      # have (scripts/fit/baseline.txt). Chromium on Linux in part 2 is the check of each pull request. WebKit runs on
+      # main after a merge only, in the Mac's one job: Macs are the runner this account is short of, and the step adds
+      # three minutes to that job. Its report goes up with the run, for the baseline's lines to be taken from it.
+      - name: Check that every screen fits a phone in ${{ matrix.engine }}
+        id: fit
+        if: ${{ !cancelled() && ((matrix.engine == 'chromium' && matrix.shard == 2) || (matrix.engine == 'webkit' && github.event_name == 'push')) }}
+        env:
+          CAPTURE_PORT: '5178'
+          ENGINES: ${{ matrix.engine }}
+          FIT_REPORT: fit-report-${{ matrix.engine }}.json
+        run: node scripts/verify-fit.mjs
+
+      - name: Keep the fit report
+        if: ${{ !cancelled() && steps.fit.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fit-report-${{ matrix.engine }}
+          path: fit-report-${{ matrix.engine }}.json
+          if-no-files-found: ignore
 
   # The one job to require once this workflow is trusted. A matrix job that failed, was
   # cancelled or never started is not `success`, and without `always()` this job would be
