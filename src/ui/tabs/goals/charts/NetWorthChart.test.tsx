@@ -14,6 +14,7 @@ import { makeScenario } from '#src/testing/factories.ts'
 import { defaultMilestones } from '#src/engine/index.ts'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import chartStyles from '#src/ui/charts/charts.module.css'
+import { axisFit, dippingPlan } from '#src/testing/chartAxisFit.ts'
 
 // A test that stubs the media query or a measurement must not leave it behind, even when it fails.
 afterEach(() => {
@@ -1754,5 +1755,135 @@ describe('NetWorthChart: the hero title says what the chart draws', () => {
   it('keeps the small chart\u2019s title as it was', () => {
     render(<NetWorthChart milestones={[]} scenarios={[defaultDraft]} draft={defaultDraft} activeId={1} />)
     expect(screen.getByRole('heading', { name: 'Invested portfolio projection' })).toBeInTheDocument()
+  })
+})
+
+describe('NetWorthChart: every line ends at or under the top gridline', () => {
+  /** The plot's top, its gridlines, its axis labels and every point of every line drawn, in the chart's own pixels. */
+  const read = (svg: Element) => ({
+    plotTop: Number(svg.querySelector('clipPath rect')!.getAttribute('y')),
+    grid: [...svg.querySelectorAll(`line.${chartStyles.gridLine}`)].map((l) => Number(l.getAttribute('y1'))),
+    labels: [...svg.querySelectorAll(`text.${chartStyles.yLabel}`)].map((t) => Number(t.getAttribute('y'))),
+    points: [...svg.querySelectorAll(':scope > path[fill="none"], g > path[fill="none"]')]
+      .filter((p) => !p.closest('[clip-path]'))
+      .flatMap((p) =>
+        [...(p.getAttribute('d') ?? '').matchAll(/[ML]\s*([-\d.]+)[ ,]([-\d.]+)/g)].map((m) => Number(m[2])),
+      ),
+  })
+  const check = (
+    svg: Element,
+    where: string,
+  ) => {
+    const { plotTop, grid, labels, points } = read(svg)
+    const top = Math.min(...grid)
+    expect(top, where).toBeCloseTo(plotTop, 0)
+    expect(
+      labels.some((y) => Math.abs(y - top) < 0.5),
+      where,
+    ).toBe(true)
+    expect(points.length, where).toBeGreaterThan(0)
+    for (const y of points) expect(y, where).toBeGreaterThanOrEqual(top - 0.5)
+    // And close round it: no more than a third of the plot empty, nothing under it, and labels that say different
+    // figures and stand clear of each other.
+    const fit = axisFit(svg)
+    expect(fit.empty, where).toBeLessThan(1 / 3)
+    expect(fit.below, where).toBeLessThanOrEqual(0.5)
+    expect(new Set(fit.labels).size, where).toBe(fit.labels.length)
+    expect(fit.closest, where).toBeGreaterThanOrEqual(12)
+  }
+
+  const plan = makeScenario({ id: 4, name: 'Plan', planStartDate: '2026-01-01', horizonYears: 30 })
+  const sets = [
+    {
+      name: 'one very high line',
+      plans: [
+        plan,
+        makeScenario({ id: 5, name: 'High', planStartDate: '2026-01-01', startInvestedCents: 2_000_000_000 }),
+      ],
+    },
+    {
+      name: 'a line that goes below zero',
+      plans: [
+        plan,
+        makeScenario({
+          id: 5,
+          name: 'House',
+          planStartDate: '2026-01-01',
+          startInvestedCents: 10_000_000,
+          housePurchaseYear: 1,
+        }),
+      ],
+    },
+    // A cost in year 2 that takes the plan 1 cent, 1k €, 20k € (about 0,2% of the top), 1,8M € or 4M € under zero.
+    ...[1, 100_000, 2_000_000, 180_000_000, 400_000_000].map((dip) => ({
+      name: `a big cost in year 2 that goes ${dip} cents under zero`,
+      plans: [plan, dippingPlan(dip, { id: 5 })],
+    })),
+    {
+      name: 'a plan that ends early',
+      plans: [plan, makeScenario({ id: 5, name: 'Short', planStartDate: '2026-01-01', horizonYears: 8 })],
+    },
+    {
+      name: 'a plan that starts later',
+      plans: [plan, makeScenario({ id: 5, name: 'Later', planStartDate: '2036-01-01', horizonYears: 20 })],
+    },
+  ]
+
+  it.each(sets.flatMap((set) => [false, true].map((nominal) => ({ ...set, nominal }))))(
+    'in every window: $name, nominal $nominal',
+    ({ plans, nominal }) => {
+      const { container } = render(
+        <NetWorthChart
+          milestones={[]}
+          scenarios={plans}
+          draft={plan}
+          activeId={plan.id}
+          variant="hero"
+          nominalMode={nominal}
+        />,
+      )
+      for (const label of ['5Y', '10Y', '20Y', 'All']) {
+        const radio = within(container).queryByRole('radio', { name: label })
+        if (radio) fireEvent.click(radio)
+        check(container.querySelector('svg[role="img"]')!, label)
+      }
+    },
+  )
+})
+
+describe('NetWorthChart: the title weighs the plan’s end against its own first figure', () => {
+  const titleOf = () => screen.getByRole('heading', { level: 3 }).textContent ?? ''
+  // A purchase in its second year takes most of a large balance, so the second year is far under the first and the end
+  // is under the first but over the second: read against the wrong year, the title would say "reaches".
+  const dipping = (over: Parameters<typeof makeScenario>[0]) =>
+    makeScenario({
+      id: 4,
+      name: 'Dip',
+      startInvestedCents: 300_000_000,
+      monthlyContributionCents: 0,
+      expectedRealReturn: 0.02,
+      housePriceCents: 400_000_000,
+      downPaymentFraction: 0.6,
+      housePurchaseYear: 1,
+      horizonYears: 10,
+      ...over,
+    })
+
+  it.each([
+    ['starting with the others', '2026-01-01'],
+    ['starting years after another', '2031-01-01'],
+  ])('says "ends at" for a plan that ends under its first figure, %s', (_case, planStartDate) => {
+    const plan = dipping({ planStartDate })
+    const other = makeScenario({ id: 5, name: 'Other', planStartDate: '2026-01-01', horizonYears: 30 })
+    const points = projectNetWorth(scenarioToParams(plan, 0.02))
+    // The case holds: the end is under the first year and over the second.
+    expect(points.at(-1)!.investedCents).toBeLessThan(points[0]!.investedCents)
+    expect(points.at(-1)!.investedCents).toBeGreaterThan(points[1]!.investedCents)
+    render(
+      <AssumedInflationContext.Provider value={0.02}>
+        <NetWorthChart milestones={[]} scenarios={[plan, other]} draft={plan} activeId={plan.id} variant="hero" />
+      </AssumedInflationContext.Provider>,
+    )
+    expect(titleOf()).toMatch(/^Dip ends at /)
   })
 })

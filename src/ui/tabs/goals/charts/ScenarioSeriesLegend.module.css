@@ -3,6 +3,31 @@
   min-width: 0;
 }
 
+/* With large text on a narrow phone a figure beside its name, "(ended 2056)" under it, left the name so little room
+   that "Retirement" broke in the middle. On a phone a row wraps instead: the name keeps at least 6rem, and where that and
+   the figure do not fit one line the figure goes to the next. The row is the item itself, or the button in it where a
+   tap on the row hides its line. No container query: a size container in this list made WebKit move the page while a
+   year was stepped through. */
+.wrap:not(.wrapWide) li:not(:has(> button)),
+.wrap:not(.wrapWide) li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.65rem;
+}
+
+.wrap:not(.wrapWide) li:not(:has(> button)) > :nth-child(2),
+.wrap:not(.wrapWide) li > button > :nth-child(2) {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.wrap:not(.wrapWide) li:not(:has(> button)) > :last-child,
+.wrap:not(.wrapWide) li > button > :last-child {
+  flex: none;
+  margin-left: auto;
+}
+
 /* The wide layout's breakdown floats over the chart, above the legend, so showing it moves nothing.
    It sits on the side away from the year being pointed at and lets the pointer through. */
 .wrapWide {

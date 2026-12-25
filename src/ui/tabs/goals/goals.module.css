@@ -600,6 +600,15 @@
   color: var(--color-text);
 }
 
+/* A finger needs 44px: the eye is that tall and wide, and its chip grows with it (they were 28px tall and 26px wide). The
+   chip clips its corners, so the eye's tap area cannot reach past it as a pseudo-element would. */
+@media (pointer: coarse) {
+  .chipEye {
+    width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 .renameInput {
   width: 100%;
   min-width: 0;

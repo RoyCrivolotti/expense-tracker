@@ -442,3 +442,36 @@ describe('the levers bar where it is held to the bottom edge', () => {
     expect(label).toMatch(/overflow-wrap:\s*anywhere/)
   })
 })
+
+describe('what a large text size keeps whole on Goals', () => {
+  it('keeps a row of segments inside its row: a card header’s wraps, the money switch’s names break', () => {
+    const progress = rules('tabs/goals/progress.module.css')
+    const rule = (selector: string) => progress.find((r) => r.selector === selector)?.body ?? ''
+    expect(rule(".chartHeaderRow [role='radiogroup']")).toMatch(/flex-wrap:\s*wrap/)
+    expect(rule(".chartHeaderRow [role='radiogroup']")).toMatch(/max-width:\s*100%/)
+    expect(rule(".displayModeRow [role='radiogroup']")).toMatch(/max-width:\s*100%/)
+    expect(rule(".displayModeRow [role='radiogroup'] > button")).toMatch(/white-space:\s*normal/)
+    // No size container: one in a card's header made WebKit move the page when a lever took focus.
+    expect(stylesheet('tabs/goals/progress.module.css')).not.toMatch(/container(-type)?:/)
+  })
+
+  it('gives the Scenarios list’s eye 44px for a finger, and leaves a mouse’s as it was', () => {
+    const coarse = underQuery('tabs/goals/goals.module.css', '(pointer: coarse)')
+    const eye = coarse.inside.find((r) => r.selector === '.chipEye')?.body
+    expect(eye).toMatch(/width:\s*2\.75rem/)
+    expect(eye).toMatch(/min-height:\s*2\.75rem/)
+    expect(coarse.outside).toMatch(/\.chipEye\s*\{[^}]*width:\s*1\.6rem/)
+  })
+})
+
+describe('the list under a phone’s plan chart', () => {
+  it('wraps a row where its name and figure do not fit one line, so no name breaks mid-word', () => {
+    const rows = rules('tabs/goals/charts/ScenarioSeriesLegend.module.css')
+    const rule = (part: string) => rows.find((r) => r.selector.includes(part))?.body ?? ''
+    expect(rows.find((r) => r.selector.endsWith('li > button'))?.body).toMatch(/flex-wrap:\s*wrap/)
+    expect(rule(':nth-child(2)')).toMatch(/flex:\s*1 1 6rem/)
+    expect(rule(':last-child')).toMatch(/margin-left:\s*auto/)
+    // No size container: one in this list made WebKit move the page while a year was stepped through.
+    expect(stylesheet('tabs/goals/charts/ScenarioSeriesLegend.module.css')).not.toMatch(/container(-type)?:/)
+  })
+})

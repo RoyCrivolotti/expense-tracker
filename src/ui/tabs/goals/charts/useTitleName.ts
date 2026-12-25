@@ -67,7 +67,7 @@ export function useTitleName(
   useLayoutEffect(() => {
     const element = heading.current?.parentElement
     if (!measure || !element || typeof ResizeObserver !== 'function') return
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
+    const observer = new ResizeObserver(() => setWidth(element.getBoundingClientRect().width))
     observer.observe(element)
     return () => observer.disconnect()
   }, [heading, measure])
@@ -79,7 +79,10 @@ export function useTitleName(
     const probe = element.cloneNode(true) as HTMLElement
     probe.removeAttribute('id')
     probe.setAttribute('aria-hidden', 'true')
-    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: `${element.clientWidth}px` })
+    // The heading's own width to the fraction: clientWidth rounds it, and a copy 0.2px wider fitted on three lines a title
+    // that took four (a 46-letter name at 320px).
+    const width = element.getBoundingClientRect().width
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: `${width}px` })
     element.parentElement.append(probe)
     const name = probe.querySelector<HTMLElement>('[data-title-name]')
     // What fits is only known once laid out, and setting it here, before paint, keeps a too-long title from showing.

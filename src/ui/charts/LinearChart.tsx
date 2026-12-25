@@ -10,7 +10,7 @@ import { useChartFocus, type ChartFocusOptions } from './useChartFocus'
 import { useSvgAnchor } from './useSvgAnchor'
 import type { ScatterPoint } from './linearScale'
 import type { ValueTagSpec } from './valueTags'
-import { useChartBox, useGeometry, type ChartGeometry } from './linearChartGeometry'
+import { useChartBox, useGeometry, type AxisOptions, type ChartGeometry } from './linearChartGeometry'
 import { ChartFocusLayers, ChartLineLayers, ChartPlotLayers } from './linearChartLayers'
 import { ChartMarkLayers } from './linearChartMarkLayers'
 import styles from './charts.module.css'
@@ -134,6 +134,18 @@ export interface LinearChartProps {
    * at: a fine grid of dashes adds nothing to read there and is most of what the eye meets.
    */
   grid?: 'quiet' | undefined
+  /**
+   * Runs the axis up to the next gridline above the highest line, so every line ends at or under a labelled gridline
+   * at the plot's top edge. Without it the axis may stop a little past the data, above its last gridline, which reads
+   * as a line running out of the chart.
+   */
+  topAtGridline?: boolean | undefined
+}
+
+/** What sets the chart's value axis, read off its props. */
+function axisOf(props: LinearChartProps): AxisOptions {
+  const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline } = props
+  return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline }
 }
 
 function wrapClass(fillHeight: boolean | undefined): string | undefined {
@@ -182,7 +194,7 @@ function useFocusedTooltip(
 }
 
 export function LinearChart(props: LinearChartProps) {
-  const { height, padTop, series, formatValue, ariaLabel, refLines = [], places, yDomainMax, fitDomain, grid } = props
+  const { height, series, formatValue, ariaLabel } = props
   const { tooltipMode = 'full', dockBelow, oneLine, onActiveIndexChange, fillHeight } = props
   const svgRef = useRef<SVGSVGElement>(null)
   // useId can return characters (colons, in older React) that a url(#...) reference does not take.
@@ -193,7 +205,7 @@ export function LinearChart(props: LinearChartProps) {
   // The viewBox is the wrapper's width in CSS pixels, so text, strokes and hit areas
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
-  const geo = useGeometry(series, width, drawnHeight, refLines, yDomainMax, fitDomain, padTop, places, grid)
+  const geo = useGeometry(series, width, drawnHeight, axisOf(props))
   const { place, handlers, focusX, anchor, tip, showsTooltip } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.
