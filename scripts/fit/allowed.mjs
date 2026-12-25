@@ -8,6 +8,14 @@
  */
 export const ALLOWED = [
   {
+    screen: 'analytics-*',
+    rule: 'scroll-x',
+    element: 'div.chipStrip *',
+    sizes: ['320@100', '320@125', '320@150', '375@125', '375@150', '393@125', '393@150', '430@125', '430@150'],
+    reason:
+      'The Analytics options are one line that scrolls, with a fade on each side that has more, where a phone is narrower than 375px or the text is larger; from 375px at normal size every choice fits.',
+  },
+  {
     screen: 'goals-chart',
     rule: 'scroll-x',
     element: 'radiogroup.chipRow "Secondary chart view"',
