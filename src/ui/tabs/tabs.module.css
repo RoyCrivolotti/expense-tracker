@@ -571,6 +571,7 @@
   border-bottom: 1px solid var(--color-border);
   font-size: 0.82rem;
   color: var(--color-text-muted);
+  container-type: inline-size;
   /* The Flagged card's drill-in scrolls here. AppShell's header is sticky, so without
      this the bar lands underneath it. A few pixels of air below the header. The browser adds
      the page's scroll padding to this, which is as much as the header and the air alone on
@@ -589,8 +590,17 @@
 }
 
 .resultBar .filterToggle {
+  position: relative;
+  justify-content: center;
+  min-width: 2.75rem;
   padding: 0.4rem 0.8rem;
   border-radius: 999px;
+}
+/* Its tap area reaches 44px whatever the text size, the icon alone included. */
+.resultBar .filterToggle::after {
+  content: '';
+  position: absolute;
+  inset: -0.6rem 0;
 }
 
 /* The chips belong to the bar above them, not to the list below. */
@@ -608,10 +618,17 @@
   color: var(--color-accent);
 }
 
+/* The count, "Net spend" and its figure share a line where they fit. Where they do not, the figure moves under its
+   label, and with less room still the label goes with it: two lines, right-aligned, which the bar holds without
+   growing (the day headers are pinned under it). */
 .resultStats {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0 0.3em;
+  min-width: 0;
+  line-height: 1.2;
   margin-left: auto;
   white-space: nowrap;
   text-align: right;
@@ -623,16 +640,49 @@
   opacity: 0.55;
 }
 
+/* The count's wider gap, on the label's left, where it is lost at the start of a line rather than left at an end. */
+.resultLabel {
+  margin-left: calc(0.75rem - 0.3em);
+}
+
 .resultAmount {
   font-weight: 650;
   color: var(--color-text);
 }
 
-/* Room is tight beside the Filters button on the narrowest phones; the amount's sign
-   already says what it is. */
-@media (max-width: 359px) {
-  .resultLabel {
-    display: none;
+/* "Net spend" stays drawn wherever two lines can hold the count, the label and the figure beside the Filters
+   button. Only with a filter on at 320px and text at 150%, where the button also carries its count, is it read out
+   and not drawn; the figure's sign says what it is. "Filters" is drawn only where it leaves the stacked label room,
+   and its button keeps its icon and badge. In rem, so the steps follow the text size as well as the width. */
+@container (max-width: 11.5rem) {
+  .resultBar[data-filtered] .resultLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (max-width: 13.5rem) {
+  .resultBar .filterToggleText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* With a filter on, the button also carries its count, so the word goes a step sooner; the badge says what it is. */
+@container (max-width: 14.5rem) {
+  .resultBar[data-filtered] .filterToggleText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

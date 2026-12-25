@@ -738,6 +738,19 @@ describe('TransactionsTab — the search line', () => {
     expect(glass!.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('gives the Filters button’s word the class that lets a narrow bar read it out only', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    expect(summary().getByText('Filters')).toHaveClass(styles.filterToggleText!)
+  })
+
+  it('keeps "Net spend" and its figure as items of their own beside the count, so the label can stand over it', () => {
+    render(<TransactionsTab model={modelFor(ledger)} month="2025-01" />)
+    const label = summary().getByText('Net spend')
+    expect(label).toHaveClass(styles.resultLabel!)
+    expect(label.parentElement).toHaveClass(styles.resultStats!)
+    expect(label.nextElementSibling).toHaveClass(styles.resultAmount!)
+  })
+
   it('keeps Select off the search line, with nothing flagged and no plans beside it', () => {
     render(<TransactionsTab model={modelFor(ledger)} month="2025-01" actions={makeActions()} />)
     expect(screen.queryByRole('button', { name: /^Flagged/ })).toBeNull()

@@ -23,12 +23,11 @@ interface ListStatsProps {
 export function ListStats({ count, capped = false, totalCents, stale }: ListStatsProps) {
   return (
     <span className={styles.resultStats} {...(stale ? { 'data-stale': '' } : {})}>
+      {/* Three items, so where they do not share a line the label stays over its figure. */}
       <span>{count === null ? '—' : itemCountLabel(count, capped)}</span>
-      <span>
-        <span className={styles.resultLabel}>Net spend </span>
-        <span className={styles.resultAmount}>
-          {totalCents === null ? '—' : <Money cents={totalCents} signed={totalCents < 0} />}
-        </span>
+      <span className={styles.resultLabel}>Net spend</span>
+      <span className={styles.resultAmount}>
+        {totalCents === null ? '—' : <Money cents={totalCents} signed={totalCents < 0} />}
       </span>
     </span>
   )

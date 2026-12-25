@@ -118,7 +118,7 @@ export function FilterToggle({
       aria-expanded={expanded}
     >
       <FilterIcon className={styles.filterToggleIcon} aria-hidden="true" />
-      <span>Filters</span>
+      <span className={styles.filterToggleText}>Filters</span>
       {active ? (
         <span className={styles.filterToggleBadge} aria-label={`${secondaryFilterCount} active filters`}>
           {secondaryFilterCount}
