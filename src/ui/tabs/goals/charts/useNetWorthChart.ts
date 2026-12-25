@@ -129,14 +129,14 @@ export function useNetWorthChart(input: ChartInput) {
   // The list under the chart, which the phone's card stands in for only while it cannot be read whole.
   const listRef = useRef<HTMLDivElement>(null)
   // Decided again whenever the rows change: the year pressed, or what the list holds.
-  const listReadable = useListReadable(listRef, isHero && narrow && activeIndex !== null, readings.legendWithFromToday)
+  const listSight = useListReadable(listRef, isHero && narrow && activeIndex !== null, readings.legendWithFromToday)
   const heroVariantProps = variantProps(
     isHero,
     narrow,
     drawn.markerYears,
     lifeEventMarkers,
     onActiveIndexChange,
-    listReadable,
+    listSight,
   )
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,

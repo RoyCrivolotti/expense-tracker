@@ -146,7 +146,34 @@ describe('ChartTooltip on a phone', () => {
     expect(panel.style.maxHeight).not.toBe('')
   })
 
+  describe("with dockBelow 'never', for a chart whose list is in sight below it", () => {
+    it('opens above where there is room, as with dockBelow false', () => {
+      docked = true
+      const low = scene(window.innerHeight - 300, window.innerHeight - 70)
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={low.ref} dockBelow="never" />)
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)
+    })
+
+    it('is laid out but not shown, nor read out, where it would go below, over the list', () => {
+      docked = true
+      const s = scene(50, 280)
+      const { container } = render(
+        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow="never" />,
+      )
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      const panel = container.querySelector(`.${chartStyles.tooltipDocked}`)
+      expect(panel).toHaveClass(chartStyles.tooltipBelow!, chartStyles.tooltipHeldBack!)
+      // Out of the accessibility tree; out of the way of a tap is checked in a browser (verify:chart-tooltip).
+      expect(panel).toHaveAttribute('aria-hidden', 'true')
+      // Room above again: shown there.
+      s.move(window.innerHeight - 300, window.innerHeight - 70)
+      scrolled()
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipAbove!)
+    })
+  })
+
   describe('with dockBelow false, for a chart with its own list below it, under the hand', () => {
+
     it('opens above a chart with room there', () => {
       docked = true
       const low = scene(window.innerHeight - 300, window.innerHeight - 70)

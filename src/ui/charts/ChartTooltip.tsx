@@ -46,10 +46,11 @@ interface Props {
   /**
    * Whether the docked panel may take whichever side has more room. False for a chart with its own list below it, which
    * the hand covers: the panel keeps above, drawn over the app's header if it needs that room, scrolling its rows where
-   * they still do not fit, and goes below only where not even a short panel fits above (`sideKeepingAbove`). Defaults
-   * to true.
+   * they still do not fit, and goes below only where not even a short panel fits above (`sideKeepingAbove`). 'never'
+   * keeps it above the same way but shows nothing where it would go below: for a chart whose list is in sight there, so
+   * the panel is never drawn over it. Defaults to true.
    */
-  dockBelow?: boolean | undefined
+  dockBelow?: boolean | 'never' | undefined
   /**
    * One row a line: each name on one line, cut where it does not fit (see `nameParts`), and its figure beside it, so a
    * card of many lines stays short. A cut name is still whole in the page, so a screen reader reads all of it.
@@ -208,15 +209,19 @@ function DockedPanel({
   oneLine,
 }: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
   const ref = useRef<HTMLDivElement>(null)
-  // dockBelow left unset means true, so only an explicit false keeps the panel above.
-  const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines), dockBelow === false)
+  // dockBelow left unset means true, so only an explicit false or 'never' keeps the panel above.
+  const keepAbove = dockBelow === false || dockBelow === 'never'
+  const { side, maxHeight } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove)
   const sideClass = side === 'above' ? styles.tooltipAbove : styles.tooltipBelow
+  // Below a chart whose list is in sight there: laid out all the same, since its height decides the side, but not shown.
+  const heldBack = dockBelow === 'never' && side === 'below'
   return (
     <div
       ref={ref}
-      className={`${styles.tooltipDocked} ${sideClass}${dockBelow === false ? ` ${styles.tooltipOverHeader}` : ''}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}`}
+      className={`${styles.tooltipDocked} ${sideClass}${keepAbove ? ` ${styles.tooltipOverHeader}` : ''}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}${heldBack ? ` ${styles.tooltipHeldBack}` : ''}`}
       style={maxHeight !== null ? { maxHeight } : undefined}
       role="tooltip"
+      aria-hidden={heldBack || undefined}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} />
     </div>

@@ -75,26 +75,68 @@ export function rowsInside(
 }
 
 /** Whether the list can be read now, given whether it could be a moment ago (`held`) or that the press has just begun. */
-function readableNow(
+/** The first line of a row's words, where a reader starts it; the row's own box where lines cannot be measured. */
+function firstLine(row: HTMLElement): { top: number; bottom: number } | null {
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+  let text = walker.nextNode()
+  while (text && !text.textContent?.trim()) text = walker.nextNode()
+  if (!text) return null
+  const range = document.createRange()
+  range.selectNodeContents(text)
+  const line = typeof range.getClientRects === 'function' ? range.getClientRects()[0] : undefined
+  const box = line ?? row.getBoundingClientRect()
+  return box.height > 0 ? box : null
+}
+
+/**
+ * Whether a line of the list can be read: a line row (not the year heading alone) with its first line of words whole
+ * inside the band. One that was in sight stays so while that line is within the margin of the band, so a row on the
+ * edge cannot switch the card on and off.
+ */
+export function rowsInSight(
+  rows: readonly HTMLElement[],
+  band: { top: number; bottom: number },
+  held: boolean,
+): boolean {
+  return rows.some((row) => {
+    if (row.tagName !== 'LI') return false
+    const line = firstLine(row)
+    if (!line) return false
+    return held
+      ? line.bottom > band.top - READABLE_MARGIN && line.top < band.bottom + READABLE_MARGIN
+      : line.top >= band.top - EDGE_SLACK && line.bottom <= band.bottom + EDGE_SLACK
+  })
+}
+
+/** The list as the card reads it: whole in sight, partly in sight, or out of sight altogether. */
+export type ListSight = 'whole' | 'part' | 'none'
+
+/**
+ * Where the list is now, given where it was a moment ago (`held`), or the first press. Each change it can go back on
+ * takes the margin: a cut list must clear the edges by it to count as whole, and a list in sight must be that far out
+ * of the band to count as gone. A list counts as in sight once a line of it can be read (`rowsInSight`): the year
+ * heading or a sliver of a row is not enough to take the card away.
+ */
+function sightNow(
   wrap: HTMLElement,
   bars: Bars,
-  held: boolean | null,
-): boolean {
+  held: ListSight | null,
+): ListSight {
   const rows = listRows(wrap)
   const band = visibleBand(bars)
   const box = wrap.getBoundingClientRect()
   const x = box.left + box.width / 2
   const inside = { top: pinnedBottom(x, band.top), bottom: pinnedTop(x, band.bottom) }
   // At the first press, and while the list is whole, a row only has to be inside; a cut list has to clear the edges.
-  const margin = held === false ? READABLE_MARGIN : -EDGE_SLACK
-  return rowsInside(rows, inside, margin)
+  if (rowsInside(rows, inside, held === null || held === 'whole' ? -EDGE_SLACK : READABLE_MARGIN)) return 'whole'
+  return rowsInSight(rows, inside, held === 'part' || held === 'whole') ? 'part' : 'none'
 }
 
 /**
- * Whether the list under the chart can be read whole while a year is pressed: its year heading and every line's row
- * inside the part of the screen the app's bars leave free, below whatever is pinned under the header and above the tab
- * bar. Where it can, the phone's card has nothing to add and is not shown. False while nothing is pressed, and where
- * nothing can be measured.
+ * Where the list under the chart is while a year is pressed: whole inside the part of the screen the app's bars leave
+ * free (its year heading and every line's row, below whatever is pinned under the header and above the tab bar), partly
+ * in sight, or out of sight. Whole, the phone's card has nothing to add and is not shown; partly in sight, the card may
+ * not be drawn over it. 'none' while nothing is pressed, and where nothing can be measured.
  *
  * Every decision is drawn in the frame it is made for. As a press begins and whenever `rows` changes (the year pressed,
  * or what the list holds), it is made in a layout effect, before paint, so a list that grows over the edge as the
@@ -107,17 +149,17 @@ export function useListReadable(
   list: RefObject<HTMLElement | null>,
   pressing: boolean,
   rows: unknown,
-): boolean {
-  const [readable, setReadable] = useState(false)
-  const held = useRef<boolean | null>(null)
+): ListSight {
+  const [sight, setSight] = useState<ListSight>('none')
+  const held = useRef<ListSight | null>(null)
   const bars = useRef<Bars | null>(null)
   useLayoutEffect(() => {
     void rows
     if (!pressing || !list.current) return
     bars.current ??= measureBars()
-    const now = readableNow(list.current, bars.current, held.current)
+    const now = sightNow(list.current, bars.current, held.current)
     held.current = now
-    setReadable(now)
+    setSight(now)
   }, [pressing, list, rows])
   useEffect(() => {
     const wrap = list.current
@@ -126,10 +168,10 @@ export function useListReadable(
     const settle = () => {
       frame = 0
       bars.current ??= measureBars()
-      const now = readableNow(wrap, bars.current, held.current)
+      const now = sightNow(wrap, bars.current, held.current)
       if (now === held.current) return
       held.current = now
-      flushSync(() => setReadable(now))
+      flushSync(() => setSight(now))
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(settle)
@@ -158,5 +200,5 @@ export function useListReadable(
       grows?.disconnect()
     }
   }, [pressing, list])
-  return pressing && readable
+  return pressing ? sight : 'none'
 }

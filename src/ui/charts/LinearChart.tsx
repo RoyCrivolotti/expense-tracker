@@ -103,7 +103,7 @@ export interface LinearChartProps {
   todayIndex?: number
   tooltipMode?: 'full' | 'hidden'
   /** Passed straight through to `ChartTooltip`; see its own doc comment. Defaults to true. */
-  dockBelow?: boolean | undefined
+  dockBelow?: boolean | 'never' | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   oneLine?: boolean | undefined
   /** A target above the top of the chart (the FI number), marked on its top edge instead of stretching the axis to it. */

@@ -335,6 +335,13 @@
 .tooltipOverHeader {
   z-index: 25;
 }
+
+/* A panel that would sit over the list under its chart: laid out, so its height still decides its side, but not drawn
+   and not in the way of a tap, even where it is long enough to scroll (`.tooltipScrollable` turns taps back on). */
+.tooltipDocked.tooltipHeldBack {
+  visibility: hidden;
+  pointer-events: none;
+}
 .tooltipAbove {
   bottom: 100%;
   margin-bottom: 0.375rem;

@@ -21,6 +21,12 @@ const MIN_PANEL_HEIGHT = '6.5rem'
 const PANEL_GAP_CSS = '0.375rem'
 const PANEL_GAP = 6
 
+/**
+ * How much more room above a panel kept below must find before it goes back above: so a chart near the top, where the
+ * room above is about what the panel needs, does not send it from one side to the other as the page moves.
+ */
+const SIDE_MARGIN = 8
+
 /** How much less the other side must cut off, in pixels, before a panel that no longer fits swaps to it. */
 const FLIP_MARGIN = 24
 
@@ -145,8 +151,11 @@ export function sideKeepingAbove(
   need: number,
   floor: number,
   gap = PANEL_GAP,
+  current: TooltipSide | null = null,
 ): TooltipSide {
-  return room.above - gap >= Math.min(need, floor) || room.above >= room.below ? 'above' : 'below'
+  // Once below, above has to find the margin more before the panel goes back to it.
+  const margin = current === 'below' ? SIDE_MARGIN : 0
+  return room.above - gap >= Math.min(need, floor) + margin || room.above >= room.below + margin ? 'above' : 'below'
 }
 
 /** Which side a panel is on, and how tall to draw it there. */
@@ -177,9 +186,10 @@ function settleSide(
   const room = roomAround(box.getBoundingClientRect(), visibleBand(bars.current, keepAbove))
   const rawHeight = el.scrollHeight
   const { minPanel, gap } = bars.current
+  const current = held.current?.side ?? null
   const side = keepAbove
-    ? sideKeepingAbove(room, rawHeight, minPanel, gap)
-    : chooseSide(held.current?.side ?? null, room, rawHeight + gap)
+    ? sideKeepingAbove(room, rawHeight, minPanel, gap, current)
+    : chooseSide(current, room, rawHeight + gap)
   const maxHeight = capHeight(room[side], rawHeight, minPanel, gap)
   if (held.current && held.current.side === side && held.current.maxHeight === maxHeight) return
   const next: TooltipPlacement = { side, maxHeight }
