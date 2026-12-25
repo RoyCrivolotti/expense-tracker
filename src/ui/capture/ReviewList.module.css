@@ -542,6 +542,52 @@ section.card {
   }
 }
 
+/*
+ * Where the name, the amount and the button cannot share a line (larger text on any phone, and a 320px phone at any
+ * size), the name takes the line, up to two of them and broken between words, and the amount and the button go under it
+ * at the right; under each other too when even they do not fit side by side. A row's width is what decides, so the rows
+ * of a question, set in by the tie, turn first. At the app's own text size the rows of a 375px phone and wider stay one
+ * line, as they were. The row is still one button over its whole area.
+ */
+.row {
+  container: review-row / inline-size;
+}
+
+@container review-row (max-width: 18rem) {
+  .line,
+  .line.plain {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem 0.55rem;
+  }
+
+  .mid {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  /* Under the name, the button's tap area reaches down only, never up over the name. */
+  .line .pill {
+    margin-top: 0;
+  }
+
+  .title {
+    white-space: normal;
+  }
+
+  .tap .text,
+  .plain .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .body,
   .open .body,

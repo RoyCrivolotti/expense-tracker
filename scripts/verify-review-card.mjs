@@ -46,6 +46,13 @@ const SIDEWAYS = { name: '667x375', width: 667, height: 375 }
 
 /** A row is one line: 58px at the app's type size. */
 const ROW_HEIGHT = 58
+/** On a 320px phone the name, the amount and the button cannot share a line: the name is over the other two, 92px. */
+const TURNED_ROW_HEIGHT = 92
+/** A row's height on this screen at the app's type size, and how a check says it. */
+const rowHeight = (viewport) =>
+  viewport.width < 375
+    ? { px: TURNED_ROW_HEIGHT, says: `the name over the amount and button, ${TURNED_ROW_HEIGHT}px` }
+    : { px: ROW_HEIGHT, says: `one line of ${ROW_HEIGHT}px` }
 /** The smallest tap area the app gives a button. */
 const TAP = 44
 /** What body text has to reach against its background. */
@@ -802,7 +809,7 @@ async function main() {
         await checkKeyboardOnDialog(browser, TABLET)
         for (const viewport of [SMALLEST, SHORT]) await checkSameWithKeyboard(browser, viewport)
         for (const theme of ['light', 'dark']) await checkColours(browser, theme)
-        const helpers = { check, openCard, dialog, box, px, TAP }
+        const helpers = { check, openCard, dialog, box, px, TAP, rowHeight }
         for (const viewport of [PHONE, TABLET, WIDE]) await checkPagerFits(helpers, browser, viewport)
         for (const viewport of [PHONE, WIDE]) await checkPagerMove(helpers, browser, viewport)
         for (const viewport of [PHONE, TABLET]) await checkPagerKeyboard(helpers, browser, viewport)
@@ -817,7 +824,7 @@ async function main() {
         for (const viewport of [SHORT, PHONE, WIDE]) await checkUndoClear({ ...helpers, inView }, browser, viewport)
         for (const viewport of [NARROW, PHONE, WIDE]) await checkSameFits({ ...helpers, card }, browser, viewport)
         for (const viewport of [SMALLEST, PHONE]) await checkSameBlock({ ...helpers, inView }, browser, viewport)
-        const bills = { ...helpers, ROW_HEIGHT }
+        const bills = helpers
         for (const viewport of [NARROW, PHONE, WIDE]) await checkCardBillRows(bills, browser, viewport)
         for (const viewport of [SHORT, PHONE, WIDE]) await checkCardBillBlock(bills, browser, viewport)
         for (const viewport of [PHONE, WIDE]) await checkCardBillPair(bills, browser, viewport)

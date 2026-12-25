@@ -16,8 +16,9 @@ sheet are one lazy chunk with its own line in the bundle budget; the list, the c
 bundle, so the badge needs no download. The list is read when the app opens (and kept current, below), for every approved
 person; for someone who never made a key it comes back empty and the card's chunk is never fetched.
 
-A row is one line and never opens: the amount with its day under it, the name with one note, and one button. Tapping the
-row anywhere else opens the review view, which is the add form. What a row says is decided in
+A row is one line and never opens: the amount with its day under it, the name with one note, and one button. With larger
+text or on a 320px phone, where the three cannot share a line, the name takes the line (two at most) and the amount and
+button go under it at the right. Tapping the row anywhere else opens the review view, which is the add form. What a row says is decided in
 [`reviewRowText.ts`](../src/ui/capture/reviewRowText.ts):
 
 - **The name** is the person's own for the merchant, else the merchant as the bank wrote it, else "Unnamed". The list says whether a text
