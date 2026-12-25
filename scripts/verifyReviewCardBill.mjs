@@ -51,9 +51,12 @@ function measureQuestion(page) {
   })
 }
 
-/** Each row stays one line, and the question on a row is shown whole, not cut. */
+/**
+ * Each row keeps its height (one line, or on a 320px phone the name over the rest), and the question on a row is shown
+ * whole, not cut.
+ */
 export async function checkCardBillRows(
-  { check, openCard, px, ROW_HEIGHT, TAP },
+  { check, openCard, px, rowHeight, TAP },
   browser,
   viewport,
 ) {
@@ -72,8 +75,8 @@ export async function checkCardBillRows(
   check(where, 'the page does not scroll sideways', measured.sideways <= 0, `by ${px(measured.sideways)}`)
   check(
     where,
-    `every row is one line of ${ROW_HEIGHT}px`,
-    measured.heights.every((h) => Math.abs(h - ROW_HEIGHT) <= 1.5),
+    `every row is ${rowHeight(viewport).says}`,
+    measured.heights.every((h) => Math.abs(h - rowHeight(viewport).px) <= 1.5),
     measured.heights.map(px).join(', '),
   )
   const font = await usePhoneWidthFont(page)

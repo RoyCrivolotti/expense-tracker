@@ -1,6 +1,6 @@
 /**
  * A payment whose name is in doubt, in a browser: one named after a monthly charge of another price, and one named
- * from another spelling of its shop. The row says the doubt on its one line and offers Review, never Add, and the
+ * from another spelling of its shop. The row says the doubt in its note and offers Review, never Add, and the
  * review view says why.
  */
 
@@ -45,7 +45,7 @@ const DOUBTS = {
 
 /** `set` is the list of invented payments and the doubt it shows: `usual` or `spelling`. */
 export async function checkNameDoubt(
-  { check, openCard, dialog, px, ROW_HEIGHT },
+  { check, openCard, dialog, px, rowHeight },
   browser,
   viewport,
   set,
@@ -59,7 +59,8 @@ export async function checkNameDoubt(
   if (row === null) return context.close()
   check(where, 'the row says what is in doubt about that name', row.text === doubt.note, row.text)
   check(where, 'the page does not scroll sideways', row.sideways <= 0, `by ${px(row.sideways)}`)
-  check(where, `the row is one line of ${ROW_HEIGHT}px`, Math.abs(row.height - ROW_HEIGHT) <= 1.5, px(row.height))
+  const height = rowHeight(viewport)
+  check(where, `the row is ${height.says}`, Math.abs(row.height - height.px) <= 1.5, px(row.height))
   // At the narrowest phone the note may not fit: that is reported for a person to look at, not failed.
   if (viewport.width >= 375) check(where, 'the note is shown whole', !row.cut, row.text)
   else console.log(`  info ${where}: the note is ${row.cut ? 'cut' : 'shown whole'}`)

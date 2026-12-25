@@ -51,7 +51,7 @@ const reviewOnly = (row) =>
 
 /** The card with payments waiting now and two still to come: the group, its order, its rows and the pager. */
 async function checkGroup(
-  { check, openCard, dialog, px },
+  { check, openCard, dialog, px, rowHeight },
   browser,
   viewport,
   theme,
@@ -63,8 +63,8 @@ async function checkGroup(
   check(where, 'the page does not scroll sideways', seen.sideways <= 0, `by ${px(seen.sideways)}`)
   check(
     where,
-    'every row is one line of 58px',
-    all.every((r) => Math.abs(r.height - 58) <= 1.5),
+    `every row is ${rowHeight(viewport).says}`,
+    all.every((r) => Math.abs(r.height - rowHeight(viewport).px) <= 1.5),
     all.map((r) => px(r.height)).join(', '),
   )
   check(where, 'the card counts two, leaving out the two still to come', seen.count === '2 to review', seen.count)
