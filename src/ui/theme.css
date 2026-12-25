@@ -56,6 +56,14 @@
   --exp-warning: #d97706;
   --exp-danger: #dc2626;
   --exp-track: #e7e7e2;
+  /* A card and a sheet in light are white on the off-white page, as on the sign-in screen. A field is the other way
+     round from what it sits on: white with a hairline on the page, and the page's colour with a hairline on a card or a
+     sheet, which set --exp-field to --exp-field-on-card. Dark keeps its own values, below. */
+  --exp-card: var(--color-surface);
+  --exp-sheet: var(--color-surface);
+  --exp-field: var(--color-surface);
+  --exp-field-on-card: var(--color-bg);
+  --exp-field-edge: var(--color-border);
   /* Text on a tinted pill, measured on the card surface. The bare tone is 2.3 to 3.3:1
      against its own tint in the light theme; mixing in black brings it above 5:1. Dark
      tones already clear 4.9:1. */
@@ -189,6 +197,11 @@ html[data-keyboard-open] {
     --exp-warning: #fbbf24;
     --exp-danger: #f87171;
     --exp-track: #2a2f38;
+    --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
+    --exp-sheet: var(--color-bg);
+    --exp-field: var(--color-surface-muted);
+    --exp-field-on-card: var(--color-surface-muted);
+    --exp-field-edge: transparent;
     --exp-success-text: var(--exp-success);
     --exp-warning-text: var(--exp-warning);
     --exp-danger-text: var(--exp-danger);
@@ -218,6 +231,11 @@ html[data-exp-theme='light'] {
   --exp-warning: #d97706;
   --exp-danger: #dc2626;
   --exp-track: #e7e7e2;
+  --exp-card: var(--color-surface);
+  --exp-sheet: var(--color-surface);
+  --exp-field: var(--color-surface);
+  --exp-field-on-card: var(--color-bg);
+  --exp-field-edge: var(--color-border);
   --exp-success-text: color-mix(in srgb, var(--exp-success) 60%, black);
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
   --exp-danger-text: color-mix(in srgb, var(--exp-danger) 60%, black);
@@ -246,6 +264,11 @@ html[data-exp-theme='dark'] {
   --exp-warning: #fbbf24;
   --exp-danger: #f87171;
   --exp-track: #2a2f38;
+  --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
+  --exp-sheet: var(--color-bg);
+  --exp-field: var(--color-surface-muted);
+  --exp-field-on-card: var(--color-surface-muted);
+  --exp-field-edge: transparent;
   --exp-success-text: var(--exp-success);
   --exp-warning-text: var(--exp-warning);
   --exp-danger-text: var(--exp-danger);

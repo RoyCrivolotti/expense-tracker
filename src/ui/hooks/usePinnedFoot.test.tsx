@@ -136,7 +136,7 @@ describe('the pinned bar', () => {
     const fill = (rule: string) => /\bbackground(?:-color)?:\s*([^;]+);/.exec(rule)?.[1]
 
     expect(pinned).toMatch(/position:\s*sticky;/)
-    expect(fill(pinned)).toBe('var(--color-bg)')
+    expect(fill(pinned)).toBe('var(--exp-sheet)')
     expect(fill(pinned)).toBe(fill(sheet))
   })
 })

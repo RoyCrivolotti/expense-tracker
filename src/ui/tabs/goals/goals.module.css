@@ -339,9 +339,9 @@
   width: 8rem;
   max-width: 50%;
   padding: 0.25rem 0.4rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
@@ -604,9 +604,9 @@
   width: 100%;
   min-width: 0;
   padding: 0.35rem 0.5rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
@@ -1331,7 +1331,7 @@
    covers once the content is scrolled to it (or fits). It sits behind the table's cells, so
    where a cell has a fill of its own the shadow does not show through it. */
 .milestoneScroll {
-  --scroll-cover: var(--color-bg-subtle, color-mix(in srgb, var(--color-text) 4%, var(--color-bg)));
+  --scroll-cover: var(--exp-card);
   --scroll-edge: color-mix(in srgb, var(--color-text) 24%, transparent);
   overflow-x: auto;
   min-width: 0;
@@ -1398,7 +1398,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--color-bg-subtle, color-mix(in srgb, var(--color-text) 4%, var(--color-bg)));
+  background: var(--exp-card);
 }
 
 .milestoneHead,

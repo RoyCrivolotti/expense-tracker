@@ -201,5 +201,5 @@
   bottom: 0;
   z-index: 1;
   padding-top: 0.5rem;
-  background: var(--color-bg);
+  background: var(--exp-sheet);
 }

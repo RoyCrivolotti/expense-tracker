@@ -1,5 +1,6 @@
 .card {
-  background: var(--color-bg-subtle, color-mix(in srgb, var(--color-text) 4%, var(--color-bg)));
+  --exp-field: var(--exp-field-on-card);
+  background: var(--exp-card);
   border: 1px solid var(--color-border);
   border-radius: 1rem;
   padding: 1rem 1.1rem;

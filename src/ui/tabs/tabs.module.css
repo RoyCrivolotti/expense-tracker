@@ -210,9 +210,9 @@
 .search {
   width: 100%;
   padding: 0.6rem 2.25rem 0.6rem calc(26px + 0.5em);
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
@@ -251,9 +251,9 @@
   width: 100%;
   min-width: 0;
   padding: 0.6rem 0.75rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
@@ -305,9 +305,9 @@
   gap: 0.35rem;
   min-width: 0;
   padding: 0.6rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
@@ -387,9 +387,9 @@
 .defaultAccountSelect {
   width: 100%;
   padding: 0.6rem 0.75rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
@@ -428,9 +428,9 @@
 .milestoneLabelInput,
 .milestoneAmountInput {
   padding: 0.5rem 0.6rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.6rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
@@ -981,9 +981,9 @@
   width: 100%;
   min-width: 0;
   padding: 0.6rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;

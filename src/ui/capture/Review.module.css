@@ -87,9 +87,9 @@
   min-height: 2.75rem;
   padding: 0.5rem 1.75rem 0.5rem 0.75rem;
   text-overflow: ellipsis;
-  border: 1px solid transparent;
+  border: 1px solid var(--exp-field-edge);
   border-radius: 0.7rem;
-  background: var(--color-surface-muted);
+  background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
 }
@@ -180,8 +180,8 @@
     z-index: 2;
     margin-top: 0.25rem;
     box-shadow:
-      0 -0.5rem 0 0.5rem var(--color-bg),
-      0 0 0 0.5rem var(--color-bg);
+      0 -0.5rem 0 0.5rem var(--exp-sheet),
+      0 0 0 0.5rem var(--exp-sheet);
   }
 
   :global(html[data-keyboard-open]) .fromWhen {
