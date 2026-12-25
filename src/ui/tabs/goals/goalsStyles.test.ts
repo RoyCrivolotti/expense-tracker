@@ -454,4 +454,12 @@ describe('what a large text size keeps whole on Goals', () => {
     // No size container: one in a card's header made WebKit move the page when a lever took focus.
     expect(stylesheet('tabs/goals/progress.module.css')).not.toMatch(/container(-type)?:/)
   })
+
+  it('gives the Scenarios list’s eye 44px for a finger, and leaves a mouse’s as it was', () => {
+    const coarse = underQuery('tabs/goals/goals.module.css', '(pointer: coarse)')
+    const eye = coarse.inside.find((r) => r.selector === '.chipEye')?.body
+    expect(eye).toMatch(/width:\s*2\.75rem/)
+    expect(eye).toMatch(/min-height:\s*2\.75rem/)
+    expect(coarse.outside).toMatch(/\.chipEye\s*\{[^}]*width:\s*1\.6rem/)
+  })
 })
