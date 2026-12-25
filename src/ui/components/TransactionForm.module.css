@@ -24,13 +24,16 @@
   border: 0;
 }
 
-/* Equal shares of one line, none narrower than its word. A wide font or a narrow phone wraps the last onto a second. */
+/* Equal shares of one line, none narrower than its word. A wide font or a narrow phone wraps the last onto a second.
+   Wrapped lines sit far enough apart for the two 44px tap areas below not to meet: a button is about 2rem + 1.7px
+   tall, so that takes 44px less its height, which is more than 0.4rem only at the default text size. */
 .types {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: max(0.4rem, calc(43px - 2rem)) 0.4rem;
 }
 .typeBtn {
+  position: relative;
   flex: 1 0 0;
   min-width: max-content;
   padding: 0.5rem 0.25rem;
@@ -42,6 +45,12 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+}
+/* A tap area 44px tall around the button's middle while the button is shorter, without changing how it looks. */
+.typeBtn::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
 }
 .typeActive {
   color: #fff;
