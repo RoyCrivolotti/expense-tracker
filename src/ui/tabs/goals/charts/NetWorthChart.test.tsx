@@ -1850,3 +1850,40 @@ describe('NetWorthChart: every line ends at or under the top gridline', () => {
     },
   )
 })
+
+describe('NetWorthChart: the title weighs the plan’s end against its own first figure', () => {
+  const titleOf = () => screen.getByRole('heading', { level: 3 }).textContent ?? ''
+  // A purchase in its second year takes most of a large balance, so the second year is far under the first and the end
+  // is under the first but over the second: read against the wrong year, the title would say "reaches".
+  const dipping = (over: Parameters<typeof makeScenario>[0]) =>
+    makeScenario({
+      id: 4,
+      name: 'Dip',
+      startInvestedCents: 300_000_000,
+      monthlyContributionCents: 0,
+      expectedRealReturn: 0.02,
+      housePriceCents: 400_000_000,
+      downPaymentFraction: 0.6,
+      housePurchaseYear: 1,
+      horizonYears: 10,
+      ...over,
+    })
+
+  it.each([
+    ['starting with the others', '2026-01-01'],
+    ['starting years after another', '2031-01-01'],
+  ])('says "ends at" for a plan that ends under its first figure, %s', (_case, planStartDate) => {
+    const plan = dipping({ planStartDate })
+    const other = makeScenario({ id: 5, name: 'Other', planStartDate: '2026-01-01', horizonYears: 30 })
+    const points = projectNetWorth(scenarioToParams(plan, 0.02))
+    // The case holds: the end is under the first year and over the second.
+    expect(points.at(-1)!.investedCents).toBeLessThan(points[0]!.investedCents)
+    expect(points.at(-1)!.investedCents).toBeGreaterThan(points[1]!.investedCents)
+    render(
+      <AssumedInflationContext.Provider value={0.02}>
+        <NetWorthChart milestones={[]} scenarios={[plan, other]} draft={plan} activeId={plan.id} variant="hero" />
+      </AssumedInflationContext.Provider>,
+    )
+    expect(titleOf()).toMatch(/^Dip ends at /)
+  })
+})
