@@ -274,6 +274,31 @@ const description = (sheet) =>
     .first()
 const submit = (sheet) => sheet.locator('button[type="submit"]').filter({ visible: true }).first()
 
+/** Settings, on its Setup tab. */
+async function setup(page) {
+  await page
+    .getByRole('button', { name: /Settings$/ })
+    .first()
+    .click()
+  await page.getByRole('tab', { name: 'Setup', exact: true }).click()
+}
+
+/** The demo's first flag made one you are paid back for, so the Flagged sheet offers Record reimbursement. */
+async function reimbursableFlag(page) {
+  await setup(page)
+  await page.getByRole('button', { name: 'Manage flags' }).click()
+  await page.getByRole('dialog').last().getByRole('button', { name: /^Edit/ }).first().click()
+  const editor = page.getByRole('dialog').last()
+  const toggle = editor.getByRole('checkbox').or(editor.getByRole('switch')).first()
+  if (!(await toggle.isChecked())) await toggle.click({ force: true })
+  await editor.getByRole('button', { name: /^Save/ }).click()
+  await page.waitForTimeout(400)
+  for (let open = await page.getByRole('dialog').count(); open > 0; open--) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(300)
+  }
+}
+
 const CASES = [
   { name: 'editing a payment, Amount', open: editOne, field: amount, save: submit },
   { name: 'editing a payment, Description', open: editOne, field: description, save: submit },
@@ -300,6 +325,48 @@ const CASES = [
     },
     field: (sheet) => sheet.getByLabel('Total installments'),
     save: submit,
+  },
+  // Three other sheets with text fields, which share the payment sheet's header and field placement.
+  {
+    name: 'adding a category, its name',
+    open: async (page) => {
+      await setup(page)
+      await page.getByRole('button', { name: '+ Add category' }).click()
+    },
+    field: (sheet) => sheet.getByRole('textbox').first(),
+    save: (sheet) => sheet.getByRole('button', { name: /^Add category$/ }),
+  },
+  {
+    name: 'starting a copy of a plan later, its name',
+    open: async (page) => {
+      await page
+        .getByRole('button', { name: /Goals$/ })
+        .first()
+        .click()
+      await page
+        .getByRole('button', { name: /^Start a copy later/ })
+        .first()
+        .click()
+    },
+    field: (sheet) => sheet.getByRole('textbox').first(),
+    save: (sheet) => sheet.getByRole('button', { name: /^Create scenario$/ }),
+  },
+  {
+    name: 'recording a reimbursement, its amount',
+    open: async (page) => {
+      await reimbursableFlag(page)
+      await page.getByRole('button', { name: 'Transactions' }).first().click()
+      await page
+        .getByRole('button', { name: /^Flagged/ })
+        .first()
+        .click()
+      await page.evaluate(() => {
+        for (const group of document.querySelectorAll('details')) group.open = true
+      })
+      await page.getByRole('button', { name: 'Record reimbursement' }).first().click()
+    },
+    field: (sheet) => sheet.getByRole('textbox').first(),
+    save: (sheet) => sheet.getByRole('button', { name: /^Record / }),
   },
 ]
 
