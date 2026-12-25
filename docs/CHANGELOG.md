@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A quieter header)
+
+- **The menu, refresh button and month in the header lose the boxes round them.** They are the same controls in the same places, and the header is as tall as before.
+- **With larger text on a phone every tab stays on the screen with its name, and the month keeps both its arrows.** Settings, and on the smallest phones Goals, used to go past the edge of the screen and could not be tapped; the next-month arrow did the same. The tab names now stop growing at the size five fit side by side.
+
 ## December 2026 (The Goals chart's card on a phone, back)
 
 - **Pressing the Goals chart on a phone shows a card again**, now one line for each scenario: its colour, drawn plain, dashed or dotted as its line is and as the list draws it, its name and its figure for the year you press, in the order of the list under the chart and with the same figures. A name too long for the line is cut short; where two names start alike, the part where they differ is the part that stays.
