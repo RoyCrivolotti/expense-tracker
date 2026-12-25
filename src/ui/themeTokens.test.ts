@@ -214,7 +214,8 @@ describe("Keel's colours", () => {
       }
     })
 
-    it(`tell a panel from the page by its tone, ${name}`, () => {
+    it(`tell a panel from the page by its tone, since its edge is see-through, ${name}`, () => {
+      expect(tokens['--exp-panel-edge']).toBe('transparent')
       expect(contrast(draw('--exp-card', tokens), draw('--exp-page', tokens))).toBeGreaterThanOrEqual(1.12)
     })
 
@@ -262,6 +263,15 @@ describe('the style sheets', () => {
   it('paint the body the page’s colour, which iOS shows past the ends of the page when it bounces', () => {
     expect(sets('src/ui/theme.css', 'body', 'background')).toBe('var(--exp-page)')
     expect(sets('src/ui/theme.css', '.expRoot', 'background')).toBe('var(--exp-page)')
+  })
+
+  it('paint what a panel scrolls under the page’s colour, so the panel’s step from the page is its step from the bar', () => {
+    const bars = [
+      ['src/ui/nav/AppShell.module.css', '.header'],
+      ['src/ui/nav/AppShell.module.css', '.bottomBar'],
+      ['src/ui/tabs/tabs.module.css', '.batchBar'],
+    ] as const
+    for (const [file, selector] of bars) expect(sets(file, selector, 'background'), selector).toBe('var(--exp-page)')
   })
 
   it('put the page’s own line and ground back to a card’s wherever a field’s are, so controls on a card keep their look', () => {
