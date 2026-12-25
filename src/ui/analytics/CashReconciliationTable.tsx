@@ -34,7 +34,7 @@ function CashReconRow({
       <td>
         {fullMonthLabel(row.month)}
         {row.reconciled ? (
-          <span className={styles.reconciled} title="Reconciled: all card statements paid and cash entered">
+          <span className={styles.reconciled} title="Reconciled: all card statements paid or settled, and cash entered">
             ✓
           </span>
         ) : null}

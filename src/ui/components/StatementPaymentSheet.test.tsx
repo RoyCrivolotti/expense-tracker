@@ -254,12 +254,23 @@ describe('StatementPaymentSheet — a month that comes to a credit', () => {
     expect(screen.getByText('Settled').className).toContain(pillStyles.success!)
   })
 
-  it('keeps a charge, and a month of zero, as they were', () => {
-    renderSheet({ amountCents: 0, paid: false, paidOn: undefined })
+  it('keeps a charge as it was: Charge, Due, the paid date and Mark as paid', () => {
+    renderSheet({ amountCents: 12_345, paid: false, paidOn: undefined })
 
     expect(screen.getByText(/^Charge/)).toBeInTheDocument()
     expect(screen.getByText('Due')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Mark as paid' })).toBeInTheDocument()
     expect(screen.getByText('Paid date controls where this debit appears in Transactions.')).toBeInTheDocument()
+  })
+
+  it('reads a month at exactly 0,00 as its row does, Nothing to settle, with nothing to mark', () => {
+    renderSheet({ amountCents: 0, paid: false, paidOn: undefined })
+
+    const pill = screen.getByText('Nothing to settle')
+    expect(pill.className).toContain(pillStyles.neutral!)
+    expect(screen.getByText(/^0,00\s€$/)).toBeInTheDocument()
+    expect(screen.queryByText(/Charge|Credit|Due|Paid date controls/)).toBeNull()
+    expect(screen.queryByLabelText(/^Statement (paid|settled) on$/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Mark as/ })).toBeNull()
   })
 })

@@ -8,22 +8,9 @@ import { EXIT_MS, exitVars } from '../hooks/motion'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { useExit } from '../hooks/usePresence'
 import { useToast } from '../hooks/useToast'
-import { differenceLine, monthName } from './cardBillText'
+import { choiceLabel, differenceLine, doneWord, monthName, primaryLabel } from './cardBillText'
 import styles from './Review.module.css'
 import { saveProblem } from '../saveProblem'
-
-/** "Iberia Icon, December": a card as a choice, with the month it would pay. */
-function choiceLabel(card: SeedBillCard): string {
-  const { statement } = card
-  return statement.kind === 'nothing' ? card.name : `${card.name}, ${monthName(statement.yearMonth)}`
-}
-
-/** The primary button's words for what the chosen card's statement allows. */
-function primaryLabel(card: SeedBillCard): string {
-  const { statement } = card
-  if (statement.kind === 'to-pay') return `Mark ${monthName(statement.yearMonth)} paid`
-  return statement.kind === 'paid' ? 'Remove, already paid' : 'Remove as card bill'
-}
 
 /** What the app knows of the chosen card's statement, and how the bank's charge compares with it. */
 function StatementLines({ card, amountCents }: { card: SeedBillCard; amountCents: number }) {
@@ -31,7 +18,11 @@ function StatementLines({ card, amountCents }: { card: SeedBillCard; amountCents
   const { statement } = card
   if (statement.kind === 'nothing') return <p className={styles.billText}>Nothing logged on {card.name} to pay.</p>
   if (statement.kind === 'paid')
-    return <p className={styles.billText}>Already marked paid on {shortDayLabel(statement.paidOn)}.</p>
+    return (
+      <p className={styles.billText}>
+        Already marked {doneWord(statement.totalCents)} on {shortDayLabel(statement.paidOn)}.
+      </p>
+    )
   return (
     <>
       <p className={styles.billText}>

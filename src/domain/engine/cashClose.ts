@@ -6,7 +6,7 @@
  * bridge that explains it.
  */
 import type { ExpenseSettings, Transaction } from '../types'
-import type { CashRow } from './cashReconciliation'
+import { statementsSettled, type CashRow } from './cashReconciliation'
 
 /** Expected and counted differ by tens of euros on tens of thousands; under this, the month is square. */
 export const CASH_DRIFT_TOLERANCE_CENTS = 500
@@ -16,8 +16,8 @@ export type MonthCloseStatus = 'counted' | 'drift' | 'ready' | 'waiting' | 'open
 /**
  * counted: cash entered and the month's new drift sits inside the tolerance.
  * drift:   cash entered, and this month added real drift to chase.
- * ready:   every statement is paid and the cash can be counted now.
- * waiting: a card statement is still unpaid, so counting would be meaningless.
+ * ready:   every card statement is paid, or settled for a credit, and the cash can be counted now.
+ * waiting: a card statement is still to pay or to settle, so counting would be meaningless.
  * open:    the month under way or a later one (when `openMonth` is given): it has not ended.
  * untracked: uncounted and older than the first month ever counted (`countingStart`), from
  *          before counting began: there is nothing to reconcile and nothing to ask for.
@@ -37,7 +37,7 @@ export function monthCloseStatus(
   }
   if (countingStart && row.month < countingStart) return 'untracked'
   if (openMonth !== undefined && row.month >= openMonth) return 'open'
-  return row.unpaidLiabilityCents > 0 ? 'waiting' : 'ready'
+  return statementsSettled(row.cardCharges.values()) ? 'ready' : 'waiting'
 }
 
 /** The first month whose cash was ever counted, or null while nothing has been. */

@@ -276,7 +276,8 @@
 /* Signals */
 .signalRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  /* Capped at the row's width: 14rem at large text is wider than a narrow phone leaves. */
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1rem;
 }
 

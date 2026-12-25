@@ -39,7 +39,7 @@ function sentenceOf(
   }
   return {
     title: `${fullMonthLabel(signal.month)} is ready to count`,
-    body: 'Its card statements are paid. Enter the cash you hold to close the month.',
+    body: 'Its card statements are paid or settled. Enter the cash you hold to close the month.',
     go: 'Reconcile',
     view: 'cash',
   }

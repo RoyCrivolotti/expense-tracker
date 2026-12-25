@@ -1,7 +1,7 @@
 /**
  * A card month whose refunds are larger than its spending, through every reading of cash, before and after it is
  * marked. Marking it (settling it, in the app's words) is the same mark paying a statement is, so these figures are the
- * ones main gives a credit month marked paid; nothing here is new behaviour, and the test says so for the next change.
+ * ones a credit month marked paid has always had. The month-close check waits on each card on its own, a credit included.
  */
 import { describe, expect, it } from 'vitest'
 import { makeTransaction } from '#src/testing/factories.ts'
@@ -50,7 +50,7 @@ function readings(statements: AccountStatement[]) {
 }
 
 describe('a credit month, unmarked and then settled, read as main reads it', () => {
-  it('leaves an unmarked credit out of cash, its rows forecast, signed under Unpaid, and offsetting the other card', () => {
+  it('leaves an unmarked credit out of cash, its rows forecast, signed under Unpaid, and the month waiting', () => {
     expect(readings([])).toEqual({
       creditRows: ['forecast', 'forecast'],
       nimbus: { chargeCents: -29_050, paid: false },
@@ -59,9 +59,9 @@ describe('a credit month, unmarked and then settled, read as main reads it', () 
         ['2026-06', 100_000],
         ['2026-07', 100_000],
       ],
-      // Iberia's 100 € due less Nimbus's 290,50 € credit: the month reads as ready to count.
+      // The unpaid total still nets Iberia's 100 € against the credit, but the month waits for both cards.
       unpaid: -19_050,
-      close: 'ready',
+      close: 'waiting',
     })
   })
 

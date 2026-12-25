@@ -54,7 +54,7 @@ async function saveStatement(
 export function StatementToggles({ model, onToggle }: Props) {
   const [pending, setPending] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingKey | null>(null)
-  const { deferred, months, reconciliation, chargeCents } = useStatementCharges(model)
+  const { cards, deferred, reconciliation, chargeCents } = useStatementCharges(model)
 
   const save = (
     accountId: number,
@@ -84,10 +84,11 @@ export function StatementToggles({ model, onToggle }: Props) {
 
   return (
     <div className={styles.wrap}>
-      {deferred.map((account) => (
+      {cards.map(({ account, months, archived }) => (
         <AccountStatements
           key={account.id}
           account={account}
+          archived={archived}
           months={months}
           model={model}
           pending={pending}
