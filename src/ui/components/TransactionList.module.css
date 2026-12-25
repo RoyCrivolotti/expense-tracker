@@ -114,7 +114,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--color-bg);
+  background: var(--exp-ground);
 }
 .dayToggleBtn {
   flex: 1;
@@ -167,7 +167,7 @@
   width: 100%;
   min-height: 1.75rem;
   padding: 0 0.25rem;
-  background: var(--color-bg);
+  background: var(--exp-ground);
   color: var(--color-text-muted);
 }
 .dayHeaderSelect[data-state='partial'],
@@ -195,17 +195,17 @@
   width: 1.05rem;
   height: 1.05rem;
   flex: none;
-  border: 1.5px solid var(--color-border);
+  border: 1.5px solid var(--exp-line);
   border-radius: 0.25rem;
-  background: var(--color-bg);
+  background: var(--exp-ground);
 }
 .dayCheckbox[data-checked='true'] {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 2px var(--color-bg);
+  box-shadow: inset 0 0 0 2px var(--exp-ground);
 }
 .dayHeaderSelect[data-state='partial'] .dayCheckbox {
-  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-accent) 40%, var(--exp-ground));
   border-color: var(--color-accent);
 }
 /* Quieter than the date by its colour, not by opacity, which took it under 4.5:1. */
@@ -243,7 +243,7 @@
   color: inherit;
   font: inherit;
   padding: 0.6rem 0.25rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--exp-line);
   cursor: pointer;
 }
 .row:hover {
@@ -261,7 +261,7 @@
 .rowWithAction {
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--exp-line);
   container: row-with-action / inline-size;
 }
 /* Same look as .row, minus the border/width it hands off to .rowWithAction, and
@@ -343,19 +343,19 @@
 .swipeWrap {
   position: relative;
   overflow: hidden;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--exp-line);
 }
 .swipeWrap .row {
   border-bottom: 0;
-  background: var(--color-bg);
+  background: var(--exp-ground);
 }
 .swipeSlide {
   position: relative;
   z-index: 1;
   width: 100%;
-  background: var(--color-bg);
+  background: var(--exp-ground);
   touch-action: pan-y;
-  box-shadow: 1px 0 0 var(--color-bg);
+  box-shadow: 1px 0 0 var(--exp-ground);
   transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .swipeSlideDragging {
@@ -370,7 +370,7 @@
 .copyAction {
   width: 4.5rem;
   border: 0;
-  background: color-mix(in srgb, var(--color-text) 12%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-text) 12%, var(--exp-ground));
   color: var(--color-text);
   font: inherit;
   font-size: 0.78rem;
@@ -393,7 +393,7 @@
   align-items: center;
   gap: 0.65rem;
   padding: 0.6rem 0.25rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--exp-line);
   cursor: pointer;
 }
 .rowInner {

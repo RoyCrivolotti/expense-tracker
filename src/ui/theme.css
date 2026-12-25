@@ -62,9 +62,17 @@
   --exp-warning: #d97706;
   --exp-danger: #a82117;
   --exp-track: #e7e7e2;
-  /* A card and a sheet in light are white on the off-white page, as on the sign-in screen. A field is the other way
-     round from what it sits on: white with a hairline on the page, and the page's colour with a hairline on a card or a
-     sheet, which set --exp-field to --exp-field-on-card. Dark keeps its own values, below. */
+  /* The page, a step darker than --color-bg, which stays the recessed colour inside a card or a sheet. */
+  --exp-page: #ecece8;
+  --exp-page-line: #d7d7d1;
+  /* What a control is recessed into, and the line under a row: the page's own here, and --color-bg and --color-border
+     inside a card or a sheet, which set them beside --exp-field. The page's line is darker by the page's step. */
+  --exp-ground: var(--exp-page);
+  --exp-line: var(--exp-page-line);
+  /* A card and a sheet in light are white on the grey page, as on the sign-in screen. A field, and a small button with a
+     fill of its own, is the other way round from what it sits on: white with a hairline on the page, and a light grey
+     with a hairline on a card or a sheet, which set --exp-field to --exp-field-on-card. Dark keeps its own values,
+     below. */
   --exp-card: var(--color-surface);
   --exp-sheet: var(--color-surface);
   --exp-field: var(--color-surface);
@@ -208,6 +216,8 @@ html[data-keyboard-open] {
     --exp-warning: #fbbf24;
     --exp-danger: #f28b82;
     --exp-track: #2a2f38;
+    --exp-page: #090b0e;
+    --exp-page-line: var(--color-border);
     --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
     --exp-sheet: var(--color-bg);
     --exp-field: var(--color-surface-muted);
@@ -243,6 +253,8 @@ html[data-exp-theme='light'] {
   --exp-warning: #d97706;
   --exp-danger: #a82117;
   --exp-track: #e7e7e2;
+  --exp-page: #ecece8;
+  --exp-page-line: #d7d7d1;
   --exp-card: var(--color-surface);
   --exp-sheet: var(--color-surface);
   --exp-field: var(--color-surface);
@@ -277,6 +289,8 @@ html[data-exp-theme='dark'] {
   --exp-warning: #fbbf24;
   --exp-danger: #f28b82;
   --exp-track: #2a2f38;
+  --exp-page: #090b0e;
+  --exp-page-line: var(--color-border);
   --exp-card: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
   --exp-sheet: var(--color-bg);
   --exp-field: var(--color-surface-muted);
@@ -364,9 +378,13 @@ body {
   overscroll-behavior-y: contain;
 }
 
+body {
+  background: var(--exp-page);
+}
+
 .expRoot {
   min-height: 100dvh;
-  background: var(--color-bg);
+  background: var(--exp-page);
   color: var(--color-text);
   overflow-x: clip;
   max-width: 100%;

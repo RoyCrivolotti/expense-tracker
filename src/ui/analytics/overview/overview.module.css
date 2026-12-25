@@ -73,7 +73,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--exp-line);
 }
 
 .figureRow {
@@ -81,7 +81,7 @@
   display: flex;
   align-items: center;
   padding: 0.625rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--exp-line);
 }
 
 /* Spaced by margins, not a gap, so a line taken away takes its spacing with it. */

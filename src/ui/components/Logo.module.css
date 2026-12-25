@@ -28,7 +28,7 @@
 
 /* The gap that lifts the egg off the nest is the colour of whatever the mark sits on. */
 .gap {
-  stroke: var(--logo-ground, var(--color-bg));
+  stroke: var(--logo-ground, var(--exp-page));
   stroke-width: 19;
 }
 

@@ -30,6 +30,8 @@
 
 .monthCard {
   --exp-field: var(--exp-field-on-card);
+  --exp-ground: var(--color-bg);
+  --exp-line: var(--color-border);
   background: var(--exp-card);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
@@ -70,6 +72,8 @@
 /* Accordion */
 .accordion {
   --exp-field: var(--exp-field-on-card);
+  --exp-ground: var(--color-bg);
+  --exp-line: var(--color-border);
   background: var(--exp-card);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;

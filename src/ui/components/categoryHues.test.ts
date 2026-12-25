@@ -100,7 +100,7 @@ describe('category colours', () => {
     it(`gives every letter 4.5:1 against its own disc on every ${name} surface`, () => {
       const { tint, ink } = discShares()
       const text = rgb(base['--color-text']!)
-      const page = rgb(base['--color-bg']!)
+      const page = rgb(base['--exp-page']!)
       const hover = hoverShare()
       // What a disc is drawn on: the page, the surfaces and fields, a Card as this theme's `--exp-card` draws it (white
       // in light, the page with a little text colour in it in dark), and a transaction row's hover on either.
