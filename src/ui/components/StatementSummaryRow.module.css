@@ -120,7 +120,57 @@
   font-size: 1.2rem;
   line-height: 1;
 }
+/* The amount and the chevron, kept together. Only the plain row lays them out as a group; elsewhere they sit in the
+   row as if the group were not there. */
+.end {
+  display: contents;
+}
 .amountMuted {
   color: var(--color-text-muted);
   font-weight: 550;
+}
+/* Straight on its section's card, spaced like a transaction row: no box, a hairline between cards. The tints are mixed
+   with transparent so they follow whatever surface the card has. The button keeps its own tint: it is the one
+   thing here that is pressed, and has to look it. */
+.plain {
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  container-type: inline-size;
+}
+.plain + .plain {
+  border-top: 1px solid var(--color-border);
+}
+.plain .row {
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+  padding: 0.6rem 0.25rem;
+}
+/* The name never runs into the amount. The name may shrink to its longest word and no further, so when that word and
+   the amount cannot share the line, the amount moves under the name and the words stay whole. A single word wider
+   than the row (beside its icon) is capped there and breaks; 3.25rem is the row's padding, the icon and the gap. */
+.plain .body {
+  min-width: min-content;
+}
+.plain .title,
+.plain .meta {
+  max-width: calc(100cqi - 3.25rem);
+  overflow-wrap: break-word;
+}
+.plain .end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+.plain .rowButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.plain .iconWrap {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.plain .markPaid {
+  width: 100%;
+  margin: 0.1rem 0 0.6rem;
 }
