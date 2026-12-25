@@ -75,6 +75,19 @@ describe('useTitleName', () => {
     expect(container.querySelectorAll('h3')).toHaveLength(1)
   })
 
+  it('sizes its copy of the heading to the fraction of a pixel, not to the width rounded up', () => {
+    // A heading 250.81px wide, which clientWidth gives as 251: a copy 251px wide fitted on three lines a title that took four.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(251)
+    const widths: string[] = []
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.style.visibility === 'hidden') widths.push(this.style.width)
+      return { width: 250.81, height: 20 * Math.ceil((this.textContent ?? '').length / 30) } as DOMRect
+    })
+    render(<Title title={words(long)} narrow />)
+    expect(widths.length).toBeGreaterThan(0)
+    expect(new Set(widths)).toEqual(new Set(['250.81px']))
+  })
+
   it('leaves the name whole on a wide screen, where it is not to be cut, and where it already fits', () => {
     lines()
     const { rerender } = render(<Title title={words(long)} narrow={false} />)
