@@ -6,7 +6,8 @@
  * adding a category or an account, editing a category, an account, a flag, a label, an installment plan or the opening
  * balances, the filters, starting a copy of a plan later, recording a reimbursement, and each step of running setup
  * again. Adding a flag or a label is the same form as editing one, and the To review card's sheets have their own
- * keyboard checks in `verify-review-card.mjs`.
+ * keyboard checks in `verify-review-card.mjs`. And of the suggestions under the description of a payment being edited: in
+ * sight above the keyboard and below the header at every size, and on a computer.
  *
  * A headless browser draws no keyboard. As in `verify-review-card.mjs`, the window is cut to the room a keyboard
  * leaves and the page is marked the way `useKeyboardOpen` marks it on a phone. What only a phone shows is not
@@ -37,6 +38,12 @@ const PHONES = [
   { name: '393x852', width: 393, height: 852, keyboardUp: 390 },
   { name: '375x667', width: 375, height: 667, keyboardUp: 320 },
   { name: '320x568', width: 320, height: 568, keyboardUp: 273 },
+]
+
+/** Also where the suggestions are checked: a wide phone, and a computer, which has no keyboard on the screen. */
+const LIST_SCREENS = [
+  { name: '430x932', width: 430, height: 932, keyboardUp: 447 },
+  { name: '1280x800', width: 1280, height: 800 },
 ]
 
 const failures = []
@@ -301,6 +308,160 @@ async function checkSheet(
     `at ${px(closeEnd.top)}..${px(closeEnd.bottom)}, on top ${closeEnd.onTop}`,
   )
   await context.close()
+}
+
+/** How many suggestions a phone has to show without scrolling the list. */
+const IN_SIGHT = 3
+/** The one case with no room for that: the shortest phone, with the text at 150%, shows this many. */
+const SHORTEST = { name: '320x568', text: 24, inSight: 2 }
+
+/** A description with no space to break at, as a bank can send one. */
+const LONG = `EXAMPLE${'LONGMERCHANTNAME'.repeat(5)}`
+
+/** Where the open list is against the sheet, its header and the window, and what of its rows a tap would reach. */
+function listPlace(sheet) {
+  return sheet.evaluate((el) => {
+    const list = el.querySelector('[role="listbox"]')
+    if (!list) return null
+    const box = list.getBoundingClientRect()
+    const rows = [...list.children].map((row) => {
+      const r = row.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      // The row's text, without the space under it.
+      const foot = r.bottom - parseFloat(getComputedStyle(row).paddingBottom)
+      return { whole: r.top >= box.top - 0.5 && foot <= box.bottom + 0.5 && hit === row, active: row.ariaSelected }
+    })
+    return {
+      top: box.top,
+      bottom: box.bottom,
+      header: el.querySelector('[data-sheet-header]').getBoundingClientRect().bottom,
+      foot: Math.min(el.getBoundingClientRect().bottom, innerHeight),
+      whole: rows.filter((row) => row.whole).length,
+      rows: rows.length,
+      activeInSight: rows.some((row) => row.active === 'true' && row.whole),
+      sideways: list.scrollWidth - list.clientWidth,
+    }
+  })
+}
+
+/** The suggestions of a payment being edited, with the text at 100, 125 and 150%. */
+async function checkEditLists(
+  browser,
+  screen,
+) {
+  const { context, page } = await openList(browser, screen)
+  const sheet = page.getByRole('dialog', { name: 'Edit transaction' })
+  // One row takes the long name, so that it is among the suggestions of the next.
+  await page
+    .getByRole('button', { name: /Café brunch/ })
+    .first()
+    .click()
+  await description(sheet).fill(LONG)
+  await submit(sheet).click()
+  // The message that the row was saved would lie over the list.
+  await page.getByText('Transaction updated').waitFor()
+  await page.getByText('Transaction updated').waitFor({ state: 'detached' })
+  for (const text of [16, 20, 24]) {
+    await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), text)
+    await page
+      .getByRole('button', { name: /Weekly shop/ })
+      .first()
+      .click()
+    const inSightHere = screen.name === SHORTEST.name && text === SHORTEST.text ? SHORTEST.inSight : IN_SIGHT
+    await checkEditList(
+      page,
+      sheet,
+      { ...screen, inSightHere },
+      `${screen.name} at ${(text / 16) * 100}% editing a payment, suggestions`,
+    )
+    await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', false))
+    await page.setViewportSize({ width: screen.width, height: screen.height })
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Discard', exact: true }).click()
+    await sheet.waitFor({ state: 'detached' })
+  }
+  await context.close()
+}
+
+/**
+ * The suggestions of a payment being edited: none until something is typed, then a list that is wholly inside what the
+ * sheet shows, and a pick that changes the description and nothing else.
+ */
+async function checkEditList(
+  page,
+  sheet,
+  screen,
+  where,
+) {
+  const box = description(sheet)
+  const others = () => sheet.locator('select').evaluateAll((all) => all.map((one) => one.value).join())
+  const before = await others()
+  await box.click()
+  if (screen.keyboardUp) await keyboardUp(page, screen)
+  check(where, 'no list for a description only looked at', (await listPlace(sheet)) === null)
+
+  // A letter the long name has none of, so that every row is one line.
+  await box.fill('s')
+  await page.waitForTimeout(150)
+  const at = await listPlace(sheet)
+  check(
+    where,
+    'the list is below the header and above the foot of what the sheet shows',
+    at !== null && at.top >= at.header && at.bottom <= at.foot + 0.5,
+    at && `${px(at.top)}..${px(at.bottom)}, header ends ${px(at.header)}, foot ${px(at.foot)}`,
+  )
+  const enough = (list) => list?.rows > IN_SIGHT && list.whole >= screen.inSightHere
+  check(where, `at least ${screen.inSightHere} suggestions are in sight`, enough(at), `${at?.whole} of ${at?.rows}`)
+  const field = await placeOf(page, box)
+  check(where, 'the field is whole, below the header', inSight(field) && field.top >= at?.header, JSON.stringify(field))
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForTimeout(100)
+  check(
+    where,
+    'the arrow keys bring the last suggestion in sight',
+    (await listPlace(sheet))?.activeInSight === true,
+    JSON.stringify(await listPlace(sheet)),
+  )
+
+  await box.fill('longmerchant')
+  await page.waitForTimeout(150)
+  const long = await listPlace(sheet)
+  check(where, 'a long name breaks instead of scrolling sideways', long?.sideways === 0, `${long?.sideways}px over`)
+
+  await box.fill('s')
+  await page.waitForTimeout(150)
+  await sheet.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await page.waitForTimeout(100)
+  const close = await placeOf(page, sheet.getByRole('button', { name: 'Close', exact: true }))
+  if (screen.keyboardUp) check(where, 'Close is over the list as the sheet scrolls', inSight(close))
+  await page.keyboard.press('Escape')
+  check(where, 'Escape closes the list and not the sheet', (await listPlace(sheet)) === null && (await box.isVisible()))
+
+  if (screen.keyboardUp) {
+    await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', false))
+    await page.setViewportSize({ width: screen.width, height: screen.height })
+    // Emptied first: the box holds the same letter, and putting it in again would be no typing.
+    await box.fill('')
+    await box.fill('s')
+    await keyboardUp(page, screen)
+    const risen = await listPlace(sheet)
+    check(
+      where,
+      'a list that was open as the keyboard came up is fitted above it',
+      enough(risen) && risen.bottom <= risen.foot + 0.5,
+      JSON.stringify(risen),
+    )
+  }
+
+  await box.fill('electric')
+  await sheet.getByRole('option', { name: 'Electric bill' }).click()
+  check(
+    where,
+    'a tap changes the description, keeps the category and account, and leaves the sheet open',
+    (await box.inputValue()) === 'Electric bill' && (await others()) === before && (await listPlace(sheet)) === null,
+    `${await box.inputValue()}, selects ${before} then ${await others()}`,
+  )
 }
 
 const addNew = (page) => page.getByRole('button', { name: 'Add transaction', exact: true }).first().click()
@@ -575,6 +736,8 @@ async function main() {
       try {
         console.log(`\n${engine}`)
         for (const phone of PHONES) for (const c of CASES.filter(chosen)) await checkSheet(browser, phone, c)
+        const lists = chosen({ name: 'editing a payment, suggestions' }) ? [...PHONES, ...LIST_SCREENS] : []
+        for (const screen of lists) await checkEditLists(browser, screen)
       } finally {
         await browser.close()
       }
