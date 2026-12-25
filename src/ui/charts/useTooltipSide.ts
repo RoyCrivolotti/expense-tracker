@@ -6,6 +6,8 @@ export type TooltipSide = 'above' | 'below'
 // chart sitting against one of them has no room on that side, however far the page goes.
 const HEADER_HEIGHT = 'calc(3.8rem + env(safe-area-inset-top, 0px))'
 const TAB_BAR_HEIGHT = 'calc(var(--exp-bottom-bar, 4rem) + env(safe-area-inset-bottom, 0px))'
+/** The status bar and the notch above the page, which nothing of the app's may cover. */
+const SAFE_TOP = 'env(safe-area-inset-top, 0px)'
 
 /** The least a panel is ever shrunk to: enough for its title and a couple of rows. Below this, a
  *  sliver that scrolls is worse than a slightly bigger box that clips into a bar. */
@@ -26,6 +28,8 @@ const FLIP_MARGIN = 24
 function lengthPx(css: string): number {
   const probe = document.createElement('div')
   probe.style.cssText = `position:fixed;top:0;visibility:hidden;pointer-events:none;height:${css}`
+  // What it measures, for a test that lays nothing out to answer for it.
+  probe.dataset.length = css
   document.body.appendChild(probe)
   const px = probe.getBoundingClientRect().height
   probe.remove()
@@ -39,6 +43,7 @@ export interface Bars {
   tabBar: number
   minPanel: number
   gap: number
+  safeTop: number
 }
 
 export function measureBars(): Bars {
@@ -47,16 +52,23 @@ export function measureBars(): Bars {
     tabBar: lengthPx(TAB_BAR_HEIGHT),
     minPanel: lengthPx(MIN_PANEL_HEIGHT),
     gap: lengthPx(PANEL_GAP_CSS),
+    safeTop: lengthPx(SAFE_TOP),
   }
 }
 
-/** The part of the screen the app's bars leave free, in client coordinates. */
-export function visibleBand(bars: Bars = measureBars()): { top: number; bottom: number } {
+/**
+ * The part of the screen the app's bars leave free, in client coordinates. `overHeader` counts the header's room too,
+ * down from the status bar, for a panel drawn over the header (`.tooltipOverHeader`).
+ */
+export function visibleBand(
+  bars: Bars = measureBars(),
+  overHeader = false,
+): { top: number; bottom: number } {
   // The visual viewport moves with the toolbar and a pinch, so it is read fresh every time.
   const vv = window.visualViewport
   const offsetTop = vv?.offsetTop ?? 0
   return {
-    top: offsetTop + bars.header,
+    top: offsetTop + (overHeader ? bars.safeTop : bars.header),
     bottom: offsetTop + (vv?.height ?? window.innerHeight) - bars.tabBar,
   }
 }
@@ -161,7 +173,8 @@ function settleSide(
   const el = panel.current
   if (!box || !el) return
   bars.current ??= measureBars()
-  const room = roomAround(box.getBoundingClientRect(), visibleBand(bars.current))
+  // A panel that keeps above its chart may cover the header while it shows, so it has the room down from the status bar.
+  const room = roomAround(box.getBoundingClientRect(), visibleBand(bars.current, keepAbove))
   const rawHeight = el.scrollHeight
   const { minPanel, gap } = bars.current
   const side = keepAbove

@@ -41,8 +41,9 @@ interface Props {
   chart?: RefObject<HTMLElement | null>
   /**
    * Whether the docked panel may take whichever side has more room. False for a chart with its own list below it, which
-   * the hand covers: the panel keeps above, scrolling its rows where it does not fit, and goes below only where not even
-   * a short panel fits above (`sideKeepingAbove`). Defaults to true.
+   * the hand covers: the panel keeps above, drawn over the app's header if it needs that room, scrolling its rows where
+   * they still do not fit, and goes below only where not even a short panel fits above (`sideKeepingAbove`). Defaults
+   * to true.
    */
   dockBelow?: boolean | undefined
   /**
@@ -202,7 +203,7 @@ function DockedPanel({
   return (
     <div
       ref={ref}
-      className={`${styles.tooltipDocked} ${sideClass}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}`}
+      className={`${styles.tooltipDocked} ${sideClass}${dockBelow === false ? ` ${styles.tooltipOverHeader}` : ''}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}`}
       style={maxHeight !== null ? { maxHeight } : undefined}
       role="tooltip"
     >

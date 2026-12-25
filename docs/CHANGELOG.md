@@ -6,7 +6,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Pressing the Goals chart on a phone shows a card again**, now one line for each scenario: its colour, its name and its figure for the year you press, in the order of the list under the chart and with the same figures. A name too long for the line is cut short; where two names start alike, the part where they differ is the part that stays.
 - **A scenario that has ended has a hollow dot**, and the card's title says once when it ended ("ended 2056") instead of after every figure.
-- **The card stays above the chart**, out from under your hand. Where all its rows do not fit there, on a small screen or with larger text, it shows as many as fit and scrolls the rest, instead of not showing at all.
+- **The card stays above the chart**, out from under your hand, and covers the app's header while it shows if it needs the room. Where all its rows still do not fit, with the largest text, it shows as many as fit and scrolls the rest, instead of not showing at all.
 - **A tablet held upright and a narrow window show the card too.** The wide layout and the full-screen chart are unchanged.
 
 ## December 2026 (The Goals chart on a phone)

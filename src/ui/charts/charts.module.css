@@ -330,6 +330,11 @@
   box-shadow: 0 6px 20px color-mix(in srgb, var(--color-text) 14%, transparent);
   pointer-events: none;
 }
+/* A panel that keeps above its chart may take the header's room while it shows (useTooltipSide), so it is drawn over
+   the header (z-index 20) and still under the tab bar (30). */
+.tooltipOverHeader {
+  z-index: 25;
+}
 .tooltipAbove {
   bottom: 100%;
   margin-bottom: 0.375rem;

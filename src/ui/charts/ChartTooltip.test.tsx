@@ -157,18 +157,35 @@ describe('ChartTooltip on a phone', () => {
 
     it('stays above and scrolls its rows where it does not fit there, though below has more room', () => {
       docked = true
-      // 140px above the chart under a 60px header, 278px below it, and a 300px panel: without dockBelow it goes below.
+      // 200px above the chart, header included, 278px below it, and a 300px panel: without dockBelow it goes below.
       const s = scene(200, 430, 300)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
       const panel = screen.getByRole('tooltip')
       expect(panel).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipScrollable!)
-      expect(panel.style.maxHeight).toBe('134px')
+      expect(panel.style.maxHeight).toBe('194px')
+    })
+
+    it('takes the header’s room too, drawn over the header, where it would not fit under it', () => {
+      docked = true
+      // 130px above the chart, 70px of it under the 60px header: a 100px panel fits only with the header's room.
+      const s = scene(130, 360, 100)
+      const { unmount } = render(
+        <ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />,
+      )
+      const panel = screen.getByRole('tooltip')
+      expect(panel).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipOverHeader!)
+      expect(panel).not.toHaveClass(chartStyles.tooltipScrollable!)
+      unmount()
+      // A panel free to choose keeps under the header, and goes where there is room.
+      render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} />)
+      expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipBelow!)
+      expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipOverHeader!)
     })
 
     it('goes below, shown, only where not even a short panel fits above, and comes back above with room', () => {
       docked = true
-      // 20px above the chart: less than the least a panel is shrunk to (60px here).
-      const s = scene(80, 310)
+      // 50px above the chart, header included: less than the least a panel is shrunk to (60px here).
+      const s = scene(50, 280)
       render(<ChartTooltip title="Year 5" lines={[]} anchor={null} chart={s.ref} dockBelow={false} />)
       expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipBelow!)
       s.move(window.innerHeight - 300, window.innerHeight - 70)

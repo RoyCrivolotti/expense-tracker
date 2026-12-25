@@ -801,13 +801,13 @@ describe('NetWorthChart', () => {
       />,
     )
     const svg = container.querySelector('svg[role="img"]')!
-    // 140px above the chart under the header, 278px below it, and a 300px card: a card free to choose goes below. This
+    // 200px above the chart, header included, 278px below it, and a 300px card: a card free to choose goes below. This
     // one stays above, capped, so `dockBelow: false` made it from variantProps through LinearChart to the panel.
     svg.parentElement!.getBoundingClientRect = () => ({ top: 200, bottom: 430, height: 230 }) as DOMRect
     fireEvent.keyDown(svg, { key: 'Home' })
     const card = screen.getByRole('tooltip')
     expect(card).toHaveClass(chartStyles.tooltipAbove!, chartStyles.tooltipScrollable!)
-    expect(card.style.maxHeight).toBe('134px')
+    expect(card.style.maxHeight).toBe('194px')
   })
 
   it('renders without crashing in the nominal view', () => {

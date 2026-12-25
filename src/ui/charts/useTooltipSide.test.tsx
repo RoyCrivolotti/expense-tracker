@@ -72,6 +72,15 @@ describe('visibleBand and roomAround', () => {
   })
 })
 
+describe('visibleBand over the header', () => {
+  it('starts at the status bar, not under the header, for a panel drawn over the header', () => {
+    const bars = { header: 60, tabBar: 64, minPanel: 104, gap: 6, safeTop: 47 }
+    expect(visibleBand(bars).top).toBe(60)
+    expect(visibleBand(bars, true).top).toBe(47)
+    expect(visibleBand(bars, true).bottom).toBe(visibleBand(bars).bottom)
+  })
+})
+
 describe('pickSide', () => {
   it('takes the side with more room, and above when they are equal', () => {
     expect(pickSide({ above: 300, below: 200 })).toBe('above')
