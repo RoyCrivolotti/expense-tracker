@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SCENARIO_COLORS } from '#src/engine/index.ts'
 import { PLAN_COLOR, contrastRatio, drawnDraft, inkOn, scenarioColor, scenarioInk, scenarioPreset } from './scenarioInk'
 
-const LIGHT = '#eeeeec'
+const LIGHT = '#ecece8'
 const DARK = '#212327'
 
 /** The two colours inside `light-dark(a, b)`, or the colour twice when it was left alone. */

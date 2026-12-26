@@ -1,13 +1,16 @@
 /**
  * A scenario's colour as it is drawn. The stored colour is the user's pick, and half of the preset
- * palette (amber, lime, cyan, emerald) is under 3:1 against the chart card in the light theme, the
+ * palette (amber, lime, cyan, emerald) is under 3:1 against what the chart sits on in the light theme, the
  * floor for a graphical object, so a line in it is thin and pale. The ink is the same colour taken
  * toward black (light theme) or white (dark theme) just far enough to reach it, and one that
  * already does is left as it is.
  */
 
-/** What a line is lifted against: in dark the card itself, in light a grey darker than the white card (theme.css). */
-export const LIGHT_GROUND = '#eeeeec'
+/**
+ * What a line is lifted against, one ground for a card and the page so a line and its swatch are one colour: whichever
+ * is harder to be seen on. In light that is the page (--exp-page), in dark the card (--exp-card).
+ */
+export const LIGHT_GROUND = '#ecece8'
 export const DARK_GROUND = '#212327'
 const MIN_CONTRAST = 3
 const STEP = 0.04
