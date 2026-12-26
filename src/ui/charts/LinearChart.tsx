@@ -170,6 +170,7 @@ function useFocusedTooltip(
     containerRef,
     // Readings far apart leave most of the plot out of a hover's usual reach: there the nearest is shown, as a drag does.
     stops ? { ...focus, hoverReach: Infinity } : focus,
+    svgRef,
   )
   // Where on the axis the focus is: the stop's place, which the crosshair, the dots and the tags are drawn at.
   const place = active == null ? null : stops ? (stops[active] ?? null) : active
@@ -216,7 +217,7 @@ export function LinearChart(props: LinearChartProps) {
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${drawnHeight}`}
-        className={styles.svg}
+        className={props.focus?.scrollThrough ? `${styles.svg} ${styles.svgScrolls}` : styles.svg}
         role="img"
         aria-label={ariaLabel}
         {...describedBy(steppable, keysId)}

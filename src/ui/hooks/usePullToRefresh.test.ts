@@ -59,6 +59,23 @@ describe('usePullToRefresh', () => {
     expect(onRefresh).not.toHaveBeenCalled()
   })
 
+  it('does not take a finger that something on the page has claimed for a pull, even after it lets go', () => {
+    const onRefresh = vi.fn()
+    renderHook(() => usePullToRefresh({ onRefresh }))
+    const claimed = new Event('touchmove', { bubbles: true, cancelable: true })
+    Object.defineProperty(claimed, 'touches', { value: [{ clientY: THRESHOLD_PX }] })
+    claimed.preventDefault()
+
+    act(() => {
+      window.dispatchEvent(touch('touchstart', 0))
+      window.dispatchEvent(claimed)
+      window.dispatchEvent(touch('touchmove', THRESHOLD_PX * 2))
+      window.dispatchEvent(touch('touchend', THRESHOLD_PX * 2))
+    })
+
+    expect(onRefresh).not.toHaveBeenCalled()
+  })
+
   it('stays out of the way while a sheet holds the body scroll lock', () => {
     // The regression: the lock pins `body` at `position: fixed`, so `scrollY` reads 0
     // however far down the page really is. Without the lock check the at-top gate is

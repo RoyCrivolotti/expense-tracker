@@ -103,6 +103,11 @@
   -webkit-touch-callout: none;
 }
 
+/* The page scrolls from this one: up and down is the browser's until useScrollThroughTouch claims a slide. */
+.svgScrolls {
+  touch-action: pan-y pinch-zoom;
+}
+
 .barIncome {
   fill: var(--exp-success);
   transition: opacity 0.15s ease;

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { quarterTurnX } from './chartPointer'
 import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer'
+import { useScrollThroughTouch } from './useScrollThroughTouch'
 
 /** The index whose x is nearest, or null when the nearest is further than `reach`. */
 export function nearestIndex(
@@ -21,6 +22,13 @@ export function nearestIndex(
   return bestDist <= reach ? best : null
 }
 
+/** A finger on a chart the page scrolls from is read by its touches (`useScrollThroughTouch`), not its pointer events. */
+function isTouch(e: React.PointerEvent): boolean {
+  return e.pointerType === 'touch'
+}
+
+const NO_SVG: RefObject<SVGSVGElement | null> = { current: null }
+
 /** How far either side of an index a hover reaches it, in CSS pixels, unless a chart says otherwise. */
 const HOVER_REACH = 28
 
@@ -37,6 +45,11 @@ export interface ChartFocusOptions {
   turn?: 0 | 1 | undefined
   /** How far either side of an index a hover reaches it, in CSS pixels. A finger or a key always reaches it. */
   hoverReach?: number | undefined
+  /**
+   * The page scrolls from the chart, and a finger reads it by sliding along it, holding or tapping (`chartGesture`).
+   * Without it a finger on the chart always reads, and the page cannot be scrolled from there. Needs `svgRef`.
+   */
+  scrollThrough?: boolean | undefined
 }
 
 /**
@@ -48,8 +61,9 @@ export function useChartFocus(
   xForIndex: (i: number) => number,
   containerRef: RefObject<HTMLElement | null>,
   options: ChartFocusOptions = {},
+  svgRef: RefObject<SVGSVGElement | null> = NO_SVG,
 ) {
-  const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH } = options
+  const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH, scrollThrough = false } = options
   const [stored, setActive] = useState<number | null>(initial)
   // A sticky index outlives the data it pointed into: a shorter window shows its last step, and
   // the stored one comes back when the window grows again.
@@ -69,7 +83,8 @@ export function useChartFocus(
   useDismissOnOutsidePointer(containerRef, active != null && !sticky, dismiss)
 
   const pick = useCallback(
-    (clientX: number, clientY: number, svg: SVGSVGElement, anywhere: boolean) => {
+    (clientX: number, clientY: number, svg: SVGSVGElement, anywhere: boolean, finger: boolean) => {
+      byFinger.current = finger
       if (length === 0) return
       const x = plotX(svg, clientX, clientY, turn)
       if (x === null) return
@@ -81,16 +96,17 @@ export function useChartFocus(
     [length, xForIndex, turn, sticky, hoverReach],
   )
 
+  useScrollThroughTouch(svgRef, scrollThrough, (x, y, svg) => pick(x, y, svg, true, true))
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    byFinger.current = e.pointerType !== 'mouse'
-    pick(e.clientX, e.clientY, e.currentTarget, dragging.current)
+    if (scrollThrough && isTouch(e)) return
+    pick(e.clientX, e.clientY, e.currentTarget, dragging.current, e.pointerType !== 'mouse')
   }
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (scrollThrough && isTouch(e)) return
     if (e.pointerType !== 'mouse') e.preventDefault()
-    byFinger.current = e.pointerType !== 'mouse'
     dragging.current = true
-    pick(e.clientX, e.clientY, e.currentTarget, true)
+    pick(e.clientX, e.clientY, e.currentTarget, true, e.pointerType !== 'mouse')
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 

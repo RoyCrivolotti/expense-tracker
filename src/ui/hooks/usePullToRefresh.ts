@@ -59,7 +59,8 @@ export function usePullToRefresh({ onRefresh, enabled = true, refreshing = false
 
     const onTouchMove = (e: TouchEvent) => {
       if (!pulling.current) return
-      if (scrollTop() > SCROLL_TOP_EPS) {
+      // A touch that something on the page has taken for itself (a finger reading a chart) is not a pull.
+      if (e.defaultPrevented || scrollTop() > SCROLL_TOP_EPS) {
         reset()
         return
       }
