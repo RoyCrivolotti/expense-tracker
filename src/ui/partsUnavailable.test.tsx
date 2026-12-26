@@ -2,8 +2,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CANT_REACH } from '#src/boot/startMessages.ts'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { makeRecommendation } from '#src/testing/reviewKit.ts'
+import { buildExpenseModel } from './buildExpenseModel'
 import { ReviewCardSlot } from './capture/ReviewCardSlot'
 import { ReviewContext, type ReviewCore } from './capture/reviewContext'
 import { ExpensesOnboarding } from './components/ExpensesOnboarding'
@@ -11,6 +13,8 @@ import { useSeedParts } from './components/seedParts'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { setMotionDisabledForTests } from './hooks/motion'
 import { CaptureView } from './settings/CaptureView'
+import { DashboardTab } from './tabs/DashboardTab'
+import { DASHBOARD_OPENING_MQ } from './tabs/useDashboardColumns'
 import type { ExpenseModel } from './expenseModel'
 
 const gone = vi.hoisted(() => () => {
@@ -20,6 +24,7 @@ vi.mock('./capture/ReviewCard', gone)
 vi.mock('./capture/SameBlock', gone)
 vi.mock('./onboarding/OnboardingWizard', gone)
 vi.mock('./settings/PushSetting', gone)
+vi.mock('./tabs/monthOpening/MonthChart', gone)
 
 beforeEach(() => {
   setMotionDisabledForTests(true)
@@ -36,6 +41,29 @@ describe('a part whose file is gone', () => {
     )
     expect(await screen.findByText(CANT_REACH)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('a phone’s Dashboard says so where the chart would be, and has all its figures and sections', async () => {
+    const media = installFakeMatchMedia()
+    const model = buildExpenseModel(syntheticLedger({ months: 2, perMonth: 8, seed: 1 }))
+    const month = model.months.at(-1)!
+    const figures = () =>
+      ['Expenses', 'Income', 'Net saving', 'Invested'].map(
+        (n) => screen.getAllByText(n)[0]!.nextElementSibling?.textContent,
+      )
+    // A wide screen has no such chart, so nothing there waits for the file.
+    const wide = render(<DashboardTab model={model} month={month} />)
+    const expected = figures()
+    const sections = screen.getAllByRole('heading').map((h) => h.textContent)
+    expect(expected.every((figure) => /\d/.test(figure ?? ''))).toBe(true)
+    wide.unmount()
+
+    media.setMatching((query) => query === DASHBOARD_OPENING_MQ)
+    render(<DashboardTab model={model} month={month} />)
+    expect(await screen.findByText('The chart did not load.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(figures()).toEqual(expected)
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(expect.arrayContaining(sections))
   })
 
   it('Settings, Capture says so in place of its cards', async () => {

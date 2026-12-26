@@ -29,6 +29,11 @@ export interface ExpenseModel {
    * `dataset`. Read it with `sumsOf`, and whether the model is a window with `isWindow`.
    */
   sums?: ExpenseDataset
+  /**
+   * The budget months whose every row is in `dataset`, set for a ledger held as a window. The others may still have some
+   * there (instalments, investments, flagged rows), so having rows does not say a month is whole: ask `holdsMonth`.
+   */
+  heldMonths?: ReadonlySet<string>
   lookup: Lookup
   descriptionIndex: DescriptionIndex
   /** Budget months present in the data, oldest first. */

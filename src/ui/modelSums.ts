@@ -19,3 +19,11 @@ export function isWindow(model: Pick<ExpenseModel, 'sums'>): boolean {
 export function sumsOf(model: Pick<ExpenseModel, 'dataset' | 'sums'>): ExpenseDataset {
   return model.sums ?? model.dataset
 }
+
+/** Whether `dataset` has every row of a month, so that what is worked out from them is the month and not part of it. */
+export function holdsMonth(
+  { heldMonths, months }: Pick<ExpenseModel, 'heldMonths' | 'months'>,
+  month: string,
+): boolean {
+  return heldMonths === undefined || heldMonths.has(month) || !months.includes(month)
+}

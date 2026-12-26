@@ -12,7 +12,7 @@ import { AppHeaderActions } from './components/AppHeaderActions'
 import type { useTabNavigation } from './useTabNavigation'
 import { MONTH_LOCKED_HINT } from './tabs/selectionLockHints'
 import { TabPane, TabView } from './ExpensesTabView'
-import { useDashboardColumns } from './tabs/useDashboardColumns'
+import { useDashboardColumns, useDashboardOpening } from './tabs/useDashboardColumns'
 
 // Tabs whose last row needs no room to scroll clear of the add button: trim the large bottom dead zone.
 // Analytics is not one of them, as its cards run to the bottom right corner where the button sits.
@@ -98,6 +98,8 @@ export function ExpensesShell(props: ExpensesShellProps) {
   const showPicker = !NO_PICKER_TABS.has(tab) && model.months.length > 0
   const settingsBadge = ownerAccess?.pendingCount ?? 0
   const dashboardColumns = useDashboardColumns()
+  // The chart it opens on runs to the page's borders, so the page keeps clear of a notch at its side, as Goals does.
+  const dashboardOpening = useDashboardOpening()
   return (
     <AppShell
       activeId={tab}
@@ -106,7 +108,7 @@ export function ExpensesShell(props: ExpensesShellProps) {
       settingsBadge={settingsBadge}
       hubGrants={hubGrants}
       compactFooter={COMPACT_FOOTER_TABS.has(tab)}
-      wide={tab === 'goals' || tab === 'analytics' || (tab === 'dashboard' && dashboardColumns)}
+      wide={tab === 'goals' || tab === 'analytics' || (tab === 'dashboard' && (dashboardColumns || dashboardOpening))}
       contentRef={contentRef}
       pullIndicator={<PullToRefreshIndicator pullPx={pullPx} isPulling={isPulling} refreshing={refreshing} />}
       banner={<ShellBanner shell={shell} tab={tab} empty={model.months.length === 0} openExport={nav.openImport} />}

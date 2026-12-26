@@ -1,0 +1,94 @@
+/* The month on the page itself, with no panel: the chart takes back the page's own side padding (AppShell's .content), so
+   it runs from border to border, and every word keeps it. */
+.opening {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.opening > :global([data-chart-edge]) {
+  width: auto;
+  margin-inline: -1rem;
+}
+.label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.figure {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.key strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.line,
+.dashedLine {
+  display: inline-block;
+  width: 1.125rem;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--color-accent);
+}
+.dashedLine {
+  border-top: 2px dashed var(--color-text-muted);
+}
+.note {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* The key's line is held too, so the figures under it stay put when the chart arrives. */
+.loading {
+  box-sizing: content-box;
+  padding-top: 2rem;
+}
+.instead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.retry {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Three across while the amounts fit, and the last one under them when they do not: each is as wide as its amount. */
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+.others > * {
+  flex: 1 0 auto;
+}
+.others > * > :last-child {
+  font-size: 1.0625rem;
+}

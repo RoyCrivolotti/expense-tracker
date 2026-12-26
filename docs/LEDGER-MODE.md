@@ -85,6 +85,9 @@ measured, and a small ledger held as a window has not been measured.
   `ledgerPinnedReadings.client.integration.test.ts` those the Flagged card, expense and past reports, reimbursement
   links and instalment plans make, from a session moved between months and written to, over the real routes. They
   read rows whatever their age, so they are right only while every row they follow is pinned.
+- **The Dashboard's chart asks for nothing and draws only a month held whole** (`holdsMonth(model, month)`). While its read
+  is pending, after it fails and offline, a month may have only its pinned rows here, and a line of those is a wrong
+  figure: never infer that a month is held from rows being there (`monthOpeningHeld.test.tsx`).
 
 ## The window
 

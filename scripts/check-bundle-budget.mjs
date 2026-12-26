@@ -29,12 +29,11 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for the payment sheet's type group and for keeping Tab inside a sheet and its pop-ups, measured at
-// 168,312 (167,926 before them).
-const START_MAX_GZIP = 169_300
-// TOTAL last raised for a chart that runs to a phone's borders and is read by a finger the page can scroll from, measured
-// at 436,700.
-const TOTAL_MAX_GZIP = 439_700
+// START last raised for the figures a phone's Dashboard opens on, which are drawn before the chart between them arrives in
+// its own chunk, measured at 169,900 (168,965 before them).
+const START_MAX_GZIP = 170_300
+// TOTAL last raised for the month's spending day by day at the top of a phone's Dashboard, measured at 440,200.
+const TOTAL_MAX_GZIP = 443_200
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
