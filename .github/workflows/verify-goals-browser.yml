@@ -24,6 +24,7 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
@@ -46,6 +47,7 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
@@ -152,6 +154,15 @@ jobs:
           CAPTURE_PORT: '5177'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-chart-tooltip-rows.mjs
+
+      # Real touches in Chromium; WebKit cannot be dragged by a script, so it checks how the chart is drawn there and which
+      # touches it takes for itself. About a minute each.
+      - name: Scroll from the plan chart and read it by touch in ${{ matrix.engine }}
+        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 1) }}
+        env:
+          CAPTURE_PORT: '5180'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-chart-gestures.mjs
 
       # A change may take faults out of scripts/fit/baseline.txt and never put any in: compared with the base branch.
       - name: Check that the fit baseline only shrinks

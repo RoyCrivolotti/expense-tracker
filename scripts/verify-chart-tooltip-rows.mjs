@@ -53,6 +53,12 @@ const LAUNCH = { chromium, webkit }
 const SETTLE_MS = 800
 
 const WIDTHS = [320, 375, 393, 430]
+/**
+ * Where a finger reads the first and last year of a chart that runs to the screen's borders: just inside the strip at
+ * either side that a phone keeps for its own gestures (`src/ui/charts/chartGesture.ts`).
+ */
+const FIRST = (box) => box.x + 21
+const LAST = (box) => box.x + box.width - 21
 const TEXT_SIZES = [16, 20, 24]
 const NAMES = [
   'Keep renting and invest everything until sixty',
@@ -488,6 +494,24 @@ const PLACES = {
     ),
 }
 
+/**
+ * How far down the screen to press the chart: its middle, or lower where the Goals tabs pinned over it cover that; null
+ * where no part of the plot is in sight above the tab bar.
+ */
+const pressHeight = (chart) =>
+  chart.evaluate((svg) => {
+    const { left, top, width, height } = svg.getBoundingClientRect()
+    const onChart = (
+      x,
+      y,
+    ) => svg.contains(document.elementFromPoint(x, y))
+    return (
+      [0.5, 0.6, 0.7, 0.8, 0.9]
+        .map((share) => top + height * share)
+        .find((y) => y < innerHeight - 80 && [21, 60, width / 2, width - 21].every((x) => onChart(left + x, y))) ?? null
+    )
+  })
+
 /** Says what a press showed, and keeps what was wrong. */
 function report(
   where,
@@ -576,24 +600,19 @@ async function checkPhone(
       await chart.evaluate(letGo)
       await chart.evaluate(PLACES[place])
       const box = await chart.boundingBox()
-      // The plot starts 56px in and ends 16px short of the right edge (`PAD` in linearChartGeometry.ts).
       // With large text the page's top can leave the chart below the screen, and the list's place can take it up under
       // the Goals tabs, with nothing there to press.
-      // A tap must land on the chart, not on the Goals tabs pinned over it or the tab bar.
-      const onChart = await chart.evaluate(
-        (svg, [x, y]) => svg.contains(document.elementFromPoint(x, y)),
-        [box.x + box.width / 2, box.y + box.height * 0.5],
-      )
-      if (!onChart || box.y + box.height * 0.5 > height - 80) {
+      const y = await pressHeight(chart)
+      if (y === null) {
         console.log(`  --   ${engine} ${width}px, ${textSize}px text, ${count} plans, chart ${place}: off the screen`)
         continue
       }
       for (const [end, x] of [
-        ['first', box.x + 57],
-        ['last', box.x + box.width - 1],
+        ['first', FIRST(box)],
+        ['last', LAST(box)],
       ]) {
         await page.evaluate(startFrames)
-        await page.touchscreen.tap(x, box.y + box.height * 0.5)
+        await page.touchscreen.tap(x, y)
         await page.waitForTimeout(SETTLE_MS)
         const frames = await page.evaluate(stopFrames)
         const measured = await page.evaluate(measurePress, true)
@@ -655,16 +674,25 @@ async function checkBelowZero(
         return zero ? bottom - Number(zero.getAttribute('y')) : 0
       })
       const where = `${engine} ${width}px, ${textSize}px text, lines under zero, chart ${place}`
+      const y = await pressHeight(chart)
+      if (y === null) {
+        console.log(`  --   ${where}: off the screen`)
+        continue
+      }
       if (below < 1) failures.push(`${where}: the plot does not run below zero (${below}px), so nothing was measured`)
-      // The plot runs from 56px in to 16px short of the right edge (`PAD` in linearChartGeometry.ts), over 30 years.
-      const x = (year) => box.x + 57 + ((box.width - 74) * year) / 30
+      // The plot runs over 30 years from border to border; within 60px of the left one the finger is a little ahead of
+      // the year it reads (`readAt` in chartGesture.ts).
+      const x = (year) => {
+        const at = (box.width * year) / 30
+        return box.x + (at < 60 ? 20.5 + (at * 2) / 3 : at)
+      }
       for (const [end, at] of [
         ['first', x(0)],
         ['dip', x(2)],
-        ['last', box.x + box.width - 1],
+        ['last', LAST(box)],
       ]) {
         await chart.evaluate(letGo)
-        await page.touchscreen.tap(at, box.y + box.height * 0.5)
+        await page.touchscreen.tap(at, y)
         await page.waitForTimeout(SETTLE_MS)
         const measured = await page.evaluate(measurePress, true)
         const { wrong, year, rows, list } = measured
@@ -702,7 +730,7 @@ async function checkSlide(
   await chart.evaluate(PLACES.low)
   const box = await chart.boundingBox()
   const y = box.y + box.height * 0.5
-  await page.touchscreen.tap(box.x + 57, y)
+  await page.touchscreen.tap(FIRST(box), y)
   await page.waitForTimeout(SETTLE_MS)
   if (threshold)
     // The chart's top just where a card stops fitting above it (the least a card is shrunk to, 6.5rem, and its gap),
@@ -729,7 +757,7 @@ async function checkSlide(
       type,
       touchPoints: type === 'touchEnd' ? [] : [{ x, y: at.y + at.height * 0.5 }],
     })
-  const xs = Array.from({ length: 21 }, (_, i) => at.x + 57 + ((at.width - 58) * i) / 20)
+  const xs = Array.from({ length: 21 }, (_, i) => FIRST(at) + ((LAST(at) - FIRST(at)) * i) / 20)
   const path = [...xs, ...xs.slice(0, -1).reverse()]
   const shown = []
   await page.evaluate(startFrames)
@@ -833,7 +861,7 @@ async function checkShort(
         window.scrollBy(0, svg.getBoundingClientRect().top - (top + off))
       }, offset)
       const box = await chart.boundingBox()
-      const x = box.x + box.width - 1
+      const x = LAST(box)
       const y = Math.min(box.y + box.height * 0.5, height - 90)
       const onChart = await chart.evaluate((svg, [px, py]) => svg.contains(document.elementFromPoint(px, py)), [x, y])
       if (!onChart) continue
@@ -856,7 +884,7 @@ async function checkTablet(
   const { context, page, chart } = await openGoals(browser, { width: 820, height: 1180 }, 16)
   await chart.evaluate(PLACES.low)
   const box = await chart.boundingBox()
-  await page.touchscreen.tap(box.x + box.width - 1, box.y + box.height * 0.5)
+  await page.touchscreen.tap(LAST(box), box.y + box.height * 0.5)
   await page.waitForTimeout(SETTLE_MS)
   report(`${engine} 820px tablet, last year`, await page.evaluate(measurePress, false), 'last')
   await context.close()
