@@ -61,6 +61,11 @@
   --exp-success: #196640;
   --exp-warning: #d97706;
   --exp-danger: #a82117;
+  /* A budget's bar, quieter than the amounts beside it. Each share is about the least that keeps the fill at 3:1
+     against both the card and the empty track; the percentage beside the bar carries the state in words. */
+  --exp-budget-fine: color-mix(in srgb, var(--exp-success) 75%, var(--exp-card));
+  --exp-budget-near: color-mix(in srgb, var(--exp-warning) 75%, var(--color-text-muted));
+  --exp-budget-over: color-mix(in srgb, var(--exp-danger) 80%, var(--exp-card));
   --exp-track: #e7e7e2;
   /* The page, a step darker than --color-bg, which stays the recessed colour inside a card or a sheet. A panel is told
      from the page by this step alone, so its edge is see-through: it keeps the pixel, and forced colours draws it. */
@@ -222,6 +227,9 @@ html[data-keyboard-open] {
     --exp-success: #6fcf97;
     --exp-warning: #fbbf24;
     --exp-danger: #f28b82;
+    --exp-budget-fine: color-mix(in srgb, var(--exp-success) 70%, var(--exp-card));
+    --exp-budget-near: color-mix(in srgb, var(--exp-warning) 60%, var(--exp-card));
+    --exp-budget-over: color-mix(in srgb, var(--exp-danger) 70%, var(--exp-card));
     --exp-track: #31363f;
     --exp-page: #090b0e;
     --exp-page-line: #2a2f38;
@@ -260,6 +268,9 @@ html[data-exp-theme='light'] {
   --exp-success: #196640;
   --exp-warning: #d97706;
   --exp-danger: #a82117;
+  --exp-budget-fine: color-mix(in srgb, var(--exp-success) 75%, var(--exp-card));
+  --exp-budget-near: color-mix(in srgb, var(--exp-warning) 75%, var(--color-text-muted));
+  --exp-budget-over: color-mix(in srgb, var(--exp-danger) 80%, var(--exp-card));
   --exp-track: #e7e7e2;
   --exp-page: #ecece8;
   --exp-page-line: #d7d7d1;
@@ -297,6 +308,9 @@ html[data-exp-theme='dark'] {
   --exp-success: #6fcf97;
   --exp-warning: #fbbf24;
   --exp-danger: #f28b82;
+  --exp-budget-fine: color-mix(in srgb, var(--exp-success) 70%, var(--exp-card));
+  --exp-budget-near: color-mix(in srgb, var(--exp-warning) 60%, var(--exp-card));
+  --exp-budget-over: color-mix(in srgb, var(--exp-danger) 70%, var(--exp-card));
   --exp-track: #31363f;
   --exp-page: #090b0e;
   --exp-page-line: #2a2f38;
