@@ -43,6 +43,7 @@ const MESSAGES = [
   "Couldn't load the form",
   'The guide could not be loaded.',
   'This card could not be shown.',
+  'The chart did not load.',
 ]
 const ANA = { sub: 'stand-in-ana', email: 'ana@example.com' }
 const BEN = { sub: 'stand-in-ben', email: 'ben@example.com' }
@@ -125,11 +126,11 @@ async function told(page) {
 /** A page whose one automatic reload is spent, unless `reloads`. Without a service worker: a first visit, the worst case. */
 async function newPage(
   browser,
-  { reloads = false, worker = false, storageState = undefined, bypassCSP = false } = {},
+  { reloads = false, worker = false, storageState = undefined, bypassCSP = false, width = 1280 } = {},
 ) {
   const context = await browser.newContext({
     serviceWorkers: worker ? 'allow' : 'block',
-    viewport: { width: 1280, height: 900 },
+    viewport: { width, height: 900 },
     storageState,
     bypassCSP,
   })
@@ -305,6 +306,8 @@ const QUIET = {
   signInFlow: 'the sign-in scenarios',
   SignInScreen: 'the sign-in scenarios',
   OnboardingWizard: 'the setup scenario',
+  MonthChart:
+    'the scenario of the Dashboard on a phone: the tour is made at the width of a computer, which has no such chart',
   moneyOptions: 'a part of the setup box and Settings',
   browser: 'the receipts’ zip, which says so where its button is',
   ViewportDebug: 'a screen for debugging, opened by address',
@@ -1211,6 +1214,57 @@ async function setupBox(
   }
 }
 
+/** The four figures the Dashboard opens on, each with its name. */
+const openingFigures = (page) =>
+  page.evaluate(() =>
+    ['Expenses', 'Income', 'Net saving', 'Invested'].map((name) => {
+      const label = [...document.querySelectorAll('main span, main div, main p')].find(
+        (el) => el.children.length === 0 && el.textContent.trim() === name,
+      )
+      return `${name} ${label?.nextElementSibling?.textContent}`
+    }),
+  )
+
+/** The month's chart is only on a phone, and only its own place may say it is missing: the figures do not wait for it. */
+async function dashboardChartOnAPhone(
+  browser,
+  engine,
+) {
+  const path = fileOf('MonthChart')
+  const chart = (page) => page.getByRole('img', { name: /^Spending by day/ })
+  const site = await newSite()
+  try {
+    const healthy = await newPage(browser, { width: 393 })
+    await healthy.page.goto(site.origin)
+    const drawn = await until(() => chart(healthy.page).isVisible())
+    const figures = await openingFigures(healthy.page)
+    check(
+      engine,
+      'a phone’s Dashboard has its chart and four figures',
+      drawn && figures.every((f) => /\d/.test(f)),
+      `${figures}`,
+    )
+    await healthy.context.close()
+    for (const how of ['page', 503, 'cut']) {
+      const where = `${engine}, a phone’s Dashboard without its chart (${how})`
+      site.state.failing.set(path, how)
+      const { context, page } = await newPage(browser, { width: 393 })
+      await page.goto(site.origin)
+      const said = await until(async () => (await told(page)) === 'The chart did not load.')
+      check(where, 'says so in its place, with a button', said, await onScreen(page))
+      const now = await openingFigures(page)
+      check(where, 'shows the same four figures', `${now}` === `${figures}`, `${now} for ${figures}`)
+      check(where, 'and the rest of the screen', await settled(page), await onScreen(page))
+      site.state.failing.delete(path)
+      await retryButton(page).last().click()
+      check(where, 'draws it when asked again', await until(() => chart(page).isVisible()), await onScreen(page))
+      await context.close()
+    }
+  } finally {
+    await site.close()
+  }
+}
+
 const rowOf = (who) => `Only for ${who.sub}`
 function ledgerOf(who) {
   const dataset = demoDataset(new Date())
@@ -1960,6 +2014,7 @@ const SCENARIOS = [
   twoBuildsInTurn,
   serverInTrouble,
   setupBox,
+  dashboardChartOnAPhone,
   signInReturn,
   signInReturnRecovers,
   signInReturnAfterSomeoneElse,

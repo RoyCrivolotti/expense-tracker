@@ -10,3 +10,10 @@ export const DASHBOARD_COLUMNS_MQ = '(min-width: 75em)'
 export function useDashboardColumns(): boolean {
   return useMediaQuery(DASHBOARD_COLUMNS_MQ)
 }
+
+/** Where the Dashboard opens on the month's chart, from border to border: the widths at which Goals does. */
+export const DASHBOARD_OPENING_MQ = '(max-width: 899px)'
+
+export function useDashboardOpening(): boolean {
+  return useMediaQuery(DASHBOARD_OPENING_MQ)
+}

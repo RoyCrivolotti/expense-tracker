@@ -12,7 +12,8 @@ import { CardStatementsCard } from '../components/CardStatementsCard'
 import { DashboardRecentActivity } from './DashboardRecentActivity'
 import { DashboardGettingStarted } from '../tips/GettingStartedCard'
 import { ReviewCardSlot } from '../capture/ReviewCardSlot'
-import { useDashboardColumns } from './useDashboardColumns'
+import { MonthOpening } from './monthOpening/MonthOpening'
+import { useDashboardColumns, useDashboardOpening } from './useDashboardColumns'
 import { DashboardSections } from './DashboardSections'
 import styles from './tabs.module.css'
 
@@ -115,7 +116,10 @@ export function DashboardTab({ model, month, actions, onNavigate, onLogCheckin, 
   }, [dataset, sums, month, budgetSort])
   const categoryIcons = useMemo(() => new Map(dataset.categories.map((c) => [c.id, c.icon])), [dataset.categories])
 
-  const figures = (
+  const opening = useDashboardOpening()
+  const figures = opening ? (
+    <MonthOpening totals={totals} model={model} month={month} />
+  ) : (
     <Card className={styles.kpiGrid}>
       <Kpi label="Income" cents={totals?.incomeCents ?? 0} type="income" />
       <Kpi label="Expenses" cents={totals?.expensesCents ?? 0} type="expense" />

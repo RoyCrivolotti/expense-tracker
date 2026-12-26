@@ -74,6 +74,7 @@ export function buildLedgerModel(
   return {
     dataset,
     sums: ledgerDataset(ledger, linear),
+    heldMonths: new Set(ledger.hydratedMonths),
     lookup: buildLookup(dataset, options.attachmentCounts),
     descriptionIndex: descriptionsOf(real, options),
     months: ledgerMonths(ledger),
