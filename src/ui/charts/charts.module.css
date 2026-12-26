@@ -84,6 +84,37 @@
   -webkit-touch-callout: none;
 }
 
+/* A chart on the page itself, from one border of the screen to the other. What stands off from its ground (halos, the
+   rings of dots) takes the page's colour. The marks are drawn in the text colour strong enough for 3:1 on the page,
+   where the card's shares of it are under that; the gridlines stay quiet, since the amounts on them are the reading. */
+.chartWrapEdge {
+  --chart-ground: var(--exp-page);
+  --chart-mark: color-mix(in srgb, var(--color-text) 55%, var(--exp-page));
+}
+.chartWrapEdge :is(.refLine, .crosshair, .eventMarker, .eventMarkerTick, .todayMarker):not(.refLineOn) {
+  stroke: var(--chart-mark);
+}
+.chartWrapEdge .axisLine {
+  stroke: var(--exp-page-line);
+}
+/* Its focus ring is drawn inside: outside, the screen's borders would cut it. */
+.chartWrapEdge .svg:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+/* The card stops short of the borders the chart reaches. */
+.chartWrapEdge .tooltipDocked {
+  left: 0.5rem;
+  right: 0.5rem;
+}
+.edgeLabel {
+  pointer-events: none;
+  stroke: var(--chart-ground);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 /* A chart that fills its box: the box is measured, so it has no padding to take off the height, and
    it holds the drawing to itself so a frame drawn at the old size is cut off, not spilled. */
 .chartWrapFill {
@@ -191,7 +222,7 @@
 
 /* Where a path reaches the picked line, and the note at the line's right end. */
 .annotationDot {
-  fill: var(--color-bg);
+  fill: var(--chart-ground, var(--color-bg));
   stroke-width: 2;
   pointer-events: none;
 }
@@ -206,7 +237,7 @@
   font-size: 11px;
   font-weight: 600;
   pointer-events: none;
-  stroke: var(--exp-card);
+  stroke: var(--chart-ground, var(--exp-card));
   stroke-width: 3px;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -226,7 +257,7 @@
 }
 /* A halo in the card's colour, so a mark or the band behind the label does not run through it. */
 .aboveMarker text {
-  stroke: var(--exp-card);
+  stroke: var(--chart-ground, var(--exp-card));
   stroke-width: 3px;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -239,7 +270,7 @@
   font-weight: 600;
   /* Takes the pointer, so a hover shows the long form in its title; the chart's own readout still follows it. */
   pointer-events: auto;
-  stroke: var(--exp-card);
+  stroke: var(--chart-ground, var(--exp-card));
   stroke-width: 3px;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -276,7 +307,7 @@
 
 .lifeEventInflow {
   fill: var(--exp-success);
-  stroke: var(--color-bg);
+  stroke: var(--chart-ground, var(--color-bg));
   stroke-width: 1.5;
   opacity: 0.9;
   cursor: default;
@@ -284,7 +315,7 @@
 
 .lifeEventOutflow {
   fill: var(--exp-danger);
-  stroke: var(--color-bg);
+  stroke: var(--chart-ground, var(--color-bg));
   stroke-width: 1.5;
   opacity: 0.9;
   cursor: default;
@@ -750,7 +781,7 @@
   font-weight: 500;
   pointer-events: none;
   paint-order: stroke;
-  stroke: var(--color-surface);
+  stroke: var(--chart-ground, var(--color-surface));
   stroke-width: 3px;
   stroke-linejoin: round;
 }

@@ -38,7 +38,7 @@ export function ChartFocusIndicator({
             cx={focusX}
             cy={scaleY(value)}
             r={3.5}
-            style={{ fill: s.color, stroke: 'var(--color-bg)' }}
+            style={{ fill: s.color, stroke: 'var(--chart-ground, var(--color-bg))' }}
             strokeWidth={1.5}
           />,
         ]
@@ -55,7 +55,7 @@ export function ChartGrid({
   formatValue,
 }: {
   /** The ticks, the distance between them (which a label's precision follows), the scale, and whether lines are solid. */
-  geo: Pick<ChartGeometry, 'ticks' | 'tickStep' | 'scaleY' | 'solidGrid'>
+  geo: Pick<ChartGeometry, 'ticks' | 'tickStep' | 'scaleY' | 'solidGrid' | 'edgeToEdge'>
   x0: number
   x1: number
   formatValue: (
@@ -71,9 +71,11 @@ export function ChartGrid({
         return (
           <g key={t}>
             <line x1={x0} x2={x1} y1={y} y2={y} className={t === 0 ? styles.axisLine : line} />
-            <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
-              {formatValue(t, geo.tickStep)}
-            </text>
+            {geo.edgeToEdge ? null : (
+              <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
+                {formatValue(t, geo.tickStep)}
+              </text>
+            )}
           </g>
         )
       })}
@@ -157,42 +159,11 @@ export function ChartScatterLayer({
           cx={xForIndex(p.xIndex)}
           cy={scaleY(p.value)}
           r={4.5}
-          style={{ fill: color, stroke: 'var(--color-bg)' }}
+          style={{ fill: color, stroke: 'var(--chart-ground, var(--color-bg))' }}
           strokeWidth={2}
           className={styles.scatterDot}
         />
       ))}
-    </>
-  )
-}
-
-/** X axis labels at the chart baseline; pass '' to skip an index. */
-export function ChartXLabels({
-  labels,
-  xForIndex,
-  y,
-}: {
-  labels: string[]
-  xForIndex: (i: number) => number
-  y: number
-}) {
-  return (
-    <>
-      {labels.map((label, i) =>
-        label ? (
-          <text
-            key={`${label}-${i}`}
-            x={xForIndex(i)}
-            y={y}
-            // The end labels sit on the plot's edges; centred there, half of each
-            // would fall outside the SVG.
-            textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}
-            className={styles.axisLabel}
-          >
-            {label}
-          </text>
-        ) : null,
-      )}
     </>
   )
 }

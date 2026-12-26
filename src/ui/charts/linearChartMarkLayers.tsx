@@ -1,4 +1,4 @@
-import { ChartXLabels } from './chartDataLayers'
+import { ChartXLabels } from './chartAxisLabels'
 import { ChartAnnotationLayer, ChartRefLines } from './chartReferenceLayers'
 import {
   ChartAboveMarker,
@@ -9,7 +9,7 @@ import {
 } from './linearChartParts'
 import { ChartStartMarks } from './ChartStartMarks'
 import type { LinearChartProps } from './LinearChart'
-import { PAD, type ChartGeometry } from './linearChartGeometry'
+import { type ChartGeometry } from './linearChartGeometry'
 
 /** Reference lines closer than this run together into one dashed smear, so the nearer one is left out. */
 const REF_LINE_MIN_GAP = 8
@@ -41,25 +41,24 @@ export function ChartMarkLayers({
   todayIndex,
   aboveTop,
   geo,
-  width,
   drawnHeight,
   active,
-}: MarkProps & { geo: ChartGeometry; width: number; drawnHeight: number; active: number | null }) {
+}: MarkProps & { geo: ChartGeometry; drawnHeight: number; active: number | null }) {
   return (
     <>
       <ChartRefLines
         values={refLines}
         scaleY={geo.scaleY}
-        x1={PAD.left}
-        x2={width - PAD.right}
+        x1={geo.left}
+        x2={geo.right}
         minGap={REF_LINE_MIN_GAP}
         highlight={refHighlight}
       />
       <ChartStartMarks
         marks={startMarks}
         geo={geo}
-        left={PAD.left}
-        right={width - PAD.right}
+        left={geo.textLeft}
+        right={geo.textRight}
         active={active}
         annotations={annotations}
       />
@@ -68,12 +67,13 @@ export function ChartMarkLayers({
         xForIndex={geo.xForIndex}
         scaleY={geo.scaleY}
         top={geo.padTop}
-        right={width - PAD.right}
+        left={geo.edgeToEdge ? geo.textLeft : undefined}
+        right={geo.textRight}
       />
       {todayIndex !== undefined && (
         <ChartTodayMarker x={geo.xForIndex(todayIndex)} yTop={geo.padTop} yBottom={geo.padTop + geo.innerH} />
       )}
-      <ChartXLabels labels={xLabels} xForIndex={geo.xForIndex} y={drawnHeight - 8} />
+      <ChartXLabels labels={xLabels} geo={geo} y={drawnHeight - 8} />
       <ChartPurchaseMarkers markerYears={markerYears} xForIndex={geo.xForIndex} yTop={geo.padTop} innerH={geo.innerH} />
       <ChartLifeEventMarkers markers={lifeEventMarkers} xForIndex={geo.xForIndex} yTop={geo.padTop} />
       <ChartLabeledMarkers
@@ -81,11 +81,11 @@ export function ChartMarkLayers({
         xForIndex={geo.xForIndex}
         yTop={geo.padTop}
         innerH={geo.innerH}
-        left={PAD.left}
-        right={width - PAD.right}
+        left={geo.textLeft}
+        right={geo.textRight}
       />
       {/* Above the year marks, or a dashed vertical mark runs through its text. */}
-      <ChartAboveMarker marker={aboveTop} x={PAD.left + 8} y={geo.padTop} />
+      <ChartAboveMarker marker={aboveTop} x={geo.edgeToEdge ? geo.textLeft : geo.left + 8} y={geo.padTop} />
     </>
   )
 }

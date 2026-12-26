@@ -385,6 +385,24 @@ describe('the scenario colours on Goals', () => {
     })
   }
 })
+
+describe('a chart drawn on the page itself', () => {
+  const edge = block(read('src/ui/charts/charts.module.css'), '.chartWrapEdge')
+
+  for (const [name, tokens] of Object.entries(themes)) {
+    const page = draw('--exp-page', tokens)
+
+    it(`takes the page for its ground, ${name}`, () => {
+      expect(colour(edge['--chart-ground']!, tokens)).toBe(page)
+    })
+
+    it(`draws its marks at 3:1 or better and its words at 4.5:1 or better, ${name}`, () => {
+      expect(contrast(colour(edge['--chart-mark']!, tokens), page)).toBeGreaterThanOrEqual(3)
+      expect(contrast(draw('--color-text-muted', tokens), page)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+})
+
 describe('the plan’s orange', () => {
   for (const [name, tokens] of Object.entries(themes)) {
     const plan = draw('--exp-plan', tokens)

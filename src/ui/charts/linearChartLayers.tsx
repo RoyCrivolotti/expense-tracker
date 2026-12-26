@@ -2,14 +2,13 @@ import { ChartBandLayer, ChartFocusIndicator, ChartGrid, ChartScatterLayer } fro
 import { ChartRefCurves, type RefHighlight } from './chartReferenceLayers'
 import { ChartValueTags } from './ChartValueTags'
 import type { ChartRefCurve, ChartSeries, LinearChartProps } from './LinearChart'
-import { PAD, type ChartGeometry } from './linearChartGeometry'
+import { markXOf, type ChartGeometry } from './linearChartGeometry'
 import { placeX, steppedPoints } from './steppedPoints'
 import { linePath } from './linearScale'
 
 interface PlotLayersProps {
   series: ChartSeries[]
   geo: ChartGeometry
-  width: number
   formatValue: LinearChartProps['formatValue']
   plotClipId: string
   refCurves: ChartRefCurve[] | undefined
@@ -17,18 +16,10 @@ interface PlotLayersProps {
 }
 
 /** The grid, the stacked areas, and the bands and moving references, which are clipped to the plot. */
-export function ChartPlotLayers({
-  series,
-  geo,
-  width,
-  formatValue,
-  plotClipId,
-  refCurves,
-  refHighlight,
-}: PlotLayersProps) {
+export function ChartPlotLayers({ series, geo, formatValue, plotClipId, refCurves, refHighlight }: PlotLayersProps) {
   return (
     <>
-      <ChartGrid geo={geo} x0={PAD.left} x1={width - PAD.right} formatValue={formatValue} />
+      <ChartGrid geo={geo} x0={geo.left} x1={geo.right} formatValue={formatValue} />
       {geo.areaSeries.map((s, ai) => {
         const band = geo.stackedBands[ai]
         if (!band) return null
@@ -45,7 +36,7 @@ export function ChartPlotLayers({
         )
       })}
       <clipPath id={plotClipId}>
-        <rect x={PAD.left - 1} y={geo.padTop} width={geo.innerW + 2} height={geo.innerH + 1} />
+        <rect x={geo.left - 1} y={geo.padTop} width={geo.innerW + 2} height={geo.innerH + 1} />
       </clipPath>
       <g clipPath={`url(#${plotClipId})`}>
         {series
@@ -129,11 +120,12 @@ export function ChartFocusLayers({
   active: number | null
   focusX: number
 }) {
+  const markX = markXOf(focusX, geo)
   return (
     <>
       <ChartFocusIndicator
         active={active}
-        focusX={focusX}
+        focusX={markX}
         yTop={geo.padTop}
         innerH={geo.innerH}
         scaleY={geo.scaleY}
@@ -142,7 +134,7 @@ export function ChartFocusLayers({
       <ChartValueTags
         spec={valueTags}
         active={active}
-        focusX={focusX}
+        focusX={markX}
         width={width}
         yTop={geo.padTop}
         yBottom={geo.padTop + geo.innerH}
