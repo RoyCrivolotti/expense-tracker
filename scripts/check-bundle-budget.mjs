@@ -35,8 +35,8 @@ const START_MAX_GZIP = 169_300
 // TOTAL last raised for the word under a refund's or an investment's amount and the long list's row shapes, expected at
 // 433,050 once the description suggestions are in (432,515 before it).
 const TOTAL_MAX_GZIP = 436_100
-// GOALS last raised for the plan chart's title, its quiet grid and its folded help, measured at 101,808.
-const GOALS_MAX_GZIP = 102_800
+// GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
+const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
 const CAPTURE_MAX_GZIP = 39_700
