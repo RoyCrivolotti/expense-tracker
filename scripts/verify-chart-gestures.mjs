@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the Goals plan chart on phones and tablets, in Chromium and WebKit: it runs from one border of the
- * screen to the other, the page scrolls from it, and a finger reads it (`src/ui/charts/chartGesture.ts` has the rule).
+ * Playwright check of the charts that run from one border of the screen to the other, on phones and tablets, in Chromium
+ * and WebKit: the plan chart on Goals and the month's spending on the Dashboard. The page scrolls from them and a finger
+ * reads them (`src/ui/charts/chartGesture.ts` has the rule).
  *
  * How it is drawn, at every size in DEVICES, upright and on its side, with two, four and seven plans, at the usual text
  * size, a quarter larger and half as large again, light and dark, and in Chromium with the safe areas of a phone with a
  * notch: the plot reaches both borders (or the notch), every label is whole inside it and apart from the others, its
  * words are 4.5:1 and its lines 3:1 on the page, there is no panel under the chart and there is one under the list, and
- * the page does not scroll sideways. From 900px wide the chart keeps its card, and that is checked too.
+ * the page does not scroll sideways. From 900px wide the plan chart keeps its card and the Dashboard has none, and that is
+ * checked too. On the Dashboard the month's line also ends on the Expenses figure, for each month its arrows go to.
  *
  * What a finger does, at each size: swipes up from the middle and by each border, slides across, diagonals at 30, 45 and
  * 60 degrees, a flick up and one sideways, a press held 600ms, swipes that start 5 and 15px from each border, and a tap.
@@ -18,8 +20,8 @@
  * reads, not that Safari then scrolls. A phone or its simulator is the check of that.
  *
  * By hand, and in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set), with
- * DOCS_CAPTURE=1 so it has the demo data and nothing real. ENGINES picks the browsers (both unless set). Exits 1 and
- * says what was measured if anything fails.
+ * DOCS_CAPTURE=1 so it has the demo data and nothing real. ENGINES picks the browsers and SCREENS the screens
+ * (`goals`, `dashboard`), all unless set. Exits 1 and says what was measured if anything fails.
  */
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
@@ -51,7 +53,6 @@ const DEVICES = [...PHONES, ...PHONES.map(([w, h]) => [h, w]), [768, 1024], [820
 /** Wide enough for the computer's layout, where the chart stays in its card. */
 const WIDE = 900
 const TEXT = [16, 20, 24]
-const PLANS = [2, 4, 7]
 /** What a phone keeps clear: upright, the status bar and the home indicator; on its side, the notch at either side. */
 const INSETS = {
   none: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -116,9 +117,27 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
-const CHART = 'main svg[aria-label^="Invested portfolio projection"]'
+/** Each screen with such a chart. `panel` is what stands on a panel under it, and `plans` how many plans it is drawn with. */
+const SCREENS = {
+  goals: {
+    title: 'Goals',
+    chart: 'main svg[aria-label^="Invested portfolio projection"]',
+    panel: 'main [class*="chartCard"] ul[class*="_list_"]',
+    plans: [2, 4, 7],
+    keepsChartWide: true,
+  },
+  dashboard: {
+    title: 'Dashboard',
+    chart: 'main svg[aria-label^="Spending by day"]',
+    panel: 'main [class*="_others_"]',
+    plans: [2],
+    keepsChartWide: false,
+  },
+}
+const NAMES = (process.env.SCREENS ?? Object.keys(SCREENS).join(',')).split(',')
 
-async function openGoals(
+async function openScreen(
+  screen,
   browser,
   viewport,
   n,
@@ -135,20 +154,21 @@ async function openGoals(
   await page.goto(`${BASE}/`)
   await page.waitForSelector('text=Recent activity', { timeout: 30000 })
   await openingGone(page)
-  for (const tab of await page.locator('button:has-text("Goals")').all()) {
+  for (const tab of await page.locator(`button:has-text("${screen.title}")`).all()) {
     if (await tab.isVisible()) {
       await tab.click()
       break
     }
   }
-  await page.locator(CHART).first().waitFor({ timeout: 15000 })
+  if (viewport.width < WIDE || screen.keepsChartWide)
+    await page.locator(screen.chart).first().waitFor({ timeout: 15000 })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
   return { context, page }
 }
 
 /** Runs in the page: what is wrong with how the chart is drawn, with `inset` px kept clear at each side. */
-function measureDrawing({ selector, wide, inset }) {
+function measureDrawing({ selector, panelSelector, wide, inset }) {
   const wrong = []
   const svg = document.querySelector(selector)
   const box = (el) => el.getBoundingClientRect()
@@ -193,11 +213,10 @@ function measureDrawing({ selector, wide, inset }) {
     if (rgb(style.backgroundColor)[3] !== 0 || style.boxShadow !== 'none')
       wrong.push('there is a panel under the chart')
   }
-  const list = svg.closest('[class*="chartCard"]').querySelector('ul[class*="_list_"]')
-  let panel = list
+  let panel = document.querySelector(panelSelector)
   while (panel && rgb(getComputedStyle(panel).backgroundColor)[3] === 0) panel = panel.parentElement
   if (!panel || contrast(rgb(getComputedStyle(panel).backgroundColor), ground) < 1.1)
-    wrong.push('the list has no panel that stands off from the page')
+    wrong.push('what is under it has no panel that stands off from the page')
 
   // Its words: whole, apart from each other, readable, and with a halo of the page's colour where lines run behind.
   const words = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim() && box(t).width > 0)
@@ -246,11 +265,12 @@ async function setInsets(
 }
 
 async function checkDrawing(
+  screen,
   engine,
   browser,
   n,
 ) {
-  const { context, page } = await openGoals(browser, DEVICES[0], n)
+  const { context, page } = await openScreen(screen, browser, DEVICES[0], n)
   const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null
   for (const device of DEVICES) {
     const { width, height } = device
@@ -263,13 +283,22 @@ async function checkDrawing(
         for (const size of TEXT) {
           await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), size)
           await page.waitForTimeout(60)
+          const gone = width >= WIDE && !screen.keepsChartWide
+          if (gone) {
+            const left = await page.locator(screen.chart).count()
+            count(`${screen.title}, ${engine}, no chart on a wide screen`, left === 0)
+            if (left)
+              failures.push(`${screen.title}, ${engine} ${width}x${height}: the chart is there on a wide screen`)
+            continue
+          }
           const wrong = await page.evaluate(measureDrawing, {
-            selector: CHART,
+            selector: screen.chart,
+            panelSelector: screen.panel,
             wide: width >= WIDE,
             inset: INSETS[shape].left,
           })
-          count(`${engine}, drawn`, wrong.length === 0)
-          const where = `${engine} ${width}x${height}, ${n} plans, ${(size / 16) * 100}% text, ${colorScheme}, insets ${shape}`
+          count(`${screen.title}, ${engine}, drawn`, wrong.length === 0)
+          const where = `${screen.title}, ${engine} ${width}x${height}, ${n} plans, ${(size / 16) * 100}% text, ${colorScheme}, insets ${shape}`
           failures.push(...wrong.map((problem) => `${where}: ${problem}`))
         }
       }
@@ -279,7 +308,10 @@ async function checkDrawing(
 }
 
 /** What is on the page now: how far it is scrolled, and where in the chart the picked year is, or null. */
-const state = (page) =>
+const state = (
+  page,
+  chart,
+) =>
   page.evaluate((selector) => {
     const mark = document.querySelector(`${selector} line[class*="crosshair"]`)
     // The dots on the picked year that are not whole on the screen.
@@ -287,10 +319,13 @@ const state = (page) =>
       .map((dot) => dot.getBoundingClientRect())
       .filter((dot) => dot.left < 0 || dot.right > innerWidth).length
     return { cut, scroll: window.scrollY, year: mark ? Number(mark.getAttribute('x1')) : null }
-  }, CHART)
+  }, chart)
 
 /** Lets go of the year, puts the chart in the middle of the screen and gives a point on it. */
-async function settle(page) {
+async function settle(
+  page,
+  chart,
+) {
   return page.evaluate(async (selector) => {
     const svg = document.querySelector(selector)
     svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -305,15 +340,18 @@ async function settle(page) {
     }
     const { left, right, top, bottom } = svg.getBoundingClientRect()
     const x = (left + right) / 2
-    // The lowest place on the chart in sight and not under the tab bar, a little up from it.
+    // The lowest place on the chart in sight from end to end, clear of the tab bar and of the add button at the right, a
+    // little up from it.
     let y = Math.min(bottom, innerHeight) - 12
-    while (y > top && !svg.contains(document.elementFromPoint(x, y))) y -= 4
+    const clear = () =>
+      [left + 24, x, right - 24].every((at) => [y, y - 20].every((v) => svg.contains(document.elementFromPoint(at, v))))
+    while (y > top && !clear()) y -= 4
     // In its card the plot has margins, for the amounts at its left (`PAD` in linearChartGeometry.ts).
     const [first, last] = svg.parentElement.hasAttribute('data-chart-edge')
       ? [0, right - left]
       : [56, right - left - 16]
     return { left, right, y: Math.round(Math.max(y - 20, top + 10)), width: innerWidth, plot: [first, last] }
-  }, CHART)
+  }, chart)
 }
 
 /** A finger in Chromium: its own touch input, which scrolls the page as a finger does. */
@@ -346,7 +384,10 @@ async function chromiumFinger(page) {
  * A finger in WebKit: touch events sent to the chart. A touch that lands is sent with its first move, since a slow
  * machine could take longer between two calls than the chart waits before it calls a still finger a press.
  */
-async function webkitFinger(page) {
+async function webkitFinger(
+  page,
+  chart,
+) {
   let at = [0, 0]
   let waiting = []
   let refused = false
@@ -367,7 +408,7 @@ async function webkitFinger(page) {
             return event.defaultPrevented
           })
           .at(-1),
-      [CHART, events],
+      [chart, events],
     )
   }
   return {
@@ -455,36 +496,37 @@ function gestures({ left, right, y, width }) {
 /** Makes one gesture and says what is wrong with what it came to. */
 async function perform(
   page,
+  chart,
   finger,
   { from, to, want, ends, at = ends, notAt, steps = STEPS, pause = 12, hold = 0 },
   { plot: [first, last] },
 ) {
-  const before = await state(page)
+  const before = await state(page, chart)
   const seen = []
   let refused = false
   await finger.down(...from)
   if (hold) {
     await finger.land?.()
     await page.waitForTimeout(hold)
-    const held = await state(page)
-    if (held.year === null) return ['no year was read while the finger was held']
+    const held = await state(page, chart)
+    if (held.year === null) return ['nothing was read while the finger was held']
   }
   for (let i = 1; i <= steps; i++) {
     await finger.move(from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps)
     if (pause) await page.waitForTimeout(pause)
     if (finger.refused) refused ||= finger.refused()
-    if (pause) seen.push(await state(page))
+    if (pause) seen.push(await state(page, chart))
   }
   await finger.up()
   await page.waitForTimeout(finger.scrolls ? 180 : 40)
-  seen.push(await state(page))
+  seen.push(await state(page, chart))
 
   const wrong = []
   const scrolled = seen.map((s) => Math.abs(s.scroll - before.scroll))
   const moved = Math.max(...scrolled)
   const read = seen.some((s) => s.year !== null)
-  if (want === 'read' && !read) wrong.push('no year was read')
-  if (want !== 'read' && read) wrong.push('a year was read')
+  if (want === 'read' && !read) wrong.push('nothing was read')
+  if (want !== 'read' && read) wrong.push('something was read')
   if (finger.scrolls && want === 'scroll' && moved < 15) wrong.push(`the page scrolled ${moved}px`)
   if (finger.scrolls && want !== 'scroll' && moved > 0) wrong.push(`the page scrolled ${moved}px`)
   if (!finger.scrolls && steps && refused !== (want === 'read'))
@@ -512,19 +554,49 @@ async function perform(
 }
 
 async function checkGestures(
+  screen,
   engine,
   browser,
   device,
 ) {
-  const { context, page } = await openGoals(browser, device, 4)
-  const finger = engine === 'chromium' ? await chromiumFinger(page) : await webkitFinger(page)
+  const { context, page } = await openScreen(screen, browser, device, screen.plans.at(-1) > 4 ? 4 : screen.plans[0])
+  const finger = engine === 'chromium' ? await chromiumFinger(page) : await webkitFinger(page, screen.chart)
   // On a wide screen the chart is in its card, and is read and scrolled from by the same rule.
-  const place = await settle(page)
-  for (const [name, gesture] of Object.entries(gestures(place))) {
-    await settle(page)
-    const wrong = await perform(page, finger, gesture, place)
-    count(`${engine}, ${name}`, wrong.length === 0)
-    failures.push(...wrong.map((w) => `${engine} ${device.width}x${device.height}, ${name}: ${w}`))
+  const names = Object.keys(gestures(await settle(page, screen.chart)))
+  for (const name of names) {
+    // Where to touch is asked each time: the add button leaves while the page moves, and is back over the chart after.
+    const place = await settle(page, screen.chart)
+    const wrong = await perform(page, screen.chart, finger, gestures(place)[name], place)
+    count(`${screen.title}, ${engine}, ${name}`, wrong.length === 0)
+    failures.push(...wrong.map((w) => `${screen.title}, ${engine} ${device.width}x${device.height}, ${name}: ${w}`))
+  }
+  await context.close()
+}
+
+/** Goes back a month at a time: the chart is of the month in the header, and its line ends on the Expenses figure. */
+async function checkMonths(
+  screen,
+  engine,
+  browser,
+) {
+  const { context, page } = await openScreen(screen, browser, DEVICES[1], screen.plans[0])
+  const digits = (text) => text.replace(/[^\d.,]/g, '')
+  for (let back = 0; back < 6; back++) {
+    if (back) await page.locator('button[aria-label="Previous month"]').first().click()
+    await page.waitForTimeout(300)
+    const said = await page.evaluate((selector) => {
+      const opening = document.querySelector(selector).closest('[class*="_opening_"]')
+      return {
+        header: document.querySelector('header').textContent,
+        name: document.querySelector(selector).getAttribute('aria-label'),
+        figure: opening.querySelector('[class*="_figure_"]').textContent,
+        end: opening.querySelector('li strong').textContent,
+      }
+    }, screen.chart)
+    const month = said.name.replace('Spending by day in ', '').slice(0, 3)
+    const ok = said.header.includes(month) && digits(said.figure) === digits(said.end) && digits(said.end) !== ''
+    count(`${screen.title}, ${engine}, the month in the header`, ok)
+    if (!ok) failures.push(`${screen.title}, ${engine}, ${back} months back: ${JSON.stringify(said)}`)
   }
   await context.close()
 }
@@ -543,10 +615,15 @@ try {
   await waitForServer()
   for (const engine of ENGINES) {
     const browser = await LAUNCH[engine].launch()
-    await pool([
-      ...PLANS.map((n) => () => checkDrawing(engine, browser, n)),
-      ...DEVICES.map((device) => () => checkGestures(engine, browser, device)),
-    ])
+    await pool(
+      NAMES.map((name) => SCREENS[name]).flatMap((screen) => [
+        ...screen.plans.map((n) => () => checkDrawing(screen, engine, browser, n)),
+        ...DEVICES.filter(({ width }) => width < WIDE || screen.keepsChartWide).map(
+          (device) => () => checkGestures(screen, engine, browser, device),
+        ),
+        ...(screen === SCREENS.dashboard ? [() => checkMonths(screen, engine, browser)] : []),
+      ]),
+    )
     await browser.close()
   }
 } finally {
@@ -569,4 +646,6 @@ if (!all) {
   console.error('Nothing was measured')
   process.exit(1)
 }
-console.log(`\nThe Goals chart runs from border to border, scrolls and reads as it should: ${all} cases.`)
+console.log(
+  `\n${NAMES.join(' and ')}: the chart runs from border to border, scrolls and reads as it should: ${all} cases.`,
+)
