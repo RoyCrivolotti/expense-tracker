@@ -162,6 +162,15 @@ describe('the gap between panel and chart, as text grows', () => {
   })
 })
 
+describe('sideKeepingAbove, once below', () => {
+  it('goes back above only with 8px more room than it took to go below', () => {
+    expect(sideKeepingAbove({ above: 100, below: 600 }, 200, 104, 6, 'above')).toBe('below')
+    expect(sideKeepingAbove({ above: 112, below: 600 }, 200, 104, 6, 'above')).toBe('above')
+    expect(sideKeepingAbove({ above: 112, below: 600 }, 200, 104, 6, 'below')).toBe('below')
+    expect(sideKeepingAbove({ above: 118, below: 600 }, 200, 104, 6, 'below')).toBe('above')
+  })
+})
+
 describe('sideKeepingAbove', () => {
   it('keeps above while it fits there, and while it would only need to scroll', () => {
     expect(sideKeepingAbove({ above: 400, below: 600 }, 200, 104)).toBe('above')

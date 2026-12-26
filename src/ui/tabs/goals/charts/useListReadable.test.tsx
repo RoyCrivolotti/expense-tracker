@@ -139,11 +139,11 @@ describe('useListReadable', () => {
   it('is false while nothing is pressed, and decided as the press begins', () => {
     scene.rows = rowsFrom(300, 8)
     const hook = mount(7)
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current === 'whole').toBe(true)
     hook.rerender({ pressing: false, year: 0 })
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 
   it('reads a list cut at the bottom, or under the header, as one that cannot be read', () => {
@@ -151,11 +151,11 @@ describe('useListReadable', () => {
     scene.rows = rowsFrom(600, 8)
     const hook = mount(7)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     hook.rerender({ pressing: false, year: 0 })
     scene.rows = rowsFrom(50, 8)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 
   it(`does not blink at an edge: whole stays whole until cut, cut stays cut until ${READABLE_MARGIN}px inside`, () => {
@@ -163,18 +163,18 @@ describe('useListReadable', () => {
     scene.rows = rowsFrom(588, 8)
     const hook = mount(7)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current === 'whole').toBe(true)
     // A pixel over: cut, and the card comes.
     moved(rowsFrom(589, 8))
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     // Back a pixel inside, and then to the edge again: still cut.
     moved(rowsFrom(587, 8))
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     moved(rowsFrom(588, 8))
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     // Clear of the edge by the margin: whole again.
     moved(rowsFrom(588 - READABLE_MARGIN, 8))
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current === 'whole').toBe(true)
   })
 
   it('counts a status bar of 0, 47 or 59px with the header, and a raised tab bar with the home indicator', () => {
@@ -182,33 +182,33 @@ describe('useListReadable', () => {
       scene = { statusBar, home: 0, rows: rowsFrom(60 + statusBar, 8) }
       const hook = mount(7)
       hook.rerender({ pressing: true, year: 0 })
-      expect(hook.result.current, `status bar ${statusBar}`).toBe(true)
+      expect(hook.result.current === 'whole', `status bar ${statusBar}`).toBe(true)
       hook.unmount()
       scene.rows = rowsFrom(60 + statusBar - 1, 8)
       const under = mount(7)
       under.rerender({ pressing: true, year: 0 })
-      expect(under.result.current, `status bar ${statusBar}, a pixel under the header`).toBe(false)
+      expect(under.result.current === 'whole', `status bar ${statusBar}, a pixel under the header`).toBe(false)
       under.unmount()
     }
     // A home indicator of 34px raises the tab bar's top to 714: a list ending at 730 is cut.
     scene = { statusBar: 47, home: 34, rows: rowsFrom(570, 8) }
     const raised = mount(7)
     raised.rerender({ pressing: true, year: 0 })
-    expect(raised.result.current).toBe(false)
+    expect(raised.result.current === 'whole').toBe(false)
   })
 
   it('measures the bars again after a rotation or a change of text size', () => {
     scene.rows = rowsFrom(300, 8)
     const hook = mount(7)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current === 'whole').toBe(true)
     // The header grows with the text: the heading, at 300, is now under it.
     scene.statusBar = 260
     act(() => {
       window.dispatchEvent(new Event('resize'))
       nextFrame()
     })
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 
   it('decides again when the list grows, as a line ends and its row takes a second line', () => {
@@ -226,11 +226,11 @@ describe('useListReadable', () => {
     scene.rows = rowsFrom(580, 8)
     const hook = mount(7)
     hook.rerender({ pressing: true, year: 0 })
-    expect(hook.result.current).toBe(true)
+    expect(hook.result.current === 'whole').toBe(true)
     scene.rows = [...rowsFrom(580, 7), 720 + 20]
     // Decided in the observer's own report, which comes before paint: no frame later.
     act(() => grew())
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 
   it('watches the page as well as the list, so content above it that moves it counts', () => {
@@ -255,7 +255,7 @@ describe('useListReadable', () => {
     // A breakdown opening above pushes the list down by 40px, its own size the same.
     scene.rows = rowsFrom(620, 8)
     act(() => report())
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 
   it('takes the tab bar as its own box, border and all, where it is drawn over the screen', () => {
@@ -276,14 +276,64 @@ describe('useListReadable', () => {
     const wrap = makeList(7)
     document.body.append(bar)
     const hook = renderHook(() => useListReadable({ current: wrap }, true, 0))
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
     Reflect.deleteProperty(document, 'elementsFromPoint')
+  })
+
+  it('tells a list partly in sight from one out of sight, with a status bar of 0, 47 or 59px', () => {
+    for (const statusBar of [0, 47, 59]) {
+      // The first line row whole above the tab bar's top (748), the rest under it: partly in sight.
+      scene = { statusBar, home: 0, rows: rowsFrom(700, 8) }
+      const part = mount(7)
+      part.rerender({ pressing: true, year: 0 })
+      expect(part.result.current, `status bar ${statusBar}`).toBe('part')
+      part.unmount()
+      // All of it under the tab bar: out of sight.
+      scene.rows = rowsFrom(760, 8)
+      const none = mount(7)
+      none.rerender({ pressing: true, year: 0 })
+      expect(none.result.current, `status bar ${statusBar}`).toBe('none')
+      none.unmount()
+    }
+  })
+
+  it('does not count the year heading alone, or a sliver of a row, as a list in sight', () => {
+    // The heading whole at 728, the first line row starting at the tab bar's top: nothing of the lines to read.
+    scene.rows = rowsFrom(728, 8)
+    const heading = mount(7)
+    heading.rerender({ pressing: true, year: 0 })
+    expect(heading.result.current).toBe('none')
+    heading.unmount()
+    // A row cut by 1px.
+    scene.rows = rowsFrom(709, 8)
+    const sliver = mount(7)
+    sliver.rerender({ pressing: true, year: 0 })
+    expect(sliver.result.current).toBe('none')
+  })
+
+  it(`counts a list in sight once a line can be read, and gone only once that line is ${READABLE_MARGIN}px away`, () => {
+    scene.rows = rowsFrom(760, 8)
+    const hook = mount(7)
+    hook.rerender({ pressing: true, year: 0 })
+    expect(hook.result.current).toBe('none')
+    // Only the heading shows: not yet.
+    moved(rowsFrom(728, 8))
+    expect(hook.result.current).toBe('none')
+    // The first line row whole: in sight.
+    moved(rowsFrom(708, 8))
+    expect(hook.result.current).toBe('part')
+    // That line cut by 12px: still counted, within the margin.
+    moved(rowsFrom(720, 8))
+    expect(hook.result.current).toBe('part')
+    // The margin out of the band: gone.
+    moved(rowsFrom(728 + READABLE_MARGIN, 8))
+    expect(hook.result.current).toBe('none')
   })
 
   it('cannot read a list with nothing to measure', () => {
     const ref = { current: null }
     const hook = renderHook(() => useListReadable(ref, true, 0))
-    expect(hook.result.current).toBe(false)
+    expect(hook.result.current === 'whole').toBe(false)
   })
 })
 
@@ -303,7 +353,7 @@ describe('a decision drawn in the frame it is made for', () => {
     year: number
     seen: boolean[]
   }) {
-    seen.push(useListReadable(list, pressing, year))
+    seen.push(useListReadable(list, pressing, year) === 'whole')
     return null
   }
 

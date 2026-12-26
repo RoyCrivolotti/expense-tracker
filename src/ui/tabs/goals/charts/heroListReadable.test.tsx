@@ -10,6 +10,8 @@ import { NetWorthChart } from './NetWorthChart'
  * on a screen 768px tall with a 60px header and a 64px tab bar. The chart sits well above the list, with room over it.
  */
 let listTop = 0
+/** The top of everything else, the chart among it: 260, with room above it, unless a test moves it. */
+let chartTop = 260
 
 function rect(
   top: number,
@@ -19,6 +21,7 @@ function rect(
 }
 
 beforeEach(() => {
+  chartTop = 260
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0))
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const probe = this.dataset.length
@@ -29,7 +32,7 @@ beforeEach(() => {
       const index = rows.indexOf(this)
       if (index >= 0) return rect(listTop + index * 20, 20)
     }
-    return rect(260, 160)
+    return rect(chartTop, 160)
   })
 })
 
@@ -116,6 +119,28 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
       vi.advanceTimersByTime(20)
     })
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('is not drawn over the list: with the chart at the top and the list cut under it, the rows in sight are the reading', () => {
+    phone(true)
+    // The chart just under the 60px header, no room for a card above it; the list starts under it and runs off the
+    // bottom of the screen.
+    chartTop = 70
+    listTop = 660
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200)
+    const { container, told } = press()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(container.textContent).toContain('Year 5')
+    expect(told()).toMatch(/^Year 5\. /)
+  })
+
+  it('may sit below the chart where the list is out of sight altogether', () => {
+    phone(true)
+    chartTop = 70
+    listTop = 900
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200)
+    press()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Year 5')
   })
 
   it('changes nothing on a computer, where the chips above the chart are the reading', () => {

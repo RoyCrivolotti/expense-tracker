@@ -1,3 +1,4 @@
+import type { ListSight } from './useListReadable'
 import type { MoneyFormat } from '#src/engine/index.ts'
 import { RETURN_BAND_SPREAD } from '#src/engine/index.ts'
 import { formatMoneyShort } from '../chartTheme'
@@ -77,7 +78,7 @@ export function variantProps(
   markerYears: { yearIndex: number }[],
   lifeEventMarkers: { yearIndex: number; label: string; amountCents: number }[],
   onActiveIndexChange: (index: number | null) => void,
-  listReadable = false,
+  listSight: ListSight = 'none',
 ) {
   return isHero
     ? {
@@ -86,9 +87,10 @@ export function variantProps(
         lifeEventMarkers,
         // On a wide screen the chips above the chart read every line at the year pointed at, so it has no card. On a
         // phone the card is for while the list under the chart cannot be read whole (`useListReadable`): with the list
-        // on screen it would only cover it. It keeps above the chart, since below is where the hand is.
-        tooltipMode: narrow && !listReadable ? ('full' as const) : ('hidden' as const),
-        dockBelow: false,
+        // on screen it would only cover it. It keeps above the chart, since below is where the hand is, and while any of
+        // the list is in sight it is never drawn below, over it: the rows in sight are then the reading.
+        tooltipMode: narrow && listSight !== 'whole' ? ('full' as const) : ('hidden' as const),
+        dockBelow: listSight === 'part' ? ('never' as const) : false,
         // One row a line, so six lines take a fifth of a phone's screen, not half of it.
         oneLine: true,
         onActiveIndexChange,
