@@ -224,6 +224,17 @@
   );
 }
 
+/* A phone on its side has the notch at one side of the page: Goals, whose chart runs to the page's borders, keeps clear of
+   it. Below 768px both sides are the page's; from there the rail is at the left and covers that inset. */
+.contentGoals {
+  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+@media (max-width: 767px) {
+  .contentGoals {
+    padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  }
+}
+
 /*
  * Goals desktop: reclaim 30% of the side blank space (from centering at --exp-max)
  * and give it all to the chart column. Left pane stays the same width but sits

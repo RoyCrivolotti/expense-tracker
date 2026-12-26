@@ -47,7 +47,11 @@ export function fitName(
 
 function linesOf(element: HTMLElement): number {
   const lineHeight = parseFloat(getComputedStyle(element).lineHeight)
-  return lineHeight > 0 ? Math.round(element.getBoundingClientRect().height / lineHeight) : 0
+  if (!(lineHeight > 0)) return 0
+  // Where the figure has a line of its own, in a size of its own, it counts as the one line it is.
+  const figure = element.querySelector<HTMLElement>('[data-title-figure]')
+  const own = figure && getComputedStyle(figure).display === 'block' ? figure.getBoundingClientRect().height : 0
+  return Math.round((element.getBoundingClientRect().height - own) / lineHeight) + (own > 0 ? 1 : 0)
 }
 
 /**

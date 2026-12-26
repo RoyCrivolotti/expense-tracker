@@ -37,8 +37,9 @@
   margin: -0.25rem -0.25rem 0.125rem 0;
 }
 
-/* The legend's own top margin is for sitting under a chart, not under a head. */
-.railHead + * {
+/* The legend's own top margin is for sitting under a chart, not under a head. Named by the rail too, so it wins over the
+   legend's own rule whichever file is loaded first. */
+.rail .railHead + * {
   margin-top: 0;
 }
 

@@ -12,6 +12,7 @@ import type { ScatterPoint } from './linearScale'
 import type { ValueTagSpec } from './valueTags'
 import { useChartBox, useGeometry, type AxisOptions, type ChartGeometry } from './linearChartGeometry'
 import { ChartFocusLayers, ChartLineLayers, ChartPlotLayers } from './linearChartLayers'
+import { ChartEdgeValueLabels } from './chartAxisLabels'
 import { ChartMarkLayers } from './linearChartMarkLayers'
 import styles from './charts.module.css'
 
@@ -140,16 +141,23 @@ export interface LinearChartProps {
    * as a line running out of the chart.
    */
   topAtGridline?: boolean | undefined
+  /**
+   * Draws the plot from one side of its box to the other, for a chart that sits on the page and runs to the screen's
+   * borders: the amounts stand on their gridlines inside the plot, and every word keeps clear of the borders.
+   */
+  edgeToEdge?: boolean | undefined
 }
 
 /** What sets the chart's value axis, read off its props. */
 function axisOf(props: LinearChartProps): AxisOptions {
-  const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline } = props
-  return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline }
+  const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge } = props
+  return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge }
 }
 
-function wrapClass(fillHeight: boolean | undefined): string | undefined {
-  return fillHeight ? `${styles.chartWrap} ${styles.chartWrapFill}` : styles.chartWrap
+function wrapClass({ fillHeight, edgeToEdge }: LinearChartProps): string {
+  return [styles.chartWrap, fillHeight && styles.chartWrapFill, edgeToEdge && styles.chartWrapEdge]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /**
@@ -170,6 +178,7 @@ function useFocusedTooltip(
     containerRef,
     // Readings far apart leave most of the plot out of a hover's usual reach: there the nearest is shown, as a drag does.
     stops ? { ...focus, hoverReach: Infinity } : focus,
+    svgRef,
   )
   // Where on the axis the focus is: the stop's place, which the crosshair, the dots and the tags are drawn at.
   const place = active == null ? null : stops ? (stops[active] ?? null) : active
@@ -212,11 +221,11 @@ export function LinearChart(props: LinearChartProps) {
   const steppable = tabIndexFor(tooltipMode, onActiveIndexChange) === 0
 
   return (
-    <div ref={containerRef} className={wrapClass(fillHeight)}>
+    <div ref={containerRef} className={wrapClass(props)} data-chart-edge={props.edgeToEdge ? '' : undefined}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${drawnHeight}`}
-        className={styles.svg}
+        className={props.focus?.scrollThrough ? `${styles.svg} ${styles.svgScrolls}` : styles.svg}
         role="img"
         aria-label={ariaLabel}
         {...describedBy(steppable, keysId)}
@@ -227,14 +236,14 @@ export function LinearChart(props: LinearChartProps) {
         <ChartPlotLayers
           series={series}
           geo={geo}
-          width={width}
           formatValue={formatValue}
           plotClipId={plotClipId}
           refCurves={props.refCurves}
           refHighlight={props.refHighlight}
         />
         <ChartLineLayers series={series} lineSeries={lineSeries} geo={geo} />
-        <ChartMarkLayers {...props} geo={geo} width={width} drawnHeight={drawnHeight} active={place} />
+        <ChartMarkLayers {...props} geo={geo} drawnHeight={drawnHeight} active={place} />
+        {geo.edgeToEdge ? <ChartEdgeValueLabels geo={geo} formatValue={formatValue} /> : null}
         <ChartFocusLayers
           series={series}
           lineSeries={lineSeries}

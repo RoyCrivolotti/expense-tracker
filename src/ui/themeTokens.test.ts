@@ -368,10 +368,37 @@ describe('the scenario colours on Goals', () => {
       }
     })
 
+    // The phone's chart is drawn on the page itself, with no card under it.
+    it(`are each 3:1 or better as a line on the page, ${name}`, () => {
+      const page = draw('--exp-page', tokens)
+      for (const preset of SCENARIO_COLORS) {
+        const [light, dark = light] = scenarioInk(preset).match(/#[0-9a-f]{6}/g) as [string, string?]
+        expect(contrast(inLight ? light : dark, page), preset).toBeGreaterThanOrEqual(3)
+      }
+    })
+
     // A colour someone mixes is lifted against the ground too, so the ground may not be easier to be seen on than the card.
-    it(`are lifted against a ground no easier than the card, ${name}`, () => {
+    it(`are lifted against a ground no easier than the card or the page, ${name}`, () => {
       const [ground, end] = inLight ? [LIGHT_GROUND, '#000000'] : [DARK_GROUND, '#ffffff']
       expect(contrast(ground, end)).toBeLessThanOrEqual(contrast(card, end))
+      expect(contrast(ground, end)).toBeLessThanOrEqual(contrast(draw('--exp-page', tokens), end))
+    })
+  }
+})
+
+describe('a chart drawn on the page itself', () => {
+  const edge = block(read('src/ui/charts/charts.module.css'), '.chartWrapEdge')
+
+  for (const [name, tokens] of Object.entries(themes)) {
+    const page = draw('--exp-page', tokens)
+
+    it(`takes the page for its ground, ${name}`, () => {
+      expect(colour(edge['--chart-ground']!, tokens)).toBe(page)
+    })
+
+    it(`draws its marks at 3:1 or better and its words at 4.5:1 or better, ${name}`, () => {
+      expect(contrast(colour(edge['--chart-mark']!, tokens), page)).toBeGreaterThanOrEqual(3)
+      expect(contrast(draw('--color-text-muted', tokens), page)).toBeGreaterThanOrEqual(4.5)
     })
   }
 })

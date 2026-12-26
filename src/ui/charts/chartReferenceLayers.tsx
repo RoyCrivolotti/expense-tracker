@@ -1,3 +1,4 @@
+import { centreWithin } from './centreWithin'
 import { linePath, spacedRefLines } from './linearScale'
 import { refLineClass } from './refLineClass'
 import styles from './charts.module.css'
@@ -92,6 +93,7 @@ export function ChartAnnotationLayer({
   xForIndex,
   scaleY,
   top,
+  left,
   right,
 }: {
   annotations: ChartAnnotations | undefined
@@ -99,6 +101,8 @@ export function ChartAnnotationLayer({
   scaleY: (v: number) => number
   /** The top of the plot, which a label is kept below. */
   top: number
+  /** Set where the plot reaches the screen's border: the dots' labels are then kept between it and `right`. */
+  left?: number | undefined
   /** The right edge of the plot, which the note ends at. */
   right: number
 }) {
@@ -114,7 +118,7 @@ export function ChartAnnotationLayer({
           <g key={`${d.color}-${k}`}>
             <circle cx={x} cy={y} r={4.5} className={styles.annotationDot} style={{ stroke: d.color }} />
             <text
-              x={x}
+              x={left === undefined ? x : centreWithin(x, d.label, { left, right })}
               y={Math.max(top + 10, y + (k % 2 === 0 ? -9 : 17))}
               textAnchor="middle"
               className={styles.annotationLabel}
