@@ -289,6 +289,17 @@ describe('ScenarioBar', () => {
     expect(screen.getByRole('button', { name: 'Save scenario' })).toBeInTheDocument()
   })
 
+  it('says on the plan that it is drawn in orange, and on no other scenario', async () => {
+    render(<Harness initial={[plan, other]} actions={makeActions()} />)
+    await openMenu()
+    expect(screen.getByText(/Your plan is drawn in orange/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use color #f59e0b' })).toHaveStyle({ background: '#a21caf' })
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(tab('Path B'))
+    await openMenu()
+    expect(screen.queryByText(/Your plan is drawn in orange/)).not.toBeInTheDocument()
+  })
+
   it('recolours the scenario from the menu, as an edit to save', async () => {
     render(<Harness initial={[plan, other]} actions={makeActions()} />)
     await openMenu()

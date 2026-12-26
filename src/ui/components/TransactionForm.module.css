@@ -133,7 +133,7 @@
 
 .inactiveWarning {
   font-size: 0.78rem;
-  color: var(--exp-warning, #b45309);
+  color: var(--exp-warning-text);
   margin: 0;
 }
 /* Wrapper that keeps Field + warning stacked while remaining a flex child in .row */

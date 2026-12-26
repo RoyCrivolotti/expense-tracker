@@ -518,7 +518,7 @@ describe('NetWorthChart', () => {
     )
     const dotted = [...container.querySelectorAll('path')].filter((p) => p.getAttribute('stroke-dasharray') === '2 4')
     expect(dotted).toHaveLength(1)
-    expect(dotted[0]!.getAttribute('style')).toContain('rgb(18, 52, 86)')
+    expect(dotted[0]!.getAttribute('style')).toContain('var(--exp-plan)')
     // A line, not readings: no markers along it.
     expect(container.querySelector('svg[role="img"]')!.querySelectorAll('circle')).toHaveLength(0)
     expect(screen.getByText('Path A, from today')).toBeInTheDocument()

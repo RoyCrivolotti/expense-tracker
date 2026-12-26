@@ -111,7 +111,7 @@ describe('comparisonRows', () => {
     const fromToday = planFromToday(plan, { investedCents: 160_000_00, date: '2026-01-01' }, 0.02)
     const rows = comparisonRows([plan, other], draft, EU_MONEY_FORMAT, DEFAULT_INFLATION_RATE, false, 10, fromToday)
     expect(rows.map((r) => r.name)).toEqual(['Path B', 'Path B, from today', 'Path C'])
-    expect(rows[1]!.color).toBe('#abcdef')
+    expect(rows.map((r) => r.color)).toEqual(['var(--exp-plan)', 'var(--exp-plan)', other.color])
     expect(rows[1]!.key).toBe('from-today')
     // Ten years from the check-in, restarted from a higher balance: more than the plan at its year 10.
     expect(rows[1]!.invested).not.toBe(rows[0]!.invested)

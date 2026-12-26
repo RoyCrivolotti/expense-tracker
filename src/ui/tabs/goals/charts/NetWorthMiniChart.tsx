@@ -6,6 +6,7 @@ import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMediaQuery } from '#src/ui/hooks/useMediaQuery.ts'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { scenarioInk } from '../scenarioInk'
 import { chartMoneyLabel } from '../planMoneyLabel'
 import styles from './NetWorthMiniChart.module.css'
 
@@ -47,14 +48,14 @@ function NetWorthMiniChartImpl({ draft }: { draft: NewGoalScenario }) {
     const points = projectNetWorth(params)
     const band: ChartSeries = {
       id: 'band',
-      color: draft.color,
+      color: scenarioInk(draft.color),
       values: [],
       kind: 'band',
       band: projectNetWorthBand(params),
     }
     const line: ChartSeries = {
       id: 'draft',
-      color: draft.color,
+      color: scenarioInk(draft.color),
       ...lineValues(points),
       width: 2,
     }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { GoalScenario } from '#src/types.ts'
 import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { SCENARIO_NAME_MAX_LENGTH, saveAsNewName } from '#src/engine/index.ts'
-import { ColorSwatchPicker } from '#src/ui/components/ColorSwatchPicker.tsx'
+import { ScenarioColorPicker } from '../ScenarioColorPicker'
 import { Presence } from '#src/ui/components/Presence.tsx'
 import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import { useFocusTrap } from '#src/ui/hooks/useFocusTrap.ts'
@@ -127,7 +127,7 @@ function MenuPopover(props: PopoverProps) {
       tabIndex={-1}
     >
       <div className={styles.menuRow}>
-        <ColorSwatchPicker color={draft.color} onChange={(color) => props.onPatch({ color })} label="Scenario color" />
+        <ScenarioColorPicker draft={draft} loaded={activeScenario} onPatch={props.onPatch} />
       </div>
       <input
         ref={nameField}

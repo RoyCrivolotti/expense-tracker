@@ -6,9 +6,9 @@
  * already does is left as it is.
  */
 
-/** The chart card's ground in each theme: 4% of the text colour over the page (theme.css). */
-const LIGHT_GROUND = '#eeeeec'
-const DARK_GROUND = '#181b20'
+/** What a line is lifted against: in dark the card itself, in light a grey darker than the white card (theme.css). */
+export const LIGHT_GROUND = '#eeeeec'
+export const DARK_GROUND = '#212327'
 const MIN_CONTRAST = 3
 const STEP = 0.04
 
@@ -55,12 +55,44 @@ function toward(
   return out
 }
 
+/** What the plan is drawn in, on every chart, swatch and chip: Keel's orange, from the theme. */
+export const PLAN_COLOR = 'var(--exp-plan)'
+
+/**
+ * Two presets are drawn as another colour, always, whether or not there is a plan: amber is the plan's orange to the
+ * eye, and lime is to someone who does not see red or green. Flags and labels share the presets and keep both.
+ */
+const DRAWN_AS: Readonly<Record<string, string>> = { '#f59e0b': '#a21caf', '#84cc16': '#4d7c0f' }
+
+/** A preset as a scenario shows it, for the colour picker; any other colour as it is. */
+export function scenarioPreset(color: string): string {
+  return DRAWN_AS[color.toLowerCase()] ?? color
+}
+
+/**
+ * The colour a saved scenario goes by: orange while it is the plan, its own saved colour otherwise. It depends on
+ * nothing else, so adding, hiding or choosing another scenario never recolours this one, and the scenario that stops
+ * being the plan gets its own colour back.
+ */
+export function scenarioColor(scenario: { color: string; isActive: boolean }): string {
+  return scenario.isActive ? PLAN_COLOR : scenario.color
+}
+
+/** The draft as it is drawn: edits to the plan are still the plan, so they keep its orange. For drawing only, never saved. */
+export function drawnDraft<T extends { color: string }>(
+  draft: T,
+  loaded: { isActive: boolean } | null,
+): T {
+  return loaded?.isActive ? { ...draft, color: PLAN_COLOR } : draft
+}
+
 /** The ink for the light theme, the dark theme, and a `light-dark()` of the two (or the colour itself when they agree). */
 export function scenarioInk(color: string): string {
   if (!HEX.test(color)) return color
-  const light = toward(color, [0, 0, 0], LIGHT_GROUND)
-  const dark = toward(color, [255, 255, 255], DARK_GROUND)
-  return light === color && dark === color ? color : `light-dark(${light}, ${dark})`
+  const shown = scenarioPreset(color)
+  const light = toward(shown, [0, 0, 0], LIGHT_GROUND)
+  const dark = toward(shown, [255, 255, 255], DARK_GROUND)
+  return light === shown && dark === shown ? shown : `light-dark(${light}, ${dark})`
 }
 
 const LIGHT_DARK = /^light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)$/i
@@ -73,6 +105,7 @@ function readableOn(background: string): string {
 
 /** The text colour that reads on a chip filled with `color` (an ink from `scenarioInk`), in either theme. */
 export function inkOn(color: string): string {
+  if (color === PLAN_COLOR) return 'var(--exp-brand-ink)'
   const pair = LIGHT_DARK.exec(color)
   if (pair) return `light-dark(${readableOn(pair[1]!)}, ${readableOn(pair[2]!)})`
   return HEX.test(color) ? readableOn(color) : ON_DARK

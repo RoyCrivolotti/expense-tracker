@@ -633,6 +633,14 @@
   margin-top: 0.35rem;
 }
 
+.planColorHint {
+  max-width: 17rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
 .activeHeaderTop {
   display: flex;
   flex-direction: column;

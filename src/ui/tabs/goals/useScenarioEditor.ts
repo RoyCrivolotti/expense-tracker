@@ -90,9 +90,6 @@ export function useScenarioEditor(
     setDraft((prev) => rebaseDraft(prev, synced, now))
     setSynced(now)
   }
-  // Controls read `draft` (instant); charts read the deferred copy so dragging a
-  // slider never blocks on the projection recompute (keeps the thumb at 60fps).
-  const deferredDraft = useDeferredValue(draft)
 
   // Editing keeps the saved plan active; we track dirtiness rather than
   // detaching to a fresh draft, so the user can save changes in place.
@@ -100,11 +97,15 @@ export function useScenarioEditor(
     setDraft((prev) => ({ ...prev, ...patch }))
   }, [])
 
-  const { activeScenario, activeId, dirty, hiddenIds, onToggleVisible, clearBlank, unsaved } = useEditorStanding(
+  const { activeScenario, activeId, drawn, dirty, hiddenIds, onToggleVisible, clearBlank, unsaved } = useEditorStanding(
     dataset,
     { loadedId, baseId, draft },
     first,
   )
+
+  // Controls read `draft` (instant); charts read the deferred copy so dragging a
+  // slider never blocks on the projection recompute (keeps the thumb at 60fps).
+  const deferredDraft = useDeferredValue(drawn)
 
   const selectScenario = useCallback(
     (scenario: GoalScenario) => {
@@ -144,7 +145,7 @@ export function useScenarioEditor(
   const { creating, onSaveDraft, onDuplicate, startLater } = useScenarioCreate(
     actions,
     dataset,
-    { activeId, draft },
+    { activeId, draft, drawn },
     selectScenario,
   )
 

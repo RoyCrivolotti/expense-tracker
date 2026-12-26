@@ -12,7 +12,7 @@ import { useStartLater } from './useStartLater'
 export function useScenarioCreate(
   actions: ExpenseActions | undefined,
   dataset: ExpenseDataset,
-  { activeId, draft }: { activeId: number | null; draft: NewGoalScenario },
+  { activeId, draft, drawn }: { activeId: number | null; draft: NewGoalScenario; drawn: NewGoalScenario },
   selectScenario: (scenario: GoalScenario) => void,
 ) {
   // What the editor held when a create started, to tell whether anything was touched while it ran.
@@ -65,5 +65,5 @@ export function useScenarioCreate(
     )
   }, [createAndOpen, dataset, draft])
 
-  return { creating, onSaveDraft, onDuplicate, startLater: useStartLater(dataset, draft, createAndOpen) }
+  return { creating, onSaveDraft, onDuplicate, startLater: useStartLater(dataset, drawn, createAndOpen) }
 }

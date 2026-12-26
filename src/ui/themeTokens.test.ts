@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SCENARIO_COLORS } from '#src/engine/index.ts'
+import { DARK_GROUND, LIGHT_GROUND, scenarioInk } from './tabs/goals/scenarioInk'
 
 const root = process.cwd()
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
@@ -123,6 +125,7 @@ const MEASURED = {
     '--exp-success': '#196640',
     '--exp-danger': '#a82117',
     '--exp-warning': '#d97706',
+    '--exp-plan': '#c76d17',
     '--exp-income-text': '#145233',
     '--exp-success-text': '#145233',
     '--exp-danger-text': '#861a12',
@@ -147,6 +150,7 @@ const MEASURED = {
     '--exp-success': '#6fcf97',
     '--exp-danger': '#f28b82',
     '--exp-warning': '#fbbf24',
+    '--exp-plan': '#fb9a3c',
     '--exp-income-text': '#6fcf97',
     '--exp-success-text': '#6fcf97',
     '--exp-danger-text': '#f28b82',
@@ -180,6 +184,7 @@ const BUDGET_BAR: [string, string][] = [
 const ON_FILL: [string, string][] = [
   ['--color-accent-contrast', '--color-accent'],
   ['--exp-danger-contrast', '--exp-danger'],
+  ['--exp-brand-ink', '--exp-plan'],
   ...['--color-accent', '--exp-income', '--exp-expense', '--exp-investment', '--exp-success', '--exp-danger'].map(
     (fill): [string, string] => ['--exp-fill-ink', fill],
   ),
@@ -275,6 +280,120 @@ describe("Keel's colours", () => {
     it(`put text on a solid fill that reads at 4.5:1 or better, ${name}`, () => {
       for (const [text, fill] of ON_FILL) {
         expect(contrast(draw(text, tokens), draw(fill, tokens)), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+})
+
+/** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear light. */
+const BLINDNESS = {
+  'no red cones': [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+  'no green cones': [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+  'no blue cones': [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039],
+}
+
+/** The colour as seen with that blindness, in OKLab times 100, where a difference of about 2 is just seen. */
+function seen(
+  hex: string,
+  matrix: readonly number[],
+): number[] {
+  const light = rgb(hex).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+  const [r, g, b] = [0, 3, 6].map((row) => {
+    const sum = light.reduce((total, v, i) => total + v * matrix[row + i]!, 0)
+    return Math.min(1, Math.max(0, sum))
+  }) as [number, number, number]
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [
+    100 * (0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s),
+    100 * (1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s),
+    100 * (0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s),
+  ]
+}
+
+function difference(
+  a: string,
+  b: string,
+  matrix: readonly number[],
+): number {
+  const other = seen(b, matrix)
+  return Math.hypot(...seen(a, matrix).map((v, i) => v - other[i]!))
+}
+
+/**
+ * The closest two scenario colours came to each other before the plan had one of its own, in the same measure. The
+ * orange has to beat that in each theme and for each kind. In light its nearest are the dark green at 2.0 with no red
+ * cones and red at 2.7 with no green cones, both only just seen: an orange that is 3:1 on every ground cannot be much
+ * further from both, so there the names beside the colours are what tells the lines apart.
+ */
+const CLOSEST_BEFORE = {
+  light: { 'no red cones': 0.8, 'no green cones': 1.8, 'no blue cones': 1.7 },
+  dark: { 'no red cones': 0.8, 'no green cones': 1.5, 'no blue cones': 3.4 },
+}
+
+/** The background a rule of a style sheet sets, so a change of it there is a change of the ground tested here. */
+function background(
+  path: string,
+  selector: string,
+): string {
+  const css = read(path).replace(/\/\*[\s\S]*?\*\//g, '')
+  const at = css.indexOf(`\n${selector} {`)
+  const value = at < 0 ? undefined : /background:\s*([^;]+);/.exec(css.slice(at, css.indexOf('}', at)))?.[1]
+  if (!value) throw new Error(`${selector} sets no background in ${path}`)
+  return value
+}
+
+/** What the plan's line, dot or swatch sits on. */
+const PLAN_GROUNDS = {
+  'a card': 'var(--exp-card)',
+  'the page': 'var(--exp-page)',
+  'the selected chip on a phone': background('src/ui/tabs/goals/goals.module.css', '.chipGroup.chipActive'),
+  'the selected chip on a computer': background('src/ui/tabs/goals/desktop/planDesktop.module.css', '.chipOn:hover'),
+}
+const PLAN_GROUNDS_LIGHT = {
+  ...PLAN_GROUNDS,
+  'the ground the other scenario colours are lifted against': LIGHT_GROUND,
+}
+
+describe('the scenario colours on Goals', () => {
+  for (const [name, tokens] of Object.entries(themes)) {
+    const inLight = name.startsWith('light')
+    const card = draw('--exp-card', tokens)
+
+    it(`are each 3:1 or better as a line on a card, ${name}`, () => {
+      for (const preset of SCENARIO_COLORS) {
+        const [light, dark = light] = scenarioInk(preset).match(/#[0-9a-f]{6}/g) as [string, string?]
+        expect(contrast(inLight ? light : dark, card), preset).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    // A colour someone mixes is lifted against the ground too, so the ground may not be easier to be seen on than the card.
+    it(`are lifted against a ground no easier than the card, ${name}`, () => {
+      const [ground, end] = inLight ? [LIGHT_GROUND, '#000000'] : [DARK_GROUND, '#ffffff']
+      expect(contrast(ground, end)).toBeLessThanOrEqual(contrast(card, end))
+    })
+  }
+})
+
+describe('the plan’s orange', () => {
+  for (const [name, tokens] of Object.entries(themes)) {
+    const plan = draw('--exp-plan', tokens)
+    const inLight = name.startsWith('light')
+
+    for (const [ground, value] of Object.entries(inLight ? PLAN_GROUNDS_LIGHT : PLAN_GROUNDS)) {
+      it(`is 3:1 or better on ${ground}, ${name}`, () => {
+        expect(contrast(plan, colour(value, tokens))).toBeGreaterThanOrEqual(3)
+      })
+    }
+
+    it(`is further from every scenario colour than two of them were from each other, for the colour blind, ${name}`, () => {
+      for (const preset of SCENARIO_COLORS) {
+        const [light, dark = light] = scenarioInk(preset).match(/#[0-9a-f]{6}/g) as [string, string?]
+        for (const kind of Object.keys(BLINDNESS) as (keyof typeof BLINDNESS)[]) {
+          const apart = difference(plan, inLight ? light : dark, BLINDNESS[kind])
+          expect(apart, `${preset}, ${kind}`).toBeGreaterThan(CLOSEST_BEFORE[inLight ? 'light' : 'dark'][kind])
+        }
       }
     })
   }
