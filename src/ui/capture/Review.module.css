@@ -243,7 +243,7 @@
   padding: 0.45rem 0.7rem;
   border-left: 3px solid var(--exp-warning);
   border-radius: 0.4rem;
-  background: color-mix(in srgb, var(--exp-warning) 12%, var(--color-surface));
+  background: color-mix(in srgb, var(--exp-warning) 12%, var(--exp-sheet));
   font-size: 0.82rem;
 }
 
