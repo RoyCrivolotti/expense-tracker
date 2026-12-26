@@ -4,6 +4,7 @@ import { LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import styles from '../goals.module.css'
 import { ChartHint, ChartHowToRead } from './ChartHint'
 import { ChartKeys } from './ChartKeys'
+import { HeroTools } from './HeroTools'
 import { MilestonePicker } from './MilestonePicker'
 import { HeroReadoutAnnouncer } from './heroSheet/HeroReadoutParts'
 import { ChartFooter, ChartHeader, HeroFootnote, PortfolioLegend } from './NetWorthChartParts'
@@ -11,26 +12,26 @@ import { chartKeyMarks, floatSideFor, projectionLabel, todayProp } from './netWo
 import type { NetWorthChartProps } from './netWorthChartTypes'
 import { useNetWorthChart, type NetWorthChartModel } from './useNetWorthChart'
 
-/** The card's header, the line above the chart, and the chart. */
+/** The header, the line above the chart, and the chart, with its tools under it on a phone. */
 function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: NetWorthChartProps['headerAside'] }) {
   const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint, title } = m
   const { isHero, todayIndex } = env
   const { chartSeries, fiChartMarker, startMarks, formatValue, valueTags } = marks
   const { lines: refLines, curves: refCurves, highlight: refHighlight, annotations } = marks.pick
   const { labels, years, yDomainMax } = drawn
+  const open = isHero && env.narrow
+  const tools = isHero ? (
+    <HeroTools
+      aside={headerAside}
+      windows={placed.heroWindows}
+      value={placed.heroWindow}
+      onChange={placed.setHeroWindow}
+      onOpenSheet={sheet.onOpenSheet}
+    />
+  ) : null
   return (
     <>
-      <ChartHeader
-        isHero={isHero}
-        narrow={env.narrow}
-        money={sheet.money}
-        title={title}
-        aside={headerAside}
-        windows={placed.heroWindows}
-        value={placed.heroWindow}
-        onChange={placed.setHeroWindow}
-        onOpenSheet={sheet.onOpenSheet}
-      />
+      <ChartHeader narrow={env.narrow} money={sheet.money} title={title} tools={open ? null : tools} />
       <ChartHint hint={hint} isHero={isHero} />
       <LinearChart
         {...heroVariantProps}
@@ -50,6 +51,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
         ariaLabel={projectionLabel(fiChartMarker)}
         tooltip={readings.tooltip}
       />
+      {open ? tools : null}
       <ChartHowToRead hint={hint} isHero={isHero} />
     </>
   )
@@ -117,11 +119,25 @@ function NetWorthChartImpl({
   ...rest
 }: NetWorthChartProps) {
   const m = useNetWorthChart({ activeId, dirty, variant, extraSeries, nominalMode, ...rest })
+  const under = (
+    <>
+      <ChartUnder m={m} />
+      <ChartFooter footer={footer} bare={footerBare} />
+    </>
+  )
+  // A phone opens on the figure and the chart, straight on the page; what is under them keeps its card.
+  if (m.env.isHero && m.env.narrow)
+    return (
+      <section className={`${styles.chartCard} ${styles.heroChart} ${styles.heroOpen}`}>
+        <ChartPlot m={m} headerAside={headerAside} />
+        <Card>{under}</Card>
+        {m.sheet.sheet}
+      </section>
+    )
   return (
     <Card className={m.env.isHero ? `${styles.chartCard} ${styles.heroChart}` : styles.chartCard}>
       <ChartPlot m={m} headerAside={headerAside} />
-      <ChartUnder m={m} />
-      <ChartFooter footer={footer} bare={footerBare} />
+      {under}
       {m.sheet.sheet}
     </Card>
   )

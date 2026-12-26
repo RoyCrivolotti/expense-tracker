@@ -32,9 +32,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START last raised for the payment sheet's type group and for keeping Tab inside a sheet and its pop-ups, measured at
 // 168,312 (167,926 before them).
 const START_MAX_GZIP = 169_300
-// TOTAL last raised for the word under a refund's or an investment's amount and the long list's row shapes, expected at
-// 433,050 once the description suggestions are in (432,515 before it).
-const TOTAL_MAX_GZIP = 436_100
+// TOTAL last raised for a chart that runs to a phone's borders and is read by a finger the page can scroll from, measured
+// at 436,700.
+const TOTAL_MAX_GZIP = 439_700
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

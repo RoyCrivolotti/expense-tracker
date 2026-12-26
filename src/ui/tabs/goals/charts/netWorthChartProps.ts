@@ -14,6 +14,9 @@ export function floatSideFor(
   return activeIndex != null && activeIndex > (pointCount - 1) / 2 ? 'start' : 'end'
 }
 
+/** The page scrolls from the chart, and a slide along it, a hold or a tap reads it. */
+const READ_BY_TOUCH = { scrollThrough: true } as const
+
 /** Pixels: tall enough on a desktop to read thirty years, short enough on a phone to fit above the fold. */
 function heroHeight(narrow: boolean): number {
   // A wide screen gives the chart the page's width, and a plot that wide needs the height to
@@ -98,6 +101,9 @@ export function variantProps(
         grid: 'quiet' as const,
         // Every line ends at or under its top labelled gridline: a line above the last one reads as leaving the chart.
         topAtGridline: true,
+        // A phone draws it on the page, from border to border; a wide screen in its card.
+        edgeToEdge: narrow,
+        focus: READ_BY_TOUCH,
       }
     : { height: 210, markerYears: [], tooltipMode: 'full' as const }
 }

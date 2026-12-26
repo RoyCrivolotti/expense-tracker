@@ -96,16 +96,23 @@ function sweep(
     return pt
   })
   own('setPointerCapture', () => {})
+  // Well inside a wide screen, so no part of it is in the strip a phone keeps for its own gestures.
+  own('getBoundingClientRect', () => ({ left: 100, right: 100 + width, top: 0, bottom: 100, width, height: 100 }))
+  Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 10_000 })
+  // A finger tells of itself twice, as a browser does: a chart the page scrolls from listens to its touches.
+  const touches = (x: number) => ({ changedTouches: [{ identifier: 1, clientX: x, clientY: 10 }], touches: [{}] })
   const stops: Stop[] = []
   let previous = ''
   // A finger is down from the first pixel; a mouse only hovers, and reaches a stop only so far either side of it.
   if (pointerType === 'touch')
     act(() => {
       fireEvent.pointerDown(svg, { clientX: 0, clientY: 10, pointerType, pointerId: 1 })
+      fireEvent.touchStart(svg, touches(50))
     })
   for (let x = 0; x <= width; x++) {
     act(() => {
       fireEvent.pointerMove(svg, { clientX: x, clientY: 10, pointerType, pointerId: 1 })
+      if (pointerType === 'touch') fireEvent.touchMove(svg, touches(x))
     })
     const stop = { x: crosshairX(svg), tip: tooltipText() ?? readout() }
     const key = JSON.stringify(stop)
@@ -114,6 +121,7 @@ function sweep(
   }
   act(() => {
     fireEvent.pointerUp(svg, { pointerType, pointerId: 1 })
+    fireEvent.touchEnd(svg, touches(width))
     fireEvent.keyDown(svg, { key: 'Escape' })
   })
   return stops

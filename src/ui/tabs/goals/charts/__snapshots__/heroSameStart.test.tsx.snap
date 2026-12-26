@@ -6,21 +6,21 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
     "axis": "0,00 € | 200k € | 400k € | 600k € | 800k € | 1,0M € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
     "card": "Invested portfolio projectionin 2026 euros5Y10Y20YAll0,00 €200k €400k €600k €800k €1,0M €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.Year 35Rent-Longer1,13M €HiddenPlan (editing)-Plan, from today-",
     "chips": null,
-    "drawing": "8f8de28197c80517",
+    "drawing": "26b6cceab6765184",
     "tooltip": null,
   },
   "purchase": {
     "axis": "0,00 € | 200k € | 400k € | 600k € | 800k € | 1,0M € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
     "card": "Invested portfolio projectionin 2026 euros5Y10Y20YAll0,00 €200k €400k €600k €800k €1,0M €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.Year 8Rent180k €Longer180k €HiddenPlan (editing)85k €Plan, from today152k €Plan (editing)Start of year139k €Return this year+7k €Contributions+10k €Down payment + fees−71k €End invested85k €Step vs prior year−54k €",
     "chips": null,
-    "drawing": "fb4893eb1959f8c4",
+    "drawing": "65a81423f6715652",
     "tooltip": null,
   },
   "rest": {
     "axis": "0,00 € | 200k € | 400k € | 600k € | 800k € | 1,0M € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
     "card": "Invested portfolio projectionin 2026 euros5Y10Y20YAll0,00 €200k €400k €600k €800k €1,0M €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.Touch the chart to read a year. Tap a scenario to hide or show its line.RentLongerHiddenPlan (editing)Plan, from today",
     "chips": null,
-    "drawing": "e847cf2e4944428f",
+    "drawing": "79a9109ebf25f897",
     "tooltip": null,
   },
 }
@@ -37,7 +37,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11452578",
     ],
-    "drawing": "4ce6f5c4e074ffdc",
+    "drawing": "ac1f74dd1bdc6d66",
     "tooltip": null,
   },
   "rest": {
@@ -49,7 +49,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11452578",
     ],
-    "drawing": "62220fb370f52baf",
+    "drawing": "6f94d3a6daa30a79",
     "tooltip": null,
   },
 }
@@ -65,7 +65,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
     "Hidden:  (hidden)",
     "Plan (editing): -",
   ],
-  "drawing": "74de5a6522410a14",
+  "drawing": "fe7254f4dfd0a3dd",
   "tooltip": null,
 }
 `;
@@ -81,7 +81,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 10606658",
     ],
-    "drawing": "c74ade09f45a55cf",
+    "drawing": "aa8a137e09756792",
     "tooltip": null,
   },
   "first year": {
@@ -93,7 +93,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 5000000",
     ],
-    "drawing": "8b990f49cbae35e3",
+    "drawing": "5b08bab3657da937",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -105,7 +105,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "49091240f56d4071",
+    "drawing": "9855e55a37c42e45",
     "tooltip": null,
   },
   "rest": {
@@ -117,7 +117,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "5f0fcec96f0ef5b8",
+    "drawing": "d75caf3485ecc3fd",
     "tooltip": null,
   },
   "the purchase year": {
@@ -129,7 +129,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11452578",
     ],
-    "drawing": "d7e7451b27ad8b6b",
+    "drawing": "43120b1a13da63b1",
     "tooltip": null,
   },
 }
@@ -138,38 +138,38 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
 exports[`the hero chart when every scenario starts on one day > draws and says what it always has: phone, Nominal 1`] = `
 {
   "a year with a step": {
-    "axis": "0,00 € | 1,25M € | 2,50M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years5Y10Y20YAll0,00 €1,25M €2,50M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 5Rent140k €Longer140k €HiddenPlan (editing)117k €Plan, from today113k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 1,25M € | 2,50M €",
+    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years05101520253035Car (year 4)Gift (year 12)1,25M €2,50M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 5Rent140k €Longer140k €HiddenPlan (editing)117k €Plan, from today113k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "2b9d221d2acd6dce",
+    "drawing": "2d033235a331cb55",
     "tooltip": "Year 5Rent140k €Longer140k €Plan (editing)117k €Plan, from today113k €",
   },
   "first year": {
-    "axis": "0,00 € | 1,25M € | 2,50M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years5Y10Y20YAll0,00 €1,25M €2,50M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 0Rent50k €Longer50k €HiddenPlan (editing)50k €Plan, from today-House already owned: the down payment is already out of the starting invested balance.Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 1,25M € | 2,50M €",
+    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years05101520253035Car (year 4)Gift (year 12)1,25M €2,50M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 0Rent50k €Longer50k €HiddenPlan (editing)50k €Plan, from today-House already owned: the down payment is already out of the starting invested balance.Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "4f719c3dce1af1e1",
+    "drawing": "fc08c7b259fa657b",
     "tooltip": "Year 0Rent50k €Longer50k €Plan (editing)50k €Plan, from today-",
   },
   "past the shorter scenario": {
-    "axis": "0,00 € | 1,25M € | 2,50M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years5Y10Y20YAll0,00 €1,25M €2,50M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 35Rent-Longer2,26M €HiddenPlan (editing)-Plan, from today-Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 1,25M € | 2,50M €",
+    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years05101520253035Car (year 4)Gift (year 12)1,25M €2,50M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 35Rent-Longer2,26M €HiddenPlan (editing)-Plan, from today-Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "621fbe8260fc9a62",
+    "drawing": "c8cafe05de513578",
     "tooltip": "Year 35Rent-Longer2,26M €Plan (editing)-Plan, from today-",
   },
   "rest": {
-    "axis": "0,00 € | 1,25M € | 2,50M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years5Y10Y20YAll0,00 €1,25M €2,50M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Tap or hover the chart to compare values by year. Tap a scenario below to hide or show its line.RentLongerHiddenPlan (editing)Plan, from todayCheck-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 1,25M € | 2,50M €",
+    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years05101520253035Car (year 4)Gift (year 12)1,25M €2,50M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Tap or hover the chart to compare values by year. Tap a scenario below to hide or show its line.RentLongerHiddenPlan (editing)Plan, from todayCheck-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "54839675d7362ec2",
+    "drawing": "8f5734bb0680119a",
     "tooltip": null,
   },
   "the purchase year": {
-    "axis": "0,00 € | 1,25M € | 2,50M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years5Y10Y20YAll0,00 €1,25M €2,50M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 10Rent268k €Longer268k €HiddenPlan (editing)140k €Plan, from today135k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 1,25M € | 2,50M €",
+    "card": "Invested portfolio projection, in euros on your account in each yearPlan reaches 1,10M € invested in 30 years05101520253035Car (year 4)Gift (year 12)1,25M €2,50M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 10Rent268k €Longer268k €HiddenPlan (editing)140k €Plan, from today135k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so they stay level here. The FI target is in the plan’s euros, so it rises with prices.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "01df975742260e57",
+    "drawing": "2892cd05538b1425",
     "tooltip": "Year 10Rent268k €Longer268k €Plan (editing)140k €Plan, from today135k €",
   },
 }
@@ -178,38 +178,38 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
 exports[`the hero chart when every scenario starts on one day > draws and says what it always has: phone, the plan open 1`] = `
 {
   "a year with a step": {
-    "axis": "0,00 € | 600k € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years5Y10Y20YAll0,00 €600k €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 5Rent127k €Longer127k €HiddenPlan (editing)106k €Plan, from today102k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 600k € | 1,2M €",
+    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years05101520253035Car (year 4)Gift (year 12)600k €1,2M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 5Rent127k €Longer127k €HiddenPlan (editing)106k €Plan, from today102k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "0da860dca65cc429",
+    "drawing": "d25ec7b5cab9ec75",
     "tooltip": "Year 5Rent127k €Longer127k €Plan (editing)106k €Plan, from today102k €",
   },
   "first year": {
-    "axis": "0,00 € | 600k € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years5Y10Y20YAll0,00 €600k €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 0Rent50k €Longer50k €HiddenPlan (editing)50k €Plan, from today-House already owned: the down payment is already out of the starting invested balance.Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 600k € | 1,2M €",
+    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years05101520253035Car (year 4)Gift (year 12)600k €1,2M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 0Rent50k €Longer50k €HiddenPlan (editing)50k €Plan, from today-House already owned: the down payment is already out of the starting invested balance.Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "9fd59b0d6b2c7fa0",
+    "drawing": "7a7591f484f026db",
     "tooltip": "Year 0Rent50k €Longer50k €Plan (editing)50k €Plan, from today-",
   },
   "past the shorter scenario": {
-    "axis": "0,00 € | 600k € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years5Y10Y20YAll0,00 €600k €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 35Rent-Longer1,13M €HiddenPlan (editing)-Plan, from today-Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 600k € | 1,2M €",
+    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years05101520253035Car (year 4)Gift (year 12)600k €1,2M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 35Rent-Longer1,13M €HiddenPlan (editing)-Plan, from today-Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "bfc7ef565aea3625",
+    "drawing": "10dbfc295897ccf8",
     "tooltip": "Year 35Rent-Longer1,13M €Plan (editing)-Plan, from today-",
   },
   "rest": {
-    "axis": "0,00 € | 600k € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years5Y10Y20YAll0,00 €600k €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Tap or hover the chart to compare values by year. Tap a scenario below to hide or show its line.RentLongerHiddenPlan (editing)Plan, from todayCheck-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 600k € | 1,2M €",
+    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years05101520253035Car (year 4)Gift (year 12)600k €1,2M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Tap or hover the chart to compare values by year. Tap a scenario below to hide or show its line.RentLongerHiddenPlan (editing)Plan, from todayCheck-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "7ac34bc1059744e1",
+    "drawing": "9b8f9ca7ba1c2701",
     "tooltip": null,
   },
   "the purchase year": {
-    "axis": "0,00 € | 600k € | 1,2M € | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35",
-    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years5Y10Y20YAll0,00 €600k €1,2M €05101520253035Car (year 4)Gift (year 12)Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.How to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 10Rent219k €Longer219k €HiddenPlan (editing)115k €Plan, from today110k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
+    "axis": "0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 600k € | 1,2M €",
+    "card": "Invested portfolio projection, in 2026 eurosPlan reaches 605k € invested in 30 years05101520253035Car (year 4)Gift (year 12)600k €1,2M €Use the left and right arrow keys to step through the years, Home and End to go to the first and last, and Escape to clear.5Y10Y20YAllHow to read this chartAt a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return three points lower and higher: how much the return matters, not how likely an outcome is.Year 10Rent219k €Longer219k €HiddenPlan (editing)115k €Plan, from today110k €Check-in (what was really there)Life event, money inLife event, money outGrey dotted lines are your milestones. They are amounts on your account, so in the plan’s euros they slope down: where a line crosses one, your account reaches it. Pick one to see when.Milestones100k €250k €500k €1,00M €",
     "chips": null,
-    "drawing": "7a90e1bd8176e7c2",
+    "drawing": "7a1be019af263f69",
     "tooltip": "Year 10Rent219k €Longer219k €Plan (editing)115k €Plan, from today110k €",
   },
 }
@@ -226,7 +226,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11710607",
     ],
-    "drawing": "b0f81db732d4fc2c",
+    "drawing": "8c67419eac3b2bca",
     "tooltip": null,
   },
   "first year": {
@@ -238,7 +238,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 5000000",
     ],
-    "drawing": "48296ae904aef162",
+    "drawing": "c46b68107901a92a",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -250,7 +250,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "c919b8572681faae",
+    "drawing": "bc2075eb6150900d",
     "tooltip": null,
   },
   "rest": {
@@ -262,7 +262,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "0a432002f16ba3db",
+    "drawing": "39e08f84fbb40cee",
     "tooltip": null,
   },
   "the purchase year": {
@@ -274,7 +274,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 13960629",
     ],
-    "drawing": "f669dfa1791f5879",
+    "drawing": "06f022e75efd9403",
     "tooltip": null,
   },
 }
@@ -291,7 +291,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 12562578",
     ],
-    "drawing": "5b05e753cd309f6c",
+    "drawing": "8198f1a02419aa2f",
     "tooltip": null,
   },
   "first year": {
@@ -303,7 +303,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 5000000",
     ],
-    "drawing": "d8f58360dea1c3ea",
+    "drawing": "60e3bc30662b7117",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -315,7 +315,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "b3abc28b361f31b5",
+    "drawing": "5d6150204dcbc3b4",
     "tooltip": null,
   },
   "rest": {
@@ -327,7 +327,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "6480ad9f13d48705",
+    "drawing": "1c76bbdafedea874",
     "tooltip": null,
   },
   "the purchase year": {
@@ -339,7 +339,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 16818009",
     ],
-    "drawing": "a6494851a8fd4d19",
+    "drawing": "b161ca883e64f7a5",
     "tooltip": null,
   },
 }
@@ -356,7 +356,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Rent (editing): 12706658",
     ],
-    "drawing": "07b43f0ecc4ccf98",
+    "drawing": "8234732e61282466",
     "tooltip": null,
   },
   "first year": {
@@ -368,7 +368,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Rent (editing): 5000000",
     ],
-    "drawing": "2c45fbf1ee658011",
+    "drawing": "5c6935b722571641",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -380,7 +380,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Rent (editing): -",
     ],
-    "drawing": "01f723cefb041039",
+    "drawing": "daeaa7558e9da7bb",
     "tooltip": null,
   },
   "rest": {
@@ -392,7 +392,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Rent (editing): -",
     ],
-    "drawing": "557dc034b48fc29e",
+    "drawing": "e32418fd071f2d7f",
     "tooltip": null,
   },
   "the purchase year": {
@@ -404,7 +404,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Rent (editing): 21946249",
     ],
-    "drawing": "8daf7b3423af7e65",
+    "drawing": "9d6f64355b2b1300",
     "tooltip": null,
   },
 }
@@ -422,7 +422,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11871710",
     ],
-    "drawing": "81ad1caa29a2237a",
+    "drawing": "bb6f92811f9b10d6",
     "tooltip": null,
   },
   "first year": {
@@ -435,7 +435,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 5000000",
     ],
-    "drawing": "9aeab51411dcebb3",
+    "drawing": "7a12ee0a50f01bef",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -448,7 +448,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "f026dfabc0deb1ca",
+    "drawing": "ae61c20d43c8409d",
     "tooltip": null,
   },
   "rest": {
@@ -461,7 +461,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "38c49e1e8a889631",
+    "drawing": "21ba61b2d99a55c5",
     "tooltip": null,
   },
   "the purchase year": {
@@ -474,7 +474,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 14212935",
     ],
-    "drawing": "f5f584a029cc5d27",
+    "drawing": "721ab02211d2f7bc",
     "tooltip": null,
   },
 }
@@ -491,7 +491,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 10606658",
     ],
-    "drawing": "8f5163b5a1820e4a",
+    "drawing": "e87929049b424d43",
     "tooltip": null,
   },
   "first year": {
@@ -503,7 +503,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 5000000",
     ],
-    "drawing": "586477e4548c6d0e",
+    "drawing": "0c50fe369954eec3",
     "tooltip": null,
   },
   "past the shorter scenario": {
@@ -515,7 +515,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "b7038aba89f66ae4",
+    "drawing": "cd725867ba07789f",
     "tooltip": null,
   },
   "rest": {
@@ -527,7 +527,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): -",
     ],
-    "drawing": "e1607fcdd74c4acb",
+    "drawing": "651b62f2a2b49fc3",
     "tooltip": null,
   },
   "the purchase year": {
@@ -539,7 +539,7 @@ exports[`the hero chart when every scenario starts on one day > draws and says w
       "Hidden:  (hidden)",
       "Plan (editing): 11452578",
     ],
-    "drawing": "99f6d912884eaa05",
+    "drawing": "f635a07d914811e6",
     "tooltip": null,
   },
 }

@@ -3,12 +3,9 @@ import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { RETURN_BAND_SPREAD, formatPercent } from '#src/engine/index.ts'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
-import { HeroWindowPicker } from './HeroWindowPicker'
-import { OpenChartButton } from './heroSheet/OpenChartButton'
 import { useTitleName } from './useTitleName'
 import { FigureText } from '#src/ui/components/Money.tsx'
 import type { TitleWords } from './heroTitle'
-import type { HeroWindowKey, heroWindowsFor } from './heroWindow'
 import progressStyles from '../progress.module.css'
 import {
   BreakdownSlot,
@@ -107,8 +104,10 @@ function HeroTitle({ money, words, narrow }: { money: string; words: TitleWords;
         </span>
         <span className={styles.heroTitleRest}>
           {words.lead}
-          <FigureText text={words.figure} steady />
-          {words.after}
+          <span className={styles.heroFigureLine} data-title-figure="">
+            <FigureText text={words.figure} steady className={styles.heroFigure} />
+            {words.after}
+          </span>
         </span>
       </h3>
     </div>
@@ -126,48 +125,26 @@ function PlainTitle({ money }: { money: string }) {
 }
 
 /**
- * The card's header: the title, and on the right the window buttons, with, where a wide screen
- * has the room, the display switch beside them. A phone has the button that opens the chart full
- * screen at the end of the window buttons' row, which leaves the title the card's whole width. The
- * hero's title says what the line being edited comes to.
+ * The chart's header: the title and, on a wide screen, the hero's tools at its right. A phone has them under the chart,
+ * so what is read first is the figure and then the chart. The hero's title says what the line being edited comes to.
  */
 export function ChartHeader({
-  isHero,
   narrow,
   money,
   title,
-  aside,
-  windows,
-  value,
-  onChange,
-  onOpenSheet,
+  tools,
 }: {
-  isHero: boolean
   narrow: boolean
   /** What the chart's euros are, said with the title. */
   money: string
   /** The hero's sentence; null on a small chart, or with no line being edited to read it from. */
   title: TitleWords | null
-  aside: ReactNode
-  windows: ReturnType<typeof heroWindowsFor>
-  value: HeroWindowKey
-  onChange: (next: HeroWindowKey) => void
-  onOpenSheet: (() => void) | undefined
+  tools: ReactNode
 }) {
-  const picker = isHero ? <HeroWindowPicker windows={windows} value={value} onChange={onChange} /> : null
-  const heading = title ? <HeroTitle money={money} words={title} narrow={narrow} /> : <PlainTitle money={money} />
   return (
     <div className={progressStyles.chartHeaderRow}>
-      {heading}
-      {isHero && (aside || onOpenSheet) ? (
-        <div className={onOpenSheet ? styles.chartToolsSpread : styles.chartTools}>
-          {aside}
-          {picker}
-          {onOpenSheet ? <OpenChartButton onOpen={onOpenSheet} /> : null}
-        </div>
-      ) : (
-        picker
-      )}
+      {title ? <HeroTitle money={money} words={title} narrow={narrow} /> : <PlainTitle money={money} />}
+      {tools}
     </div>
   )
 }
