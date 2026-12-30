@@ -46,6 +46,7 @@ describe('verify-goals-browser.yml', () => {
       ['verify-sheet-popups', ['chromium 1/4', 'webkit 2/2']],
       ['verify-logo-press', ['chromium 4/4', 'webkit 1/2']],
       ['verify-chart-tooltip-rows', ['chromium 3/4', 'webkit 1/2']],
+      ['verify-line-chips', ['chromium 3/4', 'webkit 1/2']],
       ['verify-chart-gestures', ['chromium 1/4', 'webkit 1/2']],
       ['verify-fixed-column', ['chromium 4/4', 'webkit 1/2']],
       ['check-fit-baseline', ['chromium 2/4']],
