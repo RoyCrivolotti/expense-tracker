@@ -15,7 +15,6 @@ interface KeyHandlerOpts {
   open: boolean
   suggestions: DescriptionSuggestion[]
   highlight: number
-  ownsEscape: boolean
   setHighlight: (value: number | ((h: number) => number)) => void
   setFocused: (value: boolean) => void
   accept: (suggestion: DescriptionSuggestion) => void
@@ -25,7 +24,7 @@ export function handleComboboxKeyDown(
   e: KeyboardEvent<HTMLInputElement>,
   opts: KeyHandlerOpts,
 ): void {
-  const { open, suggestions, highlight, ownsEscape, setHighlight, setFocused, accept } = opts
+  const { open, suggestions, highlight, setHighlight, setFocused, accept } = opts
   if (!open) {
     if (e.key === 'Escape') setFocused(false)
     return
@@ -48,7 +47,8 @@ export function handleComboboxKeyDown(
   }
   if (e.key === 'Escape') {
     e.preventDefault()
-    if (ownsEscape) e.stopPropagation()
+    // The open list alone closes: further up, the sheet around it would take the key too.
+    e.stopPropagation()
     setFocused(false)
     setHighlight(-1)
   }

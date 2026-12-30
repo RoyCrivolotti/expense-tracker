@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Suggestions when adding a transaction)
+
+- **The suggestions under Description now fit above the keyboard when you add a transaction**, as they already did when editing one. On a small phone with large text they were behind it. The same goes for Add multiple and for editing several at once. The Description box in Add multiple is a little taller, so it is easier to tap.
+- **Escape closes the suggestions first.** One press used to ask about discarding what you had typed as well. The next press asks, as before.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.

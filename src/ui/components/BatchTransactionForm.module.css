@@ -119,7 +119,9 @@
   flex: 1;
   min-width: 0;
 }
+/* In pixels, so the box does not grow past its text when that is large: the suggestions need the room under it. */
 .compactDescription input {
+  min-height: 44px;
   padding: 0.5rem 0.6rem !important;
   font-size: 0.88rem !important;
 }

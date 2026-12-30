@@ -11,8 +11,6 @@ interface ComboboxInputProps {
   open: boolean
   highlight: number
   suggestions: DescriptionSuggestion[]
-  /** Escape closes the open list and goes no further, or the sheet around it would close as well. */
-  ownsEscape: boolean
   onChange: (value: string) => void
   onFocus: () => void
   onDismiss: () => void
@@ -29,7 +27,6 @@ export function ComboboxInput({
   open,
   highlight,
   suggestions,
-  ownsEscape,
   onChange,
   onFocus,
   onDismiss,
@@ -42,6 +39,8 @@ export function ComboboxInput({
     <input
       className={styles.input}
       role="combobox"
+      // The caption's <label> holds the list as well, whose first row would be read as part of the name.
+      aria-label="Description"
       aria-expanded={open}
       aria-controls={open ? listId : undefined}
       aria-activedescendant={highlight >= 0 ? `${listId}-opt-${highlight}` : undefined}
@@ -59,7 +58,6 @@ export function ComboboxInput({
           open,
           suggestions,
           highlight,
-          ownsEscape,
           setHighlight,
           setFocused,
           accept: onPick,
