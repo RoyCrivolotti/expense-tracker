@@ -167,9 +167,9 @@ jobs:
         run: node scripts/verify-chart-gestures.mjs
 
       # WebKit is the engine that drew the scrolling columns beside the names; Chromium did it at the column's other edge,
-      # and runs it in part 4. Two to three minutes each.
+      # and runs it in part 4. One to four minutes each, so one part of each engine runs it.
       - name: Scroll the tables with a fixed first column in ${{ matrix.engine }}
-        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 4) }}
+        if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 4) }}
         env:
           CAPTURE_PORT: '5181'
           ENGINES: ${{ matrix.engine }}
