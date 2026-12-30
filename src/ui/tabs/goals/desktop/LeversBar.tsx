@@ -13,6 +13,7 @@ import { LEVER_SPECS } from '../leverFields'
 import { Lever } from './Lever'
 import { STAR_HOME_ATTR } from './starFocus'
 import { useBarScrollPadding } from './useBarScrollPadding'
+import { useLeverRoom } from './useLeverRoom'
 import styles from './planDesktop.module.css'
 
 interface ResultProps {
@@ -81,8 +82,8 @@ interface LeversBarProps {
 
 /**
  * The inputs a plan is mostly tuned with, beside the result they move, always in reach: along the
- * bottom edge while its place in the page is below the fold (where the screen is wide enough for
- * them to be one row and tall enough to leave the chart above the bar), then in the page, then
+ * bottom edge while its place in the page is below the fold (where the screen has the room for
+ * them to be one row and is tall enough to leave the chart above the bar), then in the page, then
  * under the app header once the page has scrolled past it. The page's scroll padding covers it while it is mounted, so a control reached with
  * the keyboard is not left behind it. The rest of the inputs open from the button in the result
  * block.
@@ -98,6 +99,7 @@ export function LeversBar({
   onToggle,
 }: LeversBarProps) {
   const bar = useRef<HTMLDivElement>(null)
+  useLeverRoom(bar)
   useBarScrollPadding(bar)
   return (
     <div ref={bar} className={styles.leversBar} data-levers-bar="">

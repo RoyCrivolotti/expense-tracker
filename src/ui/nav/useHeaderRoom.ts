@@ -29,7 +29,7 @@ function markRoom(header: HTMLElement): void {
  * the browser's own text size and misses a larger root font. A container query would measure it, but a size container
  * on the sticky header made WebKit jump the Goals page when a field in the bar stuck under it took focus, so the
  * header is measured here instead, again whenever its size changes (its height follows the text size too). The Goals
- * levers bar measures its own room the same way; the two belong in one hook.
+ * levers bar cannot go by a width: its figures have any length, so it reads what they need (useLeverRoom).
  */
 export function useHeaderRoom(header: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {

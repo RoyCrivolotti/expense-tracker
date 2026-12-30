@@ -418,15 +418,33 @@ describe('the legend chips on a touch screen', () => {
 })
 
 describe('the levers bar where it is held to the bottom edge', () => {
-  const held = underQuery('tabs/goals/desktop/planDesktop.module.css', '(min-width: 75rem) and (min-height: 50rem)')
-  const grid = held.inside.find((r) => r.selector === '.leverGrid')?.body ?? ''
+  const plan = 'tabs/goals/desktop/planDesktop.module.css'
+  const held = underQuery(plan, '(min-width: 75rem) and (min-height: 50rem)')
+  const wide = underQuery(plan, '(min-width: 75rem)')
+  const rule = (
+    from: typeof held,
+    selector: string,
+  ) => from.inside.find((r) => r.selector === selector)?.body
 
-  it('lays its levers out in one row, however wide the result beside them gets, so it cannot grow over the legend', () => {
-    expect(grid).toMatch(/grid-auto-flow:\s*column/)
-    expect(grid).toMatch(/grid-auto-columns:\s*minmax\(0,\s*1fr\)/)
-    expect(grid).toMatch(/grid-template-columns:\s*none/)
-    // The wrapping grid is what narrower screens, where the bar goes by with the page, keep.
-    expect(held.outside).toMatch(/\.leverGrid\s*\{[^}]*repeat\(auto-fit/)
+  it('stays over the page only where its levers are one row, so two rows never cover the legend', () => {
+    expect(rule(held, ".leversBar[data-stuck='edges']")).toMatch(/bottom:/)
+    expect(rule(wide, '.leversBar[data-stuck]')).toMatch(/position:\s*sticky/)
+    // Nor do its controls take the page's padding back out of their scroll margin anywhere else.
+    expect(rule(wide, '.leversBar[data-stuck] *')).toMatch(/scroll-margin-top/)
+    expect(held.outside).not.toMatch(/\.leversBar \*/)
+    // Nothing else holds it.
+    expect(rules(plan).filter((r) => r.selector === '.leversBar' && /position|bottom/.test(r.body))).toEqual([])
+  })
+
+  it('takes the columns of its one row from what the text needs, and never wraps to a column that cuts a figure', () => {
+    expect(rule(wide, ".leversBar[data-room='row'] .leverGrid")).toMatch(
+      /grid-template-columns:\s*var\(--lever-columns\)/,
+    )
+    expect(held.outside).toMatch(/\.leverGrid\s*\{[^}]*max\(8rem, var\(--lever-least, 0px\)\)/)
+    // The year in words would break over two lines and make the held bar taller.
+    expect(rules(plan).find((r) => r.selector === '.leverText')?.body).toMatch(/white-space:\s*nowrap/)
+    // No size container in the bar: one made WebKit move the page when a figure's unit was clicked.
+    expect(stylesheet(plan)).not.toMatch(/container(-type)?:/)
   })
 
   it("clips a result figure that is wider than its column, instead of taking the levers' room", () => {

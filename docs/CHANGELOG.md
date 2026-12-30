@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The Goals bar with large text)
+
+- **The bar of inputs under the Goals chart no longer cuts a figure.** With large text in a narrow window a starting balance of a million could read "1.000". An input with a long figure now takes room from the others, a long name is shortened before any figure is, and when that is not enough the inputs go to more than one row. In rows the bar is no longer held over the chart: it sits in its place further down the page.
+- **At 1200px wide "Monthly investing" is written out**, where it lost its last letters.
+- **Tab through the bar while it is in rows no longer moves the page** in Safari.
+
 ## December 2026 (Suggestions when adding a transaction)
 
 - **The suggestions under Description now fit above the keyboard when you add a transaction**, as they already did when editing one. On a small phone with large text they were behind it. The same goes for Add multiple and for editing several at once. The Description box in Add multiple is a little taller, so it is easier to tap.
