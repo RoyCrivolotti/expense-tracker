@@ -1,0 +1,25 @@
+/* The first column of a table that scrolls sideways stays where it is, over the columns that scroll
+   under it. A table composes this and sets --fixed-fill to the colour behind it; a row that wants
+   another sets it again on its first cell. The z-index keeps the column over a cell that is faded,
+   which a browser otherwise draws on top of it. */
+.fixedColumn th:first-child,
+.fixedColumn td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--fixed-fill);
+}
+
+/* The fill again, a pixel past the cell on both sides. A browser rounds the scroller's edge and
+   the cell's fill to screen pixels each on its own, and where the two round apart the columns
+   scrolling underneath show in the pixel between, as strokes of text beside the name. Not a
+   box-shadow, which Chromium does not draw on a cell of a table with collapsed borders, and not
+   past the top or bottom, where it would lie over a row's rule and make the scroller taller. */
+.fixedColumn th:first-child::before,
+.fixedColumn td:first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px;
+  z-index: -1;
+  background: var(--fixed-fill);
+}

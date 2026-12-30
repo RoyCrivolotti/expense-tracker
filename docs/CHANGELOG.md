@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Nothing over the names in Analytics' tables)
+
+- **In Analytics' tables the first column now covers what scrolls under it.** In the Spending grid the dash of a month with nothing spent slid over the category's name, and in Safari thin strokes of the figures could show down the left edge of every table.
+
 ## December 2026 (The Goals bar with large text)
 
 - **The bar of inputs under the Goals chart no longer cuts a figure.** With large text in a narrow window a starting balance of a million could read "1.000". An input with a long figure now takes room from the others, a long name is shortened before any figure is, and when that is not enough the inputs go to more than one row. In rows the bar is no longer held over the chart: it sits in its place further down the page.
