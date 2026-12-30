@@ -7,7 +7,8 @@
  */
 import type { Transaction } from '../types'
 import { budgetMonthLength, budgetMonthStart, sameDaysCut } from './analyticsPeriod'
-import { daysBetween, defaultBudgetMonth, priorBudgetMonth } from './dates'
+import { daysBetween, defaultBudgetMonth, priorBudgetMonth, shiftBudgetMonth, sortedMonths } from './dates'
+import { averageMonthlyCents } from './goals'
 import { computeMonthlyTotals, type MonthlyTotalsOptions } from './monthlyTotals'
 
 export interface SpendingByDay {
@@ -43,7 +44,7 @@ function runningTotal(
   rows: Transaction[],
   month: string,
   drawn: number,
-  { rolloverDay, includeForecast = false }: SpendingByDayOptions,
+  { rolloverDay, includeForecast = false }: MonthlyTotalsOptions & { rolloverDay?: number | undefined },
 ): SpendingByDay {
   const start = budgetMonthStart(month, rolloverDay)
   const spent = (some: Transaction[]) => computeMonthlyTotals(some, { includeForecast }).get(month)?.expensesCents ?? 0
@@ -87,5 +88,64 @@ export function spendingAgainstLast(
     previous: computeMonthlyTotals(priorRows, { includeForecast }).has(prior)
       ? runningTotal(priorRows, prior, budgetMonthLength(prior, rolloverDay), options)
       : null,
+  }
+}
+
+/** How many months a typical month is made of, at most. */
+export const TYPICAL_MONTHS = 6
+
+export interface TypicalSpending {
+  /** The months it is the mean of, oldest first: two at least. */
+  months: string[]
+  /** How many days the longest of them has, which is how far the line runs. */
+  daysInMonth: number
+  /** The mean of their running totals at the end of each day. A month that is over by then counts whole. */
+  runningCents: number[]
+}
+
+/**
+ * The months a typical month may be made of: the `TYPICAL_MONTHS` before `month` that are over, oldest first. A month
+ * that has not begun is set against those before the one under way, which is not a month's spending yet.
+ *
+ * `firstMonth` is the ledger's first, and never one of them: whoever began part-way through it has only the end of it,
+ * which nothing in the rows tells from a cheap month.
+ */
+export function monthsBeforeOver(
+  month: string,
+  today: string,
+  firstMonth: string | undefined,
+  rolloverDay?: number,
+): string[] {
+  const openMonth = defaultBudgetMonth(today, rolloverDay)
+  const from = month < openMonth ? month : openMonth
+  return Array.from({ length: TYPICAL_MONTHS }, (_, i) => shiftBudgetMonth(from, i - TYPICAL_MONTHS)).filter(
+    (before) => firstMonth === undefined || before > firstMonth,
+  )
+}
+
+/**
+ * A typical month day by day: the mean of `months`, each whole. One with nothing spent in it says nothing of a month's
+ * spending and is left out, as it is from the cash reserve's average, and fewer than two months are not an average: null.
+ * Its last day is the mean of those months' Expenses figures, to the cent.
+ */
+export function typicalSpending(
+  transactions: Transaction[],
+  months: readonly string[],
+  options: MonthlyTotalsOptions & { rolloverDay?: number | undefined },
+): TypicalSpending | null {
+  const whole = sortedMonths(months)
+    .map((month) => {
+      const rows = transactions.filter((t) => t.budgetMonth === month)
+      return runningTotal(rows, month, budgetMonthLength(month, options.rolloverDay), options)
+    })
+    .filter(({ runningCents }) => runningCents.at(-1) !== 0)
+  if (whole.length < 2) return null
+  const daysInMonth = Math.max(...whole.map((m) => m.daysInMonth))
+  return {
+    months: whole.map((m) => m.month),
+    daysInMonth,
+    runningCents: Array.from({ length: daysInMonth }, (_, day) =>
+      averageMonthlyCents(whole.map(({ runningCents }) => runningCents[Math.min(day, runningCents.length - 1)]!)),
+    ),
   }
 }
