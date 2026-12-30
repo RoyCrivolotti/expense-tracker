@@ -1,6 +1,7 @@
 /* Colour comes in via the --label-color custom property rather than a fixed
    tone (unlike Pill in primitives.tsx): a label's colour is user-chosen, not
-   one of a handful of built-in tones. */
+   one of a handful of built-in tones. In dark the word is taken toward the text
+   colour, since half of the colours cannot be read on their own tint. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -8,7 +9,7 @@
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--label-color) 16%, transparent);
-  color: var(--label-color);
+  color: light-dark(var(--label-color), color-mix(in srgb, var(--label-color) 45%, var(--color-text)));
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.3;

@@ -7,6 +7,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 const theme = read('src/ui/theme.css')
 const disc = read('src/ui/components/CategoryDisc.module.css')
 const rows = read('src/ui/components/TransactionList.module.css')
+const upcoming = read('src/ui/tabs/UpcomingGroup.module.css')
 
 /** The custom properties of every rule whose selector is exactly `selector`, merged in order. */
 function props(selector: string): Record<string, string> {
@@ -63,6 +64,15 @@ function hoverShare() {
   return Number(hover![1]) / 100
 }
 
+/** An upcoming row's disc: how far it is faded, and how much of the hue its letter keeps in each theme. */
+function fadedDisc() {
+  const rule = /\.rowMain \.disc \{([^}]*)\}/.exec(upcoming)?.[1] ?? ''
+  const shares = [...rule.matchAll(/var\(--disc\) (\d+)%, var\(--color-text\)/g)].map((m) => Number(m[1]) / 100)
+  const opacity = Number(/opacity: ([\d.]+);/.exec(rule)?.[1])
+  expect(shares).toHaveLength(2)
+  return { opacity, light: shares[0]!, dark: shares[1]! }
+}
+
 /** A colour as one theme draws it: a hex, a `var()` read from that theme's own rule, or `color-mix(in srgb, a n%, b)`. */
 function drawn(
   value: string,
@@ -93,6 +103,24 @@ describe('category colours', () => {
       expect(THEMES.light.hues[name]).toBeDefined()
       expect(THEMES.dark.hues[name]).toBeDefined()
       expect(system[name]).toBe(THEMES.dark.hues[name])
+    }
+  })
+
+  it('keeps the letter of an upcoming row, whose disc is faded, at 4.5:1 in the dark theme, and as any other in light', () => {
+    const { tint, ink } = discShares()
+    const { opacity, light, dark } = fadedDisc()
+    expect(light).toBe(ink)
+    const { hues, base } = THEMES.dark
+    const text = rgb(base['--color-text']!)
+    for (const under of [rgb(base['--exp-page']!), drawn(base['--exp-card']!, base)]) {
+      for (const surface of [under, mix(text, under, hoverShare())]) {
+        for (const slot of SLOTS) {
+          const hue = rgb(hues[`--category-hue-${slot}`]!)
+          const letter = mix(mix(hue, text, dark), surface, opacity)
+          const ground = mix(mix(hue, surface, tint), surface, opacity)
+          expect(contrast(letter, ground), `slot ${slot}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
     }
   })
 

@@ -1,4 +1,5 @@
 import type { Label } from '#src/types.ts'
+import { markInk } from '../markInk'
 import styles from './LabelGlyph.module.css'
 
 /**
@@ -23,7 +24,7 @@ export function LabelGlyph({
   return (
     <span
       className={`${styles.dot} ${className ?? ''}`}
-      style={{ color: label.color }}
+      style={{ color: markInk(label.color) }}
       title={label.description ? `${label.name} — ${label.description}` : label.name}
       {...(decorative ? { 'aria-hidden': true } : { 'aria-label': `Label: ${label.name}`, role: 'img' })}
     />

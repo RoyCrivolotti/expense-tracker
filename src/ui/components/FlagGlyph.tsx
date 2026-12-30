@@ -1,5 +1,6 @@
 import type { Flag } from '#src/types.ts'
 import { FlagIcon } from '../icons'
+import { markInk } from '../markInk'
 import styles from './FlagGlyph.module.css'
 
 /**
@@ -24,7 +25,7 @@ export function FlagGlyph({
   return (
     <span
       className={`${styles.glyph} ${className ?? ''}`}
-      style={{ color: flag.color }}
+      style={{ color: markInk(flag.color) }}
       title={flag.description ? `${flag.name} — ${flag.description}` : flag.name}
       {...(decorative ? { 'aria-hidden': true } : { 'aria-label': `Flagged: ${flag.name}`, role: 'img' })}
     >

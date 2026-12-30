@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SCENARIO_COLORS } from '#src/engine/index.ts'
+import { markInk } from './markInk'
 import { DARK_GROUND, LIGHT_GROUND, scenarioInk } from './tabs/goals/scenarioInk'
 
 const root = process.cwd()
@@ -320,6 +321,28 @@ describe("Keel's colours", () => {
     })
 
     if (name.startsWith('dark')) {
+      // The light theme draws both in the colour as it was picked, which is too pale for some: a change of its own.
+      it(`read a label's name at 4.5:1 or better, and see its mark and a flag's at 3:1, pointed at or not, ${name}`, () => {
+        const chip = read('src/ui/components/LabelChip.module.css')
+        const word = /\n {2}color: ([^;]+);/.exec(chip)![1]!
+        const tint = background('src/ui/components/LabelChip.module.css', '.chip')
+        const pointedAt = (
+          ground: string,
+          share: number,
+        ) => colour(`color-mix(in srgb, var(--color-text) ${share}%, var(${ground}))`, tokens)
+        for (const picked of SCENARIO_COLORS) {
+          const ink = colour(sideOf(word, name).replaceAll('var(--label-color)', picked), tokens)
+          const mark = colour(sideOf(markInk(picked), name), tokens)
+          for (const row of [draw('--exp-card', tokens), pointedAt('--exp-card', 4)]) {
+            const pill = colour(over(tint.replace('var(--label-color)', picked), row), tokens)
+            expect(contrast(ink, pill), `${picked} on ${row}`).toBeGreaterThanOrEqual(4.5)
+            expect(contrast(mark, row), `the mark in ${picked} on ${row}`).toBeGreaterThanOrEqual(3)
+          }
+          for (const row of [draw('--color-surface-muted', tokens), pointedAt('--color-surface-muted', 7)])
+            expect(contrast(mark, row), `the mark in ${picked} on ${row}`).toBeGreaterThanOrEqual(3)
+        }
+      })
+
       it(`keep a dark panel 1.25 from the page, and a field and a line apart from the panel, ${name}`, () => {
         const card = draw('--exp-card', tokens)
         expect(Math.abs(contrast(card, draw('--exp-page', tokens)) - 1.25)).toBeLessThanOrEqual(0.02)

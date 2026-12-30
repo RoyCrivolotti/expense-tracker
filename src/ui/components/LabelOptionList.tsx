@@ -1,4 +1,5 @@
 import type { Label } from '#src/types.ts'
+import { markInk } from '../markInk'
 import styles from './FlagPicker.module.css'
 
 /** The selectable labels as toggle rows, or the empty-state line when there are none and none can be created. */
@@ -20,7 +21,11 @@ export function LabelOptionList({
         return (
           <li key={label.id}>
             <button type="button" className={styles.option} onClick={() => onToggle(label.id)} aria-pressed={selected}>
-              <span className={styles.swatch} style={{ background: label.color, borderRadius: '999px' }} aria-hidden />
+              <span
+                className={styles.swatch}
+                style={{ background: markInk(label.color), borderRadius: '999px' }}
+                aria-hidden
+              />
               <span className={styles.optionBody}>
                 <span className={styles.optionName}>
                   {label.name}

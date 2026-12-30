@@ -6,6 +6,7 @@ import { FlagPickerPopover } from './FlagPickerPopover'
 import { Presence } from './Presence'
 import { selectableFlags } from './flagPickerOptions'
 import { FlagIcon } from '../icons'
+import { markInk } from '../markInk'
 import styles from './FlagField.module.css'
 
 interface Props {
@@ -68,7 +69,7 @@ export function FlagField({
     >
       {selected ? (
         <>
-          <span className={styles.swatch} style={{ color: selected.color }} aria-hidden>
+          <span className={styles.swatch} style={{ color: markInk(selected.color) }} aria-hidden>
             <FlagIcon fill="currentColor" strokeWidth={1.5} />
           </span>
           <span className={styles.name}>{selected.name}</span>
