@@ -612,6 +612,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The open scenario's, a dot that cannot be pressed, on the chosen chip's lighter ground. */
+.chipEye:disabled {
+  color: light-dark(var(--color-text-muted), color-mix(in srgb, var(--color-text-muted) 85%, var(--color-text)));
+}
+
 .chipEye:hover {
   color: var(--color-text);
 }

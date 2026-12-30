@@ -32,12 +32,12 @@
 }
 
 .chipGood {
-  background: color-mix(in srgb, var(--exp-success) 16%, transparent);
+  background: color-mix(in srgb, var(--exp-success) 16%, var(--exp-pill-ground));
   color: var(--exp-success-text);
 }
 
 .chipBad {
-  background: color-mix(in srgb, var(--exp-danger) 16%, transparent);
+  background: color-mix(in srgb, var(--exp-danger) 16%, var(--exp-pill-ground));
   color: var(--exp-danger-text);
 }
 

@@ -1,7 +1,8 @@
 /*
  * The public pages (privacy.html, terms.html and support.html), which open with no sign-in and no script. They share
- * nothing with the app's bundle, so the colours are copied from src/ui/theme.css and the font is a copy under a fixed
- * name; scripts/publicPages.test.ts holds both to the originals. Light or dark is the device's: the choice saved in the app
+ * nothing with the app's bundle, so the colours are copies and the font is one under a fixed name; scripts/publicPages.test.ts
+ * holds both to the originals: the shared light theme, and the app's own dark one, src/ui/theme.css. The dark page and its
+ * lines are written by `npm run theme:dark-page`. Light or dark is the device's: the choice saved in the app
  * can only be read by a script.
  */
 @font-face {
@@ -27,11 +28,11 @@
 /* On a screen only: printed, the light ink of the dark colours would be on white paper. */
 @media screen and (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1115;
+    --bg: #14171c;
     --text: #eef1f5;
-    --muted: #9aa3b0;
-    --border: #2a2f38;
-    --accent: #6fb1ff;
+    --muted: #9ca5b2;
+    --border: #31353f;
+    --accent: #84b5f1;
     --egg: #fb9a3c;
     --open: #3a2a10;
     --open-edge: #f59e0b;

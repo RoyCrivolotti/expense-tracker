@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SCENARIO_COLORS } from '#src/engine/index.ts'
+import { markInk } from './markInk'
 import { DARK_GROUND, LIGHT_GROUND, scenarioInk } from './tabs/goals/scenarioInk'
 
 const root = process.cwd()
@@ -137,29 +138,29 @@ const MEASURED = {
     '--exp-budget-over': '#b94d45',
   },
   dark: {
-    '--exp-page': '#090b0e',
-    '--exp-page-line': '#2a2f38',
-    '--exp-card': '#212327',
-    '--exp-field': '#20242c',
-    '--exp-field-on-card': '#292d35',
-    '--color-accent': '#7fb2f0',
+    '--exp-page': '#14171c',
+    '--exp-page-line': '#31353f',
+    '--exp-card': '#282a2f',
+    '--exp-field': '#272b34',
+    '--exp-field-on-card': '#30333c',
+    '--color-accent': '#84b5f1',
     '--color-accent-contrast': '#0f1115',
     '--exp-income': '#6fcf97',
-    '--exp-expense': '#f28b82',
+    '--exp-expense': '#f3958d',
     '--exp-investment': '#c4b5fd',
     '--exp-success': '#6fcf97',
-    '--exp-danger': '#f28b82',
+    '--exp-danger': '#f3958d',
     '--exp-warning': '#fbbf24',
     '--exp-plan': '#fb9a3c',
     '--exp-income-text': '#6fcf97',
     '--exp-success-text': '#6fcf97',
-    '--exp-danger-text': '#f28b82',
+    '--exp-danger-text': '#f3958d',
     '--exp-warning-text': '#fbbf24',
     '--exp-danger-contrast': '#0f1115',
     '--exp-fill-ink': '#0f1115',
-    '--exp-budget-fine': '#589b75',
-    '--exp-budget-near': '#a48125',
-    '--exp-budget-over': '#b36c67',
+    '--exp-budget-fine': '#5a9d78',
+    '--exp-budget-near': '#a78328',
+    '--exp-budget-over': '#b67571',
   },
 }
 
@@ -188,6 +189,55 @@ const ON_FILL: [string, string][] = [
   ...['--color-accent', '--exp-income', '--exp-expense', '--exp-investment', '--exp-success', '--exp-danger'].map(
     (fill): [string, string] => ['--exp-fill-ink', fill],
   ),
+]
+
+/** Where the quieter grey is the text on a see-through fill: the fill is drawn over a panel, the lightest it lies on. */
+const QUIET_ON_A_WASH = [
+  ['src/ui/components/primitives.module.css', '.neutral'],
+  ['src/ui/tabs/goals/goals.module.css', '.reachedChip'],
+] as const
+
+/** A see-through fill as it is drawn over `ground`: a mix with transparent, or an rgba(). */
+function over(
+  fill: string,
+  ground: string,
+): string {
+  const mixed = /^color-mix\(in srgb, (.+) (\d+)%, transparent\)$/.exec(fill)
+  if (mixed) return `color-mix(in srgb, ${mixed[1]} ${mixed[2]}%, ${ground})`
+  const rgba = /^rgba\((\d+), (\d+), (\d+), 0?\.(\d\d)\)$/.exec(fill)
+  if (!rgba) throw new Error(`cannot read ${fill}`)
+  return `color-mix(in srgb, ${hexOf([rgba[1], rgba[2], rgba[3]].map(Number))} ${Number(rgba[4])}%, ${ground})`
+}
+
+/** The half of a `light-dark(a, b)` a theme takes, and any other value as it is. */
+function sideOf(
+  value: string,
+  theme: string,
+): string {
+  const pair = /^light-dark\((.+)\)$/s.exec(value.trim())?.[1]
+  if (pair === undefined) return value
+  let depth = 0
+  const comma = [...pair].findIndex((c) => {
+    if (c === '(') depth++
+    if (c === ')') depth--
+    return c === ',' && depth === 0
+  })
+  return (theme.startsWith('light') ? pair.slice(0, comma) : pair.slice(comma + 1)).trim()
+}
+
+const SPENDING = 'src/ui/analytics/spending/spending.module.css'
+const CHANGE = 'src/ui/analytics/shared/shared.module.css'
+const PLAN_DESKTOP = 'src/ui/tabs/goals/desktop/planDesktop.module.css'
+const CASH = 'src/ui/analytics/cash/cash.module.css'
+/** A small word or mark on a tint of its own, and the chosen row or chip under it, which has a tint too. */
+const PILL_ON_A_CHOSEN_ROW: [word: string, pill: [string, string], row: [string, string]][] = [
+  ['--exp-success-text', [CHANGE, '.chipGood'], [SPENDING, ".row[aria-expanded='true']"]],
+  ['--exp-danger-text', [CHANGE, '.chipBad'], [SPENDING, ".row[aria-expanded='true']"]],
+  ['--exp-success-text', [PLAN_DESKTOP, '.tabPlan'], [PLAN_DESKTOP, '.chipOn,\n.chipOn:hover']],
+  ['--exp-warning-text', [PLAN_DESKTOP, '.tabEdited'], [PLAN_DESKTOP, '.chipOn,\n.chipOn:hover']],
+  ['--exp-success-text', [CASH, '.dot_counted'], [CASH, ".dot[aria-pressed='true']"]],
+  ['--exp-warning-text', [CASH, '.dot_drift'], [CASH, ".dot[aria-pressed='true']"]],
+  ['--exp-refund', [CASH, '.dot_ready'], [CASH, ".dot[aria-pressed='true']"]],
 ]
 
 describe("Keel's colours", () => {
@@ -246,7 +296,61 @@ describe("Keel's colours", () => {
       expect(contrast(draw('--color-accent', tokens), button)).toBeGreaterThanOrEqual(4.5)
     })
 
+    it(`read quieter text at 4.5:1 or better on a grey pill and on a milestone reached, which lie on a panel, ${name}`, () => {
+      for (const [file, selector] of QUIET_ON_A_WASH) {
+        const wash = colour(over(background(file, selector), 'var(--exp-card)'), tokens)
+        expect(contrast(draw('--color-text-muted', tokens), wash), selector).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it(`read a pill at 4.5:1 or better on a row or a chip that is chosen, whose tint is under it, ${name}`, () => {
+      const laid = (
+        [file, selector]: [string, string],
+        ground: string,
+      ) => {
+        const fill = sideOf(background(file, selector), name)
+          .replace('var(--exp-pill-ground)', tokens['--exp-pill-ground']!)
+          .replace(/\s+/g, ' ')
+        return colour(fill.endsWith('transparent)') ? over(fill, ground) : fill, tokens)
+      }
+      for (const [word, pill, row] of PILL_ON_A_CHOSEN_ROW) {
+        for (const under of [draw('--exp-card', tokens), laid(row, 'var(--exp-card)')]) {
+          expect(contrast(draw(word, tokens), laid(pill, under)), `${pill[1]} on ${under}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    })
+
+    it(`read the hint in an empty field at 4.5:1 or better, in one colour and not the browser's, ${name}`, () => {
+      expect(theme).toMatch(/\n::placeholder \{\n {2}color: var\(--color-text-muted\);\n {2}opacity: 1;\n\}/)
+      for (const ground of ['--exp-field', '--exp-field-on-card', '--exp-page', '--exp-card', '--exp-sheet']) {
+        const hint = contrast(draw('--color-text-muted', tokens), draw(ground, tokens))
+        expect(hint, ground).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
     if (name.startsWith('dark')) {
+      // The light theme draws both in the colour as it was picked, which is too pale for some: a change of its own.
+      it(`read a label's name at 4.5:1 or better, and see its mark and a flag's at 3:1, pointed at or not, ${name}`, () => {
+        const chip = read('src/ui/components/LabelChip.module.css')
+        const word = /\n {2}color: ([^;]+);/.exec(chip)![1]!
+        const tint = background('src/ui/components/LabelChip.module.css', '.chip')
+        const pointedAt = (
+          ground: string,
+          share: number,
+        ) => colour(`color-mix(in srgb, var(--color-text) ${share}%, var(${ground}))`, tokens)
+        for (const picked of SCENARIO_COLORS) {
+          const ink = colour(sideOf(word, name).replaceAll('var(--label-color)', picked), tokens)
+          const mark = colour(sideOf(markInk(picked), name), tokens)
+          for (const row of [draw('--exp-card', tokens), pointedAt('--exp-card', 4)]) {
+            const pill = colour(over(tint.replace('var(--label-color)', picked), row), tokens)
+            expect(contrast(ink, pill), `${picked} on ${row}`).toBeGreaterThanOrEqual(4.5)
+            expect(contrast(mark, row), `the mark in ${picked} on ${row}`).toBeGreaterThanOrEqual(3)
+          }
+          for (const row of [draw('--color-surface-muted', tokens), pointedAt('--color-surface-muted', 7)])
+            expect(contrast(mark, row), `the mark in ${picked} on ${row}`).toBeGreaterThanOrEqual(3)
+        }
+      })
+
       it(`keep a dark panel 1.25 from the page, and a field and a line apart from the panel, ${name}`, () => {
         const card = draw('--exp-card', tokens)
         expect(Math.abs(contrast(card, draw('--exp-page', tokens)) - 1.25)).toBeLessThanOrEqual(0.02)
@@ -338,8 +442,12 @@ function background(
   selector: string,
 ): string {
   const css = read(path).replace(/\/\*[\s\S]*?\*\//g, '')
-  const at = css.indexOf(`\n${selector} {`)
-  const value = at < 0 ? undefined : /background:\s*([^;]+);/.exec(css.slice(at, css.indexOf('}', at)))?.[1]
+  // The selector can end the list of a rule it shares before it has one of its own.
+  const value = css
+    .split(`\n${selector} {`)
+    .slice(1)
+    .map((rest) => /background:\s*([^;]+);/.exec(rest.slice(0, rest.indexOf('}')))?.[1])
+    .find(Boolean)
   if (!value) throw new Error(`${selector} sets no background in ${path}`)
   return value
 }

@@ -4,6 +4,7 @@ import type { ExpenseActions } from '../actions'
 import { selectableLabels } from '../components/labelPickerOptions'
 import { createLabelInPlace } from '../components/quickLabel'
 import { QuickCreateLabel } from '../components/QuickCreateLabel'
+import { markInk } from '../markInk'
 import { saveProblem } from '../saveProblem'
 // Reused wholesale, same call as LabelPickerPopover's: this is the identical
 // list/option/swatch/create styling, laid out inline in the modal instead of a
@@ -107,7 +108,11 @@ function LabelOption({ label, selected, onSelect }: { label: Label; selected: bo
   return (
     <li>
       <button type="button" className={pickerStyles.option} onClick={onSelect} aria-pressed={selected}>
-        <span className={pickerStyles.swatch} style={{ background: label.color, borderRadius: '999px' }} aria-hidden />
+        <span
+          className={pickerStyles.swatch}
+          style={{ background: markInk(label.color), borderRadius: '999px' }}
+          aria-hidden
+        />
         <span className={pickerStyles.optionBody}>
           <span className={pickerStyles.optionName}>
             {label.name}

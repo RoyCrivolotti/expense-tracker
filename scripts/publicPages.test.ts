@@ -156,21 +156,23 @@ describe('how the pages look', () => {
     expect(readFileSync(join(ROOT, 'public/pages/manrope-latin.woff2')).equals(readFileSync(original))).toBe(true)
   })
 
-  it('is in the colours of the app, light and dark', () => {
-    const tokens = read('node_modules/folio-shell/src/theme/tokens.css')
-    const [appLight, appDark] = tokens.split('@media (prefers-color-scheme: dark)').map(colours)
-    for (const [page, app] of [
-      [light, appLight],
-      [dark, appDark],
-    ] as const) {
-      expect([page['--bg'], page['--text'], page['--muted'], page['--border'], page['--accent']]).toEqual([
-        app['--color-bg'],
-        app['--color-text'],
-        app['--color-text-muted'],
-        app['--color-border'],
-        app['--color-accent'],
-      ])
-    }
+  const drawn = (page: Record<string, string>) =>
+    ['--bg', '--text', '--muted', '--border', '--accent'].map((name) => page[name])
+
+  it('is in the colours of the shared light theme, in light', () => {
+    const app = colours(read('node_modules/folio-shell/src/theme/tokens.css').split('@media')[0])
+    const from = ['--color-bg', '--color-text', '--color-text-muted', '--color-border', '--color-accent']
+    expect(drawn(light)).toEqual(from.map((name) => app[name]))
+  })
+
+  it('is in the colours of the app’s page, in dark, and tells the browser the same', () => {
+    const app = colours(read('src/ui/theme.css').split("html[data-exp-theme='dark'] {")[1].split('}')[0])
+    const from = ['--exp-page', '--color-text', '--color-text-muted', '--exp-page-line', '--color-accent']
+    expect(drawn(dark)).toEqual(from.map((name) => app[name]))
+    for (const { html, path } of pages)
+      expect(html, path).toContain(
+        `<meta name="theme-color" content="${app['--exp-page']}" media="(prefers-color-scheme: dark)" />`,
+      )
   })
 
   it.each([

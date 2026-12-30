@@ -22,6 +22,16 @@ const PAGES = PUBLIC_PAGES.map(({ path, heading }) => [path, heading])
 /** Longer than the worker waits for the network before it answers with the app (`NAVIGATION_ANSWER_SECONDS`). */
 const SLOW_MS = 5_000
 
+/** The page's colour in light and in dark, as `getComputedStyle` gives it. `npm run theme:dark-page` writes the dark one. */
+const GROUND = Object.fromEntries(
+  readFileSync(join(import.meta.dirname, '../public/pages/page.css'), 'utf8')
+    .split('@media screen and (prefers-color-scheme: dark)')
+    .map((block, at) => {
+      const [, ...channels] = /--bg: #(..)(..)(..);/.exec(block)
+      return [['light', 'dark'][at], `rgb(${channels.map((hex) => parseInt(hex, 16)).join(', ')})`]
+    }),
+)
+
 const failures = []
 
 /** `detail` is only read when the check fails, and says what was observed instead. */
@@ -168,15 +178,14 @@ async function read(
             await page.screenshot({ path: join(SHOTS, `${shot}-full.png`), fullPage: true })
           }
           const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
-          const wanted = colorScheme === 'dark' ? 'rgb(15, 17, 21)' : 'rgb(247, 247, 245)'
-          check(where, 'has the colours the device asks for', ground === wanted, ground)
+          check(where, 'has the colours the device asks for', ground === GROUND[colorScheme], ground)
           await page.emulateMedia({ media: 'print' })
           const printed = await page.evaluate(() => [
             getComputedStyle(document.body).color,
             getComputedStyle(document.documentElement).backgroundColor,
           ])
           await page.emulateMedia({ media: null })
-          const inLight = printed.join(' on ') === 'rgb(26, 26, 26) on rgb(247, 247, 245)'
+          const inLight = printed.join(' on ') === `rgb(26, 26, 26) on ${GROUND.light}`
           check(where, 'prints in dark ink', inLight, printed.join(' on '))
           const looks = [
             ['as it is', {}],

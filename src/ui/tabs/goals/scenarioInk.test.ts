@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { SCENARIO_COLORS } from '#src/engine/index.ts'
-import { PLAN_COLOR, contrastRatio, drawnDraft, inkOn, scenarioColor, scenarioInk, scenarioPreset } from './scenarioInk'
+import {
+  DARK_GROUND,
+  PLAN_COLOR,
+  contrastRatio,
+  drawnDraft,
+  inkOn,
+  scenarioColor,
+  scenarioInk,
+  scenarioPreset,
+} from './scenarioInk'
 
 const LIGHT = '#ecece8'
-const DARK = '#212327'
+// The dark theme's card, which themeTokens.test.ts holds to the theme: it moves with the page.
+const DARK = DARK_GROUND
 
 /** The two colours inside `light-dark(a, b)`, or the colour twice when it was left alone. */
 function sides(ink: string): [string, string] {
@@ -75,7 +85,7 @@ describe('the plan’s orange', () => {
 
   it('takes the place of amber and lime among the presets, which are drawn as two others', () => {
     expect(scenarioPreset('#F59E0B')).toBe('#a21caf')
-    expect(scenarioInk('#84cc16')).toBe('#4d7c0f')
+    expect(scenarioPreset('#84cc16')).toBe('#4d7c0f')
     expect(new Set(SCENARIO_COLORS.map(scenarioPreset)).size).toBe(SCENARIO_COLORS.length)
     expect(scenarioPreset('#123456')).toBe('#123456')
   })

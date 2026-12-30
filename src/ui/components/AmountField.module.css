@@ -60,8 +60,8 @@
   height: 3.125rem;
   line-height: 3.125rem;
 }
-/* The hint in the browser's own colour, as "e.g. Mercadona" below it, and at regular weight, so an empty field does
-   not read as a typed zero. */
+/* The hint in the quieter grey of every other (theme.css), and at regular weight, so an empty field does not read as a
+   typed zero. */
 .input::placeholder {
   font-weight: 400;
 }

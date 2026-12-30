@@ -22,7 +22,7 @@ answers `/privacy` with `privacy.html`, and any path it has no file for with the
 - **No script, no `<style>`, nothing from another site**, as the [Content-Security-Policy](./CONTENT-POLICY.md) asks. Links out
   are fine.
 - **Nothing of the app's bundle.** Colours are copied from the app's and the font is a copy under a fixed name, and the test
-  holds both to the originals. Light or dark is the device's, since only a script can read the choice saved in the app.
+  holds both to the originals. The dark page's colour is the app's, written by `npm run theme:dark-page`. Light or dark is the device's, since only a script can read the choice saved in the app.
 - **The contact address stays between the `email_off` comments.** Cloudflare can replace an address in a page by a script that
   writes it back, and with scripts off nobody could read it. In the iPhone app an address cannot be tapped (`mailto:` is
   [refused](./IOS-APP.md)), so it has to be written out as text.

@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A softer black in the dark theme)
+
+- **The dark theme's page is a step off black now.** Panels, fields, sheets and lines are lighter with it, so each stands out from the page as much as before. The red, the blue and the grey of quieter text are a shade lighter in the dark theme, so that they are as easy to read.
+- **The hint in an empty field can be read in both themes.** It was in the browser's own grey, too pale in the light theme on an iPhone and too dark in the dark theme in Chrome.
+- **Flags and labels are a little lighter in the dark theme**, and a label's name can be read whichever colour you gave it.
+- **The privacy, terms and support pages are in the same colour** when your device is dark.
+
 ## December 2026 (Goals from the keyboard in Safari)
 
 - **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.

@@ -63,8 +63,13 @@
   outline-offset: -2px;
 }
 
-/* Fainter than a payment's: it is not one yet. */
-.disc {
+/* Fainter than a payment's: it is not one yet. Faded, the letter has too little contrast in the dark theme, so there it
+   is nearer the text colour. */
+.rowMain .disc {
+  color: light-dark(
+    color-mix(in srgb, var(--disc) 60%, var(--color-text)),
+    color-mix(in srgb, var(--disc) 20%, var(--color-text))
+  );
   opacity: 0.75;
 }
 

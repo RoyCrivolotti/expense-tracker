@@ -1,5 +1,6 @@
 import type { Flag } from '#src/types.ts'
 import { FlagIcon } from '../icons'
+import { markInk } from '../markInk'
 import styles from './FlagPicker.module.css'
 
 /** The "No flag" row and one row per selectable flag. */
@@ -35,7 +36,7 @@ export function FlagOptionList({
             onClick={() => choose(flag.id)}
             aria-pressed={value === flag.id}
           >
-            <span className={styles.swatch} style={{ color: flag.color }} aria-hidden>
+            <span className={styles.swatch} style={{ color: markInk(flag.color) }} aria-hidden>
               <FlagIcon fill="currentColor" strokeWidth={1.5} />
             </span>
             <span className={styles.optionBody}>
