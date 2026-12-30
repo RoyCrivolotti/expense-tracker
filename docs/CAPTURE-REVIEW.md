@@ -111,8 +111,9 @@ suggestion a merchant typed only earlier counts as new.
 
 ## Never recommend a wording
 
-The last line of the review view is "Never recommend a transaction for notifications worded “…”", quoting the wording's
-masked words from the list's `wording`, with "…" where something varies ([`MuteWording.tsx`](../src/ui/capture/MuteWording.tsx)).
+The review view ends with the line "Notifications worded “…”", quoting the wording's masked words from the list's
+`wording` with "…" where something varies, and under it the button "Never recommend these"
+([`MuteWording.tsx`](../src/ui/capture/MuteWording.tsx)). The quote wraps over as many lines as it needs; the button's label stays on one.
 It sends `POST /api/capture-templates/:id/ignore` with the payment's id, which mutes the template and dismisses the
 payment in one request, and teaches nothing else. A wording the person has added payments from (`accepts`) takes a second
 tap that names how many, and the server refuses to mute it without that tap.

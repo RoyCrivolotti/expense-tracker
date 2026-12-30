@@ -12,16 +12,17 @@ const setUp = (added: number) => {
   render(<MuteWording mute={{ words: 'card used … at …', added: () => added, mute }} onLeave={onLeave} />)
   return { mute, onLeave }
 }
-const never = () => screen.getByRole('button', { name: /^Never recommend a transaction/ })
+const never = () => screen.getByRole('button', { name: 'Never recommend these' })
 const confirm = () => screen.queryByRole('button', { name: 'Never recommend them' })
 
 beforeEach(() => setMotionDisabledForTests(true))
 afterEach(() => setMotionDisabledForTests(true))
 
 describe('"Never recommend…"', () => {
-  it('quotes the words it mutes', () => {
+  it('quotes the words it mutes above the button, which is described by them', () => {
     setUp(0)
-    expect(never()).toHaveAccessibleName('Never recommend a transaction for notifications worded “card used … at …”')
+    expect(screen.getByText('Notifications worded “card used … at …”')).toBeVisible()
+    expect(never()).toHaveAccessibleDescription('Notifications worded “card used … at …”')
   })
 
   it('mutes a wording never added in one tap, and moves on', () => {

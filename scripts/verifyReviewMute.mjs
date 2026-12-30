@@ -11,7 +11,7 @@ export async function checkMuteWording(
   const { page, context } = await openCard(browser, viewport, 'worded', { motion: 'no-preference' })
   await page.getByRole('button', { name: /^Review Gym/ }).click()
   const sheet = dialog(page)
-  const never = sheet.getByRole('button', { name: /^Never recommend a transaction/ })
+  const never = sheet.getByRole('button', { name: 'Never recommend these' })
   await never.waitFor()
   await never.scrollIntoViewIfNeeded()
   const tap = await never.boundingBox()
@@ -34,6 +34,8 @@ export async function checkMuteWording(
   )
   const sideways = await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)
   check(where, 'the sheet does not scroll sideways', sideways <= 0, `by ${sideways}px`)
+  const keep = await sheet.getByRole('button', { name: 'Keep them' }).boundingBox()
+  check(where, 'both answers have a full tap area', keep.height >= TAP - 0.5 && button.height >= TAP - 0.5, box(keep))
 
   await page.waitForTimeout(300)
   await confirm.dblclick()
