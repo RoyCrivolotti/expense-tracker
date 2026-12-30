@@ -12,19 +12,12 @@
   line-height: 1.4;
 }
 .cta {
+  composes: tinted reach from './buttons.module.css';
+  --button-padding: 0.35rem 0.65rem;
+  --button-radius: var(--radius-sm, 4px);
+  --button-font-size: 0.82rem;
+  --button-font-weight: 500;
   margin-top: 0.85rem;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 4px);
-  background: var(--color-surface, transparent);
-  color: var(--color-accent);
-  cursor: pointer;
-}
-.cta:hover {
-  border-color: var(--color-accent);
 }
 .trackBadge {
   display: flex;
@@ -70,14 +63,9 @@
 }
 
 .openLink {
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  composes: plain reach from './buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 0;
+  --button-font-size: 0.75rem;
+  --button-font-weight: 500;
 }

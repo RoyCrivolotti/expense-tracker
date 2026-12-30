@@ -17,6 +17,12 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
 
+## December 2026 (One family of buttons on the pages)
+
+- **The same three kinds of button on the pages.** Open Goals on the Dashboard, the Add and Edit buttons of the Settings lists, "Use in Goals" and "Open in Transactions" in Analytics, Import, the Try again buttons and the tips' buttons are a wash of blue with blue words, where they had a grey, blue or dashed outline. Deleting a plan, a category, an account or your own account is a wash of red.
+- **Links that stand alone lose their underline**: View projections, See the month, Reconcile, Clear filters, and Table and Export in Analytics, which had an outline. A link inside a sentence keeps its underline.
+- **All of them are easier to press on a phone**, and with large text the buttons of "Installment plans" go under the plan's name instead of over it.
+
 ## December 2026 (One family of buttons in the other sheets)
 
 - **The same three kinds of button in the other sheets.** Cancel in "Edit selected", Manage flags and Past reports, Manage plans, Report and Payment in the past reports, Back, CSV and Receipts on an expense report, the second button of a card statement and Dismiss and Stop suggesting on an upcoming payment are a wash of blue with blue words, where they had a grey or a dashed outline. The button that finishes each sheet is filled as before.

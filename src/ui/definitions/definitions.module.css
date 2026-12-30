@@ -44,20 +44,11 @@
 }
 
 .editBtn {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.7rem;
+  --button-radius: 0.55rem;
+  --button-font-size: 0.78rem;
   flex-shrink: 0;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.55rem;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.editBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
 }
 
 /* A category name too long for its line breaks rather than running under Edit. */
@@ -94,49 +85,30 @@
 }
 
 .addBtn {
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.6rem;
+  --button-font-weight: 650;
   width: 100%;
+  min-height: 2.75rem;
   margin-top: 0.6rem;
-  padding: 0.6rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.7rem;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
 }
-.addBtn:hover {
-  border-color: var(--color-accent);
-}
-.addBtn:disabled,
 .addBtn[aria-disabled='true'] {
   opacity: 0.6;
   cursor: default;
 }
-.addBtn:disabled:hover,
-.addBtn[aria-disabled='true']:hover {
-  border-color: var(--color-border);
-}
 
 .deleteBtn {
+  composes: tintedDanger from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.7rem;
+  --button-radius: 0.55rem;
+  --button-font-size: 0.78rem;
   width: 100%;
+  min-height: 2.75rem;
   margin-top: 0.85rem;
   justify-content: center;
   text-align: center;
-  border-color: var(--exp-danger, #e5484d);
-  color: var(--exp-danger, #e5484d);
-}
-.deleteBtn:hover {
-  border-color: var(--exp-danger, #e5484d);
-  color: var(--exp-danger, #e5484d);
-  opacity: 0.85;
 }
 /* Not offered while the counts it needs are being read. */
-.deleteBtn:disabled,
-.deleteBtn:disabled:hover {
-  opacity: 0.45;
-  cursor: default;
-}
 
 .deleteNote {
   margin: 0.85rem 0 0;

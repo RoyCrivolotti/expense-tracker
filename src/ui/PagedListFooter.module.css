@@ -11,19 +11,8 @@
 }
 
 .retry {
-  font: inherit;
-  font-weight: 600;
-  /* A touch target of at least 44px, which the padding alone is not. */
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem 1rem;
+  --button-radius: 999px;
   min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--exp-line);
-  background: var(--color-bg);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.retry:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
 }

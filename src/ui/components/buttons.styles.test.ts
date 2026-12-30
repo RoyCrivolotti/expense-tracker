@@ -312,6 +312,18 @@ describe('a shared button under a finger', () => {
   })
 })
 
+describe('a button that removes something', () => {
+  it.each([
+    ['.delete', 'components/TransactionForm.module.css'],
+    ['.deleteBtn', 'definitions/definitions.module.css'],
+    ['.deleteBtn', 'definitions/InstallmentPlansManager.module.css'],
+    ['.delete', 'settings/DeleteAccount.module.css'],
+  ])('is the red wash: %s in %s', (selector, file) => {
+    const one = composing.find((each) => each.file === file && each.rule.selectors.includes(selector))
+    expect(one?.names).toContain('tintedDanger')
+  })
+})
+
 describe('the flag and labels chips', () => {
   const chip = (selector: string) =>
     rules(read('components/FlagField.module.css')).find((rule) => rule.selectors.includes(selector))?.declarations
