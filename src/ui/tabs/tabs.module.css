@@ -23,22 +23,11 @@
   margin-top: 0;
 }
 
-.sectionHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.sectionHeader > :first-child {
-  margin-right: auto;
-}
-
 .activityHint {
   font-size: 0.75rem;
   color: var(--color-text-muted);
   line-height: 1.4;
-  margin: -0.35rem 0 0;
+  margin: 0 0 0.35rem;
 }
 
 .kpiGrid {
@@ -76,15 +65,10 @@
 .dashColumns > .dashSection:empty {
   display: none;
 }
-/* The right column starts with the statements, or with Goals when there are no statements; its first heading loses
-   its top margin so the column's top lines up with the figures on the left. */
+/* The right column starts with the statements, or with Goals when there are no statements. */
 .dashColumns > [data-dash-section='statements']:not(:empty),
 .dashColumns > [data-dash-section='statements']:empty + [data-dash-section='goals'] {
   break-before: column;
-  margin-top: 0;
-}
-.dashColumns > [data-dash-section='statements']:not(:empty) > :first-child,
-.dashColumns > [data-dash-section='statements']:empty + [data-dash-section='goals'] > :first-child {
   margin-top: 0;
 }
 /* Four figures across a column this narrow would crowd; two by two, as on a phone. */

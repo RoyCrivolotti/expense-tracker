@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The Dashboard's titles inside their cards)
+
+- **On the Dashboard, each section's title is inside its card**, with its link or its sort beside it, so each card is one whole thing and more of the month fits on a screen. On a narrow phone or with large text the budgets' sort no longer runs off the side, and the sorts and "View projections" are easier to hit with a finger.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
