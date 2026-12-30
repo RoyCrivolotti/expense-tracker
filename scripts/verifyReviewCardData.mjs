@@ -413,6 +413,12 @@ const ANNOUNCED = () => {
   ]
 }
 
+/** A wording of 80 letters with no space to break at, then one with quotes of its own inside. */
+const WORDED_ODD = () => [
+  worded(13, `${'paymentauthorisedonyourcard'.repeat(3).slice(0, 80)} <N>`, gym()),
+  worded(0, 'you "paid" <N> <C> with “contactless”, say "no" if it was not you', coffee()),
+]
+
 /** Each a fresh list, so two pages never share ids. */
 export const SETS = {
   one: () => [unnamed()],
@@ -427,6 +433,7 @@ export const SETS = {
   longPair: LONG_PAIR,
   duplicates: DUPLICATES,
   worded: WORDED,
+  wordedOdd: WORDED_ODD,
   asks: () => [parking(), dollars(), coffee()],
   cardBills: CARD_BILLS,
   cardBillPair: CARD_BILL_PAIR,
