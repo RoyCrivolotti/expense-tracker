@@ -1,6 +1,6 @@
 /**
  * Parse transaction CSV exported by exportTransactionsCsv (comma-separated,
- * quoted fields). Resolves category and account names against the live dataset.
+ * quoted fields, which may hold line breaks). Resolves category and account names against the live dataset.
  */
 import { unguardCsvValue } from './csvFormulaGuard'
 import type { ExpenseDataset, TxnType } from '../types'
@@ -10,45 +10,24 @@ import { MAX_DESCRIPTION_LENGTH } from '../application/entityValidation'
 import { MAX_NOTES_LENGTH } from '../application/transactionValidation'
 import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from './amountSign'
 import { isBudgetMonth } from './budgetMonth'
-import { EXPORT_CSV_HEADER, EXPORT_CSV_TYPES } from './exportCsvFormat'
+import { readCsvRows, WRONG_COLUMNS, type CsvProblem, type CsvRow } from './csvRows'
+import { EXPORT_CSV_COLUMNS, EXPORT_CSV_HEADER, EXPORT_CSV_TYPES } from './exportCsvFormat'
 
 export { EXPORT_CSV_HEADER } from './exportCsvFormat'
 
 export interface ParsedExportRow {
   input: NewTransaction
+  /** The line of the file it starts on. */
   line: number
+  /** The line it ends on, which is a later one when its text has line breaks. */
+  lastLine: number
 }
 
-export interface ParseExportError {
-  line: number
-  message: string
-}
+export type ParseExportError = CsvProblem
 
 export interface ParseExportResult {
   rows: ParsedExportRow[]
   errors: ParseExportError[]
-}
-
-function parseCsvLine(line: string): string[] {
-  const fields: string[] = []
-  let current = ''
-  let inQuotes = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (inQuotes) {
-      if (ch === '"' && line[i + 1] === '"') {
-        current += '"'
-        i++
-      } else if (ch === '"') inQuotes = false
-      else current += ch
-    } else if (ch === '"') inQuotes = true
-    else if (ch === ',') {
-      fields.push(current)
-      current = ''
-    } else current += ch
-  }
-  fields.push(current)
-  return fields
 }
 
 const VALID_TYPES = new Set<TxnType>(EXPORT_CSV_TYPES)
@@ -129,13 +108,16 @@ function lengthProblem(
   return null
 }
 
+/** A comma in a text without quotes moves the columns after it along by one, which an empty note leaves room for. */
+const isMovedAlong = (fields: string[]): boolean =>
+  fields.length > EXPORT_CSV_COLUMNS.length && VALID_TYPES.has(fields[7] as TxnType)
+
 function parseRow(
-  fields: string[],
-  line: number,
+  { fields, line, lastLine }: CsvRow,
   dataset: ExpenseDataset,
 ): ParsedExportRow | ParseExportError {
-  if (fields.length < 11) return { line, message: 'Expected 11 columns' }
   const [, date, budgetMonth, rawDescription] = fields
+  if (isMovedAlong(fields)) return { line, message: WRONG_COLUMNS }
   const refs = resolveRowRefs(fields, line, dataset)
   if ('message' in refs) return refs
   if (!date || !budgetMonth) return { line, message: 'date and budget_month are required' }
@@ -144,12 +126,12 @@ function parseRow(
   if (parseIsoDate(date) === null) return { line, message: `Invalid date: ${date} (expected YYYY-MM-DD)` }
   if (!isBudgetMonth(budgetMonth)) return { line, message: `Invalid budget month: ${budgetMonth} (expected YYYY-MM)` }
   const description = unguardCsvValue(rawDescription ?? '')
-  const rawNotes = fields[10] || undefined
-  const notes = rawNotes === undefined ? undefined : unguardCsvValue(rawNotes)
+  const notes = fields[10]?.trim() ? unguardCsvValue(fields[10]) : undefined
   const tooLong = lengthProblem(description, notes, line)
   if (tooLong) return tooLong
   return {
     line,
+    lastLine,
     input: {
       date,
       budgetMonth,
@@ -169,10 +151,9 @@ export function parseExportCsv(
   text: string,
   dataset: ExpenseDataset,
 ): ParseExportResult {
-  const lines = text.trim().split(/\r?\n/)
-  if (lines.length === 0) return { rows: [], errors: [] }
-  const header = lines[0]?.trim()
-  if (header !== EXPORT_CSV_HEADER) {
+  const whole = text.trimStart()
+  const [header = ''] = whole.split('\n', 1)
+  if (header.trim() !== EXPORT_CSV_HEADER) {
     return {
       rows: [],
       errors: [{ line: 1, message: `Expected header: ${EXPORT_CSV_HEADER}` }],
@@ -180,10 +161,9 @@ export function parseExportCsv(
   }
   const rows: ParsedExportRow[] = []
   const errors: ParseExportError[] = []
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i]?.trim()
-    if (!line) continue
-    const parsed = parseRow(parseCsvLine(line), i + 1, dataset)
+  // A file whose lines end as Windows ends them was saved by something that did the same to the line breaks in its text.
+  for (const read of readCsvRows(header.endsWith('\r') ? whole.replace(/\r\n/g, '\n') : whole)) {
+    const parsed = 'message' in read ? read : parseRow(read, dataset)
     if ('message' in parsed) errors.push(parsed)
     else rows.push(parsed)
   }

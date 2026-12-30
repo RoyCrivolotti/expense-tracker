@@ -122,6 +122,16 @@ it('has no lines to delete from the file they were deleted from, also after that
   expect(await open(csvOf(450))).toEqual([])
 })
 
+it('counts the lines of the file, not its rows, when a note goes on over several', async () => {
+  const file = csvOf(450).replace(/(Import (?:1|200),.*),(?=\n)/g, '$1,"with Ana\nand Luis\nand Eva"')
+  await importing(file, ['ok', 'ok', 'refused'])
+  const [note] = await open(file)
+  expect(note).toContain('200 of 450 rows were saved')
+  expect(note).toContain('delete lines 2 to 205 of the file with 450 rows')
+  expect((await importing(advised(note!, file)))[0]).toContain('none of those rows')
+  expect(ledger).toEqual(readable(450))
+})
+
 it('is right for the whole file too, once its rest has been imported in part', async () => {
   await importing(csvOf(450), ['ok', 'ok', 'refused'])
   await importing(without(csvOf(450), 201), ['ok', 'refused'])

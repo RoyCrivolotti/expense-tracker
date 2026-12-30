@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Notes of several lines in an import)
+
+- **A note or description with line breaks now comes back whole when you import an export.** It was cut at the end of its first line, and the lines after it were reported as errors.
+- **A stray quote in an edited file can no longer change a row without a word.** The row is read as it is written, or its line is named and left out. A note with a comma and no quotes around it used to be cut at the comma; that line is now named too.
+
 ## December 2026 (The lines of the Goals chart, named above it)
 
 - **On a phone, every line of the Goals chart now has a chip above it** with its colour, its name and what it comes to, so the plans can be told apart and compared without touching the chart. The figures are all for one year, which is written above them; a plan with nothing in that year shows its own end and says when that is.
