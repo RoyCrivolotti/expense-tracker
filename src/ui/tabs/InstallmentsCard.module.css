@@ -130,6 +130,7 @@
   --button-padding: 0.55rem;
   --button-font-weight: 650;
   width: 100%;
+  min-height: 2.75rem;
   margin-top: 0.6rem;
 }
 .addBtn {

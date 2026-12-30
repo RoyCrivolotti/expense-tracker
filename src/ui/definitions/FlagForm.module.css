@@ -71,12 +71,14 @@
 .saveBtn {
   composes: filled from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.7rem - 1px);
+  min-height: 2.75rem;
   flex: 1;
 }
 
 .cancelBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.7rem 1rem;
+  min-height: 2.75rem;
   --button-font-weight: 400;
 }
 

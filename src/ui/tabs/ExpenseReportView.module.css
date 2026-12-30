@@ -121,20 +121,20 @@
 }
 
 .closeBtn {
-  composes: tinted from '#src/ui/components/buttons.module.css';
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem 0.9rem;
   --button-radius: 0.6rem;
   --button-font-size: 0.88rem;
 }
 .secondaryBtn {
-  composes: tinted from '#src/ui/components/buttons.module.css';
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem 0.9rem;
   --button-radius: 0.6rem;
   --button-font-size: 0.88rem;
 }
 
 .printBtn {
-  composes: filled from '#src/ui/components/buttons.module.css';
+  composes: filled reach from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.5rem - 1px) calc(0.9rem - 1px);
   --button-radius: 0.6rem;
   --button-font-size: 0.88rem;

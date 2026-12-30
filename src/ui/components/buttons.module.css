@@ -6,6 +6,7 @@
  *   tinted   another thing to do there; `tintedDanger` when it removes something
  *   plain    everything else: coloured words with no box
  *   quiet    an optional slot of a form, named by what goes in it; with `quietSet` once something is in it
+ *   reach    beside any of them: a tap area 44px tall on a button drawn smaller
  *   track    what a set of options sits in: each an `option`, the chosen one `raised`
  *
  * A composed class comes from another file, and the order two files reach the page in is not promised. So nothing here is
@@ -126,6 +127,17 @@
 .quiet:active:not(:disabled):not([aria-disabled='true']) {
   background: color-mix(in srgb, var(--color-text) 14%, transparent);
   color: var(--color-text);
+}
+
+/* A finger needs 44px. A button drawn smaller, to sit in a row or beside a title, takes the rest around its middle, unseen.
+   Two of these one above the other need 44px less their height between them. */
+.reach {
+  position: relative;
+}
+.reach::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
 }
 
 .track {

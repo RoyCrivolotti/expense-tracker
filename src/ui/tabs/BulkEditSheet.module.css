@@ -67,10 +67,12 @@
 .cancelBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem 1rem;
+  min-height: 2.75rem;
 }
 .applyBtn {
   composes: filled from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.6rem - 1px) calc(1rem - 1px);
+  min-height: 2.75rem;
 }
 
 .offScreen {

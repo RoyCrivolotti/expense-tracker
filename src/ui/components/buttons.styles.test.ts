@@ -61,18 +61,17 @@ function clashes(
   )
 }
 
-describe('a class that composes a shared button', () => {
-  const composing = stylesheets()
-    .filter((file) => file !== SHARED)
-    .flatMap((file) =>
-      rules(read(file)).flatMap((rule) => {
-        const names = /^(.+?)\s+from\s+['"][^'"]*buttons\.module\.css['"]$/.exec(
-          rule.declarations.get('composes') ?? '',
-        )
-        return names ? [{ file, rule, names: (names[1] ?? '').split(/\s+/) }] : []
-      }),
-    )
+/** Every rule outside the shared file that composes one of its classes, and which. */
+const composing = stylesheets()
+  .filter((file) => file !== SHARED)
+  .flatMap((file) =>
+    rules(read(file)).flatMap((rule) => {
+      const names = /^(.+?)\s+from\s+['"][^'"]*buttons\.module\.css['"]$/.exec(rule.declarations.get('composes') ?? '')
+      return names ? [{ file, rule, names: (names[1] ?? '').split(/\s+/) }] : []
+    }),
+  )
 
+describe('a class that composes a shared button', () => {
   it('is found, in the form and in the segmented control', () => {
     const files = new Set(composing.map(({ file }) => file))
     expect(files).toContain('components/TransactionForm.module.css')
@@ -275,6 +274,41 @@ describe.each([
       expect(contrast(ink, raised), type).toBeGreaterThanOrEqual(4.5)
       expect(contrast(ink, track), type).toBeGreaterThanOrEqual(3)
     }
+  })
+})
+
+/** A length in px at the usual text size: `1.2rem`, `44px`, `0` or `calc(1.2rem - 1px)`. */
+function px(length: string): number {
+  const one = (text: string) => (text.endsWith('rem') ? parseFloat(text) * 16 : parseFloat(text))
+  const sum = /^calc\((\S+) ([+-]) (\S+)\)$/.exec(length)
+  return sum ? one(sum[1] ?? '') + (sum[2] === '-' ? -1 : 1) * one(sum[3] ?? '') : one(length)
+}
+
+const REACHES = /^min\(0px, calc\(50% - 22px\)\) 0$/
+
+describe('a shared button under a finger', () => {
+  it('has a shared tap area that reaches 22px each way from the middle', () => {
+    const after = shared.find((rule) => rule.selectors.includes('.reach::after'))?.declarations
+    expect(shared.find((rule) => rule.selectors.includes('.reach'))?.declarations.get('position')).toBe('relative')
+    expect(after?.get('content')).toBe("''")
+    expect(after?.get('position')).toBe('absolute')
+    expect(after?.get('inset')).toMatch(REACHES)
+  })
+
+  it.each(
+    composing
+      .filter(({ names }) => names.some((name) => KINDS.includes(name)))
+      .map((one) => [`${one.rule.selectors.join()} in ${one.file}`, one] as const),
+  )('is 44px to press: %s', (_what, { file, rule, names }) => {
+    const { declarations, selectors } = rule
+    const own = rules(read(file)).find((other) => other.selectors.includes(`${selectors[0]}::after`))?.declarations
+    if (names.includes('reach') || REACHES.test(own?.get('inset') ?? '')) return
+    // Its height as the browser works it out: two paddings, two edges and one line of the font, which is 1.2 of its size.
+    const [padding] = (declarations.get('--button-padding') ?? '0.8rem').split(/ (?![^(]*\))/)
+    const drawn = 2 * px(padding ?? '') + 2 + 1.2 * px(declarations.get('--button-font-size') ?? '1rem')
+    const least = px(declarations.get('min-height') ?? declarations.get('height') ?? '0')
+    // Half a pixel short is a full tap area for the browser check too (`fit/measure.mjs`).
+    expect(Math.max(drawn, least)).toBeGreaterThanOrEqual(43.5)
   })
 })
 

@@ -61,7 +61,7 @@
 }
 
 .action {
-  composes: tinted from '#src/ui/components/buttons.module.css';
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.65rem;
   --button-radius: 0.6rem;
   --button-font-size: 0.8rem;
