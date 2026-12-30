@@ -179,14 +179,10 @@
 }
 
 .tableToggle {
-  border: 1px solid var(--color-border);
-  background: none;
-  color: var(--color-text-muted);
-  border-radius: 999px;
-  padding: 0.15rem 0.7rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: calc(0.15rem + 1px) calc(0.7rem + 1px);
+  --button-radius: 999px;
+  --button-font-size: 0.75rem;
 }
 
 .kvList {
@@ -320,14 +316,11 @@
 }
 
 .signalGo {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--color-accent);
-  cursor: pointer;
-  text-decoration: underline;
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 0;
+  --button-font-size: 0.78rem;
+  --button-font-weight: 650;
 }
 
 /* Allocation */
@@ -456,16 +449,13 @@
 }
 
 .useInGoals {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.9rem;
+  --button-radius: 999px;
+  --button-font-size: 0.8rem;
+  --button-font-weight: 650;
   margin-top: 0.8rem;
   align-self: flex-start;
-  border: 1px solid var(--color-border);
-  background: none;
-  color: var(--color-text);
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  font-size: 0.8rem;
-  font-weight: 650;
-  cursor: pointer;
 }
 
 /* Trend */

@@ -50,7 +50,11 @@
   color: var(--color-text-muted);
 }
 
-.danger:hover {
-  border-color: var(--exp-expense, #e5484d) !important;
-  color: var(--exp-expense, #e5484d) !important;
+/* The size of the Edit and Complete beside it (`editBtn` in definitions.module.css), in the red of what removes a plan. */
+.deleteBtn {
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.7rem;
+  --button-radius: 0.55rem;
+  --button-font-size: 0.78rem;
+  flex-shrink: 0;
 }
