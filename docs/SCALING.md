@@ -134,7 +134,7 @@ for the current handlers; the bulk routes that grow with the rows have their for
 | `GET /export`, transactions, next chunk (410 rows) | 2 | | 1,142 | | 0 |
 | `GET /transactions/:id` | 1 | 5 | 3 | none | 0 |
 | `POST /transactions`, one row | 9 | 10 | 12 | | 11 |
-| `POST /transactions/bulk`, 20 rows | 125 | 164 | 185 | | 182 |
+| `POST /transactions/bulk`, 20 rows, no key | 125 | 164 | 185 | | 182 |
 | `PATCH /transactions/bulk`, 50 ids (category) | 6 | 628 | 639 | | 102 |
 | `DELETE /transactions/bulk`, 20 rows | 7 | 264 | 265 | | 22 |
 | `DELETE /transactions/:id` | 7 | 6 | 7 | | 3 |
@@ -253,9 +253,10 @@ the design depends on, each held by a query-plan test that fails on a full scan 
 | `idx_txn_owner_month_date (owner, budget_month, date)` | 0036 | A month, a range of months, and the per-month row counts |
 | `idx_txn_pinned (owner, date)`, partial on the pinned rule | 0037 | The pinned rows, already in date order. Only a pinned row pays the written row |
 | `idx_txn_owner_desc_norm (owner, description_norm, date)` | 0038 | Grouping and prefix search by normalized description, and the newest row of a description |
+| `idx_txn_request_key (owner, request_key)`, unique, partial on having a key | 0056 | Whether a request was saved already. Only a row the app adds pays the written row |
 
 The cube has no index of its own: a covering one would be eleven columns wide and add a written row to every insert on a
-table that already has twelve indexes. Two older indexes are not needed any more. `idx_txn_budget_month` is read by no
+table that already has thirteen indexes. Two older indexes are not needed any more. `idx_txn_budget_month` is read by no
 statement the repository issues, and `idx_txn_owner` is the first column of `idx_txn_owner_date`, so with both dropped
 every statement is planned over the same tables (`transactionIndexUsage.test.ts`). Dropping them would save two written
 rows per insert. It is a migration for a later change, since the deploy applies every file in `migrations/` on merge.

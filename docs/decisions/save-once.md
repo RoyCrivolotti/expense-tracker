@@ -1,0 +1,40 @@
+# Save what adds money once, by a key kept on the row
+
+For an engineer changing how payments are added, or adding a route that adds one. Route facts:
+[API.md](../API.md#bulk-transaction-routes).
+
+**Context.** When a connection drops after the server saved and before its answer arrives, nobody knows the payment is
+there. Chromium then sends the request again by itself, a POST too, over HTTP/1.1 and HTTP/2, and tells the page
+nothing: one press of Add made two payments and no error. In WebKit the page is told, the form stays open, and the second
+press made the second payment. Seen with the built app on `wrangler pages dev`, for one payment, several, one from To
+review and a plan. It has not been looked for on Cloudflare.
+
+**Decision.** The page sends an `Idempotency-Key`, made for one press of Add and kept until it knows how that press ended.
+The server stores it with each row, as `<key>:<hash of the content>:<place>` in `request_key`, in the batch that inserts
+the row. Another sending finds the rows by that key and is answered with them.
+
+- **All of a request is saved or none**, in one batch, so sending a half-saved one again cannot double its first half.
+- **Two sendings at once save one.** The batch begins with a guard that the key has saved nothing, and D1 runs one batch
+  at a time. A unique index on owner and key stands behind it.
+- **Any failure looks the key up again before it is passed on.** The other sending may have been saved in between, and
+  its own row can be what refused this one (the month it filled). A refusal tells the page that nothing was saved.
+- **The key is compared within one owner only.** Another person's request with the same key never finds the row.
+- **The same key with other content is a 409** (`saved-differently`) that carries what was saved, so the page can say so
+  or send the change as an edit. The hash is of what was asked, so an edit of the row since does not make it look new.
+- **A row deleted since is not remembered**, so adding it again adds it.
+- **A payment made together with its plan** carries the plan's key. A read of the ledger may have filled in the plan's due
+  payments before it arrives, so it takes over the row with its number instead of being refused as a second one.
+- **A request with no key is saved every time**, as before: an older page sends none.
+- **A payment added from To review** is saved and then marked, in two writes. A repeat goes on from wherever the first
+  one stopped, and one that finds the mark made for its own row is answered with it and not with "already decided". One
+  with other content is refused, and the payment that was saved is marked as added, so it is not offered again.
+
+**The key stays on the row** and is in no answer, export or backup: those name their columns. A restored ledger has none,
+which is right, since no request from before the restore is still on its way.
+
+**Not chosen.** Asking "was it saved?" after a lost answer, by looking for a payment like it: two equal coffees are
+common, and Chromium's own repeat never lets the page ask. A table of keys apart from the rows: it needs its own
+clean-up, and a row deleted by hand would still answer for its key.
+
+**Not covered.** Accounts, categories, labels, flags, scenarios and wealth entries. A second one is in plain sight and
+adds no money.
