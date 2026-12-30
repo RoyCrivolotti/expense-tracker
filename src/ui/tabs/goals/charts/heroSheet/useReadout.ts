@@ -19,8 +19,8 @@ export function useReadout(
     legend.restIndex,
   )
   const items = useMemo(
-    () => withFromToday(legendItems, legend.fromTodayLine, legend.fromTodayLabel, readYear),
-    [legendItems, legend.fromTodayLine, legend.fromTodayLabel, readYear],
+    () => withFromToday(legendItems, legend.fromToday, readYear),
+    [legendItems, legend.fromToday, readYear],
   )
   const origin = legend.calendarOrigin
   const sentence = readoutSentence(

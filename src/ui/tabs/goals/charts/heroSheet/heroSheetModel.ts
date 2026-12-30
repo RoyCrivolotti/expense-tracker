@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { ChartSeries, LinearChart } from '#src/ui/charts/LinearChart.tsx'
-import type { LegendInput } from '../heroLegendState'
+import type { LinearChart } from '#src/ui/charts/LinearChart.tsx'
+import type { FromTodayRow, LegendInput } from '../heroLegendState'
 
 type ChartProps = ComponentProps<typeof LinearChart>
 
@@ -35,10 +35,9 @@ export interface HeroSheetModel {
     restIndex: number | null
     /** Which year that is, said under the readout's hint. */
     restNote: string | undefined
-    fromTodayLine: ChartSeries | null
-    fromTodayLabel: string
+    fromToday: FromTodayRow | null
     nominalMode: boolean
-    onToggleVisible: ((scenarioId: number) => void) | undefined
+    onToggleVisible: ((lineKey: number) => void) | undefined
   }
   /** What the chart's euros are ("in 2026 euros", or the account's in the Nominal view), said in the sheet's bar. */
   money: string

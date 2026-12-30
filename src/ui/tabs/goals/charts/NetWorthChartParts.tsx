@@ -3,6 +3,7 @@ import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { RETURN_BAND_SPREAD, formatPercent } from '#src/engine/index.ts'
 import { ChartLegend, type LegendItem } from '#src/ui/charts/ChartLegend.tsx'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
+import { useHeldHeight } from './useHeldHeight'
 import { useTitleName } from './useTitleName'
 import { FigureText } from '#src/ui/components/Money.tsx'
 import type { TitleWords } from './heroTitle'
@@ -74,6 +75,7 @@ export function PortfolioLegend({
         yearZeroHint={chipsAbove ? false : yearZeroHint}
         breakdownInTodaysMoney={breakdownInTodaysMoney}
         onToggle={onToggle}
+        everyRow={!narrow}
         layout={narrow ? 'rows' : 'chips'}
         floatSide={floatSide}
         listRef={listRef}
@@ -87,6 +89,7 @@ export function PortfolioLegend({
 function HeroTitle({ money, words, narrow }: { money: string; words: TitleWords; narrow: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const name = useTitleName(heading, words, narrow)
+  useHeldHeight(heading, words.noFigure === true)
   const cut = name !== words.name
   return (
     <div className={styles.heroTitleBlock}>
@@ -105,7 +108,11 @@ function HeroTitle({ money, words, narrow }: { money: string; words: TitleWords;
         <span className={styles.heroTitleRest}>
           {words.lead}
           <span className={styles.heroFigureLine} data-title-figure="">
-            <FigureText text={words.figure} steady className={styles.heroFigure} />
+            <FigureText
+              text={words.figure}
+              steady
+              className={words.noFigure ? `${styles.heroFigure} ${styles.heroNoFigure}` : styles.heroFigure}
+            />
             {words.after}
           </span>
         </span>

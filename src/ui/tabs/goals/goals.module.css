@@ -582,6 +582,13 @@
 .chipHidden {
   opacity: 0.5;
 }
+/* The open scenario's row stays readable while its line is hidden: its blue on blue at half strength is 2.1:1. */
+.chipActive.chipHidden {
+  opacity: 1;
+}
+.chipActive.chipHidden .chipTitle {
+  text-decoration: line-through;
+}
 
 .chipSelect {
   display: inline-flex;
@@ -612,8 +619,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The open scenario's, a dot that cannot be pressed, on the chosen chip's lighter ground. */
-.chipEye:disabled {
+/* The open scenario's, on the chosen chip's lighter ground. */
+.chipActive .chipEye {
   color: light-dark(var(--color-text-muted), color-mix(in srgb, var(--color-text-muted) 85%, var(--color-text)));
 }
 
@@ -944,6 +951,11 @@
   font-weight: 700;
   line-height: 1.15;
   color: var(--color-text);
+}
+/* "hidden" in the figure's place, in the figure's size so the chips under it stay where they are. */
+.heroOpen .heroNoFigure {
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .chartWrap {

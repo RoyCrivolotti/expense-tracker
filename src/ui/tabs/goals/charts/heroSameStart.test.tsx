@@ -127,8 +127,10 @@ function renderCase(c: Case) {
   return { ...utils, store }
 }
 
+/** Without the ids React hands out in order, which move when anything drawn earlier in this file takes one more. */
 function fingerprint(el: Element): string {
-  return createHash('sha256').update(el.outerHTML).digest('hex').slice(0, 16)
+  const markup = el.outerHTML.replace(/_r_[0-9a-z]+_/g, '_r_')
+  return createHash('sha256').update(markup).digest('hex').slice(0, 16)
 }
 
 /** What a reader sees of the chart at one moment: the drawing's fingerprint and every word around it. */

@@ -77,6 +77,19 @@ describe('ScenarioChips', () => {
     expect(screen.queryByRole('button', { name: /Path A on chart/ })).not.toBeInTheDocument()
   })
 
+  it('has an eye on the open scenario once its line is hidden, since a phone can hide it, to bring it back', async () => {
+    const { onToggleVisible } = setup({}, [{ ...draftLine, lineKey: 1, hidden: true, valueCents: null }, lineOfB])
+    await userEvent.click(screen.getByRole('button', { name: 'Show Path A on chart' }))
+    expect(onToggleVisible).toHaveBeenCalledWith(1)
+  })
+
+  it('brings back the edited line by its own key, not the saved scenario’s', async () => {
+    const edited = { ...draftLine, lineKey: -1, hidden: true, valueCents: null }
+    const { onToggleVisible } = setup({ dirty: true }, [edited, lineOfB])
+    await userEvent.click(screen.getByRole('button', { name: /^Show Path A.* on chart$/ }))
+    expect(onToggleVisible).toHaveBeenCalledWith(-1)
+  })
+
   it('has no eyes where nothing can be hidden', () => {
     setup({ onToggleVisible: undefined })
     expect(screen.queryByRole('button', { name: /on chart/ })).not.toBeInTheDocument()

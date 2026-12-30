@@ -881,7 +881,9 @@ async function checkTablet(
   engine,
   browser,
 ) {
-  const { context, page, chart } = await openGoals(browser, { width: 820, height: 1180 }, 16)
+  // Short enough that the list under the chart is cut, so there is a card to measure. The app keeps the phone's tab bar's
+  // room free on a tablet too, which has none, so a list that ends within 64px of the screen's foot still counts as cut.
+  const { context, page, chart } = await openGoals(browser, { width: 820, height: 800 }, 16)
   await chart.evaluate(PLACES.low)
   const box = await chart.boundingBox()
   await page.touchscreen.tap(LAST(box), box.y + box.height * 0.5)

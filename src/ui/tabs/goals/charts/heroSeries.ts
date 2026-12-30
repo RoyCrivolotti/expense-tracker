@@ -15,6 +15,7 @@ import { planMoneyLabel } from '../planMoneyLabel'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { monthYear } from './heroAxisText'
+import { openLineKey } from '../hiddenLines'
 import { NO_HIDDEN, type LineReading, type ScenarioLine } from './heroLegendState'
 
 /**
@@ -41,7 +42,7 @@ export function heroAxis(
 }
 
 /** The calendar year a scenario's last year ends in: its start's year (the axis' if it has none) and its horizon. */
-function endYear(
+export function endYear(
   start: string | null | undefined,
   origin: string,
   horizonYears: number,
@@ -58,7 +59,12 @@ interface LineSource {
   scenario: NewGoalScenario
 }
 
-/** Each drawn scenario as a line: the saved ones not hidden, then the one being edited. */
+/** What the line being edited is called in the list and the card. */
+export function openLineName(draft: Pick<NewGoalScenario, 'name'>): string {
+  return `${draft.name} (editing)`
+}
+
+/** Each drawn scenario as a line: the saved ones not hidden, then the one being edited unless it is. */
 export function scenarioLines(
   saved: GoalScenario[],
   draft: NewGoalScenario,
@@ -79,14 +85,15 @@ export function scenarioLines(
       dashed: false,
       scenario: s,
     }))
-  sources.push({
-    id: 'draft',
-    scenarioId: null,
-    name: `${draft.name} (editing)`,
-    color: draft.color,
-    dashed: true,
-    scenario: draft,
-  })
+  if (!hiddenIds.has(openLineKey(activeId, dirty)))
+    sources.push({
+      id: 'draft',
+      scenarioId: null,
+      name: openLineName(draft),
+      color: draft.color,
+      dashed: true,
+      scenario: draft,
+    })
   return sources.map(({ scenario, color, ...line }) => {
     const offsetYears = axis.offsetOf(scenario.planStartDate)
     const start = scenario.planStartDate
