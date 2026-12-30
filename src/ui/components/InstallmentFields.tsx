@@ -85,10 +85,10 @@ export function NewFields({
             set('splitTotal', e.target.checked)
           }}
         />
-        <span>This is the total price — split evenly across installments</span>
+        <span>This is the total price. Split it evenly across the installments</span>
       </label>
       {draft.splitTotal && canSplit ? <p className={styles.summary}>{splitSummary()}</p> : null}
-      <p className={styles.summary}>The plan is anchored to this transaction&apos;s budget month.</p>
+      <p className={styles.summary}>The plan counts from this transaction&apos;s budget month.</p>
     </>
   )
 }

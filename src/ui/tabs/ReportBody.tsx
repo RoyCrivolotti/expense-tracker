@@ -59,7 +59,7 @@ export function ReportBody({
 
       {drifted ? (
         <p className={styles.driftNotice}>
-          Some covered transactions have changed since this report was sent. Reprinting it will not reproduce the
+          Some transactions in this report have changed since you sent it, so printing it again will not give the
           document you submitted.
         </p>
       ) : null}

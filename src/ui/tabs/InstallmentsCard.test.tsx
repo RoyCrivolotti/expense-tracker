@@ -158,7 +158,7 @@ describe('InstallmentsCard', () => {
     const duePlan: InstallmentPlan = { ...basePlan, anchorBudgetMonth: '2026-07' }
     render(<InstallmentsCard model={modelWithPlans([duePlan])} actions={noopActions()} month="2026-07" />)
     expect(screen.getByText('Manage plans')).toBeTruthy()
-    expect(screen.getByText('Scheduled plan payments for this month, not predictions.')).toBeTruthy()
+    expect(screen.getByText("This month's payments from your plans.")).toBeTruthy()
     expect(screen.getByText('1/24')).toBeTruthy()
     expect(screen.getByText('Due this month')).toBeTruthy()
   })

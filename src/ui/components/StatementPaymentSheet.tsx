@@ -133,7 +133,7 @@ function AmountRow({ amountCents, paid, words }: { amountCents: number; paid: bo
 /** Where a paid statement shows in Transactions. A credit has no payment row there to place. */
 function PaymentHint({ amountCents }: { amountCents: number }) {
   if (amountCents < 0) return null
-  return <p className={styles.hint}>Paid date controls where this debit appears in Transactions.</p>
+  return <p className={styles.hint}>Transactions shows this payment on the date it was paid.</p>
 }
 
 /** Saves the statement's mark. The sheet stays open when the save fails, so the user can see why and try again. */

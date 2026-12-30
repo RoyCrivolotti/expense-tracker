@@ -103,7 +103,7 @@ function AmountNote({ cents, owedCents, format }: { cents: number; owedCents: nu
   const gap = `${lead} the ${formatCents(owedCents, format)} owed for the ticked lines, by ${formatCents(Math.abs(difference), format)}.`
   return (
     <p className={styles.mismatch} role="status">
-      {`${gap} Ticked lines are settled either way — untick anything this payment did not cover.`}
+      {`${gap} Every ticked line will count as paid back, so untick anything this payment did not cover.`}
     </p>
   )
 }
@@ -155,9 +155,7 @@ function ReimbursementAmount({
           onChange={(e) => onNameChange(e.target.value)}
         />
       </Field>
-      <p className={styles.hint}>
-        What this settlement is called in Past reports, and the description on the transaction it creates.
-      </p>
+      <p className={styles.hint}>The name in Past reports and on the transaction this adds.</p>
     </>
   )
 }

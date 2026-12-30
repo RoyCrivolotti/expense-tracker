@@ -724,19 +724,19 @@ describe('ExpenseReportView — reopening a past report', () => {
     // Recorded as 2 rows totalling 20,000; one was deleted afterwards.
     renderPast([txn(1, '2026-05-02', { settledBy: 99 }), payment({ reportCount: 2, reportCoveredCents: 20_000 })])
 
-    expect(screen.getByText(/have changed since this report was sent/i)).toBeInTheDocument()
+    expect(screen.getByText(/have changed since you sent it/i)).toBeInTheDocument()
   })
 
   it('stays quiet when the covered rows still match', () => {
     renderPast([txn(1, '2026-05-02', { settledBy: 99 }), payment({ reportCount: 1, reportCoveredCents: 10_000 })])
 
-    expect(screen.queryByText(/have changed since this report was sent/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/have changed since you sent it/i)).not.toBeInTheDocument()
   })
 
   it('stays quiet on an open claim, which has nothing submitted to differ from', () => {
     renderPack(datasetWith([txn(1, '2026-05-02')]))
 
-    expect(screen.queryByText(/have changed since this report was sent/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/have changed since you sent it/i)).not.toBeInTheDocument()
   })
 })
 

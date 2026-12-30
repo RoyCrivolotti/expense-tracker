@@ -42,7 +42,7 @@ export function InstallmentsCard({ model, actions, month, bare }: Props) {
   const body = (
     <>
       <p className={styles.meta}>
-        {rows.length > 0 ? 'Scheduled plan payments for this month, not predictions.' : 'Nothing scheduled this month.'}
+        {rows.length > 0 ? "This month's payments from your plans." : 'Nothing scheduled this month.'}
       </p>
       {rows.length > 0 ? (
         <div className={styles.columns} aria-hidden="true">
