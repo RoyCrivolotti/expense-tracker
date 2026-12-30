@@ -151,7 +151,7 @@ describe('payments to review on the Dashboard', () => {
     // Awaited, because the form waits for its parts as it is drawn.
     await act(() => Promise.resolve(fireEvent.click(row)))
     const sheet = await screen.findByRole('dialog')
-    fireEvent.click(await within(sheet).findByRole('button', { name: /^Never recommend a transaction/ }))
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Never recommend these' }))
     fireEvent.click(screen.getByRole('button', { name: 'Never recommend them' }))
 
     await waitFor(() => expect(within(sheet).queryByText(/New ones will not show up/)).not.toBeInTheDocument())

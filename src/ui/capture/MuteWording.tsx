@@ -36,10 +36,14 @@ function Confirm({
         not show up.
       </p>
       <div className={styles.duplicateActions}>
-        <button type="button" className={styles.link} onClick={onKeep}>
+        <button type="button" className={`${styles.muteButton} ${styles.muteAnswer}`} onClick={onKeep}>
           Keep them
         </button>
-        <button type="button" className={styles.duplicateLink} onClick={onMute}>
+        <button
+          type="button"
+          className={`${styles.muteButton} ${styles.muteAnswer} ${styles.muteConfirm}`}
+          onClick={onMute}
+        >
           Never recommend them
         </button>
       </div>
@@ -48,9 +52,10 @@ function Confirm({
 }
 
 /**
- * At the end of the review view: stops recommending payments from notifications worded like this one, quoting the words
- * it mutes. One tap for a wording the person never added a payment from, two for one they did. Each press ends a double
- * tap, so its second half reaches nothing that came up under the finger.
+ * At the end of the review view: stops recommending payments from notifications worded like this one. The words it
+ * mutes are quoted on a line above the button, which may run to several lines, so the button's own label never does.
+ * One tap for a wording the person never added a payment from, two for one they did. Each press ends a double tap, so
+ * its second half reaches nothing that came up under the finger.
  */
 export default function MuteWording({
   mute,
@@ -64,6 +69,7 @@ export default function MuteWording({
   const [added, setAdded] = useState(0)
   const button = useRef<HTMLButtonElement>(null)
   const id = useId()
+  const wordsId = useId()
   const go = (confirmed: boolean) => onLeave(mute.mute(confirmed))
   const press = (e: MouseEvent) => {
     endDoubleTap(e)
@@ -82,16 +88,20 @@ export default function MuteWording({
     button.current?.focus({ preventScroll: true })
   }
   return (
-    <div>
+    <div className={styles.mute}>
+      <p id={wordsId} className={styles.muteWords}>
+        Notifications worded “{mute.words}”
+      </p>
       <button
         ref={button}
         type="button"
-        className={styles.mute}
+        className={styles.muteButton}
+        aria-describedby={wordsId}
         aria-expanded={asked}
         aria-controls={asked ? id : undefined}
         onClick={press}
       >
-        Never recommend a transaction for notifications worded “{mute.words}”
+        Never recommend these
       </button>
       <Presence show={asked} exitMs={EXIT_MS.fold}>
         <Confirm id={id} added={added} onMute={confirm} onKeep={keep} />

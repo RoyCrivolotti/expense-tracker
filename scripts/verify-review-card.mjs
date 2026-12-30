@@ -20,7 +20,7 @@ import { checkAnnounced } from './verifyReviewAnnounced.mjs'
 import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './verifyReviewCardBill.mjs'
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
-import { checkMuteWording } from './verifyReviewMute.mjs'
+import { checkMuteFits, checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkNameDoubt } from './verifyReviewDoubt.mjs'
@@ -870,6 +870,7 @@ async function main() {
         await checkCardFolds({ ...helpers, card }, browser, PHONE)
         await checkPressWhileFolding({ ...helpers, card }, browser, PHONE)
         for (const viewport of [NARROW, SHORT, PHONE, WIDE]) await checkMuteWording(helpers, browser, viewport)
+        for (const viewport of [NARROW, PHONE_393]) await checkMuteFits(helpers, browser, viewport)
         await checkUndoOrder({ ...helpers, card }, browser, PHONE)
         await checkUndoLeave({ ...helpers, card }, browser, PHONE)
         for (const viewport of [PHONE, WIDE]) await checkUndoPush({ ...helpers, card }, browser, viewport)
