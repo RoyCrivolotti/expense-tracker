@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import { trackScrollPadding } from '#src/ui/hooks/scrollPadding.ts'
 import { PINNED_AIR_PX, stickyBottom } from '#src/ui/hooks/stickyScroll.ts'
+import { watchFocusInside } from '#src/ui/hooks/watchFocusInside.ts'
 
 /** The air between the bar and the bottom edge of the screen while it is held there (planDesktop.module.css). */
 const BOTTOM_AIR_PX = 12
@@ -40,24 +41,6 @@ function anchoringSwitch(root: HTMLElement): (off: boolean) => void {
       else root.style.removeProperty(ANCHOR)
       before = null
     }
-  }
-}
-
-/** Says when focus comes into an element from outside it and when it leaves it altogether. */
-function watchFocusInside(
-  element: HTMLElement | null,
-  onChange: (inside: boolean) => void,
-): () => void {
-  const enter = () => onChange(true)
-  const leave = (event: FocusEvent) => {
-    if (event.relatedTarget instanceof Node && element?.contains(event.relatedTarget)) return
-    onChange(false)
-  }
-  element?.addEventListener('focusin', enter)
-  element?.addEventListener('focusout', leave)
-  return () => {
-    element?.removeEventListener('focusin', enter)
-    element?.removeEventListener('focusout', leave)
   }
 }
 
