@@ -7,6 +7,14 @@
 
 /** Room the check allows for rounding between the field's foot and the bar's top. */
 const SLACK = 0.5
+/**
+ * How long a field may take to come out from under the bar in WebKit on Linux, which scrolls to a focused field up to a
+ * second after the focus has moved on the first page it draws. Everywhere else the field is clear at the first reading,
+ * so one that comes out late there is a fault of the app and fails.
+ */
+const LATE_SCROLL_MS = 1_500
+const settleMs = (page) =>
+  page.context().browser()?.browserType().name() === 'webkit' && process.platform !== 'darwin' ? LATE_SCROLL_MS : 0
 
 /** Where the focused control is against the sheet's top and the bar, or null when focus is outside the form's fields. */
 function focusedPlace(sheet) {
@@ -28,6 +36,20 @@ function focusedPlace(sheet) {
       barTop: bar.getBoundingClientRect().top,
     }
   })
+}
+
+/** Where the focused control ends up: read again while the bar covers it, for as long as `settleMs` allows. */
+async function settledPlace(
+  page,
+  sheet,
+) {
+  const end = Date.now() + settleMs(page)
+  let place = await focusedPlace(sheet)
+  while (place && place.bottom > place.barTop + SLACK && Date.now() < end) {
+    await page.waitForTimeout(50)
+    place = await focusedPlace(sheet)
+  }
+  return place
 }
 
 function clearOfBar(
@@ -58,7 +80,7 @@ async function tabsClear(
     await page.waitForTimeout(60)
     const inBar = await sheet.evaluate((el) => el.querySelector('[data-pinned-foot]')?.contains(document.activeElement))
     if (inBar) break
-    const place = await focusedPlace(sheet)
+    const place = await settledPlace(page, sheet)
     if (!place) continue
     stops++
     clearOfBar(helpers, where, place)
@@ -79,7 +101,7 @@ async function focusClear(
     if ((await field.count()) === 0) continue
     await field.focus()
     await page.waitForTimeout(120)
-    const place = await focusedPlace(sheet)
+    const place = await settledPlace(page, sheet)
     if (place) clearOfBar(helpers, `${where}, ${label} focused`, place)
   }
 }
