@@ -18,6 +18,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.
 
+## December 2026 (High and low on Analytics' Trend)
+
+- **Trend marks the months with the most and the least spending.** A dotted rule runs across the bars at each, with its figure among the amounts at the side where there is room for it, so you can see where any other month falls between them. A month that is not over can be the highest but is never called the lowest: while its bar is under that rule, the legend says the low is of finished months. Nothing is marked when the two would read the same.
+
 ## December 2026 (One refund no longer makes refunds of the rest)
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.

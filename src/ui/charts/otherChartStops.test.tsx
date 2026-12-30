@@ -202,7 +202,10 @@ describe('the stops of every chart other than the two check-in charts', () => {
   it('Analytics, the spending and income trend', () => {
     const model = buildTrendModel(trendSeries(), new Map([['2026-03', 40_000]]))
     expect(
-      record(<TrendChart model={model} selectedMonth="2026-12" onSelectMonth={() => {}} />, (root) => root.textContent),
+      record(
+        <TrendChart model={model} selectedMonth="2026-12" openMonth="2027-01" onSelectMonth={() => {}} />,
+        (root) => root.textContent,
+      ),
     ).toMatchSnapshot()
   })
 
