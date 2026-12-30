@@ -305,6 +305,32 @@
   stroke-linejoin: round;
 }
 
+/* The highest and the lowest reading of a line: a ring round each, clear of its dot, in the line's colour. */
+.extremeRing {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* The figure of a marked reading, with a halo in the card's colour so a line or a dot behind it does not run through it. */
+.extremeLabel {
+  fill: var(--color-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  stroke: var(--chart-ground, var(--exp-card));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* "High" and "Low" are quieter than the figure they name. */
+.extremeWord {
+  fill: var(--color-text-muted);
+  font-weight: 500;
+}
+
 .lifeEventInflow {
   fill: var(--exp-success);
   stroke: var(--chart-ground, var(--color-bg));

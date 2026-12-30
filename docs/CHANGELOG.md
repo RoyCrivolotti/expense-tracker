@@ -22,6 +22,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
 
+## December 2026 (Highs and lows on the net worth chart)
+
+- **"Net worth over time" marks its highest and its lowest check-in.** Each has a ring on the Net worth line and its figure beside it ("High 464k €", "Low 405k €"), for the window you are looking at, from 3M to All. While you read a check-in the two figures step back, so the card and the pressed dots are clear of them, and the rings stay. Nothing is marked when the two would read the same.
+
 ## December 2026 (One family of buttons on the pages)
 
 - **The same three kinds of button on the pages.** Open Goals on the Dashboard, the Add and Edit buttons of the Settings lists, "Use in Goals" and "Open in Transactions" in Analytics, Import, the Try again buttons and the tips' buttons are a wash of blue with blue words, where they had a grey, blue or dashed outline. Deleting a plan, a category, an account or your own account is a wash of red.
