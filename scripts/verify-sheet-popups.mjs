@@ -21,6 +21,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SCREENS } from './fit/screens.mjs'
 import { openingGone } from './openingGone.mjs'
+import { useSafariTab } from './safariTab.mjs'
 import { helpers, prepareWalk } from './verify-fit.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -246,6 +247,8 @@ async function run(engineName) {
     })
     // The walk's own day and answers, so the sheets it reaches through the To review card open here too.
     await prepareWalk(context)
+    // Safari's Tab passes buttons by and so leaves a sheet from its last field, which the trap must answer.
+    await useSafariTab(context, engineName)
     const page = await context.newPage()
     // A screen the walk cannot open on this phone is passed over; it should not hold the run for long.
     page.setDefaultTimeout(8000)
