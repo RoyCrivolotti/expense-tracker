@@ -136,7 +136,7 @@ describe('KeepPlace', () => {
       ).toBe(60)
     })
 
-    it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])(
+    it.each(['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown'])(
       'lets go as soon as the reader moves the page (%s)',
       async (move) => {
         expect(await moreComesLate(() => void window.dispatchEvent(new Event(move)))).toBe(60)
@@ -208,6 +208,61 @@ describe('KeepPlace', () => {
         const calls = vi.mocked(window.scrollBy).mock.calls.length
         thrownToTheTop()
         expect(window.scrollBy).toHaveBeenCalledTimes(calls)
+      })
+    })
+
+    describe('when something folds in above the reader, which changes the page with nothing redrawn', () => {
+      let resized: (() => void) | null
+      beforeEach(() => {
+        resized = null
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            private readonly tell: () => void
+            constructor(tell: () => void) {
+              this.tell = tell
+            }
+            observe() {
+              resized = this.tell
+            }
+            disconnect() {
+              resized = null
+            }
+          },
+        )
+      })
+      afterEach(() => void vi.unstubAllGlobals())
+
+      it('holds the place at every step of it, and no longer than the moment', async () => {
+        const view = render(<Page live={false} />)
+        view.rerender(<Page live />)
+        const place = whereTheReaderIs()
+        for (const height of [20, 55, 89]) {
+          late = height
+          resized?.()
+          expect(whereTheReaderIs()).toBe(place)
+        }
+        await vi.advanceTimersByTimeAsync(SETTLE_MS)
+        expect(resized).toBeNull()
+      })
+
+      it('leaves a page that was still coasting from a flick to coast', () => {
+        const view = render(<Page live={false} />)
+        window.dispatchEvent(new Event('scroll'))
+        view.rerender(<Page live />)
+        expect(resized).toBeNull()
+      })
+
+      it('follows a finger that was on the screen already when it starts to drag', () => {
+        const view = render(<Page live={false} />)
+        window.dispatchEvent(new Event('touchstart'))
+        view.rerender(<Page live />)
+        const held = scrollY
+        window.dispatchEvent(new Event('touchmove'))
+        scrollY += 30
+        window.dispatchEvent(new Event('scroll'))
+        resized?.()
+        expect(scrollY).toBe(held + 30)
       })
     })
 
