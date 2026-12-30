@@ -4,7 +4,6 @@ import {
   buildMerchantIndex,
   merchantHistory,
   reviewReasons,
-  REVIEW_TEXT,
   type HistoryRow,
   type ReviewFacts,
 } from './review'
@@ -336,13 +335,12 @@ describe('reviewReasons', () => {
     expect(reviewReasons({ ...clean, newShape: false, amountRelearned: false })).toEqual([])
   })
 
-  it('names the server’s reasons in plain words, the amount next to the other amount reasons', () => {
+  it('lists the server’s reasons in order, the amount next to the other amount reasons', () => {
     expect(reviewReasons({ ...clean, amountCents: 0, amountRelearned: true, newShape: true })).toEqual([
       'zero-amount',
       'amount-relearned',
       'new-shape',
     ])
-    expect([REVIEW_TEXT['new-shape'], REVIEW_TEXT['amount-relearned']]).toEqual(['New push wording', 'Amount re-read'])
   })
 
   it('lists every reason, not only the first', () => {
@@ -421,13 +419,11 @@ describe('a merchant saved once', () => {
     expect(reviewReasons({ ...base, manyNames: true })).toEqual(['mixed-description'])
     expect(reviewReasons({ ...base, manyNames: true, savedOnce: true })).toEqual(['saved-once'])
     expect(reviewReasons({ ...base, sightings: 2, settled: true, manyNames: true })).toEqual([])
-    expect([REVIEW_TEXT['still-learning'], REVIEW_TEXT['new-merchant']]).toEqual(['Still learning', 'New name'])
   })
 
   it('is new with no save, even when a caller says saved once', () => {
     expect(reviewReasons({ ...base, sightings: 0, savedOnce: true })).toEqual(['new-merchant'])
     expect(reviewReasons({ ...base, sightings: 1, savedOnce: true })).toEqual(['saved-once'])
     expect(reviewReasons({ ...base, sightings: 1 })).toEqual(['still-learning'])
-    expect(REVIEW_TEXT['saved-once']).toBe('Saved once')
   })
 })

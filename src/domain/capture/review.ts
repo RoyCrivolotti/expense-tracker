@@ -259,24 +259,3 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
 export function reviewReasons(f: ReviewFacts): ReviewReason[] {
   return RULES.filter(([, applies]) => applies(f)).map(([reason]) => reason)
 }
-
-export const REVIEW_TEXT: Record<ReviewReason, string> = {
-  announced: 'Announced',
-  'no-amount': 'Amount missing',
-  'zero-amount': 'Amount is zero',
-  'no-merchant': 'No merchant',
-  'no-category': 'Category not set',
-  'no-account': 'Account not set',
-  foreign: 'Not in euros',
-  'own-money': 'Your own money moved',
-  'other-price': 'Not the usual price',
-  'month-edge': 'Budget month could differ',
-  'same-payment': 'May be there already',
-  'new-merchant': 'New name',
-  'still-learning': 'Still learning',
-  'saved-once': 'Saved once',
-  'new-spelling': 'New spelling',
-  'mixed-description': 'Description not settled',
-  'new-shape': 'New push wording',
-  'amount-relearned': 'Amount re-read',
-}
