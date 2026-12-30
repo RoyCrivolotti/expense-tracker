@@ -5,33 +5,29 @@
  */
 
 /**
- * Fonts as wide as an iPhone's, by the names of their regular and bold faces: what Linux has first, then macOS. The
- * system font of a Linux runner is wider, and says nothing about what fits on a phone.
+ * Fonts as wide as an iPhone's: what Linux has first, then macOS. The system font of a Linux runner is wider, and says
+ * nothing about what fits on a phone.
  */
-const PHONE_WIDTH_FONTS = [
-  ['Liberation Sans', 'Liberation Sans Bold'],
-  ['Arial', 'Arial Bold'],
-]
+const PHONE_WIDTH_FONTS = ['Liberation Sans', 'Arial']
 
 /** Draws the page in the first of those fonts this machine has, and says which. Null when it has none. */
 async function usePhoneWidthFont(page) {
-  const font = await page.evaluate(async (fonts) => {
-    for (const [regular, bold] of fonts) {
-      // `local()` fails when the font is not there, where a font-family would quietly fall back to another.
-      const faces = [
-        new FontFace('Phone width', `local('${regular}')`, { weight: '100 500' }),
-        new FontFace('Phone width', `local('${bold}')`, { weight: '501 900' }),
-      ]
-      try {
-        for (const face of await Promise.all(faces.map((f) => f.load()))) document.fonts.add(face)
-        return regular
-      } catch {
-        /* not on this machine */
-      }
+  const font = await page.evaluate((fonts) => {
+    const probe = document.createElement('span')
+    probe.textContent = 'Card bill payment? mmmiii'
+    probe.style.cssText = 'position: fixed; visibility: hidden; white-space: nowrap; font-size: 40px'
+    document.body.append(probe)
+    const widthIn = (family) => {
+      probe.style.fontFamily = family
+      return probe.getBoundingClientRect().width
     }
-    return null
+    // A missing font quietly falls back to the next one named, so it is here when the next one makes no difference.
+    // (`local()` would say so outright, but WebKit on Linux does not find a bold face by its name.)
+    const here = fonts.find((f) => widthIn(`'${f}', monospace`) === widthIn(`'${f}', serif`))
+    probe.remove()
+    return here ?? null
   }, PHONE_WIDTH_FONTS)
-  if (font) await page.addStyleTag({ content: "* { font-family: 'Phone width' !important }" })
+  if (font) await page.addStyleTag({ content: `* { font-family: '${font}' !important }` })
   return font
 }
 
@@ -80,7 +76,7 @@ export async function checkCardBillRows(
     measured.heights.map(px).join(', '),
   )
   const font = await usePhoneWidthFont(page)
-  const fonts = PHONE_WIDTH_FONTS.map(([name]) => name).join(', ')
+  const fonts = PHONE_WIDTH_FONTS.join(', ')
   check(where, 'this machine has a font as wide as a phone’s', font !== null, `install one of: ${fonts}`)
   const question = await measureQuestion(page)
   const said = `${px(question.text)} of text in ${px(question.room)}, ${font}`

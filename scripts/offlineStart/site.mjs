@@ -104,6 +104,10 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
   }
   const sockets = new Set()
   const server = createServer(async (req, res) => {
+    // One connection for each request, so that one cut on purpose (`cut`) is always a fresh one. WebKit on Linux sends a
+    // request again when a connection it had kept open is cut, on each of the others in turn, and can crash doing so:
+    // the page's requests then never end, which is not a thing the app did.
+    res.setHeader('connection', 'close')
     const url = new URL(req.url, 'http://site')
     if (url.pathname === REPORTS) {
       const refusal = await readReport(req)

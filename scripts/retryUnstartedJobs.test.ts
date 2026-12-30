@@ -84,6 +84,21 @@ describe('decideRetry', () => {
     expect(decideRetry({ run: run({ conclusion: 'cancelled' }), jobs }).retry).toBe(false)
   })
 
+  it('retries a run that its own gate ended as cancelled because a job never started', () => {
+    const jobs = [...passing, neverStarted('goals-browser (webkit 1/1)'), ran('goals-browser gate', 'cancelled')]
+    expect(decideRetry({ run: run({ conclusion: 'cancelled' }), jobs })).toMatchObject({
+      retry: true,
+      unstarted: ['goals-browser (webkit 1/1)'],
+    })
+  })
+
+  it('leaves a cancelled run alone when its gate was not the one that ended it', () => {
+    const stopped = [neverStarted('goals-browser (webkit 1/1)'), ran('goals-browser (chromium 1/4)', 'cancelled')]
+    expect(decideRetry({ run: run({ conclusion: 'cancelled' }), jobs: stopped }).retry).toBe(false)
+    const gateDone = [neverStarted('goals-browser (webkit 1/1)'), gate]
+    expect(decideRetry({ run: run({ conclusion: 'cancelled' }), jobs: gateDone }).retry).toBe(false)
+  })
+
   it('ignores a run that passed, one that is still going, and another workflow', () => {
     const jobs = [neverStarted('goals-browser (webkit 1/1)'), gate]
     expect(decideRetry({ run: run({ conclusion: 'success' }), jobs }).retry).toBe(false)

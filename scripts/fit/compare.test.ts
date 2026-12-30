@@ -1,6 +1,15 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { baselineGrowth, formatBaseline, judge, parseBaseline, recordBaseline } from './compare.mjs'
+import {
+  baselineGrowth,
+  formatBaseline,
+  judge,
+  measuredOn,
+  movedEngines,
+  parseBaseline,
+  recordBaseline,
+} from './compare.mjs'
 
 const fault = (over: Record<string, unknown> = {}) => ({
   engine: 'chromium',
@@ -146,6 +155,31 @@ describe('the fit baseline', () => {
       engines: ['chromium', 'webkit'],
     })
     expect(formatBaseline(both, '#')).toBe(`#\n${SEARCH} | chromium 320@100:20\n`)
+  })
+
+  it('reads which system each engine was measured on, a Mac for WebKit before the file said it', () => {
+    expect(measuredOn('# a header\n# Measured on: chromium linux, webkit linux\n')).toEqual({
+      chromium: 'linux',
+      webkit: 'linux',
+    })
+    expect(measuredOn('# a header\n')).toEqual({ chromium: 'linux', webkit: 'darwin' })
+  })
+
+  // CI judges an engine only on the system the file names, and leaves an engine out of the "only shrinks" rule in the change
+  // that renames it. Changing this line is moving an engine to another system, for whoever reviews it to see.
+  it('has both engines measured on the Linux runner in the real file', () => {
+    const file = readFileSync(new URL('./baseline.txt', import.meta.url), 'utf8')
+    expect(file.match(/^# Measured on: .*$/gm)).toEqual(['# Measured on: chromium linux, webkit linux'])
+  })
+
+  it('does not compare an engine measured on another system than the base branch’s, and still compares the other', () => {
+    const now = '# Measured on: chromium linux, webkit linux\n'
+    expect(movedEngines('# a header\n', now)).toEqual(['webkit'])
+    expect(movedEngines(now, now)).toEqual([])
+    const base = baselineOf(`${SEARCH} | chromium 320@100:20 | webkit 320@100:9`)
+    const head = baselineOf(`${SEARCH} | chromium 320@100:22 | webkit 320@100:30`)
+    expect(baselineGrowth(base, head, ['webkit'])).toEqual([`${SEARCH} | chromium 320@100: 20px there, 22px here`])
+    expect(baselineGrowth(base, head)).toHaveLength(2)
   })
 
   it('finds every line, size and grown measure a change adds to the baseline, and nothing in what it takes out', () => {

@@ -1,12 +1,13 @@
 name: Retry a browser job that never started
 
-# A WebKit job runs on a Mac, the account runs few Mac jobs at once, and GitHub cancels a job that waited 15 minutes
-# or more for a runner. That job ran no step, so nothing was tested, and the workflow's gate goes red. This runs when
-# one of the browser workflows finishes and, if that is what happened, asks GitHub to run the failed jobs again.
+# GitHub cancels a job that waited 15 minutes or more for a runner. That job ran no step, so nothing was tested, and the
+# workflow's gate ends the run as cancelled (`scripts/end-unstarted-run.mjs`). This runs when one of the browser
+# workflows finishes and, if that is what happened, asks GitHub to run the failed jobs again.
 # `scripts/retry-unstarted-jobs.mjs` decides (a run is retried only when every job that did not pass either ran no step
 # or is a gate, it is the newest run of its workflow on its branch, and at most twice, possibly only once: GitHub does
-# not say that the end of a re-run it started with this token fires this workflow again); this only calls it. The gates are unchanged and run again with the re-run, so they
-# still fail unless every engine passed. A job that ran a step and failed or timed out is never retried.
+# not say that the end of a re-run it started with this token fires this workflow again); this only calls it. The gates
+# run again with the re-run, so nothing passes unless every engine passed. A job that ran a step and failed or timed out
+# is never retried.
 #
 # Why this is safe in a public repository. `workflow_run` runs the copy of this file on the default branch, with the
 # base repository's token, even when the run that triggered it came from a fork's pull request. So it:
