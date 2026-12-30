@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The lines of the Goals chart, named above it)
+
+- **On a phone, every line of the Goals chart now has a chip above it** with its colour, its name and what it comes to, so the plans can be told apart and compared without touching the chart. The figures are all for one year, which is written above them; a plan with nothing in that year shows its own end and says when that is.
+- **Tap a chip to hide its line, and again to bring it back.** That includes the plan you have open and the "from today" line, which could not be hidden before. The dots under Scenarios and the list under the chart follow, and the title says so while the open plan is hidden.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
