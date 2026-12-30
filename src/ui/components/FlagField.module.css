@@ -20,27 +20,32 @@
 }
 
 .triggerCompact {
+  composes: quiet from './buttons.module.css';
+  --button-padding: 0.4rem 0.5rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.82rem;
+  --button-font-weight: 400;
   /* Matches TransactionForm.module.css's .chip: fixed width, three per row,
      so this lines up with its row-mates instead of stretching to fill a
      wrapped row on its own. Keep in sync with the chip row's 0.5rem gap. */
   flex: 0 0 calc((100% - 1rem) / 3 - 1px);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  padding: 0.4rem 0.5rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
   white-space: nowrap;
 }
-.triggerCompact:focus-visible {
-  border-color: var(--color-accent);
-  outline: none;
+/* The chip row's own tap area: 44px tall around the chip's middle while the chip is shorter. */
+.triggerCompact::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
+}
+
+/* The name of what a chip holds, in the text colour: an empty chip's words stay as quiet as the chip. */
+.held {
+  color: var(--color-text);
 }
 
 .swatch {

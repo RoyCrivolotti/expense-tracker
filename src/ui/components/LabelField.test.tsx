@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeLabel } from '#src/testing/factories.ts'
+import styles from './FlagField.module.css'
 import { LabelField } from './LabelField'
 
 const trip = makeLabel({ id: 1, name: 'Japan trip' })
@@ -39,6 +40,13 @@ describe('LabelField', () => {
     renderField({ value: [1, 2] })
 
     expect(screen.getByRole('button', { name: '2 labels' })).toBeInTheDocument()
+  })
+
+  it('sets its words in the text colour once it holds a label, and not before', () => {
+    renderField({ value: [1] })
+    expect(screen.getByText('1 label')).toHaveClass(styles.held!)
+    renderField()
+    expect(screen.getByText('No labels')).not.toHaveClass(styles.held!)
   })
 
   it('is present before any label exists, so the feature is discoverable', async () => {

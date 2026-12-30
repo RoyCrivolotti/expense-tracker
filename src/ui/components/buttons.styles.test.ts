@@ -277,3 +277,13 @@ describe.each([
     }
   })
 })
+
+describe('the flag and labels chips', () => {
+  const chip = (selector: string) =>
+    rules(read('components/FlagField.module.css')).find((rule) => rule.selectors.includes(selector))?.declarations
+
+  it('name what they hold in the text colour, where an empty one is quiet', () => {
+    expect(chip('.triggerCompact')?.get('composes')).toMatch(/^quiet from/)
+    expect(chip('.held')?.get('color')).toBe('var(--color-text)')
+  })
+})

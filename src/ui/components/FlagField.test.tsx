@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { makeFlag } from '#src/testing/factories.ts'
 import { FlagField } from './FlagField'
+import styles from './FlagField.module.css'
 
 const work = makeFlag({ id: 1, name: 'Work travel' })
 const tax = makeFlag({ id: 2, name: 'Tax deductible', color: '#10b981', sortOrder: 1 })
@@ -33,6 +34,13 @@ describe('FlagField', () => {
     renderField({ value: 1 })
 
     expect(screen.getByRole('button', { name: /Work travel/ })).toBeInTheDocument()
+  })
+
+  it('sets a chip’s words in the text colour once it holds a flag, and not before', () => {
+    renderField({ compact: true, value: 1 })
+    expect(screen.getByText('Work travel')).toHaveClass(styles.held!)
+    renderField({ compact: true })
+    expect(screen.getByText('No flag')).not.toHaveClass(styles.held!)
   })
 
   it('is present before any flag exists, so the feature is discoverable', async () => {
