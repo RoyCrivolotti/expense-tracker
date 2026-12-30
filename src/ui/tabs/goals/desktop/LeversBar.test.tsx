@@ -575,6 +575,25 @@ describe('LeversBar', () => {
     held.remove()
   })
 
+  it('stops clearing the bottom edge when the levers go to rows and the bar to its place in the page, at the same size', async () => {
+    const root = document.documentElement
+    root.style.scrollPaddingBottom = '5px'
+    const held = document.createElement('style')
+    held.textContent = '[data-levers-bar][data-stuck] { position: sticky; bottom: 12px; }'
+    document.head.append(held)
+    try {
+      renderBar()
+      const bar = document.querySelector('[data-levers-bar]')!
+      bar.setAttribute('data-stuck', 'edges')
+      await waitFor(() => expect(root.style.scrollPaddingBottom).toBe('20px'))
+      bar.removeAttribute('data-stuck')
+      await waitFor(() => expect(root.style.scrollPaddingBottom).toBe('5px'))
+    } finally {
+      held.remove()
+      root.style.scrollPaddingBottom = ''
+    }
+  })
+
   it("publishes the bar's height under the name toasts lift themselves by, only while the bar is held to the bottom edge", () => {
     const root = document.documentElement
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(111)

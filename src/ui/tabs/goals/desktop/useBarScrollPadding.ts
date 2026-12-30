@@ -44,7 +44,7 @@ function anchoringSwitch(root: HTMLElement): (off: boolean) => void {
   }
 }
 
-/** Whether the stylesheet has the bar stuck under the header (it does from 75rem wide). */
+/** Whether the stylesheet has the bar stuck under the header (it does from 75rem wide, where its levers are one row). */
 function isSticky(bar: HTMLElement | null): bar is HTMLElement {
   return bar !== null && getComputedStyle(bar).position === 'sticky'
 }
@@ -114,11 +114,15 @@ export function useBarScrollPadding(bar: RefObject<HTMLElement | null>): void {
     window.addEventListener('resize', apply)
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null
     if (bar.current) observer?.observe(bar.current)
+    // Where the bar may stay over the page changes with no change of its size when focus leaves it wrapped (useLeverRoom).
+    const place = new MutationObserver(apply)
+    if (bar.current) place.observe(bar.current, { attributeFilter: ['data-stuck'] })
     return () => {
       stopTop?.()
       stopFocus()
       window.removeEventListener('resize', apply)
       observer?.disconnect()
+      place.disconnect()
       root.style.scrollPaddingBottom = before
       root.style.removeProperty(BOTTOM_PADDING_VAR)
       root.style.removeProperty(HELD_BAR_VAR)

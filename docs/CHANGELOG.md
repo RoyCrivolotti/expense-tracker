@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (The Goals bar with large text)
+
+- **The bar of inputs under the Goals chart no longer cuts a figure.** With large text in a narrow window a starting balance of a million could read "1.000". An input with a long figure now takes room from the others, a long name is shortened before any figure is, and when that is not enough the inputs go to more than one row. In rows the bar is no longer held over the chart: it sits in its place further down the page.
+- **At 1200px wide "Monthly investing" is written out**, where it lost its last letters.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.

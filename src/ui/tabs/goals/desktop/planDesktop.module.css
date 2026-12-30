@@ -9,7 +9,7 @@
    was, because it is a card and not a row. The wrapper is what sticks, so the scroll padding
    (useBarScrollPadding) reads one box.
 
-   Only where the five levers fit one row. Narrower, they wrap to two or three rows and the bar is
+   Only where the levers fit one row (data-stuck, which useLeverRoom keeps). Wrapped to two or three the bar is
    180px or more, a quarter of a small laptop's screen, and it would sit over the page the whole
    time it is scrolled: there it goes by with the rest of the page. */
 .leversBar {
@@ -17,26 +17,25 @@
 }
 
 @media (min-width: 75rem) {
-  .leversBar {
+  .leversBar[data-stuck] {
     position: sticky;
     top: calc(var(--exp-header) + var(--exp-header-air) + env(safe-area-inset-top, 0px));
   }
 }
 
-/* Where the five levers fit one row it is held at the bottom edge as well, so while its place in
+/* On a tall enough screen it is held at the bottom edge as well, so while its place in
    the page is below the fold it is on screen anyway, and it leaves the edge for its place as
-   the page scrolls up to it. Narrower, the levers wrap onto a second row and the bar would cover
-   half of the chart, so it only follows the header.
+   the page scrolls up to it.
 
    Held there it is drawn over whatever is under it, and the chart, its axis and the legend that
    carries its values end about 670px down the page (measured at every width from 1200 up). So
    the screen has to be tall enough to leave them above the bar (the bar is 99px, or 115px with a
    house in the plan, which has a second figure, and the air under it 12px, which with a few px to
    spare is 800px), or the first thing seen is a chart with
-   its bottom edge cut off. The widths and heights are in rem, so text set larger than usual,
-   which makes the page taller and the levers wrap sooner, asks for a larger screen. */
+   its bottom edge cut off. The query counts rem at the browser's own text size, and useLeverRoom
+   the same height at the page's, so larger text asks for a larger screen however it was made larger. */
 @media (min-width: 75rem) and (min-height: 50rem) {
-  .leversBar {
+  .leversBar[data-stuck='edges'] {
     bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
 }
@@ -63,25 +62,19 @@
   box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 
-/* Five levers in a row where there is room, and fewer to a row where there is not: the bar
-   grows taller instead of squeezing a slider. */
+/* Fewer levers to a row where all of them do not fit one: the bar grows taller instead of squeezing a slider or
+   cutting a figure. A column is never narrower than the widest name or figure (--lever-least, from useLeverRoom). */
 .leverGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, var(--lever-least, 0px))), 1fr));
   gap: 0.75rem 1.1rem;
   min-width: 0;
 }
 
-/* Where the bar is held to the bottom edge it is one row whatever the result beside it comes to.
-   The result's column is as wide as its figure, and a net worth of 15 characters (5.675.259.434 €) took 18px from
-   the levers, which at 1200px left room for four of them: the fifth went to a second row, the
-   bar grew from 99px to 178, and its top edge went up over the legend by 60px while someone
-   typed. The levers share what is left instead, and their names and digits clip a little first. */
-@media (min-width: 75rem) and (min-height: 50rem) {
-  .leverGrid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+/* One row where the levers fit it, in the columns useLeverRoom works out from what their text needs. */
+@media (min-width: 75rem) {
+  .leversBar[data-room='row'] .leverGrid {
+    grid-template-columns: var(--lever-columns);
   }
 }
 
@@ -143,6 +136,7 @@
 }
 
 .leverText {
+  white-space: nowrap;
   padding: 0.0625rem 0;
   border: 1px solid transparent;
 }
