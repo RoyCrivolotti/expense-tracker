@@ -25,6 +25,7 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-chart-gestures.mjs'
+      - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
@@ -48,6 +49,7 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-chart-gestures.mjs'
+      - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
       - 'scripts/check-fit-baseline.mjs'
@@ -163,6 +165,15 @@ jobs:
           CAPTURE_PORT: '5180'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-chart-gestures.mjs
+
+      # WebKit is the engine that drew the scrolling columns beside the names; Chromium did it at the column's other edge,
+      # and runs it in part 4. Two to three minutes each.
+      - name: Scroll the tables with a fixed first column in ${{ matrix.engine }}
+        if: ${{ !cancelled() && (matrix.engine == 'webkit' || matrix.shard == 4) }}
+        env:
+          CAPTURE_PORT: '5181'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-fixed-column.mjs
 
       # A change may take faults out of scripts/fit/baseline.txt and never put any in: compared with the base branch.
       - name: Check that the fit baseline only shrinks

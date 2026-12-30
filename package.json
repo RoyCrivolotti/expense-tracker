@@ -87,6 +87,7 @@
     "verify:app-header": "node scripts/verify-app-header.mjs",
     "verify:chart-tooltip": "node scripts/verify-chart-tooltip-rows.mjs",
     "verify:chart-gestures": "node scripts/verify-chart-gestures.mjs",
+    "verify:fixed-column": "node scripts/verify-fixed-column.mjs",
     "verify:fit": "node scripts/verify-fit.mjs",
     "verify:long-list": "node scripts/verify-long-list.mjs",
     "format": "prettier --write \"{src,functions,scripts,workers}/**/*.{ts,tsx,js,mjs}\" \"*.{ts,js,mjs}\"",
