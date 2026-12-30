@@ -15,6 +15,8 @@ export const OWNER_KEYS = {
   onboardingSkipped: 'exp-onboarding-skipped',
   /** The id of this device's push subscription row, so the card knows it is this device's. */
   pushDevice: 'expense:push-device',
+  /** What the Dashboard's chart sets the month against: a typical month, or the one before. */
+  monthChartAgainst: 'expense:month-chart-against',
 } as const
 
 /**

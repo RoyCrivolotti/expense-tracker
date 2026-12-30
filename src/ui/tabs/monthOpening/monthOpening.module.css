@@ -9,6 +9,42 @@
   width: auto;
   margin-inline: -1rem;
 }
+/* The figure and, beside it, the choice of what its days are set against. The choice goes under the figure where the two
+   do not fit on one line: a long amount, a narrow phone, a large text size. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+.amount {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* As tall as a finger needs, whatever the pill in it measures: each option takes a tap over the whole of that height
+   (unpainted, as on the bar a page is navigated by) and over its half of the gap to the next one. It takes no room
+   until the chart has put its choice there. */
+.against {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.against:empty {
+  display: none;
+}
+.against button {
+  position: relative;
+}
+.against button::before {
+  content: '';
+  position: absolute;
+  inset-inline: -0.075rem;
+  top: 50%;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
 .label {
   font-size: 0.75rem;
   letter-spacing: 0.04em;

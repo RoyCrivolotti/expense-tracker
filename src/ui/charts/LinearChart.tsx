@@ -108,6 +108,10 @@ export interface LinearChartProps {
   dockBelow?: boolean | 'never' | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   oneLine?: boolean | undefined
+  /** Passed straight through to `ChartTooltip`; see its own doc comment. */
+  lineKeys?: boolean | undefined
+  /** Passed straight through to `ChartTooltip` as `solid`; see its own doc comment. */
+  solidCard?: boolean | undefined
   /** A target above the top of the chart (the FI number), marked on its top edge instead of stretching the axis to it. */
   aboveTop?: { label: string; title: string } | undefined
   onActiveIndexChange?: (index: number | null) => void
@@ -178,9 +182,10 @@ function useFocusedTooltip(
   geo: ChartGeometry,
   svgRef: RefObject<SVGSVGElement | null>,
   containerRef: RefObject<HTMLDivElement | null>,
-  { focus, tooltip, tooltipMode = 'full', onActiveIndexChange, stops }: LinearChartProps,
+  { focus, tooltip, tooltipMode = 'full', onActiveIndexChange, stops, solidCard }: LinearChartProps,
 ) {
   const { xForIndex } = geo
+  const cardRef = useRef<HTMLDivElement>(null)
   const xForStop = useCallback((i: number) => xForIndex(stops?.[i] ?? 0), [xForIndex, stops])
   const { active, ...handlers } = useChartFocus(
     stops ? stops.length : geo.n,
@@ -189,11 +194,16 @@ function useFocusedTooltip(
     // Readings far apart leave most of the plot out of a hover's usual reach: there the nearest is shown, as a drag does.
     stops ? { ...focus, hoverReach: Infinity } : focus,
     svgRef,
+    cardRef,
   )
   // Where on the axis the focus is: the stop's place, which the crosshair, the dots and the tags are drawn at.
   const place = active == null ? null : stops ? (stops[active] ?? null) : active
   const focusX = place != null ? geo.xForIndex(place) : 0
-  const anchor = useSvgAnchor(svgRef, place != null ? focusX : null, place != null ? geo.padTop : null)
+  const anchor = useSvgAnchor(
+    svgRef,
+    place != null ? focusX : null,
+    place != null ? cardStandsOn(geo, solidCard) : null,
+  )
   const tip = active != null ? tooltip(active) : null
   const showsTooltip = tooltipShows(tip, tooltipMode)
 
@@ -209,12 +219,28 @@ function useFocusedTooltip(
     else releaseActiveTooltip(handlers.onBlur)
     return () => releaseActiveTooltip(handlers.onBlur)
   }, [showsTooltip, handlers.onBlur])
-  return { place, handlers, focusX, anchor, tip, showsTooltip }
+  return { place, handlers, focusX, anchor, cardRef, tip, showsTooltip }
+}
+
+/**
+ * Where on the chart a floating card stands: on the plot, or for one that takes presses on the chart's own top edge.
+ * Opened under a mouse in the room over the plot, that card would take the mouse off the chart and close again.
+ */
+function cardStandsOn(
+  { padTop }: ChartGeometry,
+  solidCard: boolean | undefined,
+): number {
+  return solidCard ? 0 : padTop
+}
+
+/** What a chart asks of its card. */
+function cardOf({ dockBelow, oneLine, lineKeys, solidCard }: LinearChartProps) {
+  return { dockBelow, oneLine, lineKeys, solid: solidCard }
 }
 
 export function LinearChart(props: LinearChartProps) {
   const { height, series, formatValue, ariaLabel } = props
-  const { tooltipMode = 'full', dockBelow, oneLine, onActiveIndexChange, fillHeight } = props
+  const { tooltipMode = 'full', onActiveIndexChange, fillHeight } = props
   const svgRef = useRef<SVGSVGElement>(null)
   // useId can return characters (colons, in older React) that a url(#...) reference does not take.
   const uid = useId().replace(/:/g, '')
@@ -225,7 +251,7 @@ export function LinearChart(props: LinearChartProps) {
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
   const geo = useGeometry(series, width, drawnHeight, axisOf(props))
-  const { place, handlers, focusX, anchor, tip, showsTooltip } = useFocusedTooltip(geo, svgRef, containerRef, props)
+  const { place, handlers, focusX, tip, showsTooltip, ...floats } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.
   const steppable = tabIndexFor(tooltipMode, onActiveIndexChange) === 0
@@ -266,9 +292,7 @@ export function LinearChart(props: LinearChartProps) {
         />
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
-      {tip && showsTooltip ? (
-        <ChartTooltip anchor={anchor} chart={containerRef} {...tip} dockBelow={dockBelow} oneLine={oneLine} />
-      ) : null}
+      {tip && showsTooltip ? <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props)} /> : null}
     </div>
   )
 }

@@ -404,6 +404,12 @@
   visibility: hidden;
   pointer-events: none;
 }
+/* A panel over a control: a press on it stops there, and a hold on it selects none of its words. */
+.tooltipSolid {
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .tooltipAbove {
   bottom: 100%;
   margin-bottom: 0.375rem;

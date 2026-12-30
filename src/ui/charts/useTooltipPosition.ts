@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useState, type RefObject } from 'react'
 import { clampTooltipLeft, clampTooltipTop, viewportBounds } from './tooltipPosition'
 
 interface Position {
@@ -6,13 +6,13 @@ interface Position {
   top: number
 }
 
-/** Fixed pixel position for a portaled tooltip, clamped to the viewport. */
+/** Fixed pixel position for the portaled tooltip `ref` is of, clamped to the viewport. */
 export function useTooltipPosition(
+  ref: RefObject<HTMLDivElement | null>,
   anchorX: number | null,
   anchorY: number | null,
   contentKey: string,
 ) {
-  const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<Position | null>(null)
 
   useLayoutEffect(() => {
@@ -43,7 +43,7 @@ export function useTooltipPosition(
       vv?.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [anchorX, anchorY, contentKey])
+  }, [ref, anchorX, anchorY, contentKey])
 
-  return { ref, pos }
+  return pos
 }

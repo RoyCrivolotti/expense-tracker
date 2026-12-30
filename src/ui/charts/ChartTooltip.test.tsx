@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChartTooltip } from './ChartTooltip'
 import chartStyles from './charts.module.css'
@@ -380,5 +380,61 @@ describe('a one-line card', () => {
     render(<ChartTooltip title="2040" lines={lines} anchor={{ x: 10, y: 10 }} />)
     expect(screen.getByRole('list')).not.toHaveClass(chartStyles.tooltipOneLine!)
     expect(screen.getByRole('tooltip').querySelector(`.${chartStyles.tooltipName}`)).toBeNull()
+  })
+})
+
+describe('a card with its lines’ own keys', () => {
+  it('keys each row as its line is drawn, and leaves each name in one piece to wrap', () => {
+    const lines = [
+      { label: 'December', value: '1k €', color: '#111111' },
+      { label: '6-month average, whole month', value: '2k €', color: '#222222', dashed: true },
+    ]
+    render(<ChartTooltip title="By 31 Dec" lines={lines} anchor={{ x: 10, y: 10 }} lineKeys />)
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((li) => li.querySelectorAll(`.${chartStyles.tooltipKey} path`).length)).toEqual([0, 4])
+    expect(screen.getByRole('list')).not.toHaveClass(chartStyles.tooltipOneLine!)
+    expect(rows[1]!.querySelector(`.${chartStyles.tooltipName}`)).toBeNull()
+    expect(rows[1]).toHaveTextContent('6-month average, whole month2k €')
+  })
+})
+
+describe('a solid card', () => {
+  const draw = (solid: boolean) => {
+    docked = true
+    const { ref } = scene(window.innerHeight - 300, window.innerHeight - 70)
+    const card = <ChartTooltip title="Day 5" lines={[]} anchor={null} chart={ref} {...(solid ? { solid } : {})} />
+    return render(card)
+  }
+  /** Whether a press on the card leaves the focus where it was, so the chart being read does not lose it. */
+  const holdsFocus = () => {
+    const card = screen.getByRole('tooltip')
+    const press = createEvent.mouseDown(card)
+    fireEvent(card, press)
+    return press.defaultPrevented
+  }
+
+  it('takes the presses made on it, and the chart keeps the focus it is read with', () => {
+    draw(true)
+    expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipSolid!)
+    expect(holdsFocus()).toBe(true)
+  })
+
+  it('takes them where it floats over the page, but not where it lies over its own chart', () => {
+    docked = false
+    const card = (y: number) => <ChartTooltip title="Day 5" lines={[]} anchor={{ x: 100, y }} solid />
+    const { rerender } = render(card(300))
+    expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipSolid!)
+    expect(holdsFocus()).toBe(true)
+    // No room above a chart this far up: the card is drawn over it, and the chart is read through it.
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+    rerender(card(5))
+    expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipSolid!)
+    expect(holdsFocus()).toBe(false)
+  })
+
+  it('is asked for: any other card lets them through', () => {
+    draw(false)
+    expect(screen.getByRole('tooltip')).not.toHaveClass(chartStyles.tooltipSolid!)
+    expect(holdsFocus()).toBe(false)
   })
 })

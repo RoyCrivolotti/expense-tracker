@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { priorBudgetMonth, type MonthlyTotals } from '#src/engine/index.ts'
+import { useMemo, useState } from 'react'
+import type { MonthlyTotals } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { holdsMonth } from '#src/ui/modelSums.ts'
 import { ChunkBoundary } from '#src/ui/components/ChunkBoundary.tsx'
@@ -26,13 +26,20 @@ function InsteadOfChart({ children }: { children: string }) {
   )
 }
 
-function Chart({ model, month }: Omit<Props, 'totals'>) {
-  // Only months held whole are drawn. Of the others some rows may be here, and a line of those would be a wrong figure:
-  // the month in view then says so, and the month before it has no line and no figure until its rows arrive.
+interface ChartProps extends Omit<Props, 'totals'> {
+  choiceIn: HTMLElement | null
+}
+
+function Chart({ model, month, choiceIn }: ChartProps) {
+  // Only months held whole are drawn or averaged. Of the others some rows may be here, and a line of those would be a
+  // wrong figure: the month in view then says so, and no other month has a line or a part in one until its rows arrive.
   const rows = useMemo(() => {
-    const whole = [month, priorBudgetMonth(month)].filter((m) => holdsMonth(model, m))
-    return model.dataset.transactions.filter((t) => whole.includes(t.budgetMonth))
-  }, [model, month])
+    const whole = new Map<string, boolean>()
+    return model.dataset.transactions.filter(({ budgetMonth }) => {
+      if (!whole.has(budgetMonth)) whole.set(budgetMonth, holdsMonth(model, budgetMonth))
+      return whole.get(budgetMonth)
+    })
+  }, [model])
   if (!holdsMonth(model, month))
     return <InsteadOfChart>The days of this month are not on this device yet.</InsteadOfChart>
   return (
@@ -47,7 +54,13 @@ function Chart({ model, month }: Omit<Props, 'totals'>) {
         </div>
       )}
     >
-      <monthChart.Component transactions={rows} month={month} rolloverDay={model.dataset.settings.budgetRolloverDay} />
+      <monthChart.Component
+        transactions={rows}
+        month={month}
+        firstMonth={model.months[0]}
+        rolloverDay={model.dataset.settings.budgetRolloverDay}
+        choiceIn={choiceIn}
+      />
     </ChunkBoundary>
   )
 }
@@ -57,12 +70,20 @@ function Chart({ model, month }: Omit<Props, 'totals'>) {
  * border to border; and the month's three other figures in a card under them.
  */
 export function MonthOpening({ totals, ...rest }: Props) {
+  // Beside the figure is where the chart puts the choice of what it is set against. The choice is the chart's own, so it
+  // comes with the chart and is not offered while there is no chart to change.
+  const [choiceIn, setChoiceIn] = useState<HTMLElement | null>(null)
   return (
     <>
       <div className={styles.opening}>
-        <span className={styles.label}>Expenses</span>
-        <Money cents={totals?.expensesCents ?? 0} type="expense" figure className={styles.figure} />
-        <Chart {...rest} />
+        <div className={styles.head}>
+          <div className={styles.amount}>
+            <span className={styles.label}>Expenses</span>
+            <Money cents={totals?.expensesCents ?? 0} type="expense" figure className={styles.figure} />
+          </div>
+          <div ref={setChoiceIn} className={styles.against} />
+        </div>
+        <Chart {...rest} choiceIn={choiceIn} />
       </div>
       <Card className={styles.others}>
         <Kpi label="Income" cents={totals?.incomeCents ?? 0} type="income" />
