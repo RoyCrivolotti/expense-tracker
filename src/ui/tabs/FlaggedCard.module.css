@@ -144,16 +144,15 @@
   background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
-/* Muted rather than accent-coloured: this one changes data (clears a flag from every row in the group) rather than
-   navigating or reading, and earns a quieter tone. Last on the line, pushed to its end. */
+/* Red rather than accent-coloured: this one takes something away (the flag, from every row in the group) where its
+   neighbours open or read. Last on the line, pushed to its end, away from them. */
 .clearAllBtn {
   margin-left: auto;
-  color: var(--color-text-muted);
+  color: var(--exp-danger-text);
 }
 
 .clearAllBtn:hover {
-  background: color-mix(in srgb, var(--color-text-muted) 10%, transparent);
-  color: var(--color-text);
+  background: color-mix(in srgb, var(--exp-danger) 10%, transparent);
 }
 
 /* Full-width inside the Card, matching "Manage plans" on InstallmentsCard,

@@ -86,10 +86,10 @@ describe('the opened Flagged list', () => {
     }
   })
 
-  it('puts Clear all last on the line, at its end, in the muted colour of a quiet action', () => {
+  it('puts Clear all last on the line, at its end, in the red of an action that takes something away', () => {
     const clearAll = declarations('.clearAllBtn')
     expect(clearAll).toMatch(/margin-left:\s*auto/)
-    expect(clearAll.match(/(?<![-\w])color:\s*([^;]+);/g)?.at(-1)).toBe('color: var(--color-text-muted);')
+    expect(clearAll.match(/(?<![-\w])color:\s*([^;]+);/g)?.at(-1)).toBe('color: var(--exp-danger-text);')
   })
 
   it('keeps a tint on Record reimbursement alone, the one that closes a claim out', () => {
