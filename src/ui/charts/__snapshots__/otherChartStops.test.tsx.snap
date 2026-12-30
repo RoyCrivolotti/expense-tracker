@@ -71,7 +71,7 @@ exports[`the stops of every chart other than the two check-in charts > Analytics
       [
         {
           "from": 0,
-          "tip": "Spending and income, last 12 months0 €1.000 €2.000 €3.000 €JanFebMarAprMayJunJulAugSepOctNovDecSpentIncome12-month average spendHatched: not paid yet",
+          "tip": "Spending and income, last 12 months0 €1.000 €2.000 €3.000 €JanFebMarAprMayJunJulAugSepOctNovDec2.303 €1.500 €SpentIncome12-month average spendHigh and low spendHatched: not paid yet",
           "x": null,
         },
         {

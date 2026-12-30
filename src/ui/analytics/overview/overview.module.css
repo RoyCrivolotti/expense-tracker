@@ -495,6 +495,22 @@
   opacity: 0.7;
 }
 
+/* The most and the least spent in a month: dotted, so neither reads as a gridline or as the average, and dark enough to
+   be seen across the bars. */
+.trendExtreme {
+  stroke: color-mix(in srgb, var(--color-text) 75%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  pointer-events: none;
+}
+
+.trendExtremeLabel {
+  fill: var(--color-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .trendClickable {
   cursor: pointer;
 }
@@ -506,8 +522,18 @@
 }
 
 .legendAvg,
+.legendExtreme,
 .legendUnpaid {
   color: var(--color-text-muted);
+}
+
+.legendExtreme::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  border-top: 1px dotted color-mix(in srgb, var(--color-text) 75%, transparent);
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .legendAvg::before {

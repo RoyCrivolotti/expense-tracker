@@ -7,9 +7,11 @@ interface Props {
   maxVal: number
   ticks: number[]
   innerH: number
+  /** Gridlines drawn without their amount, where a figure of the chart's own stands in its place. */
+  unlabelled?: ReadonlySet<number> | undefined
 }
 
-export function ChartYAxis({ maxVal, ticks, innerH }: Props) {
+export function ChartYAxis({ maxVal, ticks, innerH, unlabelled }: Props) {
   const format = useMoneyFormat()
   const x0 = PAD.left
   const x1 = CHART_W - PAD.right
@@ -23,9 +25,11 @@ export function ChartYAxis({ maxVal, ticks, innerH }: Props) {
         return (
           <g key={t}>
             <line x1={x0} x2={x1} y1={y} y2={y} className={styles.gridLine} />
-            <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
-              {formatCentsCompact(t, format)}
-            </text>
+            {unlabelled?.has(t) ? null : (
+              <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
+                {formatCentsCompact(t, format)}
+              </text>
+            )}
           </g>
         )
       })}
