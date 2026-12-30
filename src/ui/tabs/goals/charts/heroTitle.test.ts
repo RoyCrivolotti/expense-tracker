@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectionParams } from '#src/engine/index.ts'
 import type { LineReading, ScenarioLine } from './heroLegendState'
-import { heroTitleWords, nameCut, titleReading, type TitleReading } from './heroTitle'
+import { heroTitleWords, hiddenTitleWords, nameCut, titleReading, type TitleReading } from './heroTitle'
 
 const money = (cents: number) => `${cents / 100} €`
 const sentence = (reading: TitleReading) => {
@@ -10,6 +10,14 @@ const sentence = (reading: TitleReading) => {
 }
 
 describe('the hero title sentence', () => {
+  it('says the line is hidden, and cuts its name where the figure\u2019s sentence would', () => {
+    const long = 'Rent for ten years and then buy a small flat'
+    const words = hiddenTitleWords(long, ['Rent for ten years and invest'])
+    expect(`${words.name}${words.lead}${words.figure}${words.after}`).toBe(`${long} is hidden on the chart`)
+    expect(words.cut).toBe(nameCut(long, ['Rent for ten years and invest']))
+    expect(hiddenTitleWords(null).name).toBe('The unsaved draft')
+  })
+
   it.each<[string, TitleReading, string]>([
     [
       'a saved scenario that grows',

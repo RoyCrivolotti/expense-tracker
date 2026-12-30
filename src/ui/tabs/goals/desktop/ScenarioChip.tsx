@@ -3,6 +3,7 @@ import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { formatCentsCompact } from '#src/engine/index.ts'
 import { EyeIcon } from '#src/ui/components/EyeIcon.tsx'
 import { withEnded } from '#src/ui/charts/withEnded.ts'
+import { lineKeyOf } from '#src/ui/charts/lineKeyOf.ts'
 import type { ScenarioLegendItem } from '../charts/ScenarioSeriesLegend'
 import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { CHIP_ATTRIBUTE } from './chipFocus'
@@ -84,8 +85,11 @@ interface ChipProps {
   edited: boolean
   tabIndex: number
   onOpen: () => void
-  /** Hides or shows the line; the open scenario's cannot be hidden, since it is the one being edited. */
-  onToggle: ((scenarioId: number) => void) | undefined
+  /**
+   * Hides or shows the line. The open scenario's chip has no eye for it, unless its line is already hidden (from a
+   * phone's chips, before the screen was turned or widened) and has to come back.
+   */
+  onToggle: ((lineKey: number) => void) | undefined
 }
 
 function chipClass(
@@ -93,6 +97,30 @@ function chipClass(
   hidden: boolean,
 ): string {
   return [styles.chip, active ? styles.chipOn : '', hidden ? styles.chipHidden : ''].filter(Boolean).join(' ')
+}
+
+/** Hides or shows the chip's line; nothing for the open scenario while its line is shown (see `onToggle`). */
+function ChipEye({
+  line,
+  scenario,
+  label,
+  active,
+  onToggle,
+}: Pick<ChipProps, 'line' | 'scenario' | 'label' | 'active' | 'onToggle'>) {
+  const hidden = line?.hidden === true
+  const lineKey = (line && lineKeyOf(line)) ?? scenario?.id
+  if ((active && !hidden) || lineKey === undefined || !onToggle) return null
+  return (
+    <button
+      type="button"
+      className={styles.chipEye}
+      aria-pressed={!hidden}
+      aria-label={`${hidden ? 'Show' : 'Hide'} ${label} on chart`}
+      onClick={() => onToggle(lineKey)}
+    >
+      <EyeIcon off={hidden} />
+    </button>
+  )
 }
 
 /**
@@ -126,17 +154,7 @@ export function Chip({ scenario, label, line, active, edited, tabIndex, onOpen, 
           <ChipTags plan={plan} edited={edited} />
         </span>
       </button>
-      {!active && scenario && onToggle ? (
-        <button
-          type="button"
-          className={styles.chipEye}
-          aria-pressed={!hidden}
-          aria-label={`${hidden ? 'Show' : 'Hide'} ${label} on chart`}
-          onClick={() => onToggle(scenario.id)}
-        >
-          <EyeIcon off={hidden} />
-        </button>
-      ) : null}
+      <ChipEye line={line} scenario={scenario} label={label} active={active} onToggle={onToggle} />
     </div>
   )
 }

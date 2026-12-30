@@ -4,6 +4,7 @@ import { installFakeBars } from '#src/testing/fakeBars.ts'
 import { installFakeIntersectionObserver } from '#src/testing/fakeIntersectionObserver.ts'
 import { NetWorthChart } from './NetWorthChart'
 import { createHeroLegendStore } from './heroLegendStore'
+import { DRAFT_LINE } from '../hiddenLines'
 import { AssumedInflationContext } from '#src/ui/hooks/assumedInflationContext.ts'
 import { computeChartDisplayData, deflatePoints, inflatePoints, inflateSeries } from './nominalTransform'
 import { pointSeriesValueAt } from './checkinChartUtils'
@@ -479,8 +480,9 @@ describe('NetWorthChart', () => {
     expect(onToggleVisible).toHaveBeenCalledWith(2)
     fireEvent.click(hide)
     expect(onToggleVisible).toHaveBeenCalledWith(1)
-    // The draft is always drawn, so its row is not a toggle.
-    expect(screen.queryByRole('button', { name: /\(editing\) on chart/ })).not.toBeInTheDocument()
+    // The line being edited can be hidden too; it has no saved scenario's id, so it has a key of its own.
+    fireEvent.click(screen.getByRole('button', { name: /^Hide .*\(editing\) on chart$/ }))
+    expect(onToggleVisible).toHaveBeenCalledWith(DRAFT_LINE)
   })
 
   it('keeps a hidden scenario in its place in the legend', () => {
@@ -500,7 +502,12 @@ describe('NetWorthChart', () => {
     )
     const rows = screen.getAllByRole('button', { name: /on chart$/ }).map((el) => el.getAttribute('aria-label'))
     // Hidden or not, A stays first; hiding it must not shuffle B and C up a row.
-    expect(rows).toEqual(['Show Path A on chart', 'Hide Path B on chart', 'Hide Path C on chart'])
+    expect(rows).toEqual([
+      'Show Path A on chart',
+      'Hide Path B on chart',
+      'Hide Path C on chart',
+      'Hide Scenario (editing) on chart',
+    ])
   })
 
   it("draws the plan from today as a dotted line in the plan's colour, with a legend row", () => {
@@ -755,7 +762,7 @@ describe('NetWorthChart', () => {
     const io = installFakeIntersectionObserver()
     const { container, unmount } = render(<NetWorthChart {...heroProps} />)
     const svg = container.querySelector('svg[role="img"]')!
-    const legend = container.querySelector('ul')!.parentElement!
+    const legend = container.querySelector('ul:not([data-line-chips])')!.parentElement!
     // Room above the chart: jsdom lays nothing out, so an unmocked rect reads as {0,0,0,0}, which the card would read
     // as no room above. This test is about when the card shows, not which side it takes.
     svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect

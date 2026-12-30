@@ -1,3 +1,4 @@
+import { lineKeyOf } from './lineKeyOf'
 import styles from './LiveLegend.module.css'
 
 export interface LiveLegendItem {
@@ -20,6 +21,11 @@ export interface LiveLegendItem {
   valueCents: number | null
   /** The series behind the row, when it can be toggled; a row with none cannot be hidden. */
   scenarioId?: number
+  /**
+   * What hides the row's line where it is not a saved scenario's: the one being edited, or the plan from today. Its row
+   * is a button only with `everyRow`.
+   */
+  lineKey?: number
   /** Hidden on the chart: listed dimmed so it can be brought back. */
   hidden?: boolean
 }
@@ -29,7 +35,9 @@ interface LiveLegendProps {
   /** Renders a value's cents; the caller already has its own money formatter and format. */
   formatValue: (cents: number) => string
   /** Makes each toggleable row a button, as chart legends usually are. */
-  onToggle?: ((scenarioId: number) => void) | undefined
+  onToggle?: ((lineKey: number) => void) | undefined
+  /** The rows of the line being edited and of the plan from today are buttons too, not only the saved scenarios'. */
+  everyRow?: boolean | undefined
   /** One row under another, or side by side as chips where the chart is wide enough to hold them. */
   layout?: 'rows' | 'chips' | undefined
 }
@@ -54,10 +62,20 @@ function RowLabel({ item }: { item: LiveLegendItem }) {
 }
 
 /** The figure, with the year an ended line ended in under it; a dash or a status where there is no figure. */
-function RowValue({ item, formatValue }: { item: LiveLegendItem; formatValue: LiveLegendProps['formatValue'] }) {
+function RowValue({
+  item,
+  formatValue,
+  plainHidden,
+}: {
+  item: LiveLegendItem
+  formatValue: LiveLegendProps['formatValue']
+  plainHidden: boolean
+}) {
   return (
     <span className={item.outOfRun ? `${styles.value} ${styles.valueNone}` : styles.value}>
       {item.valueCents != null ? formatValue(item.valueCents) : item.outOfRun ? (item.status ?? '-') : ''}
+      {/* A row that is a button says it in its name; this one has no other words for it. */}
+      {plainHidden ? 'hidden' : null}
       {item.valueCents != null && item.endedIn ? <span className={styles.ended}> (ended {item.endedIn})</span> : null}
     </span>
   )
@@ -67,12 +85,16 @@ function RowValue({ item, formatValue }: { item: LiveLegendItem; formatValue: Li
 function LegendRow({
   item,
   onToggle,
+  everyRow,
   formatValue,
 }: {
   item: LiveLegendItem
   onToggle: LiveLegendProps['onToggle']
+  everyRow: boolean
   formatValue: LiveLegendProps['formatValue']
 }) {
+  const key = everyRow ? lineKeyOf(item) : item.scenarioId
+  const pressable = onToggle !== undefined && key !== undefined
   const body = (
     <>
       <SeriesSwatch
@@ -81,11 +103,10 @@ function LegendRow({
         {...(item.dotted ? { dotted: true } : {})}
       />
       <RowLabel item={item} />
-      <RowValue item={item} formatValue={formatValue} />
+      <RowValue item={item} formatValue={formatValue} plainHidden={!pressable && item.hidden === true} />
     </>
   )
-  if (onToggle && item.scenarioId !== undefined) {
-    const id = item.scenarioId
+  if (pressable) {
     return (
       <li className={styles.rowItem}>
         <button
@@ -95,14 +116,14 @@ function LegendRow({
           }
           aria-pressed={!item.hidden}
           aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.label} on chart`}
-          onClick={() => onToggle(id)}
+          onClick={() => onToggle(key)}
         >
           {body}
         </button>
       </li>
     )
   }
-  return <li className={styles.row}>{body}</li>
+  return <li className={item.hidden ? `${styles.row} ${styles.rowHidden}` : styles.row}>{body}</li>
 }
 
 function DashedSwatch({ color }: { color: string }) {
@@ -174,12 +195,18 @@ export function SeriesSwatch({
  * chart can reuse the same row rendering. Callers own everything else about a legend
  * (a hint, a heading, extra rows below): this is only the row list.
  */
-export function LiveLegend({ items, formatValue, onToggle, layout = 'rows' }: LiveLegendProps) {
+export function LiveLegend({ items, formatValue, onToggle, everyRow = false, layout = 'rows' }: LiveLegendProps) {
   if (items.length === 0) return null
   return (
     <ul className={layout === 'chips' ? `${styles.list} ${styles.chips}` : styles.list}>
       {items.map((item) => (
-        <LegendRow key={item.scenarioId ?? item.label} item={item} onToggle={onToggle} formatValue={formatValue} />
+        <LegendRow
+          key={item.scenarioId ?? item.label}
+          item={item}
+          onToggle={onToggle}
+          everyRow={everyRow}
+          formatValue={formatValue}
+        />
       ))}
     </ul>
   )

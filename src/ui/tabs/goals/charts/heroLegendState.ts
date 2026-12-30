@@ -7,6 +7,7 @@ import { pointSeriesValueAt } from './checkinChartUtils'
 import type { ScenarioLegendBreakdown, ScenarioLegendItem } from './ScenarioSeriesLegend'
 import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { yearLabel } from '../yearLabel'
+import { FROM_TODAY_LINE } from '../hiddenLines'
 
 /** One line of the hero chart: a saved scenario, or the draft being edited. */
 export interface ScenarioLine {
@@ -39,6 +40,24 @@ export interface LineReading {
   first?: number | undefined
 }
 
+/** The line being edited as its row names it, whether it is drawn or hidden. */
+export interface OpenLine {
+  /** What hiding it is keyed on (`openLineKey`). */
+  key: number
+  name: string
+  color: string
+}
+
+/** The plan from today, as the list, the card and the chips read it. */
+export interface FromTodayRow {
+  label: string
+  color: string
+  /** Its line as drawn; null while it is hidden. */
+  line: ChartSeries | null
+  /** Its last figure, in the view's money, and the year it is for (`fromTodayEnd`). */
+  end: { valueCents: number; year: string; calendar: boolean }
+}
+
 /** Everything the legend, the chips and the full-screen readout read the lines from. */
 export interface LegendInput {
   lines: ScenarioLine[]
@@ -47,6 +66,8 @@ export interface LegendInput {
   years: number[]
   scenarios: GoalScenario[]
   hiddenIds: ReadonlySet<number> | undefined
+  /** The line being edited, which has a row while it is hidden too, so it can be brought back from there. */
+  open: OpenLine
   /** The axis' first day where it is a calendar (scenarios start on different days); null where it counts plan years. */
   calendarOrigin: string | null
 }
@@ -151,7 +172,8 @@ function missingRow(
 
 /**
  * The list's rows, read at `readIndex`: the scenarios in their own order, a hidden one dimmed in its place so it can be
- * brought back from there rather than dropping to the bottom and moving the rows under it, then the draft. A loaded,
+ * brought back from there rather than dropping to the bottom and moving the rows under it, then the draft, dimmed the
+ * same way. A loaded,
  * unchanged scenario is drawn as the draft and has no row of its own. The phone's card reads its rows here too, so the
  * two cannot disagree.
  */
@@ -159,17 +181,22 @@ export function legendRows(
   input: LegendInput,
   readIndex: number | null,
 ): ScenarioLegendItem[] {
-  const { lines, readings, names, years, scenarios, hiddenIds = NO_HIDDEN } = input
+  const { lines, readings, names, years, scenarios, hiddenIds = NO_HIDDEN, open } = input
   const readYear = readIndex != null ? (years[readIndex] ?? null) : null
   const drawn = readings.map((s, idx) => rowOf(s, lines[idx], names[idx], readIndex, readYear))
   const drawnById = new Map(drawn.flatMap((d) => (d.scenarioId !== undefined ? [[d.scenarioId, d] as const] : [])))
   const rows = scenarios.flatMap((s) => {
+    // The loaded scenario as saved is drawn as the line being edited, which has its row last.
+    if (s.id === open.key) return []
     if (hiddenIds.has(s.id))
       return [{ label: s.name, color: scenarioInk(scenarioColor(s)), scenarioId: s.id, hidden: true, valueCents: null }]
     const item = drawnById.get(s.id)
     return item ? [item] : []
   })
-  return [...rows, ...drawn.filter((d) => d.scenarioId === undefined)]
+  const edited: ScenarioLegendItem[] = hiddenIds.has(open.key)
+    ? [{ label: open.name, color: open.color, dashed: true, hidden: true, valueCents: null }]
+    : drawn.filter((d) => d.scenarioId === undefined)
+  return [...rows, ...edited.map((row) => ({ ...row, lineKey: open.key }))]
 }
 
 /**
@@ -217,16 +244,19 @@ export function useChartLegendState(
  */
 export function withFromToday(
   legendItems: ScenarioLegendItem[],
-  fromTodayLine: ChartSeries | null,
-  fromTodayLabel: string,
+  fromToday: FromTodayRow | null,
   activeYear: number | null,
 ): ScenarioLegendItem[] {
-  if (!fromTodayLine) return legendItems
-  const valueCents = activeYear != null ? pointSeriesValueAt(fromTodayLine.points ?? [], activeYear) : null
+  if (!fromToday) return legendItems
+  const { label, color, line, end } = fromToday
+  const row = { label, color, dotted: true, lineKey: FROM_TODAY_LINE }
+  if (line === null) return [...legendItems, { ...row, hidden: true, valueCents: null }]
+  const points = line.points ?? []
+  const valueCents = activeYear != null ? pointSeriesValueAt(points, activeYear) : null
+  if (activeYear == null || valueCents !== null) return [...legendItems, { ...row, valueCents }]
+  // On a calendar a line that has ended gives its last figure and its year, as a scenario's row does.
+  if (end.calendar && (points[0]?.xIndex ?? Infinity) <= activeYear)
+    return [...legendItems, { ...row, outOfRun: true, valueCents: end.valueCents, endedIn: end.year }]
   // Before the check-in the line has not started; say so rather than leave the row blank.
-  const outOfRun = activeYear != null && valueCents === null
-  return [
-    ...legendItems,
-    { label: fromTodayLabel, color: fromTodayLine.color, dotted: true, valueCents, ...(outOfRun ? { outOfRun } : {}) },
-  ]
+  return [...legendItems, { ...row, outOfRun: true, valueCents: null }]
 }

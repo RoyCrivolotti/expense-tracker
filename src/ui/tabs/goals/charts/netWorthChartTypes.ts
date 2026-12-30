@@ -31,9 +31,9 @@ export interface NetWorthChartProps {
    */
   viewInflation?: number | null | undefined
   milestones: Milestone[]
-  /** Saved scenarios left off the chart; the legend lists them dimmed and can bring them back. */
+  /** Lines left off the chart, keyed as `hiddenLines` says; the legend lists them dimmed and can bring them back. */
   hiddenIds?: ReadonlySet<number> | undefined
-  onToggleVisible?: ((scenarioId: number) => void) | undefined
+  onToggleVisible?: ((lineKey: number) => void) | undefined
   /**
    * Where the scenarios' chips, above the chart, read the lines from. With it the legend under the
    * chart lists only what has no chip (the plan from today).
@@ -55,4 +55,8 @@ export interface ChartEnv extends ChartInput {
   isHero: boolean
   previewing: boolean
   projectionRate: number
+  /** What hiding the line being edited is keyed on. */
+  openKey: number
+  /** The line being edited is hidden, and its band and events with it. */
+  openHidden: boolean
 }

@@ -1,28 +1,33 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { GoalScenario } from '#src/types.ts'
+import { DRAFT_LINE, FROM_TODAY_LINE } from './hiddenLines'
 
-/**
- * A loaded scenario with no edits is drawn as the editing line, so a hidden flag on it would leave
- * the legend showing a dimmed saved line beside "(editing)". Only an edited one has a saved line
- * of its own to hide, so the flag goes when the edits do, whichever way they end (Discard, Save,
- * put back by hand, a refresh) and when a flagged scenario is loaded.
- */
-function withoutLoadedLine(
-  hidden: ReadonlySet<number>,
-  loaded: GoalScenario | null,
-  dirty: boolean,
-): ReadonlySet<number> {
-  if (loaded === null || dirty || !hidden.has(loaded.id)) return hidden
-  const next = new Set(hidden)
-  next.delete(loaded.id)
-  return next
+/** What is open in the editor, as far as which lines the chart draws for it goes. */
+interface Open {
+  loadedId: number | null
+  dirty: boolean
 }
 
 /**
- * Which saved scenarios' lines are hidden on the chart, by hand from the legend or the chips.
- * A line is forgotten with its scenario, and with the edits that gave the loaded scenario a saved
- * line to hide. The same set comes back while nothing in it has gone, so what is keyed on it (the
- * chart's lines) does not redo its work.
+ * Opening a scenario shows its line, and so does the end of its edits, whichever way they end (Discard, Save, put back
+ * by hand, a refresh): until then its saved line may have been hidden from beside the edited one, and the two are one
+ * line again. A flag left on it would take away the line the reader has just gone back to.
+ */
+function shownOnOpening(
+  hidden: ReadonlySet<number>,
+  before: Open,
+  now: Open,
+): ReadonlySet<number> {
+  const opened = now.loadedId !== before.loadedId
+  const editsEnded = before.dirty && !now.dirty
+  const back = opened || editsEnded ? [DRAFT_LINE, now.loadedId ?? DRAFT_LINE] : []
+  return back.some((key) => hidden.has(key)) ? new Set([...hidden].filter((key) => !back.includes(key))) : hidden
+}
+
+/**
+ * Which lines are hidden on the chart, by hand from the chips above it, the list under it or the Scenarios list: the
+ * one set all of them read and change, keyed as `hiddenLines` says. A line is forgotten with its scenario. The same set
+ * comes back while nothing in it has gone, so what is keyed on it (the chart's lines) does not redo its work.
  */
 export function useHiddenLines(
   scenarios: GoalScenario[],
@@ -30,10 +35,14 @@ export function useHiddenLines(
   dirty: boolean,
 ) {
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set())
-  const kept = withoutLoadedLine(hidden, loaded, dirty)
-  if (kept !== hidden) setHidden(kept)
+  const loadedId = loaded?.id ?? null
+  const [open, setOpen] = useState<Open>({ loadedId, dirty })
+  if (open.loadedId !== loadedId || open.dirty !== dirty) {
+    setOpen({ loadedId, dirty })
+    setHidden(shownOnOpening(hidden, open, { loadedId, dirty }))
+  }
   const hiddenIds = useMemo(() => {
-    const known = new Set(scenarios.map((s) => s.id))
+    const known = new Set([...scenarios.map((s) => s.id), DRAFT_LINE, FROM_TODAY_LINE])
     return [...hidden].every((id) => known.has(id)) ? hidden : new Set([...hidden].filter((id) => known.has(id)))
   }, [hidden, scenarios])
   const onToggleVisible = useCallback((id: number) => {
