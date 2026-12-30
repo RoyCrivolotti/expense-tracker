@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A long list stays where you are reading it)
+
+- **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
+
 ## December 2026 (A softer black in the dark theme)
 
 - **The dark theme's page is a step off black now.** Panels, fields, sheets and lines are lighter with it, so each stands out from the page as much as before. The red, the blue and the grey of quieter text are a shade lighter in the dark theme, so that they are as easy to read.

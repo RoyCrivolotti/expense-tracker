@@ -127,7 +127,9 @@ function usePagedRows(
   const matching = useMemo(() => pager.matching(), [pager, state]) // eslint-disable-line react-hooks/exhaustive-deps -- `state` is what changes it
   // Offline there are no pages to read, but the rows held are still there to filter.
   const heldList = useCallback(() => {
-    const list = listOfHeldRows(model, sums, filter)
+    // Never stale, and said so as the pages say it: that is what frames the list (`StaleList`), and a frame that came with
+    // the pages would have every row built anew under someone reading it.
+    const list = { ...listOfHeldRows(model, sums, filter), stale: false }
     const notes = model.savedMonths && offlineWindowNotes(model.savedMonths, model.months, filter, list.listRows.length)
     return notes ? { ...list, ...notes } : list
   }, [model, sums, filter])

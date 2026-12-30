@@ -12,6 +12,7 @@ import { memorySource, type TestSource } from '#src/testing/ledgerSource.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import type { ExpenseActions } from '../actions'
 import { buildExpenseModel } from '../buildExpenseModel'
+import { DAY_HEADER_SELECTOR } from '../components/dayGroupId'
 import { ConnectivityContext } from '../hooks/connectivityContext'
 import { ToastProvider } from '../hooks/ToastProvider'
 import { pagedListOf } from '../pagedTransactionList'
@@ -79,13 +80,19 @@ function gate(source: TestSource) {
 
 function renderTab(
   source: TestSource,
-  options: { limit?: number; settleMs?: number; actions?: ExpenseActions | null; dataset?: ExpenseDataset } = {},
+  options: {
+    limit?: number
+    settleMs?: number
+    actions?: ExpenseActions | null
+    dataset?: ExpenseDataset
+    onCopy?: boolean
+  } = {},
 ) {
   const pager = new TransactionPager(source, { limit: options.limit ?? 10, settleMs: options.settleMs ?? 0 })
   const model: ExpenseModel = { ...buildExpenseModel(options.dataset ?? ledger), pagedList: pagedListOf(pager) }
-  const tree = (
+  const tree = (onCopy: boolean) => (
     <ToastProvider>
-      <ConnectivityContext.Provider value={{ online: true, onCopy: false, readOnly: false, barred: false }}>
+      <ConnectivityContext.Provider value={{ online: true, onCopy, readOnly: onCopy, barred: false }}>
         <TransactionsTab
           model={model}
           month={month}
@@ -94,7 +101,9 @@ function renderTab(
       </ConnectivityContext.Provider>
     </ToastProvider>
   )
-  return { pager, model, ...render(tree) }
+  const view = render(tree(options.onCopy ?? false))
+  /** The server's rows have replaced the copy, so the list may read its pages. */
+  return { pager, model, goLive: () => view.rerender(tree(false)), ...view }
 }
 
 const stats = () => within(document.getElementById(RESULTS_ANCHOR_ID)!)
@@ -261,6 +270,24 @@ describe('the Transactions tab over a list read in pages: select all', () => {
     act(() => FakeObserver.nearScreen())
     await waitFor(() => expect(pager.getState().complete).toBe(true))
     expect(await screen.findByRole('button', { name: 'Select all' })).toBeInTheDocument()
+  })
+})
+
+describe('the Transactions tab over a list read in pages: the pages take the place of the saved copy', () => {
+  it('keeps the elements it had, so that whoever is reading the list is not moved', async () => {
+    const source = memorySource(ledger)
+    const gated = gate(source)
+    gated.open.pages = false
+    const { pager, goLive } = renderTab(source, { limit: 100, onCopy: true })
+    const drawn = () => [...document.querySelectorAll(DAY_HEADER_SELECTOR)]
+    goLive()
+    const before = drawn()
+    expect(before.length).toBeGreaterThan(5)
+    await gated.release()
+    await waitFor(() => expect(pager.getState().complete).toBe(true))
+    const after = drawn()
+    expect(after).toHaveLength(before.length)
+    expect(after.every((header, i) => header === before[i])).toBe(true)
   })
 })
 
