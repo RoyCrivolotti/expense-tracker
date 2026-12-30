@@ -4,7 +4,7 @@ import { sumsOf } from '../modelSums'
 import type { ExpenseActions } from '../actions'
 import type { BudgetHealth } from '#src/engine/index.ts'
 import { computeBudgetHealth, computeMonthlyTotals } from '#src/engine/index.ts'
-import { Card, EmptyState, Kpi, SectionTitle } from '../components/primitives'
+import { Card, EmptyState, Kpi } from '../components/primitives'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { BudgetBar } from '../components/BudgetBar'
 import { GoalsCard } from '../components/GoalsCard'
@@ -67,33 +67,38 @@ function BudgetsSection({
   onOpenSettings?: () => void
 }) {
   return (
-    <>
-      <div className={styles.sectionHeader}>
-        <SectionTitle>Budgets</SectionTitle>
-        {budgets.length > 0 && (
-          <SegmentedControl options={BUDGET_SORTS} value={sort} onChange={onSort} ariaLabel="Sort budgets" />
-        )}
-      </div>
-      <Card>
-        {budgets.length === 0 ? (
-          <EmptyState actionLabel={onOpenSettings ? 'Set budgets in Settings' : undefined} onAction={onOpenSettings}>
-            No budgeted categories yet.
-          </EmptyState>
-        ) : (
-          budgets.map((b) => (
-            <BudgetBar
-              key={b.categoryId}
-              name={b.name}
-              icon={icons.get(b.categoryId)}
-              actualCents={b.actualCents}
-              budgetCents={b.budgetCents}
-              ratio={b.ratio}
-              status={b.status}
-            />
-          ))
-        )}
-      </Card>
-    </>
+    <Card
+      title="Budgets"
+      control={
+        budgets.length > 0 && (
+          <SegmentedControl
+            options={BUDGET_SORTS}
+            value={sort}
+            onChange={onSort}
+            ariaLabel="Sort budgets"
+            layout="card"
+          />
+        )
+      }
+    >
+      {budgets.length === 0 ? (
+        <EmptyState actionLabel={onOpenSettings ? 'Set budgets in Settings' : undefined} onAction={onOpenSettings}>
+          No budgeted categories yet.
+        </EmptyState>
+      ) : (
+        budgets.map((b) => (
+          <BudgetBar
+            key={b.categoryId}
+            name={b.name}
+            icon={icons.get(b.categoryId)}
+            actualCents={b.actualCents}
+            budgetCents={b.budgetCents}
+            ratio={b.ratio}
+            status={b.status}
+          />
+        ))
+      )}
+    </Card>
   )
 }
 

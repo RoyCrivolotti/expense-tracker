@@ -8,7 +8,7 @@ import { StatementPaymentSheet } from './StatementPaymentSheet'
 import { buildStatementRows, type StatementRow } from './cardStatementRows'
 import { makeStatementSaves } from './cardStatementSaves'
 import { StatementList } from './StatementList'
-import { Card, SectionTitle } from './primitives'
+import { Card } from './primitives'
 
 interface CardStatementsCardProps {
   dataset: ExpenseDataset
@@ -31,8 +31,7 @@ export function CardStatementsCard({ dataset, month, actions }: CardStatementsCa
 
   return (
     <>
-      <SectionTitle>Card statements</SectionTitle>
-      <Card>
+      <Card title="Card statements">
         <StatementList
           statements={statements}
           canSave={save !== undefined}

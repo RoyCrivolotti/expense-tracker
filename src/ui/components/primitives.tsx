@@ -4,8 +4,27 @@ import { Money } from './Money'
 import type { TxnType } from '#src/types.ts'
 import styles from './primitives.module.css'
 
-export function Card({ children, className }: { children: ReactNode; className?: string | undefined }) {
-  return <section className={`${styles.card} ${className ?? ''}`}>{children}</section>
+interface CardProps {
+  children: ReactNode
+  className?: string | undefined
+  /** The section's name, a level 2 heading at the top of the card. A control inside it goes to the line's other end. */
+  title?: ReactNode
+  /** What changes the card's contents (a sort, a switch), at the other end of the title's line or, with no room, under it. */
+  control?: ReactNode
+}
+
+export function Card({ children, className, title, control }: CardProps) {
+  return (
+    <section className={`${styles.card} ${className ?? ''}`}>
+      {title ? (
+        <div className={styles.cardHead}>
+          <h2>{title}</h2>
+          {control}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  )
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
