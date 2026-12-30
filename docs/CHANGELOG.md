@@ -21,6 +21,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Cards in the dark theme are a little lighter**, so they stand out from the page in daylight too. Fields, chips and the lines between rows are lighter with them. The light theme is as it was, and nothing has moved.
 
+## December 2026 (Never recommend, as a button)
+
+- **"Never recommend these" at the end of "Review payment" is now a button**, with the notification's words on a line above it. Its two answers, "Keep them" and "Never recommend them", are buttons too, the second outlined in red. Nothing about what they do has changed.
+
 ## December 2026 (A bill announced up to two weeks ahead keeps its day)
 
 - **A payment your bank announces up to 14 days ahead is dated the day the bank names.** The limit was 10 days, so a direct debit announced earlier than that, as happens over a run of holidays, was dated the day the notification came and did not say "Announced". A payment already waiting in To review keeps the date it has: change it in Review.
