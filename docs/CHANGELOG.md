@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Nothing over the names in Analytics' tables)
+
+- **In Analytics' tables the first column now covers what scrolls under it.** In the Spending grid the dash of a month with nothing spent slid over the category's name, and in Safari thin strokes of the figures could show down the left edge of every table.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.

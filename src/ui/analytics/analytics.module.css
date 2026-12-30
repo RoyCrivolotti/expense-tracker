@@ -8,6 +8,8 @@
 }
 
 .table {
+  composes: fixedColumn from '../components/fixedColumn.module.css';
+  --fixed-fill: var(--color-bg);
   border-collapse: collapse;
   width: 100%;
   font-size: 0.85rem;
@@ -34,17 +36,13 @@
   z-index: 1;
 }
 
-/* First column = label, left-aligned and sticky for horizontal scroll. */
 .table th:first-child,
 .table td:first-child {
   text-align: left;
-  position: sticky;
-  left: 0;
-  background: var(--color-bg);
   font-weight: 600;
 }
 .table thead th:first-child {
-  background: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
+  --fixed-fill: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
   z-index: 2;
 }
 
@@ -52,7 +50,8 @@
   background: color-mix(in srgb, var(--color-text) 4%, transparent);
 }
 .table tbody tr:hover td:first-child {
-  background: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
+  --fixed-fill: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
+  background: var(--fixed-fill);
 }
 
 .totalRow td {
