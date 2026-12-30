@@ -216,8 +216,10 @@ html[data-keyboard-open] {
     color-scheme: dark;
     /* What lies on a card is lighter with the card, whose step from the page is 1.25: a panel or a chip in its tone, a
        field a step over it and the line between its rows. What lies on the page keeps --exp-field and --exp-page-line.
-       The page is a step off black. The red, the blue and the grey of quieter text are a shade lighter than a
-       black page would need, to stay 4.5:1 on a pill's wash over these lighter surfaces. */
+       The page is a step off black, and every surface here and in the block the toggle sets is worked out from
+       it: `npm run theme:dark-page -- '#rrggbb'` writes them all, never a hand. The red, the blue and the grey of
+       quieter text are a shade lighter than a black page would need, to stay 4.5:1 on a pill's wash over these
+       lighter surfaces. */
     --color-bg: #181b20;
     --color-surface: #282b32;
     --color-surface-muted: #30333c;

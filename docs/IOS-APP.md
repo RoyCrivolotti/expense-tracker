@@ -212,7 +212,8 @@ each of these slips.
 
 The icon and the images of the mark in `ios/Keel/Assets.xcassets` are drawn by `npm run generate-icons` from
 `public/icons/` and `ios/art/`, with the web app's other icons. The colours in the asset catalogue copy the web app's
-background, text and brand colours in `src/ui/theme.css`.
+background, text and brand colours in `src/ui/theme.css`. The dark background is the dark theme's page, and
+`npm run theme:dark-page` writes it here whenever it writes it there.
 
 ## The purchase
 

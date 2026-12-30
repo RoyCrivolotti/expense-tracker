@@ -20,6 +20,7 @@
     "dev:local": "node scripts/dev-local.mjs",
     "build": "npm run generate-icons && vite build",
     "generate-icons": "node scripts/generate-icons.mjs",
+    "theme:dark-page": "node scripts/dark-page.mjs",
     "preview": "vite preview",
     "serve:demo-build": "node scripts/serve-demo-build.mjs",
     "typecheck": "tsc -b --noEmit",

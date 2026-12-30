@@ -186,6 +186,13 @@ of the *deployed* app is not guarded by anything here.
 
 Before adding a checker, ask whether the state it would detect is still representable.
 
+**The dark page's colour** is one value. `npm run theme:dark-page -- '#rrggbb'` works out the sheet, card, field and
+lines that keep their steps from it, and writes them to `theme.css` and to what is painted before a style sheet is
+read (`index.html`, the manifest, the start message, the iPhone app's background). `scripts/darkPage.test.ts` fails
+on one edited by hand. It refuses a page so light that the theme's words cannot be read on it and names them: lighten
+those first. Then run `npx vitest run src/ui`, lighten what else it names, and bring the measured values in
+`themeTokens.test.ts` up to date.
+
 **Safe areas.** `index.html` sets `viewport-fit=cover`, so the page renders under the
 status bar and home indicator. The app shell pays for that with `env(safe-area-inset-*)`
 padding; anything sized or positioned against the *viewport* sits outside that padding and
