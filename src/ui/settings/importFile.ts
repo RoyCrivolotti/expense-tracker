@@ -10,10 +10,11 @@ function markOf(row: ParsedExportRow | undefined): number {
   return mark >>> 0
 }
 
+/** The last line of the first `count` rows: a row whose text has line breaks goes on past the one it starts on. */
 const lineOf = (
   { rows }: ParseExportResult,
   count: number,
-): number => rows[count - 1]?.line ?? 0
+): number => rows[count - 1]?.lastLine ?? 0
 
 export function noteOf(
   file: ParseExportResult,

@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Notes of several lines in an import)
+
+- **A note or description with line breaks now comes back whole when you import an export.** It was cut at the end of its first line, and the lines after it were reported as errors.
+- **A stray quote in an edited file can no longer change a row without a word.** The row is read as it is written, or its line is named and left out. A note with a comma and no quotes around it used to be cut at the comma; that line is now named too.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.

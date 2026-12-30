@@ -18,6 +18,23 @@ Transaction import expects the same header as export (see `src/domain/data/expor
   server refuses a whole import with the row number when one row breaks a rule.
 - Easiest path: Settings → Data → Export, edit the CSV, then Import.
 
+**Quotes and line breaks.** A value with a comma, a quote or a line break in it is written in double quotes, with each
+quote inside doubled, and a description or a note of several lines is one row. The import reads every row the export
+writes, but for the notes named below. A quote that does not belong never takes a row into the text of another unsaid
+(`src/domain/data/csvRows.ts`):
+
+- **Inside a text**, where it neither opens nor closes it (`5" pipe`), it is part of the text.
+- **One that opens a text and is never closed** gets its own line refused. The rows after it are read as ever.
+- **One that closes a text early** leaves the rest of it on the same line, which is then refused for its number of
+  columns, or on the next lines, which are refused together with the row they belong to.
+- **Two in different rows** can look the same, to the last byte, as one note with rows pasted into it. Every line from
+  the first to the second is refused by its number. A line counts as a row by any one sign of it (its id, date, month,
+  type or amount), so one whose date cannot be read is named too. A real note is refused the same way when it has a row
+  of an export pasted into it, or a line that looks like one.
+- **One beside a row pasted into a note** cannot be told from a damaged row followed by a real one. The pasted row can
+  then be imported as a transaction, or the note kept up to it.
+- **More than 11 columns** are accepted only when the extra ones are empty, as a spreadsheet leaves them.
+
 Settings → Data → Import includes a **Download template** with the header and one example row.
 
 **An import that stops part way** has saved the requests before the one that failed. While the page is open it keeps the
