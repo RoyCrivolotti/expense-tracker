@@ -17,6 +17,12 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
 
+## December 2026 (One family of buttons in the transaction sheets)
+
+- **The type of a transaction is chosen like every other option in the app**: Expense, Income, Invest, Withdraw and Refund sit in one track and the chosen one is raised. Its word is in that type's colour with a bar of the same colour under it, where the whole button was filled. The plan step's New plan, Existing plan and No plan are one track too.
+- **Buttons in the New, Edit and Review sheets come in three kinds.** The one that finishes the sheet is filled. Another thing to do there (Add multiple, Duplicate, Don't add, Add another date) is a wash of blue with blue words, and Delete a wash of red. Each changes under the mouse and while you press it.
+- **Add receipt, Add note, the flag, the labels and the plan are quiet chips with no dashed outline.** An empty one is grey; one that holds something has its name in the text colour.
+
 ## December 2026 (Lighter cards in the dark theme)
 
 - **Cards in the dark theme are a little lighter**, so they stand out from the page in daylight too. Fields, chips and the lines between rows are lighter with them. The light theme is as it was, and nothing has moved.
