@@ -11,7 +11,8 @@ import type { CaptureRepository } from '../ports/captureRepository'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import { markCardBill, markNotCardBill } from './cardBillDecisions'
 import { answerSame } from './samePayment'
-import { dismissRecommendation, linkRecommendation, submitRecommendation } from './recommendationService'
+import { dismissRecommendation, linkRecommendation } from './recommendationService'
+import { submitRecommendation } from './submitRecommendation'
 
 /* Presses the buttons of `sameMoney.cases.ts` on a repository in memory, and reads back everything they taught. */
 

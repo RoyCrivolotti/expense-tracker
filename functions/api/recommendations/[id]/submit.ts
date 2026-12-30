@@ -1,9 +1,9 @@
 import type { Env, ExpensesData } from '#functions/_shared/env.ts'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
-import { submitRecommendation } from '#src/domain/application/recommendationService.ts'
+import { submitRecommendation } from '#src/domain/application/submitRecommendation.ts'
 import { HttpError, json, readJson } from '#functions/_shared/http.ts'
-import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { refusedCreate, requestKeyOf } from '#functions/_shared/requestKeys.ts'
 import { recommendationId, refuse } from '#functions/_shared/recommendationRoute.ts'
 
 /**
@@ -26,7 +26,7 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
       id,
       input,
       new Date(),
-      allowDuplicate === true,
+      { allowDuplicate: allowDuplicate === true, requestKey: requestKeyOf(context.request) },
     )
     if (!result.ok && result.reason === 'possible-duplicate') {
       return json(
@@ -41,6 +41,6 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
     if (!result.ok) refuse(result)
     return json(result.transaction, 201)
   } catch (error) {
-    mapAppError(error)
+    return refusedCreate(error)
   }
 }
