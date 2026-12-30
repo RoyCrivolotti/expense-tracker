@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Plainer words)
+
+- **Labels, notes and help say what they mean for your money, not how the app works.** A category in Settings reads "500,00 € a month" instead of "500,00 € · order 0", an account "paid with the statement" instead of "posts when paid", and the Goals card on the Dashboard is two sentences. Long help is shorter, and what it warned about is still there. No figure and no button has changed what it does.
+
 ## December 2026 (One family of buttons on Goals)
 
 - **Goals has the same buttons as the rest of the app.** Save is solid blue. Duplicate, Add and Log check-in are a wash of blue. What deletes or throws away (Discard, Delete, the crosses in the lists, and "Reset to defaults" for your milestones) is a wash of red. "Add a change" and "Add life event" lose their dashed outline.
