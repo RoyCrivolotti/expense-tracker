@@ -98,6 +98,8 @@ held ([`usePendingAction`](../src/ui/capture/usePendingAction.ts)).
 A payment that leaves the list folds away from its place, in the card and the sheet, and unfolds there when it comes back
 ([`Folds`](../src/ui/components/Folds.tsx)). It is off the list, the count and the totals from the press. Only its drawing
 stays, inert, and nothing in the list takes a press until the fold is over, so a double tap never reaches the next row.
+The form's save button and a row that opens the form put another save button under the finger, so a second tap in the same place
+within half a second is dropped ([`endDoubleTap`](../src/ui/capture/doubleTap.ts)): it would save a payment nobody looked at.
 
 A payment from a card with no linked account opens with the Account field empty ("Pick an account") and a question under
 the date: which account is the number ending in those digits, with "Remember this number" on. Saving is refused until it is

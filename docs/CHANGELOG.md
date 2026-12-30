@@ -9,6 +9,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **Flags and labels are a little lighter in the dark theme**, and a label's name can be read whichever colour you gave it.
 - **The privacy, terms and support pages are in the same colour** when your device is dark.
 
+## December 2026 (A double tap adds one payment)
+
+- **A double tap in To review no longer adds a payment you have not looked at.** The second tap on "Add and next" could land on the next payment's own button, and one on "Review" low in the full list could land on the button of the form it opened. It now does nothing. A tap half a second later works as always.
+
 ## December 2026 (Goals from the keyboard in Safari)
 
 - **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.

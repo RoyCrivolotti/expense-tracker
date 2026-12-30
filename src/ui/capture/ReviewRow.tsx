@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { paymentDirection } from '#src/domain/capture/direction.ts'
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import { FadingText, Fold, Folds } from '../components/Folds'
@@ -12,6 +12,7 @@ import { rowButton, rowNote, rowTitle, rowWhen, type RowNote, type RowPlace } fr
 import { mayBeBill, type Asked } from './samePair'
 import { EntryLine, SameAnswers, SameHead } from './SameQuestion'
 import { pairedWhen } from './sameText'
+import { useRowOpen } from './useRowOpen'
 import styles from './ReviewList.module.css'
 
 /** Opens the add form on a payment, filled from `series` when the person picked one of the series its hint offers. */
@@ -155,13 +156,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
   const spoken = `${title.long}, ${amount || 'no amount'}`
   const note = useId()
   const said = rowNote(view, place, today, failure !== undefined, format)
-  const tap = useRef<HTMLButtonElement>(null)
-  // The Review pill is not a stop of its own, so a press on it is the row's press: the focus goes to the row's
-  // button, which is where it comes back to when the form closes.
-  const fromPill = () => {
-    tap.current?.focus({ preventScroll: true })
-    onReview(view)
-  }
+  const { tap, open, fromPill } = useRowOpen(() => onReview(view))
   return (
     <Questioned view={view} tie={tie} review={review}>
       <div className={`${styles.line} ${review.canWrite ? '' : styles.plain}`}>
@@ -179,7 +174,7 @@ export function ReviewRow({ view, place, tie, today, review, onReview }: RowProp
                 aria-label={`Review ${spoken}, ${when}`}
                 data-review-id={view.rec.id}
                 aria-describedby={note}
-                onClick={() => onReview(view)}
+                onClick={open}
               >
                 <FadingText className={styles.text} text={title.text} />
               </button>
