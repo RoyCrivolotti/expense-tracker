@@ -264,6 +264,27 @@ async function setInsets(
   })
 }
 
+/**
+ * Waits for the page to change between the phone's layout and the computer's after a resize, which can take a busy
+ * runner longer than the pause before a reading. One that never changes is left for the reading to fail.
+ */
+async function layoutFor(
+  page,
+  screen,
+  wide,
+) {
+  await page
+    .waitForFunction(
+      ({ selector, wide, gone }) => {
+        const svg = document.querySelector(selector)
+        return gone ? !svg : svg?.parentElement.hasAttribute('data-chart-edge') === !wide
+      },
+      { selector: screen.chart, wide, gone: wide && !screen.keepsChartWide },
+      { timeout: 5000 },
+    )
+    .catch(() => {})
+}
+
 async function checkDrawing(
   screen,
   engine,
@@ -275,6 +296,7 @@ async function checkDrawing(
   for (const device of DEVICES) {
     const { width, height } = device
     await page.setViewportSize(device)
+    await layoutFor(page, screen, width >= WIDE)
     const shapes = !cdp ? ['none'] : width > height ? ['none', 'side'] : ['none', 'button', 'upright']
     for (const shape of shapes) {
       await setInsets(cdp, INSETS[shape])
