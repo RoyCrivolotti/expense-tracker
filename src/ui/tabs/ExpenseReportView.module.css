@@ -120,28 +120,24 @@
   gap: 0.5rem;
 }
 
-.closeBtn,
+.closeBtn {
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem 0.9rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
+}
 .secondaryBtn {
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--exp-line);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.88rem;
-  cursor: pointer;
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem 0.9rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
 }
 
 .printBtn {
-  padding: 0.5rem 0.9rem;
-  border: none;
-  border-radius: 0.6rem;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 650;
-  cursor: pointer;
+  composes: filled from '#src/ui/components/buttons.module.css';
+  --button-padding: calc(0.5rem - 1px) calc(0.9rem - 1px);
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
 }
 
 .sheet {

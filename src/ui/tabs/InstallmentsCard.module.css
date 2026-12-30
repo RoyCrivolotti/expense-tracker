@@ -126,19 +126,11 @@
 }
 
 .manageBtn {
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.55rem;
+  --button-font-weight: 650;
   width: 100%;
   margin-top: 0.6rem;
-  padding: 0.55rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.7rem;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-}
-.manageBtn:hover {
-  border-color: var(--color-accent);
 }
 .addBtn {
   grid-area: action;

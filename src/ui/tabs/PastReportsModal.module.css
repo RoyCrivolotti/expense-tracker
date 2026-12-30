@@ -61,15 +61,10 @@
 }
 
 .action {
-  padding: 0.35rem 0.65rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.65rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.8rem;
 }
 
 @media (max-width: 419px) {
