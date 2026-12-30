@@ -158,21 +158,13 @@
 /* Full-width inside the Card, matching "Manage plans" on InstallmentsCard,
    rather than a ~20px pill in the section title that no other card uses. */
 .manageBtn {
+  composes: tinted from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.55rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.85rem;
   width: 100%;
+  min-height: 2.75rem;
   margin-top: 0.2rem;
-  padding: 0.55rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.manageBtn:hover {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 /* The count and scope keep their phrases whole: when they and the total cannot share the line, the total takes the

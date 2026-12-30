@@ -15,29 +15,44 @@
   padding: 0.2rem 0;
 }
 
+/* New plan, an existing one or none: one track, the chosen one raised, as every choice between options is. The options
+   are as tall as the form's type buttons and take the same 44px tap area, with the same room between wrapped lines. */
 .modes {
+  composes: track from './buttons.module.css';
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: max(0.4rem, calc(43px - 2rem)) 0.15rem;
+  padding: 0.15rem;
+  border-radius: 0.75rem;
 }
 
 .modeBtn {
+  composes: option from './buttons.module.css';
+  position: relative;
   flex: 1 1 auto;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: 0.6rem;
-  background: var(--color-bg);
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
 }
 
+.modeBtn::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc(50% - 22px)) 0;
+}
+
 .modeActive {
-  color: var(--color-accent-contrast);
-  border-color: transparent;
-  background: var(--color-accent);
+  composes: raised from './buttons.module.css';
+}
+
+@media (forced-colors: active) {
+  .modeActive {
+    border-color: Highlight;
+  }
 }
 
 .summary {

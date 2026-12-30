@@ -72,7 +72,7 @@ export function FlagField({
           <span className={styles.swatch} style={{ color: markInk(selected.color) }} aria-hidden>
             <FlagIcon fill="currentColor" strokeWidth={1.5} />
           </span>
-          <span className={styles.name}>{selected.name}</span>
+          <span className={compact ? `${styles.name} ${styles.held}` : styles.name}>{selected.name}</span>
         </>
       ) : (
         <>

@@ -52,7 +52,7 @@ export function LabelField({ labels, value, onChange, onTrapPausedChange, onCrea
         aria-expanded={open}
         onClick={() => setOpenState(!open)}
       >
-        <span className={styles.name}>{triggerText(value)}</span>
+        <span className={value.length > 0 ? `${styles.name} ${styles.held}` : styles.name}>{triggerText(value)}</span>
       </button>
       <Presence show={open} exitMs={EXIT_MS.popover}>
         <LabelPickerPopover
