@@ -15,19 +15,10 @@
   color: var(--color-text);
 }
 .retryButton {
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--exp-line);
-  background: var(--color-bg);
-  color: var(--color-text);
-  cursor: pointer;
-}
-.retryButton:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem 1rem;
+  --button-radius: 999px;
+  --button-font-size: 0.9rem;
 }
 
 .headerActions {
