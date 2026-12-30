@@ -73,8 +73,9 @@ describe('a class that composes a shared button', () => {
       }),
     )
 
-  it('is found, in the segmented control', () => {
+  it('is found, in the form and in the segmented control', () => {
     const files = new Set(composing.map(({ file }) => file))
+    expect(files).toContain('components/TransactionForm.module.css')
     expect(files).toContain('components/SegmentedControl.module.css')
   })
 
@@ -258,7 +259,21 @@ describe.each([
     expect(raised).not.toEqual(track)
     expect(shared.find((rule) => rule.selectors.includes('.raised'))?.declarations.get('box-shadow')).toBeTruthy()
     const word = colour('var(--color-text)', inSheet)
-    expect(kind('raised').color).toBe('var(--color-text)')
+    expect(kind('raised').color).toBe('var(--option-ink, var(--color-text))')
     expect(contrast(word, raised)).toBeGreaterThan(contrast(colour(kind('option').color, inSheet), track) * 1.4)
+  })
+
+  it('the chosen type is marked by a bar that stands 3:1 from the track, and its word reads at 4.5:1', () => {
+    const form = rules(read('components/TransactionForm.module.css'))
+    const bar = form.find((rule) => rule.selectors.includes('.typeActive::before'))?.declarations
+    expect(bar?.get('background')).toBe('currentColor')
+    expect(bar?.get('height')).toBe('2px')
+    const raised = colour(kind('raised').background, inSheet)
+    for (const type of ['expense', 'income', 'investment', 'withdraw', 'refund']) {
+      const rule = form.find((one) => one.selectors.includes(`.typeActive[data-type='${type}']`))
+      const ink = colour(rule?.declarations.get('--option-ink') ?? '', inSheet)
+      expect(contrast(ink, raised), type).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(ink, track), type).toBeGreaterThanOrEqual(3)
+    }
   })
 })

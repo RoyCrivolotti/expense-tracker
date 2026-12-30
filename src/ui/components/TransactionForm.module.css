@@ -24,23 +24,26 @@
   border: 0;
 }
 
-/* Equal shares of one line, none narrower than its word. A wide font or a narrow phone wraps the last onto a second.
-   Wrapped lines sit far enough apart for the two 44px tap areas below not to meet: a button is about 2rem + 1.7px
-   tall, so that takes 44px less its height, which is more than 0.4rem only at the default text size. */
+/* One track of options, the chosen one raised out of it. Equal shares of one line, none narrower than its word. A wide
+   font or a narrow phone wraps the last onto a second. Wrapped lines sit far enough apart for the two 44px tap areas
+   below not to meet: a button is about 2rem + 1.7px tall, so that takes 44px less its height, which is more than 0.4rem
+   only at the default text size. */
 .types {
+  composes: track from './buttons.module.css';
   display: flex;
   flex-wrap: wrap;
-  gap: max(0.4rem, calc(43px - 2rem)) 0.4rem;
+  gap: max(0.4rem, calc(43px - 2rem)) 0.15rem;
+  padding: 0.15rem;
+  border-radius: 0.75rem;
 }
 .typeBtn {
+  composes: option from './buttons.module.css';
   position: relative;
   flex: 1 0 0;
   min-width: max-content;
   padding: 0.5rem 0.25rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: 0.6rem;
-  background: var(--color-bg);
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -52,22 +55,41 @@
   position: absolute;
   inset: min(0px, calc(50% - 22px)) 0;
 }
+/* The wrong type is the costliest slip in this form, and a raised option alone is a faint step from its track. So the
+   chosen word takes its type's money colour, the one the list and the batch form mark that type with, and has a bar of the
+   same colour under it, which says it without the colour too. */
 .typeActive {
-  color: var(--exp-fill-ink);
-  border-color: transparent;
+  composes: raised from './buttons.module.css';
+}
+.typeActive::before {
+  content: '';
+  position: absolute;
+  bottom: 0.2rem;
+  left: 50%;
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translateX(-50%);
 }
 .typeActive[data-type='expense'] {
-  background: var(--exp-expense);
+  --option-ink: var(--exp-expense);
 }
 .typeActive[data-type='income'] {
-  background: var(--exp-income);
+  --option-ink: var(--exp-income);
 }
 .typeActive[data-type='investment'],
 .typeActive[data-type='withdraw'] {
-  background: var(--exp-investment);
+  --option-ink: var(--exp-investment);
 }
 .typeActive[data-type='refund'] {
-  background: var(--exp-refund);
+  --option-ink: var(--exp-refund);
+}
+/* Forced colours drops the fill, the shadow and the bar that say which is chosen: the button's own edge says it instead. */
+@media (forced-colors: active) {
+  .typeActive {
+    border-color: Highlight;
+  }
 }
 
 .field {
