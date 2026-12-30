@@ -52,6 +52,7 @@ const NOTHING_LEARNED: TemplateFacts = {
   amountSlot: null,
   amountMark: null,
   type: null,
+  typeStreak: 0,
   accountId: null,
   ignoredAt: null,
 }

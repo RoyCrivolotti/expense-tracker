@@ -9,7 +9,15 @@ import { carriedTo, withCarried } from './sameCarried'
 
 const model = makeReviewModel()
 const merchants = buildMerchantIndex(model.dataset.transactions)
-const TEMPLATE = { accepts: 3, amountSlot: null, amountMark: null, type: null, accountId: null, ignoredAt: null }
+const TEMPLATE = {
+  accepts: 3,
+  amountSlot: null,
+  amountMark: null,
+  type: null,
+  typeStreak: 0,
+  accountId: null,
+  ignoredAt: null,
+}
 const saves = (
   description: string,
   votes: number,

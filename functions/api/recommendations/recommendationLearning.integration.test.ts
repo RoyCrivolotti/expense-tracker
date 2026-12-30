@@ -13,6 +13,7 @@ import { capturePhone } from '#functions/_shared/testing/capturePhone.ts'
 import { onRequestPost as postAccount } from '../expenses/accounts/index'
 import { onRequestPost as postCategory } from '../expenses/categories/index'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'
+import { onRequestGet as list } from './index'
 import { onRequestPost as submit } from './[id]/submit'
 import { onRequestPost as dismiss } from './[id]/dismiss'
 import { onRequestPost as link } from './[id]/link'
@@ -156,6 +157,67 @@ describe('submitting a recommendation', () => {
     await decide(submit, id, row('Coffee'))
 
     expect(templates()[0]?.account_id).toBeNull()
+  })
+})
+
+describe('the type a wording learned', () => {
+  /** One wording at another shop and price each time, so no two pushes are one payment. */
+  const purchase = (
+    shop: string,
+    written: string,
+  ) => push(`Has pagado ${written} EUR en ${shop} con tu tarjeta *4321`)
+  const saveAs = async (
+    id: string | null,
+    type: string,
+    amountCents: number,
+  ) => expect((await decide(submit, id!, row('Shopping', { type, amountCents }))).status).toBe(201)
+  const typeShown = async (id: string | null) => {
+    const answer = await world.call(list, { path: '/../recommendations' })
+    const { recommendations } = await answer.json<{ recommendations: { id: string; suggestion: { type: string } }[] }>()
+    return recommendations.find((r) => r.id === id)?.suggestion.type
+  }
+  const learned = () =>
+    sqlite.prepare('SELECT accepts, type, type_streak FROM capture_templates').all() as Record<string, unknown>[]
+
+  it('stays when one purchase is saved as a refund, and the next purchases are still suggested as expenses', async () => {
+    await linkCard()
+    await saveAs(await purchase('Example Cafe', '7,45'), 'expense', 745)
+    await saveAs(await purchase('Corner Kiosk', '15,90'), 'expense', 1590)
+    await saveAs(await purchase('Garden Centre', '17,80'), 'refund', 1780)
+
+    expect(learned()).toEqual([{ accepts: 3, type: 'expense', type_streak: 1 }])
+    const next = await purchase('Example Bakery', '9,35')
+    const later = await purchase('Hardware Store', '14,60')
+    expect(await typeShown(next)).toBe('expense')
+    expect(await typeShown(later)).toBe('expense')
+
+    await saveAs(next, 'expense', 935)
+    expect(learned()).toEqual([{ accepts: 4, type: 'expense', type_streak: 2 }])
+  })
+
+  it('changes when two purchases in a row are saved as another type', async () => {
+    await linkCard()
+    await saveAs(await purchase('Example Cafe', '7,45'), 'expense', 745)
+    await saveAs(await purchase('Corner Kiosk', '15,90'), 'expense', 1590)
+    await saveAs(await purchase('Garden Centre', '17,80'), 'investment', 1780)
+    const second = await purchase('Example Bakery', '9,35')
+    expect(await typeShown(second)).toBe('expense')
+    await saveAs(second, 'investment', 935)
+
+    expect(learned()).toEqual([{ accepts: 4, type: 'investment', type_streak: 1 }])
+    expect(await typeShown(await purchase('Hardware Store', '14,60'))).toBe('investment')
+  })
+
+  it('takes the next save for a wording taught before its saves were counted', async () => {
+    await linkCard()
+    await saveAs(await purchase('Example Cafe', '7,45'), 'refund', 745)
+    sqlite.prepare('UPDATE capture_templates SET accepts = 40, type_streak = 0').run()
+    const waiting = await purchase('Corner Kiosk', '15,90')
+    expect(await typeShown(waiting)).toBe('refund')
+    await saveAs(waiting, 'expense', 1590)
+
+    expect(learned()).toEqual([{ accepts: 41, type: 'expense', type_streak: 1 }])
+    expect(await typeShown(await purchase('Hardware Store', '14,60'))).toBe('expense')
   })
 })
 

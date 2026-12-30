@@ -9,6 +9,7 @@ const FRESH: TemplateFacts = {
   amountSlot: null,
   amountMark: null,
   type: null,
+  typeStreak: 0,
   accountId: null,
   ignoredAt: null,
 }
@@ -73,6 +74,7 @@ describe('learnFromAccept', () => {
       amountSlot: 4,
       amountMark: 'comma',
       type: 'expense',
+      typeStreak: 1,
     })
   })
 
@@ -105,6 +107,85 @@ describe('learnFromAccept', () => {
 
   it('leaves a muted template muted', () => {
     expect(learnFromAccept({ ...FRESH, ignoredAt: NOW }, [], SAVED, false).ignoredAt).toBe(NOW)
+  })
+})
+
+describe('the type a wording learns', () => {
+  /** One bank's purchase in three languages, and another's transfer: the rule reads none of the words. */
+  const WORDINGS = [
+    'You paid 33,40 EUR at Example Shop',
+    'Has pagado 33,40 EUR en Tienda Ejemplo con tu tarjeta *4321',
+    'Du har betalat 33,40 kr hos Exempelbutik',
+    'Transfer sent: 33.40 USD from your account **0042',
+  ]
+  const save = (
+    facts: TemplateFacts,
+    type: string,
+    body = WORDINGS[0]!,
+  ) => learnFromAccept(facts, slots(body), { ...SAVED, type }, true)
+  const after = (
+    types: readonly string[],
+    body?: string,
+  ) => types.reduce((facts, type) => save(facts, type, body), FRESH)
+  const times = (
+    type: string,
+    count: number,
+  ) => Array<string>(count).fill(type)
+
+  it('takes the first save, and the latest while no two in a row agreed', () => {
+    expect(after(['income'])).toMatchObject({ type: 'income', typeStreak: 1 })
+    expect(after(['expense', 'income'])).toMatchObject({ type: 'income', typeStreak: 1 })
+    expect(after(['expense', 'income', 'investment'])).toMatchObject({ type: 'investment', typeStreak: 1 })
+    expect(after(['refund', 'expense', 'refund', 'expense'])).toMatchObject({ type: 'expense', typeStreak: 1 })
+  })
+
+  it.each([
+    { settled: 'expense', odd: 'refund', saves: 2 },
+    { settled: 'expense', odd: 'refund', saves: 40 },
+    { settled: 'investment', odd: 'expense', saves: 2 },
+    { settled: 'income', odd: 'refund', saves: 3 },
+    { settled: 'refund', odd: 'income', saves: 12 },
+  ])('keeps $settled, saved $saves times running, through one save as $odd', ({ settled, odd, saves }) => {
+    for (const body of WORDINGS) {
+      expect(after([...times(settled, saves), odd], body)).toMatchObject({ type: settled, typeStreak: 1 })
+    }
+  })
+
+  it('is settled again by the next save of the same type, so odd ones apart never change it', () => {
+    const purchases = ['expense', 'expense', 'refund', 'expense', 'refund', 'expense', 'expense', 'refund']
+    expect(after(purchases)).toMatchObject({ type: 'expense', typeStreak: 1 })
+    expect(after([...purchases, 'expense'])).toMatchObject({ type: 'expense', typeStreak: 2 })
+  })
+
+  it('follows a second save running of another type, however long the first was kept', () => {
+    for (const saves of [2, 5, 40]) {
+      expect(after([...times('expense', saves), 'refund', 'refund'])).toMatchObject({ type: 'refund', typeStreak: 1 })
+      // The second need not repeat the first: two saves running that are not the old type are enough to leave it.
+      expect(after([...times('expense', saves), 'refund', 'income'])).toMatchObject({ type: 'income', typeStreak: 1 })
+    }
+    expect(after([...times('expense', 5), 'refund', 'refund', 'refund'])).toMatchObject({
+      type: 'refund',
+      typeStreak: 2,
+    })
+  })
+
+  it('takes the next save for a wording taught before its saves were counted', () => {
+    const taughtBefore = { ...FRESH, accepts: 40, type: 'refund', typeStreak: 0 }
+    expect(save(taughtBefore, 'expense')).toMatchObject({ accepts: 41, type: 'expense', typeStreak: 1 })
+    expect(save(taughtBefore, 'refund')).toMatchObject({ type: 'refund', typeStreak: 1 })
+  })
+
+  it.each(['-47,15', '+47,15', '−47.15'])('is not touched by a push whose amount is written %s', (written) => {
+    const signed = slots(`There has been a movement of ${written} EUR in your account **1234`)
+    for (const before of [
+      FRESH,
+      after(['income']),
+      after(['income', 'income']),
+      after(['income', 'income', 'refund']),
+    ]) {
+      const learned = learnFromAccept(before, signed, { ...SAVED, amountCents: 4715, type: 'expense' }, true)
+      expect(learned).toMatchObject({ accepts: before.accepts + 1, type: before.type, typeStreak: before.typeStreak })
+    }
   })
 })
 
