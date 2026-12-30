@@ -2,7 +2,9 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOTICE_OVER_SHEETS } from '../access/signInEnded'
-import { LIST_GAP_PX, useListInSight } from './useListInSight'
+import { LIST_GAP_PX } from './listRoom'
+import { useListInSight } from './useListInSight'
+import { KEYBOARD_OPEN_ATTR } from './useKeyboardOpen'
 import { REVEAL_GAP_PX } from './useFieldReveal'
 import { setMotionDisabledForTests } from './motion'
 
@@ -10,6 +12,8 @@ const HEADER = 50
 const CAPTION_AT = 200
 const LIST_AT = 270
 const ROW = 40
+/** Where the buttons pinned to the sheet's foot start. */
+const BAR_AT = 520
 
 /** The height the sheet shows, which a test cuts as a keyboard would. */
 let shown = 600
@@ -20,23 +24,26 @@ let noticeAt = 0
 /** What a browser does when `el` changes size, which only reaches those that watch it. */
 const resize = (el: Element) => act(() => resized.filter((o) => o.watched.includes(el)).forEach((o) => o.callback()))
 
-function Sheet({ rows, highlight = -1, enabled = true }: { rows: number; highlight?: number; enabled?: boolean }) {
+function Sheet({ rows, highlight = -1, pinned = false }: { rows: number; highlight?: number; pinned?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
-  useListInSight(list, { rows, highlight, enabled })
+  useListInSight(list, { rows, highlight })
   return (
     <div role="dialog">
       <header data-sheet-header style={{ position: 'sticky' }} />
-      <label>
-        Description
-        <span>
-          <input />
-          <ul ref={list}>
-            {Array.from({ length: rows }, (_, i) => (
-              <li key={i} />
-            ))}
-          </ul>
-        </span>
-      </label>
+      <form>
+        <label>
+          Description
+          <span>
+            <input />
+            <ul ref={list}>
+              {Array.from({ length: rows }, (_, i) => (
+                <li key={i} />
+              ))}
+            </ul>
+          </span>
+        </label>
+        {pinned && <div data-pinned-foot />}
+      </form>
     </div>
   )
 }
@@ -73,6 +80,7 @@ beforeEach(() => {
     ) => DOMRect.fromRect({ x: 0, y, width: 300, height })
     if (this.getAttribute('role') === 'dialog') return box(0, shown)
     if (this.hasAttribute('data-held-notice')) return box(noticeAt, 59)
+    if (this.hasAttribute('data-pinned-foot')) return box(BAR_AT, 80)
     if (this.tagName === 'HEADER') return box(0, HEADER)
     const up = this.closest('[role="dialog"]')?.scrollTop ?? 0
     if (this.tagName === 'LABEL') return box(CAPTION_AT - up, 66)
@@ -168,11 +176,13 @@ describe('a list kept inside what its sheet shows', () => {
     expect(scroll).toHaveBeenCalledWith({ top: CAPTION_AT - HEADER - REVEAL_GAP_PX, behavior: 'smooth' })
   })
 
-  it('is left alone where it is not asked for, as in the new-transaction form', () => {
-    shown = 300
-    const { getByRole } = render(<Sheet rows={8} highlight={7} enabled={false} />)
-    expect(getByRole('dialog').scrollTop).toBe(0)
-    expect(getByRole('list').style.maxHeight).toBe('')
+  it('ends above the buttons pinned to the foot of its form, unless they have stepped aside for a keyboard', async () => {
+    const { getByRole } = render(<Sheet rows={8} pinned />)
+    expect(heightLeft(getByRole('list'))).toBe(BAR_AT - LIST_AT - LIST_GAP_PX)
+    getByRole('dialog').querySelector<HTMLElement>('[data-pinned-foot]')!.style.pointerEvents = 'none'
+    await changed(() => document.documentElement.setAttribute(KEYBOARD_OPEN_ATTR, ''))
+    expect(heightLeft(getByRole('list'))).toBe(600 - LIST_AT - LIST_GAP_PX)
+    document.documentElement.removeAttribute(KEYBOARD_OPEN_ATTR)
   })
 
   it('scrolls itself to the row the arrow keys highlight, down and back up', () => {

@@ -285,14 +285,46 @@ describe('the keys of the edit form’s list', () => {
 })
 
 describe('the new-transaction form', () => {
-  it('leaves the height of its list alone, which the edit form fits to the room there is', async () => {
-    const editing = open(row)
-    await editing.user.type(editing.box(), '{Backspace}')
+  it('fits its list to the room there is, as the edit form does', async () => {
+    const { user, box } = open(null)
+    await user.type(box(), 'corn')
     expect(list()!.style.maxHeight).not.toBe('')
-    editing.unmount()
-    const adding = open(null)
-    await adding.user.type(adding.box(), 'corn')
-    expect(list()!.style.maxHeight).toBe('')
+  })
+
+  it('closes only the list with Escape, and a second Escape asks about what was typed', async () => {
+    const { user, box, onClose } = open(null)
+    await user.type(box(), 'corn')
+    expect(list()).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(list()).toBeNull()
+    expect(screen.queryByText('Discard unsaved changes?')).toBeNull()
+
+    await user.keyboard('{Escape}')
+    expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('asks from the Close button at once, with the list open', async () => {
+    const { user, box } = open(null)
+    await user.type(box(), 'corn')
+    expect(list()).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument()
+  })
+
+  it('offers suggestions again when typing goes on after Escape', async () => {
+    const { user, box } = open(null)
+    await user.type(box(), 'corn')
+    await user.keyboard('{Escape}')
+    await user.type(box(), 'er b')
+    expect(listed()).toEqual(['Corner bakery'])
+  })
+
+  it('names its box by the caption alone while the list is open', async () => {
+    const { user, box } = open(null)
+    await user.type(box(), 'corn')
+    expect(list()).not.toBeNull()
+    expect(box()).toHaveAccessibleName('Description')
   })
 
   it('still opens its list on focus and takes the category and account of the suggestion', async () => {

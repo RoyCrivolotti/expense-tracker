@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Suggestions when adding a transaction)
+
+- **The suggestions under Description now fit above the keyboard when you add a transaction**, as they already did when editing one. On a small phone with large text they were behind it. The same goes for Add multiple and for editing several at once. The Description box in Add multiple is a little taller, so it is easier to tap.
+- **Escape closes the suggestions first.** One press used to ask about discarding what you had typed as well. The next press asks, as before.
+
 ## December 2026 (Notes of several lines in an import)
 
 - **A note or description with line breaks now comes back whole when you import an export.** It was cut at the end of its first line, and the lines after it were reported as errors.

@@ -113,7 +113,6 @@ add-multiple | target | button.close "Close" | chromium 320@100:16.8 320@125:10 
 add-multiple | target | button.removeRow "Remove this transaction" | chromium 320@100:18.4 320@125:12 320@150:5.6 375@100:18.4 375@125:12 375@150:5.6 393@100:18.4 393@125:12 393@150:5.6 430@100:18.4 430@125:12 430@150:5.6 | webkit 320@100:18.4 320@125:12 320@150:5.6 375@100:18.4 375@125:12 375@150:5.6 393@100:18.4 393@125:12 393@150:5.6 430@100:18.4 430@125:12 430@150:5.6
 add-multiple | target | button.trigger "Date" | chromium 320@100:3 375@100:3 393@100:3 430@100:3 | webkit 320@100:3 375@100:3 393@100:3 430@100:3
 add-multiple | target | button.trigger "No flag" | chromium 320@100:4.6 375@100:4.6 393@100:4.6 430@100:4.6 | webkit 320@100:4.6 375@100:4.6 393@100:4.6 430@100:4.6
-add-multiple | target | combobox.input "e.g. Mercadona" | chromium 320@100:6.8 320@125:2.8 375@100:6.8 375@125:2.8 393@100:6.8 393@125:2.8 430@100:6.8 430@125:2.8 | webkit 320@100:4 375@100:4 393@100:4 430@100:4
 add-multiple | target | input.compactAmount "Amount" | chromium 320@100:10 320@125:6.8 320@150:3.6 375@100:5.2 375@125:2 393@100:5.2 393@125:2 430@100:5.2 430@125:2 | webkit 320@100:7.2 320@125:4 320@150:0.8
 add-multiple | target | select.compactSelect "Account" | chromium 320@100:5.2 320@125:2 375@100:5.2 375@125:2 393@100:5.2 393@125:2 430@100:5.2 430@125:2
 add-multiple | target | select.compactSelect "Category" | chromium 320@100:5.2 320@125:2 375@100:5.2 375@125:2 393@100:5.2 393@125:2 430@100:5.2 430@125:2

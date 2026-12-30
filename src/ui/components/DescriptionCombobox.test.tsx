@@ -25,6 +25,28 @@ describe('DescriptionCombobox', () => {
     expect(search).toHaveBeenCalledWith('caf')
   })
 
+  it('is called Description, with or without a caption around it that holds the open list as well', () => {
+    const box = (
+      <DescriptionCombobox
+        value="caf"
+        index={indexOf([suggestion('Café Central')])}
+        onChange={vi.fn()}
+        onAccept={vi.fn()}
+      />
+    )
+    const { rerender } = render(box)
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Description')
+    rerender(
+      <label>
+        Description
+        {box}
+      </label>,
+    )
+    fireEvent.focus(screen.getByRole('combobox'))
+    expect(screen.getByRole('option', { name: 'Café Central' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Description')
+  })
+
   it('lists nothing for a blank box', () => {
     const index = indexOf([suggestion('Café Central')])
     render(<DescriptionCombobox value="  " index={index} onChange={vi.fn()} onAccept={vi.fn()} />)

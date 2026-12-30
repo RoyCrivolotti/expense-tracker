@@ -532,6 +532,20 @@ async function checkKeyboard(
   await page.waitForTimeout(150)
   let seen = await inView(sheet.getByRole('button', { name: "Don't add" }))
   check(where, 'a focused field without a phone keyboard leaves the bar in place', seen.ok, seen.at)
+  await description.fill('din')
+  await page.waitForTimeout(200)
+  const above = await sheet.evaluate((el) => {
+    const list = el.querySelector('[role="listbox"]')
+    const bar = list?.closest('form').querySelector('[data-pinned-foot]').getBoundingClientRect()
+    return bar && { list: list.getBoundingClientRect().bottom, bar: bar.top }
+  })
+  check(
+    where,
+    'suggestions without a phone keyboard end above the bar',
+    Boolean(above) && above.list <= above.bar,
+    above ? `list ends at ${px(above.list)}, bar starts at ${px(above.bar)}` : 'no list',
+  )
+  await description.fill('')
 
   await mark(true)
   await page.waitForTimeout(400)

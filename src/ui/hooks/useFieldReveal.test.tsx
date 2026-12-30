@@ -53,12 +53,29 @@ function amountAt(
   return { 'data-y': y, 'data-h': h }
 }
 
+/** The box, and three suggestions of this height open under it, or none at 0. */
+function Description({ suggestions }: { suggestions: number }) {
+  const at = { 'aria-label': 'Description', 'data-y': 314, 'data-h': 46 }
+  if (suggestions === 0) return <input {...at} />
+  return (
+    <>
+      <input {...at} role="combobox" aria-controls="list" aria-expanded />
+      <ul id="list" data-y="370">
+        {[0, 1, 2].map((i) => (
+          <li key={i} data-y={370 + i * suggestions} data-h={suggestions} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function Sheet({
   enabled = true,
   cover = false,
   header = 'none',
   tallChips = false,
   tallAmount = false,
+  suggestions = 0,
 }: {
   enabled?: boolean
   cover?: boolean
@@ -67,6 +84,8 @@ function Sheet({
   tallChips?: boolean
   /** An amount field taller than usual, as the payment sheet's large amount, close above Description or further. */
   tallAmount?: 'near' | 'far' | false
+  /** How tall each of three suggestions open under Description is; none are open at 0. */
+  suggestions?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useFieldReveal(ref, enabled)
@@ -100,7 +119,7 @@ function Sheet({
       </label>
       <label data-y="290" data-h="70">
         Description
-        <input aria-label="Description" data-y="314" data-h="46" />
+        <Description suggestions={suggestions} />
       </label>
       <label data-y="380" data-h="70">
         Category
@@ -178,6 +197,21 @@ describe('useFieldReveal', () => {
     // Its own caption would put it at 278; Amount's middle (224 + 23) has to stay REVEAL_PEEK_PX inside the edge.
     expect(sheet!.scrollTop).toBe(224 + 23 - REVEAL_PEEK_PX)
     expect(sheet!.scrollTop).toBeLessThan(290 - REVEAL_EDGE_GAP_PX)
+  })
+
+  it('keeps the field above in sight while three suggestions under this one fit, and gives it up where they do not', async () => {
+    const { getByLabelText, getByTestId, rerender } = render(<Sheet suggestions={50} />)
+    sheet = getByTestId('sheet')
+    focus(getByLabelText('Description'))
+    await keyboard(true)
+    const kept = 224 + 23 - REVEAL_PEEK_PX
+    expect(sheet.scrollTop).toBe(kept)
+    await keyboard(false)
+
+    // Three rows of 60 take more than the 157 left there, so the caption goes to the top, where the list puts it.
+    rerender(<Sheet suggestions={60} />)
+    await keyboard(true)
+    expect(sheet.scrollTop).toBe(290 - REVEAL_EDGE_GAP_PX)
   })
 
   it('skips a select when finding the field above, as the keyboard’s arrows do', async () => {
