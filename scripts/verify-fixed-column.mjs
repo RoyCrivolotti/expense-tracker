@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Playwright check of the Goals tables that scroll sideways under a fixed first column, in Chromium and WebKit, on the
- * demo instance: the comparison of scenarios, the milestone table in its card and the one in its sheet. Nothing of the
- * columns that scroll may be drawn inside the fixed one.
+ * Playwright check of the tables that scroll sideways under a fixed first column, in Chromium and WebKit, on the demo
+ * instance: in Goals the comparison of scenarios, the milestone table in its card and the one in its sheet, and in
+ * Analytics the monthly totals, the spending grid, the cash reconciliation and the yearly overview. Nothing of the
+ * columns that scroll may be drawn inside the fixed one, a faded cell's figure included.
  *
  * A browser rounds the scroller's edge and the fixed cell's fill to screen pixels each on its own. Where they round
  * apart, a pixel of the scrolling columns shows beside the names, and which pixel depends on where the table happens
@@ -11,10 +12,11 @@
  * scroll are painted one loud colour and the scroller's own edge shadow another, which changes no size, and the
  * picture of the fixed column must hold neither.
  *
- * It also holds what the cover must not take away: with more to scroll to, the shadow at the right edge is drawn, and
- * the ring round a focused cell of the first column that scrolls, which starts where the cover ends, is as thick on
- * that side as on the others. The demo plan's two milestones fit any phone, so it is given twelve, which the sheet is
- * offered for. The card's own table pages on a phone and never scrolls there, so it is scrolled on a wide page.
+ * It also holds what the cover must not take away: with more to scroll to, the shadow at a Goals table's right edge is
+ * drawn (and at the far end it is not), and the ring round a focused cell of the first column that scrolls, which
+ * starts where the cover ends, is as thick on that side as on the others. The demo plan's two milestones fit any
+ * phone, so it is given twelve, which the sheet is offered for. The card's own table pages on a phone and never
+ * scrolls there, so it is scrolled on a wide page.
  *
  * By hand, and in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set), with
  * DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date. Exits 1 and says
@@ -38,16 +40,16 @@ const LAUNCH = { chromium, webkit }
 /** Width, screen pixels to the CSS pixel, and the root font size (16 is normal text, 24 is 150%). */
 const SCREENS = [
   { width: 320, density: 2, text: 16 },
-  { width: 320, density: 2, text: 24 },
+  { width: 320, density: 2, text: 24, analytics: true },
   { width: 375, density: 2, text: 16 },
-  { width: 375, density: 3, text: 24 },
-  { width: 393, density: 3, text: 16 },
+  { width: 375, density: 3, text: 24, analytics: true },
+  { width: 393, density: 3, text: 16, analytics: true },
   { width: 393, density: 3, text: 24 },
   { width: 393, density: 1, text: 16 },
   { width: 430, density: 3, text: 16 },
   { width: 430, density: 2, text: 24 },
-  { width: 1024, density: 1, text: 16, wide: true },
-  { width: 1024, density: 2, text: 16, wide: true },
+  { width: 1024, density: 1, text: 16, wide: true, analytics: true },
+  { width: 1024, density: 2, text: 16, wide: true, analytics: true },
 ]
 /** How many screens are looked at side by side, each in a window of its own. */
 const AT_ONCE = 3
@@ -63,25 +65,28 @@ const MIN_ROOM = 24
 const OTHERS = 'rgb(255, 0, 255)'
 const SHADOW = 'rgb(0, 255, 0)'
 /**
- * Not the rules between rows: a table draws those over its cells, and under the fixed column they are its own rule. They
- * are see-through, and Chromium lets a scrolling cell's background through them, never its text, so they are made solid.
+ * Up to the rules between rows and not under them, where no text ever is. Those are see-through in the milestone table,
+ * and Chromium lets a scrolling cell's background through them all the same, so they are made solid.
  */
 const PAINT = `
   [data-fixed-column-check] :is(th, td):not(:first-child),
   [data-fixed-column-check] :is(th, td):not(:first-child) * {
-    background: ${OTHERS} !important;
+    background: ${OTHERS} padding-box !important;
     color: ${OTHERS} !important;
   }
   [data-fixed-column-check] :is(th, td) { border-color: var(--color-border) !important; }
   /* A scenario's dot may be either colour itself. */
   [data-fixed-column-check] tr > :first-child * { background: none !important; }
   [data-fixed-column-check], [data-fixed-column-shadow] { --scroll-edge: ${SHADOW} !important; }
+  /* The shadow is the scroller's own, and a figure at the edge may be green. */
+  [data-fixed-column-shadow] > table { visibility: hidden !important; }
   [data-fixed-column-ring] td:focus-visible { outline-color: ${SHADOW} !important; }
 `
 
 const TABLES = [
   {
     name: 'Scenarios side by side',
+    shadow: true,
     mustScroll: () => true,
     open: async (page) => {
       await pickChart(page, 'Compare')
@@ -93,6 +98,7 @@ const TABLES = [
     mustScroll: ({ wide }) => wide === true,
     onWide: true,
     ring: true,
+    shadow: true,
     open: async (
       page,
       { wide },
@@ -105,6 +111,7 @@ const TABLES = [
     name: 'Milestones, in the sheet',
     mustScroll: () => true,
     ring: true,
+    shadow: true,
     mustOpen: true,
     open: async (page) => {
       await pickChart(page, 'Milestones')
@@ -113,6 +120,45 @@ const TABLES = [
       await all.click()
       return page.getByRole('dialog').getByRole('region', { name: 'Years to milestone' })
     },
+  },
+]
+
+/** Analytics' own, looked at on fewer screens: they share the rule, and what differs is where they sit. */
+const ANALYTICS_TABLES = [
+  {
+    name: 'Monthly totals',
+    // Its five columns fit a wide page.
+    mustScroll: ({ wide }) => !wide,
+    open: async (page) => {
+      await pickView(page, 'Overview')
+      await page.getByRole('button', { name: 'Table', exact: true }).click()
+      return scrollerOf(page, 'Net saving')
+    },
+  },
+  {
+    name: 'Spending grid',
+    mustScroll: () => true,
+    open: async (page) => {
+      await pickView(page, 'Spending')
+      await page.getByRole('radio', { name: 'Grid' }).click()
+      return scrollerOf(page, 'Category')
+    },
+  },
+  {
+    name: 'Cash reconciliation',
+    mustScroll: () => true,
+    open: async (page) => {
+      await pickView(page, 'Cash')
+      await page.locator('summary', { hasText: 'Full reconciliation table' }).click()
+      return scrollerOf(page, 'Carryover')
+    },
+  },
+  {
+    name: 'Yearly overview',
+    // A phone has cards in its place.
+    onlyWide: true,
+    mustScroll: () => true,
+    open: (page) => scrollerOf(page, 'Net worth'),
   },
 ]
 
@@ -182,6 +228,24 @@ async function pickChart(
   name,
 ) {
   await page.locator('[aria-label="Secondary chart view"]').getByRole('radio', { name, exact: true }).click()
+}
+
+function pickView(
+  page,
+  name,
+) {
+  return page.getByRole('tablist', { name: 'Analytics view' }).getByRole('tab', { name }).click()
+}
+
+/** What scrolls the table that has a column of this name. */
+function scrollerOf(
+  page,
+  column,
+) {
+  return page
+    .locator('table')
+    .filter({ has: page.locator('th', { hasText: new RegExp(`^${column}$`) }) })
+    .locator('..')
 }
 
 /**
@@ -259,19 +323,30 @@ const isShadow = (
   b,
 ) => g - r > 40 && g - b > 40
 
-/** How many pixels of the picture, in the columns from `from` up to `to`, pass the test, and the first column that has one. */
+/**
+ * How many pixels of the picture, in the columns from `from` up to `to`, pass the test, and the first column that has
+ * one. A pixel with none above or below it does not count: the paint can show as a dot where two rows meet, and no text
+ * comes that near the rule between them.
+ */
 function count(
   shot,
   from,
   to,
   test,
 ) {
+  const passes = (
+    x,
+    y,
+  ) => {
+    if (y < 0 || y >= shot.height) return false
+    const i = (y * shot.width + x) * 3
+    return test(shot.data[i], shot.data[i + 1], shot.data[i + 2])
+  }
   let found = 0
   let first = null
   for (let x = Math.max(0, from); x < Math.min(shot.width, to); x++) {
     for (let y = 0; y < shot.height; y++) {
-      const i = (y * shot.width + x) * 3
-      if (!test(shot.data[i], shot.data[i + 1], shot.data[i + 2])) continue
+      if (!passes(x, y) || !(passes(x, y - 1) || passes(x, y + 1))) continue
       found++
       first ??= x
     }
@@ -368,6 +443,31 @@ async function checkRing(
   })
 }
 
+/** The shadow at the right edge, with the table hidden: there with more to scroll to, gone at the far end. */
+async function checkShadow(
+  page,
+  scroller,
+  label,
+) {
+  await scroller.evaluate((el) => el.setAttribute('data-fixed-column-shadow', ''))
+  const drawn = async (where) =>
+    count(await pixels(page, where, where.to - where.edge, where.to), 0, Infinity, isShadow).found
+  const start = await place(scroller, { step: 0, part: 0 })
+  // A sheet with the largest text on the narrowest phone leaves the table a few pixels, too few for a shadow to show in.
+  if (start.acrossTo - start.acrossFrom < MIN_ROOM) return
+  looked++
+  if ((await drawn(start)) === 0) {
+    failures.push(`${label}: no shadow at the right edge with ${start.all}px left to scroll to`)
+  }
+  for (const step of [0, 0.5]) {
+    const end = await drawn(await place(scroller, { step, part: 1 }))
+    looked++
+    if (end > 0) {
+      failures.push(`${label}: ${end} pixels of shadow at the right edge at the far end, pushed ${step}px into a pixel`)
+    }
+  }
+}
+
 async function checkTable(
   page,
   table,
@@ -390,14 +490,7 @@ async function checkTable(
     return false
   }
 
-  // The right edge first, with the table's own colours: the shadow there is drawn behind the cells.
-  await scroller.evaluate((el) => el.setAttribute('data-fixed-column-shadow', ''))
-  const start = await place(scroller, { step: 0, part: 0 })
-  // A sheet with the largest text on the narrowest phone leaves the table a few pixels, too few for a shadow to show in.
-  const room = start.acrossTo - start.acrossFrom >= MIN_ROOM
-  if (room && count(await pixels(page, start, start.to - start.edge, start.to), 0, Infinity, isShadow).found === 0) {
-    failures.push(`${label}: no shadow at the right edge with ${all}px left to scroll to`)
-  }
+  if (table.shadow) await checkShadow(page, scroller, label)
   await scroller.evaluate((el) => {
     el.removeAttribute('data-fixed-column-shadow')
     el.setAttribute('data-fixed-column-check', '')
@@ -415,6 +508,8 @@ async function checkTable(
         ['of the other columns', isOthers],
         ["of the scroller's edge shadow", isShadow],
       ]) {
+        // Only Goals' scrollers draw one, and the cash table's own ticks are green.
+        if (test === isShadow && !table.shadow) continue
         const { found, first } = count(shot, 0, end, test)
         if (found === 0) continue
         const from = (first / density + shot.start - where.from).toFixed(2)
@@ -463,6 +558,14 @@ async function checkScreen(
     for (const table of wide ? TABLES.filter((t) => t.onWide) : TABLES) {
       const label = `${engine} ${width}px x${density} ${scheme} text ${text}px, ${table.name}`
       if (await checkTable(page, table, label, screen)) checked.push(table.name)
+    }
+    if (screen.analytics) {
+      if (!wide) await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+      await page.getByRole('button', { name: 'Analytics', exact: true }).click()
+      for (const table of ANALYTICS_TABLES.filter((t) => wide || !t.onlyWide)) {
+        const label = `${engine} ${width}px x${density} ${scheme} text ${text}px, ${table.name}`
+        if (await checkTable(page, table, label, screen)) checked.push(table.name)
+      }
     }
     console.log(`${engine} ${width}px x${density} ${scheme} text ${text}px: ${checked.join('; ') || 'nothing scrolls'}`)
   } finally {
