@@ -1433,6 +1433,9 @@
    container into equal slivers that the labels then overflow. Letting columns
    size to content and scrolling the wrapper keeps every column legible. */
 .milestoneTable {
+  composes: fixedColumn from '#src/ui/components/fixedColumn.module.css';
+  /* Matches `.card`, since the table always sits inside one, but for the sheet's. */
+  --fixed-fill: var(--exp-card);
   width: 100%;
   border-collapse: collapse;
   font-size: 0.75rem;
@@ -1469,31 +1472,6 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   line-height: 1.25;
-}
-
-/* Scenario names stay readable while the milestone columns scroll under them.
-   The fill must match `.card`, since the matrix always sits inside one. */
-.milestoneTable th:first-child,
-.milestoneTable td:first-child {
-  --fixed-fill: var(--exp-card);
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--fixed-fill);
-}
-
-/* The fill again, a pixel past the cell on both sides. A browser rounds the scroller's edge and
-   the cell's fill to screen pixels each on its own, and where the two round apart the columns
-   scrolling underneath show in the pixel between, as strokes of text beside the name. Not a
-   box-shadow, which Chromium does not draw on a cell of a table with collapsed borders, and not
-   past the top or bottom, where it would lie over a row's rule and make the scroller taller. */
-.milestoneTable th:first-child::before,
-.milestoneTable td:first-child::before {
-  content: '';
-  position: absolute;
-  inset: 0 -1px;
-  z-index: -1;
-  background: var(--fixed-fill);
 }
 
 .milestoneHead,
@@ -2070,8 +2048,7 @@
   width: 9rem;
 }
 
-.matrixTableSheet th:first-child,
-.matrixTableSheet td:first-child {
+.matrixTableSheet {
   --fixed-fill: var(--color-bg);
 }
 
