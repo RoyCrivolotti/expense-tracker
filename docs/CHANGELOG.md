@@ -17,6 +17,11 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
 
+## December 2026 (One family of buttons in the other sheets)
+
+- **The same three kinds of button in the other sheets.** Cancel in "Edit selected", Manage flags and Past reports, Manage plans, Report and Payment in the past reports, Back, CSV and Receipts on an expense report, the second button of a card statement and Dismiss and Stop suggesting on an upcoming payment are a wash of blue with blue words, where they had a grey or a dashed outline. The button that finishes each sheet is filled as before.
+- **With large text on a phone, Print on an expense report stays on the screen and a past report's name is no longer cut.** Their buttons take a second line when they have to.
+
 ## December 2026 (One family of buttons in the transaction sheets)
 
 - **The type of a transaction is chosen like every other option in the app**: Expense, Income, Invest, Withdraw and Refund sit in one track and the chosen one is raised. Its word is in that type's colour with a bar of the same colour under it, where the whole button was filled. The plan step's New plan, Existing plan and No plan are one track too.
