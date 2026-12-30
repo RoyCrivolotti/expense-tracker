@@ -47,12 +47,50 @@ describe('messageDate: the formats it reads', () => {
 })
 
 describe('messageDate: the window around the arrival', () => {
-  it('takes a date up to 7 days before and 10 after the arrival, and none further', () => {
-    expect(MESSAGE_DATE_WINDOW).toEqual({ daysBack: 7, daysForward: 10 })
+  it('takes a date up to 7 days before and 14 after the arrival, and none further', () => {
+    expect(MESSAGE_DATE_WINDOW).toEqual({ daysBack: 7, daysForward: 14 })
     expect(dateIn('Paid 5,00 EUR on 16/11/2026')).toBe('2026-11-16')
     expect(dateIn('Paid 5,00 EUR on 15/11/2026')).toBeNull()
     expect(dateIn('Charge of 5,00 EUR on 03/12/2026')).toBe('2026-12-03')
-    expect(dateIn('Charge of 5,00 EUR on 04/12/2026')).toBeNull()
+    expect(dateIn('Charge of 5,00 EUR on 04/12/2026')).toBe('2026-12-04')
+    expect(dateIn('Charge of 5,00 EUR on 07/12/2026')).toBe('2026-12-07')
+    expect(dateIn('Charge of 5,00 EUR on 08/12/2026')).toBeNull()
+  })
+
+  it.each([
+    ['a bank that writes the day year first', 'Aviso de cargo: 58.90 EUR de Gimnasio Ejemplo el 2028-01-02'],
+    ['day first with slashes', 'El 02/01/2028 cobraremos la cuota de 58,90 EUR de Gimnasio Ejemplo'],
+    ['day first with dots', 'Abbuchung 58,90 EUR am 02.01.2028 durch Beispiel Sportverein.'],
+    ['a month name', 'On 2 January 2028 we will collect 58.90 GBP for Example Gym'],
+    ['no year, across the year end', 'Cargo de 58,90 EUR el 2/1'],
+    ['a Spanish month with no year', 'Se cargará 58,90 EUR el 2 de enero'],
+  ])('dates a bill announced 12 days ahead across a year end, from %s', (_, text) => {
+    expect(dateIn(text, '2027-12-21')).toBe('2028-01-02')
+  })
+
+  it('still keeps the arrival for a limit or a value date in the days it newly reaches', () => {
+    for (const ahead of ['04/12/2026', '07/12/2026']) {
+      expect(dateIn(`Split your 47,15 EUR purchase, valid until ${ahead}`)).toBeNull()
+      expect(dateIn(`Fracciona tu compra de 47,15 EUR hasta el ${ahead}`)).toBeNull()
+      expect(dateIn(`Compra de 47,15 EUR en Example Shop. Fecha valor ${ahead}`)).toBeNull()
+      expect(dateIn(`Recibo de 47,15 EUR, fecha límite de pago ${ahead}`)).toBeNull()
+    }
+  })
+
+  it('reads every day of the window one way, written day first with its year, from any arrival of four years', () => {
+    // A date whose day and month could swap would read two ways if both orders fell in the window, and be refused.
+    const DAY = 86_400_000
+    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+    const unread: string[] = []
+    for (let arrival = Date.UTC(2026, 0, 1); arrival < Date.UTC(2030, 0, 1); arrival += DAY) {
+      for (let gap = -MESSAGE_DATE_WINDOW.daysBack; gap <= MESSAGE_DATE_WINDOW.daysForward; gap++) {
+        const day = iso(arrival + gap * DAY)
+        const [year, month, date] = day.split('-')
+        const read = dateIn(`Charge of 5,00 EUR on ${date}/${month}/${year}`, iso(arrival))
+        if (read !== day) unread.push(`${iso(arrival)}: ${day} read as ${read}`)
+      }
+    }
+    expect(unread).toEqual([])
   })
 
   it('works across a month end and a year end, giving a yearless date the year nearest the arrival', () => {
@@ -99,10 +137,10 @@ describe('messageDate: day and month either way round', () => {
   })
 
   it('uses neither when neither order lands in the window', () => {
-    // 3 April is 14 days ahead and 4 March 16 days back. The two orders of one date are always 27 days or more
+    // 3 April is 15 days ahead and 4 March 15 days back. The two orders of one date are always 27 days or more
     // apart (2 March and 3 February in a year with no 29 February), more than the window spans, so both can never
     // land in it.
-    expect(dateIn('Cargo 5,00 EUR el 03/04/2026', '2026-03-20')).toBeNull()
+    expect(dateIn('Cargo 5,00 EUR el 03/04/2026', '2026-03-19')).toBeNull()
   })
 
   it('reads a day and month with no year day first only, so a card expiry is never a day', () => {

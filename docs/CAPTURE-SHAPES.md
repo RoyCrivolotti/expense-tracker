@@ -77,8 +77,8 @@ so reading more kinds of date never changes a skeleton or what a template has le
 `2026/11/24`, `24/11/2026`, `24-11-26`, `24.11.2026`, `24/11`, and a day with a Spanish or English month name (`24 de
 noviembre`, `24 nov.`, `Nov 24, 2026`, `24-Nov`). A date with no year takes the year nearest the arrival. A day and month
 with no year are read day first only, since month first would read a card's expiry (`11/26`) as a day. The date is used
-only when it is the one date the words name, from 7 days before the push's arrival to 10 after (the oldest push the
-Worker takes is a week old, and a bank announces a direct debit a day or a few ahead), and only when it reads one way:
+only when it is the one date the words name, from 7 days before the push's arrival to 14 after (the oldest push the
+Worker takes is a week old, and a bank cannot hold a SEPA direct debit to announce more than 14 days before its charge), and only when it reads one way:
 `03/12/2026` counts when only one order of day and month lands in that window. A date up to three words after a limit
 word (`until`, `before`, `valid`, `expires`, `hasta`, `antes`, `válido`, `caduca`, `vence`, `vencimiento`, `límite`)
 keeps the arrival day, so `hasta el día 30/11` and a due date do too. A later date up to three words after a word saying
