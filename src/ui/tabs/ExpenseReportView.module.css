@@ -49,6 +49,9 @@
   top: 0;
   z-index: 1;
   display: flex;
+  /* With large text on a phone Back and the three ways out do not fit one line: the three take the next, whole. The
+     buttons give up side padding first, below 375px or with larger text. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -105,7 +108,7 @@
 .labelLong {
   display: none;
 }
-@media (min-width: 421px) {
+@media (min-width: 32em) {
   .labelShort {
     display: none;
   }
@@ -117,31 +120,30 @@
 .toolbarActions {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
+  margin-left: auto;
 }
 
-.closeBtn,
+.closeBtn {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem min(0.9rem, 3.84vw);
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
+}
 .secondaryBtn {
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--exp-line);
-  border-radius: 0.6rem;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.88rem;
-  cursor: pointer;
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.5rem min(0.9rem, 3.84vw);
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
 }
 
 .printBtn {
-  padding: 0.5rem 0.9rem;
-  border: none;
-  border-radius: 0.6rem;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 650;
-  cursor: pointer;
+  composes: filled reach from '#src/ui/components/buttons.module.css';
+  --button-padding: calc(0.5rem - 1px) calc(min(0.9rem, 3.84vw) - 1px);
+  --button-radius: 0.6rem;
+  --button-font-size: 0.88rem;
 }
 
 .sheet {

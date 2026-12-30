@@ -52,7 +52,7 @@ function PlanRow({
           >
             {plan.active ? 'Complete' : 'Reactivate'}
           </button>
-          <button type="button" className={`${defStyles.editBtn} ${styles.danger}`} onClick={onDelete}>
+          <button type="button" className={styles.deleteBtn} onClick={onDelete}>
             Delete
           </button>
         </div>

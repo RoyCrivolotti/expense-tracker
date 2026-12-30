@@ -128,7 +128,7 @@ export function ConfigDeleteControl({
     <>
       <button
         type="button"
-        className={`${styles.editBtn} ${styles.deleteBtn}`}
+        className={styles.deleteBtn}
         // What uses it is not known until the server has counted: it is asked for, and not taken to be nothing.
         disabled={config.usageCount === null && config.usage.note === 'reading'}
         onClick={() => {
