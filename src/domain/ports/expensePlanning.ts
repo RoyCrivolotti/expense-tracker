@@ -27,9 +27,11 @@ export interface ExpensePlanning {
     owner: string,
     id: number,
   ): Promise<void>
+  /** With a `requestKey` the plan is saved once, as `insertTransaction` saves a row. */
   createInstallmentPlan(
     owner: string,
     input: NewInstallmentPlan,
+    requestKey?: string,
   ): Promise<InstallmentPlan>
   updateInstallmentPlan(
     owner: string,

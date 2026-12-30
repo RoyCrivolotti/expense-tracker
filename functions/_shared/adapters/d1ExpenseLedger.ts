@@ -7,8 +7,8 @@ import { readSeries } from '../dbSeries'
 import { suggestDescriptions } from '../dbDescriptionSuggest'
 import { readUsage } from '../dbUsage'
 import { readExportChunk } from '../dbExport'
-import { deleteTransaction, insertTransaction, updateTransaction } from '../dbTransactionWrite'
-import { bulkInsertTransactions, bulkUpdateTransactions, deleteTransactions } from '../dbTransactionBulkWrite'
+import { deleteTransaction, updateTransaction } from '../dbTransactionWrite'
+import { bulkUpdateTransactions, deleteTransactions } from '../dbTransactionBulkWrite'
 import { addLabelsToTransactions, bulkUpdateTransactionsByFilter } from '../dbBulkEdit'
 import { setStatementPaid } from '../dbStatements'
 import { clearCashActual, setCashActual } from '../dbCashActuals'
@@ -90,7 +90,6 @@ export function ledgerReads(env: Env): LedgerReads {
 
 type LedgerWrites = Pick<
   ExpenseRepository,
-  | 'insertTransaction'
   | 'updateTransaction'
   | 'deleteTransaction'
   | 'deleteTransactions'
@@ -100,16 +99,11 @@ type LedgerWrites = Pick<
   | 'setStatementPaid'
   | 'setCashActual'
   | 'clearCashActual'
-  | 'bulkInsertTransactions'
 >
 
 /** Writes to transactions, one or many, and to the statements and cash actuals that hang off them. */
 export function ledgerWrites(env: Env): LedgerWrites {
   return {
-    insertTransaction: (
-      owner,
-      input,
-    ) => insertTransaction(env, owner, input),
     updateTransaction: (
       owner,
       id,
@@ -154,10 +148,6 @@ export function ledgerWrites(env: Env): LedgerWrites {
       owner,
       yearMonth,
     ) => clearCashActual(env, owner, yearMonth),
-    bulkInsertTransactions: (
-      owner,
-      inputs,
-    ) => bulkInsertTransactions(env, owner, inputs),
   }
 }
 

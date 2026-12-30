@@ -63,7 +63,7 @@ function bulkFollowUpStatements(
  * than per row: the same ids repeat across an import, and the point is to know
  * before the first write whether any of them is going to fail.
  */
-async function assertBulkInsertOwnership(
+export async function assertBulkInsertOwnership(
   env: Env,
   owner: string,
   inputs: NewTransaction[],
@@ -84,7 +84,7 @@ async function assertBulkInsertOwnership(
  * insert is guarded on its own, and without this the loop would save the rows ahead of the one refused. One read of
  * `ledger_months` for the months the request names.
  */
-async function assertMonthsTakeImport(
+export async function assertMonthsTakeImport(
   env: Env,
   owner: string,
   inputs: NewTransaction[],
@@ -100,6 +100,7 @@ async function assertMonthsTakeImport(
   if (over) throw monthOverflow(over)
 }
 
+/** For a request with no key. One with a key goes to `insertTransactionsOnce`. */
 export async function bulkInsertTransactions(
   env: Env,
   owner: string,

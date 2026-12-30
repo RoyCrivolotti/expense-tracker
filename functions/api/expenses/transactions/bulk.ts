@@ -10,6 +10,7 @@ import {
   parseBulkFilterEdit,
 } from '#src/domain/application/bulkEditService.ts'
 import { mapAppError } from '#functions/_shared/mapAppError.ts'
+import { refusedCreate, requestKeyOf } from '#functions/_shared/requestKeys.ts'
 import { assertRevisionUnchanged } from '#functions/_shared/revisionPrecondition.ts'
 import { receiptStore } from '#functions/_shared/receiptStoreFactory.ts'
 import { deleteWithReceipts } from '#functions/_shared/receiptService.ts'
@@ -28,9 +29,9 @@ export const onRequestPost: PagesFunction<Env, string, ExpensesData> = async (co
   const body = await readJson<BulkCreateBody>(context.request, BULK_CREATE_BODY_BYTES)
   const { repo, owner } = context.data
   try {
-    return json(await bulkCreateTransactions(repo, owner, body.transactions), 201)
+    return json(await bulkCreateTransactions(repo, owner, body.transactions, requestKeyOf(context.request)), 201)
   } catch (error) {
-    mapAppError(error)
+    return refusedCreate(error)
   }
 }
 

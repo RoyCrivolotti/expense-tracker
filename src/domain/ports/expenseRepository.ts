@@ -1,4 +1,4 @@
-import type { ExpenseAttachments, ExpenseLedgerReads, ExpenseLedgerWrites } from './expenseLedger'
+import type { ExpenseAttachments, ExpenseLedgerCreates, ExpenseLedgerReads, ExpenseLedgerWrites } from './expenseLedger'
 import type { ExpensePlanning, ExpenseWealth } from './expensePlanning'
 import type { ExpenseFlagsAndLabels, ExpenseReference } from './expenseReference'
 
@@ -6,6 +6,7 @@ import type { ExpenseFlagsAndLabels, ExpenseReference } from './expenseReference
 export interface ExpenseRepository
   extends
     ExpenseLedgerReads,
+    ExpenseLedgerCreates,
     ExpenseLedgerWrites,
     ExpenseAttachments,
     ExpenseFlagsAndLabels,

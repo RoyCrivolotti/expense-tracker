@@ -4,7 +4,7 @@ import { withoutSettlement } from '../domain/engine/flagGroups'
 import type { StoredTransaction, Transaction } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { dropAttachmentsFor } from './inMemoryAttachments'
-import { monthFullMessage, monthOverflowMessage, rowsPerMonth } from '../domain/data/monthBound'
+import { monthFullMessage } from '../domain/data/monthBound'
 import {
   assertMonthsHaveRoom,
   assertOwnedAccount,
@@ -85,12 +85,6 @@ export function insertOne(
   maybeApplyAutoLabel(store, stored.id, input.flagId ?? undefined)
   return deriveOne(stored, store.accounts, store.statements, store.transactionLabels)
 }
-
-export const insertTransaction: Op<'insertTransaction'> = (
-  state,
-  owner,
-  input,
-) => Promise.resolve(insertOne(state, owner, input))
 
 /** An edit that moves the row to another month needs room there; one that leaves it where it is never does. */
 function assertRoomToMove(
@@ -180,18 +174,4 @@ export const deleteTransactions: Op<'deleteTransactions'> = (
   dropAttachmentsFor(state, owner, store, ids)
   releaseSettledBy(store, ids)
   return Promise.resolve(before - store.transactions.length)
-}
-
-export const bulkInsertTransactions: Op<'bulkInsertTransactions'> = (
-  state,
-  owner,
-  inputs,
-) => {
-  // Mirrors the D1 adapter, which refuses the whole request before the first row is written.
-  assertMonthsHaveRoom(
-    state.storeFor(owner),
-    rowsPerMonth(inputs.map((input) => input.budgetMonth)),
-    monthOverflowMessage,
-  )
-  return Promise.resolve(inputs.map((input) => insertOne(state, owner, input)))
 }

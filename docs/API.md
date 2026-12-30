@@ -227,12 +227,12 @@ One chunk of one table of the owner's ledger as NDJSON, for the CSV export and t
 ## Bulk transaction routes
 
 `POST`, `PATCH` and `DELETE /transactions/bulk` are in [`bulk.ts`](../functions/api/expenses/transactions/bulk.ts) and
-`POST /transactions/bulk/labels` in [`bulk/labels.ts`](../functions/api/expenses/transactions/bulk/labels.ts). The
-single-row `POST /transactions` and `PATCH` and `DELETE /transactions/:id` sit beside them.
+`POST /transactions/bulk/labels` in [`bulk/labels.ts`](../functions/api/expenses/transactions/bulk/labels.ts), the
+single-row routes beside them. `POST /transactions`, `/transactions/bulk`, `/installment-plans` and the To review submit take an `Idempotency-Key` (16 to 64 letters, digits, `-`, `_`; else a 400): a repeat saves nothing and gets the first one's answer, and a key with other content is a 409 with `code: "saved-differently"` and the row, rows or plan in `saved` ([decision](./decisions/save-once.md)).
 
 - **`POST /transactions/bulk`** with `{ transactions: [...] }` answers 201 with `{ created, transactions }`. The whole
-  batch is validated before anything is written and a bad row is a 400 that names it ("Row 7: ..."). Rows are inserted
-  one at a time, because a plan-linked row reads the installment index of the row before it.
+  batch is validated before anything is written and a bad row is a 400 that names it ("Row 7: ..."). With a key the
+  rows go in one batch, and a `planId` among several is a 400. With none they go in one at a time, since a plan-linked row reads the index of the row before it.
 - **`PATCH /transactions/bulk`** takes rows by id or by filter. `patch` may hold `categoryId`, `accountId`, `type`,
   `date`, `budgetMonth`, `flagId`, `settledBy` and `description`, and at least one.
   - By id, `{ ids, patch }` answers `{ updated, transactions }`. A reimbursement that would settle a row already settled

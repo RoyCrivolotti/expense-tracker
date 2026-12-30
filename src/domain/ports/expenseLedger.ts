@@ -101,12 +101,33 @@ export interface ExpenseLedgerReads {
   ): Promise<ExportChunk>
 }
 
-/** Writing transactions, one at a time and in bulk, and what a statement or a month records. */
-export interface ExpenseLedgerWrites {
+/** Adding transactions, one or several. */
+export interface ExpenseLedgerCreates {
+  /**
+   * With a `requestKey` (`requestKey.ts`) the row is saved once however often the call is made: a repeat returns the
+   * row the first one saved. The same key with other content throws `SavedDifferentlyError`.
+   */
   insertTransaction(
     owner: string,
     input: NewTransaction,
+    requestKey?: string,
   ): Promise<Transaction>
+  /** With a `requestKey` as `insertTransaction`, and the rows are saved together or not at all. */
+  bulkInsertTransactions(
+    owner: string,
+    inputs: NewTransaction[],
+    requestKey?: string,
+  ): Promise<Transaction[]>
+  /** The rows the key has saved, or null when it has saved none. Saves nothing. */
+  transactionsSavedUnder(
+    owner: string,
+    inputs: NewTransaction[],
+    requestKey: string,
+  ): Promise<Transaction[] | null>
+}
+
+/** Changing and deleting transactions, one at a time and in bulk, and what a statement or a month records. */
+export interface ExpenseLedgerWrites {
   updateTransaction(
     owner: string,
     id: number,
@@ -161,10 +182,6 @@ export interface ExpenseLedgerWrites {
     owner: string,
     yearMonth: string,
   ): Promise<void>
-  bulkInsertTransactions(
-    owner: string,
-    inputs: NewTransaction[],
-  ): Promise<Transaction[]>
 }
 
 /** Receipt metadata. The bytes belong to the receipt store. */

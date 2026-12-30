@@ -3,13 +3,7 @@ import type { AccountStatement, CashActual } from '../domain/types'
 import { addLabelsToTransactions, bulkUpdateTransactions, bulkUpdateTransactionsByFilter } from './inMemoryBulkWrites'
 import { assertOwnedAccount } from './inMemoryGuards'
 import { type InMemoryState, type Op, using } from './inMemoryStore'
-import {
-  bulkInsertTransactions,
-  deleteTransaction,
-  deleteTransactions,
-  insertTransaction,
-  updateTransaction,
-} from './inMemoryTransactionWrites'
+import { deleteTransaction, deleteTransactions, updateTransaction } from './inMemoryTransactionWrites'
 
 export const setStatementPaid: Op<'setStatementPaid'> = (
   state,
@@ -70,7 +64,6 @@ export const clearCashActual: Op<'clearCashActual'> = (
 
 export function ledgerWrites(state: InMemoryState): ExpenseLedgerWrites {
   return {
-    insertTransaction: using(state, insertTransaction),
     updateTransaction: using(state, updateTransaction),
     deleteTransaction: using(state, deleteTransaction),
     deleteTransactions: using(state, deleteTransactions),
@@ -80,6 +73,5 @@ export function ledgerWrites(state: InMemoryState): ExpenseLedgerWrites {
     setStatementPaid: using(state, setStatementPaid),
     setCashActual: using(state, setCashActual),
     clearCashActual: using(state, clearCashActual),
-    bulkInsertTransactions: using(state, bulkInsertTransactions),
   }
 }

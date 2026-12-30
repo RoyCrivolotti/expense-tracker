@@ -70,6 +70,45 @@ function maybeApplyAutoLabelStatement(
   ).bind(transactionId, owner, flagId, owner)
 }
 
+/**
+ * One row's insert. It inserts none, and returns no row, when the month is full. `requestKey` is what the row keeps of
+ * its request's key: the column is named only when there is one, so a row without a key needs no migration 0056.
+ */
+export function insertRowStatement(
+  env: Env,
+  owner: string,
+  input: NewTransaction,
+  planLink: { planId: number; installmentIndex: number } | null,
+  requestKey?: string,
+): D1PreparedStatement {
+  // The month's room is read by the insert itself, so two inserts into a month with room for one cannot both land.
+  const room = roomForOneSql(owner, input.budgetMonth)
+  const [column, mark, key] = requestKey === undefined ? ['', '', []] : [', request_key', ', ?', [requestKey]]
+  return env.DB.prepare(
+    `INSERT INTO transactions
+       (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, notes, plan_id, installment_index, flag_id${column})
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${mark} WHERE ${room.sql} RETURNING *`,
+  ).bind(
+    owner,
+    input.date,
+    input.budgetMonth,
+    input.description,
+    descriptionNorm(input.description),
+    input.accountId,
+    input.categoryId,
+    input.type,
+    input.amountCents,
+    input.cancelled ? 1 : 0,
+    input.notes ?? null,
+    planLink?.planId ?? null,
+    planLink?.installmentIndex ?? null,
+    input.flagId ?? null,
+    ...key,
+    ...room.params,
+  )
+}
+
+/** For a request with no key. One with a key goes to `insertTransactionsOnce`. */
 export async function insertTransaction(
   env: Env,
   owner: string,
@@ -79,31 +118,7 @@ export async function insertTransaction(
   await assertOwnedCategory(env, owner, input.categoryId)
   if (input.flagId != null) await assertOwnedFlag(env, owner, input.flagId)
   const planLink = await resolvePlanLink(env, owner, input)
-  // The month's room is read by the insert itself, so two inserts into a month with room for one cannot both land.
-  const room = roomForOneSql(owner, input.budgetMonth)
-  const row = await env.DB.prepare(
-    `INSERT INTO transactions
-       (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, notes, plan_id, installment_index, flag_id)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${room.sql} RETURNING *`,
-  )
-    .bind(
-      owner,
-      input.date,
-      input.budgetMonth,
-      input.description,
-      descriptionNorm(input.description),
-      input.accountId,
-      input.categoryId,
-      input.type,
-      input.amountCents,
-      input.cancelled ? 1 : 0,
-      input.notes ?? null,
-      planLink?.planId ?? null,
-      planLink?.installmentIndex ?? null,
-      input.flagId ?? null,
-      ...room.params,
-    )
-    .first<TxnRow>()
+  const row = await insertRowStatement(env, owner, input, planLink).first<TxnRow>()
   // The room is the only condition the insert has, so no row means the month is full.
   if (!row) throw monthFull(input.budgetMonth)
   if (planLink) await maybeCompletePlan(env, owner, planLink.planId)

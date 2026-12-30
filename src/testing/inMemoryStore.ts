@@ -41,6 +41,8 @@ export interface OwnerStore {
   transactionLabels: { transactionId: number; labelId: number }[]
   attachments: TransactionAttachment[]
   transactions: StoredTransaction[]
+  /** What each request key saved, and what it was asked to save (`askedForTransactions`, `askedForPlan`). */
+  savedUnder: Map<string, { ids: number[]; asked: string }>
   statements: AccountStatement[]
   cashActuals: CashActual[]
   settings: ExpenseSettings
@@ -105,6 +107,7 @@ export function emptyStore(seed: ExpenseRepositorySeed = {}): OwnerStore {
     // store's source of truth for which labels a transaction carries is
     // `transactionLabels` above, seeded through the dedicated field instead.
     transactions: (seed.transactions ?? []).map(({ status: _status, labelIds: _labelIds, ...stored }) => stored),
+    savedUnder: new Map(),
     statements: list(seed.accountStatements),
     cashActuals: list(seed.cashActuals),
     settings: { ...DEFAULT_SETTINGS, ...seed.settings },

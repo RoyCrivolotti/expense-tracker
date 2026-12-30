@@ -6,6 +6,7 @@ import { ledgerWrites } from './inMemoryLedgerWrites'
 import { planning } from './inMemoryPlanning'
 import { wealth } from './inMemoryWealth'
 import { reference } from './inMemoryReference'
+import { ledgerCreates } from './inMemoryTransactionCreates'
 import { createState, type ExpenseRepositorySeed } from './inMemoryStore'
 
 /**
@@ -19,6 +20,7 @@ export function inMemoryExpenseRepository(
   const state = createState(seed, seedOwner)
   return {
     ...ledgerReads(state),
+    ...ledgerCreates(state),
     ...ledgerWrites(state),
     ...attachments(state),
     ...flagsAndLabels(state),

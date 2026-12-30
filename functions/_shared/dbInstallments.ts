@@ -1,9 +1,11 @@
 import type { NewInstallmentPlan } from '#src/domain/data/dataSource.ts'
+import { askedForPlan } from '#src/domain/data/savedRequest.ts'
 import type { InstallmentPlan } from '#src/domain/types.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory } from './ownership'
 import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
+import { findSaved, keyUnusedGuard, saveOnce, storedKeyOf } from './requestKeys'
 
 type ColumnMap = Record<keyof NewInstallmentPlan, string>
 
@@ -28,6 +30,40 @@ function coerce(
   return value ?? null
 }
 
+/** `requestKey` is what the plan keeps of its request's key; the column is named only when there is one. */
+function insertPlanStatement(
+  env: Env,
+  owner: string,
+  input: NewInstallmentPlan,
+  requestKey?: string,
+): D1PreparedStatement {
+  const [column, mark, key] = requestKey === undefined ? ['', '', []] : [', request_key', ', ?', [requestKey]]
+  return env.DB.prepare(
+    `INSERT INTO installment_plans
+       (owner, description, total_count, amount_cents, account_id, category_id, type,
+        anchor_budget_month, start_installment_index, due_day_of_month, active${column})
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${mark}) RETURNING *`,
+  ).bind(
+    owner,
+    input.description,
+    input.totalCount,
+    input.amountCents,
+    input.accountId,
+    input.categoryId,
+    input.type,
+    input.anchorBudgetMonth,
+    input.startInstallmentIndex,
+    input.dueDayOfMonth ?? null,
+    input.active ? 1 : 0,
+    ...key,
+  )
+}
+
+const planFrom = (row: InstallmentPlanRow | null | undefined): InstallmentPlan => {
+  if (!row) throw new HttpError(500, 'Installment plan insert failed')
+  return toInstallmentPlan(row)
+}
+
 export async function createInstallmentPlan(
   env: Env,
   owner: string,
@@ -35,28 +71,36 @@ export async function createInstallmentPlan(
 ): Promise<InstallmentPlan> {
   await assertOwnedAccount(env, owner, input.accountId)
   await assertOwnedCategory(env, owner, input.categoryId)
-  const row = await env.DB.prepare(
-    `INSERT INTO installment_plans
-       (owner, description, total_count, amount_cents, account_id, category_id, type,
-        anchor_budget_month, start_installment_index, due_day_of_month, active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-  )
-    .bind(
-      owner,
-      input.description,
-      input.totalCount,
-      input.amountCents,
-      input.accountId,
-      input.categoryId,
-      input.type,
-      input.anchorBudgetMonth,
-      input.startInstallmentIndex,
-      input.dueDayOfMonth ?? null,
-      input.active ? 1 : 0,
-    )
-    .first<InstallmentPlanRow>()
-  if (!row) throw new HttpError(500, 'Installment plan insert failed')
-  return toInstallmentPlan(row)
+  return planFrom(await insertPlanStatement(env, owner, input).first<InstallmentPlanRow>())
+}
+
+/** Saves the plan the first time `key` is seen, and answers every later sending of the request with that plan. */
+export async function createInstallmentPlanOnce(
+  env: Env,
+  owner: string,
+  input: NewInstallmentPlan,
+  key: string,
+): Promise<InstallmentPlan> {
+  const stored = await storedKeyOf(key, askedForPlan(input))
+  return saveOnce({
+    find: () => findSaved(env.DB, 'installment_plans', owner, key, stored),
+    read: async ([id]) =>
+      planFrom(
+        await env.DB.prepare('SELECT * FROM installment_plans WHERE id = ? AND owner = ?')
+          .bind(id, owner)
+          .first<InstallmentPlanRow>(),
+      ),
+    save: async () => {
+      await assertOwnedAccount(env, owner, input.accountId)
+      await assertOwnedCategory(env, owner, input.categoryId)
+      const [, inserted] = await env.DB.batch<InstallmentPlanRow>([
+        keyUnusedGuard(env.DB, 'installment_plans', owner, key),
+        insertPlanStatement(env, owner, input, `${stored}:0`),
+      ])
+      return planFrom(inserted?.results[0])
+    },
+    saveWithoutKey: () => createInstallmentPlan(env, owner, input),
+  })
 }
 
 export async function updateInstallmentPlan(

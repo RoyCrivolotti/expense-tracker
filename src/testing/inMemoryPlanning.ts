@@ -1,4 +1,5 @@
 import { validateDueDay, validatePlanInput } from '../domain/application/installmentPlanService'
+import { SavedDifferentlyError, askedForPlan } from '../domain/data/savedRequest'
 import type { NewGoalScenario, NewInstallmentPlan } from '../domain/data/dataSource'
 import type { ExpensePlanning } from '../domain/ports/expensePlanning'
 import type { GoalScenario, InstallmentPlan, StoredTransaction } from '../domain/types'
@@ -67,9 +68,16 @@ export const createInstallmentPlan: Op<'createInstallmentPlan'> = (
   state,
   owner,
   input,
+  requestKey,
 ) => {
   const store = state.storeFor(owner)
   const validated = validatePlanInput(input)
+  const request = requestKey === undefined ? undefined : store.savedUnder.get(`plan:${requestKey}`)
+  const before = store.installmentPlans.find((p) => request?.ids.includes(p.id))
+  if (request && before) {
+    if (request.asked !== askedForPlan(validated)) return Promise.reject(new SavedDifferentlyError(before))
+    return Promise.resolve({ ...before })
+  }
   assertOwnedAccount(store, validated.accountId)
   assertOwnedCategory(store, validated.categoryId)
   const { dueDayOfMonth, ...rest } = validated
@@ -79,6 +87,8 @@ export const createInstallmentPlan: Op<'createInstallmentPlan'> = (
     ...(dueDayOfMonth != null ? { dueDayOfMonth } : {}),
   }
   store.installmentPlans.push(plan)
+  if (requestKey !== undefined)
+    store.savedUnder.set(`plan:${requestKey}`, { ids: [plan.id], asked: askedForPlan(validated) })
   return Promise.resolve({ ...plan })
 }
 

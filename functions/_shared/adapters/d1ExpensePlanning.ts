@@ -1,7 +1,12 @@
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
 import { activateScenario, createScenario, deleteScenario, updateScenario } from '../dbScenarios'
-import { createInstallmentPlan, deleteInstallmentPlan, updateInstallmentPlan } from '../dbInstallments'
+import {
+  createInstallmentPlan,
+  createInstallmentPlanOnce,
+  deleteInstallmentPlan,
+  updateInstallmentPlan,
+} from '../dbInstallments'
 import { createWealthAccount, deleteWealthAccount, updateWealthAccount } from '../dbWealth'
 import { createWealthCheckin, deleteWealthCheckin, updateWealthCheckin } from '../dbWealthCheckins'
 
@@ -39,7 +44,11 @@ export function planning(env: Env): Planning {
     createInstallmentPlan: (
       owner,
       input,
-    ) => createInstallmentPlan(env, owner, input),
+      requestKey,
+    ) =>
+      requestKey === undefined
+        ? createInstallmentPlan(env, owner, input)
+        : createInstallmentPlanOnce(env, owner, input, requestKey),
     updateInstallmentPlan: (
       owner,
       id,

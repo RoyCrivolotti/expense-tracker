@@ -1,10 +1,11 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { ExpenseAttachments, ExpenseLedgerReads, ExpenseLedgerWrites } from './expenseLedger'
+import type { ExpenseAttachments, ExpenseLedgerCreates, ExpenseLedgerReads, ExpenseLedgerWrites } from './expenseLedger'
 import type { ExpensePlanning, ExpenseWealth } from './expensePlanning'
 import type { ExpenseFlagsAndLabels, ExpenseReference } from './expenseReference'
 
 type Roles = {
   ledgerReads: ExpenseLedgerReads
+  ledgerCreates: ExpenseLedgerCreates
   ledgerWrites: ExpenseLedgerWrites
   attachments: ExpenseAttachments
   flagsAndLabels: ExpenseFlagsAndLabels
