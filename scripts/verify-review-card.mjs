@@ -24,6 +24,7 @@ import { checkMuteFits, checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkNameDoubt } from './verifyReviewDoubt.mjs'
+import { startReviewServer } from './verifyReviewServer.mjs'
 import { checkManyNames, checkNames } from './verifyReviewNames.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 import { openingGone } from './openingGone.mjs'
@@ -114,16 +115,43 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
+/** What the server answers the card with for these payments. */
+function listOf(recommendations) {
+  const dueCount = recommendations.filter((r) => countsOn(r, NOW.slice(0, 10))).length
+  return { recommendations, next: null, openCount: recommendations.length, dueCount }
+}
+
+/** Answers the list and the saves in place of the server. `refuse` turns the first save away. */
+async function answerInBrowser(
+  context,
+  all,
+  refuse,
+) {
+  // The list is read again after an answer to "Same payment?", and a yes takes a payment off it.
+  const gone = new Set()
+  context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
+  await context.route('**/api/recommendations?*', (route) =>
+    route.fulfill({ json: listOf(all.filter((r) => !gone.has(r.id))) }),
+  )
+  let refused = !refuse
+  await context.route('**/api/recommendations/*/submit', (route) => {
+    if (refused) return route.fulfill({ json: { id: 9000 } })
+    refused = true
+    return route.fulfill({ status: 409, json: REFUSAL })
+  })
+}
+
 /**
  * The Dashboard with one of the invented lists waiting, the card open unless `fold` says otherwise. `refuse` makes the
  * first save answer that the payment looks like an entry the person already has. Motion is off unless `motion` says.
- * `stepped` lets a check move the page's timers on by hand.
+ * `stepped` lets a check move the page's timers on by hand. `counted` answers the list and the decisions from a server
+ * (`verifyReviewServer.mjs`) and not in the browser, for a check of what arrives once the page has gone.
  */
 async function openCard(
   browser,
   viewport,
   set,
-  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce', stepped = false } = {},
+  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce', stepped = false, counted = false } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -135,20 +163,8 @@ async function openCard(
   if (stepped) await context.clock.install({ time: new Date(NOW) })
   else await context.clock.setFixedTime(new Date(NOW))
   const all = SETS[set]()
-  // The list is read again after an answer to "Same payment?", and a yes takes a payment off it.
-  const gone = new Set()
-  context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
-  await context.route('**/api/recommendations?*', (route) => {
-    const recommendations = all.filter((r) => !gone.has(r.id))
-    const dueCount = recommendations.filter((r) => countsOn(r, NOW.slice(0, 10))).length
-    return route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length, dueCount } })
-  })
-  let refused = !refuse
-  await context.route('**/api/recommendations/*/submit', (route) => {
-    if (refused) return route.fulfill({ json: { id: 9000 } })
-    refused = true
-    return route.fulfill({ status: 409, json: REFUSAL })
-  })
+  const server = counted ? await startReviewServer(BASE, listOf(all)) : null
+  if (!server) await answerInBrowser(context, all, refuse)
   const page = await context.newPage()
   await page.addInitScript(
     ([selected, folded]) => {
@@ -158,14 +174,14 @@ async function openCard(
     },
     [theme, fold],
   )
-  await page.goto(`${BASE}/`)
+  await page.goto(`${server?.origin ?? BASE}/`)
   await page
     .getByRole('heading', { name: /to review/i })
     .first()
     .waitFor({ timeout: 30000 })
   await openingGone(page)
   await page.waitForTimeout(400)
-  return { page, context }
+  return { page, context, server }
 }
 
 const dialog = (page) => page.getByRole('dialog', { name: 'Review payment' })

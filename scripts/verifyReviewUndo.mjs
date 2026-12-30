@@ -19,14 +19,18 @@ async function recordSends(context) {
   return sends
 }
 
-/** The card of a set with two payments to add, a pair, and the page's timers stopped. */
+/**
+ * The card of a set with two payments to add, a pair, and the page's timers stopped. `counted` notes the sends at a server
+ * and not in the browser (`openCard`).
+ */
 async function openStepped(
   { openCard, card },
   browser,
   viewport,
+  counted = false,
 ) {
-  const { page, context } = await openCard(browser, viewport, 'undo', { stepped: true })
-  const sends = await recordSends(context)
+  const { page, context, server } = await openCard(browser, viewport, 'undo', { stepped: true, counted })
+  const sends = server?.decisions ?? (await recordSends(context))
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)))
   const add = () => card(page).getByRole('button', { name: /^Add / }).first().click()
   const same = () =>
@@ -44,7 +48,7 @@ async function openStepped(
     // The answers come from this process, so they are through once the page has answered one more call.
     await page.waitForFunction(() => true)
   }
-  return { page, context, sends, add, same, mark, run }
+  return { page, context, server, sends, add, same, mark, run }
 }
 
 /** Waits for the sends to be as many as wanted, which a request needs a moment for, and says what they were. */
@@ -103,20 +107,26 @@ export async function checkUndoOrder(
   }
 }
 
-/** Closing the page with two held starts both sends, in order. */
+/**
+ * Closing the page with two held sends both. They are counted where they arrive, since the page is gone by then, and in
+ * any order: each has a connection of its own, and either can be the quicker. `usePendingAction.test.tsx` has the order
+ * they start in.
+ */
 export async function checkUndoLeave(
   helpers,
   browser,
   viewport,
 ) {
   const where = `${viewport.name} undo`
-  const { page, context, sends, same, mark } = await openStepped(helpers, browser, viewport)
+  const { page, context, server, sends, same, mark } = await openStepped(helpers, browser, viewport, true)
   await same()
   await mark()
   await page.goto('about:blank')
-  const seen = await settled(page, sends, 2)
-  helpers.check(where, 'closing the page starts both sends, oldest first', seen === 'same, card-bill', seen)
+  await settled(page, sends, 2)
+  const seen = [...sends].sort().join(', ')
+  helpers.check(where, 'closing the page sends both', seen === 'card-bill, same', seen || 'none')
   await context.close()
+  await server.close()
 }
 
 /**

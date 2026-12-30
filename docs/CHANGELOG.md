@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A decision is saved when you leave the page at once)
+
+- **In Chrome and Edge, a payment you decided on in To review stays decided if you reload or leave the page straight away.** The save waits ten seconds so that you can undo it, and goes out early when the page closes. About half of those early saves never arrived, and the payment was back in To review the next time. Safari and the iPhone were not affected.
+
 ## December 2026 (A suggested refund always asks for a look)
 
 - **A payment To review suggests as a refund now has Review instead of the one-tap Add, and asks "Is it a refund?".** The suggestion comes from what you saved before, for messages worded like it or for a monthly payment it matches, and a purchase added as a refund by mistake puts your spending off by twice its amount. Its notification asks the same, and the opened payment says why. Expenses and income are added in one tap as before.

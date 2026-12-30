@@ -7,6 +7,7 @@ import { NetworkOnly } from 'workbox-strategies'
 import { badgeOf, landingUrl, openReview, showPush } from './push'
 import { isTheFile } from './precacheAnswer'
 import { NAVIGATION_ANSWER_SECONDS, SHELL_URL, isShellNavigation, isSignInNavigation } from './shellNavigation'
+import { sendSavesStraight } from './straightToNetwork'
 
 /**
  * The app's service worker. `scripts/check-service-worker.mjs` runs the built file on every verify, and
@@ -17,6 +18,8 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<PrecacheEn
 // A new worker takes over at once, and the app's update prompt reloads the page.
 void self.skipWaiting()
 clientsClaim()
+
+self.addEventListener('install', sendSavesStraight)
 
 // The shell and the assets it names, from this build (the plugin fills in `__WB_MANIFEST`). An empty directory index
 // (Workbox types it as a string, and any falsy value turns it off) keeps `/`, the URL the installed app launches at,
