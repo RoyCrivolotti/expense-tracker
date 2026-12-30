@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (One refund no longer makes refunds of the rest)
+
+- **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
+
 ## December 2026 (Lighter cards in the dark theme)
 
 - **Cards in the dark theme are a little lighter**, so they stand out from the page in daylight too. Fields, chips and the lines between rows are lighter with them. The light theme is as it was, and nothing has moved.

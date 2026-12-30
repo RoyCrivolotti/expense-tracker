@@ -67,7 +67,15 @@ function world(rows: Transaction[]) {
 }
 
 /** A wording the person has added payments from before. */
-const KNOWN_WORDING = { accepts: 3, amountSlot: null, amountMark: null, type: null, accountId: null, ignoredAt: null }
+const KNOWN_WORDING = {
+  accepts: 3,
+  amountSlot: null,
+  amountMark: null,
+  type: null,
+  typeStreak: 0,
+  accountId: null,
+  ignoredAt: null,
+}
 
 /** `votes` saves as `description` at one price, or at any. */
 const saved = (

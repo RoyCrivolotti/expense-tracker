@@ -93,7 +93,15 @@ const oldGym = groupTransactions([...ledger]).find((g) => g.label === 'Old Gym')
 const GYM_STOPPED: StoppedSeries = { [groupKeyString(oldGym.key)]: { after: '2026-10-20' } }
 
 /** A wording the person has added payments from before. */
-const KNOWN_WORDING = { accepts: 3, amountSlot: null, amountMark: null, type: null, accountId: null, ignoredAt: null }
+const KNOWN_WORDING = {
+  accepts: 3,
+  amountSlot: null,
+  amountMark: null,
+  type: null,
+  typeStreak: 0,
+  accountId: null,
+  ignoredAt: null,
+}
 
 /** One row of capture's memory of a bank name: `votes` saves as `description`, at one price or at any. */
 const saved = (

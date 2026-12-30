@@ -1528,7 +1528,7 @@ export interface Lesson {
   testedIn?: ExistingTest
 }
 
-const ACCEPTED = 'amountSlot 4, amountMark comma, type expense, accountId 1'
+const ACCEPTED = 'amountSlot 4, amountMark comma, type expense, typeStreak 1, accountId 1'
 const ONE_ADD: Taught = { wording: `accepts 1, ${ACCEPTED}`, merchant: 'Example Cafe is Coffee', card: 'nothing' }
 const lessons = inFile('functions/api/recommendations/recommendationLearning.integration.test.ts')
 const cardBills = inFile('functions/api/recommendations/cardBillRoutes.integration.test.ts')

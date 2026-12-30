@@ -14,7 +14,7 @@ import { EVENT_NUMBERS_SET } from './captureEventsSql'
  * null when the push has none or it was evicted, which `known` tells apart from a template with nothing learned.
  */
 export const EVENT_OF_RECOMMENDATION_SQL = `SELECT e.template_id, e.slots, e.last4, t.template_id AS known,
-t.accepts, t.amount_slot, t.amount_mark, t.type, t.account_id, t.ignored_at
+t.accepts, t.amount_slot, t.amount_mark, t.type, t.type_streak, t.account_id, t.ignored_at
 FROM capture_events e LEFT JOIN capture_templates t ON t.owner = e.owner AND t.template_id = e.template_id
 WHERE e.owner = ?1 AND e.rec_id = ?2 ORDER BY e.grouped, e.received_at, e.id LIMIT 1`
 
@@ -25,7 +25,7 @@ WHERE e.owner = ?1 AND e.rec_id = ?2 ORDER BY e.grouped, e.received_at, e.id LIM
  * the next decision on that template carries on from what was kept.
  */
 export const LEARN_DECISION_SQL = `UPDATE capture_templates SET accepts = ?3, amount_slot = ?4, amount_mark = ?5, type = ?6,
-account_id = ?7
+account_id = ?7, type_streak = ?9
 WHERE owner = ?1 AND template_id = ?2
 AND EXISTS (SELECT 1 FROM capture_events WHERE owner = ?1 AND rec_id = ?8 AND outcome IS NULL)`
 
@@ -57,6 +57,8 @@ export interface FactsRow {
   amount_slot: number | null
   amount_mark: string | null
   type: string | null
+  /** Read only by the step that learns from a decision. The list's reads leave it out, and it counts as 0 there. */
+  type_streak?: number | null
   account_id: number | null
   ignored_at: string | null
 }
@@ -90,6 +92,7 @@ export function toFacts(row: FactsRow): TemplateFacts {
     amountSlot: row.amount_slot,
     amountMark: row.amount_mark as Candidate['mark'] | null,
     type: row.type,
+    typeStreak: row.type_streak ?? 0,
     accountId: row.account_id,
     ignoredAt: row.ignored_at,
   }
@@ -112,5 +115,5 @@ export function learnParams(
   templateId: string,
   f: TemplateFacts,
 ): Array<string | number | null> {
-  return [owner, templateId, f.accepts, f.amountSlot, f.amountMark, f.type, f.accountId, recId]
+  return [owner, templateId, f.accepts, f.amountSlot, f.amountMark, f.type, f.accountId, recId, f.typeStreak]
 }

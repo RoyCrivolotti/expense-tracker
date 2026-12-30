@@ -8,6 +8,7 @@ const facts = (over: Partial<TemplateFacts> = {}): TemplateFacts => ({
   amountSlot: null,
   amountMark: null,
   type: null,
+  typeStreak: 0,
   accountId: null,
   ignoredAt: null,
   ...over,

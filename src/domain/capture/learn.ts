@@ -13,8 +13,13 @@ export interface TemplateFacts {
   amountSlot: number | null
   /** The decimal mark that reading assumed. */
   amountMark: Candidate['mark'] | null
-  /** The type of the last row the person saved from a push of this template whose amount had no sign. */
+  /** The type of the rows the person saves from this template's pushes whose amount has no sign (`typeAfter`). */
   type: string | null
+  /**
+   * How many of those saves in a row agreed on `type`, counted up to `TYPE_SETTLED`. 0 on a template taught before
+   * this was counted, which reads as not settled.
+   */
+  typeStreak: number
   /** The account of the last row saved from a push that showed no card digits. */
   accountId: number | null
   /** When the template stopped being suggested. Null while it is. */
@@ -51,9 +56,29 @@ export function chooseAmountSlot(
   return { index: only.slot.index, mark: only.readings[0]!.mark }
 }
 
+/** How many saves in a row make a wording's type settled. */
+export const TYPE_SETTLED = 2
+
+/**
+ * The type a wording holds after one more save of a push with no sign on its amount. The first save sets it, and
+ * until two in a row agree the latest wins: a wording's first saves are when a wrong type gets corrected. A type saved
+ * `TYPE_SETTLED` times running is settled, and one save of another type leaves it: one purchase the person files as
+ * a refund must not make a refund of every purchase after it, which one tap would then add unseen. That save leaves
+ * the type in doubt, so a second one running replaces it, and a bank that changes what a wording means is followed
+ * after two saves.
+ */
+function typeAfter(
+  facts: TemplateFacts,
+  savedType: string,
+): Pick<TemplateFacts, 'type' | 'typeStreak'> {
+  if (facts.type === savedType) return { type: savedType, typeStreak: Math.min(facts.typeStreak + 1, TYPE_SETTLED) }
+  if (facts.type !== null && facts.typeStreak >= TYPE_SETTLED) return { type: facts.type, typeStreak: TYPE_SETTLED - 1 }
+  return { type: savedType, typeStreak: 1 }
+}
+
 /**
  * An accept: the person saved the push as a row, or pointed it at one they typed. The template learns the slot that
- * held the amount when one answers it alone, the type when the amount had no sign (the last accept wins), and the account when the push showed no
+ * held the amount when one answers it alone, the type when the amount had no sign (`typeAfter`), and the account when the push showed no
  * card digits. A push with digits gets its account from the card link instead, so learning it here would only teach
  * the template one card's account. A muted template stays muted: only "Suggest again" in Settings brings it back.
  *
@@ -68,14 +93,15 @@ export function learnFromAccept(
   hadDigits: boolean,
 ): TemplateFacts {
   const amount = chooseAmountSlot(slots, saved.amountCents)
+  // A signed push's direction is its sign's, not the wording's: learning its type would set the type of the
+  // wording's unsigned pushes, which a bank may use for the other direction.
+  const unsigned = signedDirection(slots, amount ? amount.index : facts.amountSlot) === null
   return {
     ...facts,
     accepts: facts.accepts + 1,
     amountSlot: amount ? amount.index : facts.amountSlot,
     amountMark: amount ? amount.mark : facts.amountMark,
-    // A signed push's direction is its sign's, not the wording's: learning its type would set the type of the
-    // wording's unsigned pushes, which a bank may use for the other direction.
-    type: signedDirection(slots, amount ? amount.index : facts.amountSlot) === null ? saved.type : facts.type,
+    ...(unsigned ? typeAfter(facts, saved.type) : {}),
     accountId: hadDigits ? facts.accountId : saved.accountId,
   }
 }
