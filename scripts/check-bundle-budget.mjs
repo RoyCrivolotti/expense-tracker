@@ -32,8 +32,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START last raised for the room every sheet keeps for the suggestions under a field while a phone's keyboard rises,
 // measured at 170,415.
 const START_MAX_GZIP = 170_800
-// TOTAL last raised for the month's spending day by day at the top of a phone's Dashboard, measured at 440,200.
-const TOTAL_MAX_GZIP = 443_200
+// TOTAL last raised for several changes landing together (the Goals chart's named lines, the highs and lows on two charts,
+// the room for suggestions), measured at 446,374. It keeps some 500 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 447_000
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
