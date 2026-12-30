@@ -44,10 +44,14 @@
    would count as hidden under itself and the page would scroll to uncover it: at the top where
    the bar is stuck under the header, and at the bottom where it is held to the edge (Chromium
    scrolled the page 366px on 1280x800 for the star that took a removed one's place). Safari
-   ignores a scroll margin for focus; useBarScrollPadding lifts the padding for it. */
-.leversBar * {
-  scroll-margin-top: calc(-1 * var(--scroll-pad-top, 0px));
-  scroll-margin-bottom: calc(-1 * var(--scroll-pad-bottom, 0px));
+   ignores a scroll margin for focus; useBarScrollPadding lifts the padding for it. Only while the
+   bar is stuck: where it goes by with the page there is nothing to take back out, and a margin taller
+   than the control had Safari's engine move the page to the middle of each one Tab went to. */
+@media (min-width: 75rem) {
+  .leversBar[data-stuck] * {
+    scroll-margin-top: calc(-1 * var(--scroll-pad-top, 0px));
+    scroll-margin-bottom: calc(-1 * var(--scroll-pad-bottom, 0px));
+  }
 }
 
 .levers {

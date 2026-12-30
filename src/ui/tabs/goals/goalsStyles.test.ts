@@ -429,6 +429,9 @@ describe('the levers bar where it is held to the bottom edge', () => {
   it('stays over the page only where its levers are one row, so two rows never cover the legend', () => {
     expect(rule(held, ".leversBar[data-stuck='edges']")).toMatch(/bottom:/)
     expect(rule(wide, '.leversBar[data-stuck]')).toMatch(/position:\s*sticky/)
+    // Nor do its controls take the page's padding back out of their scroll margin anywhere else.
+    expect(rule(wide, '.leversBar[data-stuck] *')).toMatch(/scroll-margin-top/)
+    expect(held.outside).not.toMatch(/\.leversBar \*/)
     // Nothing else holds it.
     expect(rules(plan).filter((r) => r.selector === '.leversBar' && /position|bottom/.test(r.body))).toEqual([])
   })
