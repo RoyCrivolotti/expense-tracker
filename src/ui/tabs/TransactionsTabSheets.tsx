@@ -74,6 +74,7 @@ export function ClearGroupSheet({ actions, group: clearingGroup, onClose }: Clea
             title={`Clear ${group.flag.name}?`}
             message={`${itemCountLabel(group.count)} will lose this flag. You can re-flag them individually afterwards.`}
             confirmLabel="Clear all"
+            destructive
             onConfirm={() => {
               onClose()
               void actions

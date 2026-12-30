@@ -15,15 +15,19 @@ function tokens(selector: string): Map<string, string> {
 
 type Rgb = [number, number, number]
 
-/** A token's colour, following `var()` and the one `color-mix` toward black the theme uses. */
+/** A token's colour, following `var()` and a `color-mix` of two of the theme's colours. */
 function colour(
   value: string,
   theme: Map<string, string>,
 ): Rgb {
   const ref = /^var\((--[\w-]+)\)$/.exec(value)
   if (ref) return colour(theme.get(ref[1] ?? '') ?? '', theme)
-  const mix = /^color-mix\(in srgb, (.+) (\d+)%, black\)$/.exec(value)
-  if (mix) return colour(mix[1] ?? '', theme).map((c) => c * (Number(mix[2]) / 100)) as Rgb
+  const mix = /^color-mix\(in srgb, (.+) (\d+)%, (.+)\)$/.exec(value)
+  if (mix) {
+    const [top, under] = [colour(mix[1] ?? '', theme), colour(mix[3] ?? '', theme)]
+    return top.map((c, i) => c * (Number(mix[2]) / 100) + (under[i] ?? 0) * (1 - Number(mix[2]) / 100)) as Rgb
+  }
+  if (value === 'black') return [0, 0, 0]
   const short = /^#([\da-f])([\da-f])([\da-f])$/i.exec(value)
   const hex = short
     ? short
@@ -72,6 +76,30 @@ describe('toast tones', () => {
 
       expect(contrast(colour(color, theme), colour(background, theme))).toBeGreaterThanOrEqual(4.5)
     })
+  })
+})
+
+describe('the icon of a notice about the app', () => {
+  const css = source('components/Toast.module.css')
+  /** A property of the rule whose whole selector is this one. */
+  const declared = (
+    selector: string,
+    property: string,
+  ) => {
+    const body = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1]?.trim() === selector)?.[2] ?? ''
+    return new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`).exec(body)?.[1]?.trim() ?? ''
+  }
+
+  it.each([
+    ['light', "html[data-exp-theme='light']"],
+    ['dark', "html[data-exp-theme='dark']"],
+  ])('stands out from the notice’s yellow at 3:1 or better in the %s theme', (_name, selector) => {
+    // The yellow is mixed in `:root` from colours each theme then sets.
+    const theme = new Map([...tokens(':root'), ...tokens(selector)])
+    const icon = colour(declared('.icon', 'color'), theme)
+    const yellow = colour(declared('.warning', 'background'), theme)
+
+    expect(contrast(icon, yellow)).toBeGreaterThanOrEqual(3)
   })
 })
 

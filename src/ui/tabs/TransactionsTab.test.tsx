@@ -306,6 +306,8 @@ describe('TransactionsTab — clearing a flag', () => {
     await openFlagged(user)
     await user.click(screen.getByRole('button', { name: 'Clear all in this group' }))
     const sheet = screen.getByRole('alertdialog')
+    // The answer that takes the flags away is drawn as the delete question draws its own.
+    expect(within(sheet).getByRole('button', { name: 'Clear all' }).className).toMatch(/confirmDestructive/)
     await user.click(within(sheet).getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
