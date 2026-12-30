@@ -47,6 +47,11 @@
  * in a lever of the bar stuck under the header, and focus leaving it, leave the page where it is too
  * (`ONLY=lever-focus` runs just that group).
  *
+ * The levers are one row, no figure in it cut and no name by more than a few letters, at 1200 and 1215px beside a 15px
+ * scroll bar in fonts wider and narrower than a Mac's; resized slowly across the width where they wrap they change rows
+ * once, at the same width both ways, with no frame drawn wrong; every figure is whole as it is typed; and two rows are
+ * not held over the page (`ONLY=lever-room` runs just that group).
+ *
  * The toast after a star takes an input out of the bar (and the other messages on the page) is in the side rail,
  * covering neither the legend, the bar and its controls nor the rail's own links and menu button, at 1024x768,
  * 1200x800, 1280x800, 1440x900, 1440x1024 and on three touch tablets (1032x1376, 1133x744, 1366x1024), its Undo is
@@ -288,11 +293,25 @@ async function appFontReady(page) {
   if (!loaded) throw new Error("The app's font (Manrope) did not load, so nothing measured would be true.")
 }
 
+/** Puts styles in the page before the app draws anything, as a font or a scroll bar is there from the start. */
+function styledFromTheStart(
+  page,
+  css,
+) {
+  return page.addInitScript((rules) => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = rules
+      document.head.append(style)
+    })
+  }, css)
+}
+
 /** A fresh page on the demo instance, on Goals' Plan. The rail's labels are hidden below 1024px, so it is found by place there. */
 async function openPlan(
   browser,
   { width, height },
-  { scheme = 'dark', zoom = null, touch = false } = {},
+  { scheme = 'dark', zoom = null, touch = false, css = null, lateFont = null } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -305,8 +324,18 @@ async function openPlan(
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
   await page.addInitScript(() => localStorage.setItem('exp-onboarding-skipped', '1'))
-  await page.goto(`${BASE}/`)
-  await appFontReady(page)
+  if (css) await styledFromTheStart(page, css)
+  // The app's font held back until `lateFont` settles, with a wide fallback drawn meanwhile, as on a slow network.
+  if (lateFont) {
+    await styledFromTheStart(page, ':root { --font-device: Verdana, "DejaVu Sans", sans-serif !important }')
+    await page.route('**/*manrope*.woff2', async (route) => {
+      await lateFont
+      await route.continue()
+    })
+  }
+  // Safari fires `load` only after the font, which would never come while it is held back.
+  await page.goto(`${BASE}/`, { waitUntil: lateFont ? 'domcontentloaded' : 'load' })
+  if (!lateFont) await appFontReady(page)
   await page.waitForSelector('text=Recent activity', { timeout: 20000 })
   await openingGone(page)
   if (process.env.FONT) await page.addStyleTag({ content: `*{font-family:${process.env.FONT} !important}` })
@@ -1633,6 +1662,397 @@ async function checkLeverFocus(
     await resetLevers(page)
   }
   await context.close()
+}
+
+/** The least of a lever's name that shows before the levers wrap (NAME_SHARE in leverColumns.ts), less a rounding. */
+const NAME_SHARE = 0.84
+
+/**
+ * How the levers bar is laid out, twice: in the first frame after what was just done to the page, which is what
+ * somebody sees flash by, and once it is at rest. Whether a figure is cut is told from the figure's own text, drawn
+ * again beside the page in the same letters, and not from anything the app measured.
+ */
+function leverRoom(page) {
+  return page.evaluate((share) => {
+    const read = () => {
+      const box = (el) => el.getBoundingClientRect()
+      const bar = document.querySelector('[data-levers-bar]')
+      const levers = [...bar.querySelectorAll('[class*="lever_"]')]
+      const cut = []
+      for (const lever of levers) {
+        const name = lever.querySelector('[class*="leverLabel"]')
+        const figure = lever.querySelector('[class*="leverValue"]')
+        const shown = name.clientWidth / name.scrollWidth
+        if (shown < share) cut.push(`the name ${name.textContent} to ${Math.round(shown * 100)}%`)
+        const over = Math.max(...[...figure.children].map((part) => box(part).right)) - box(lever).right
+        if (over > 0.6) cut.push(`${name.textContent}'s figure ${over.toFixed(1)}px past its column`)
+        const field = figure.querySelector('input')
+        if (!field) continue
+        const style = getComputedStyle(field)
+        const copy = document.createElement('span')
+        copy.textContent = field.value
+        copy.style.cssText = 'position: absolute; visibility: hidden; white-space: pre'
+        for (const part of ['font', 'letterSpacing', 'fontVariantNumeric']) copy.style[part] = style[part]
+        document.body.append(copy)
+        const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+        const room = box(field).width - edges.reduce((sum, edge) => sum + parseFloat(style[edge]), 0)
+        const lost = box(copy).width - room
+        copy.remove()
+        if (lost > 0.6) cut.push(`${name.textContent}'s ${field.value} by ${lost.toFixed(1)}px`)
+      }
+      const result = bar.querySelector('[class*="leverResult"]')
+      if (result.scrollWidth > result.clientWidth) cut.push(`the result ${result.textContent}`)
+      const legend = document.querySelector('[data-goals-plan-wide] ul[class*="chips"]')
+      return {
+        rows: new Set(levers.map((lever) => Math.round(box(lever).top))).size,
+        cut,
+        held: getComputedStyle(bar).bottom !== 'auto',
+        position: getComputedStyle(bar).position,
+        top: box(bar).top,
+        clear: box(legend).bottom <= box(bar).top + 0.5,
+        y: Math.round(window.scrollY),
+      }
+    }
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    return frame().then(async () => {
+      const first = read()
+      await frame()
+      await frame()
+      return { first, rest: read() }
+    })
+  }, NAME_SHARE)
+}
+
+/**
+ * How the page was scrolled between two readings at rest, or null. While the bar is held the page has to stay where it
+ * is. Where the bar goes by with the page, what is above it can grow by a line (an Edited mark, a longer title), and
+ * the browser may scroll by as much to keep in place what is on screen, or by a part of it. Any other scroll is a fault.
+ */
+function leverMove(
+  before,
+  after,
+) {
+  const scrolled = after.y - before.y
+  const grown = before.held ? 0 : after.top + after.y - (before.top + before.y)
+  if (scrolled >= Math.min(0, grown) - 1 && scrolled <= Math.max(0, grown) + 1) return null
+  return `the page from ${before.y} to ${after.y}px and the bar from ${px(before.top)} to ${px(after.top)}`
+}
+
+/** What is wrong with a reading, in words, whatever the number of rows. */
+const leverFaults = ({ first, rest }) => [
+  ...rest.cut,
+  ...first.cut.map((cut) => `${cut}, for a frame`),
+  ...(first.rows === rest.rows ? [] : [`${first.rows} rows for a frame, then ${rest.rows}`]),
+]
+
+/** Spaces the bar's letters out or in from now on, and has the bar decide again as a resize does. */
+async function spaceLevers(
+  page,
+  spacing,
+) {
+  await page.evaluate((em) => {
+    const style = document.querySelector('style[data-spacing]') ?? document.createElement('style')
+    style.dataset.spacing = ''
+    style.textContent = `[data-levers-bar] * { letter-spacing: ${em} !important }`
+    document.head.append(style)
+    window.dispatchEvent(new Event('resize'))
+  }, spacing)
+}
+
+/**
+ * (z3) The band round 1200px where the bar is held over an 800px screen, with a scroll bar that takes 15px (a Mac with
+ * a mouse). The text is set wider and narrower than a Mac draws it, from the start and again after, for the fonts of
+ * other machines: at every one the levers are one row, whole, and clear of the legend. Playwright hides scroll bars, so
+ * Chromium is opened without that; WebKit draws none even so, and its page is made as much narrower instead.
+ */
+async function checkLeverBand(
+  browser,
+  engine,
+) {
+  const shown =
+    engine === 'chromium'
+      ? await (await import('playwright')).chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+      : null
+  const scrollBar = shown
+    ? 'html { overflow-y: scroll } ::-webkit-scrollbar { width: 15px } ::-webkit-scrollbar-thumb { background: #999 }'
+    : 'html { overflow-y: scroll; padding-right: 15px }'
+  try {
+    for (const start of ['-0.04em', '0.09em']) {
+      const { page, context } = await openPlan(
+        shown ?? browser,
+        { width: 1200, height: 800 },
+        { css: `${scrollBar} [data-levers-bar] * { letter-spacing: ${start} !important }` },
+      )
+      const faults = []
+      let read = 0
+      for (const width of [1200, 1215]) {
+        await page.setViewportSize({ width, height: 800 })
+        for (const spacing of [null, '-0.04em', '0em', '0.03em', '0.06em', '0.09em']) {
+          if (spacing) await spaceLevers(page, spacing)
+          const reading = await leverRoom(page)
+          read += 1
+          const { rest } = reading
+          const wrong = leverFaults(reading)
+          if (rest.rows !== 1) wrong.push(`${rest.rows} rows`)
+          if (!rest.held || !rest.clear) wrong.push(rest.held ? 'over the legend' : 'not held to the bottom edge')
+          if (wrong.length)
+            faults.push(`${width}px, letters ${spacing ?? `${start} from the start`}: ${wrong.join(', ')}`)
+        }
+      }
+      check(
+        `${engine} 1200 and 1215px with a 15px scroll bar, letters spaced ${start} from the start`,
+        '(z3) the levers are one row, whole and clear of the legend, in every width of font',
+        faults.length === 0,
+        `${faults.length} of ${read} wrong: ${faults.slice(0, 3).join('; ')}`,
+      )
+      await context.close()
+    }
+  } finally {
+    await shown?.close()
+  }
+}
+
+/**
+ * (z3) Resized slowly across the width where the levers wrap, and back: the number of rows changes at one width, the
+ * same both ways, and no frame is drawn with a figure cut or with the other number of rows. With the usual text that is
+ * where the bar stops following the page (75rem); at 150% it is where the text no longer fits one row.
+ */
+async function checkLeverEdge(
+  browser,
+  engine,
+) {
+  for (const [zoom, from, to] of [
+    [null, 1180, 1220],
+    ['150%', 1440, 1720],
+  ]) {
+    const step = zoom ? 8 : 4
+    const { page, context } = await openPlan(browser, { width: from, height: 800 }, { zoom })
+    const widths = []
+    for (let width = from; width <= to; width += step) widths.push(width)
+    const faults = []
+    const seen = []
+    for (const way of [widths, [...widths].reverse()]) {
+      const rows = []
+      for (const width of way) {
+        await page.setViewportSize({ width, height: 800 })
+        const reading = await leverRoom(page)
+        faults.push(...leverFaults(reading).map((fault) => `${width}px: ${fault}`))
+        if (reading.rest.rows > 1 && reading.rest.position !== 'static')
+          faults.push(`${width}px: ${reading.rest.rows} rows held over the page`)
+        rows.push(reading.rest.rows)
+      }
+      seen.push(way === widths ? rows : rows.reverse())
+    }
+    const [wider, narrower] = seen
+    const changes = wider.filter((rows, i) => i > 0 && rows !== wider[i - 1])
+    const where = `${engine} ${from} to ${to}px and back${zoom ? `, ${zoom} text` : ''}`
+    check(
+      where,
+      '(z3) the levers go to one row at one width, the same both ways',
+      changes.length === 1 && changes[0] === 1 && wider.join() === narrower.join(),
+      `rows ${wider.join('')} wider, ${narrower.join('')} narrower`,
+    )
+    check(
+      where,
+      '(z3) nothing is cut on the way, not even for a frame, and two rows go by with the page',
+      faults.length === 0,
+      faults.slice(0, 3).join('; '),
+    )
+    await context.close()
+  }
+}
+
+/** Figures of every length a lever can be given: none, millions, a sign, a decimal, and one far past what anyone has. */
+const LEVER_FIGURES = [
+  ['Starting invested', ['0', '12345678', '-5000', '9999999999']],
+  ['Monthly investing', ['0', '1234567,89']],
+  ['Real return (%/yr, after inflation)', ['12,5', '-3']],
+  ['Horizon (years)', ['60']],
+]
+
+/** (z3) A figure is whole at every key pressed and once it is in, at the usual text size and at 150%, and the page stays put. */
+async function checkLeverFigures(
+  browser,
+  engine,
+) {
+  for (const [zoom, width] of [
+    [null, 1200],
+    ['150%', 1280],
+    ['150%', 1600],
+  ]) {
+    const { page, context } = await openPlan(browser, { width, height: 800 }, { zoom })
+    const faults = []
+    for (const [label, figures] of LEVER_FIGURES) {
+      const field = page.getByRole('textbox', { name: label, exact: true })
+      for (const figure of figures) {
+        await resetLevers(page)
+        await page.evaluate(() => {
+          const bar = document.querySelector('[data-levers-bar]')
+          if (getComputedStyle(bar).bottom === 'auto') bar.scrollIntoView({ block: 'center' })
+        })
+        await settled(page)
+        const { rest: before } = await leverRoom(page)
+        await field.evaluate((el) => el.focus({ preventScroll: true }))
+        await page.keyboard.press('ControlOrMeta+a')
+        for (const key of [...figure, 'Enter']) {
+          await page.keyboard.press(key)
+          const reading = await leverRoom(page)
+          faults.push(...leverFaults(reading).map((fault) => `${figure} in ${label}: ${fault}`))
+          const moved = leverMove(before, reading.rest)
+          if (moved) faults.push(`${figure} in ${label} moved ${moved}`)
+        }
+      }
+    }
+    check(
+      `${engine} ${width}x800${zoom ? `, ${zoom} text` : ''}`,
+      '(z3) every figure is whole as it is typed and after, and the page does not move',
+      faults.length === 0,
+      `${faults.length} wrong: ${[...new Set(faults)].slice(0, 3).join('; ')}`,
+    )
+    await context.close()
+  }
+}
+
+/**
+ * (z3) Two rows. On an 800px screen they are not held over the chart, and their sliders and figures work from the
+ * keyboard in the order they are read, without moving the page. On a screen where the bar is held and figures typed
+ * take the levers to two rows, the field stays on screen until focus leaves the bar, and then the bar goes to its
+ * place in the page.
+ */
+async function checkLeverRows(
+  browser,
+  engine,
+) {
+  const small = await openPlan(browser, { width: 1200, height: 800 }, { zoom: '150%' })
+  await scrollTo(small.page, 0)
+  const { rest } = await leverRoom(small.page)
+  check(
+    `${engine} 1200x800, 150% text`,
+    '(z3) the wrapped levers go by with the page and do not cover the legend',
+    rest.rows > 1 && rest.position === 'static' && rest.clear && rest.cut.length === 0,
+    `${rest.rows} rows, ${rest.position}, legend ${rest.clear ? 'clear' : 'covered'}, cut: ${rest.cut.join(', ') || 'none'}`,
+  )
+  await small.page.evaluate(() => document.querySelector('[data-levers-bar]').scrollIntoView({ block: 'center' }))
+  await settled(small.page)
+  const start = (await leverRoom(small.page)).rest
+  await small.page
+    .getByRole('textbox', { name: 'Monthly investing', exact: true })
+    .evaluate((el) => el.focus({ preventScroll: true }))
+  const reached = []
+  const moved = []
+  const controls = await small.page.evaluate(() => {
+    const inBar = [...document.querySelectorAll('[data-levers-bar] :is(input, button)')]
+    return inBar.map((el) => el.getAttribute('aria-label') ?? el.textContent.trim())
+  })
+  for (let i = controls.indexOf('Monthly investing'); i < controls.length; i += 1) {
+    const now = await small.page.evaluate(() => {
+      const el = document.activeElement
+      return {
+        name: el.getAttribute('aria-label') ?? el.textContent.trim(),
+        slider: el.type === 'range',
+        value: el.value,
+      }
+    })
+    reached.push(now.name)
+    if (now.slider) {
+      await small.page.keyboard.press('ArrowRight')
+      const value = await small.page.evaluate(() => document.activeElement.value)
+      if (value === now.value) moved.push(`${now.name} stayed at ${value}`)
+    }
+    const move = leverMove(start, (await leverRoom(small.page)).rest)
+    if (move) moved.push(`${now.name} moved ${move}`)
+    await small.page.keyboard.press(nextControlKey(engine))
+  }
+  check(
+    `${engine} 1200x800, 150% text`,
+    '(z3) Tab goes through the wrapped levers in order, the arrow keys move their sliders and the page stays put',
+    reached.join() === controls.slice(controls.indexOf('Monthly investing')).join() && moved.length === 0,
+    `${moved.join('; ')}; reached ${reached.join(', ')}`,
+  )
+  await small.context.close()
+
+  // At 150% the bar is held from 1200px tall, and at this width its levers are one row in any font.
+  const tall = await openPlan(browser, { width: 1660, height: 1200 }, { zoom: '150%' })
+  await scrollTo(tall.page, 0)
+  const before = (await leverRoom(tall.page)).rest
+  const field = tall.page.getByRole('textbox', { name: 'Starting invested', exact: true })
+  for (const lever of [tall.page.getByRole('textbox', { name: 'Monthly investing', exact: true }), field]) {
+    await lever.evaluate((el) => el.focus({ preventScroll: true }))
+    await tall.page.keyboard.press('ControlOrMeta+a')
+    await tall.page.keyboard.type('9999999999')
+    await tall.page.keyboard.press('Enter')
+  }
+  const typed = (await leverRoom(tall.page)).rest
+  const box = await field.boundingBox()
+  await tall.page.evaluate(() => document.activeElement?.blur())
+  const left = (await leverRoom(tall.page)).rest
+  const say = (s) => `${s.rows} rows ${s.position} at ${px(s.top)}, page ${s.y}px, cut: ${s.cut.join(', ') || 'none'}`
+  check(
+    `${engine} 1660x1200, 150% text`,
+    '(z3) figures that take the held levers to two rows leave the field on screen while focus is in the bar',
+    before.rows === 1 &&
+      before.held &&
+      before.clear &&
+      typed.rows === 2 &&
+      typed.cut.length === 0 &&
+      typed.y === before.y &&
+      box.y >= 0 &&
+      box.y + box.height <= 1200,
+    `${say(before)}; typed: ${say(typed)}, field at ${px(box.y)}`,
+  )
+  check(
+    `${engine} 1660x1200, 150% text`,
+    '(z3) and once focus leaves, the two rows go to their place in the page, clear of the legend',
+    left.rows === 2 && left.position === 'static' && left.clear && left.y === before.y,
+    say(left),
+  )
+  await tall.context.close()
+}
+
+/**
+ * (z3) Drawn first in a wide fallback font, the levers are laid out again as the app's own lands: in the columns a
+ * resize then finds nothing to change in, one row, whole and clear of the legend.
+ */
+async function checkLeverLateFont(
+  browser,
+  engine,
+) {
+  let land = () => {}
+  const lateFont = new Promise((done) => {
+    land = done
+  })
+  const { page, context } = await openPlan(browser, { width: 1200, height: 800 }, { lateFont })
+  const columns = () =>
+    page.evaluate(
+      () => getComputedStyle(document.querySelector('[data-levers-bar] [class*="leverGrid"]')).gridTemplateColumns,
+    )
+  const before = await columns()
+  land()
+  await appFontReady(page)
+  await scrollTo(page, 0)
+  const { rest } = await leverRoom(page)
+  const landed = await columns()
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+  const resized = await columns()
+  check(
+    `${engine} 1200x800, the font late`,
+    '(z3) the levers are laid out again as the font lands: one row, whole and clear of the legend',
+    before !== landed && landed === resized && rest.rows === 1 && rest.cut.length === 0 && rest.held && rest.clear,
+    `columns ${before}, then ${landed}, and ${resized} after a resize; ${rest.rows} rows, cut: ${rest.cut.join(', ') || 'none'}`,
+  )
+  await context.close()
+}
+
+/** (z3) How many rows the levers take, and that no figure in them is ever cut. */
+async function checkLeverRoom(
+  browser,
+  engine,
+) {
+  await checkLeverBand(browser, engine)
+  await checkLeverEdge(browser, engine)
+  await checkLeverFigures(browser, engine)
+  await checkLeverRows(browser, engine)
+  await checkLeverLateFont(browser, engine)
 }
 
 async function checkThemesAndZoom(
@@ -6926,6 +7346,7 @@ const SECTIONS = [
   })),
   { name: 'Tabs', weight: 23, run: checkTabs },
   { name: 'LeverFocus', weight: 80, run: checkLeverFocus },
+  { name: 'LeverRoom', weight: 60, run: checkLeverRoom },
   { name: 'ThemesAndZoom', weight: 7, run: checkThemesAndZoom },
   { name: 'LineColours', weight: 8, run: checkLineColours },
   { name: 'Breakpoint', weight: 7, run: checkBreakpoint },
@@ -6998,6 +7419,10 @@ async function main() {
         }
         if (process.env.ONLY === 'lever-focus') {
           await checkLeverFocus(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'lever-room') {
+          await checkLeverRoom(browser, engine)
           continue
         }
         if (process.env.ONLY === 'milestone-timeline') {
