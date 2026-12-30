@@ -10,6 +10,7 @@ import { formatMoneyShort } from '../chartTheme'
 import { openLineKey } from '../hiddenLines'
 import { scenarioInk } from '../scenarioInk'
 import { openLineName } from './heroSeries'
+import { chipsCaption, lineChips } from './chipRows'
 import { axisYearName } from './heroLegendState'
 import { readoutSentence } from './heroSheet/heroReadout'
 import { useHeroReadings } from './heroReadings'
@@ -92,6 +93,23 @@ function heroTitle(
   return reading ? heroTitleWords(reading, (cents) => formatMoneyShort(cents, env.format), others) : null
 }
 
+/** The chips above a phone's chart, at the year its title reads; null where the chips are not the chart's own. */
+function usePhoneChips(
+  env: ChartEnv,
+  { sheetReading, chipRestIndex }: Pick<ReturnType<typeof useHeroReadings>, 'sheetReading' | 'chipRestIndex'>,
+  { fromTodayRow, years }: Pick<Drawn, 'fromTodayRow' | 'years'>,
+) {
+  const on = env.isHero && env.narrow
+  const name = openName(env)
+  // With edits its saved line has a chip beside it, so this one says which it is, as the list and the card do.
+  const said = name === null ? 'Unsaved draft' : env.dirty ? `${name} (editing)` : name
+  return useMemo(() => {
+    if (!on) return null
+    const chips = lineChips(sheetReading, chipRestIndex, fromTodayRow, said)
+    return { chips, caption: chipsCaption(chips, years[chipRestIndex] ?? 0, sheetReading.calendarOrigin) }
+  }, [on, sheetReading, chipRestIndex, fromTodayRow, said, years])
+}
+
 /** The full-screen chart's model and the sheet itself. */
 function useSheet(
   env: ChartEnv,
@@ -169,7 +187,9 @@ export function useNetWorthChart(input: ChartInput) {
   const hint = chartHint(isHero, narrow, sheet.money, draft.expectedRealReturn)
   const announcement = phoneSentence(env, readings)
   const title = heroTitle(env, readings)
+  const chips = usePhoneChips(env, readings, drawn)
   return {
+    chips,
     title,
     env,
     listRef,

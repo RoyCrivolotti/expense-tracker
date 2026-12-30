@@ -5,6 +5,7 @@ import styles from '../goals.module.css'
 import { ChartHint, ChartHowToRead } from './ChartHint'
 import { ChartKeys } from './ChartKeys'
 import { HeroTools } from './HeroTools'
+import { LineChips } from './LineChips'
 import { MilestonePicker } from './MilestonePicker'
 import { HeroReadoutAnnouncer } from './heroSheet/HeroReadoutParts'
 import { ChartFooter, ChartHeader, HeroFootnote, PortfolioLegend } from './NetWorthChartParts'
@@ -32,6 +33,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
   return (
     <>
       <ChartHeader narrow={env.narrow} money={sheet.money} title={title} tools={open ? null : tools} />
+      {m.chips ? <LineChips {...m.chips} onToggle={env.onToggleVisible} /> : null}
       <ChartHint hint={hint} isHero={isHero} />
       <LinearChart
         {...heroVariantProps}
