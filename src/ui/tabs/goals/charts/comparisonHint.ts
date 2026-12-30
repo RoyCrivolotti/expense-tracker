@@ -42,16 +42,16 @@ export interface HintInput {
 }
 
 function monthlyPart(rows: ComparisonRow[]): string {
-  return `monthly is what each path invests${rows.some((r) => r.monthlyLater) ? ', and what a change to it comes to' : ''}.`
+  return `Monthly is what each path invests${rows.some((r) => r.monthlyLater) ? ', and what it changes to later' : ''}.`
 }
 
 /** The hint when every scenario starts on one day: each row at its own plan year, as the table always read. */
 export function sameDayHint({ rows, scenarios, draft, includeDraft, year, fromToday, format }: HintInput): string {
   const starts = [...scenarios.map((s) => s.planStartDate), ...(includeDraft ? [draft.planStartDate] : [])]
   const restart = fromToday
-    ? ` "From today" is your plan restarted from the balance in your latest check-in, ${formatCheckinDate(fromToday.since)}, and counts its years and its ${currencyWord(format)} from there (${planMoneyLabel(fromToday.scenario.planStartDate, format)}). FI is given as a month for the plan and its restart, since their years are counted from different days.`
+    ? ` "From today" is your plan restarted from your latest check-in, ${formatCheckinDate(fromToday.since)}, with its years and its ${currencyWord(format)} counted from there (${planMoneyLabel(fromToday.scenario.planStartDate, format)}). FI is a month for those two, since they start on different days.`
     : ''
-  return `Net worth and invested are${readAt(rows, year)}, ${figuresMoney(starts, format)}; FI and the house purchase are counted in years from the plan start; ${monthlyPart(rows)}${restart}`
+  return `Net worth and invested are${readAt(rows, year)}, ${figuresMoney(starts, format)}. FI and the house purchase are in years from the plan start. ${monthlyPart(rows)}${restart}`
 }
 
 /**
@@ -69,11 +69,11 @@ export function calendarHint(
   const when = `${monthOf(dateAtYears(origin, atYear))}${year === null ? rest : ''}`
   const ended = rows.some((r) => r.ended) ? ', or a path’s last figure when it ends sooner' : ''
   const restart = fromToday
-    ? ` "From today" is your plan restarted from the balance in your latest check-in, ${formatCheckinDate(fromToday.since)}.`
+    ? ` "From today" is your plan restarted from your latest check-in, ${formatCheckinDate(fromToday.since)}.`
     : ''
   const houseAhead = [...scenarios, draft].some((s) => (s.housePurchaseYear ?? 0) > 0 && offsetOf(s, origin) > 0)
   const house = houseAhead
-    ? ' A path that starts later buys its house on an anniversary of its own start, so it can own it sooner than the same purchase elsewhere and show more net worth for that; invested compares like with like.'
+    ? ' A path that starts later counts the house from its own start, so it can own it sooner and show more net worth for that. Invested compares like with like.'
     : ''
-  return `Net worth and invested are on the same date for every path, ${when}, in ${planMoneyLabel(origin, format)}${ended}; FI and the house purchase are given as a month; ${monthlyPart(rows)}${restart}${house}`
+  return `Net worth and invested are on one date for every path, ${when}, in ${planMoneyLabel(origin, format)}${ended}. FI and the house purchase are months. ${monthlyPart(rows)}${restart}${house}`
 }

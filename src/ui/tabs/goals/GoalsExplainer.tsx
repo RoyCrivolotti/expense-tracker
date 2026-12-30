@@ -14,7 +14,7 @@ const buildTerms = (format: MoneyFormat): { term: string; body: string }[] => {
   return [
     {
       term: 'House purchase year',
-      body: 'When you buy: null = never; 0 = already own (capital allocated); N > 0 = buy after year N. In that year the model grows your portfolio first, then withdraws down payment plus purchase fees. Equity appears in the composition chart — the invested line dip is not your total net worth falling by that amount.',
+      body: 'The year of the plan you buy in, 0 if you already own the house, or never. In that year your portfolio grows first, then pays the down payment and the purchase fees. The house shows up in the composition chart, so your net worth does not fall by as much as the invested line does.',
     },
     {
       term: 'House price',
@@ -22,11 +22,11 @@ const buildTerms = (format: MoneyFormat): { term: string; body: string }[] => {
     },
     {
       term: 'Purchase fees',
-      body: `Notary, agency, and closing costs (default ${formatCentsCompact(50_000, format)} in demo). Withdrawn from the invested portfolio together with the down payment in the purchase year.`,
+      body: `Notary, agency and closing costs (${formatCentsCompact(50_000, format)} until you change it). They come out of your invested portfolio with the down payment, in the year you buy.`,
     },
     {
       term: 'Scenario',
-      body: 'A saved set of choices (return, contribution, horizon, house plans). Each one is a colored line on the projection so you can compare futures side by side.',
+      body: 'A saved set of choices (return, contribution, horizon, house plans). Each one is a colored line on the chart, so you can compare them side by side.',
     },
     {
       term: 'Monthly investing',
@@ -38,23 +38,23 @@ const buildTerms = (format: MoneyFormat): { term: string; body: string }[] => {
     },
     {
       term: 'Real return',
-      body: `The yearly growth the plan assumes for the invested portfolio after inflation, so every projected figure and the FI target are in the plan's ${word} (the ${word} of its start year). Milestones are the exception: they are amounts you want to see on your account, so the plan is counted after inflation to date them. Check-ins are broker balances in the money of their day, and Progress deflates them before comparing, at the assumed inflation set in Assumptions. The chart's Nominal view does the reverse and inflates the projection at that same rate, and can preview another one without saving it. A new plan starts at 5%, about what world stocks have returned over the very long run after inflation; many forecasts are lower.`,
+      body: `The yearly growth the plan assumes for the invested portfolio after inflation, so every projected figure and the FI target are in the plan's ${word} (the ${word} of its start year). Milestones are the exception: they are amounts you want to see on your account, so the plan is counted after inflation to date them. Check-ins are balances in the money of their day, so Progress takes inflation off them before comparing, at the assumed inflation set in Assumptions. The chart's Nominal view does the reverse: it adds that inflation to the plan, and can preview another rate without saving it. A new plan starts at 5%, about what world stocks have returned over the very long run after inflation; many forecasts are lower.`,
     },
     {
       term: 'Horizon (years)',
-      body: 'How far the projection runs: years 0 through your horizon. The portfolio and housing settings apply over this window. FI is also searched within it.',
+      body: 'How many years the plan runs. Your portfolio, the house and FI are all worked out within them.',
     },
     {
       term: 'FIRE / FI',
-      body: 'Financial Independence: the point where your invested portfolio is large enough to cover your spending without a salary. "Retire Early" is optional. FI is found within your horizon if contributions and return get you there in time.',
+      body: 'Financial independence: the point where your invested portfolio is large enough to cover your spending without a salary. Retiring early is optional. The plan gives a date for it when you get there within your horizon.',
     },
     {
       term: 'FI target',
-      body: 'The portfolio size that makes you financially independent: annual spend at FI divided by the withdrawal rate. Used for progress today, but withdrawals in charts only start once FI is reached within the horizon.',
+      body: 'The portfolio size that makes you financially independent: annual spend at FI divided by the withdrawal rate. Your progress today is measured against it. The charts only start taking money out once the plan reaches FI.',
     },
     {
       term: 'Safe withdrawal rate (SWR)',
-      body: 'The share of your portfolio you would spend each year after FI. 4% is the common rule of thumb for money that has to last about 30 years; lower is more conservative (spend less, higher FI target), and a longer retirement calls for a lower rate. Does not affect accumulation years before FI.',
+      body: 'The share of your portfolio you would spend each year after FI. 4% is the common rule of thumb for money that has to last about 30 years; a lower rate is more cautious (you spend less, or need a higher FI target), and a longer retirement calls for one. It changes nothing in how the portfolio grows before FI.',
     },
     {
       term: 'Years the money must last',

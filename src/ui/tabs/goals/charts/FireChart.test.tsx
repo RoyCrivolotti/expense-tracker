@@ -118,7 +118,7 @@ describe('FireChart in both moneys', () => {
     expect(
       screen.getByText(/^FI target 600k € in 2026 euros · reached year 0 \(the same on your account in 2026\)\./),
     ).toBeInTheDocument()
-    expect(screen.getByText(/withdraws a constant amount in 2026 euros/)).toBeInTheDocument()
+    expect(screen.getByText(/the same spending every year in 2026 euros/)).toBeInTheDocument()
   })
 
   it('says what the target would be on the account at the end of the plan where FI is never reached', () => {

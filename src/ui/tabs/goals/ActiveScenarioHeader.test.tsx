@@ -191,7 +191,7 @@ describe('ActiveScenarioHeader', () => {
   it('says what a read-only session does with edits once there are some', () => {
     const scenario = makeScenario({ id: 7, name: 'Path B' })
     const { unmount } = renderHeader(scenario, makeActions(), { canWrite: false })
-    expect(screen.getByRole('status')).toHaveTextContent('Read-only session — scenarios cannot be saved.')
+    expect(screen.getByRole('status')).toHaveTextContent('This session is read-only, so scenarios cannot be saved.')
     unmount()
 
     renderHeader(scenario, makeActions(), { canWrite: false, dirty: true })

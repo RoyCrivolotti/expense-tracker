@@ -282,7 +282,7 @@ describe('GoalControls', () => {
   it('cannot re-baseline before the first check-in, and says why', () => {
     render(<GoalControls draft={makeDraft()} latest={null} onChange={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Re-baseline from latest check-in' })).toBeDisabled()
-    expect(screen.getByText(/Log a wealth check-in first/)).toBeInTheDocument()
+    expect(screen.getByText(/Log a check-in first/)).toBeInTheDocument()
   })
 
   it('keeps sliders for percentages and the purchase year only', () => {
@@ -430,7 +430,7 @@ describe('GoalControls', () => {
     const labelInput = screen.getByLabelText('Life event label')
     await user.type(labelInput, 'Car')
     const radios = screen.getAllByRole('radio')
-    // Second radio is "Outflow"
+    // Second radio is "Money out"
     await user.click(radios[1]!)
     await user.click(screen.getByRole('button', { name: /^Add$/ }))
     const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1] as [{ lifeEvents: { amountCents: number }[] }]

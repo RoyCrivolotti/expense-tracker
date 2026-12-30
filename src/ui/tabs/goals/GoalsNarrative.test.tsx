@@ -116,8 +116,8 @@ describe('GoalsNarrative in both moneys', () => {
   it("says the FI target in the plan's euros and, when it is not reached, what it would be on the account at the end of the plan", () => {
     renderIn(0.02)
     const target = onAccountCents(75_000_000, 10, 0.02)
-    expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
+    expect(screen.getByText(/Your FI target, at a withdrawal rate of .*, is/).textContent).toBe(
+      `Your FI target, at a withdrawal rate of 4,0%, is ${short(75_000_000)} in 2026 euros, not reached in the horizon (about ${short(target)} on your account in 2036, when the plan ends).`,
     )
   })
 
@@ -131,8 +131,8 @@ describe('GoalsNarrative in both moneys', () => {
     const { fiYear } = getNarrativeStats(reaching, [], 0.02)
     expect(fiYear).not.toBeNull()
     renderIn(0.02, reaching)
-    expect(screen.getByText(/FI target \(.* SWR\) is/).textContent).toBe(
-      `FI target (4,0% SWR) is ${short(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
+    expect(screen.getByText(/Your FI target, at a withdrawal rate of .*, is/).textContent).toBe(
+      `Your FI target, at a withdrawal rate of 4,0%, is ${short(75_000_000)} in 2026 euros, reachable around year ${fiYear} (about ${short(onAccountCents(75_000_000, fiYear!, 0.02))} on your account in ${2026 + fiYear!}).`,
     )
   })
 

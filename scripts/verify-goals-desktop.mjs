@@ -3945,8 +3945,8 @@ async function checkTouchLeftovers(
   await page.getByRole('button', { name: '+ Add life event' }).scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: '+ Add life event' }).click()
   await page.waitForTimeout(300)
-  const outflow = page.locator('[class*="lifeEventSignLabel"]').filter({ hasText: 'Outflow' })
-  const inflow = page.locator('[class*="lifeEventSignLabel"]').filter({ hasText: 'Inflow' })
+  const outflow = page.locator('[class*="lifeEventSignLabel"]').filter({ hasText: 'Money out' })
+  const inflow = page.locator('[class*="lifeEventSignLabel"]').filter({ hasText: 'Money in' })
   await outflow.scrollIntoViewIfNeeded()
   const label = await outflow.boundingBox()
   const grid = await outflow.evaluate((el) => {
@@ -3979,7 +3979,7 @@ async function checkTouchLeftovers(
     await page.waitForTimeout(150)
     check(
       where,
-      `(y4) a tap on ${name} of the Outflow label picks it`,
+      `(y4) a tap on ${name} of the Money out label picks it`,
       (await checked(outflow)) && !(await checked(inflow)),
     )
   }
@@ -6866,7 +6866,7 @@ async function checkComparisonTable(
     where,
     "(compare-table) the hint names the one date and the earliest start's euros",
     at5.hint.startsWith(
-      `Net worth and invested are on the same date for every path, ${monthFromNow(origin, 5)}, in ${monthFromNow(origin).slice(4)} euros;`,
+      `Net worth and invested are on one date for every path, ${monthFromNow(origin, 5)}, in ${monthFromNow(origin).slice(4)} euros.`,
     ),
     at5.hint,
   )
@@ -6893,9 +6893,7 @@ async function checkComparisonTable(
   check(
     where,
     '(compare-table) and the hint says why it can show more net worth',
-    /can own it sooner than the same purchase elsewhere and show more net worth for that; invested compares like with like\./.test(
-      later.Horizon.hint,
-    ),
+    /can own it sooner and show more net worth for that\. Invested compares like with like\./.test(later.Horizon.hint),
     later.Horizon.hint,
   )
 

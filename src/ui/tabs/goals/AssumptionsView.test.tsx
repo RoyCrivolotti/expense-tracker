@@ -68,7 +68,7 @@ describe('AssumptionsView', () => {
       />,
     )
 
-    expect(screen.getByText(/Read-only session/)).toBeInTheDocument()
+    expect(screen.getByText(/This session is read-only/)).toBeInTheDocument()
     expect(screen.queryByText('Wealth accounts')).not.toBeInTheDocument()
   })
 
