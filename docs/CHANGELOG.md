@@ -25,6 +25,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **A payment your bank announces up to 14 days ahead is dated the day the bank names.** The limit was 10 days, so a direct debit announced earlier than that, as happens over a run of holidays, was dated the day the notification came and did not say "Announced". A payment already waiting in To review keeps the date it has: change it in Review.
 
+## December 2026 (Clear all, in red)
+
+- **"Clear all in this group" in the Flagged sheet is red, and so is "Clear all" in the question it asks.** It takes the flag off every row of the group, and looked like the buttons beside it that only open something.
+
 ## December 2026 (Panels without outlines)
 
 - **Panels no longer have an outline.** The page behind them is a little darker in both themes, and that is what sets them apart. The lines under the header and above the tab bar are gone too, and a panel that scrolls under either is told from it by the same step in tone. Nothing has moved or changed size.
