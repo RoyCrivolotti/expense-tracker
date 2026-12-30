@@ -137,29 +137,29 @@ const MEASURED = {
     '--exp-budget-over': '#b94d45',
   },
   dark: {
-    '--exp-page': '#090b0e',
-    '--exp-page-line': '#2a2f38',
-    '--exp-card': '#212327',
-    '--exp-field': '#20242c',
-    '--exp-field-on-card': '#292d35',
-    '--color-accent': '#7fb2f0',
+    '--exp-page': '#14171c',
+    '--exp-page-line': '#31353f',
+    '--exp-card': '#282a2f',
+    '--exp-field': '#272b34',
+    '--exp-field-on-card': '#30333c',
+    '--color-accent': '#84b5f1',
     '--color-accent-contrast': '#0f1115',
     '--exp-income': '#6fcf97',
-    '--exp-expense': '#f28b82',
+    '--exp-expense': '#f3958d',
     '--exp-investment': '#c4b5fd',
     '--exp-success': '#6fcf97',
-    '--exp-danger': '#f28b82',
+    '--exp-danger': '#f3958d',
     '--exp-warning': '#fbbf24',
     '--exp-plan': '#fb9a3c',
     '--exp-income-text': '#6fcf97',
     '--exp-success-text': '#6fcf97',
-    '--exp-danger-text': '#f28b82',
+    '--exp-danger-text': '#f3958d',
     '--exp-warning-text': '#fbbf24',
     '--exp-danger-contrast': '#0f1115',
     '--exp-fill-ink': '#0f1115',
-    '--exp-budget-fine': '#589b75',
-    '--exp-budget-near': '#a48125',
-    '--exp-budget-over': '#b36c67',
+    '--exp-budget-fine': '#5a9d78',
+    '--exp-budget-near': '#a78328',
+    '--exp-budget-over': '#b67571',
   },
 }
 
@@ -189,6 +189,24 @@ const ON_FILL: [string, string][] = [
     (fill): [string, string] => ['--exp-fill-ink', fill],
   ),
 ]
+
+/** Where the quieter grey is the text on a see-through fill: the fill is drawn over a panel, the lightest it lies on. */
+const QUIET_ON_A_WASH = [
+  ['src/ui/components/primitives.module.css', '.neutral'],
+  ['src/ui/tabs/goals/goals.module.css', '.reachedChip'],
+] as const
+
+/** A see-through fill as it is drawn over `ground`: a mix with transparent, or an rgba(). */
+function over(
+  fill: string,
+  ground: string,
+): string {
+  const mixed = /^color-mix\(in srgb, (.+) (\d+)%, transparent\)$/.exec(fill)
+  if (mixed) return `color-mix(in srgb, ${mixed[1]} ${mixed[2]}%, ${ground})`
+  const rgba = /^rgba\((\d+), (\d+), (\d+), 0?\.(\d\d)\)$/.exec(fill)
+  if (!rgba) throw new Error(`cannot read ${fill}`)
+  return `color-mix(in srgb, ${hexOf([rgba[1], rgba[2], rgba[3]].map(Number))} ${Number(rgba[4])}%, ${ground})`
+}
 
 describe("Keel's colours", () => {
   it('set for each theme every property the other sets, so neither borrows the other’s value or has none', () => {
@@ -244,6 +262,13 @@ describe("Keel's colours", () => {
       const wash = 'color-mix(in srgb, var(--exp-warning) 12%, var(--exp-sheet))'
       const button = colour(`color-mix(in srgb, var(--color-accent) 16%, ${wash})`, tokens)
       expect(contrast(draw('--color-accent', tokens), button)).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it(`read quieter text at 4.5:1 or better on a grey pill and on a milestone reached, which lie on a panel, ${name}`, () => {
+      for (const [file, selector] of QUIET_ON_A_WASH) {
+        const wash = colour(over(background(file, selector), 'var(--exp-card)'), tokens)
+        expect(contrast(draw('--color-text-muted', tokens), wash), selector).toBeGreaterThanOrEqual(4.5)
+      }
     })
 
     if (name.startsWith('dark')) {

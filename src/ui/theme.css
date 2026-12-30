@@ -95,7 +95,7 @@
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
   --exp-danger-text: color-mix(in srgb, var(--exp-danger) 80%, black);
   --exp-income-text: color-mix(in srgb, var(--exp-income) 80%, black);
-  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.4, so the dark theme takes dark text (7.9:1). */
+  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.2, so the dark theme takes dark text (8.5:1). */
   --exp-danger-contrast: #ffffff;
   /* Text on any money colour used as a fill (the chosen type in a form): white on light's dark tones, the page's ink on
      dark's light ones. */
@@ -215,32 +215,36 @@ html[data-keyboard-open] {
        only the manual html[data-exp-theme='dark'] override below sets this. */
     color-scheme: dark;
     /* What lies on a card is lighter with the card, whose step from the page is 1.25: a panel or a chip in its tone, a
-       field a step over it and the line between its rows. What lies on the page keeps --exp-field and --exp-page-line. */
-    --color-surface: #21242a;
-    --color-surface-muted: #292d35;
-    --color-border: #31363f;
-    --color-accent: #7fb2f0;
+       field a step over it and the line between its rows. What lies on the page keeps --exp-field and --exp-page-line.
+       The page is a step off black. The red, the blue and the grey of quieter text are a shade lighter than a
+       black page would need, to stay 4.5:1 on a pill's wash over these lighter surfaces. */
+    --color-bg: #181b20;
+    --color-surface: #282b32;
+    --color-surface-muted: #30333c;
+    --color-text-muted: #9ca5b2;
+    --color-border: #373c46;
+    --color-accent: #84b5f1;
     --color-accent-contrast: #0f1115;
     --exp-income: #6fcf97;
     --exp-brand: #fb9a3c;
     --exp-brand-ink: #0f1115;
     --exp-plan: var(--exp-brand);
-    --exp-expense: #f28b82;
+    --exp-expense: #f3958d;
     --exp-refund: var(--color-accent);
     --exp-investment: #c4b5fd;
     --exp-success: #6fcf97;
     --exp-warning: #fbbf24;
-    --exp-danger: #f28b82;
+    --exp-danger: #f3958d;
     --exp-budget-fine: color-mix(in srgb, var(--exp-success) 70%, var(--exp-card));
     --exp-budget-near: color-mix(in srgb, var(--exp-warning) 60%, var(--exp-card));
     --exp-budget-over: color-mix(in srgb, var(--exp-danger) 70%, var(--exp-card));
-    --exp-track: #31363f;
-    --exp-page: #090b0e;
-    --exp-page-line: #2a2f38;
+    --exp-track: #373c46;
+    --exp-page: #14171c;
+    --exp-page-line: #31353f;
     --exp-panel-edge: transparent;
-    --exp-card: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
+    --exp-card: #282a2f;
     --exp-sheet: var(--color-bg);
-    --exp-field: #20242c;
+    --exp-field: #272b34;
     --exp-field-on-card: var(--color-surface-muted);
     --exp-field-edge: transparent;
     --exp-success-text: var(--exp-success);
@@ -289,41 +293,41 @@ html[data-exp-theme='light'] {
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
   --exp-danger-text: color-mix(in srgb, var(--exp-danger) 80%, black);
   --exp-income-text: color-mix(in srgb, var(--exp-income) 80%, black);
-  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.4, so the dark theme takes dark text (7.9:1). */
+  /* Text on a solid danger fill (the destructive button): white on the light theme's red is 7.2:1, and on the dark theme's lighter red it is 2.2, so the dark theme takes dark text (8.5:1). */
   --exp-danger-contrast: #ffffff;
   --exp-fill-ink: #ffffff;
 }
 
 html[data-exp-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #0f1115;
-  --color-surface: #21242a;
-  --color-surface-muted: #292d35;
+  --color-bg: #181b20;
+  --color-surface: #282b32;
+  --color-surface-muted: #30333c;
   --color-text: #eef1f5;
-  --color-text-muted: #9aa3b0;
-  --color-border: #31363f;
-  --color-accent: #7fb2f0;
+  --color-text-muted: #9ca5b2;
+  --color-border: #373c46;
+  --color-accent: #84b5f1;
   --color-accent-contrast: #0f1115;
   --exp-income: #6fcf97;
   --exp-brand: #fb9a3c;
   --exp-brand-ink: #0f1115;
   --exp-plan: var(--exp-brand);
-  --exp-expense: #f28b82;
+  --exp-expense: #f3958d;
   --exp-refund: var(--color-accent);
   --exp-investment: #c4b5fd;
   --exp-success: #6fcf97;
   --exp-warning: #fbbf24;
-  --exp-danger: #f28b82;
+  --exp-danger: #f3958d;
   --exp-budget-fine: color-mix(in srgb, var(--exp-success) 70%, var(--exp-card));
   --exp-budget-near: color-mix(in srgb, var(--exp-warning) 60%, var(--exp-card));
   --exp-budget-over: color-mix(in srgb, var(--exp-danger) 70%, var(--exp-card));
-  --exp-track: #31363f;
-  --exp-page: #090b0e;
-  --exp-page-line: #2a2f38;
+  --exp-track: #373c46;
+  --exp-page: #14171c;
+  --exp-page-line: #31353f;
   --exp-panel-edge: transparent;
-  --exp-card: color-mix(in srgb, var(--color-text) 8%, var(--color-bg));
+  --exp-card: #282a2f;
   --exp-sheet: var(--color-bg);
-  --exp-field: #20242c;
+  --exp-field: #272b34;
   --exp-field-on-card: var(--color-surface-muted);
   --exp-field-edge: transparent;
   --exp-success-text: var(--exp-success);

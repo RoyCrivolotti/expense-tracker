@@ -11,7 +11,7 @@
  * is harder to be seen on. In light that is the page (--exp-page), in dark the card (--exp-card).
  */
 export const LIGHT_GROUND = '#ecece8'
-export const DARK_GROUND = '#212327'
+export const DARK_GROUND = '#282a2f'
 const MIN_CONTRAST = 3
 const STEP = 0.04
 

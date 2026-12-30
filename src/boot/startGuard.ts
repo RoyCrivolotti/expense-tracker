@@ -26,7 +26,7 @@ const STYLE =
   'p{margin:0;max-width:24rem}button{font:inherit;font-weight:600;padding:8px 20px;min-height:44px;border-radius:999px;' +
   'border:1px solid currentColor;background:none;color:inherit;cursor:pointer}button[aria-disabled=true]{opacity:.6}' +
   'svg{position:absolute}' +
-  '@media(prefers-color-scheme:dark){:host{background:#0f1115;color:#eef1f5}}'
+  '@media(prefers-color-scheme:dark){:host{background:#14171c;color:#eef1f5}}'
 
 /**
  * Nothing to see, and what makes the message seen. While a file is still on its way WebKit paints nothing until the page
