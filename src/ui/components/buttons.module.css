@@ -9,7 +9,8 @@
  *   track    what a set of options sits in: each an `option`, the chosen one `raised`
  *
  * A composed class comes from another file, and the order two files reach the page in is not promised. So nothing here is
- * overridden by the class that composes it.
+ * overridden by the class that composes it: what a place needs different (size, corner, type size) it says through the
+ * custom properties below, which are a different property from anything set here and so cannot lose to it.
  *
  * Each kind has a look under the mouse and one while it is pressed, the second a step further than the first. Both move
  * the fill and the words together, so the words stay at 4.5:1. The first is only for a pointer that hovers: a finger would
@@ -21,11 +22,12 @@
 .plain,
 .quiet {
   box-sizing: border-box;
-  padding: 0.8rem 1rem;
+  padding: var(--button-padding, 0.8rem 1rem);
   /* See-through, so that every kind is the same size and forced colours has an edge to draw. */
   border: 1px solid transparent;
-  border-radius: 0.7rem;
+  border-radius: var(--button-radius, 0.7rem);
   font: inherit;
+  font-size: var(--button-font-size, inherit);
   font-weight: 600;
   cursor: pointer;
 }
