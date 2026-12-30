@@ -6,7 +6,12 @@ import {
   type ReimbursementDraft,
 } from '#src/domain/engine/reimbursementDraft.ts'
 import { formatCents, type MoneyFormat } from '#src/engine/money.ts'
+import { ConfirmSheet } from '../components/ConfirmSheet'
+import { LeaveButton } from '../components/LeaveButton'
+import { Presence } from '../components/Presence'
 import { Field } from '../components/TransactionFields'
+import { EXIT_MS } from '../hooks/motion'
+import { leaveUnanswered, noAnswer } from '../unanswered'
 import formStyles from '../components/TransactionForm.module.css'
 import type { ExpenseModel } from '../expenseModel'
 import type { ReimbursementState } from './useReimbursementState'
@@ -19,13 +24,10 @@ interface FieldsProps {
   format: MoneyFormat
   state: ReimbursementState
   cents: number
-  error: string | null | undefined
-  busy: boolean
-  onRecord: () => void
 }
 
 /** Everything under the ticked lines: what they add up to, the amount received, the name and where it lands. */
-export function ReimbursementFields({ draft, model, format, state, cents, error, busy, onRecord }: FieldsProps) {
+export function ReimbursementFields({ draft, model, format, state, cents }: FieldsProps) {
   const { selected } = state
   return (
     <>
@@ -63,15 +65,6 @@ export function ReimbursementFields({ draft, model, format, state, cents, error,
         onAccountChange={state.setAccountId}
         categoryId={state.categoryId}
         onCategoryChange={state.setCategoryId}
-      />
-
-      <ReimbursementFooter
-        error={error}
-        busy={busy}
-        cents={cents}
-        disabled={cents <= 0 || selected.size === 0}
-        onRecord={onRecord}
-        format={format}
       />
     </>
   )
@@ -160,34 +153,53 @@ function ReimbursementAmount({
   )
 }
 
-function ReimbursementFooter({
+/** The sheet's button. While what was sent has had no answer it sends that again, and the other leaves it. */
+export function ReimbursementFooter({
   error,
   busy,
   cents,
   disabled,
+  unanswered,
+  state: { leaving, setLeaving },
   onRecord,
+  onLeave,
   format,
 }: {
   error: string | null | undefined
   busy: boolean
   cents: number
   disabled: boolean
+  /** What was sent and got no answer, in words, or null. */
+  unanswered: string | null
+  state: ReimbursementState
   onRecord: () => void
+  onLeave: (() => void) | undefined
   format: MoneyFormat
 }) {
+  const said = unanswered ? noAnswer(unanswered) : error
+  const press = unanswered ? 'Try again' : `Record ${formatCents(cents, format)}`
   return (
     <>
-      {error ? (
+      {said ? (
         <p className={formStyles.error} role="alert">
-          {error}
+          {said}
         </p>
       ) : null}
 
       <div className={formStyles.actions}>
+        {unanswered && <LeaveButton off={busy} onLeave={() => setLeaving(true)} />}
         <button type="button" className={`${formStyles.save} tapActive`} disabled={busy || disabled} onClick={onRecord}>
-          {busy ? 'Recording…' : `Record ${formatCents(cents, format)}`}
+          {busy ? 'Recording…' : press}
         </button>
       </div>
+      <Presence show={leaving} exitMs={EXIT_MS.sheet}>
+        <ConfirmSheet
+          {...leaveUnanswered(unanswered ?? '')}
+          destructive
+          onConfirm={() => onLeave?.()}
+          onCancel={() => setLeaving(false)}
+        />
+      </Presence>
     </>
   )
 }

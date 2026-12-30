@@ -52,6 +52,8 @@ export function FormActions({
   busy,
   uploading,
   retrying,
+  unanswered,
+  onLeaveUnanswered,
   queue,
   err,
   onDelete,
@@ -65,6 +67,9 @@ export function FormActions({
   busy: boolean
   uploading: { done: number; total: number } | null
   retrying: boolean
+  /** What was sent got no answer, so it can be sent again or left, and nothing else (`useSent`). */
+  unanswered: boolean
+  onLeaveUnanswered?: (() => void) | undefined
   queue?: { left: number; onSkip: () => void } | undefined
   err: string | null
   onDelete?: ((id: number) => Promise<void>) | undefined
@@ -75,7 +80,7 @@ export function FormActions({
 }) {
   const del = useConfirmedDelete(editing, onDelete, onClose, onTrapPausedChange)
   // Nothing else may act on a row that is being deleted.
-  const held = busy || del.deleting
+  const held = busy || del.deleting || unanswered
   return (
     <ActionsBar pinned={queue !== undefined}>
       {queue && view === 'fields' ? <FormError message={err} /> : null}
@@ -91,12 +96,7 @@ export function FormActions({
         </button>
       )}
       <SaveButtons
-        view={view}
-        queue={queue}
-        busy={busy}
-        uploading={uploading}
-        editing={editing}
-        retrying={retrying}
+        {...{ view, queue, busy, uploading, editing, retrying, unanswered, onLeaveUnanswered }}
         deleting={del.deleting}
       />
     </ActionsBar>
@@ -169,8 +169,6 @@ export function FormBody(p: FormBodyProps) {
       />
       {installment.bar}
       <SeedEnding seed={p.seed} onLeave={p.onLeave} />
-      {/* A captured payment's form says its error in the bar that stays in view. */}
-      {p.seed?.queue ? null : <FormError message={p.err} />}
     </>
   )
 }

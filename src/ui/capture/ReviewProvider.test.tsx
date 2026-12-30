@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '#src/data/apiClient.ts'
 import * as cardsApi from '#src/data/captureCardsApi.ts'
 import * as decisions from '#src/data/recommendationDecisionsApi.ts'
 import * as api from '#src/data/recommendationsApi.ts'
+import { ALREADY_DECIDED } from '#src/domain/capture/alreadyDecided.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { pushAt, arrivedAt, makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
@@ -176,14 +178,80 @@ describe('one tap', () => {
 
   it('puts the row back with the reason when the server refuses, and says so', async () => {
     const actions = await show([known(A)])
-    vi.mocked(actions!.submitRecommendation!).mockRejectedValue(new Error('This recommendation was already decided'))
+    vi.mocked(actions!.submitRecommendation!).mockRejectedValue(new Error('That month is full'))
 
     press('add 1')
     await tick(UNDO_MS)
 
     expect(screen.getByTestId(A)).toBeInTheDocument()
-    expect(screen.getByText('This recommendation was already decided')).toBeInTheDocument()
+    expect(screen.getByText('That month is full')).toBeInTheDocument()
     expect(showToast).toHaveBeenLastCalledWith("Couldn't add Cafe Example. It is back in the list.", 'error')
+  })
+
+  describe('when no answer came', () => {
+    const SAID = 'No answer from Keel. 12,50 € Cafe Example may already be added. Adding it again adds nothing twice.'
+    /** What went to the server, whose answers are lost until `online`. */
+    async function addWithNoAnswer() {
+      const sent: string[] = []
+      const net = { online: false, sent, answer: () => new Response('{"id":50}', { status: 201 }) }
+      vi.stubGlobal('fetch', (path: string, init?: RequestInit) => {
+        sent.push(`${path} ${new Headers(init?.headers).get('idempotency-key')} ${init?.body as string}`)
+        return net.online ? Promise.resolve(net.answer()) : Promise.reject(new TypeError('Failed to fetch'))
+      })
+      const actions = await show([known(A)])
+      vi.mocked(actions!.submitRecommendation!).mockImplementation(api.submitRecommendation)
+      press('add 1')
+      await tick(UNDO_MS + 4_000)
+      return Object.assign(net, { onAdd: actions!.onAdd })
+    }
+    afterEach(() => {
+      api.forgetAdd(A)
+      vi.unstubAllGlobals()
+    })
+    const lastToast = () => (showToast.mock.lastCall as string[])[0]!.replace(/\u00a0/g, ' ')
+
+    it('says that the payment may be added, by its amount and name, and sends the same again', async () => {
+      const net = await addWithNoAnswer()
+      expect(screen.getByTestId(A)).toBeInTheDocument()
+      expect(lastToast()).toBe(SAID)
+      net.online = true
+      press('add 1')
+      await tick(UNDO_MS)
+      expect(net.sent).toHaveLength(4)
+      expect(new Set(net.sent).size).toBe(1)
+      expect(screen.queryByTestId(A)).toBeNull()
+      expect(api.unansweredAdd(A)).toBeUndefined()
+    })
+
+    it('hands the form what was sent, so that it can only send that again', async () => {
+      const { onAdd } = await addWithNoAnswer()
+      press('review 1')
+      expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ sent: api.unansweredAdd(A) }))
+      expect(api.unansweredAdd(A)).toMatchObject({ amountCents: 1250, description: 'Cafe Example' })
+    })
+
+    it('does not hide that it may be added when the person dismisses it', async () => {
+      const net = await addWithNoAnswer()
+      net.online = true
+      press('skip 1')
+      expect(lastToast()).toContain('It may already be added: look in Transactions.')
+      await tick(UNDO_MS)
+      expect(api.unansweredAdd(A)).toBeUndefined()
+    })
+  })
+
+  it('takes a payment that was decided before off the list, and says where to look', async () => {
+    const actions = await show([known(A)])
+    vi.mocked(actions!.submitRecommendation!).mockRejectedValue(new ApiError(ALREADY_DECIDED, 409))
+    vi.mocked(api.fetchRecommendations).mockClear()
+    vi.mocked(api.fetchRecommendations).mockResolvedValue(page())
+
+    press('add 1')
+    await tick(UNDO_MS)
+
+    expect(screen.queryByTestId(A)).toBeNull()
+    expect(showToast).toHaveBeenLastCalledWith(ALREADY_DECIDED, 'error')
+    expect(api.fetchRecommendations).toHaveBeenCalled()
   })
 
   it('says something plain when the failure is not an Error, and clears the reason on the next try', async () => {

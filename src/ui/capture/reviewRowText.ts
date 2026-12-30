@@ -175,6 +175,7 @@ export function rowNote(
   failed = false,
   format: MoneyFormat = EU_MONEY_FORMAT,
 ): RowNote {
+  if (view.rec.sent) return { text: 'No answer. Add again', tone: 'bad' }
   if (failed) return { text: 'Not sent. Try again', tone: 'bad' }
   for (const rule of NOTES) {
     if (place === 'announced' && rule === ANNOUNCED_NOTE) continue

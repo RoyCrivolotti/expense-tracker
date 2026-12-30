@@ -730,6 +730,8 @@ export const NOT_WALKED = {
   'src/ui/nav/LeaveSheet.tsx': "Asks only when the browser's own back would leave unsaved work; it is a ConfirmSheet.",
   'src/ui/tabs/goals/ProgressPane.tsx':
     'Its re-baseline question shows only when progress has drifted far from the plan, which the demo has not.',
+  'src/ui/tabs/ReimbursementForm.tsx':
+    'The sheet it draws asks only when the answer to a reimbursement was lost; it is a ConfirmSheet.',
   'src/ui/components/ReceiptOverlays.tsx':
     "The demo's one receipt hangs on a row the walk has not found in a few steps (its settled report lists none).",
   'src/ui/components/ReceiptViewer.tsx':

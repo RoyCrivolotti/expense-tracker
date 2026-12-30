@@ -1,16 +1,19 @@
 /** Turns a press on a payment into a held decision: what it says, what it sends and what it is about. */
 import { muteWording } from '#src/data/recommendationDecisionsApi.ts'
-import { reloadRecommendations } from '#src/data/recommendationsApi.ts'
+import { reloadRecommendations, unansweredAdd } from '#src/data/recommendationsApi.ts'
 import type { MoneyFormat } from '#src/engine/money.ts'
+import { sentAs } from '../unanswered'
 import type { Decide, ReviewCore } from './reviewContext'
-import { transactionOf, type ReviewView } from './reviewFields'
+import type { ReviewView } from './reviewFields'
 import { toastText } from './reviewFormat'
 import { rowTitle } from './reviewRowText'
+import { transactionOf } from './reviewSent'
 import type { PairSide } from './samePair'
 
 /** What a message calls the payment. */
 export const name = (view: ReviewView) => rowTitle(view).long
-export const dismissed = (view: ReviewView) => `Dismissed \u00b7 ${name(view)}`
+export const dismissed = (view: ReviewView) =>
+  `Dismissed \u00b7 ${name(view)}${unansweredAdd(view.rec.id) ? '\nIt may already be added: look in Transactions.' : ''}`
 
 /** What an add is checked against: what was added before, and what was answered about it. */
 export const addKey = (amountCents: number | null) => `add:${amountCents}`
@@ -74,6 +77,7 @@ export const adder =
     const send = () => submit(view.rec.id, input)
     decide(view.rec.id, toastText('Added', view, format), `add ${name(view)}`, send, {
       inTurn: addKey(input.amountCents),
+      inDoubt: `No answer from Keel. ${sentAs([input], format)} may already be added. Adding it again adds nothing twice.`,
       after: wording ? wordingKey(wording.templateId) : undefined,
     })
   }

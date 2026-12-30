@@ -51,6 +51,7 @@ describe('saving far from this month', () => {
     await waitFor(() => expect(f.actions.createTransaction).toHaveBeenCalledTimes(1))
     expect(f.actions.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ date: '2026-03-02', budgetMonth: '2026-03' }),
+      expect.stringMatching(/^[0-9a-f]{32}$/),
     )
   })
 

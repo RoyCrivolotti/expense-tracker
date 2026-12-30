@@ -14,9 +14,17 @@ export function createWrites(
   applyPatch: ApplyPatch,
   readAgain: (() => void) | undefined,
 ): Pick<ExpenseActions, 'createTransaction' | 'createTransactions' | 'submitRecommendation'> {
+  /** What an add that got no answer may have saved is shown by a new read. */
+  const showSaved = (error: unknown): never => {
+    if (!wasRefused(error)) readAgain?.()
+    throw error
+  }
   return {
-    createTransaction: async (input: NewTransaction) => {
-      const txn = await source.createTransaction!(input)
+    createTransaction: async (
+      input: NewTransaction,
+      key?: string,
+    ) => {
+      const txn = await source.createTransaction!(input, key).catch(showSaved)
       applyPatch((d) => patchAfterTransactionCreate(d, txn))
       return txn
     },
@@ -24,16 +32,16 @@ export function createWrites(
       id: string,
       input: NewTransaction,
     ) => {
-      const txn = await submitRecommendation(id, input)
+      const txn = await submitRecommendation(id, input).catch(showSaved)
       applyPatch((d) => patchAfterTransactionCreate(d, txn))
       announceRecommendationsChanged()
       return txn
     },
-    createTransactions: async (inputs: NewTransaction[]) => {
-      const txns = await source.createTransactions!(inputs).catch((error: unknown) => {
-        if (!wasRefused(error)) readAgain?.()
-        throw error
-      })
+    createTransactions: async (
+      inputs: NewTransaction[],
+      key?: string,
+    ) => {
+      const txns = await source.createTransactions!(inputs, key).catch(showSaved)
       applyPatch((d) => patchAfterBulkCreate(d, txns))
     },
   }

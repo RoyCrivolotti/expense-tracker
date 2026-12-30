@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ALREADY_DECIDED } from '#src/domain/capture/alreadyDecided.ts'
 import {
   announceRecommendationsChanged,
   fetchRecommendations,
@@ -116,12 +117,12 @@ describe('submitting when a typed row looks the same', () => {
   })
 
   it('leaves any other 409 as the plain error it is', async () => {
-    refuse({ error: 'This recommendation was already decided' })
+    refuse({ error: ALREADY_DECIDED })
 
     const error: unknown = await submitRecommendation(ID, input).catch((e: unknown) => e)
 
     expect(error).not.toBeInstanceOf(PossibleDuplicateError)
-    expect(error).toMatchObject({ status: 409, message: 'This recommendation was already decided' })
+    expect(error).toMatchObject({ status: 409, message: ALREADY_DECIDED })
   })
 
   it('does not take a malformed duplicate answer for one', async () => {

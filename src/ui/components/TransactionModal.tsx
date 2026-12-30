@@ -35,36 +35,19 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
     onViewChange: setFormView,
     onTrapPausedChange: setPopoverOpen,
     onPartialSaveChange: guards.setStranded,
+    onUnsureChange: guards.setUnsure,
+    onLeaveUnanswered: guards.modalOnClose,
   }
   return (
     <Modal
       title={titleFor(editing, mode, formView, seed?.recommendationId !== undefined)}
       subtitle={hint ?? installmentNote(editing, model)}
       onClose={guards.modalOnClose}
-      onBack={backFor(formView, mode, setFormView, setMode)}
+      onBack={backFor(formView, mode, setFormView, guards.unsure === null ? setMode : undefined)}
       trapPaused={guards.confirming || guards.discardingOther || popoverOpen}
       headerExtra={<SheetPager sheet={sheet} seed={seed} view={formView} pickerOpen={popoverOpen} />}
     >
-      {canBatch && (
-        <>
-          {/*
-           * Not shown on the installment step: that is a sub-page of the single
-           * form, whose header carries its own title and Back arrow, and leaving
-           * it from there used to throw the sub-navigation away without saying so.
-           * BatchTransactionForm below stays mounted regardless, so hiding the
-           * button costs no draft.
-           */}
-          {formView === 'fields' && mode === 'single' && <AddMultipleButton onClick={() => setMode('batch')} />}
-          <BatchTransactionForm
-            model={model}
-            actions={actions}
-            onClose={guards.closeFromBatch}
-            hidden={mode !== 'batch'}
-            onDirtyChange={guards.setBatchDirty}
-            onTrapPausedChange={setPopoverOpen}
-          />
-        </>
-      )}
+      {canBatch && <BatchPart form={form} guards={guards} shown={mode === 'batch'} onOpen={() => setMode('batch')} />}
       <ModalForms
         sheet={sheet}
         seed={seed}
@@ -84,14 +67,51 @@ export function TransactionModal({ model, actions, editing, seed, hint, onClose 
   )
 }
 
+/** Adding several at once: the way in, and its form, which keeps what is typed while the single form is on screen. */
+function BatchPart({
+  form,
+  guards,
+  shown,
+  onOpen,
+}: {
+  form: FormShared
+  guards: ReturnType<typeof useDraftGuards>
+  shown: boolean
+  onOpen: () => void
+}) {
+  return (
+    <>
+      {/*
+       * Not shown on the installment step: that is a sub-page of the single
+       * form, whose header carries its own title and Back arrow, and leaving
+       * it from there used to throw the sub-navigation away without saying so.
+       * BatchTransactionForm below stays mounted regardless, so hiding the
+       * button costs no draft.
+       */}
+      {form.view === 'fields' && !shown && guards.unsure === null && <AddMultipleButton onClick={onOpen} />}
+      <BatchTransactionForm
+        model={form.model}
+        actions={form.actions}
+        onClose={guards.closeFromBatch}
+        hidden={!shown}
+        onDirtyChange={guards.setBatchDirty}
+        onUnsureChange={(what) => guards.setUnsure('batch', what)}
+        onLeaveUnanswered={guards.modalOnClose}
+        onTrapPausedChange={form.onTrapPausedChange}
+      />
+    </>
+  )
+}
+
 /** The header's Back arrow: from the installment step to its form, and from the batch form to adding one. */
 function backFor(
   formView: 'fields' | 'installment',
   mode: 'single' | 'batch',
   setFormView: (view: 'fields' | 'installment') => void,
-  setMode: (mode: 'single' | 'batch') => void,
+  /** Absent while what the batch form sent may be saved: the single form beside it could send the same again. */
+  setMode: ((mode: 'single' | 'batch') => void) | undefined,
 ): (() => void) | undefined {
-  if (mode === 'batch') return () => setMode('single')
+  if (mode === 'batch') return setMode && (() => setMode('single'))
   if (formView === 'installment') return () => setFormView('fields')
   return undefined
 }

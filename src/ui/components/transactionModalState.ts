@@ -59,10 +59,21 @@ export function useDraftGuards(onClose: () => void) {
   const [discardingOther, setDiscardingOther] = useState(false)
   // Receipts stranded on a row that did save. Not "unsaved changes".
   const [stranded, setStranded] = useState(0)
+  // What each form has sent and does not know the end of, by the form's name, in words. It may be saved already.
+  const [unsureOf, setUnsureOf] = useState<ReadonlyMap<string, string>>(new Map())
+  const setUnsure = (
+    form: string,
+    what: string | null,
+  ) =>
+    setUnsureOf((was) => {
+      if ((was.get(form) ?? null) === what) return was
+      const next = new Map([...was].filter(([name]) => name !== form))
+      return what === null ? next : next.set(form, what)
+    })
   // Either side counts, not just the currently visible one: closing from an
   // empty batch form would otherwise silently drop a still-hidden, filled-in
   // single-transaction draft (and vice versa).
-  const anyDirty = singleDirty || batchDirty
+  const anyDirty = singleDirty || batchDirty || unsureOf.size > 0
   const { confirming, cancel, modalOnClose } = useCloseGuard(anyDirty, onClose)
 
   /**
@@ -74,6 +85,9 @@ export function useDraftGuards(onClose: () => void) {
     else onClose()
   }
   return {
+    /** What may be saved already, in words, or null. */
+    unsure: unsureOf.size > 0 ? [...unsureOf.values()].join(', ') : null,
+    setUnsure,
     setSingleDirty,
     setBatchDirty,
     discardingOther,

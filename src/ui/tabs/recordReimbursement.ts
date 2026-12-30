@@ -1,4 +1,6 @@
 import type { BulkTransactionPatch, NewTransaction } from '#src/data/dataSource.ts'
+import { MaybeSavedError } from '#src/data/addOnce.ts'
+import { pressed } from '#src/data/press.ts'
 import type { ExpenseActions } from '../actions'
 
 /**
@@ -6,9 +8,13 @@ import type { ExpenseActions } from '../actions'
  *
  * Two calls rather than one endpoint, because both already exist and are
  * owner-scoped: create the `refund`, then stamp the rows it settles. If the stamp
- * fails the refund is deleted again — the same compensating-delete shape
+ * is refused the refund is deleted again — the same compensating-delete shape
  * `createPlanAndLink` uses. Deleting a refund also clears `settled_by` on every row
  * pointing at it, so a rollback that succeeds undoes a partial stamp too.
+ *
+ * A stamp that got no answer is not rolled back: it may be on its way still, and would
+ * mark the rows as paid by a refund that is gone. The next press sends the same again
+ * (`pressed`), which stamps the same rows with the same refund.
  *
  * When the rollback itself fails, nothing can be claimed about what survived; see
  * `reimbursementFailureCopy`.
@@ -67,23 +73,27 @@ export function buildSettlementPatch(paymentId: number): BulkTransactionPatch {
   return { settledBy: paymentId, flagId: null }
 }
 
-export async function recordReimbursement(
+/** After a `MaybeSavedError` the caller sends the same `input` object with the same rows again, and nothing else. */
+export function recordReimbursement(
   actions: ExpenseActions,
   input: NewTransaction,
   transactionIds: number[],
 ): Promise<void> {
-  const created = await actions.createTransaction(input)
-  if (transactionIds.length === 0) return
-  try {
-    await actions.updateTransactions(transactionIds, buildSettlementPatch(created.id))
-  } catch (error) {
-    let rolledBack = true
+  return pressed(input, async (press) => {
+    const { id } = await press.step('payment', (key) => actions.createTransaction(input, key))
+    if (transactionIds.length === 0) return
     try {
-      await actions.deleteTransaction(created.id)
-    } catch (cleanupError) {
-      rolledBack = false
-      console.error('Failed to roll back an unlinked reimbursement', cleanupError)
+      await press.step('lines', () => actions.updateTransactions(transactionIds, buildSettlementPatch(id)))
+    } catch (error) {
+      if (error instanceof MaybeSavedError) throw error
+      let rolledBack = true
+      try {
+        await actions.deleteTransaction(id)
+      } catch (cleanupError) {
+        rolledBack = false
+        console.error('Failed to roll back an unlinked reimbursement', cleanupError)
+      }
+      throw new ReimbursementSettleError(error, rolledBack)
     }
-    throw new ReimbursementSettleError(error, rolledBack)
-  }
+  })
 }

@@ -20,6 +20,12 @@ export interface FormShared {
   onViewChange: (view: 'fields' | 'installment') => void
   onTrapPausedChange: (paused: boolean) => void
   onPartialSaveChange: (stranded: number) => void
+  /** Told what a form has sent and does not know the end of, in words, by the form's name. */
+  onUnsureChange: (
+    form: string,
+    what: string | null,
+  ) => void
+  onLeaveUnanswered: () => void
 }
 
 /** The single form for one transaction or one payment, with what it does once it has saved. */
@@ -50,6 +56,7 @@ export function SeedForm({
    * everything has landed, the way BatchTransactionForm already does.
    */
   const queue = useQueueAdvance(seed, actions, onClose, shown)
+  const name = String(formKeyOf(editing, seed))
   return (
     <TransactionForm
       model={model}
@@ -65,6 +72,8 @@ export function SeedForm({
       onPartialSaveChange={form.onPartialSaveChange}
       onTrapPausedChange={form.onTrapPausedChange}
       onBusyChange={onBusyChange}
+      onUnsureChange={(what) => form.onUnsureChange(name, what)}
+      onLeaveUnanswered={form.onLeaveUnanswered}
       actions={actions}
       view={form.view}
       onViewChange={form.onViewChange}

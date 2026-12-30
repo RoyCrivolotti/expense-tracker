@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
-import { NOT_SAVED, onSaveTaken, onSaveUnsigned } from '#src/data/apiClient.ts'
+import { onSaveTaken, onSaveUnsigned, type NOT_SAVED, type STILL_UNSURE } from '#src/data/apiClient.ts'
 import { isAnythingOpen } from '../hooks/updateReloadHold'
 import { KEYBOARD_OPEN_ATTR } from '../hooks/useKeyboardOpen'
 import { useAskWhenSignedInAgain } from './askWhen'
@@ -18,21 +18,25 @@ function putKeyboardAway(): void {
 
 /**
  * A change was refused because the session had run out. The app stays as it is, with whatever is typed in it, until the
- * server has spoken of the person again (`access` is then another answer) or has taken a change.
+ * server has spoken of the person again (`access` is then another answer) or has taken a change. What there is to say of
+ * the change, or null.
  */
-function useUnsaved(access: AccessStatusResponse | null): boolean {
-  const [refusedOn, setRefusedOn] = useState<AccessStatusResponse | null>(null)
+function useUnsaved(access: AccessStatusResponse | null) {
+  const [refused, setRefused] = useState<{
+    on: AccessStatusResponse | null
+    said: typeof NOT_SAVED | typeof STILL_UNSURE
+  } | null>(null)
   useEffect(() => {
     const stops = [
-      onSaveUnsigned(() => {
+      onSaveUnsigned((said) => {
         putKeyboardAway()
-        setRefusedOn(access)
+        setRefused({ on: access, said })
       }),
-      onSaveTaken(() => setRefusedOn(null)),
+      onSaveTaken(() => setRefused(null)),
     ]
     return () => stops.forEach((stop) => stop())
   }, [access])
-  return access !== null && refusedOn === access
+  return access !== null && refused?.on === access ? refused.said : null
 }
 
 /**
@@ -59,7 +63,8 @@ export function useSignInAgain({
   problemSeen: () => void
   ask: () => void
 }): AskedSheet {
-  const unsaved = useUnsaved(access)
+  const said = useUnsaved(access)
+  const unsaved = said !== null
   const [asked, setAsked] = useState<AskedSheet['asked']>(null)
   // It stays through a network that goes, which it says itself, and goes once there is nothing to sign in for.
   if (asked !== null && !onCopy && !unsaved) setAsked(null)
@@ -83,7 +88,7 @@ export function useSignInAgain({
     if (waiting) signInAgainSheet.prefetch()
   }, [waiting])
   useAskWhenSignedInAgain(waiting, ask)
-  const notSaved = unsaved && asked === null ? NOT_SAVED : null
+  const notSaved = asked === null ? said : null
   useSignInNotice(ended ? SIGN_IN_ENDED : notSaved, signInAgain)
 
   return { asked, problem, close }

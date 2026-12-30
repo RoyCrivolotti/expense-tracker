@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // below that cares about the popover itself switches it off for its own scope.
 vi.mock('../hooks/isNativeDatePicker', () => ({ isNativeDatePicker: vi.fn(() => true) }))
 import { isNativeDatePicker } from '../hooks/isNativeDatePicker'
+import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { Transaction } from '#src/types.ts'
 import { makeDataset, makeFlag, makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { netSpendCents } from '#src/domain/engine/transactions.ts'
@@ -345,5 +346,72 @@ describe('RecordReimbursementSheet — Escape while the date popover is open', (
 
     expect(screen.queryByRole('dialog', { name: 'Choose a date' })).not.toBeInTheDocument()
     expect(onCancel).not.toHaveBeenCalled()
+  })
+})
+
+it('takes no changes from the press on, since they would not be in what was sent', () => {
+  const sheet = (busy: boolean) => (
+    <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+      <RecordReimbursementSheet
+        {...{ group: group([txn(1), txn(2)]), model: model(), busy, onCancel: vi.fn(), onRecord: vi.fn() }}
+      />
+    </MoneyFormatProvider>
+  )
+  const off = () => [...lines(), screen.getByLabelText('Amount received')].map((el) => el.closest('[inert]') !== null)
+  const { rerender } = render(sheet(false))
+  expect(off()).toEqual([false, false, false])
+  rerender(sheet(true))
+  expect(off()).toEqual([true, true, true])
+})
+
+describe('a payment that was sent and got no answer', () => {
+  const g = group([txn(1), txn(2, { amountCents: 2_000 })])
+  function renderSent() {
+    const onLeave = vi.fn()
+    const onRecord = vi.fn()
+    const input: NewTransaction = {
+      date: '2026-05-02',
+      budgetMonth: '2026-05',
+      description: 'May trip',
+      accountId: 1,
+      categoryId: 1,
+      type: 'refund',
+      amountCents: 5_000,
+      cancelled: false,
+    }
+    const sent = { group: g, input, transactionIds: [2] }
+    render(
+      <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
+        <RecordReimbursementSheet
+          {...{ group: g, model: model(), busy: false, sent, onCancel: vi.fn(), onLeave, onRecord }}
+        />
+      </MoneyFormatProvider>,
+    )
+    return { onLeave, onRecord }
+  }
+
+  it('opens as it was sent, with its fields off, and says that it may be saved', async () => {
+    const { onRecord } = renderSent()
+    expect(lines().map((line) => (line as HTMLInputElement).checked)).toEqual([false, true])
+    expect(screen.getByDisplayValue('50,00')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('May trip').closest('[inert]')).not.toBeNull()
+    expect(screen.getByDisplayValue('2026-05-02')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No answer from Keel. 50,00 € May trip may already be saved. Trying again adds nothing twice.',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRecord).toHaveBeenCalledTimes(1)
+  })
+
+  it('is left only after the person was told where to look', async () => {
+    const { onLeave } = renderSent()
+    await userEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    const asked = within(screen.getByRole('alertdialog'))
+    expect(asked.getByText(/50,00 € May trip may already be saved\. Look in Transactions first/)).toBeInTheDocument()
+    await userEvent.click(asked.getByRole('button', { name: 'Stay' }))
+    expect(onLeave).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Leave' }))
+    expect(onLeave).toHaveBeenCalledTimes(1)
   })
 })

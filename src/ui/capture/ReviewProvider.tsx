@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { unansweredAdd, type RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { ExpenseModel } from '../expenseModel'
 import { ReviewContext, type ReviewCore } from './reviewContext'
@@ -10,6 +11,12 @@ import { useRefusedAdds } from './useRefusedAdds'
 import { useReviewDecisions } from './useReviewDecisions'
 import { countOn } from './reviewToday'
 import { useLocalToday } from './useLocalToday'
+
+/** The payment with what was sent to add it, when no answer has come to that. */
+function withSent(rec: RecommendationInfo): RecommendationInfo {
+  const sent = unansweredAdd(rec.id)
+  return sent ? { ...rec, sent } : rec
+}
 
 /**
  * Reads the payments waiting for a look and holds what the person decides about them
@@ -40,7 +47,7 @@ export function ReviewProvider({
   useAppBadge(list.items === null ? null : count, list.loads)
   const core: ReviewCore = {
     model,
-    items: items.filter((r) => !decisions.hidden.has(r.id)),
+    items: items.filter((r) => !decisions.hidden.has(r.id)).map(withSent),
     loads: list.loads,
     reading: list.reading,
     count,

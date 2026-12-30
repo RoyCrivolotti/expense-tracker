@@ -32,6 +32,7 @@ import type {
   TransactionSummaryPart,
   UsagePart,
 } from './ledgerParts'
+import type { MoneyCreates } from './moneyCreates'
 import type { DescriptionSuggestRequest, DescriptionSuggestResult } from './descriptionSuggest'
 import type { TxnFilter } from '../engine/transactions'
 
@@ -197,11 +198,9 @@ export interface LedgerPartsSource {
   ): Promise<DescriptionSuggestResult>
 }
 
-export interface ExpenseDataSource extends Partial<LedgerPartsSource> {
+export interface ExpenseDataSource extends Partial<LedgerPartsSource>, Partial<MoneyCreates> {
   /** Whether mutations are supported; the UI hides add/edit when false. */
   readonly canWrite: boolean
-  createTransaction?(input: NewTransaction): Promise<Transaction>
-  createTransactions?(inputs: NewTransaction[]): Promise<Transaction[]>
   updateTransaction?(
     id: number,
     patch: Partial<NewTransaction>,
@@ -290,7 +289,6 @@ export interface ExpenseDataSource extends Partial<LedgerPartsSource> {
   /** Make this scenario the owner's plan; the previous plan stops being one. */
   activateScenario?(id: number): Promise<GoalScenario>
   deleteScenario?(id: number): Promise<void>
-  createInstallmentPlan?(input: NewInstallmentPlan): Promise<InstallmentPlan>
   updateInstallmentPlan?(
     id: number,
     patch: Partial<NewInstallmentPlan>,

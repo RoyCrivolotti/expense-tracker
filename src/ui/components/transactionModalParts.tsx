@@ -1,4 +1,5 @@
 import { EXIT_MS } from '../hooks/motion'
+import { leaveUnanswered } from '../unanswered'
 import { ConfirmSheet } from './ConfirmSheet'
 import { Presence } from './Presence'
 import type { useDraftGuards } from './transactionModalState'
@@ -27,13 +28,18 @@ export function AddMultipleButton({ onClick }: { onClick: () => void }) {
  */
 function CloseConfirm({
   stranded,
+  unsure,
   onConfirm,
   onCancel,
 }: {
   stranded: number
+  /** What may be saved already, since it was sent and has had no answer. */
+  unsure: string | null
   onConfirm: () => void
   onCancel: () => void
 }) {
+  if (unsure !== null)
+    return <ConfirmSheet {...leaveUnanswered(unsure)} destructive onConfirm={onConfirm} onCancel={onCancel} />
   const saved = stranded > 0
   const noun = stranded === 1 ? 'receipt' : 'receipts'
   return (
@@ -62,11 +68,11 @@ export function ModalGuards({
   onClose: () => void
   onKeepOtherDraft: () => void
 }) {
-  const { confirming, discardingOther, stranded, cancel } = guards
+  const { confirming, discardingOther, stranded, unsure, cancel } = guards
   return (
     <>
       <Presence show={confirming} exitMs={EXIT_MS.sheet}>
-        <CloseConfirm stranded={stranded} onConfirm={onClose} onCancel={cancel} />
+        <CloseConfirm stranded={stranded} unsure={unsure} onConfirm={onClose} onCancel={cancel} />
       </Presence>
       <Presence show={discardingOther && !confirming} exitMs={EXIT_MS.sheet}>
         <ConfirmSheet

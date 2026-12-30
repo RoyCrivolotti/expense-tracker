@@ -78,7 +78,8 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
     refreshing,
   })
   // A refresh that finds the sign-in ended has its reason on screen already, in the notice that says so.
-  useRefreshToast(refreshing, signInEnded && refreshOutcome === 'fail' ? null : refreshOutcome)
+  const told = signInEnded && refreshOutcome === 'fail' ? null : refreshOutcome
+  const readQuietly = useRefreshToast(refreshing, told, reload)
   // While the server's first answer is on its way behind a saved copy, the refresh button turns and the banner waits:
   // on a connection that works it would fold in and out again within the second.
   // A sign-in that has ended is said by its own notice, with the way back in; the banner would blame the server.
@@ -91,6 +92,7 @@ function useShellRefresh({ reload, refreshing, refreshOutcome }: ReadyProps) {
     snapshotAt,
     contentRef,
     refresh,
+    readQuietly,
     pullPx,
     isPulling,
   }
@@ -149,19 +151,19 @@ function useActionsHere(
   applyPatch: ReadyProps['applyPatch'],
   setModal: (state: ExpenseModalState) => void,
   readOnly: boolean,
-  reload: () => void,
+  readAgain: () => void,
 ) {
   const { onCopy, barred } = useConnectivityState()
   const gate = barred && !onCopy
-  const actions = useExpenseActions(source, applyPatch, setModal, readOnly && !gate, reload)
+  const actions = useExpenseActions(source, applyPatch, setModal, readOnly && !gate, readAgain)
   const all = useMemo(() => (gate && actions ? gateWrites(actions) : actions), [gate, actions])
   return { all, own: gate ? undefined : actions }
 }
 
 export function ExpensesAppReady(props: ReadyProps) {
-  const { source, model, applyPatch, reload, viewMonth, account } = props
+  const { source, model, applyPatch, viewMonth, account } = props
   const shell = useShellRefresh(props)
-  const { readOnly } = shell
+  const { readOnly, readQuietly } = shell
   const { showToast } = useToast()
 
   const [theme, setTheme] = useExpenseTheme()
@@ -169,7 +171,7 @@ export function ExpensesAppReady(props: ReadyProps) {
   const months = useShellMonth(guardLeave)
   const [modal, setModal] = useState<ExpenseModalState>(null)
   const onboarding = useOnboardingOpen(props, readOnly)
-  const { all: actions, own } = useActionsHere(source, applyPatch, setModal, readOnly, reload)
+  const { all: actions, own } = useActionsHere(source, applyPatch, setModal, readOnly, readQuietly)
   // Once the first screen is up, and not before: on a first visit these would compete with the data for the network.
   useEffect(() => {
     prefetchTabs()

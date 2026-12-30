@@ -7,7 +7,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountHere, lastSignedIn, noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
 import { ACCESS_ANSWER_MS, SIGN_IN_ANSWER_MS } from '#src/data/answerLimits.ts'
-import { NOT_SAVED, req } from '#src/data/apiClient.ts'
+import { NOT_SAVED, noteKeyInDoubt, req, STILL_UNSURE } from '#src/data/apiClient.ts'
+import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
 import { appSource } from '#src/testing/appSource.ts'
 import {
   ANA,
@@ -531,14 +532,15 @@ describe('a sign-in that came back with a problem, where a copy opens', () => {
 })
 
 describe('a change made once the session had run out', () => {
-  async function refusedSave() {
+  async function refusedSave(key = 'a-key') {
     await visit(server, ANA)
     openGate(appSource(ledgerOf(ANA)))
     await pass()
     server.other = ranOut
     let said = ''
     await act(async () => {
-      await req('/api/expenses/transactions', { method: 'POST' }).catch((e: Error) => (said = e.message))
+      const headers = { [REQUEST_KEY_HEADER]: key }
+      await req('/api/expenses/transactions', { method: 'POST', headers }).catch((e: Error) => (said = e.message))
     })
     await pass()
     return said
@@ -553,6 +555,16 @@ describe('a change made once the session had run out', () => {
     const [said] = screen.getAllByRole('status').filter((el) => el.textContent.includes(NOT_SAVED))
     expect(said!.className).not.toMatch(/underSheets/)
     expect(document.documentElement).toHaveAttribute('data-notice-over-sheets')
+  })
+
+  it('does not say so of one that was sent before and got no answer then, which may be saved', async () => {
+    noteKeyInDoubt('sent-before', true)
+    await refusedSave('sent-before')
+    noteKeyInDoubt('sent-before', false)
+    expect(shows(STILL_UNSURE.split('\n')[1]!)).toBe(true)
+    expect(shows(NOT_SAVED)).toBe(false)
+    const [said] = screen.getAllByRole('status').filter((el) => el.textContent.includes('may already be saved'))
+    expect(said!.className).not.toMatch(/underSheets/)
   })
 
   it('a read that is refused the same way says nothing of saving', async () => {

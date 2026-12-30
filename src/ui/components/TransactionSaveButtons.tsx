@@ -1,5 +1,6 @@
 import type { Transaction } from '#src/types.ts'
 import { endDoubleTap } from '../capture/doubleTap'
+import { LeaveButton } from './LeaveButton'
 import { saveLabel } from './transactionSaveLabel'
 import styles from './TransactionForm.module.css'
 
@@ -13,10 +14,14 @@ interface SaveButtonsProps {
   retrying: boolean
   /** Set while the row is being deleted: the buttons are off, but nothing is being saved. */
   deleting?: boolean
+  /** What was sent got no answer: it can be sent again, or left. */
+  unanswered?: boolean
+  onLeaveUnanswered?: (() => void) | undefined
 }
 
 /** The form's save button, and "Don't add" beside it when the payment came from a queue of captured ones. */
-export function SaveButtons({ view, queue, busy, uploading, editing, retrying, deleting = false }: SaveButtonsProps) {
+export function SaveButtons(props: SaveButtonsProps) {
+  const { view, queue, busy, uploading, editing, retrying, deleting = false, unanswered = false } = props
   const off = busy || deleting
   return (
     <>
@@ -25,6 +30,7 @@ export function SaveButtons({ view, queue, busy, uploading, editing, retrying, d
           Don&apos;t add
         </button>
       )}
+      {unanswered && !queue && <LeaveButton off={off} onLeave={props.onLeaveUnanswered} />}
       {/* A save brings the next captured payment up under the finger, with its own save button in the same place. */}
       <button
         type="submit"
@@ -32,7 +38,7 @@ export function SaveButtons({ view, queue, busy, uploading, editing, retrying, d
         disabled={off}
         onClick={queue ? endDoubleTap : undefined}
       >
-        {saveLabel({ busy, uploading, editing, retrying, queueLeft: queue?.left })}
+        {saveLabel({ busy, uploading, editing, retrying, unanswered, queueLeft: queue?.left })}
       </button>
     </>
   )

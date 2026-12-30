@@ -1,0 +1,9 @@
+/* No box of its own: what is inside is laid out by the form, as if this were not here. */
+.fields {
+  display: contents;
+}
+/* Most answers come before the wait is over, and then nothing dims on the way out. */
+.fields[inert] > * {
+  opacity: 0.6;
+  transition: opacity var(--motion-enter-fade) var(--motion-ease-out) 400ms;
+}

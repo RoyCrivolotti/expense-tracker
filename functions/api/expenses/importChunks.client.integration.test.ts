@@ -47,7 +47,12 @@ beforeEach(() => {
       throw new Error(`no route for ${init?.method} ${url.pathname}`)
     const body = JSON.parse(String(init.body)) as { transactions: unknown[] }
     const before = stats.statements
-    const response = await world.call(postBulk, { method: 'POST', path: '/transactions/bulk', body })
+    const response = await world.call(postBulk, {
+      method: 'POST',
+      path: '/transactions/bulk',
+      body,
+      headers: Object.fromEntries(new Headers(init.headers)),
+    })
     sent.push({ rows: body.transactions.length, status: response.status, statements: stats.statements - before })
     afterSaving(sent.length)
     return response
@@ -76,7 +81,10 @@ const batch = (
 ): NewTransaction[] => Array.from({ length: n }, (_, i) => importRow(i + 1, over(i + 1)))
 
 /** The same way the section sends them. */
-const send = (chunk: NewTransaction[]): Promise<void> => apiDataSource.createTransactions!(chunk).then(() => undefined)
+const send = (
+  chunk: NewTransaction[],
+  key: string,
+): Promise<void> => apiDataSource.createTransactions!(chunk, key).then(() => undefined)
 
 const saved = (): string[] =>
   (
@@ -86,19 +94,12 @@ const saved = (): string[] =>
   ).map((r) => r.description)
 
 describe('importing a file over the real routes', () => {
-  it('saves 250 rows in three requests of at most a hundred, each a few hundred statements and not a thousand', async () => {
+  it('saves 250 rows in three requests of at most a hundred, each a statement a row and a few more', async () => {
     await importInChunks(batch(250), send)
     expect(sent.map((s) => s.rows)).toEqual([100, 100, 50])
     expect(sent.every((s) => s.status === 201)).toBe(true)
     expect(saved()).toEqual(batch(250).map((r) => r.description))
-    // A create is six statements a row and four a request.
-    expect(Math.max(...sent.map((s) => s.statements))).toBeLessThanOrEqual(6 * IMPORT_CHUNK + 15)
-  })
-
-  it('would have run over a thousand statements in one request of 250, which is what the chunks are for', async () => {
-    await send(batch(250))
-    expect(sent).toHaveLength(1)
-    expect(sent[0]!.statements).toBeGreaterThan(1_400)
+    expect(Math.max(...sent.map((s) => s.statements))).toBeLessThanOrEqual(IMPORT_CHUNK + 20)
   })
 
   it('saves what was saved and says how many when a request is refused, and the refused request saved nothing', async () => {
@@ -152,17 +153,40 @@ describe('importing a file over the real routes', () => {
     expect(inAugust()).toBe(MAX_ROWS_PER_REQUEST - 50)
   })
 
-  it('may leave a request saved that the browser never heard back from, which is what the message warns of', async () => {
+  it('says so when nothing answered a request that was saved, and confirming again saves the rest and no row twice', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    let online = false
+    // The second request is saved the first time it is sent, and no sending of it is ever answered.
+    afterSaving = (request) => {
+      if (request > 1 && !online) throw new TypeError('Failed to fetch')
+    }
+    const stopping = importInChunks(batch(250), send).catch((error: unknown) => error)
+    await vi.waitFor(async () => {
+      await vi.runAllTimersAsync()
+      expect(sent).toHaveLength(4)
+    })
+    const stopped = (await stopping) as ImportStopped
+    expect(stopped).toBeInstanceOf(ImportStopped)
+    expect(stopped).toMatchObject({ imported: 100, maybe: 200 })
+    expect(stopped.message).toContain('may or may not have been saved')
+    expect(saved()).toEqual(batch(200).map((r) => r.description))
+    online = true
+    const { imported, maybe, key } = stopped
+    await importInChunks(batch(250), send, { from: { saved: imported, maybe, key } })
+    expect(saved()).toEqual(batch(250).map((r) => r.description))
+  })
+
+  it('goes on by itself when one answer is lost, and saves no row twice', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
     afterSaving = (request) => {
       if (request === 2) throw new TypeError('Failed to fetch')
     }
-    const stopped = (await importInChunks(batch(250), send).catch((error: unknown) => error)) as ImportStopped
-    expect(stopped).toBeInstanceOf(ImportStopped)
-    expect(stopped.imported).toBe(100)
-    expect(stopped.maybe).toBe(200)
-    expect(stopped.message).toContain('may or may not have been saved')
-    // Request 2 was saved: confirming again for the rest as if it was not would put its rows in twice.
-    expect(saved()).toHaveLength(200)
-    expect(saved()).toEqual(batch(200).map((r) => r.description))
+    const done = importInChunks(batch(250), send)
+    await vi.waitFor(async () => {
+      await vi.runAllTimersAsync()
+      expect(sent).toHaveLength(4)
+    })
+    await done
+    expect(saved()).toEqual(batch(250).map((r) => r.description))
   })
 })

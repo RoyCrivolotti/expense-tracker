@@ -24,12 +24,21 @@ function reconcileInstallmentPlanCompletion(d: ExpenseDataset): void {
   )
 }
 
+/** The rows with the added ones, newest first. One whose answer was lost may have been read since, and is there once. */
+function withAdded(
+  rows: Transaction[],
+  added: Transaction[],
+): Transaction[] {
+  const ids = new Set(added.map((t) => t.id))
+  return [...rows.filter((t) => !ids.has(t.id)), ...added].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+}
+
 export function patchAfterTransactionCreate(
   dataset: ExpenseDataset,
   txn: Transaction,
 ): ExpenseDataset {
   const d = cloneDataset(dataset)
-  d.transactions = [...d.transactions, txn].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  d.transactions = withAdded(d.transactions, [txn])
   reconcileInstallmentPlanCompletion(d)
   return d
 }
@@ -61,7 +70,7 @@ export function patchAfterBulkCreate(
   txns: Transaction[],
 ): ExpenseDataset {
   const d = cloneDataset(dataset)
-  d.transactions = [...d.transactions, ...txns].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  d.transactions = withAdded(d.transactions, txns)
   reconcileInstallmentPlanCompletion(d)
   return d
 }

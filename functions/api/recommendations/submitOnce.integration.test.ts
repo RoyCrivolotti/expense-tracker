@@ -4,6 +4,7 @@
  * request is sent and wherever the first sending stopped, and a repeat is answered as the first one was. Somebody
  * else's decision, or the person's own on another device, still stands.
  */
+import { ALREADY_DECIDED } from '#src/domain/capture/alreadyDecided.ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '#src/domain/types.ts'
 import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
@@ -284,10 +285,7 @@ describe('a payment saved and not marked, decided some other way before its requ
     expect(id).not.toBe(left)
     for (let i = 0; i < 2; i += 1) {
       const refused = await add()
-      expect([refused.status, await refused.json()]).toEqual([
-        409,
-        { error: 'This recommendation was already decided' },
-      ])
+      expect([refused.status, await refused.json()]).toEqual([409, { error: ALREADY_DECIDED }])
       expect(rows().map((row) => row.id)).toEqual([id])
     }
     expect(recommendation()).toEqual({ state: 'submitted', txn_id: id })
@@ -297,7 +295,7 @@ describe('a payment saved and not marked, decided some other way before its requ
     await savedAndNotMarked()
     const { id } = await (await add(OTHER_PRESS, { amountCents: 1300 })).json<Transaction>()
     const refused = await add(KEY, { amountCents: 1400 })
-    expect([refused.status, await refused.json()]).toEqual([409, { error: 'This recommendation was already decided' }])
+    expect([refused.status, await refused.json()]).toEqual([409, { error: ALREADY_DECIDED }])
     expect(rows().map((row) => row.id)).toEqual([id])
   })
 

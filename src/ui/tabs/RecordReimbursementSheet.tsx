@@ -5,8 +5,11 @@ import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { defaultBudgetMonth } from '#src/engine/dates.ts'
 import type { ExpenseModel } from '../expenseModel'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
+import { AsSent } from '../components/AsSent'
 import { Modal } from '../components/Modal'
-import { ReimbursementFields } from './ReimbursementForm'
+import { sentAs } from '../unanswered'
+import { ReimbursementFields, ReimbursementFooter } from './ReimbursementForm'
+import type { SentReimbursement } from './useReimbursement'
 import { useReimbursementState } from './useReimbursementState'
 import { ReimbursementLines } from './ReimbursementParts'
 import styles from './RecordReimbursementSheet.module.css'
@@ -17,7 +20,11 @@ interface Props {
   busy: boolean
   /** Set when the last attempt failed; the payment was rolled back. */
   error?: string | null
+  /** What was sent and got no answer, which is all the sheet shows and can send, or null. */
+  sent?: SentReimbursement | null
   onCancel: () => void
+  /** Leaves what was sent: the next opening is a payment of its own. */
+  onLeave?: () => void
   onRecord: (
     input: RecordInput,
     transactionIds: number[],
@@ -54,7 +61,8 @@ function reportName(
   return typed.trim() || fallback
 }
 
-export function RecordReimbursementSheet({ group, model, busy, error, onCancel, onRecord }: Props) {
+export function RecordReimbursementSheet(props: Props) {
+  const { group, model, busy, error, sent = null, onCancel, onRecord } = props
   const format = useMoneyFormat()
   const draft = buildReimbursementDraft(
     group,
@@ -62,7 +70,7 @@ export function RecordReimbursementSheet({ group, model, busy, error, onCancel, 
     resolveDefaultAccountId(model.dataset.accounts, model.dataset.settings),
   )
 
-  const state = useReimbursementState(draft, format)
+  const state = useReimbursementState(draft, format, sent)
   const { selected, setSelected, amount, setAmount, amountEdited, name, date, accountId, categoryId, datePopoverOpen } =
     state
 
@@ -93,20 +101,29 @@ export function RecordReimbursementSheet({ group, model, busy, error, onCancel, 
   }
 
   return (
-    <Modal title="Record reimbursement" subtitle={group.flag.name} onClose={onCancel} trapPaused={datePopoverOpen}>
-      <p className={styles.lead}>Tick what this payment covers. Anything left unticked stays owed.</p>
+    <Modal
+      title="Record reimbursement"
+      subtitle={group.flag.name}
+      onClose={onCancel}
+      trapPaused={datePopoverOpen || state.leaving}
+    >
+      <AsSent when={busy || sent !== null}>
+        <p className={styles.lead}>Tick what this payment covers. Anything left unticked stays owed.</p>
 
-      <ReimbursementLines draft={draft} selected={selected} onToggle={toggle} lookup={model.lookup} format={format} />
+        <ReimbursementLines draft={draft} selected={selected} onToggle={toggle} lookup={model.lookup} format={format} />
 
-      <ReimbursementFields
-        draft={draft}
-        model={model}
-        format={format}
-        state={state}
-        cents={cents}
+        <ReimbursementFields draft={draft} model={model} format={format} state={state} cents={cents} />
+      </AsSent>
+      <ReimbursementFooter
         error={error}
         busy={busy}
+        cents={cents}
+        disabled={cents <= 0 || selected.size === 0}
         onRecord={record}
+        format={format}
+        unanswered={sent && sentAs([sent.input], format)}
+        state={state}
+        onLeave={props.onLeave}
       />
     </Modal>
   )
