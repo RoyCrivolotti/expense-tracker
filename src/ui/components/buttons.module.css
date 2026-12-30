@@ -1,0 +1,150 @@
+/*
+ * The app's buttons, and its one look for a chosen option. A class elsewhere composes one of these and adds only where it
+ * sits (flex, width, margin).
+ *
+ *   filled   the one thing a screen or a sheet is there to do
+ *   tinted   another thing to do there; `tintedDanger` when it removes something
+ *   plain    everything else: coloured words with no box
+ *   quiet    an optional slot of a form, named by what goes in it; with `quietSet` once something is in it
+ *   track    what a set of options sits in: each an `option`, the chosen one `raised`
+ *
+ * A composed class comes from another file, and the order two files reach the page in is not promised. So nothing here is
+ * overridden by the class that composes it.
+ *
+ * Each kind has a look under the mouse and one while it is pressed, the second a step further than the first. Both move
+ * the fill and the words together, so the words stay at 4.5:1. The first is only for a pointer that hovers: a finger would
+ * leave it on after the tap.
+ */
+.filled,
+.tinted,
+.tintedDanger,
+.plain,
+.quiet {
+  box-sizing: border-box;
+  padding: 0.8rem 1rem;
+  /* See-through, so that every kind is the same size and forced colours has an edge to draw. */
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filled:focus-visible,
+.tinted:focus-visible,
+.tintedDanger:focus-visible,
+.plain:focus-visible,
+.quiet:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filled:disabled,
+.tinted:disabled,
+.tintedDanger:disabled,
+.plain:disabled,
+.quiet:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.filled {
+  background: var(--color-accent);
+  font-weight: 650;
+  color: var(--color-accent-contrast);
+}
+
+/* A wash of the accent with the accent's own words on it. */
+.tinted {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+}
+
+.tintedDanger {
+  background: color-mix(in srgb, var(--exp-danger) 13%, transparent);
+  color: var(--exp-danger-text);
+}
+
+/* Words alone have no box, so no edge either: a link in a line of text is exactly as tall as the text. */
+.plain {
+  border-width: 0;
+  background: none;
+  color: var(--color-accent);
+}
+
+/* A wash of the text colour, so it follows whatever it sits on, with no outline: a dashed one reads as a drop target. The
+   words are the quieter grey a step nearer the text, since the grey alone is under 4.5:1 on a wash in the dark theme. */
+.quiet {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
+}
+
+/* The same slot once something is in it. */
+.quietSet {
+  color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .filled:hover:not(:disabled):not([aria-disabled='true']) {
+    background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
+  }
+  .tinted:hover:not(:disabled):not([aria-disabled='true']) {
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    color: color-mix(in srgb, var(--color-accent) 70%, var(--color-text));
+  }
+  .tintedDanger:hover:not(:disabled):not([aria-disabled='true']) {
+    background: color-mix(in srgb, var(--exp-danger) 22%, transparent);
+    color: color-mix(in srgb, var(--exp-danger-text) 70%, var(--color-text));
+  }
+  .plain:hover:not(:disabled):not([aria-disabled='true']) {
+    color: color-mix(in srgb, var(--color-accent) 70%, var(--color-text));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .quiet:hover:not(:disabled):not([aria-disabled='true']) {
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+    color: var(--color-text);
+  }
+}
+
+.filled:active:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--color-accent) 76%, var(--color-text));
+}
+.tinted:active:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  color: color-mix(in srgb, var(--color-accent) 50%, var(--color-text));
+}
+.tintedDanger:active:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--exp-danger) 28%, transparent);
+  color: color-mix(in srgb, var(--exp-danger-text) 50%, var(--color-text));
+}
+.plain:active:not(:disabled):not([aria-disabled='true']) {
+  color: color-mix(in srgb, var(--color-accent) 50%, var(--color-text));
+}
+.quiet:active:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
+}
+
+.track {
+  border: 1px solid var(--exp-line);
+  background: color-mix(in srgb, var(--color-text) 4%, var(--exp-ground));
+}
+
+/* One of the options in a track, and after it the chosen one, which is the same button raised out of the track. */
+.option {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+  .option:hover:not(:disabled):not(.raised) {
+    color: var(--color-text);
+  }
+}
+
+.raised {
+  background: var(--exp-ground);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
