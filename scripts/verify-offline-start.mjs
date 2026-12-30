@@ -672,7 +672,10 @@ async function slowLedgerWithCopy(
  * device it used not to: one run keeps the page busy just after it goes live, which is what a slow device is.
  *
  * The pages come after that, one at a time, and on a phone's connection they come later than the app holds the place for.
- * The last run has the server take a while over each: the list must take them in without being built anew.
+ * One run has the server take a while over each: the list must take them in without being built anew.
+ *
+ * In the last the server does not answer until the app has said that it shows saved data. That banner folds in above the
+ * list with the reader already down it.
  */
 async function readerKeepsPlace(
   browser,
@@ -683,6 +686,7 @@ async function readerKeepsPlace(
   await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203 })
   await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203, busyMs: 600 })
   await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203, pageMs: 400 })
+  await readerKeepsPlaceIn(browser, engine, { rows: 60, down: 30, untilTold: true })
 }
 
 /**
@@ -709,11 +713,12 @@ const busyAfterGoingLive = (
 async function readerKeepsPlaceIn(
   browser,
   engine,
-  { rows, down, busyMs = 0, pageMs = 0 },
+  { rows, down, busyMs = 0, pageMs = 0, untilTold = false },
 ) {
   const device =
     (busyMs ? `, on a device busy for ${busyMs} ms as they do` : '') +
-    (pageMs ? `, each page of them taking ${pageMs} ms` : '')
+    (pageMs ? `, each page of them taking ${pageMs} ms` : '') +
+    (untilTold ? ', after the banner has said so' : '')
   const where = `${engine}, a reader ${down} rows down a list of ${rows} when the server's rows replace the copy${device}`
   const site = await startSite({ root: DIST })
   serveApi(site, rows)
@@ -758,6 +763,23 @@ async function readerKeepsPlaceIn(
       JSON.stringify(before),
     )
 
+    const stays = async (what) => {
+      const after = await place()
+      check(
+        where,
+        what,
+        before.top !== undefined && after.top !== undefined && Math.abs(after.top - before.top) <= 4,
+        `${JSON.stringify(before)} then ${JSON.stringify(after)}`,
+      )
+    }
+    if (untilTold) {
+      const told = await until(() => says(page, 'Showing saved data'), LEDGER_ANSWER_MS + SLACK_MS)
+      check(where, 'the banner comes', told)
+      // Longer than it takes to fold in, and than the moment the place is held for.
+      await page.waitForTimeout(1_000)
+      await stays('the row being read has not moved for the banner')
+    }
+
     if (busyMs) await busyAfterGoingLive(page, busyMs)
     const LIST = '/api/expenses/transactions/list'
     if (pageMs) site.slow(LIST, pageMs)
@@ -770,13 +792,7 @@ async function readerKeepsPlaceIn(
     check(where, 'the list reads its pages', await until(() => asked() >= pages, 15_000), `${asked()} of ${pages}`)
     // The last page is on its way: longer than it takes to come, and than the moment the place is held for.
     await page.waitForTimeout(1_500 + pageMs)
-    const after = await place()
-    check(
-      where,
-      'the row being read is where it was, to within a few pixels',
-      before.top !== undefined && after.top !== undefined && Math.abs(after.top - before.top) <= 4,
-      `${JSON.stringify(before)} then ${JSON.stringify(after)}`,
-    )
+    await stays('the row being read is where it was, to within a few pixels')
     check(where, 'and what was typed in the search box is still there', (await search.inputValue()) === 'corner')
   } finally {
     await context.close()

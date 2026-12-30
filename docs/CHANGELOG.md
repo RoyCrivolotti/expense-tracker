@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
+- **Nor does it move when "Showing saved data" comes up above it**, as it does when the server takes more than a few seconds to answer.
 
 ## December 2026 (A softer black in the dark theme)
 

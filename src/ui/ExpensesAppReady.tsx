@@ -196,7 +196,7 @@ export function ExpensesAppReady(props: ReadyProps) {
           onAdd={() => own?.onAdd()}
           onClose={() => onboarding.setOnboardingOpen(false)}
         />
-        <KeepPlace watch={readOnly} />
+        <KeepPlace watch={`${readOnly} ${shell.banner}`} />
         <ExpensesShell
           {...props}
           shell={shell}

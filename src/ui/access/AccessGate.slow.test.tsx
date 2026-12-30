@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ACCESS_ANSWER_MS } from '#src/data/answerLimits.ts'
+import { ACCESS_ANSWER_MS, LEDGER_ANSWER_MS } from '#src/data/answerLimits.ts'
 import { ApiError } from '#src/data/apiClient.ts'
 import type { LedgerSource } from '#src/data/dataSource.ts'
 import { sortedMonths } from '#src/domain/engine/dates.ts'
@@ -411,5 +411,34 @@ describe('a read of the ledger the server refuses after it let the person in', (
     expect(shows('Only in Alice’s ledger')).toBe(false)
     expect(shows(ALICE)).toBe(true)
     expect(savedKeys()).toEqual([])
+  })
+})
+
+describe('a server that is slow to send the ledger, with a saved copy', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(window, 'scrollY')
+    Reflect.deleteProperty(document, 'elementsFromPoint')
+  })
+
+  it('keeps the reader where they are when the banner comes, some seconds after the copy', async () => {
+    await aliceVisits()
+    const source = appSource(alices)
+    source.readReferencePart = () => new Promise(() => undefined)
+    render(gate(source))
+    await pass()
+    expect(shows('Showing saved data')).toBe(false)
+
+    // The reader is on that row, down the page, and the banner takes 89px above it.
+    const reading = screen.getByText('Only in Alice’s ledger')
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => 400 })
+    document.elementsFromPoint = () => [reading]
+    vi.spyOn(reading, 'getBoundingClientRect').mockImplementation(
+      () => ({ top: shows('Showing saved data') ? 389 : 300 }) as DOMRect,
+    )
+    const moved = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined)
+    await pass(LEDGER_ANSWER_MS)
+    expect(shows('Showing saved data')).toBe(true)
+    expect(moved).toHaveBeenCalledWith({ top: 89, behavior: 'instant' })
   })
 })

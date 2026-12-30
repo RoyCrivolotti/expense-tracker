@@ -30,8 +30,11 @@ export const SETTLE_FRAMES = 10
 /** A page that has not scrolled for this long is at rest: the next scroll is not the end of a flick. */
 const AT_REST_MS = 150
 
-/** What tells that the reader is moving the page themselves, which ends the hold: it must never work against a hand. */
-const READER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+/**
+ * What tells that the reader is moving the page themselves, which ends the hold: it must never work against a hand. A
+ * finger that was on the screen before the change has nothing to say but `touchmove`.
+ */
+const READER_MOVES = ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown'] as const
 
 /** Longer than a row's words, shorter than a list's: a place is one thing on the page, not the part that holds it. */
 const MOST_WORDS = 300
@@ -108,7 +111,8 @@ function whenSettled(done: () => void): { cancel: () => void } {
 /**
  * Keeps what the reader is looking at where it is on the screen when `watch` changes. A screen that can change things
  * shows more than one that cannot (cards above a list, buttons on its rows), so the moment the server's rows replace a
- * saved copy, or a connection goes, what is above the reader grows or shrinks and would push their place away. A
+ * saved copy, or a connection goes, what is above the reader grows or shrinks and would push their place away. So it
+ * does when the banner about a saved copy comes, some seconds after the copy itself. A
  * reader at the top of the page is left there: what is new shows where it belongs.
  *
  * A class, because only `getSnapshotBeforeUpdate` runs before the screen is redrawn, which is when the place has to be
@@ -145,8 +149,8 @@ export class KeepPlace extends Component<{ watch: unknown }, object, Place[] | n
   }
 
   /**
-   * Puts the place back where it was: now, after each redraw for a moment, and after a scroll the reader did not
-   * make. A page that was at rest can only be scrolled by them through one of `READER_MOVES`, which ends the hold, so
+   * Puts the place back where it was: now, after each redraw for a moment, as the page grows or shrinks, and after a
+   * scroll the reader did not make. A page that was at rest can only be scrolled by them through one of `READER_MOVES`, which ends the hold, so
    * any other scroll is the browser's or the app's. A page still coasting from a flick is left to coast.
    */
   private hold(places: Place[]): void {
@@ -157,16 +161,22 @@ export class KeepPlace extends Component<{ watch: unknown }, object, Place[] | n
     }
     const atRest = Date.now() - this.scrolledAt > AT_REST_MS
     const redraws = typeof MutationObserver === 'undefined' ? null : new MutationObserver(align)
+    // A banner that folds in or out changes the page's height with no redraw. Told of it before each frame is painted.
+    const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align)
     const settled = whenSettled(() => release())
     const release = () => {
       redraws?.disconnect()
+      resizes?.disconnect()
       settled.cancel()
       window.removeEventListener('scroll', align)
       for (const move of READER_MOVES) window.removeEventListener(move, release)
       this.release = null
     }
     for (const move of READER_MOVES) window.addEventListener(move, release, { passive: true })
-    if (atRest) window.addEventListener('scroll', align, { passive: true })
+    if (atRest) {
+      window.addEventListener('scroll', align, { passive: true })
+      resizes?.observe(document.body)
+    }
     redraws?.observe(document.body, { childList: true, subtree: true })
     this.release = release
     align()
