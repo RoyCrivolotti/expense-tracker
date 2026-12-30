@@ -41,16 +41,14 @@ function PaceMeter({ pace, isFuture, charges }: { pace: SpendingPace; isFuture: 
   const tickPct = clamp01(pace.shouldBeTodayCents / pace.flexibleBudgetCents)
   const ghostPct =
     pace.lastMonthSameDayCents !== null ? clamp01(pace.lastMonthSameDayCents / pace.flexibleBudgetCents) : null
-  const closedNote = isFuture
-    ? 'Not started — the pace clock only runs while a month is open.'
-    : 'Closed month — the pace clock only runs while a month is open.'
+  const closedNote = isFuture ? 'This month has not started yet.' : 'This month is over.'
 
   return (
     <Card>
       <h3 className={styles.cardTitle}>Flexible spending pace</h3>
       <ChargesLine state={charges} />
       <p className={styles.cardSub}>
-        {pace.open ? `Day ${pace.dayOfMonth} of ${pace.daysInMonth} — fixed costs are counted separately.` : closedNote}
+        {pace.open ? `Day ${pace.dayOfMonth} of ${pace.daysInMonth}. Fixed costs are counted separately.` : closedNote}
       </p>
       <div className={styles.paceNumber}>
         <FigureText text={formatCentsCompact(pace.flexibleSpentCents, format)} />

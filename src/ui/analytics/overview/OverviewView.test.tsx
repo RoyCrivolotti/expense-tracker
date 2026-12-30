@@ -122,7 +122,11 @@ describe('OverviewView', () => {
   it('explains how the pace, allocation and baseline cards are calculated', () => {
     renderView()
     expect(screen.getAllByText('How is this calculated?')).toHaveLength(3)
-    expect(screen.getByText(/at least 3 times, monthly, quarterly or yearly/)).toBeTruthy()
+    expect(
+      screen.getByText(
+        /repeat every month, quarter or year: the same description, account and category at least 3 times/,
+      ),
+    ).toBeTruthy()
     expect(screen.getByText(/Left over is income minus fixed, flexible and invested/)).toBeTruthy()
     expect(screen.getByText(/Use in Goals sets the plan.s annual spend to the mean times 12/)).toBeTruthy()
   })
