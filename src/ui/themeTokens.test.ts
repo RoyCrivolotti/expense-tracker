@@ -320,6 +320,14 @@ describe("Keel's colours", () => {
       }
     })
 
+    it(`read the hint in an empty field at 4.5:1 or better, in one colour and not the browser's, ${name}`, () => {
+      expect(theme).toMatch(/\n::placeholder \{\n {2}color: var\(--color-text-muted\);\n {2}opacity: 1;\n\}/)
+      for (const ground of ['--exp-field', '--exp-field-on-card', '--exp-page', '--exp-card', '--exp-sheet']) {
+        const hint = contrast(draw('--color-text-muted', tokens), draw(ground, tokens))
+        expect(hint, ground).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
     if (name.startsWith('dark')) {
       // The light theme draws both in the colour as it was picked, which is too pale for some: a change of its own.
       it(`read a label's name at 4.5:1 or better, and see its mark and a flag's at 3:1, pointed at or not, ${name}`, () => {

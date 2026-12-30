@@ -402,6 +402,12 @@ textarea {
   font-family: inherit;
 }
 
+/* A browser's own grey for a hint is under 4.5:1 on a field: Chrome's in the dark theme, Safari's in the light one. */
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 html {
   touch-action: manipulation;
 }
