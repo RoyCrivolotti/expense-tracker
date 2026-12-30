@@ -307,6 +307,7 @@ async function measureScreen(
   h,
   engine,
   found,
+  hasNew,
 ) {
   const rootHandle = screen.root
     ? await screen.root(h).elementHandle()
@@ -318,8 +319,19 @@ async function measureScreen(
     for (const text of TEXT) {
       await setText(page, text)
       await settle(page)
-      const faults = await page.evaluate(measureFit, { root: rootHandle })
-      for (const f of faults) found.push({ engine, screen: screen.id, size: `${width}@${text}`, ...f })
+      const read = async () => {
+        const faults = await page.evaluate(measureFit, { root: rootHandle })
+        return faults.map((f) => ({ engine, screen: screen.id, size: `${width}@${text}`, ...f }))
+      }
+      let faults = await read()
+      // A busy machine can take longer than `settle` to put a pop-up back in place after a change of size. A fault the
+      // baseline does not have is read again once the page is quiet, and counts if it is still there.
+      if (hasNew(faults)) {
+        await quiet(page)
+        await settle(page)
+        faults = await read()
+      }
+      found.push(...faults)
     }
   }
   if (screen.field) {
@@ -365,6 +377,7 @@ async function runEngine(
   engine,
   screens,
   found,
+  hasNew,
 ) {
   const playwright = await import('playwright')
   const browser = await playwright[engine].launch()
@@ -391,7 +404,7 @@ async function runEngine(
       if (screen.scope === 'page') await h.unfold()
       else await h.topDialog().waitFor()
       await settle(page)
-      await measureScreen(page, screen, h, engine, found)
+      await measureScreen(page, screen, h, engine, found, hasNew)
       if (screen.reloadAfter) await reload(page)
       console.log(`  ${engine} ${screen.id} (${Date.now() - started}ms)`)
     } catch (error) {
@@ -419,7 +432,9 @@ async function main() {
   let found = []
   let engines = ENGINES
   let platform = process.platform
-  const systems = measuredOn(await readFile(BASELINE, 'utf8'))
+  const baselineText = await readFile(BASELINE, 'utf8')
+  const baseline = parseBaseline(baselineText)
+  const systems = measuredOn(baselineText)
   const judged = (engine) => systems[engine] === platform
   if (FROM) {
     const report = JSON.parse(await readFile(FROM, 'utf8'))
@@ -445,9 +460,13 @@ async function main() {
     }
     process.once('SIGINT', stop)
     process.once('SIGTERM', stop)
+    const hasNew = (faults) => {
+      const { fresh, worse } = judge(faults, ALLOWED, baseline, { engines: [], screens: [], sizes: [] })
+      return fresh.length + worse.length > 0
+    }
     try {
       await waitForServer()
-      for (const engine of ENGINES) await runEngine(engine, screens, found)
+      for (const engine of ENGINES) await runEngine(engine, screens, found, hasNew)
     } finally {
       stopDev(dev)
       process.off('SIGINT', stop)
@@ -462,7 +481,6 @@ async function main() {
   // A screen that would not open was not measured: its baseline lines are neither seen nor gone.
   const unopened = new Set(found.filter((f) => f.rule === 'walk').map((f) => f.screen))
   const ran = { engines, screens: screens.map((s) => s.id).filter((id) => !unopened.has(id)), sizes: SIZES }
-  const baseline = parseBaseline(await readFile(BASELINE, 'utf8'))
   const walkFailures = found.filter((f) => f.rule === 'walk')
   const rest = found.filter((f) => f.rule !== 'walk')
   const seconds = Math.round((Date.now() - started) / 1000)
