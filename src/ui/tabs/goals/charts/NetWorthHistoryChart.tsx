@@ -2,7 +2,9 @@ import { useCallback, useMemo, useState } from 'react'
 import type { WealthAccount, WealthCheckin } from '#src/types.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
-import { LinearChart, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import { LinearChart, type ChartExtremeMarks, type ChartSeries } from '#src/ui/charts/LinearChart.tsx'
+import { EXTREME_LABEL_ROOM, extremesOf } from '#src/ui/charts/extremes.ts'
+import { PAD } from '#src/ui/charts/linearChartGeometry.ts'
 import type { ScatterPoint } from '#src/ui/charts/linearScale.ts'
 import { ChartLegend } from '#src/ui/charts/ChartLegend.tsx'
 import type { TooltipLine } from '#src/ui/charts/ChartTooltip.tsx'
@@ -14,6 +16,7 @@ import {
   shortDateLabel,
   currencyWord,
 } from '#src/engine/index.ts'
+import type { MoneyFormat } from '#src/engine/money.ts'
 import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { formatMoneyAxis, formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
@@ -55,8 +58,27 @@ interface HistoryModel {
   assets: ScatterPoint[]
 }
 
+/**
+ * The chart's spoken name. The highest and the lowest net worth in view are named on the drawing, which a screen
+ * reader is not given, so the name states them with their days.
+ */
+function spokenName(
+  withDebt: boolean,
+  marks: ChartExtremeMarks | undefined,
+): string {
+  const lines = withDebt
+    ? 'Net worth, assets and invested balance by check-in'
+    : 'Net worth and invested balance by check-in'
+  if (!marks) return lines
+  const { high, low, format } = marks
+  return `${lines}. Net worth was highest at ${format(high.value)} on ${high.label} and lowest at ${format(low.value)} on ${low.label}.`
+}
+
 /** The drawn series and their legend; the assets line joins only once a debt is logged. */
-function chartParts(model: HistoryModel) {
+function chartParts(
+  model: HistoryModel,
+  marks: ChartExtremeMarks | undefined,
+) {
   const withDebt = model.assets.length > 0
   const series: ChartSeries[] = [
     { id: 'calendar', color: 'transparent', values: model.carrier },
@@ -80,10 +102,19 @@ function chartParts(model: HistoryModel) {
     ...(withDebt ? [{ label: 'Assets', color: ASSETS_COLOR }] : []),
     { label: 'Invested', color: INVESTED_COLOR },
   ]
-  const ariaLabel = withDebt
-    ? 'Net worth, assets and invested balance by check-in'
-    : 'Net worth and invested balance by check-in'
-  return { series, legend, ariaLabel }
+  return { series, legend, ariaLabel: spokenName(withDebt, marks) }
+}
+
+/** The highest and the lowest net worth of what is in view: a window that leaves the all-time high out marks its own. */
+function useNetWorthMarks(
+  netWorth: ScatterPoint[],
+  format: MoneyFormat,
+): ChartExtremeMarks | undefined {
+  return useMemo(() => {
+    const short = (cents: number) => formatMoneyShort(cents, format)
+    const found = extremesOf(netWorth, short)
+    return found ? { ...found, color: NET_WORTH_COLOR, format: short } : undefined
+  }, [netWorth, format])
 }
 
 export function NetWorthHistoryChart({ checkins, accounts }: Props) {
@@ -133,6 +164,8 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
     [model, format],
   )
 
+  const marks = useNetWorthMarks(model.netWorth, format)
+
   if (sorted.length === 0) return null
   if (sorted.length < 2) {
     return (
@@ -144,7 +177,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
   }
 
   const windowLabel = HISTORY_WINDOWS.find((o) => o.value === window)?.label ?? ''
-  const { series, legend, ariaLabel } = chartParts(model)
+  const { series, legend, ariaLabel } = chartParts(model, marks)
 
   return (
     <Card>
@@ -166,7 +199,9 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
       ) : (
         <>
           <LinearChart
-            height={narrow ? 180 : 220}
+            // Taller by the room the high's label takes over the plot, so the plot itself keeps its height.
+            height={(narrow ? 180 : 220) + EXTREME_LABEL_ROOM - PAD.top}
+            padTop={EXTREME_LABEL_ROOM}
             series={series}
             xLabels={model.axis.labels}
             refLines={[]}
@@ -176,6 +211,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             ariaLabel={ariaLabel}
             tooltip={tooltip}
             stops={model.stops}
+            extremes={marks}
           />
           <ChartLegend items={legend} />
         </>

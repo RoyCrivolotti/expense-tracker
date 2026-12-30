@@ -127,7 +127,7 @@ The spread card (`SpreadChart`, a lazy chunk of its own) is the picture of one r
 
 ## Net worth over time
 
-The Progress history chart joins the check-ins on a calendar axis ending today: total net worth (debts subtracted) and the invested balance. Once any check-in carries a balance against a debt-kind account, a third line, assets (everything owned, debts left out), joins them, so a mortgage taken on in one month reads as a loan rather than as a loss of net worth. Without debt the two would coincide, so it stays off.
+The Progress history chart joins the check-ins on a calendar axis ending today: total net worth (debts subtracted) and the invested balance. Once any check-in carries a balance against a debt-kind account, a third line, assets (everything owned, debts left out), joins them, so a mortgage taken on in one month reads as a loan rather than as a loss of net worth. Without debt the two would coincide, so it stays off. The highest and the lowest net worth of the window in view are ringed and named with their figures (`extremesOf`): the most recent of equal readings, and neither when the two read the same in the chart's short figures. The figures step back while a check-in is read, and keep off the other ring, each other and, where they can, every dot.
 
 ## Cash reserve
 

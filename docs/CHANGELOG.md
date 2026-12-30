@@ -17,6 +17,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
 
+## December 2026 (Highs and lows on the net worth chart)
+
+- **"Net worth over time" marks its highest and its lowest check-in.** Each has a ring on the Net worth line and its figure beside it ("High 464k €", "Low 405k €"), for the window you are looking at, from 3M to All. While you read a check-in the two figures step back, so the card and the pressed dots are clear of them, and the rings stay. Nothing is marked when the two would read the same.
+
 ## December 2026 (Lighter cards in the dark theme)
 
 - **Cards in the dark theme are a little lighter**, so they stand out from the page in daylight too. Fields, chips and the lines between rows are lighter with them. The light theme is as it was, and nothing has moved.
