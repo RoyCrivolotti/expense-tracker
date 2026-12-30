@@ -8,6 +8,28 @@
   padding: 1rem 1.1rem;
 }
 
+/* The title is a small label, quieter than what the card holds. */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.cardHead h2 {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--color-text-muted);
+}
+
 .sectionTitle {
   display: flex;
   align-items: baseline;
