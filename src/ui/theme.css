@@ -88,6 +88,9 @@
   --exp-field: var(--color-surface);
   --exp-field-on-card: var(--color-bg);
   --exp-field-edge: var(--color-border);
+  /* What a pill's tint is mixed with where it can lie on a row or a chip that is itself tinted when chosen. In dark it
+     is a panel and not see-through, so the two tints do not add up under the word. */
+  --exp-pill-ground: transparent;
   /* Text on a tinted pill. The bare green and red already read on a wash of themselves over a card; a fifth of black
      gives a word room on a wash over something darker. Amber is too light to read in the light theme (2.8:1 on a card),
      so it stays a mark there, and its words are mixed with more black, which brings them above 5:1. */
@@ -249,6 +252,7 @@ html[data-keyboard-open] {
     --exp-field: #272b34;
     --exp-field-on-card: var(--color-surface-muted);
     --exp-field-edge: transparent;
+    --exp-pill-ground: var(--exp-card);
     --exp-success-text: var(--exp-success);
     --exp-warning-text: var(--exp-warning);
     --exp-danger-text: var(--exp-danger);
@@ -291,6 +295,7 @@ html[data-exp-theme='light'] {
   --exp-field: var(--color-surface);
   --exp-field-on-card: var(--color-bg);
   --exp-field-edge: var(--color-border);
+  --exp-pill-ground: transparent;
   --exp-success-text: color-mix(in srgb, var(--exp-success) 80%, black);
   --exp-warning-text: color-mix(in srgb, var(--exp-warning) 60%, black);
   --exp-danger-text: color-mix(in srgb, var(--exp-danger) 80%, black);
@@ -332,6 +337,7 @@ html[data-exp-theme='dark'] {
   --exp-field: #272b34;
   --exp-field-on-card: var(--color-surface-muted);
   --exp-field-edge: transparent;
+  --exp-pill-ground: var(--exp-card);
   --exp-success-text: var(--exp-success);
   --exp-warning-text: var(--exp-warning);
   --exp-danger-text: var(--exp-danger);

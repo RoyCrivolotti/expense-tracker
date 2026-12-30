@@ -95,7 +95,11 @@
 }
 
 .dot_ready {
-  background: color-mix(in srgb, var(--exp-refund) 22%, transparent);
+  /* Less of a tint in dark: at 22% the blue's own disc is too light for the mark on it. */
+  background: light-dark(
+    color-mix(in srgb, var(--exp-refund) 22%, transparent),
+    color-mix(in srgb, var(--exp-refund) 16%, var(--exp-card))
+  );
   color: var(--exp-refund);
 }
 

@@ -208,6 +208,37 @@ function over(
   return `color-mix(in srgb, ${hexOf([rgba[1], rgba[2], rgba[3]].map(Number))} ${Number(rgba[4])}%, ${ground})`
 }
 
+/** The half of a `light-dark(a, b)` a theme takes, and any other value as it is. */
+function sideOf(
+  value: string,
+  theme: string,
+): string {
+  const pair = /^light-dark\((.+)\)$/s.exec(value.trim())?.[1]
+  if (pair === undefined) return value
+  let depth = 0
+  const comma = [...pair].findIndex((c) => {
+    if (c === '(') depth++
+    if (c === ')') depth--
+    return c === ',' && depth === 0
+  })
+  return (theme.startsWith('light') ? pair.slice(0, comma) : pair.slice(comma + 1)).trim()
+}
+
+const SPENDING = 'src/ui/analytics/spending/spending.module.css'
+const CHANGE = 'src/ui/analytics/shared/shared.module.css'
+const PLAN_DESKTOP = 'src/ui/tabs/goals/desktop/planDesktop.module.css'
+const CASH = 'src/ui/analytics/cash/cash.module.css'
+/** A small word or mark on a tint of its own, and the chosen row or chip under it, which has a tint too. */
+const PILL_ON_A_CHOSEN_ROW: [word: string, pill: [string, string], row: [string, string]][] = [
+  ['--exp-success-text', [CHANGE, '.chipGood'], [SPENDING, ".row[aria-expanded='true']"]],
+  ['--exp-danger-text', [CHANGE, '.chipBad'], [SPENDING, ".row[aria-expanded='true']"]],
+  ['--exp-success-text', [PLAN_DESKTOP, '.tabPlan'], [PLAN_DESKTOP, '.chipOn,\n.chipOn:hover']],
+  ['--exp-warning-text', [PLAN_DESKTOP, '.tabEdited'], [PLAN_DESKTOP, '.chipOn,\n.chipOn:hover']],
+  ['--exp-success-text', [CASH, '.dot_counted'], [CASH, ".dot[aria-pressed='true']"]],
+  ['--exp-warning-text', [CASH, '.dot_drift'], [CASH, ".dot[aria-pressed='true']"]],
+  ['--exp-refund', [CASH, '.dot_ready'], [CASH, ".dot[aria-pressed='true']"]],
+]
+
 describe("Keel's colours", () => {
   it('set for each theme every property the other sets, so neither borrows the other’s value or has none', () => {
     const names = (...blocks: Tokens[]) => new Set(blocks.flatMap((tokens) => Object.keys(tokens)))
@@ -268,6 +299,23 @@ describe("Keel's colours", () => {
       for (const [file, selector] of QUIET_ON_A_WASH) {
         const wash = colour(over(background(file, selector), 'var(--exp-card)'), tokens)
         expect(contrast(draw('--color-text-muted', tokens), wash), selector).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it(`read a pill at 4.5:1 or better on a row or a chip that is chosen, whose tint is under it, ${name}`, () => {
+      const laid = (
+        [file, selector]: [string, string],
+        ground: string,
+      ) => {
+        const fill = sideOf(background(file, selector), name)
+          .replace('var(--exp-pill-ground)', tokens['--exp-pill-ground']!)
+          .replace(/\s+/g, ' ')
+        return colour(fill.endsWith('transparent)') ? over(fill, ground) : fill, tokens)
+      }
+      for (const [word, pill, row] of PILL_ON_A_CHOSEN_ROW) {
+        for (const under of [draw('--exp-card', tokens), laid(row, 'var(--exp-card)')]) {
+          expect(contrast(draw(word, tokens), laid(pill, under)), `${pill[1]} on ${under}`).toBeGreaterThanOrEqual(4.5)
+        }
       }
     })
 
@@ -363,8 +411,12 @@ function background(
   selector: string,
 ): string {
   const css = read(path).replace(/\/\*[\s\S]*?\*\//g, '')
-  const at = css.indexOf(`\n${selector} {`)
-  const value = at < 0 ? undefined : /background:\s*([^;]+);/.exec(css.slice(at, css.indexOf('}', at)))?.[1]
+  // The selector can end the list of a rule it shares before it has one of its own.
+  const value = css
+    .split(`\n${selector} {`)
+    .slice(1)
+    .map((rest) => /background:\s*([^;]+);/.exec(rest.slice(0, rest.indexOf('}')))?.[1])
+    .find(Boolean)
   if (!value) throw new Error(`${selector} sets no background in ${path}`)
   return value
 }
