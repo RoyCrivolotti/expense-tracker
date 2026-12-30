@@ -249,7 +249,7 @@ describe('MilestonesSetting', () => {
     }))
     render(<MilestonesSetting settings={settingsWith(full)} onChange={vi.fn()} />)
     expect(screen.getByText('+ Add milestone').hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/is the most the matrix can show/)).toBeTruthy()
+    expect(screen.getByText(/is the most there is room for/)).toBeTruthy()
   })
 
   it('restores the built-in ladder', () => {

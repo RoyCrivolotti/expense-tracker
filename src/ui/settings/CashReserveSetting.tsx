@@ -123,8 +123,8 @@ function ReserveNotes({ error }: { error: string | null }) {
         </p>
       ) : null}
       <p className={styles.settingHint}>
-        Progress sets the cash accounts in your latest check-in against your average monthly spending and says how many
-        months they cover. With a target it says whether you are there yet; 0 leaves the target off.
+        Progress says how many months of your average spending the cash in your latest check-in covers. With a target it
+        also says whether you are there yet. Set 0 for no target.
       </p>
     </>
   )

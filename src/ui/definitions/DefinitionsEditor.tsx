@@ -79,7 +79,7 @@ function CategoryList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit }
           name={c.name}
           category={c}
           active={c.active}
-          meta={`${formatCents(c.monthlyBudgetCents, format)} · order ${c.sortOrder}`}
+          meta={`${formatCents(c.monthlyBudgetCents, format)} a month`}
           onEdit={() => onEdit({ kind: 'category', record: c })}
         />
       ))}
@@ -107,7 +107,7 @@ function AccountList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit })
           key={a.id}
           name={a.name}
           active={a.active}
-          meta={a.settlement === 'immediate' ? 'Debit · posts instantly' : 'Card · posts when paid'}
+          meta={a.settlement === 'immediate' ? 'Debit · paid at once' : 'Card · paid with the statement'}
           onEdit={() => onEdit({ kind: 'account', record: a })}
         />
       ))}

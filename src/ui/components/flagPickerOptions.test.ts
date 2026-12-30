@@ -43,6 +43,6 @@ describe('flagDeleteMessage', () => {
     const message = flagDeleteMessage(3)
 
     expect(message).toContain('3 transactions will be unflagged')
-    expect(message).toMatch(/no transaction is deleted/)
+    expect(message).toMatch(/No transaction is deleted/)
   })
 })

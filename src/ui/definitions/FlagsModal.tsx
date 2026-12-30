@@ -168,7 +168,7 @@ function FlagList({
     <>
       {flags.length === 0 ? (
         <EmptyState firstTime>
-          No flags yet. Create one to group transactions you need to follow up on — expenses to claim back, say.
+          No flags yet. Create one for transactions to follow up on, such as expenses to claim back.
         </EmptyState>
       ) : (
         flags.map((flag) => (

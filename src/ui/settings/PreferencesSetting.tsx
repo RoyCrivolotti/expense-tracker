@@ -43,8 +43,8 @@ export function PreferencesSetting({ settings, onChange }: Props) {
       <SettingGroup
         footer={
           <p>
-            Day of the month new spending starts counting toward the next budget month. Set to 1 for plain calendar
-            months. Only affects transactions added from now on.
+            From this day of the month, new spending counts in the next month&apos;s budget. Choose 1 for calendar
+            months. Transactions you already have stay as they are.
           </p>
         }
       >

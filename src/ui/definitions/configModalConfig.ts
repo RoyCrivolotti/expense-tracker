@@ -13,18 +13,18 @@ const categoryFields = (cur: string): FieldSpec[] => [
   { key: 'name', label: 'Name', kind: 'text' },
   { key: 'icon', label: 'Icon (emoji)', kind: 'text' },
   { key: 'monthlyBudgetCents', label: `Monthly budget (${cur})`, kind: 'money' },
-  { key: 'sortOrder', label: 'Sort order', kind: 'number' },
+  { key: 'sortOrder', label: 'Position in lists', kind: 'number' },
   { key: 'active', label: 'Active', kind: 'toggle' },
 ]
 const ACCOUNT_FIELDS: FieldSpec[] = [
   { key: 'name', label: 'Name', kind: 'text' },
   {
     key: 'settlement',
-    label: 'Settlement',
+    label: 'How it is paid',
     kind: 'select',
     options: [
-      { value: 'immediate', label: 'Debit · posts instantly' },
-      { value: 'deferred', label: 'Card · posts when paid' },
+      { value: 'immediate', label: 'Debit · paid at once' },
+      { value: 'deferred', label: 'Card · paid with the statement' },
     ],
   },
   {

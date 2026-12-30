@@ -96,7 +96,7 @@ describe('LabelsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete label' }))
 
     expect(screen.getByRole('alertdialog')).toHaveTextContent(/1 transaction will lose this label/)
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(/no transaction is deleted/)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/No transaction is deleted/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
 

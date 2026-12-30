@@ -43,7 +43,7 @@ export function ReportNameSetting({ settings, onChange }: Props) {
   return (
     <SettingGroup
       title="Expense reports"
-      footer={<p>Printed at the top of an expense report. Leave it empty and the report omits the line.</p>}
+      footer={<p>Printed at the top of an expense report. Leave it empty to print no name.</p>}
     >
       <TextRow
         label="Your name"

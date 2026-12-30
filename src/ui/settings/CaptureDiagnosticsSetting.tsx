@@ -93,7 +93,7 @@ export function CaptureDiagnosticsSetting() {
         <div className={tabStyles.settingGroup}>
           <p className={tabStyles.settingHint}>
             The last 30 days for each bank app: what reached the app, what became a suggestion and what you did with it.
-            Counts only; nothing here quotes a notification.
+            These are counts only, never the text of a notification.
           </p>
           {error ? (
             <p className={tabStyles.settingError} role="alert">
