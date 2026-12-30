@@ -433,6 +433,8 @@ export const SETS = {
   pair: () => [coffee(), ...together(utility(), utilityNotice())],
   named: () => [coffee(), ...namedByNotice(), market()],
   ready: () => [coffee()],
+  /** Payments one more save settles: each has Review, and could be added from its form as it is. */
+  doubts: () => Array.from({ length: 14 }, gym),
   five: () => Array.from({ length: 5 }, coffee),
   longPair: LONG_PAIR,
   duplicates: DUPLICATES,

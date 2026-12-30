@@ -244,6 +244,25 @@ describe('a row', () => {
         expect(button).not.toHaveAttribute('aria-expanded')
   })
 
+  it('ends the double tap that opens the form, from its button and from the row, so the rest presses nothing', () => {
+    const at = { detail: 1, clientX: 300, clientY: 700 }
+    const core = makeCore({ items: [newPlace(1), rec(2)] })
+    show(core)
+    const add = screen.getByRole('button', { name: /^Add Cafe Example/ })
+    for (const first of [screen.getByText('Review'), screen.getByRole('button', { name: /^Review BRAND/ })]) {
+      vi.useFakeTimers()
+      fireEvent.click(first, at)
+      // What the form puts there is not drawn here, so another button stands in for it.
+      fireEvent.click(add, { ...at, detail: 2 })
+      expect(core.decide).not.toHaveBeenCalled()
+      vi.runAllTimers()
+      vi.useRealTimers()
+    }
+    expect(core.openForm).toHaveBeenCalledTimes(2)
+    fireEvent.click(add, at)
+    expect(core.decide).toHaveBeenCalledOnce()
+  })
+
   it('draws a note the person must decide in amber, and what it is plainly', () => {
     show(makeCore({ items: [rec(1), newPlace(2), rec(4, { currency: 'USD' })] }))
 

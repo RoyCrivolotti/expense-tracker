@@ -1,4 +1,5 @@
 import type { Transaction } from '#src/types.ts'
+import { endDoubleTap } from '../capture/doubleTap'
 import { saveLabel } from './transactionSaveLabel'
 import styles from './TransactionForm.module.css'
 
@@ -24,7 +25,13 @@ export function SaveButtons({ view, queue, busy, uploading, editing, retrying, d
           Don&apos;t add
         </button>
       )}
-      <button type="submit" className={`${styles.save} tapActive`} disabled={off}>
+      {/* A save brings the next captured payment up under the finger, with its own save button in the same place. */}
+      <button
+        type="submit"
+        className={`${styles.save} tapActive`}
+        disabled={off}
+        onClick={queue ? endDoubleTap : undefined}
+      >
         {saveLabel({ busy, uploading, editing, retrying, queueLeft: queue?.left })}
       </button>
     </>
