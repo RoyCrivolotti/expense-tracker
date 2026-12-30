@@ -22,6 +22,21 @@ export function nearestIndex(
   return bestDist <= reach ? best : null
 }
 
+/**
+ * The focused index, once the data may have become shorter than what it pointed into. A sticky one shows the last
+ * step, and the stored one comes back when the window grows again. Any other is no focus: there is nothing at it to
+ * read, and its card would be empty.
+ */
+function withinLength(
+  stored: number | null,
+  length: number,
+  sticky: boolean,
+): number | null {
+  if (stored === null || stored < length) return stored
+  if (!sticky) return null
+  return length > 0 ? length - 1 : stored
+}
+
 /** A finger on a chart the page scrolls from is read by its touches (`useScrollThroughTouch`), not its pointer events. */
 function isTouch(e: React.PointerEvent): boolean {
   return e.pointerType === 'touch'
@@ -65,9 +80,7 @@ export function useChartFocus(
 ) {
   const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH, scrollThrough = false } = options
   const [stored, setActive] = useState<number | null>(initial)
-  // A sticky index outlives the data it pointed into: a shorter window shows its last step, and
-  // the stored one comes back when the window grows again.
-  const active = sticky && stored != null && length > 0 ? Math.min(stored, length - 1) : stored
+  const active = withinLength(stored, length, sticky)
   // A finger sliding along the chart, from pointer down to up. Between two steps it is
   // still on the chart, so the nearest step stays rather than the tooltip blinking out.
   const dragging = useRef(false)
