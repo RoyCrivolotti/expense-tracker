@@ -65,23 +65,23 @@ async function send(
 }
 
 describe('the day a message names, measured from the phone’s day', () => {
-  it('counts 10 days ahead from a push five minutes after midnight, and refuses 11 from one five minutes before', async () => {
-    const before = await send('Se cargará 18,40 EUR el 25/01/2027', '2027-01-14T23:55:00+01:00')
-    const after = await send('Se cargará 18,41 EUR el 25/01/2027', '2027-01-15T00:05:00+01:00')
+  it('counts 14 days ahead from a push five minutes after midnight, and refuses 15 from one five minutes before', async () => {
+    const before = await send('Se cargará 18,40 EUR el 29/01/2027', '2027-01-14T23:55:00+01:00')
+    const after = await send('Se cargará 18,41 EUR el 29/01/2027', '2027-01-15T00:05:00+01:00')
     expect(before).toEqual({
       local_date: '2027-01-14',
       occurred_at: '2027-01-14T23:55:00+01:00',
       arrival: '2027-01-14',
     })
-    expect(after).toEqual({ local_date: '2027-01-25', occurred_at: '2027-01-15T00:05:00+01:00', arrival: '2027-01-15' })
+    expect(after).toEqual({ local_date: '2027-01-29', occurred_at: '2027-01-15T00:05:00+01:00', arrival: '2027-01-15' })
     expect(isAnnounced(after.occurred_at, after.local_date)).toBe(true)
     expect(isAnnounced(before.occurred_at, before.local_date)).toBe(false)
   })
 
   it('takes the phone’s day when UTC is still on the day before', async () => {
-    // 00:30 in summer time is 22:30 UTC on the 30th: 10 November is 10 days from the 31st and 11 from the 30th.
-    const late = await send('Charge of 7,25 EUR on 10/11/2027', '2027-10-31T00:30:00+02:00')
-    expect(late).toEqual({ local_date: '2027-11-10', occurred_at: '2027-10-31T00:30:00+02:00', arrival: '2027-10-31' })
+    // 00:30 in summer time is 22:30 UTC on the 30th: 14 November is 14 days from the 31st and 15 from the 30th.
+    const late = await send('Charge of 7,25 EUR on 14/11/2027', '2027-10-31T00:30:00+02:00')
+    expect(late).toEqual({ local_date: '2027-11-14', occurred_at: '2027-10-31T00:30:00+02:00', arrival: '2027-10-31' })
   })
 
   it('names the next day across the spring change, on either side of the missing hour', async () => {

@@ -22,11 +22,15 @@ import { foldTitle, trimEdges } from './text'
  * How far from the day the push arrived a date in it may be and still be the payment's.
  *
  * Back 7 days: the Worker refuses a push older than `MAX_PUSH_AGE_MS`, a week, so a phone that held a notification
- * back reports a payment at most that old. Forward 10 days: banks announce a direct debit a day or a few ahead, and a
- * payment dated further out would sit on the list for weeks. Outside the window a date is something else (a statement
- * period, a card's expiry, a due date months away) and the arrival day is kept.
+ * back reports a payment at most that old. Forward 14 days: a bank announces a direct debit once it has the
+ * collection, and under the SEPA scheme it cannot have it more than 14 calendar days before the charge. Most come a
+ * day or a few ahead, and over a run of holidays one comes a week and a half ahead. Outside the window a date is
+ * something else (a statement period, a card's expiry, a due date months away) and the arrival day is kept.
+ *
+ * Both orders of a day and month are never inside it together: the two days are at least 27 apart, and the window
+ * spans 21. One that spanned 27 would let a date that reads one way today read two ways.
  */
-export const MESSAGE_DATE_WINDOW = { daysBack: 7, daysForward: 10 } as const
+export const MESSAGE_DATE_WINDOW = { daysBack: 7, daysForward: 14 } as const
 
 /** Year first: `2026-11-24`, `2026/11/24`, `2026.11.24`. */
 const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/
