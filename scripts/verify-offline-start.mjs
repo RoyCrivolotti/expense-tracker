@@ -25,6 +25,7 @@ import { startSignIn } from './offlineStart/signIn.mjs'
 import { openingGone } from './openingGone.mjs'
 import { startLogin, startSite } from './offlineStart/site.mjs'
 import { buildSlowWorkerSite } from './offlineStart/slowWorker.mjs'
+import { NOW, SETS, countsOn } from './verifyReviewCardData.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = process.env.DIST ?? join(ROOT, 'dist')
@@ -794,6 +795,73 @@ async function readerKeepsPlaceIn(
     await page.waitForTimeout(1_500 + pageMs)
     await stays('the row being read is where it was, to within a few pixels')
     check(where, 'and what was typed in the search box is still there', (await search.inputValue()) === 'corner')
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** How many times the page is left with two decisions held. Without the worker’s route about half of them lose one or both. */
+const LEAVES = 12
+
+/**
+ * Two decisions on the To review card wait out their Undo, and the page is reloaded, or left for another address: both
+ * reach the server, in order. Counted at the server, with the worker installed and nothing between the page and it. A
+ * request that a test stands in for (`page.route`) is answered by the test's own process, and one sent by a page that
+ * is going away is lost there now and then, whatever the app does.
+ */
+async function decisionsHeldAsThePageGoes(
+  browser,
+  engine,
+) {
+  const where = `${engine}, two decisions held as the page goes`
+  const site = await startSite({ root: DIST })
+  const dataset = demoDataset(new Date(NOW))
+  const card = { ...dataset.accounts[0], kind: 'credit', settlement: 'statement' }
+  dataset.accounts.push(...[2, 3, 4, 5].map((id) => ({ ...card, id, name: `Card ${id}` })))
+  dataset.categories.push(...[2, 3, 4, 5, 6].map((id) => ({ ...dataset.categories[0], id, name: `Category ${id}` })))
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, dataset)
+  const waiting = SETS.undo()
+  const dueCount = waiting.filter((payment) => countsOn(payment, NOW.slice(0, 10))).length
+  const list = { recommendations: waiting, next: null, openCount: waiting.length, dueCount }
+  site.state.api.set('/api/recommendations', list)
+  for (const { id } of waiting)
+    for (const decision of ['same', 'card-bill'])
+      site.state.api.set(`/api/recommendations/${id}/${decision}`, { ok: true })
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  const page = await context.newPage()
+  try {
+    await context.clock.install({ time: new Date(NOW) })
+    await page.addInitScript(() => localStorage.setItem('exp-review-card', 'open'))
+    await page.goto(`${site.origin}/`)
+    await controlled(page)
+    for (const [how, leave] of [
+      ['reloaded', () => page.reload()],
+      ['left for another address', () => page.goto('about:blank')],
+    ]) {
+      const seen = []
+      for (let i = 0; i < LEAVES; i++) {
+        await page.goto(`${site.origin}/`)
+        await openingGone(page)
+        await page.getByRole('button', { name: /^Yes, same/ }).click()
+        await page.getByRole('button', { name: /^Mark / }).click()
+        const before = site.state.requests.length
+        const sent = () =>
+          site.state.requests
+            .slice(before)
+            .flatMap(({ path }) => /^\/api\/recommendations\/[^/]+\/([^/]+)$/.exec(path)?.[1] ?? [])
+        await leave()
+        await until(() => sent().length >= 2, 2_000)
+        seen.push(sent().join(', ') || 'nothing')
+      }
+      check(
+        where,
+        `${how} ${LEAVES} times, both reach the server every time`,
+        seen.every((sent) => sent.split(', ').sort().join() === 'card-bill,same'),
+        seen.join(' | '),
+      )
+    }
   } finally {
     await context.close()
     await site.close()
@@ -4214,6 +4282,7 @@ const SCENARIOS = [
   slowLedgerWithCopy,
   tryAgainWaits,
   readerKeepsPlace,
+  decisionsHeldAsThePageGoes,
   someoneElsesCopy,
   refusedOrFailing,
   signInEndedNarrowLargeText,

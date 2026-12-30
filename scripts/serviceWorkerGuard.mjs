@@ -44,6 +44,15 @@ class PushEvent extends ExtendableEvent {
     this.kept = Promise.resolve(promise)
   }
 }
+/** The install the worker is handed, noting the routes it asks the browser for. */
+class InstallEvent extends ExtendableEvent {
+  routes = []
+
+  addRoutes(routes) {
+    this.routes.push(...[routes].flat())
+    return Promise.resolve()
+  }
+}
 const SHELL_BODY = 'SHELL'
 const NETWORK_BODY = 'NETWORK'
 /** What `answer` says of a worker that took the request and has not answered a network that says nothing. */
@@ -363,6 +372,15 @@ export async function problemsOfWorker(dist) {
       )
     }
   }
+  // A save sent while its page closes is lost in Chrome when it is handed to the worker first (`straightToNetwork.ts`).
+  const install = new InstallEvent()
+  for (const listener of worker.listeners.install ?? []) listener(install)
+  const sentStraight = install.routes.some(
+    ({ condition, source }) =>
+      source === 'network' && condition.requestMethod === 'POST' && condition.urlPattern?.pathname === '/api/*',
+  )
+  if (!sentStraight)
+    problems.push('what the app posts to /api/ goes through the worker, so a save sent as its page closes can be lost')
   worker.stop()
   return problems
 }

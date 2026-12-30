@@ -46,6 +46,10 @@ const workboxOptions: Partial<GenerateSWOptions> = {
   ],
 }
 
+/** What the app's worker asks of the browser for its saves (`src/sw/straightToNetwork.ts`). */
+const SAVES_STRAIGHT =
+  "self.addEventListener('install', (e) => e.addRoutes({ condition: { urlPattern: { pathname: '/api/*' }, requestMethod: 'POST' }, source: 'network' }));"
+
 const made: string[] = []
 afterAll(() => {
   for (const dir of made) rmSync(dir, { recursive: true, force: true })
@@ -84,7 +88,7 @@ async function site(
   writeFileSync(
     join(dir, 'sw.js'),
     // The rules are written into it as their own text, so what they read has to be there as well.
-    `const PUBLIC_PAGE=${String(PUBLIC_PAGE)};` +
+    `${SAVES_STRAIGHT}const PUBLIC_PAGE=${String(PUBLIC_PAGE)};` +
       worker.replace(route, (found: string) => {
         seen += 1
         const wait = seen === routes ? waitSeconds : seen === routes - 1 ? signInWaitSeconds : null
@@ -273,6 +277,19 @@ describe('the check of the built service worker', () => {
         "\nself.addEventListener('push', (e) => e.waitUntil(self.clients.matchAll().then((all) => all.forEach((w) => w.postMessage({ type: 'review-changed' })))))\n",
       )
       expect(await check(telling)).toEqual({ failed: false, report: '' })
+    },
+    SLOW,
+  )
+
+  it(
+    'fails a worker that has the app’s saves go through it',
+    async () => {
+      const dir = await site(workboxOptions)
+      const worker = join(dir, 'sw.js')
+      writeFileSync(worker, readFileSync(worker, 'utf8').replace(SAVES_STRAIGHT, ''))
+      const { failed, report } = await check(dir)
+      expect(failed).toBe(true)
+      expect(report).toContain('what the app posts to /api/ goes through the worker')
     },
     SLOW,
   )

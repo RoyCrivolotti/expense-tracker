@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A decision is saved when you leave the page at once)
+
+- **In Chrome and Edge, a payment you decided on in To review stays decided if you reload or leave the page straight away.** The save waits ten seconds so that you can undo it, and goes out early when the page closes. About half of those early saves never arrived, and the payment was back in To review the next time. Safari and the iPhone were not affected.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
