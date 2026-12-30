@@ -1226,14 +1226,34 @@ const openingFigures = (page) =>
     }),
   )
 
-/** The month's chart is only on a phone, and only its own place may say it is missing: the figures do not wait for it. */
+/** The ledger with a payment in each of the `count` months before its own. The first of them is in no typical month. */
+function withMonthsBefore(
+  dataset,
+  count,
+) {
+  const [newest] = dataset.transactions
+  const [year, month] = newest.budgetMonth.split('-').map(Number)
+  const before = Array.from({ length: count }, (_, i) => {
+    const budgetMonth = new Date(Date.UTC(year, month - 2 - i, 1)).toISOString().slice(0, 7)
+    return { ...newest, id: 5_000 + i, date: `${budgetMonth}-05`, budgetMonth, amountCents: 10_000 * (i + 1) }
+  })
+  return { ...dataset, transactions: [...dataset.transactions, ...before] }
+}
+
+/**
+ * The month's chart is only on a phone, and only its own place may say it is missing: the figures do not wait for it. The
+ * choice of what the month is set against is the chart's, so it is there with the chart and not without it, and choosing
+ * reads the rows the ledger already holds: the server is asked for nothing.
+ */
 async function dashboardChartOnAPhone(
   browser,
   engine,
 ) {
   const path = fileOf('MonthChart')
   const chart = (page) => page.getByRole('img', { name: /^Spending by day/ })
-  const site = await newSite()
+  const choice = (page) => page.getByRole('radiogroup', { name: 'Compare the month with' })
+  const dashedLine = (page) => page.locator('main [class*="_key_"] li').nth(1).textContent()
+  const site = await newSite(withMonthsBefore(demoDataset(new Date()), 3))
   try {
     const healthy = await newPage(browser, { width: 393 })
     await healthy.page.goto(site.origin)
@@ -1245,6 +1265,26 @@ async function dashboardChartOnAPhone(
       drawn && figures.every((f) => /\d/.test(f)),
       `${figures}`,
     )
+    const typical = await dashedLine(healthy.page)
+    check(engine, 'the chart is set against a typical month', /^\d+-month average/.test(typical), typical)
+    // At rest first, so what the page asks for as it opens is not taken for the choice's doing.
+    await settled(healthy.page)
+    await healthy.page.waitForTimeout(1_000)
+    const mark = site.state.requests.length
+    await choice(healthy.page).getByRole('radio', { name: 'Last month' }).click()
+    const before = await until(async () => !/average/.test(await dashedLine(healthy.page)))
+    await choice(healthy.page).getByRole('radio', { name: 'Average' }).click()
+    const back = await until(async () => (await dashedLine(healthy.page)) === typical)
+    await healthy.page.waitForTimeout(1_000)
+    const asked = site.state.requests.slice(mark).map((request) => request.path)
+    check(
+      engine,
+      'the month before and the typical month are drawn in turn',
+      before && back,
+      await onScreen(healthy.page),
+    )
+    check(engine, 'choosing between them asks the server for nothing', asked.length === 0, `${asked}`)
+    check(engine, 'and changes no figure', `${await openingFigures(healthy.page)}` === `${figures}`, `${figures}`)
     await healthy.context.close()
     for (const how of ['page', 503, 'cut']) {
       const where = `${engine}, a phone’s Dashboard without its chart (${how})`
@@ -1253,12 +1293,19 @@ async function dashboardChartOnAPhone(
       await page.goto(site.origin)
       const said = await until(async () => (await told(page)) === 'The chart did not load.')
       check(where, 'says so in its place, with a button', said, await onScreen(page))
+      check(
+        where,
+        'offers no choice of a line that is not drawn',
+        (await choice(page).count()) === 0,
+        await onScreen(page),
+      )
       const now = await openingFigures(page)
       check(where, 'shows the same four figures', `${now}` === `${figures}`, `${now} for ${figures}`)
       check(where, 'and the rest of the screen', await settled(page), await onScreen(page))
       site.state.failing.delete(path)
       await retryButton(page).last().click()
       check(where, 'draws it when asked again', await until(() => chart(page).isVisible()), await onScreen(page))
+      check(where, 'with the choice of its line', await until(() => choice(page).isVisible()), await onScreen(page))
       await context.close()
     }
   } finally {
