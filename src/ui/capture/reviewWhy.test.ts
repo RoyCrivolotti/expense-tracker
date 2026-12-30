@@ -23,6 +23,7 @@ const notice = view({
   localDate: '2026-11-23',
   occurredAt: pushAt(2026, 11, 19, 10, 2),
 })
+const REFUND = 'a message like this one was saved as a refund before. If you paid this, choose Expense'
 const ENTRY = askedAgainst({ transactionId: 7, description: 'Lunch', date: '2026-11-10' })
 
 describe('why a payment needs a look', () => {
@@ -37,6 +38,7 @@ describe('why a payment needs a look', () => {
     ['another currency', { currency: 'USD' }, 'it is not in euros'],
     ['no direction', { suggestedType: null }, 'it looks like your own money moving, so the type is yours to pick'],
     ['an investment', { suggestedType: 'investment' }, 'it looks like an investment, which is yours to confirm'],
+    ['a refund', { suggestedType: 'refund' }, REFUND],
     ['no account', { accountId: null }, 'it has no account yet'],
     [
       'a card not linked',
@@ -83,6 +85,13 @@ describe('why a payment needs a look', () => {
       'the amount was read from another place in the message than before',
     ])
     expect(whyReasons(suggested([], false), TODAY)).toEqual(['you have named this merchant in more than one way'])
+  })
+
+  it('says a suggested refund last, whatever else is in doubt, so what to do about it ends the paragraph', () => {
+    const doubtful = view({ suggestedType: 'refund', merchantRaw: 'KIOSCO EJEMPLO', accountId: null })
+    const said = whyReasons(doubtful, TODAY)
+    expect(said).toHaveLength(4)
+    expect(said.at(-1)).toBe(REFUND)
   })
 
   it('says a bill the bank announced has not happened yet until its day comes, then that its charge may follow', () => {

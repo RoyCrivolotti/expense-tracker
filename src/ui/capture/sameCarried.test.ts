@@ -27,12 +27,13 @@ const payment = (
   merchantRaw: string,
   exact: MerchantRow[] = [],
   elsewhere: MerchantRow[] = [],
+  learned: string | null = null,
 ) =>
   makeRecommendation({
     merchantRaw,
     suggestion: suggestFor(
       { amountCents: 1250, accountId: 1, suggestedType: 'expense', slots: [] },
-      TEMPLATE,
+      { ...TEMPLATE, type: learned },
       exact,
       elsewhere,
     ),
@@ -55,4 +56,17 @@ describe('a payment that takes the other notice’s merchant', () => {
     expect(reasonsAfterYes(goes)).toEqual({ name, reasons, oneTap: own.oneTap })
     expect(own.reasons).toEqual(reasons)
   })
+
+  it.each([
+    ['a refund by its own wording', 'refund', 'expense', 'refund', ['refund'], false],
+    ['an expense beside a refund', 'expense', 'refund', 'expense', [], true],
+  ] as const)(
+    'keeps its own type, and with it whether one tap may add it: %s',
+    (_name, own, theirs, type, reasons, oneTap) => {
+      const stays = payment('Example Bank alert: 12,50 EUR today', [], [], own)
+      const goes = payment('GREEN GROCER', [saves('Grocer', 2)], [], theirs)
+      const view = describeRecommendation(withCarried(stays, carriedTo(stays, goes) ?? undefined), model, merchants)
+      expect(view).toMatchObject({ description: 'Grocer', type, reasons, oneTap })
+    },
+  )
 })

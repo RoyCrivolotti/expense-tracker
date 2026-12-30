@@ -289,6 +289,7 @@ describe('reviewReasons', () => {
     ['no amount', { amountCents: null }, 'no-amount'],
     ['a zero amount', { amountCents: 0 }, 'zero-amount'],
     ['an investment', { suggestedType: 'investment' }, 'own-money'],
+    ['a refund', { suggestedType: 'refund' }, 'refund'],
     ['no merchant', { hasMerchant: false }, 'no-merchant'],
     ['no category', { categoryId: null }, 'no-category'],
     ['no account', { accountId: null }, 'no-account'],
@@ -320,14 +321,20 @@ describe('reviewReasons', () => {
     expect(reviewReasons({ ...clean, currency: null })).toEqual([])
   })
 
-  it('never allows one tap for a type the app cannot add in one tap: every suggested type is either added or sent to Review', () => {
+  it('allows one tap for an expense and income only: an investment, a refund and no type are sent to Review', () => {
     for (const suggestedType of ['expense', 'income', 'refund', 'investment', null] as const) {
       for (const amountCents of [null, 0, 1250]) {
         const reasons = reviewReasons({ ...clean, suggestedType, amountCents })
-        const addable =
-          suggestedType !== null && suggestedType !== 'investment' && amountCents !== null && amountCents > 0
+        const oneTapType = suggestedType === 'expense' || suggestedType === 'income'
+        const addable = oneTapType && amountCents !== null && amountCents > 0
         expect(reasons.length === 0, `${suggestedType} ${amountCents}`).toBe(addable)
       }
+    }
+  })
+
+  it('says only that it may be a refund, however settled the merchant is', () => {
+    for (const sightings of [MIN_SIGHTINGS, 40]) {
+      expect(reviewReasons({ ...clean, suggestedType: 'refund', sightings })).toEqual(['refund'])
     }
   })
 

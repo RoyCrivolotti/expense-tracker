@@ -63,7 +63,7 @@ export const TYPE_SETTLED = 2
  * The type a wording holds after one more save of a push with no sign on its amount. The first save sets it, and
  * until two in a row agree the latest wins: a wording's first saves are when a wrong type gets corrected. A type saved
  * `TYPE_SETTLED` times running is settled, and one save of another type leaves it: one purchase the person files as
- * a refund must not make a refund of every purchase after it, which one tap would then add unseen. That save leaves
+ * a refund must not make every purchase after it look like a refund, each to be put right by hand. That save leaves
  * the type in doubt, so a second one running replaces it, and a bank that changes what a wording means is followed
  * after two saves.
  */

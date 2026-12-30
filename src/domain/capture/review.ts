@@ -171,6 +171,7 @@ export type ReviewReason =
   | 'no-account'
   | 'foreign'
   | 'own-money'
+  | 'refund'
   | 'other-price'
   | 'month-edge'
   | 'same-payment'
@@ -236,6 +237,9 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   ['foreign', (f) => f.currency !== null && f.currency !== 'EUR'],
   // An investment is a move of the user's own money, picked by them: one tap never makes one.
   ['own-money', (f) => f.suggestedType === null || f.suggestedType === 'investment'],
+  // What was saved for the wording suggests a refund, or a monthly refund the payment fits; a plus sign alone gives
+  // income (`suggestFor`). Banks word purchases the same way, and one added as a refund is wrong by twice its amount.
+  ['refund', (f) => f.suggestedType === 'refund'],
   ['other-price', (f) => f.otherPrice === true],
   ['month-edge', (f) => f.monthEdge],
   ['same-payment', (f) => f.samePayment],

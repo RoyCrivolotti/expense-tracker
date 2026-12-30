@@ -111,7 +111,7 @@ describe('describeRecommendation with the server’s suggestion', () => {
       type: 'refund',
       accountId: 1,
       accountName: 'Main Debit',
-      reasons: ['amount-relearned'],
+      reasons: ['amount-relearned', 'refund'],
       oneTap: false,
     })
   })
@@ -424,8 +424,9 @@ describe('one tap is never a no-op', () => {
     }
   })
 
-  it('sends an investment and a zero amount to Review with a reason that says so', () => {
+  it('sends an investment, a refund and a zero amount to Review with a reason that says so', () => {
     expect(view({ suggestedType: 'investment' }).reasons).toEqual(['own-money'])
+    expect(view({ suggestedType: 'refund' }).reasons).toEqual(['refund'])
     expect(view({ amountCents: 0 }).reasons).toEqual(['zero-amount'])
   })
 })
@@ -443,6 +444,11 @@ describe('transactionOf', () => {
       cancelled: false,
       flagId: null,
     })
+  })
+
+  it('is null for a refund even when a caller asks for one tap, as it is for an investment', () => {
+    for (const type of ['refund', 'investment'] as const)
+      expect(transactionOf({ ...view(), type, oneTap: true })).toBeNull()
   })
 
   it('is null for any payment in doubt, so one tap cannot add it', () => {

@@ -148,6 +148,7 @@ describe('what a payment would be saved as', () => {
     ['amount-relearned', 'check the amount'],
     ['pick-type', 'pick a type'],
     ['check-type', 'check the type'],
+    ['refund', 'is it a refund?'],
     ['no-account', 'which account?'],
     ['which-monthly', 'which monthly bill?'],
     ['which-monthly-in', 'which monthly payment?'],

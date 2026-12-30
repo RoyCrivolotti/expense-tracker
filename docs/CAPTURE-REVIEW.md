@@ -53,7 +53,7 @@ month, edge days and whether a category or account is still in use are always wo
 
 A payment is reviewed rather than added by one tap when: the bank announced it for a later day than its push came, no merchant text, no amount or an amount of zero, a category not
 in use or never typed for this merchant, a card not mapped to an account (a card is mapped by answering the question below, once), a currency other than euros (the push's own marker sets it, so a `$18.20` push arrives in dollars and shows "Not in euros"; the amount is not copied into the euro form),
-no suggested type or an investment (the user's own money moved), a merchant with nothing saved under the bank's name for it ("New name", though a row says "No category" first, since there is none either), one
+no suggested type or an investment (the user's own money moved), a refund ("Is it a refund?": what was saved for the wording suggests one, or a monthly refund the payment fits, while a plus sign alone gives income; a purchase added as a refund is wrong by twice its amount, so the review view says to choose Expense if you paid it), a merchant with nothing saved under the bank's name for it ("New name", though a row says "No category" first, since there is none either), one
 with a single save or typed row ("Saved once" when its one save is the name shown and the person's rows hold no other row
 of the merchant, so a second save brings one tap; "Name not settled" when the person gave it two names; else "Still
 learning", as for a shop typed by hand for years and saved from a notification once), a name saved only

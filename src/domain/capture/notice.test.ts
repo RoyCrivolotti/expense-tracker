@@ -94,10 +94,10 @@ describe('a payment nothing is in doubt about', () => {
   })
 
   it.each([
-    ['refund', 9, 'Health'],
-    ['income', 7, 'Groceries'],
-  ] as const)('is ready as a %s too', (type, categoryId, category) => {
-    expect(verdictOf({}, { type, categoryId })).toEqual({ ready: true, type, category })
+    [9, 'Health'],
+    [7, 'Groceries'],
+  ])('is ready as income too, in category %i', (categoryId, category) => {
+    expect(verdictOf({}, { type: 'income', categoryId })).toEqual({ ready: true, type: 'income', category })
   })
 
   it('shows the amount the wording taught, not the first reading, and an amount in the thousands', () => {
@@ -124,6 +124,7 @@ describe('each reason for a look', () => {
     ['foreign', { currency: 'USD' }, {}],
     ['pick-type', {}, { type: null }],
     ['check-type', {}, { type: 'investment' }],
+    ['refund', {}, { type: 'refund' }],
     ['month-edge', { occurredAt: '2026-11-30T23:20:00+01:00', localDate: '2026-11-30' }, {}],
     ['same-payment', { samePayment: { other: { payment: 'rec-2' }, stays: 'this', why: 'newer' as never } }, {}],
     ['new-shape', {}, { reasons: ['new-shape'] }],
@@ -170,6 +171,7 @@ describe('each reason for a look', () => {
     ['moved-account', { kind: 'moved', series: fit({ accountId: 4 }), pushAccountId: 3 }, {}],
     ['monthly', { kind: 'renamed', series: fit(), votedDescription: 'Supermarket' }, {}],
     ['check-type', one({ type: 'investment' }), {}],
+    ['refund', one({ type: 'refund' }), { type: 'income' as const }],
     // The row says "Monthly, due…" before "No category", so the lock screen does too.
     ['monthly', one({ categoryId: 8 }), {}],
     // No series fits, and the person's name for it is a monthly charge of another, fixed price.
