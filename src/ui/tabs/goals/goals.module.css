@@ -1411,6 +1411,14 @@
     radial-gradient(farthest-side at 100% 50%, var(--scroll-edge), transparent) right center / 0.6rem 100% no-repeat scroll;
 }
 
+/* Under a fixed first column the left edge has nothing to say, and its shadow would show as a
+   line wherever two of the column's cells round a pixel apart. */
+.milestoneScroll:has(> .milestoneTable) {
+  background:
+    linear-gradient(to left, var(--scroll-cover), var(--scroll-cover)) right center / 1.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-edge), transparent) right center / 0.6rem 100% no-repeat scroll;
+}
+
 .milestoneScroll:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -1459,13 +1467,28 @@
 }
 
 /* Scenario names stay readable while the milestone columns scroll under them.
-   The background must match `.card`, since the matrix always sits inside one. */
+   The fill must match `.card`, since the matrix always sits inside one. */
 .milestoneTable th:first-child,
 .milestoneTable td:first-child {
+  --fixed-fill: var(--exp-card);
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--exp-card);
+  background: var(--fixed-fill);
+}
+
+/* The fill again, a pixel past the cell on both sides. A browser rounds the scroller's edge and
+   the cell's fill to screen pixels each on its own, and where the two round apart the columns
+   scrolling underneath show in the pixel between, as strokes of text beside the name. Not a
+   box-shadow, which Chromium does not draw on a cell of a table with collapsed borders, and not
+   past the top or bottom, where it would lie over a row's rule and make the scroller taller. */
+.milestoneTable th:first-child::before,
+.milestoneTable td:first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px;
+  z-index: -1;
+  background: var(--fixed-fill);
 }
 
 .milestoneHead,
@@ -1642,9 +1665,10 @@
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
+/* A pixel further in than the ring is thick: the fixed column's fill runs a pixel over the cell beside it. */
 .matrixCell:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
+  outline-offset: -3px;
 }
 
 /* The border is only there so that forced colours, which drop the tint, still draws a box. */
@@ -2043,7 +2067,7 @@
 
 .matrixTableSheet th:first-child,
 .matrixTableSheet td:first-child {
-  background: var(--color-bg);
+  --fixed-fill: var(--color-bg);
 }
 
 .matrixTableSheet thead th {
