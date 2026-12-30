@@ -230,6 +230,21 @@ describe('suggestFor, the type and account', () => {
     expect(suggestFor(rec({ suggestedType: null }), null, []).type).toBeNull()
   })
 
+  it('is a refund only when that is what the wording learned: no sign, joined push or first guess makes one', () => {
+    const learnable = [null, 'expense', 'income', 'investment', 'refund'] as const
+    const written = (raw: string): NumberSlot => ({ ...amount(2, [{ cents: 1250, mark: 'comma' }]), raw })
+    const pushes = learnable.flatMap((type) => ['12,50', '+12,50', '-12,50'].map((raw) => ({ type, raw })))
+    for (const own of pushes) {
+      for (const other of pushes) {
+        const joined = [{ slots: [written(other.raw)], template: facts({ type: other.type }) }]
+        const { type } = suggestFor(rec({ slots: [written(own.raw)], joined }), facts({ type: own.type }), [])
+        // A minus on the push's own amount is money out, whatever was learned.
+        const learnedRefund = own.type === 'refund' && own.raw !== '-12,50'
+        expect(type === 'refund', JSON.stringify({ own, other })).toBe(learnedRefund)
+      }
+    }
+  })
+
   it('ignores a learned type a suggestion cannot carry', () => {
     expect(suggestFor(rec(), facts({ type: 'transfer' }), []).type).toBe('expense')
   })

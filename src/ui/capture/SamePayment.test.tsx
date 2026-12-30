@@ -317,6 +317,18 @@ describe('two waiting payments that may be one', () => {
     expect(decisions.answerSame).not.toHaveBeenCalled()
   })
 
+  it('a yes leaves a refund learned from its wording to be looked at, however well its shop is known', async () => {
+    const known = { description: 'Gym', categoryId: 2, sightings: 4, settled: true }
+    const refund = makeSuggestion({ amountCents: 3990, type: 'refund', ...known })
+    const [kept, goes] = askedTogether(hold({ suggestion: refund }), charge())
+    await show([[kept, goes]])
+
+    press(/^Yes, same/)
+
+    expect(screen.queryByRole('button', { name: /^Add/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Review Gym/ })).toHaveAccessibleDescription('Is it a refund?')
+  })
+
   it('never shows one of the two without the other, where the card stops', async () => {
     const before = [3, 4, 5, 6].map((n) => coffee({ id: id(n) }))
     const after = [7, 8].map((n) => coffee({ id: id(n), localDate: '2026-11-07', occurredAt: pushAt(2026, 11, 7) }))

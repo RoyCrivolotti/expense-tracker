@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A suggested refund always asks for a look)
+
+- **A payment To review suggests as a refund now has Review instead of the one-tap Add, and asks "Is it a refund?".** The suggestion comes from what you saved before, for messages worded like it or for a monthly payment it matches, and a purchase added as a refund by mistake puts your spending off by twice its amount. Its notification asks the same, and the opened payment says why. Expenses and income are added in one tap as before.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.

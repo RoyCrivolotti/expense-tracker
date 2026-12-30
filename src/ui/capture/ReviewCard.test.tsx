@@ -208,6 +208,34 @@ describe('a row', () => {
     expect(vi.mocked(core.openForm).mock.calls.map(([seed]) => seed.recommendationId)).toEqual([id(1), id(1)])
   })
 
+  it.each([
+    ['refund', 'Is it a refund?'],
+    ['investment', 'Check the type'],
+  ] as const)(
+    'has no Add for a suggested %s, on the card or in the sheet: every press on its row opens the form',
+    (suggestedType, note) => {
+      const core = makeCore({ items: [1, 2, 3, 4, 5].map((n) => rec(n, { suggestedType })) })
+      show(core)
+      const pressAll = (list: HTMLElement) => {
+        for (const row of within(list).getAllByRole('listitem')) {
+          expect(within(row).getByText(note)).toHaveClass(styles.need!)
+          expect(within(row).queryByText('Add')).not.toBeInTheDocument()
+          for (const button of within(row).getAllByRole('button', { hidden: true })) fireEvent.click(button)
+        }
+      }
+
+      pressAll(screen.getByRole('list'))
+      fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
+      pressAll(screen.getByRole('dialog'))
+
+      expect(core.decide).not.toHaveBeenCalled()
+      expect(core.submit).not.toHaveBeenCalled()
+      const seeds = vi.mocked(core.openForm).mock.calls.map(([seed]) => seed)
+      expect(new Set(seeds.map((seed) => seed.recommendationId)).size).toBe(5)
+      expect(seeds[0]).toMatchObject({ type: suggestedType, amountCents: 1250, categoryId: 1 })
+    },
+  )
+
   it('never opens: nothing on it says it can be expanded', () => {
     show(makeCore({ items: [rec(1), newPlace(2)] }))
 

@@ -28,6 +28,7 @@ export const NOTICE_REASONS: readonly NoticeReason[] = [
   'amount-relearned',
   'pick-type',
   'check-type',
+  'refund',
   'which-monthly',
   'which-monthly-in',
   'no-account',

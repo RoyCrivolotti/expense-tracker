@@ -110,7 +110,7 @@ whether it is a tap and "Add" or a real look. The sender works that out; the ser
 
 | | Title | Text |
 | --- | --- | --- |
-| One payment, ready | `57,30 € · Supermarket` | `Ready to add as Groceries` (`as a refund · Health`, `as income · Salary`) |
+| One payment, ready | `57,30 € · Supermarket` | `Ready to add as Groceries` (`as income · Salary`) |
 | One payment, in doubt | `18,90 € · Pharmacy` | `Needs a look: saved once` |
 | One payment the bank announced | `47,15 € · Power Co` | `Announced, due 14 Dec` (`Announced, arrives 14 Dec` for money coming in), never ready: the payload carries `reason: "announced"` and `due` |
 | Several | `5 payments to review` | `4 ready to add · 1 needs a look`, then `18,90 € · Pharmacy: saved once` when exactly one needs a look, else the money each way, `129,40 € out · 3.200,00 € in` |
@@ -138,7 +138,7 @@ its own, second; the totals follow the card's (`waitingTotals`).
 (`matchPushesToSeries`), and what a fit does to one tap is one rule for both
 ([`seriesTap.ts`](../src/domain/capture/seriesTap.ts)). So a payment the row would fill from a series says "monthly
 bill?" ("monthly payment?" for money coming in), two series say "which monthly bill?", a series paid from another
-account says "check the account", and an investment series says "check the type". The server runs the match in
+account says "check the account", and an investment series says "check the type". A refund says "is it a refund?", from a series or not. The server runs the match in
 its cautious form: it does not know which series the person stopped on a device, nor which payments that device holds,
 so a charge another waiting payment took never takes a hint away, and a fit that asks for nothing itself does not
 stop a card bill being asked about.

@@ -37,6 +37,7 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   'amount-relearned': 'check the amount',
   'pick-type': 'pick a type',
   'check-type': 'check the type',
+  refund: 'is it a refund?',
   'which-monthly': 'which monthly bill?',
   'which-monthly-in': 'which monthly payment?',
   'no-account': 'which account?',
@@ -92,6 +93,7 @@ function verdictOf(facts: PaymentFacts & { ready: boolean }): string {
     const reason = reasonOf(facts)
     return reason ? `Needs a look: ${reason}` : 'Needs a look'
   }
+  // No sender calls a refund ready now. One deployed before that rule still may, so its words stay.
   const kind = facts.type === 'refund' ? 'a refund' : facts.type === 'income' ? 'income' : null
   const saved = [kind, facts.category].filter(Boolean).join(' · ')
   return saved ? `Ready to add as ${saved}` : 'Ready to add'

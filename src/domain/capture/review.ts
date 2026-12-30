@@ -171,6 +171,7 @@ export type ReviewReason =
   | 'no-account'
   | 'foreign'
   | 'own-money'
+  | 'refund'
   | 'other-price'
   | 'month-edge'
   | 'same-payment'
@@ -236,6 +237,9 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
   ['foreign', (f) => f.currency !== null && f.currency !== 'EUR'],
   // An investment is a move of the user's own money, picked by them: one tap never makes one.
   ['own-money', (f) => f.suggestedType === null || f.suggestedType === 'investment'],
+  // What was saved for the wording suggests a refund, or a monthly refund the payment fits; a plus sign alone gives
+  // income (`suggestFor`). Banks word purchases the same way, and one added as a refund is wrong by twice its amount.
+  ['refund', (f) => f.suggestedType === 'refund'],
   ['other-price', (f) => f.otherPrice === true],
   ['month-edge', (f) => f.monthEdge],
   ['same-payment', (f) => f.samePayment],
@@ -258,25 +262,4 @@ const RULES: ReadonlyArray<readonly [ReviewReason, (f: ReviewFacts) => boolean]>
 /** Why a payment needs a look before it is added. Empty means one tap may add it. */
 export function reviewReasons(f: ReviewFacts): ReviewReason[] {
   return RULES.filter(([, applies]) => applies(f)).map(([reason]) => reason)
-}
-
-export const REVIEW_TEXT: Record<ReviewReason, string> = {
-  announced: 'Announced',
-  'no-amount': 'Amount missing',
-  'zero-amount': 'Amount is zero',
-  'no-merchant': 'No merchant',
-  'no-category': 'Category not set',
-  'no-account': 'Account not set',
-  foreign: 'Not in euros',
-  'own-money': 'Your own money moved',
-  'other-price': 'Not the usual price',
-  'month-edge': 'Budget month could differ',
-  'same-payment': 'May be there already',
-  'new-merchant': 'New name',
-  'still-learning': 'Still learning',
-  'saved-once': 'Saved once',
-  'new-spelling': 'New spelling',
-  'mixed-description': 'Description not settled',
-  'new-shape': 'New push wording',
-  'amount-relearned': 'Amount re-read',
 }

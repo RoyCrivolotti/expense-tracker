@@ -18,6 +18,7 @@ import { buildExpenseModel } from '../buildExpenseModel'
 import { describeRecommendation, transactionOf } from './reviewFields'
 import { rowButton, rowNote, rowWhen } from './reviewRowText'
 import { seriesHintsOf } from './reviewSeries'
+import { whyReasons } from './reviewWhy'
 
 const model = makeSeriesModel()
 const merchants = buildMerchantIndex(model.dataset.transactions, '2026-11-14')
@@ -165,6 +166,44 @@ describe('a payment that fits a monthly series', () => {
     expect(rowButton(view)).toBe('review')
     // The server cannot know of the stop, so it asks which of the two, and neither side offers a tap.
     expect(paymentNotices([rec], ctx, series)[0]?.verdict).toEqual({ ready: false, reason: 'which-monthly' })
+  })
+})
+
+describe('a payment that fits a monthly refund', () => {
+  // Paid back on the 18th of each month up to October. The wording itself learned income.
+  const back = ['08', '09', '10'].map((month, i) =>
+    makeTransaction({
+      id: 910 + i,
+      date: `2026-${month}-18`,
+      budgetMonth: `2026-${month}`,
+      description: 'Travel Pass',
+      accountId: 1,
+      categoryId: 2,
+      amountCents: 3100,
+      type: 'refund',
+    }),
+  )
+  const withRefunds = buildExpenseModel(
+    makeDataset({ ...model.dataset, transactions: [...model.dataset.transactions, ...back] }),
+  )
+  const all = withRefunds.dataset.transactions
+
+  it('asks whether it is one on the row and the lock screen, and says where the refund came from', () => {
+    const rec = push({ localDate: '2026-11-18' }, { description: 'Films', amountCents: 3100, type: 'income' })
+    const index = buildMerchantIndex(all, '2026-11-18')
+    const hint = seriesHintsOf([rec], withRefunds, index, {}).get(rec.id)
+    const view = describeRecommendation(rec, withRefunds, index, hint)
+    expect(view).toMatchObject({ description: 'Travel Pass', type: 'refund', filled: true })
+    expect(rowButton(view)).toBe('review')
+    expect(rowNote(view, 'sheet', '2026-11-30').text).toBe('Is it a refund?')
+    expect(whyReasons(view, '2026-11-18').slice(-2)).toEqual([
+      'it was matched to a monthly payment for the first time',
+      'that one was saved as a refund before. If you paid this, choose Expense',
+    ])
+    expect(paymentNotices([rec], ctx, seriesFromTransactions(all))[0]?.verdict).toEqual({
+      ready: false,
+      reason: 'refund',
+    })
   })
 })
 

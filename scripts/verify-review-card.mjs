@@ -884,7 +884,7 @@ async function main() {
         for (const viewport of [NARROW, PHONE, WIDE]) await checkNames(helpers, browser, viewport)
         await checkNames(helpers, browser, PHONE, 'light')
         for (const viewport of [NARROW, WIDE]) await checkManyNames(helpers, browser, viewport)
-        for (const set of ['usual', 'spelling']) {
+        for (const set of ['usual', 'spelling', 'refund']) {
           for (const viewport of [NARROW, PHONE, WIDE]) await checkNameDoubt(bills, browser, viewport, set)
           await checkNameDoubt(bills, browser, PHONE, set, 'light')
         }
