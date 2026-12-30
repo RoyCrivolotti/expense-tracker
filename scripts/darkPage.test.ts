@@ -25,6 +25,10 @@ describe('the dark page’s colour', () => {
       'index.html',
       'ios/Keel/Assets.xcassets/Background.colorset/Contents.json',
       'public/manifest.webmanifest',
+      'public/pages/page.css',
+      'public/privacy.html',
+      'public/support.html',
+      'public/terms.html',
       'src/boot/startGuard.ts',
       'src/ui/tabs/goals/scenarioInk.ts',
       'src/ui/theme.css',
@@ -44,8 +48,12 @@ describe('the dark page’s colour', () => {
     expect(written['src/ui/tabs/goals/scenarioInk.ts']).toContain(`export const DARK_GROUND = '${card}'`)
     expect(written['src/ui/theme.css']?.split(`--exp-page: ${other};`)).toHaveLength(3)
     expect(written['src/ui/theme.css']?.split(`--exp-card: ${card};`)).toHaveLength(3)
+    expect(written['public/pages/page.css']).toContain(`--bg: ${other};`)
+    expect(written['public/privacy.html']).toContain(`content="${other}" media="(prefers-color-scheme: dark)"`)
     // The light theme is another block and keeps every value it had.
     expect(written['src/ui/theme.css']).toContain('--exp-page: #ecece8;')
+    expect(written['public/pages/page.css']).toContain('--bg: #f7f7f5;')
+    expect(written['public/privacy.html']).toContain('content="#f7f7f5" media="(prefers-color-scheme: light)"')
     const colours = JSON.parse(written['ios/Keel/Assets.xcassets/Background.colorset/Contents.json'] ?? '') as {
       colors: { color: { components: object } }[]
     }

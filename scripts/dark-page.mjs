@@ -224,6 +224,8 @@ export function refusals(
 const DARK_BY_THE_SYSTEM = ":root:not([data-exp-theme='light'])"
 const DARK_BY_THE_TOGGLE = "html[data-exp-theme='dark']"
 
+const PUBLIC_DARK = '@media screen and (prefers-color-scheme: dark)'
+
 /**
  * Each file that carries the page's colour or one that follows from it, and how it reads with `page`.
  * @param {string} page
@@ -232,6 +234,13 @@ const DARK_BY_THE_TOGGLE = "html[data-exp-theme='dark']"
 export function places(page) {
   const surfaces = darkSurfaces(page)
   const meta = (html) => setOnce(html, /(<meta name="theme-color" content=")#[0-9a-f]{6}(")/, `$1${page}$2`)
+  /** @param {string} html */
+  const publicMeta = (html) =>
+    setOnce(
+      html,
+      /(<meta name="theme-color" content=")#[0-9a-f]{6}(" media="\(prefers-color-scheme: dark\)")/,
+      `$1${page}$2`,
+    )
   return {
     'src/ui/theme.css': (css) => setIn(setIn(css, DARK_BY_THE_SYSTEM, surfaces), DARK_BY_THE_TOGGLE, surfaces),
     // What a browser paints its own bars in, and an installed app its first screen, before any style sheet is read.
@@ -245,6 +254,16 @@ export function places(page) {
     // The message a start that fails shows, which has no style sheet to read.
     'src/boot/startGuard.ts': (ts) =>
       setOnce(ts, /(prefers-color-scheme:dark\)\{:host\{background:)#[0-9a-f]{6}(;)/, `$1${page}$2`),
+    // The pages that open with no sign-in, which share no style sheet with the app.
+    'public/pages/page.css': (css) => {
+      const at = css.indexOf(PUBLIC_DARK)
+      if (at < 0) throw new Error(`no ${PUBLIC_DARK}`)
+      const dark = setOnce(css.slice(at), /(--bg: )#[0-9a-f]{6}(;)/, `$1${page}$2`)
+      return css.slice(0, at) + setOnce(dark, /(--border: )#[0-9a-f]{6}(;)/, `$1${surfaces['--exp-page-line']}$2`)
+    },
+    'public/privacy.html': publicMeta,
+    'public/terms.html': publicMeta,
+    'public/support.html': publicMeta,
     // The iPhone app's launch screen, and what shows around the page while it loads or is pulled past its end.
     'ios/Keel/Assets.xcassets/Background.colorset/Contents.json': (json) => {
       const set = JSON.parse(json)
