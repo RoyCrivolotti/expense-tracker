@@ -96,7 +96,7 @@ export function GoalsCard({ dataset, onOpenGoals, onLogCheckin }: GoalsCardProps
           {onOpenGoals ? (
             <>
               {' '}
-              <button type="button" className={`${styles.openLink} ${styles.titleLink}`} onClick={onOpenGoals}>
+              <button type="button" className={styles.openLink} onClick={onOpenGoals}>
                 View projections
               </button>
             </>

@@ -69,15 +69,3 @@
   --button-font-size: 0.75rem;
   --button-font-weight: 500;
 }
-/* A tap area of 44px around the one short line, unpainted. */
-.titleLink {
-  position: relative;
-}
-.titleLink::before {
-  content: '';
-  position: absolute;
-  inset-inline: -0.5rem;
-  top: 50%;
-  height: 2.75rem;
-  transform: translateY(-50%);
-}
