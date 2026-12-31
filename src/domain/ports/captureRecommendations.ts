@@ -112,6 +112,11 @@ export interface CaptureRecommendationStore {
     owner: string,
     id: string,
   ): Promise<Recommendation | null>
+  /** The id of the recommendation that answers for this ledger row, or null when none does. */
+  recommendationOf(
+    owner: string,
+    txnId: number,
+  ): Promise<string | null>
   /** Open ones, newest day first, `limit` of them from after the cursor. */
   listOpenRecommendations(
     owner: string,

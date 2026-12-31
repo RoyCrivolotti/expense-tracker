@@ -1,5 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import type { ExpenseAttachments, ExpenseLedgerReads, ExpenseLedgerWrites } from '../domain/ports/expenseLedger'
+import type {
+  ExpenseAttachments,
+  ExpenseLedgerCreates,
+  ExpenseLedgerReads,
+  ExpenseLedgerWrites,
+} from '../domain/ports/expenseLedger'
 import type { ExpensePlanning, ExpenseWealth } from '../domain/ports/expensePlanning'
 import type { ExpenseFlagsAndLabels, ExpenseReference } from '../domain/ports/expenseReference'
 import type { ExpenseRepository } from '../domain/ports/expenseRepository'
@@ -8,6 +13,7 @@ import repositorySource from './inMemoryExpenseRepository.ts?raw'
 import { inMemoryExpenseRepository } from './inMemoryExpenseRepository'
 import { flagsAndLabels } from './inMemoryFlagsAndLabels'
 import { ledgerReads } from './inMemoryLedgerReads'
+import { ledgerCreates } from './inMemoryTransactionCreates'
 import { ledgerWrites } from './inMemoryLedgerWrites'
 import { planning } from './inMemoryPlanning'
 import { wealth } from './inMemoryWealth'
@@ -43,6 +49,7 @@ const PORT_METHODS = {
   setCashActual: true,
   clearCashActual: true,
   bulkInsertTransactions: true,
+  transactionsSavedUnder: true,
   transactionExists: true,
   listAttachments: true,
   findAttachmentSource: true,
@@ -85,6 +92,7 @@ const PORT_METHODS = {
  */
 const AREAS: Record<string, (state: InMemoryState) => object> = {
   ledgerReads,
+  ledgerCreates,
   ledgerWrites,
   attachments,
   flagsAndLabels,
@@ -125,6 +133,7 @@ describe('inMemoryExpenseRepository areas', () => {
 
   it('gives each area exactly the methods of one role of the port', () => {
     expectTypeOf<ReturnType<typeof ledgerReads>>().toEqualTypeOf<ExpenseLedgerReads>()
+    expectTypeOf<ReturnType<typeof ledgerCreates>>().toEqualTypeOf<ExpenseLedgerCreates>()
     expectTypeOf<ReturnType<typeof ledgerWrites>>().toEqualTypeOf<ExpenseLedgerWrites>()
     expectTypeOf<ReturnType<typeof attachments>>().toEqualTypeOf<ExpenseAttachments>()
     expectTypeOf<ReturnType<typeof flagsAndLabels>>().toEqualTypeOf<ExpenseFlagsAndLabels>()

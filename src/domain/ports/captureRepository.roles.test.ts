@@ -57,6 +57,7 @@ export const PORT_METHODS = {
   countMutedTemplates: true,
   createRecommendation: true,
   getRecommendation: true,
+  recommendationOf: true,
   listOpenRecommendations: true,
   countOpenRecommendations: true,
   summarizeOpen: true,

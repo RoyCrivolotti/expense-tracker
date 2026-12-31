@@ -89,8 +89,9 @@ export async function createPlan(
   repo: ExpenseRepository,
   owner: string,
   input: NewInstallmentPlan,
+  requestKey?: string,
 ): Promise<InstallmentPlan> {
-  return repo.createInstallmentPlan(owner, validatePlanInput(input))
+  return repo.createInstallmentPlan(owner, validatePlanInput(input), requestKey)
 }
 
 export async function patchPlan(

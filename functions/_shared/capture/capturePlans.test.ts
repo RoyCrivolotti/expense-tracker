@@ -84,6 +84,7 @@ import {
   GET_RECOMMENDATION_SQL,
   LIST_OPEN_AFTER_SQL,
   LIST_OPEN_FIRST_SQL,
+  RECOMMENDATION_OF_SQL,
 } from './captureRecommendationsSql'
 
 function seeded(analyze: boolean) {
@@ -247,6 +248,12 @@ const CASES: Array<[string, string, Array<string | number | null>, RegExp]> = [
     GET_RECOMMENDATION_SQL,
     [OWNER, 'rec1-1'],
     /SEARCH recommendations USING (INDEX sqlite_autoindex_recommendations_1|PRIMARY KEY) \(id=\?\)/,
+  ],
+  [
+    'the recommendation of a ledger row',
+    RECOMMENDATION_OF_SQL,
+    [OWNER, 1],
+    /SEARCH recommendations USING (COVERING )?INDEX idx_recommendations_txn \(owner=\? AND txn_id=\?\)/,
   ],
   [
     'decide',

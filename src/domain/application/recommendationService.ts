@@ -1,13 +1,7 @@
-import type { NewTransaction } from '../data/dataSource'
-import type { PossibleMatch } from '../capture/duplicate'
 import type { CaptureRepository } from '../ports/captureRepository'
 import type { Recommendation, RecommendationCursor } from '../ports/captureRecommendations'
 import type { ExpenseRepository } from '../ports/expenseRepository'
-import type { Transaction } from '../types'
-import { entryAskedAbout } from './entryAskedAbout'
 import { learnAfterDecision, savedRow } from './recommendationLearning'
-import { createTransaction } from './transactionService'
-import { validateNewTransaction } from './transactionValidation'
 import { ValidationError } from './validationError'
 
 /** The most rows one page of the open list returns. */
@@ -19,13 +13,6 @@ export const RECOMMENDATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[
 
 /** Why a decision did not happen: there is no such recommendation for this person, or it was decided already. */
 export type DecisionRefusal = 'missing' | 'decided'
-
-/** A submit refused because a typed row already looks like this payment and the person has not said to add it anyway. */
-export interface DuplicateRefusal {
-  ok: false
-  reason: 'possible-duplicate'
-  possibleMatch: PossibleMatch
-}
 
 export type Decision<T = object> = ({ ok: true } & T) | { ok: false; reason: DecisionRefusal }
 
@@ -97,65 +84,7 @@ export async function openOne(
   return rec.state === 'open' ? { ok: true, rec } : { ok: false, reason: 'decided' }
 }
 
-/**
- * Creates the expense the person edited, through the ordinary create path, and marks the recommendation submitted.
- * The two writes cannot share a batch, so the row just created is deleted again whenever the mark does not happen:
- * a second tap decided it in between, or the mark failed. A failed delete is logged and the original failure is still
- * the one thrown. The person's input is validated by the create path before anything is written; nothing from the
- * recommendation is trusted over what they sent.
- */
-export async function submitRecommendation(
-  captures: CaptureRepository,
-  expenses: ExpenseRepository,
-  owner: string,
-  id: string,
-  input: NewTransaction,
-  now: Date,
-  allowDuplicate = false,
-): Promise<Decision<{ transaction: Transaction }> | DuplicateRefusal> {
-  const open = await openOne(captures, owner, id)
-  if (!open.ok) return open
-  if (!allowDuplicate) {
-    // Checked after validation so a malformed body is still a 400, and before anything is written so a refusal
-    // leaves nothing behind. The row looked for is the one being submitted, which is the payment unless the person
-    // changed it. A row typed after the list was read is caught here; one typed between this read and the insert is not.
-    const valid = validateNewTransaction(input)
-    const possibleMatch = await entryAskedAbout(captures, owner, id, valid)
-    if (possibleMatch) return { ok: false, reason: 'possible-duplicate', possibleMatch }
-  }
-  const transaction = await createTransaction(expenses, owner, input)
-  let marked: boolean
-  try {
-    marked = await captures.decideRecommendation(owner, id, {
-      state: 'submitted',
-      txnId: transaction.id,
-      at: now.toISOString(),
-    })
-  } catch (error) {
-    await removeQuietly(expenses, owner, transaction.id)
-    throw error
-  }
-  if (!marked) {
-    await expenses.deleteTransaction(owner, transaction.id)
-    return { ok: false, reason: 'decided' }
-  }
-  await learnAfterDecision(captures, owner, open.rec, { kind: 'submitted', saved: savedRow(transaction) }, now)
-  return { ok: true, transaction }
-}
-
 export const pushOf = (r: Recommendation) => ({ occurredAt: r.occurredAt, localDate: r.localDate })
-
-async function removeQuietly(
-  expenses: ExpenseRepository,
-  owner: string,
-  id: number,
-): Promise<void> {
-  try {
-    await expenses.deleteTransaction(owner, id)
-  } catch (error) {
-    console.error('could not remove an expense whose recommendation was not marked', error)
-  }
-}
 
 /**
  * Marks the recommendation as already entered. The row must be the person's own and not answer for another. Only a phone

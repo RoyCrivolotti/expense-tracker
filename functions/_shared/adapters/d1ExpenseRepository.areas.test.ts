@@ -1,9 +1,15 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import type { ExpenseAttachments, ExpenseLedgerReads, ExpenseLedgerWrites } from '#src/domain/ports/expenseLedger.ts'
+import type {
+  ExpenseAttachments,
+  ExpenseLedgerCreates,
+  ExpenseLedgerReads,
+  ExpenseLedgerWrites,
+} from '#src/domain/ports/expenseLedger.ts'
 import type { ExpensePlanning, ExpenseWealth } from '#src/domain/ports/expensePlanning.ts'
 import type { ExpenseFlagsAndLabels, ExpenseReference } from '#src/domain/ports/expenseReference.ts'
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
+import { ledgerCreates } from './d1ExpenseCreates'
 import { attachments, ledgerReads, ledgerWrites } from './d1ExpenseLedger'
 import { flagsAndLabels, reference } from './d1ExpenseReference'
 import { planning, wealth } from './d1ExpensePlanning'
@@ -38,6 +44,7 @@ const PORT_METHODS = {
   setCashActual: true,
   clearCashActual: true,
   bulkInsertTransactions: true,
+  transactionsSavedUnder: true,
   transactionExists: true,
   listAttachments: true,
   findAttachmentSource: true,
@@ -80,6 +87,7 @@ const PORT_METHODS = {
  */
 const AREAS: Record<string, (env: Env) => object> = {
   ledgerReads,
+  ledgerCreates,
   ledgerWrites,
   attachments,
   flagsAndLabels,
@@ -118,6 +126,7 @@ describe('createD1ExpenseRepository areas', () => {
 
   it('gives each factory exactly the methods of one role of the port', () => {
     expectTypeOf<ReturnType<typeof ledgerReads>>().toEqualTypeOf<ExpenseLedgerReads>()
+    expectTypeOf<ReturnType<typeof ledgerCreates>>().toEqualTypeOf<ExpenseLedgerCreates>()
     expectTypeOf<ReturnType<typeof ledgerWrites>>().toEqualTypeOf<ExpenseLedgerWrites>()
     expectTypeOf<ReturnType<typeof attachments>>().toEqualTypeOf<ExpenseAttachments>()
     expectTypeOf<ReturnType<typeof flagsAndLabels>>().toEqualTypeOf<ExpenseFlagsAndLabels>()

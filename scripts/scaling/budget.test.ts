@@ -49,7 +49,8 @@ describe('what an insert costs', () => {
   it('counts the indexes that hold every transaction, so a new index fails this until the docs are updated', () => {
     const indexes = db.prepare('PRAGMA index_list(transactions)').all() as unknown as IndexRow[]
     expect(indexes.filter((i) => !i.partial)).toHaveLength(FULL_INDEXES_ON_TRANSACTIONS)
-    expect(indexes.filter((i) => i.partial)).toHaveLength(5)
+    // Five that a seeded row can be in, and the one on request_key, which holds only rows added with a key.
+    expect(indexes.filter((i) => i.partial)).toHaveLength(6)
   })
 
   it('counts a label link as its row, its UNIQUE pair and its two indexes', () => {
@@ -68,7 +69,7 @@ describe('what an insert costs', () => {
     expect(datasetInsertWrites(dataset)).toBe(txnWrites + linkWrites)
   })
 
-  it('puts an ordinary expense at 8 rows and a row in every partial index at 13', () => {
+  it('puts an ordinary expense at 8 rows and one in every partial index a seeded row can be in at 13', () => {
     expect(insertWrites({ type: 'expense' })).toBe(8)
     const everything = {
       type: 'investment' as const,

@@ -42,7 +42,10 @@ export type IndexShape = Pick<
   'type' | 'planId' | 'installmentIndex' | 'flagId' | 'settledBy' | 'reportCount'
 >
 
-/** Partial indexes on `transactions` that hold this row (0009, 0015, 0018 and 0037). */
+/**
+ * Partial indexes on `transactions` that hold this row (0009, 0015, 0018 and 0037). The one on `request_key` (0056) holds
+ * only rows the app adds, and a seeded row has no key.
+ */
 export function partialIndexHits(row: IndexShape): number {
   const plan = row.planId != null
   const settled = row.settledBy != null
