@@ -108,8 +108,9 @@
   --exp-warning-surface: color-mix(in srgb, var(--exp-warning) 12%, var(--color-bg));
   --exp-warning-border: color-mix(in srgb, var(--exp-warning) 35%, var(--color-border));
 
-  --exp-rail: 15rem;
-  --exp-rail-collapsed: 4.5rem;
+  /* The rail with the phone's safe area beside it, which it covers: on its side, the camera can be at the left. */
+  --exp-rail: calc(15rem + env(safe-area-inset-left, 0px));
+  --exp-rail-collapsed: calc(4.5rem + env(safe-area-inset-left, 0px));
   --exp-bottom-bar: 4rem;
   /* The app header's height without the top safe-area inset: its padding twice over, the
      2.25rem menu button and the 1px border. AppShell's `.header` is held to at least this, and

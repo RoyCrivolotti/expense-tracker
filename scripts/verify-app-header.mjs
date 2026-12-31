@@ -24,7 +24,9 @@
  * shown inside its tab and clear of the next, at its normal size wherever five fit at that size.
  *
  * From 768px the tabs are a rail at the side, of icons alone up to 1023px. There each tab must have the name for a screen
- * reader that it has in the bar, and the tab the person is on must be marked as it is there.
+ * reader that it has in the bar, and the tab the person is on must be marked as it is there. On screens as short as a phone on
+ * its side the rail must show all five tabs and the menu button whole and clear of the phone's safe areas, each with
+ * 44px for a finger, a press on the menu button must open the menu, and one mark must be drawn.
  *
  * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
  * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
@@ -55,6 +57,20 @@ const RAILS = [
   [844, 390],
   [1023, 700],
   [1024, 768],
+]
+/** Phones on their side, the shortest and one with too little width for the rail among them. */
+const SHORT = [
+  [667, 375],
+  [768, 320],
+  [844, 340],
+  [844, 390],
+  [932, 430],
+  [1024, 390],
+]
+/** The safe areas of a phone on its side with its camera at the left, and of one that has none. */
+const SAFE_AREAS = [
+  { left: 0, bottom: 0 },
+  { left: 59, bottom: 21 },
 ]
 /** A finger's width: what each tap area must offer. */
 const FINGER = 44
@@ -384,6 +400,89 @@ async function checkRail(engine) {
   }
 }
 
+/** Runs in the page: what is wrong with the rail, or with the menu button in the header where there is no rail. */
+function measureShort({ finger, safe }) {
+  const wrong = []
+  const shown = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.offsetWidth)
+  const rail = shown('aside')[0]
+  const marks = shown('button[aria-label="Replay the logo animation"]')
+  if (marks.length !== 1) wrong.push(`${marks.length} marks are drawn`)
+  if (!rail) return wrong
+  const controls = shown('aside button')
+  const parts = controls.filter((button) => !marks.includes(button))
+  if (parts.length !== 6) wrong.push(`${parts.length} controls in the rail`)
+  if (rail.scrollHeight > rail.clientHeight) wrong.push(`the rail holds ${rail.scrollHeight} of ${rail.clientHeight}px`)
+  let above = 0
+  for (const button of controls) {
+    const box = button.getBoundingClientRect()
+    const what = button.textContent || 'the mark'
+    if (box.left < safe.left || box.top < 0 || box.bottom > innerHeight - safe.bottom + 0.5)
+      wrong.push(`${what} is at ${box.left}, ${box.top} to ${box.bottom} of ${innerHeight}`)
+    const before = getComputedStyle(button, '::before')
+    const drawn = before.content !== 'none' && before.position === 'absolute'
+    const tall = drawn ? Math.max(box.height, parseFloat(before.height)) : box.height
+    if (tall < finger - 0.5 || Math.max(box.width, drawn ? parseFloat(before.width) : 0) < finger - 0.5)
+      wrong.push(`${what} offers ${box.width} by ${tall}px`)
+    const top = (box.top + box.bottom - tall) / 2
+    if (top < above - 0.5) wrong.push(`${what}'s tap area lies over the one above it`)
+    above = (box.top + box.bottom + tall) / 2
+  }
+  return wrong
+}
+
+/** Chromium can be told what its safe areas are. WebKit cannot, so there they are written into the style sheets. */
+async function giveSafeAreas(
+  engine,
+  page,
+  insets,
+) {
+  if (engine === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets })
+    return
+  }
+  await page.route(/\.css/, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace(/env\(safe-area-inset-(\w+)[^)]*\)/g, (_, side) => `${insets[side]}px`)
+    await route.fulfill({ response, body })
+  })
+}
+
+async function checkShort(engine) {
+  const browser = await LAUNCH[engine].launch()
+  try {
+    for (const safe of SAFE_AREAS) {
+      const page = await browser.newPage({ viewport: { width: 844, height: 390 } })
+      await giveSafeAreas(engine, page, { ...safe, top: 0, right: safe.left })
+      await page.goto(`${BASE}/`)
+      await page.waitForSelector('text=Recent activity', { timeout: 30000 })
+      await openingGone(page)
+      for (const [width, height] of SHORT) {
+        await page.setViewportSize({ width, height })
+        const wrong = await page.evaluate(measureShort, { finger: FINGER, safe })
+        const menu = page.getByRole('button', { name: /^(Navigate|Open navigation)$/ })
+        const box = (await menu.count()) === 1 ? await menu.boundingBox() : null
+        if (!box) wrong.push('there is no menu button with a name')
+        else {
+          // Where the button is, without scrolling to it first as click() would.
+          await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+          const opened = page.getByRole('dialog')
+          await opened.waitFor({ timeout: 3000 }).catch(() => wrong.push('a press on the menu button opens nothing'))
+          await page.keyboard.press('Escape')
+          await opened.waitFor({ state: 'detached' })
+        }
+        const where = `${engine} ${width}x${height}${safe.left ? ', safe areas' : ''}`
+        console.log(`  ${wrong.length ? 'FAIL' : 'ok  '} ${where}: the tabs and the menu`)
+        for (const problem of wrong) console.log(`         ${problem}`)
+        failures.push(...wrong.map((problem) => `${where}: ${problem}`))
+      }
+      await page.close()
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 if (await answers()) {
   console.error(`Something already answers on ${BASE}. Set CAPTURE_PORT to a free port.`)
   process.exit(1)
@@ -392,6 +491,7 @@ const dev = startDev()
 try {
   await waitForServer()
   for (const engine of ENGINES) await checkRail(engine)
+  for (const engine of ENGINES) await checkShort(engine)
   for (const engine of ENGINES) await checkEngine(engine, WIDTHS)
   if (ENGINES.includes('chromium')) {
     for (const size of TEXT_SIZES) await checkEngine('chromium', [320, 375, 390, 430], size)
