@@ -110,7 +110,7 @@ function TargetDate({
         {targetDate ? (
           <button
             type="button"
-            className={styles.milestoneRemove}
+            className={styles.milestoneClear}
             aria-label={`Clear target date for milestone ${description}`}
             onClick={() => onCommit('')}
           >

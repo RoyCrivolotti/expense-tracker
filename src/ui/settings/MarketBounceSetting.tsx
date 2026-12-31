@@ -52,7 +52,7 @@ export function MarketBounceSetting({ settings, onChange }: Props) {
               <button
                 key={preset.value}
                 type="button"
-                className={`${styles.presetChip} ${chosen ? styles.presetChipOn : ''}`}
+                className={`${styles.presetChip} ${chosen ? styles.presetChipOn : styles.presetChipOff}`}
                 aria-pressed={chosen}
                 onClick={() => step(preset.value)}
               >
