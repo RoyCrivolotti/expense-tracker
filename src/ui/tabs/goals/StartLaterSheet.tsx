@@ -88,12 +88,7 @@ export function StartLaterSheet({ onCreate, onClose, ...live }: SheetProps) {
           <button type="button" className={goalStyles.btn} onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            className={`${goalStyles.btn} ${goalStyles.btnPrimary}`}
-            disabled={!view.input}
-            onClick={create}
-          >
+          <button type="button" className={goalStyles.btnFilled} disabled={!view.input} onClick={create}>
             Create scenario
           </button>
         </div>

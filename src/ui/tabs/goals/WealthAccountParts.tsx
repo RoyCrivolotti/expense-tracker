@@ -98,11 +98,7 @@ function AddAccountForm({
         >
           Add
         </button>
-        <button
-          className={goalStyles.btn}
-          style={{ background: 'none', color: 'var(--color-text-muted)' }}
-          onClick={onCancel}
-        >
+        <button className={goalStyles.btnPlain} onClick={onCancel}>
           Cancel
         </button>
       </div>

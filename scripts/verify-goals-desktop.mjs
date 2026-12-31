@@ -156,6 +156,9 @@
  * No amount in the check-in history is broken onto two lines, out of its row or over the text beside it at 320px and
  * 375px, with a long currency sign, a six-figure gap and a long account name, in both fonts and at 130% text.
  *
+ * With several life events and changes in the monthly investing, a press beside one row's Edit or cross is never the
+ * next row's (`ONLY=event-rows`), on a phone and where the row wraps.
+ *
  * The plan's from-today line has one chip of its own, with a dotted edge, at a year after its check-in.
  *
  * jsdom lays nothing out, so the unit tests cannot say any of this. It needs a browser and takes
@@ -169,6 +172,7 @@
  * Exits 1 and says what was measured if anything fails.
  */
 import { spawn } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseShard, pickShard } from './shardUnits.mjs'
@@ -3063,8 +3067,8 @@ const isOffButAnswers = (s) =>
   s.ariaDisabled === 'true' &&
   !s.disabled &&
   s.described === SAVE_HINT &&
-  near(s.opacity, 0.45, 0.01) &&
-  s.cursor === 'not-allowed' &&
+  near(s.opacity, 0.6, 0.01) &&
+  s.cursor === 'default' &&
   s.filter === 'none'
 
 /** How many places show `text` to someone who can see: holders of it more than a pixel across, outside the toast. */
@@ -7335,6 +7339,112 @@ async function checkStartLater(
   await checkStartLaterPhone(browser, engine)
 }
 
+/**
+ * Two or more life events and changes in the monthly investing, one under the other (check group event-rows): removing
+ * one asks nothing, so a press that is nearer to one row's Edit or cross may never be the next row's. Every point of
+ * the column of each is tried, on a phone and with a mouse where the row wraps, and then the press just under a cross
+ * is made. The demo has neither list, so nothing else here opens one of two rows.
+ */
+async function checkEventRows(
+  browser,
+  engine,
+) {
+  const { scenarios } = JSON.parse(await readFile(join(ROOT, 'fixtures/demo-goal-scenarios.json'), 'utf8'))
+  const later = new Date().getFullYear() + 1
+  const withRows = (monthlyCents) => ({
+    scenarios: scenarios.map((row) => ({
+      ...row,
+      lifeEvents: ['Gift', 'Car', 'Boat'].map((label, i) => ({ label, year: i + 1, amountCents: 100000000 })),
+      contributionSchedule: ['03', '05', '09'].map((month) => ({ from: `${later}-${month}`, monthlyCents })),
+    })),
+  })
+  /** A browser whose pages open on the demo's scenarios with those lists. */
+  const seeded = (monthlyCents) => ({
+    newContext: async (options) => {
+      const context = await browser.newContext(options)
+      await context.route('**/fixtures/demo-goal-scenarios.json*', (route) =>
+        route.fulfill({
+          contentType: 'application/javascript',
+          body: `export default ${JSON.stringify(withRows(monthlyCents))}`,
+        }),
+      )
+      return context
+    },
+  })
+  for (const [what, open] of [
+    ['phone 393', () => openPhone(seeded(125000), { width: 393, height: 852 })],
+    ['phone 320', () => openPhone(seeded(1250000), { width: 320, height: 568 })],
+    ['wide 1366 mouse', () => openPlan(seeded(1250000), { width: 1366, height: 768 })],
+  ]) {
+    const { page, context } = await open()
+    const where = `${engine} ${what}`
+    const touch = what.startsWith('phone')
+    try {
+      if (!touch) await page.getByRole('button', { name: 'All inputs' }).click()
+      await page.evaluate(() => {
+        for (const d of document.querySelectorAll('main details:not([open])')) d.querySelector('summary').click()
+      })
+      await settled(page)
+      const tried = await page.evaluate(() => {
+        const wrong = []
+        let points = 0
+        for (const kind of ['lifeEventRemove', 'lifeEventEdit']) {
+          for (const list of document.querySelectorAll('[class*="lifeEventList"]')) {
+            const all = [...list.querySelectorAll(`[class*="${kind}"]`)]
+            for (const button of all) {
+              button.scrollIntoView({ block: 'center' })
+              const boxes = all.map((el) => ({ el, r: el.getBoundingClientRect() }))
+              const own = button.getBoundingClientRect()
+              const x = own.left + own.width / 2
+              for (let y = own.top - 22; y <= own.bottom + 22; y++) {
+                const off = ({ r }) => Math.max(r.top - y, y - r.bottom, 0)
+                const nearest = Math.min(...boxes.map(off))
+                const hit = boxes.find(({ el }) => el === document.elementFromPoint(x, y)?.closest('button'))
+                points++
+                if (hit && off(hit) > nearest + 1)
+                  wrong.push(
+                    `${hit.el.getAttribute('aria-label')} ${off(hit).toFixed(0)}px away, not ${nearest.toFixed(0)}`,
+                  )
+              }
+            }
+          }
+        }
+        return { points, wrong, rows: document.querySelectorAll('[class*="lifeEventRemove"]').length }
+      })
+      check(
+        where,
+        '(event-rows) a press by one row of events or changes is never the next row’s',
+        tried.rows === 6 && tried.points > 300 && tried.wrong.length === 0,
+        `${tried.rows} rows, ${tried.points} points, wrong: ${tried.wrong.slice(0, 4).join('; ') || 'none'}`,
+      )
+      const gift = page.getByRole('button', { name: 'Remove Gift' })
+      await gift.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const box = await gift.boundingBox()
+      const [x, y] = [box.x + box.width / 2, box.y + box.height + 4]
+      await (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+      await settled(page)
+      const left = await page
+        .locator('[class*="lifeEventRemove"][aria-label^="Remove "]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+      check(
+        where,
+        '(event-rows) a press 4px under a cross removes that event and no other',
+        !left.includes('Remove Gift') && left.includes('Remove Car') && left.includes('Remove Boat'),
+        left.join(', '),
+      )
+    } catch (e) {
+      check(
+        `${engine} event rows`,
+        '(event-rows) the section ran',
+        false,
+        String(e instanceof Error ? e.message : e).split('\n')[0],
+      )
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 const SECTIONS = [
   ...SCREENS.map((screen) => ({
     name: `screen ${screen.name}`,
@@ -7377,6 +7487,7 @@ const SECTIONS = [
   { name: 'LayoutFaults', weight: 32, run: checkLayoutFaults },
   { name: 'MonthLabels', weight: 8, run: checkMonthLabels },
   { name: 'HistoryRows', weight: 5, run: checkHistoryRows },
+  { name: 'EventRows', weight: 8, run: checkEventRows },
 ]
 
 async function main() {
@@ -7411,6 +7522,10 @@ async function main() {
         }
         if (process.env.ONLY === 'y4') {
           await checkTouchLeftovers(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'event-rows') {
+          await checkEventRows(browser, engine)
           continue
         }
         if (process.env.ONLY === 'k2') {

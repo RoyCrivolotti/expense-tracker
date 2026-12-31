@@ -68,7 +68,7 @@ function SecondaryTabPicker({ view, onViewChange }: { view: SecondaryView; onVie
         ‹
       </button>
       <div
-        className={styles.chipRow}
+        className={`${styles.chipRow} ${styles.viewStrip}`}
         role="radiogroup"
         aria-label="Secondary chart view"
         ref={ref}
@@ -81,7 +81,7 @@ function SecondaryTabPicker({ view, onViewChange }: { view: SecondaryView; onVie
             role="radio"
             aria-checked={view === opt.value}
             tabIndex={i === stop ? 0 : -1}
-            className={`${styles.chip}${view === opt.value ? ` ${styles.chipActive}` : ''}`}
+            className={`${styles.viewOption}${view === opt.value ? ` ${styles.viewOptionOn}` : ''}`}
             onClick={() => onViewChange(opt.value)}
           >
             {opt.label}

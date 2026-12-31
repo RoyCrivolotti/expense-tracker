@@ -186,16 +186,16 @@ describe('AdjustSectionNav', () => {
   it('marks the chip of the section being read with the mark that can be seen, and no other', () => {
     render(<AdjustSectionNav />)
 
-    expect(screen.getByRole('button', { name: 'Portfolio' })).toHaveClass(styles.chipActive!)
+    expect(screen.getByRole('button', { name: 'Portfolio' })).toHaveClass(styles.toggleOn!)
     for (const other of ['Housing', 'FI', 'Start date', 'Events']) {
-      expect(screen.getByRole('button', { name: other })).not.toHaveClass(styles.chipActive!)
+      expect(screen.getByRole('button', { name: other })).not.toHaveClass(styles.toggleOn!)
     }
 
     placeSections({ portfolio: -500, housing: -100, fire: 500, tracking: 900, changes: 950, events: 1000 })
     scrollPage()
 
-    expect(screen.getByRole('button', { name: 'Housing' })).toHaveClass(styles.chipActive!)
-    expect(screen.getByRole('button', { name: 'Portfolio' })).not.toHaveClass(styles.chipActive!)
+    expect(screen.getByRole('button', { name: 'Housing' })).toHaveClass(styles.toggleOn!)
+    expect(screen.getByRole('button', { name: 'Portfolio' })).not.toHaveClass(styles.toggleOn!)
   })
 
   describe('where a section starts to count as the one being read', () => {
@@ -327,10 +327,10 @@ describe('AdjustSectionNav', () => {
     render(<AdjustSectionNav unsaved={{ name: 'Path A', saving: false, onSave: vi.fn(), onDiscard: vi.fn() }} />)
     const group = screen.getByRole('group', { name: 'Unsaved changes' })
 
-    expect(within(group).getByRole('button', { name: 'Save changes to Path A' })).toHaveClass(styles.btnPrimary!)
+    expect(within(group).getByRole('button', { name: 'Save changes to Path A' })).toHaveClass(styles.btnFilled!)
     // The phone's row is narrow, so it keeps the short word; the wide row says "Save changes".
     expect(within(group).getByRole('button', { name: 'Save changes to Path A' })).toHaveTextContent(/^Save$/)
-    expect(within(group).getByRole('button', { name: 'Discard changes' })).not.toHaveClass(styles.btnPrimary!)
+    expect(within(group).getByRole('button', { name: 'Discard changes' })).not.toHaveClass(styles.btnFilled!)
   })
 
   it('takes neither Save nor Discard while a save is in flight', () => {

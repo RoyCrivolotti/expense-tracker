@@ -56,7 +56,7 @@ function SaveAsNew({ name, onSave, onCancel }: { name: string; onSave: (name: st
         }}
       />
       <SaveButton
-        className={`${goalStyles.btn} ${styles.menuBtn}`}
+        className={`${goalStyles.btnFilled} ${styles.menuBtn}`}
         unnamed={copyName.trim().length === 0}
         onSave={() => onSave(copyName.trim())}
       >

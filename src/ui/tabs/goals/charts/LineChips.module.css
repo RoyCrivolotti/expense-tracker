@@ -33,22 +33,42 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
+  text-align: start;
+  /* A second tap on a chip is a second tap, not a zoom. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* On: a small card, as a scenario's chip is on a computer, since most are on and a tint on all of them would say nothing. */
+.chipShown {
   padding: 0.3rem 0.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm, 6px);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  text-align: start;
   cursor: pointer;
-  /* A second tap on a chip is a second tap, not a zoom. */
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.chip:focus-visible {
+.chipShown:active {
+  background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface));
+}
+.chipShown:active .name {
+  color: inherit;
+}
+
+.chipShown:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+
+/* Off: the wash and the words of an empty slot, a struck-through eye for the swatch, the name struck through and the word
+   for the figure, so it does not rest on colour. */
+.chipHidden {
+  composes: quiet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.3rem 0.5rem;
+  --button-radius: var(--radius-sm, 6px);
+  --button-font-weight: 400;
 }
 
 .key {
@@ -94,15 +114,7 @@
   color: var(--color-text-muted);
 }
 
-/* Off: a wash for the fill, a struck-through eye for the swatch, the name struck through and the word for the figure, so
-   it does not rest on colour. The words are a step nearer the text than the quiet grey, which is too faint on a wash. */
-.chipHidden {
-  --line-chip-quiet: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  color: var(--line-chip-quiet);
-}
-
 .chipHidden .name {
-  color: var(--line-chip-quiet);
+  color: inherit;
   text-decoration: line-through;
 }

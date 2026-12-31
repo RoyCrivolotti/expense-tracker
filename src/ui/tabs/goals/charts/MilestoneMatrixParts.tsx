@@ -105,7 +105,7 @@ export function PhoneTools({
           ariaLabel="Read the milestones as"
         />
         {pages.length > 1 ? (
-          <button type="button" className={styles.matrixToggle} onClick={onSheet}>
+          <button type="button" className={styles.matrixAction} onClick={onSheet}>
             <ExpandIcon className={styles.matrixToggleIcon} aria-hidden="true" />
             All milestones
           </button>

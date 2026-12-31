@@ -432,41 +432,41 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* The cross that removes a milestone, and the one that only empties its date. */
 .milestoneRemove {
-  border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
-  background: var(--color-bg);
-  color: var(--color-text-muted);
-  font-size: 1rem;
-  line-height: 1;
-  padding: 0.35rem 0.55rem;
-  cursor: pointer;
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 0.6rem;
+  --button-font-size: 1rem;
+  width: 1.9rem;
+  height: 1.9rem;
 }
-.milestoneRemove:hover {
-  color: var(--color-text);
+.milestoneClear {
+  composes: quiet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 0.6rem;
+  --button-font-size: 1rem;
+  width: 1.9rem;
+  height: 1.9rem;
 }
+/* Where the two wrap they are far enough apart for two 44px tap areas: each is 1.92rem + 2px tall. */
 .milestoneActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: max(0.5rem, calc(42px - 1.92rem)) 0.5rem;
 }
-.milestoneAddBtn,
+.milestoneAddBtn {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.45rem 0.75rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.85rem;
+}
+/* Red: it throws the milestones in the list away at once. */
 .milestoneResetBtn {
-  border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.85rem;
-  padding: 0.45rem 0.75rem;
-  cursor: pointer;
-}
-.milestoneAddBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.milestoneResetBtn {
-  color: var(--color-text-muted);
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.45rem 0.75rem;
+  --button-radius: 0.6rem;
+  --button-font-size: 0.85rem;
 }
 
 /* On a phone each milestone is a small panel of its own: the name and its remove
@@ -720,26 +720,23 @@
   gap: 0.5rem;
 }
 
+/* A usual value to set the stepper beside them to, on while it is the one set. */
 .presetChip {
-  padding: 0.35rem 0.75rem;
+  --button-padding: 0.35rem 0.75rem;
+  --button-radius: 999px;
+  --button-font-size: 0.8125rem;
   min-height: 2.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.8125rem;
-  cursor: pointer;
 }
-
+.presetChipOff {
+  composes: quiet reach from '#src/ui/components/buttons.module.css';
+}
 .presetChipOn {
-  border-color: var(--color-accent, var(--color-text));
-  background: color-mix(in srgb, var(--color-accent, var(--color-text)) 12%, var(--color-surface));
-  font-weight: 600;
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
 }
 
 /* Forced colours replace the fill that marks the saved choice, so the border carries it, as the other pressed chips. */
 @media (forced-colors: active) {
-  .presetChipOn {
+  .presetChip.presetChipOn {
     border: 2px solid Highlight;
   }
 }

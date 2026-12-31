@@ -429,6 +429,7 @@
   overflow-wrap: anywhere;
   flex-direction: column;
   align-items: stretch;
+  justify-content: center;
   gap: 0.15rem;
 }
 
@@ -445,25 +446,23 @@
   margin-top: calc((1.3em - 8px) / 2);
 }
 
+/* A scenario in the phone's list: a row with the grey wash an empty slot of a form has. The one in the editor keeps an
+   edge as well as its tint, since what is under the list acts on it. */
 .chip {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
   color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.1s ease, background-color 0.1s ease;
-}
-.chip:active {
-  transform: scale(0.96);
 }
 
 .chipActive {
@@ -478,21 +477,49 @@
   .chipActive {
     border: 2px solid Highlight;
   }
+  .toggle.toggleOn,
+  .matrixToggle.toggleOn,
+  .viewOption.viewOptionOn {
+    border: 2px solid Highlight;
+  }
 }
 
 .chipGroup {
   flex: none;
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
   overflow: hidden;
 }
 
 .chipGroup.chipActive {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+
+/* Pressed, a row that would open another scenario goes a step further, as every button of the family does. */
+.chip:active:not(.chipActive),
+.chipGroup:active:not(.chipActive) {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+/* Something on or off by itself, such as a milestone picked on the chart or a section jumped to: the grey wash while it
+   is off, the accent's while it is on. A choice between a few is a track instead (.viewStrip, SegmentedControl). */
+.toggle {
+  --button-padding: 0.35rem 0.65rem;
+  --button-radius: 999px;
+  --button-font-size: 0.8125rem;
+  --button-font-weight: 500;
+  flex: none;
+  white-space: nowrap;
+}
+.toggleOff {
+  composes: quiet reach from '#src/ui/components/buttons.module.css';
+}
+.toggleOn {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
 }
 
 /* The jump links under the draft's chart in Scenarios: the secondary chart picker's chips, with the
@@ -506,9 +533,11 @@
 .sectionNav {
   flex: 1;
   min-width: 0;
-  /* The room under the chips for their tap area (see .sectionChips) is padding, which the strip
-     and this box clip to, taken back out of the layout here. */
-  margin-bottom: -0.2rem;
+  /* The strip clips what is drawn past it, so the room for the chips' 44px tap area is its own padding: a chip is
+     1.575rem + 2px. All of it but 0.3rem above and 0.1rem below is taken back out of the layout, so the pinned block is
+     no taller for it. */
+  --chip-room: max(0.3rem, calc(21.5px - 0.7875rem));
+  margin: calc(0.3rem - var(--chip-room)) 0 calc(0.1rem - var(--chip-room));
 }
 
 /* With the actions beside them the chips run out of room before they run out of chips, so
@@ -541,8 +570,9 @@
   border-left: 1px solid var(--exp-line);
 }
 
-.unsavedActions .btn {
-  padding: 0.3rem 0.65rem;
+.unsavedActions .btnFilled,
+.unsavedActions .btnDanger {
+  --button-padding: 0.3rem 0.65rem;
 }
 
 /* Words for a screen reader and nobody else, such as the reason a Save is off. */
@@ -557,36 +587,22 @@
 
 .chipRow.sectionChips {
   margin-bottom: 0;
-  padding: 0.3rem 0;
+  padding: var(--chip-room) 0;
 }
 
-.sectionChips .chip {
-  padding: 0.3rem 0.6rem;
+.sectionChips .toggle {
+  --button-padding: 0.3rem 0.6rem;
+}
+/* Inside the edge, since the strip would cut a ring drawn outside the first chip. */
+.sectionChips .toggle:focus-visible {
+  outline-offset: -2px;
 }
 
-/* The chips and the buttons beside them are 27.6px high. Their tap area reaches up and down into
-   the room around them, to 37px, unpainted and without the row growing; their neighbours are
-   beside them, not above or below, so none of it is on another control. */
-.sectionChips .chip,
-.unsavedActions .btn {
-  position: relative;
+/* Off the chart: a quieter name with a line through it, as well as the empty dot. The open scenario's keeps its blue. */
+.chipHidden:not(.chipActive) .chipSelect {
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
 }
-
-.sectionChips .chip::before,
-.unsavedActions .btn::before {
-  content: '';
-  position: absolute;
-  inset: -0.3rem 0;
-}
-
-.chipHidden {
-  opacity: 0.5;
-}
-/* The open scenario's row stays readable while its line is hidden: its blue on blue at half strength is 2.1:1. */
-.chipActive.chipHidden {
-  opacity: 1;
-}
-.chipActive.chipHidden .chipTitle {
+.chipHidden .chipTitle {
   text-decoration: line-through;
 }
 
@@ -613,19 +629,10 @@
   border: none;
   border-left: 1px solid var(--color-border);
   background: transparent;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
   font-size: 0.7rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* The open scenario's, on the chosen chip's lighter ground. */
-.chipActive .chipEye {
-  color: light-dark(var(--color-text-muted), color-mix(in srgb, var(--color-text-muted) 85%, var(--color-text)));
-}
-
-.chipEye:hover {
-  color: var(--color-text);
 }
 
 /* A finger needs 44px: the eye is that tall and wide, and its chip grows with it (they were 28px tall and 26px wide). The
@@ -633,6 +640,10 @@
 @media (pointer: coarse) {
   .chipEye {
     width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .scenarioChipRow .chip {
     min-height: 2.75rem;
   }
 }
@@ -713,25 +724,31 @@
 }
 
 .btnText {
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 0;
+  --button-font-size: 0.8125rem;
   align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.btnText:hover {
-  text-decoration: underline;
+/* In the scenario's own card these sit one under the other: each is a finger tall itself, and they touch, so no press
+   lands between two of them or on the wrong one. */
+.activeHeader .btnText {
+  min-height: 2.75rem;
+}
+.activeHeader > .btnText + .btnText {
+  margin-top: -0.55rem;
 }
 
+/* The name takes a line of its own where it and the buttons do not fit one, rather than the button's words breaking. */
 .saveRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+.saveRow .renameInput {
+  flex: 1 1 12rem;
 }
 
 .editNotice + .saveRow {
@@ -887,27 +904,16 @@
   forced-color-adjust: none;
 }
 
+/* The cross that deletes a check-in or an account. */
 .iconBtn {
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 1.75rem;
   height: 1.75rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.1s ease, background-color 0.1s ease, color 0.1s ease;
-}
-
-.iconBtn:hover {
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-.iconBtn:active {
-  transform: scale(0.92);
 }
 
 .chartCard {
@@ -1120,28 +1126,25 @@
 .milestonePicker {
   margin-top: 0.25rem;
 }
+/* Lines of them are far enough apart for two 44px tap areas: a chip is 1.675rem + 2px tall. */
 .milestoneChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: max(0.4rem, calc(42px - 1.675rem)) 0.4rem;
   margin: 0.5rem 0 0;
 }
 /* The switch that takes the milestone lines off the chart: a pill like the chips, with a track that fills when on. */
 .milestoneSwitch {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.35rem 0.7rem 0.35rem 0.45rem;
+  --button-radius: 999px;
+  --button-font-size: 0.8125rem;
+  --button-font-weight: 500;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.7rem 0.35rem 0.45rem;
   margin-right: 0.15rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 .milestoneTrack {
   position: relative;
@@ -1335,6 +1338,44 @@
   min-width: 0;
 }
 
+/* Which detail chart a phone shows: one track, as every choice between a few is, that scrolls sideways inside its card.
+   The bar is 44px tall and each option's tap area is the whole of its height. */
+.viewStrip {
+  composes: track from '#src/ui/components/buttons.module.css';
+}
+.chipRow.viewStrip {
+  gap: 0.15rem;
+  margin-bottom: 0.75rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+}
+.viewOption {
+  composes: option from '#src/ui/components/buttons.module.css';
+  position: relative;
+  flex: none;
+  min-height: 2.35rem;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.viewOption::after {
+  content: '';
+  position: absolute;
+  inset: calc(-0.2rem - 1px) 0;
+}
+.viewOption:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.viewOptionOn {
+  composes: raised from '#src/ui/components/buttons.module.css';
+}
+
 /* Horizontal tab row with edge fades + chevrons that hint more content. */
 .tabScroller {
   position: relative;
@@ -1379,7 +1420,7 @@
   align-items: center;
   justify-content: center;
   width: 1.4rem;
-  height: 1.95rem;
+  height: calc(2.75rem + 2px);
   padding: 0;
   border: none;
   background: transparent;
@@ -1564,46 +1605,25 @@
   color: var(--color-text-muted);
 }
 
+/* The buttons beside a segmented control in a chart's card, as tall as it: a toggle takes .toggleOff or .toggleOn too. */
 .matrixToggle {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 0.28rem 0.7rem;
-  border-radius: 999px;
-  cursor: pointer;
+  --button-padding: 0.28rem 0.7rem;
+  --button-radius: 999px;
+  --button-font-size: 0.74rem;
   white-space: nowrap;
 }
-
-@media (hover: hover) {
-  .matrixToggle:hover:not(:disabled) {
-    color: var(--color-text);
-  }
+.matrixAction {
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.28rem 0.7rem;
+  --button-radius: 999px;
+  --button-font-size: 0.74rem;
+  white-space: nowrap;
 }
-
-.matrixToggle[aria-pressed='true'] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-.matrixToggle:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.matrixToggle:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .matrixToggle[aria-pressed='true'] {
-    border: 2px solid Highlight;
-  }
+.matrixClear {
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.28rem 0.5rem;
+  --button-font-size: 0.74rem;
+  white-space: nowrap;
 }
 
 .matrixTable tbody tr + tr > * {
@@ -1770,7 +1790,9 @@
 
 /* A finger on the wide page: the toggle and the cells are 44px, as the other controls here. */
 @media (min-width: 900px) and (pointer: coarse) {
-  .matrixToggle {
+  .matrixToggle,
+  .matrixAction,
+  .matrixClear {
     min-height: 2.75rem;
   }
 
@@ -2014,22 +2036,14 @@
 }
 
 .sheetClose {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.7rem;
+  --button-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.sheetClose:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .sheetHint {
@@ -2110,27 +2124,14 @@
 }
 
 .byGoalArrow {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.65rem;
+  --button-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.byGoalArrow:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.byGoalArrow:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .byGoalTitle {
@@ -2573,72 +2574,54 @@
   }
 }
 
+/* Far enough apart, where they wrap, for the 44px tap areas of two buttons not to meet: a button is 1.775rem + 2px tall. */
 .btnRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: max(0.5rem, calc(42px - 1.775rem)) 0.5rem;
 }
 
+/* The kinds of button on Goals, all one size: the one thing to do (Save), another thing, one that drops or deletes, and
+   Cancel beside a button that is not filled. */
 .btn {
-  font: inherit;
-  font-size: 0.8125rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.1s ease, filter 0.1s ease;
+  composes: tinted reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.4rem 0.75rem;
+  --button-radius: 8px;
+  --button-font-size: 0.8125rem;
 }
-
-.btnPrimary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+.btnFilled {
+  composes: filled reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.4rem 0.75rem;
+  --button-radius: 8px;
+  --button-font-size: 0.8125rem;
 }
-
-.btn:hover {
-  filter: brightness(0.97);
+.btnDanger {
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.4rem 0.75rem;
+  --button-radius: 8px;
+  --button-font-size: 0.8125rem;
 }
-.btn:active {
-  transform: scale(0.97);
+.btnPlain {
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.4rem 0.75rem;
+  --button-radius: 8px;
+  --button-font-size: 0.8125rem;
 }
 
 /* aria-disabled is a button that is off but still takes the press, to say why (see SaveButton);
-   it must look and feel as off as one that is disabled. */
-.btn:disabled,
-.btn[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.btn:disabled:hover,
-.btn[aria-disabled='true']:hover {
-  filter: none;
-}
-.btn:disabled:active,
-.btn[aria-disabled='true']:active {
-  transform: none;
+   it must look as off as one that is disabled. */
+.btn[aria-disabled='true'],
+.btnFilled[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 /* Forced colours greys out a disabled button by itself, and does not know about aria-disabled. */
 @media (forced-colors: active) {
-  .btn[aria-disabled='true'] {
+  .btn[aria-disabled='true'],
+  .btnFilled[aria-disabled='true'] {
     border-color: GrayText;
     color: GrayText;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chip,
-  .iconBtn,
-  .btn {
-    transition: none;
-  }
-  .chip:active,
-  .iconBtn:active,
-  .btn:active {
-    transform: none;
   }
 }
 
@@ -2716,38 +2699,35 @@
 /* Edit and the cross are held to 24px each way (WCAG 2.2, target size): they were 26x15 and 13x16 with
    4px between. A finger on the wide page gets 44px below. */
 .lifeEventRemove {
+  composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0 0.125rem;
+  --button-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 1.5rem;
   min-height: 1.5rem;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 1rem;
-  line-height: 1;
-  padding: 0 0.125rem;
   flex-shrink: 0;
-}
-
-.lifeEventRemove:hover {
-  color: var(--exp-danger);
 }
 
 .lifeEventEdit {
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0 0.125rem;
+  --button-font-size: 0.8125rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 1.5rem;
   min-height: 1.5rem;
-  background: none;
-  border: none;
-  color: var(--color-accent);
-  cursor: pointer;
-  font-size: 0.8125rem;
-  padding: 0 0.125rem;
   flex-shrink: 0;
+}
+
+/* Rows follow each other, and a cross asks nothing: each button keeps the 22px its tap area reaches from its middle to
+   itself, so the areas of two rows never meet, wrapped or not. Of the 22, 1.125rem are there already: half the button,
+   the row's padding and half the list's gap. */
+.lifeEventRow .lifeEventRemove,
+.lifeEventRow .lifeEventEdit {
+  margin-block: max(0px, calc(22px - 1.125rem));
 }
 
 .lifeEventRow > .lifeEventForm {
@@ -2755,28 +2735,21 @@
   min-width: 0;
 }
 
+/* The empty slot at the end of a list of events or changes, named by what goes in it. */
 .addLifeEventBtn {
-  background: none;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-accent);
-  cursor: pointer;
-  font-size: 0.8125rem;
-  padding: 0.25rem 0.5rem;
+  composes: quiet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.4rem 0.75rem;
+  --button-radius: 8px;
+  --button-font-size: 0.8125rem;
   width: 100%;
-  text-align: center;
   margin-top: 0.25rem;
-}
-
-.addLifeEventBtn:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .lifeEventForm {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  /* The plus and minus of the year reach 9px past themselves, which has to end before the boxes above and below. */
+  gap: 0.5rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   /* The border's pixel comes off the padding, so the amount field keeps the width its hint needs at large text. */
@@ -2801,18 +2774,12 @@
 
 .lifeEventActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
-
-.lifeEventCancelBtn {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 0.8125rem;
-  padding: 0.25rem 0.5rem;
+.lifeEventActions .btn {
+  flex: 1;
 }
 
 /* A finger on the wide page (a tablet, from 900px): the segmented controls that switch the view,
@@ -2872,7 +2839,7 @@
   /* Life events and the help under the page. The sign of an amount is a radio 12px across with a
      label that takes the press, so it is the label that is 44px tall. */
   .stack .addLifeEventBtn,
-  .stack .lifeEventCancelBtn,
+  .stack .lifeEventActions button,
   .stack .lifeEventSignLabel,
   .stack .controlSummary {
     min-height: 2.75rem;
@@ -2886,6 +2853,12 @@
   .stack .lifeEventEdit {
     min-width: 2.75rem;
     min-height: 2.75rem;
+  }
+
+  /* As tall as their tap area here, so the row needs no room beside them. */
+  .stack .lifeEventRow .lifeEventRemove,
+  .stack .lifeEventRow .lifeEventEdit {
+    margin-block: 0;
   }
 
   /* A slider is 17px tall, and a touch anywhere in its box takes it there (checked in Safari on an
@@ -2905,10 +2878,10 @@
 }
 
 .moreInfoSummary {
-  cursor: pointer;
-  font-size: 0.8125rem;
-  color: var(--color-accent);
-  padding: 0.25rem 0;
+  composes: plain reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.25rem 0;
+  --button-radius: 0;
+  --button-font-size: 0.8125rem;
 }
 
 .moreInfoBody {

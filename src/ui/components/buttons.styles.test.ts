@@ -93,6 +93,15 @@ describe('a class that composes a shared button', () => {
     expect(faults).toEqual([])
   })
 
+  it('gives its differences as values: `inherit` in a custom property unsets it, and the shared look comes back', () => {
+    const faults = composing.flatMap(({ file, rule }) =>
+      [...rule.declarations]
+        .filter(([property, value]) => property.startsWith('--button-') && /^(inherit|initial|unset)$/.test(value))
+        .map(([property, value]) => `${file} ${rule.selectors.join()} has ${property}: ${value}`),
+    )
+    expect(faults).toEqual([])
+  })
+
   it('has no second rule of the same weight that sets it either', () => {
     const faults = composing.flatMap(({ file, rule, names }) => {
       const selector = rule.selectors[0] ?? ''
@@ -240,6 +249,35 @@ describe.each([
         )
     },
   )
+
+  it('the answers to "Never recommend these" read at 4.5:1 on the tint the question has', () => {
+    const ask = rules(read('capture/Review.module.css')).find((rule) => rule.selectors.includes('.bill.muteAsk'))
+    const tint = colour(ask?.declarations.get('background') ?? '', theme)
+    const under = new Map([
+      ...theme,
+      ['--ask', `#${tint.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`],
+    ])
+    for (const name of ['tinted', 'tintedDanger'])
+      for (const state of ['', ...STATES]) {
+        const [rest, now] = [kind(name), kind(name, state)]
+        const fill = drawn(now.background || rest.background, '--ask', under)
+        expect(contrast(colour(now.color || rest.color, under), fill), `${name}${state}`).toBeGreaterThanOrEqual(4.5)
+      }
+  })
+
+  it("the words of a scenario's chip on a computer read at 4.5:1 at rest, under the mouse and in the editor", () => {
+    const plan = rules(read('tabs/goals/desktop/planDesktop.module.css'))
+    const value = (
+      chosen: string,
+      property: string,
+    ) => plan.find((rule) => rule.selectors.includes(chosen))?.declarations.get(property) ?? ''
+    const quiet = colour(value('.chip:hover .chipNote', 'color'), theme)
+    expect(contrast(quiet, colour(value('.chip:hover', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+    const muted = colour(value('.chipNote', 'color'), theme)
+    expect(contrast(muted, colour(value('.chip', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+    const words = colour('var(--color-text)', theme)
+    expect(contrast(words, colour(value('.chipOn', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+  })
 
   it('the words of a quiet slot that holds something read better than those of an empty one', () => {
     for (const ground of GROUNDS) {

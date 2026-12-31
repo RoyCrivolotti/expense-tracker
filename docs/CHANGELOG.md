@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (One family of buttons on Goals)
+
+- **Goals has the same buttons as the rest of the app.** Save is solid blue. Duplicate, Add and Log check-in are a wash of blue. What deletes or throws away (Discard, Delete, the crosses in the lists, and "Reset to defaults" for your milestones) is a wash of red. "Add a change" and "Add life event" lose their dashed outline.
+- **What is chosen looks the same everywhere.** On a phone the detail charts are picked from one bar, as the views at the top are. A milestone you follow, a section you jump to and the usual market bounce turn blue while they are on.
+- **All of them are easier to press on a phone**, the plus and minus buttons and the scenarios in the list included. A hidden scenario has its name struck through, on a phone as on a computer, instead of fading until it is hard to read.
+- **"Never recommend these" in To review is a grey button like the others in the form**, and the answer that stops them is a wash of red.
+
 ## December 2026 (A new version without closing the app)
 
 - **The app on your Home Screen now picks up a new version when you come back to it.** It used to stay on the one it was opened with until it was closed. If you were away for five minutes or more it looks for a new version and opens it, as soon as it has arrived. If you have started using the app by then, it waits until you leave it again.

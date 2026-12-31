@@ -56,8 +56,8 @@
   inset: min(0px, calc(50% - 22px)) 0;
 }
 /* The wrong type is the costliest slip in this form, and a raised option alone is a faint step from its track. So the
-   chosen word takes its type's money colour, the one the list and the batch form mark that type with, and has a bar of the
-   same colour under it, which says it without the colour too. */
+   chosen word takes its type's money colour, the one the batch form marks that type with, and has a bar of the same colour
+   under it, which says it without the colour too. */
 .typeActive {
   composes: raised from './buttons.module.css';
 }

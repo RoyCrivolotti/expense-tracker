@@ -20,7 +20,7 @@
 }
 
 /* A row that is a button keeps the row's grid and loses the button's own chrome. The
-   hidden state dims the whole row rather than removing it, so the line can come back. */
+   hidden state keeps the row, struck through, so the line can come back. */
 .rowItem {
   list-style: none;
   margin-bottom: 0.35rem;
@@ -42,8 +42,15 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
-.rowHidden {
+/* Only the swatch fades: the words at half strength could not be read. */
+.rowHidden .swatch,
+.rowHidden .dashedSwatch {
   opacity: 0.45;
+}
+.rowHidden .label,
+.rowHidden .note,
+.rowHidden .value {
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
 }
 .rowHidden .label {
   text-decoration: line-through;

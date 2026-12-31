@@ -17,7 +17,7 @@ import styles from './planDesktop.module.css'
 function SaveDraft({ name, creating, onSave }: { name: string; creating: boolean; onSave: (name: string) => void }) {
   return (
     <SaveButton
-      className={`${goalStyles.btn} ${goalStyles.btnPrimary}`}
+      className={goalStyles.btnFilled}
       unnamed={name.trim().length === 0}
       disabled={creating}
       onSave={() => onSave(name.trim())}
@@ -62,7 +62,7 @@ export function ScenarioActions({ editor, actions }: ScenarioActionsProps) {
       {activeScenario ? null : <SaveDraft name={draft.name} creating={creating} onSave={editor.onSaveDraft} />}
       <button
         type="button"
-        className={styles.duplicate}
+        className={goalStyles.btn}
         aria-label={`Duplicate ${draft.name || 'this scenario'} as a new scenario`}
         disabled={creating}
         onClick={editor.onDuplicate}

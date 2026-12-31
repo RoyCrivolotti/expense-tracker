@@ -18,26 +18,15 @@
   text-align: right;
 }
 .btn {
+  composes: quiet quietSet reach from './buttons.module.css';
+  --button-padding: 0;
+  --button-radius: var(--radius-sm, 6px);
+  --button-font-size: 0.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--stepper-size, 1.6rem);
   height: var(--stepper-size, 1.6rem);
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.btn:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.04);
-}
-.btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .static {
   font-size: 0.85rem;

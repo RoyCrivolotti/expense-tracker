@@ -54,7 +54,7 @@ export function MilestonePicker({
               key={cents}
               type="button"
               aria-pressed={on}
-              className={on ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+              className={`${styles.toggle} ${on ? styles.toggleOn : styles.toggleOff}`}
               onClick={() => onPick(on ? null : cents)}
             >
               {formatMoneyShort(cents, format)}

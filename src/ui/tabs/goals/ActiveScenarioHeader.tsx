@@ -41,11 +41,7 @@ interface ActiveScenarioHeaderProps {
 function DraftSave({ name, onSave }: { name: string; onSave: (name: string) => void }) {
   return (
     <div className={styles.btnRow}>
-      <SaveButton
-        className={`${styles.btn} ${styles.btnPrimary}`}
-        unnamed={name.trim().length === 0}
-        onSave={() => onSave(name.trim())}
-      >
+      <SaveButton className={styles.btnFilled} unnamed={name.trim().length === 0} onSave={() => onSave(name.trim())}>
         Save scenario
       </SaveButton>
     </div>
@@ -151,14 +147,14 @@ export function ActiveScenarioHeader({
           </div>
           <div className={styles.btnRow}>
             <SaveButton
-              className={`${styles.btn} ${styles.btnPrimary}`}
+              className={styles.btnFilled}
               unnamed={unnamed}
               disabled={!dirty || saving}
               onSave={onSaveChanges}
             >
               Save changes
             </SaveButton>
-            <button type="button" className={styles.btn} disabled={!dirty || saving} onClick={onDiscard}>
+            <button type="button" className={styles.btnDanger} disabled={!dirty || saving} onClick={onDiscard}>
               Discard
             </button>
             {actions ? (
@@ -166,7 +162,7 @@ export function ActiveScenarioHeader({
                 <button type="button" className={styles.btn} disabled={creating} onClick={onDuplicate}>
                   Duplicate
                 </button>
-                <button type="button" className={styles.btn} onClick={() => setDeleteOpen(true)}>
+                <button type="button" className={styles.btnDanger} onClick={() => setDeleteOpen(true)}>
                   Delete
                 </button>
                 <Presence show={deleteOpen} exitMs={EXIT_MS.sheet}>

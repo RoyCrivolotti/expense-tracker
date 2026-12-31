@@ -74,7 +74,7 @@ export function UnsavedGroup({
     >
       <button
         type="button"
-        className={styles.btn}
+        className={styles.btnDanger}
         aria-label="Discard changes"
         disabled={unsaved.saving}
         onClick={unsaved.onDiscard}
@@ -82,7 +82,7 @@ export function UnsavedGroup({
         Discard
       </button>
       <SaveButton
-        className={`${styles.btn} ${styles.btnPrimary}`}
+        className={styles.btnFilled}
         aria-label={unnamed ? 'Save changes' : `Save changes to ${unsaved.name}`}
         unnamed={unnamed}
         disabled={unsaved.saving}

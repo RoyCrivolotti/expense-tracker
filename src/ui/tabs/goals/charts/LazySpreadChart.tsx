@@ -31,7 +31,7 @@ export function LazySpreadChart(props: SpreadChartProps) {
           <p role="status" className={styles.chartHint}>
             This card could not be shown. Reload the page to try again.
           </p>
-          <RetryButton retry={retry} className={styles.matrixToggle}>
+          <RetryButton retry={retry} className={styles.matrixAction}>
             Reload
           </RetryButton>
         </ChartShell>

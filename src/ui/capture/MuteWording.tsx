@@ -27,7 +27,7 @@ function Confirm({
     <div
       id={id}
       ref={block}
-      className={`${styles.bill} ${leaving ? styles.billLeaving : ''}`}
+      className={`${styles.bill} ${styles.muteAsk} ${leaving ? styles.billLeaving : ''}`}
       style={exitVars(leaving, exitMs)}
       inert={leaving}
     >
@@ -36,14 +36,10 @@ function Confirm({
         not show up.
       </p>
       <div className={styles.duplicateActions}>
-        <button type="button" className={`${styles.muteButton} ${styles.muteAnswer}`} onClick={onKeep}>
+        <button type="button" className={styles.muteKeep} onClick={onKeep}>
           Keep them
         </button>
-        <button
-          type="button"
-          className={`${styles.muteButton} ${styles.muteAnswer} ${styles.muteConfirm}`}
-          onClick={onMute}
-        >
+        <button type="button" className={styles.muteConfirm} onClick={onMute}>
           Never recommend them
         </button>
       </div>

@@ -9,6 +9,8 @@
  *   reach    beside any of them: a tap area 44px tall on a button drawn smaller
  *   track    what a set of options sits in: each an `option`, the chosen one `raised`
  *
+ * Something on or off by itself, in no set, is `tinted` while it is on and `quiet` while it is off.
+ *
  * A composed class comes from another file, and the order two files reach the page in is not promised. So nothing here is
  * overridden by the class that composes it: what a place needs different (size, corner, type size) it says through the
  * custom properties below, which are a different property from anything set here and so cannot lose to it.
