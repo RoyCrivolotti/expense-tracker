@@ -6,6 +6,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **On a phone, the dashed line on the Dashboard's chart is now a typical month**: the average, day by day, of the six months before the one on screen that are over. The month is then read against how your months usually go, and not against one month that may have been unusual. The key over the chart says how many months it averages: fewer in a young ledger or where a month had nothing spent in it, and with fewer than two the line stays the month before. The first month you ever entered is never one of them, since you may have begun part-way through it.
 - **A switch beside the Expenses figure, Average or Last month, picks which of the two is drawn.** It is remembered on the device. The month's own line and every figure are as they were.
+- **With nothing entered yet, the chart shows the current month at zero.** It read "January -∞ €".
 
 ## December 2026 (One family of buttons on Goals)
 

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import type { MonthlyTotals } from '#src/engine/index.ts'
+import { defaultBudgetMonth, type MonthlyTotals } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { holdsMonth } from '#src/ui/modelSums.ts'
 import { ChunkBoundary } from '#src/ui/components/ChunkBoundary.tsx'
 import { Money } from '#src/ui/components/Money.tsx'
 import { Card, Kpi } from '#src/ui/components/primitives.tsx'
+import { todayIso } from '#src/ui/components/transactionFormState.ts'
 import { MONTH_CHART_HEIGHT } from './monthChartSize'
 import { monthChart } from './monthChartChunk'
 import styles from './monthOpening.module.css'
@@ -12,6 +13,7 @@ import styles from './monthOpening.module.css'
 interface Props {
   totals: MonthlyTotals | undefined
   model: ExpenseModel
+  /** The month in view; '' while nothing at all is entered, as there is no month to view. */
   month: string
 }
 
@@ -31,6 +33,7 @@ interface ChartProps extends Omit<Props, 'totals'> {
 }
 
 function Chart({ model, month, choiceIn }: ChartProps) {
+  const rolloverDay = model.dataset.settings.budgetRolloverDay
   // Only months held whole are drawn or averaged. Of the others some rows may be here, and a line of those would be a
   // wrong figure: the month in view then says so, and no other month has a line or a part in one until its rows arrive.
   const rows = useMemo(() => {
@@ -56,9 +59,10 @@ function Chart({ model, month, choiceIn }: ChartProps) {
     >
       <monthChart.Component
         transactions={rows}
-        month={month}
+        // With no month to view there are no days to draw, and a line of none ends on no figure: the month under way it is.
+        month={month || defaultBudgetMonth(todayIso(), rolloverDay)}
         firstMonth={model.months[0]}
-        rolloverDay={model.dataset.settings.budgetRolloverDay}
+        rolloverDay={rolloverDay}
         choiceIn={choiceIn}
       />
     </ChunkBoundary>
