@@ -1746,6 +1746,7 @@ async function sheetWithNothingToFetch(
         await startTyping(page)
         const form = page.getByRole('dialog')
         await form.locator('input[inputmode="decimal"]:visible').first().fill('12')
+        const from = loads.count
         if (release) own.site.state.root = nextDeploy(join(tmp, `sheet-${engine}-${i}`))
         if (worker) {
           await page.evaluate(async () => {
@@ -1761,8 +1762,20 @@ async function sheetWithNothingToFetch(
         }
         before?.(own.site)
         own.signIn.loseSessions()
-        const from = loads.count
-        await form.getByRole('button', { name: 'Add transaction' }).click()
+        const pressed = await form
+          .getByRole('button', { name: 'Add transaction' })
+          .click()
+          .then(
+            () => true,
+            () => false,
+          )
+        check(
+          where,
+          'the form is still there to be saved',
+          pressed,
+          `${loads.count - from} loads; ${await onScreen(page)}`,
+        )
+        if (!pressed) return
         check(where, 'says so', await sees(page, NOT_SAVED), await onScreen(page))
         await after?.(own.site)
         await signInAgain(page).click()
