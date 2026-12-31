@@ -418,6 +418,29 @@ export const SCREENS = [
     },
   },
 
+  // A month whose refunds come to more than its charges, which the demo has none of: its amount reads "Credit 185,01 €",
+  // wider than any charge. The refund is added by hand, and stays until the page loads again.
+  {
+    id: 'dashboard-credit-month',
+    scope: 'page',
+    root: (h) => h.page.locator('[data-dash-section="statements"] > *').last(),
+    open: async (h) => {
+      await h.btn('Add transaction').click()
+      const form = h.dialog('New transaction')
+      await form.getByRole('radio', { name: 'Refund', exact: true }).click()
+      await form.getByRole('textbox', { name: /^Amount \(/ }).fill('200')
+      await form.getByRole('combobox', { name: 'Description', exact: true }).fill('Returned suitcase')
+      await form.getByRole('combobox', { name: 'Account', exact: true }).selectOption({ label: 'Travel Credit' })
+      await form.getByRole('button', { name: 'Add transaction', exact: true }).click()
+      await form.waitFor({ state: 'detached' })
+      await h.page
+        .locator('[data-dash-section="statements"]')
+        .getByText(/^Credit/)
+        .waitFor()
+    },
+    reloadAfter: true,
+  },
+
   // Analytics.
   {
     id: 'analytics-spending-detail',

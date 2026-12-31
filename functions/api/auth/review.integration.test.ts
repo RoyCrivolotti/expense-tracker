@@ -293,6 +293,10 @@ describe('the right code', () => {
     expect(rows("SELECT provider, subject, is_first, email FROM user_identities WHERE provider = 'review'")).toEqual([
       { provider: 'review', subject: 'reviewer', is_first: 1, email: null },
     ])
+    // The 90 days before an account without a subscription may be removed count from the sign-in, not from nothing.
+    expect(rows('SELECT not_entitled_since FROM users WHERE id = ?', Number(answer.account.slice(1)))).toEqual([
+      { not_entitled_since: NOW.toISOString() },
+    ])
 
     const owner = answer.account
     const demo = demoDataset(NOW)

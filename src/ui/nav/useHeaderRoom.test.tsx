@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { isTight, useHeaderRoom } from './useHeaderRoom'
 
 function Header() {
@@ -67,6 +67,26 @@ describe('the app header’s room for one row', () => {
 
     unmount()
     expect(disconnect).toHaveBeenCalled()
+  })
+
+  it('has marked the header before the first paint, so its row is never drawn loose first', () => {
+    widthOf(260)
+    document.documentElement.style.fontSize = '16px'
+    const beforePaint: (string | undefined)[] = []
+    function Page() {
+      const page = useRef<HTMLDivElement>(null)
+      // A parent's layout effect runs after its children's, and still before the browser paints.
+      useLayoutEffect(() => {
+        beforePaint.push(page.current?.querySelector('header')?.dataset.headerRoom)
+      }, [])
+      return (
+        <div ref={page}>
+          <Header />
+        </div>
+      )
+    }
+    render(<Page />)
+    expect(beforePaint).toEqual(['tight'])
   })
 
   it('marks the header once where the browser has no ResizeObserver', () => {

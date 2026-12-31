@@ -306,6 +306,30 @@ describe('a person who changes between the read and the write', () => {
     expect(said).toContain('Nothing written')
     expect(markOf(id)).toEqual({ free_reason: 'family', not_entitled_since: null })
   })
+
+  it('who has a subscription stamped after the first read and stored after the last is left as they are', async () => {
+    const id = addPerson({ free: 'family' })
+    addSubscription(id, '2026-02-01T00:00:00.000Z')
+    let clock = NOW
+    // The person is read at 10:00 and the subscriptions at 10:01; the binding began in between and landed at the end.
+    const boundSlowly = (
+      command: string,
+      args: string[],
+    ) => {
+      const answer = exec(command, args)
+      const sql = args[args.length - 1]
+      if (/^SELECT\b.*\bapple_subscriptions\b/is.test(sql)) {
+        sqlite.exec("UPDATE apple_subscriptions SET bound_at = '2027-05-01T10:00:30.000Z'")
+      } else if (/^SELECT\b/i.test(sql)) {
+        clock = new Date('2027-05-01T10:01:00.000Z')
+      }
+      return answer
+    }
+    const { code, said } = await run(`${DB} ${id} --remove --apply`, boundSlowly, () => clock)
+    expect(code).toBe(2)
+    expect(said).toContain('Nothing written')
+    expect(markOf(id)).toEqual({ free_reason: 'family', not_entitled_since: null })
+  })
 })
 
 describe('arguments', () => {

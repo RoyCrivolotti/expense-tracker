@@ -373,13 +373,15 @@ describe('the cap', () => {
     const room = MAX_CAPTURE_MERCHANTS - count(OWNER)
     for (let i = 0; i < room; i++)
       insert.run(OWNER, `old ${i}`, i < 2 ? '2025-01-01T00:00:00.000Z' : '2025-06-01T00:00:00.000Z')
-    insert.run(OTHER, 'theirs', '2020-01-01T00:00:00.000Z')
+    // Somebody else's rows on both sides of the cut, so neither counting them nor deleting them goes unnoticed.
+    insert.run(OTHER, 'theirs, the oldest', '2020-01-01T00:00:00.000Z')
+    insert.run(OTHER, 'theirs, the newest', '2026-12-01T00:00:00.000Z')
 
     // Bread keeps the other payment's vote, and Cake gains two rows.
     await ok(w.edit(id, { description: 'Cake' }))
 
     expect(count(OWNER)).toBe(MAX_CAPTURE_MERCHANTS)
-    expect(count(OTHER)).toBe(1)
+    expect(count(OTHER)).toBe(2)
     expect(votes('corner bakery')).toEqual({ 'Bread@any': 1, 'Bread@340': 1, 'Cake@any': 1, 'Cake@340': 1 })
     expect(w.memory().filter((r) => r.last_seen === '2025-01-01T00:00:00.000Z')).toEqual([])
   })
