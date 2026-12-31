@@ -10,7 +10,10 @@
 .table {
   composes: fixedColumn from '../components/fixedColumn.module.css';
   --fixed-fill: var(--color-bg);
-  border-collapse: collapse;
+  /* Each cell draws its own rule, and the fixed column's fill lies under it. With shared rules the fill stopped a pixel
+     short of the row beside it wherever a row did not start on a whole pixel. */
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
@@ -56,8 +59,9 @@
 
 .totalRow td {
   font-weight: 700;
-  border-top: 2px solid var(--color-border);
-  border-bottom: 0;
+  /* Two pixels with the rule of the row above. The clear one under it keeps the fixed column's fill to the last pixel. */
+  border-top: 1px solid var(--color-border);
+  border-bottom-color: transparent;
 }
 
 .muted {
