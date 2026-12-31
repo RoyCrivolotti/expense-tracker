@@ -6,7 +6,9 @@ import type { AccountStatement, CashActual, Transaction, TransactionAttachment }
 import type { BulkTransactionPatch, NewTransaction } from './dataSource'
 import { RECEIPT_CLIENT_POLICY } from './receiptClientPolicy'
 import { downscaleImage, renderThumbnail } from './imageDownscale'
-import { req, reqMultipart } from './apiClient'
+import { newRequestKey } from '../domain/data/requestKey'
+import { untilAnswered } from './addOnce'
+import { keyed, req, reqMultipart } from './apiClient'
 import { BASE, type Routes } from './apiRoutes'
 
 /** Transactions, statement payments and cash counts. */
@@ -20,18 +22,17 @@ export const transactionRoutes: Routes<
   | 'setStatementPaid'
   | 'setCashActual'
 > = {
-  createTransaction: (input: NewTransaction) =>
-    req<Transaction>(`${BASE}/transactions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(input),
-    }),
-  createTransactions: (inputs: NewTransaction[]) =>
-    req<{ transactions: Transaction[] }>(`${BASE}/transactions/bulk`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ transactions: inputs }),
-    }).then((r) => r.transactions),
+  createTransaction: (
+    input: NewTransaction,
+    key = newRequestKey(),
+  ) => untilAnswered(key, () => req<Transaction>(`${BASE}/transactions`, keyed(key, input))),
+  createTransactions: (
+    inputs: NewTransaction[],
+    key = newRequestKey(),
+  ) =>
+    untilAnswered(key, () =>
+      req<{ transactions: Transaction[] }>(`${BASE}/transactions/bulk`, keyed(key, { transactions: inputs })),
+    ).then((r) => r.transactions),
   updateTransaction: (
     id: number,
     patch: Partial<NewTransaction>,

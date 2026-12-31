@@ -1,3 +1,4 @@
+import { REQUEST_KEY_HEADER } from '../domain/data/requestKey'
 import { accountHere, hasChangedHands } from './accountHere'
 import { noteEndedWhy } from './endedWhy'
 import { noteWriteResponse } from './writeReceipts'
@@ -63,6 +64,17 @@ export class SessionEndedError extends ApiError {}
  */
 export const NOT_SAVED = 'Not saved: your sign-in has ended.'
 
+/** The same of one that was sent before and got no answer then. The refusal says nothing of that sending. */
+export const STILL_UNSURE = 'Your sign-in has ended.\nThis may already be saved.'
+
+/** The keys (`requestKey.ts`) of the requests that were sent and got no answer, so what they asked for may be saved. */
+const keysInDoubt = new Set<string>()
+export const keyInDoubt = (key: string | null | undefined): boolean => keysInDoubt.has(key ?? '')
+export const noteKeyInDoubt = (
+  key: string,
+  inDoubt: boolean,
+): unknown => (inDoubt ? keysInDoubt.add(key) : keysInDoubt.delete(key))
+
 /**
  * What a change refused for want of a subscription says where nobody says more. It is never shown: the subscription's
  * line says why, over whatever is open, with the way to subscribe.
@@ -98,12 +110,12 @@ const RAN_OUT = 'Keel-Session'
 const ENDED = 'Keel-Session-Ended'
 
 /** A call for each event that every request can bring, whatever it asked for. */
-function announcer() {
-  const listeners = new Set<() => void>()
+function announcer<Said extends string | void = void>() {
+  const listeners = new Set<(said: Said) => void>()
   return {
-    tell: () => listeners.forEach((listener) => listener()),
+    tell: (said: Said) => listeners.forEach((listener) => listener(said)),
     /** Returns the call that stops `listener`. */
-    listen: (listener: () => void): (() => void) => {
+    listen: (listener: (said: Said) => void): (() => void) => {
       listeners.add(listener)
       return () => {
         listeners.delete(listener)
@@ -114,7 +126,7 @@ function announcer() {
 
 const sessionEnded = announcer()
 const writeBarred = announcer()
-const saveUnsigned = announcer()
+const saveUnsigned = announcer<typeof NOT_SAVED | typeof STILL_UNSURE>()
 const saveTaken = announcer()
 
 /**
@@ -126,7 +138,7 @@ export const onSessionEnded = sessionEnded.listen
 /** Told when a write is answered 402: the account may read and may not write (docs/SIGN-IN.md, "Who may write"). */
 export const onWriteBarred = writeBarred.listen
 
-/** Told when a change is refused because the session ran out, on the app's own sign-in: nothing was saved. */
+/** Told when a change is refused because the session ran out, on the app's own sign-in, with what there is to say of it. */
 export const onSaveUnsigned = saveUnsigned.listen
 
 /** Told when the server has taken a change, which only a live session can make. */
@@ -186,7 +198,7 @@ export async function send(
   noteRefusal(res, asked)
   if (markOf(res) === RAN_OUT && isSave(url, init[0])) {
     unsaved.add(res)
-    saveUnsigned.tell()
+    saveUnsigned.tell(keyInDoubt(new Headers(init[0]?.headers).get(REQUEST_KEY_HEADER)) ? STILL_UNSURE : NOT_SAVED)
   }
   return res
 }
@@ -248,6 +260,16 @@ export async function req<T>(
   if (!res.ok) throw await toApiError(res)
   return answered<T>(res)
 }
+
+/** A POST of `body` that the server does once however often it comes (`requestKey.ts`). */
+export const keyed = (
+  key: string,
+  body: unknown,
+): RequestInit => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json', [REQUEST_KEY_HEADER]: key },
+  body: JSON.stringify(body),
+})
 
 /** `req` for a write that may be sent as the page closes: the browser finishes it after the page is gone. */
 export const reqKept = <T>(

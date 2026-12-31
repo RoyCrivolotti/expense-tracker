@@ -70,7 +70,8 @@ export function patchAfterInstallmentPlanCreate(
   plan: InstallmentPlan,
 ): ExpenseDataset {
   const d = cloneDataset(dataset)
-  d.installmentPlans = [...d.installmentPlans, plan]
+  // A plan whose answer was lost may have been read since.
+  d.installmentPlans = [...d.installmentPlans.filter((p) => p.id !== plan.id), plan]
   return d
 }
 

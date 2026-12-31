@@ -10,7 +10,10 @@ press made the second payment. Seen with the built app on `wrangler pages dev`, 
 review and a plan. It has not been looked for on Cloudflare.
 
 **Decision.** The page sends an `Idempotency-Key`, made for one press of Add and kept until it knows how that press ended.
-The server stores it with each row, as `<key>:<hash of the content>:<place>` in `request_key`, in the batch that inserts
+Until then what was sent is frozen: the form shows it with its fields off, and the next press sends the very same request.
+A form that could be changed would send a second, different payment beside one that may be saved, or take a plan or a
+refund for unsaved and delete it. `pressed` in `src/data/press.ts` holds the rule: the key belongs to the request object.
+Once an answer comes, a payment is corrected in Transactions like any other. The server stores it with each row, as `<key>:<hash of the content>:<place>` in `request_key`, in the batch that inserts
 the row. Another sending finds the rows by that key and is answered with them.
 
 - **All of a request is saved or none**, in one batch, so sending a half-saved one again cannot double its first half.
@@ -19,8 +22,8 @@ the row. Another sending finds the rows by that key and is answered with them.
 - **Any failure looks the key up again before it is passed on.** The other sending may have been saved in between, and
   its own row can be what refused this one (the month it filled). A refusal tells the page that nothing was saved.
 - **The key is compared within one owner only.** Another person's request with the same key never finds the row.
-- **The same key with other content is a 409** (`saved-differently`) that carries what was saved, so the page can say so
-  or send the change as an edit. The hash is of what was asked, so an edit of the row since does not make it look new.
+- **The same key with other content is a 409** (`saved-differently`) that carries what was saved, so a page can say
+  so. No page sends it now; it stands behind the rule above. The hash is of what was asked, so an edit of the row since does not make it look new.
 - **A row deleted since is not remembered**, so adding it again adds it.
 - **A payment made together with its plan** carries the plan's key. A read of the ledger may have filled in the plan's due
   payments before it arrives, so it takes over the row with its number instead of being refused as a second one.
@@ -39,6 +42,8 @@ which is right, since no request from before the restore is still on its way.
 common, and Chromium's own repeat never lets the page ask. A table of keys apart from the rows: it needs its own
 clean-up, and a row deleted by hand would still answer for its key.
 
-**Not covered.** A payment saved and not marked, whose request is never sent again: when another press adds it too, both
+**Not covered.** Closing or reloading the app before an answer comes: the key and what was sent are only in the page. The
+way out of the form says so and to look in Transactions. A changed row (no new plan) has no key and is not frozen: the
+same change twice is one change. A payment saved and not marked, whose request is never sent again: when another press adds it too, both
 stand, and only "Same payment?" can ask about them. And accounts, categories, labels, flags, scenarios and wealth
 entries: a second one is in plain sight and adds no money.

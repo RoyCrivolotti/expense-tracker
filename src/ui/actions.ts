@@ -3,7 +3,6 @@ import type {
   ExpenseSettings,
   Flag,
   GoalScenario,
-  InstallmentPlan,
   Label,
   Transaction,
   TxnType,
@@ -28,6 +27,7 @@ import type {
   NewWealthCheckin,
 } from '../data/dataSource'
 
+import type { MoneyCreates } from '../domain/data/moneyCreates'
 import type { SeedQueue } from './seedQueue'
 import type { SeedCardBill } from './seedCardBill'
 import type { SeedSame } from './seedSame'
@@ -61,6 +61,8 @@ export interface TransactionSeed {
   installmentIndex?: number
   /** When set, saving creates the transaction through this captured-payment recommendation and settles it. */
   recommendationId?: string
+  /** What was sent for it before and got no answer: the form shows that, and can only send it again. */
+  sent?: NewTransaction | undefined
   /** Set while a person works through captured payments one after another. */
   queue?: SeedQueue
   /** A note shown under the date for a payment whose date could be read two ways. */
@@ -138,13 +140,14 @@ export interface SeedNotice {
  * hides add/edit/import affordances. Config savers re-load the dataset so derived
  * status / budgets refresh everywhere.
  */
-export interface ExpenseActions {
+export interface ExpenseActions extends Pick<MoneyCreates, 'createTransaction' | 'createInstallmentPlan'> {
   onEdit: (txn: Transaction) => void
   onAdd: (seed?: TransactionSeed) => void
   onDuplicate: (txn: Transaction) => void
-  /** Resolves with the stored row, so a caller can attach receipts to its id. */
-  createTransaction: (input: NewTransaction) => Promise<Transaction>
-  createTransactions: (inputs: NewTransaction[]) => Promise<void>
+  createTransactions: (
+    inputs: NewTransaction[],
+    key?: string,
+  ) => Promise<void>
   /** Creates the transaction a captured payment became and marks that recommendation submitted, in one write. */
   submitRecommendation?: (
     id: string,
@@ -242,7 +245,6 @@ export interface ExpenseActions {
   /** Make this scenario the plan; whichever was the plan before stops being one. */
   activateScenario: (id: number) => Promise<void>
   deleteScenario: (id: number) => Promise<void>
-  createInstallmentPlan: (input: NewInstallmentPlan) => Promise<InstallmentPlan>
   updateInstallmentPlan: (
     id: number,
     patch: Partial<NewInstallmentPlan>,

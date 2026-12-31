@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { NewTransaction } from '#src/data/dataSource.ts'
 import { parseMoneyToCents } from '#src/engine/money.ts'
@@ -7,11 +7,18 @@ import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { TransactionSeed } from '../actions'
-import { initialFields, type FormFields, type Setter } from './transactionFormState'
+import { initialFields, type FormFields } from './transactionFormState'
 import { type InstallmentDraft, type InstallmentIntent } from './installmentIntent'
 import { initialDraft } from './transactionFormSupport'
-import { useBusyReporting, useDirtyReporting, useRevokeStagedOnUnmount, useTransactionSave } from './useTransactionSave'
-import { FormActions, FormBody } from './TransactionFormParts'
+import {
+  useBusyReporting,
+  useDirtyReporting,
+  useRevokeStagedOnUnmount,
+  useTransactionSave,
+  useUnsureReporting,
+} from './useTransactionSave'
+import { AsSent } from './AsSent'
+import { FormActions, FormBody, FormError } from './TransactionFormParts'
 import { useBudgetMonthRule } from './budgetMonthRule'
 import { FarMonthConfirm } from './FarMonthConfirm'
 import { useFarMonthAsk } from './useFarMonthAsk'
@@ -53,10 +60,36 @@ interface FormProps {
   onTrapPausedChange?: ((paused: boolean) => void) | undefined
   /** Raised from the press of the save button until the save and its receipts have landed or failed. */
   onBusyChange?: ((busy: boolean) => void) | undefined
+  /** Told what may be saved without the form knowing, in words, and null once there is nothing. */
+  onUnsureChange?: ((what: string | null) => void) | undefined
+  /** The way out while what was sent has had no answer, which asks first. */
+  onLeaveUnanswered?: (() => void) | undefined
   /** Passed through to the receipts strip; absent in read-only sessions. */
   actions?: ExpenseActions | undefined
   view: 'fields' | 'installment'
   onViewChange: (view: 'fields' | 'installment') => void
+}
+
+/** Sets one field of a form's state. */
+const setterOf =
+  <T,>(setAll: Dispatch<SetStateAction<T>>) =>
+  <K extends keyof T>(
+    key: K,
+    value: T[K],
+  ) =>
+    setAll((all) => ({ ...all, [key]: value }))
+
+/** What the form tells the sheet around it. */
+function useReports(
+  props: FormProps,
+  save: ReturnType<typeof useTransactionSave>,
+  form: FormFields,
+  draft: InstallmentDraft,
+) {
+  useDirtyReporting(form, draft, save.pendingFiles, save.savedId, props.onDirtyChange, props.onPartialSaveChange)
+  useRevokeStagedOnUnmount(save.pendingFiles)
+  useBusyReporting(save.busy, props.onBusyChange)
+  useUnsureReporting(save.unsure, props.onUnsureChange)
 }
 
 export function TransactionForm(props: FormProps) {
@@ -67,23 +100,16 @@ export function TransactionForm(props: FormProps) {
   const [draft, setDraft] = useState<InstallmentDraft>(() => initialDraft(editing, model, seed))
   const month = useBudgetMonthRule(model, editing, seed, form, setForm)
   const far = useFarMonthAsk(model, form, editing, seed, props.onTrapPausedChange)
-  const save = useTransactionSave({ ...props, form, draft, format, showToast, askFirst: far.ask })
-  useDirtyReporting(form, draft, save.pendingFiles, save.savedId, props.onDirtyChange, props.onPartialSaveChange)
-  useRevokeStagedOnUnmount(save.pendingFiles)
-  useBusyReporting(save.busy, props.onBusyChange)
-
-  const set: Setter = (
-    key,
-    value,
-  ) => setForm((f) => ({ ...f, [key]: value }))
-  const setDraftField: <K extends keyof InstallmentDraft>(
-    key: K,
-    value: InstallmentDraft[K],
-  ) => void = (
-    key,
-    value,
-  ) => setDraft((d) => ({ ...d, [key]: value }))
-
+  const save = useTransactionSave({
+    ...props,
+    ...{ form, draft, format, showToast, askFirst: far.ask },
+    showSent: (sent) => {
+      setForm(sent.form)
+      setDraft(sent.draft)
+      onViewChange('fields')
+    },
+  })
+  useReports(props, save, form, draft)
   return (
     <form
       className={styles.form}
@@ -95,24 +121,30 @@ export function TransactionForm(props: FormProps) {
         void save.submit()
       }}
     >
-      <FormBody
-        {...{ view, model, editing, form, set, setForm, draft, setDraftField }}
-        err={save.err}
-        amountCents={Math.abs(parseMoneyToCents(form.amount, format) || 0)}
-        onTrapPausedChange={props.onTrapPausedChange}
-        actions={props.actions}
-        onViewChange={onViewChange}
-        receiptTargetId={editing?.id ?? save.savedId}
-        pendingFiles={save.pendingFiles}
-        onPendingChange={save.setPendingFiles}
-        seed={seed}
-        onLeave={props.queue?.onLeave}
-        month={month}
-      />
+      <AsSent when={save.busy || save.unanswered}>
+        <FormBody
+          {...{ view, model, editing, form, setForm, draft }}
+          set={setterOf(setForm)}
+          setDraftField={setterOf(setDraft)}
+          err={save.err}
+          amountCents={Math.abs(parseMoneyToCents(form.amount, format) || 0)}
+          onTrapPausedChange={props.onTrapPausedChange}
+          actions={props.actions}
+          onViewChange={onViewChange}
+          receiptTargetId={editing?.id ?? save.savedId}
+          pendingFiles={save.pendingFiles}
+          onPendingChange={save.setPendingFiles}
+          seed={seed}
+          onLeave={props.queue?.onLeave}
+          month={month}
+        />
+      </AsSent>
+      {seed?.queue ? null : <FormError message={view === 'fields' ? save.err : null} />}
       <FormActions
         {...props}
         err={save.err}
         busy={save.busy}
+        unanswered={save.unanswered}
         uploading={save.uploading}
         retrying={save.savedId != null}
       />

@@ -63,7 +63,7 @@ describe('useExpenseActions', () => {
     await act(async () => {
       await result.current!.createTransaction(newTxn)
     })
-    expect(createTransaction).toHaveBeenCalledWith(newTxn)
+    expect(createTransaction).toHaveBeenCalledWith(newTxn, undefined)
     expect(applyPatch).toHaveBeenCalledOnce()
     expect(dataset.transactions).toHaveLength(1)
     expect(dataset.transactions[0]?.id).toBe(42)

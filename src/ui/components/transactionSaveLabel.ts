@@ -9,12 +9,15 @@ export function saveLabel({
   uploading,
   editing,
   retrying,
+  unanswered = false,
   queueLeft,
 }: {
   busy: boolean
   uploading: { done: number; total: number } | null
   editing: Transaction | null
   retrying: boolean
+  /** The last press got no answer, so this one sends the same again. */
+  unanswered?: boolean
   /** How many captured payments wait after this one, when the form is one of a queue. */
   queueLeft?: number | undefined
 }): string {
@@ -23,6 +26,7 @@ export function saveLabel({
   // user corrected while the banner was up.
   if (retrying) return busy ? 'Retrying\u2026' : 'Save and retry'
   if (busy) return 'Saving\u2026'
+  if (unanswered) return 'Try again'
   if (editing) return 'Save changes'
   return queueLeft ? `Add and next (${queueLeft} left)` : 'Add transaction'
 }

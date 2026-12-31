@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A payment is saved once)
+
+- **A payment is no longer saved twice when the connection drops while you add it.** The payment could be saved and the answer lost on the way back. Chrome then sent it again by itself, and in Safari pressing Add again added a second one. Keel now sends it again itself, twice at most, and however often it arrives it is saved once. It holds for one payment, several, instalments, a reimbursement, an import and To review.
+- **When there is still no answer, the form says so, and which payment may already be saved.** It shows what was sent, and that cannot be changed: Try again sends the same once more, and nothing is added twice. Leave asks first and says to look in Transactions. A reimbursement is still waiting there when you close its sheet and open it again. Closing the app forgets it, so look in Transactions first. Correct a payment there once it is saved.
+- **To review no longer says that a payment was already decided** when the one who decided it was you, a moment earlier, and the answer was lost. A payment that was added or dismissed elsewhere leaves the list, and Keel says where to look.
+
 ## December 2026 (The list's buttons, and bars that show they scroll)
 
 - **On Transactions, Filters and Select are together at the right, with Flagged and Plans at the left.** The number of items and the net spend have a line of their own underneath. All of it stays at the top while you scroll, unless the screen is too short to show it and a transaction too, as on a phone held sideways. Where the screen is narrow or the text large, a button's word gives way to its icon, starting with Flagged.

@@ -28,6 +28,8 @@ export interface DecisionExtras {
   inTurn?: string | undefined
   /** The key of earlier decisions this one waits for too (`PendingAction.after`). */
   after?: string | undefined
+  /** What the message says when no answer came, so that the payment may have been added. Only an add has it. */
+  inDoubt?: string | undefined
   /** Set for an answer to a question about the payment, which may leave it in the list. */
   answer?: AnswerHeld | undefined
 }

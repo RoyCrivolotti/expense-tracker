@@ -1,6 +1,8 @@
 import type { NewTransaction } from './dataSource'
 import type { Transaction } from '../types'
-import { ApiError, req, reqKept } from './apiClient'
+import { MaybeSavedError, untilAnswered } from './addOnce'
+import { ApiError, keyed, req, reqKept } from './apiClient'
+import { pressed } from './press'
 import type { CardBill } from '../domain/capture/cardBill'
 import type { PossibleMatch } from '../domain/capture/duplicate'
 import type { SameQuestion } from '../domain/capture/sameMoney'
@@ -30,6 +32,8 @@ export interface RecommendationInfo {
    * when the server has just refused to add the payment for that entry: the row it was to become. Null when there is nothing to ask.
    */
   samePayment?: (SameQuestion & { refused?: SavedRow }) | null
+  /** What was sent to add the payment and got no answer yet (`unansweredAdd`), set here. The payment may be added. */
+  sent?: NewTransaction | undefined
   /**
    * What the person's own decisions on earlier pushes say the payment becomes: their description and category for the
    * merchant, the type, account and amount the push's wording taught. Null for a recommendation no push made.
@@ -116,21 +120,37 @@ export const path = (
   action: string,
 ) => `/api/recommendations/${encodeURIComponent(id)}/${action}`
 
+/** What was sent to add each payment, from the press until it is known how it ended. */
+const unanswered = new Map<string, NewTransaction>()
+
+/**
+ * What was sent to add the payment, when nothing has said what became of it. The card and the form then send that again
+ * and nothing else, so it is read from here and not kept by either: closing the form leaves it to the card.
+ */
+export const unansweredAdd = (id: string): NewTransaction | undefined => unanswered.get(id)
+
+/** The payment was taken off the list, so nothing is to be sent again for it. */
+export const forgetAdd = (id: string): unknown => unanswered.delete(id)
+
 /**
  * Creates the transaction the person edited and marks the recommendation done, in one request. Rejects with
  * `PossibleDuplicateError`, and nothing created, when it may be an entry already in the app, which the person answers first.
  */
 export async function submitRecommendation(
   id: string,
-  input: NewTransaction,
+  asked: NewTransaction,
 ): Promise<Transaction> {
+  // Whatever asks, one that got no answer is sent again as it was.
+  const input = unanswered.get(id) ?? asked
+  unanswered.set(id, input)
   try {
-    return await reqKept<Transaction>(path(id, 'submit'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(input),
-    })
+    const saved = await pressed(input, ({ key }) =>
+      untilAnswered(key, () => reqKept<Transaction>(path(id, 'submit'), keyed(key, input))),
+    )
+    forgetAdd(id)
+    return saved
   } catch (error) {
+    if (!(error instanceof MaybeSavedError)) forgetAdd(id)
     const match = duplicateOf(error)
     throw match ? new PossibleDuplicateError(match, input) : error
   }

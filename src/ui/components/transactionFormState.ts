@@ -98,7 +98,7 @@ function isOutflow(txn: { type?: TxnType | undefined; amountCents?: number | und
   return txn.type === 'investment' && (txn.amountCents ?? 0) < 0
 }
 
-/** Seed the form from an existing transaction, a recurring suggestion, or sensible defaults. */
+/** Seed the form from an existing transaction, one sent before, a recurring suggestion, or sensible defaults. */
 export function initialFields(
   editing: Transaction | null,
   model: ExpenseModel,
@@ -127,19 +127,20 @@ function startingFields(
   format: MoneyFormat,
   seed?: TransactionSeed,
 ): FormFields {
-  if (editing) {
+  const saved = editing ?? seed?.sent
+  if (saved) {
     return {
-      type: editing.type,
-      outflow: isOutflow(editing),
-      amount: formatMoneyInput(Math.abs(editing.amountCents), format),
-      description: editing.description,
-      categoryId: editing.categoryId,
-      accountId: editing.accountId,
-      date: editing.date,
-      budgetMonth: editing.budgetMonth,
-      notes: editing.notes ?? '',
-      flagId: editing.flagId ?? null,
-      labelIds: editing.labelIds ?? [],
+      type: saved.type,
+      outflow: isOutflow(saved),
+      amount: formatMoneyInput(Math.abs(saved.amountCents), format),
+      description: saved.description,
+      categoryId: saved.categoryId,
+      accountId: saved.accountId,
+      date: saved.date,
+      budgetMonth: saved.budgetMonth,
+      notes: saved.notes ?? '',
+      flagId: saved.flagId ?? null,
+      labelIds: editing?.labelIds ?? [],
     }
   }
   const defaults = defaultFields(model)

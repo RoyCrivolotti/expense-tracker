@@ -106,7 +106,7 @@ it('says it at once and after a reload when the very first request got no answer
   await chooseFile(container, csvOf(250))
   confirm()
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'The first 100 of 250 transactions may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again',
+    'The first 100 of 250 transactions may or may not have been saved (Failed to fetch). Confirm again: they will not be added twice.',
   )
   expect(screen.getByText('250 rows ready')).toBeInTheDocument()
   unmount()
@@ -326,4 +326,21 @@ it('imports, and says what stopped, in a browser that keeps nothing and has no l
   confirm()
   expect(await screen.findByRole('alert')).toHaveTextContent('Imported 100 of 250 transactions')
   refuse.mockRestore()
+})
+
+it('sends the request that got no answer again with its own key when the rest is confirmed', async () => {
+  const { container, createTransactions } = renderSection(
+    answers(ok, () => Promise.reject(new TypeError('Failed to fetch'))),
+    'ana',
+  )
+  await chooseFile(container, csvOf(250))
+  confirm()
+  await screen.findByRole('alert')
+  confirm()
+  await waitFor(() => expect(createTransactions).toHaveBeenCalledTimes(4))
+  const calls = vi.mocked(createTransactions).mock.calls as unknown as [NewTransaction[], string][]
+  const [saved, lost, again, last] = calls
+  expect(again).toEqual(lost)
+  expect(new Set([saved![1], lost![1], last![1]]).size).toBe(3)
+  await settled()
 })

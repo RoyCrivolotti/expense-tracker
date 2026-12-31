@@ -111,7 +111,9 @@ function ReimbursementSheet({
           model={model}
           busy={reimbursement.busy}
           error={reimbursement.error}
+          sent={reimbursement.unanswered}
           onCancel={reimbursement.cancel}
+          onLeave={reimbursement.leave}
           onRecord={reimbursement.record}
         />
       )}

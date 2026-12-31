@@ -2,6 +2,8 @@ import type { NewInstallmentPlan, NewTransaction } from '#src/data/dataSource.ts
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseActions } from '../actions'
 import { splitInstallmentCents } from '#src/domain/engine/installments.ts'
+import { MaybeSavedError } from '#src/data/addOnce.ts'
+import { pressed } from '#src/data/press.ts'
 import type { InstallmentIntent } from './installmentIntent'
 
 /** Day-of-month (1-31) from an ISO date, or null when unparseable. */
@@ -44,18 +46,20 @@ function planFromInput(
 }
 
 /**
- * Create a plan and link a transaction to it in one step. If linking fails
+ * Create a plan and link a transaction to it in one step. If linking is refused
  * after the plan is created, delete the plan so we don't leave an orphan with
  * no payments (best-effort: a cleanup failure is logged, not thrown, so the
- * caller still surfaces the original error).
+ * caller still surfaces the original error). When either got no answer the plan
+ * stays: the form sends `input` again as it was, and that finds both.
  */
-async function createPlanAndLink<T>(
+function createPlanAndLink<T>(
   actions: ExpenseActions,
   input: NewTransaction,
   intent: Extract<InstallmentIntent, { kind: 'new' }>,
   link: (
     planId: number,
     amountCents: number,
+    key: string,
   ) => Promise<T>,
 ): Promise<T> {
   const { plan, amountCents } = planFromInput(
@@ -64,19 +68,20 @@ async function createPlanAndLink<T>(
     intent.installmentIndex,
     intent.splitTotal ?? false,
   )
-  const created = await actions.createInstallmentPlan(plan)
-  try {
-    // `return await`, deliberately: a bare `return link(...)` settles outside
-    // this try, so a rejected link would skip the rollback below entirely.
-    return await link(created.id, amountCents)
-  } catch (error) {
+  return pressed(input, async (press) => {
+    const { id: planId } = await press.step('plan', (key) => actions.createInstallmentPlan(plan, key))
     try {
-      await actions.deleteInstallmentPlan(created.id)
-    } catch (cleanupError) {
-      console.error('Failed to roll back orphaned installment plan', cleanupError)
+      return await press.step('payment', (key) => link(planId, amountCents, key))
+    } catch (error) {
+      if (error instanceof MaybeSavedError) throw error
+      try {
+        await actions.deleteInstallmentPlan(planId)
+      } catch (cleanupError) {
+        console.error('Failed to roll back orphaned installment plan', cleanupError)
+      }
+      throw error
     }
-    throw error
-  }
+  })
 }
 
 /**
@@ -88,26 +93,16 @@ async function createPlanAndLink<T>(
 export async function createTransactionWithIntent(
   actions: ExpenseActions,
   input: NewTransaction,
-  intent?: InstallmentIntent,
+  intent: InstallmentIntent | undefined,
 ): Promise<Transaction> {
   if (intent?.kind === 'new') {
-    return createPlanAndLink(actions, input, intent, (planId, amountCents) =>
-      actions.createTransaction({
-        ...input,
-        amountCents,
-        planId,
-        installmentIndex: intent.installmentIndex,
-      }),
+    return createPlanAndLink(actions, input, intent, (planId, amountCents, key) =>
+      actions.createTransaction({ ...input, amountCents, planId, installmentIndex: intent.installmentIndex }, key),
     )
   }
-  if (intent?.kind === 'link') {
-    return actions.createTransaction({
-      ...input,
-      planId: intent.planId,
-      installmentIndex: intent.installmentIndex,
-    })
-  }
-  return actions.createTransaction(input)
+  const row =
+    intent?.kind === 'link' ? { ...input, planId: intent.planId, installmentIndex: intent.installmentIndex } : input
+  return pressed(input, (press) => press.step('payment', (key) => actions.createTransaction(row, key)))
 }
 
 /** Update a transaction, applying whatever installment intent the form collected. */
@@ -115,7 +110,7 @@ export async function updateTransactionWithIntent(
   actions: ExpenseActions,
   id: number,
   input: NewTransaction,
-  intent?: InstallmentIntent,
+  intent: InstallmentIntent | undefined,
 ): Promise<void> {
   if (intent?.kind === 'new') {
     await createPlanAndLink(actions, input, intent, (planId, amountCents) =>
@@ -145,7 +140,8 @@ export async function updateTransactionWithIntent(
 
 /**
  * Save the form: an update when the row is known, else a create. A create from a captured payment goes through that
- * recommendation instead, which makes the row and settles it in one write, so a plan cannot ride along.
+ * recommendation instead, which makes the row and settles it in one write, so a plan cannot ride along. After a
+ * `MaybeSavedError` the caller sends the same `input` object again, and nothing else (`pressed`).
  */
 export async function saveTransaction(
   actions: ExpenseActions,

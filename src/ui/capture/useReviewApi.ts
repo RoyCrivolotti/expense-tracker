@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { dismissRecommendation } from '#src/data/recommendationDecisionsApi.ts'
+import { forgetAdd } from '#src/data/recommendationsApi.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { SeriesFit } from '#src/domain/capture/seriesMatch.ts'
 import type { WaitingTotals } from '#src/domain/capture/totals.ts'
@@ -111,7 +112,10 @@ export function useReviewApi(core: ReviewCore): ReviewApi {
   useLayoutEffect(() => list.answerWith(answer))
 
   const dontAdd = (view: ReviewView) => {
-    decide(view.rec.id, dismissed(view), `remove ${name(view)}`, () => dismissRecommendation(view.rec.id))
+    decide(view.rec.id, dismissed(view), `remove ${name(view)}`, async () => {
+      await dismissRecommendation(view.rec.id)
+      forgetAdd(view.rec.id)
+    })
   }
   const rememberFor = (v: ReviewView) =>
     rememberCardOf(v, (key, accountId) => setLinked((held) => new Map(held).set(key, accountId)))

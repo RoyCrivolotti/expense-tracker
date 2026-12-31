@@ -2,9 +2,11 @@
  * The routes for goal scenarios, installment plans and the wealth accounts and check-ins, areas `apiDataSource` is
  * assembled from.
  */
+import { newRequestKey } from '../domain/data/requestKey'
 import type { GoalScenario, InstallmentPlan, WealthAccount, WealthCheckin } from '../types'
 import type { NewGoalScenario, NewInstallmentPlan, NewWealthAccount, NewWealthCheckin } from './dataSource'
-import { req } from './apiClient'
+import { untilAnswered } from './addOnce'
+import { keyed, req } from './apiClient'
 import { BASE, type Routes } from './apiRoutes'
 
 /** Goal scenarios and installment plans. */
@@ -41,12 +43,10 @@ export const planningRoutes: Routes<
   deleteScenario: async (id: number) => {
     await req(`${BASE}/scenarios/${id}`, { method: 'DELETE' })
   },
-  createInstallmentPlan: (input: NewInstallmentPlan) =>
-    req<InstallmentPlan>(`${BASE}/installment-plans`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(input),
-    }),
+  createInstallmentPlan: (
+    input: NewInstallmentPlan,
+    key = newRequestKey(),
+  ) => untilAnswered(key, () => req<InstallmentPlan>(`${BASE}/installment-plans`, keyed(key, input))),
   updateInstallmentPlan: (
     id: number,
     patch: Partial<NewInstallmentPlan>,

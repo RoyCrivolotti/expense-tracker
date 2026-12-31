@@ -1,4 +1,3 @@
-import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { RecommendationInfo } from '#src/data/recommendationsApi.ts'
 import type { CardBillOutcome } from '#src/domain/capture/cardBill.ts'
 import type { SeriesHint } from '#src/domain/capture/seriesMatch.ts'
@@ -22,6 +21,7 @@ import { namesToOffer } from './reviewNames'
 import { messageDateNotice, monthEdgeNotice } from './reviewNotice'
 import type { ExpenseModel } from '../expenseModel'
 import { historyOf, taught } from './reviewReading'
+import { asSent } from './reviewSent'
 import { NO_HINT, seriesReading } from './reviewSeries'
 
 /** The seven things a payment becomes, worked out from the push and the person's own history. Never stored. */
@@ -173,7 +173,7 @@ export function describeRecommendation(
   const reasons = fill ? found.filter((r) => !NAMED_BY_SERIES.has(r)) : found
   const description = fill?.description ?? history.label ?? merchant ?? ''
   const cardBill = cardBillOf(rec, hint, dated.edgeDays)
-  return {
+  const view = {
     rec,
     askCard,
     type,
@@ -191,6 +191,7 @@ export function describeRecommendation(
     names: namesToOffer(rec.suggestion, hinted.hint, model),
     cardBill,
   }
+  return rec.sent ? asSent(view, rec.sent, model) : view
 }
 
 const noticeOf = (view: ReviewView) => {
@@ -210,6 +211,7 @@ export function seedOf(
   const foreign = view.reasons.includes('foreign')
   return {
     recommendationId: view.rec.id,
+    sent: view.rec.sent,
     date: view.date,
     budgetMonth: view.budgetMonth,
     // Cents in another currency are not euros: the person types what the bank charged.
@@ -235,31 +237,5 @@ export function seedOf(
           },
         }
       : {}),
-  }
-}
-
-/** The transaction one tap adds. Null unless one tap is allowed, so a caller cannot add a payment in doubt. */
-export function transactionOf(view: ReviewView): NewTransaction | null {
-  const { type, amountCents, accountId, categoryId } = view
-  if (
-    !view.oneTap ||
-    type === null ||
-    type === 'investment' ||
-    type === 'refund' ||
-    amountCents === null ||
-    accountId === null ||
-    categoryId === null
-  )
-    return null
-  return {
-    date: view.date,
-    budgetMonth: view.budgetMonth,
-    description: view.description,
-    accountId,
-    categoryId,
-    type,
-    amountCents,
-    cancelled: false,
-    flagId: null,
   }
 }

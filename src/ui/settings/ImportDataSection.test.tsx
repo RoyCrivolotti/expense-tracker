@@ -142,7 +142,7 @@ describe('ImportDataSection, a file of more rows than a request takes', () => {
     expect(sent.slice(200)).toEqual(named(101, 250))
   })
 
-  it('warns that the request that failed may be there twice when the server did not say it refused it', async () => {
+  it('says that confirming again adds nothing twice when the server did not say it refused it', async () => {
     let calls = 0
     const { container } = renderSection(() => {
       calls += 1
@@ -152,7 +152,7 @@ describe('ImportDataSection, a file of more rows than a request takes', () => {
     confirm()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('may or may not have been saved (Failed to fetch)')
-    expect(alert).toHaveTextContent('Look in Transactions before you confirm again')
+    expect(alert).toHaveTextContent('Confirm again for the 150 left: none will be added twice.')
     expect(screen.getByText('150 rows ready')).toBeInTheDocument()
   })
 

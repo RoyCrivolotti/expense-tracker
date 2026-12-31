@@ -209,6 +209,8 @@
 }
 
 .actions {
+  /* Scrolled to (LeaveButton), it stops clear of the home indicator. */
+  scroll-margin-bottom: calc(16px + env(safe-area-inset-bottom));
   display: flex;
   /* With large text, Delete, Duplicate and Save do not fit one line on a phone: Save takes the next line whole. */
   flex-wrap: wrap;

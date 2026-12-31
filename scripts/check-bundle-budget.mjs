@@ -29,17 +29,16 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for the way a strip of options reaches the control it draws, measured at 171,298; what measures the
-// strip waits in the chunks that have one. It keeps some 500 bytes over that.
-const START_MAX_GZIP = 171_800
-// TOTAL last raised for the strips of options that are sized to the screen, measured at 450,231. It keeps some 500 bytes
-// over that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 450_700
+// START last raised for sending an add again until it is answered, with the key that saves it once, measured at 172,377.
+const START_MAX_GZIP = 172_700
+// TOTAL last raised for the same, measured at 453,327. It keeps some 500 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 453_800
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
-const CAPTURE_MAX_GZIP = 39_700
+// Last raised for the row that shows what was sent and got no answer, measured at 39,932.
+const CAPTURE_MAX_GZIP = 40_400
 
 function gzipBytes(path) {
   return gzipSync(readFileSync(path)).length

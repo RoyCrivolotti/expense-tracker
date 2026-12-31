@@ -1,5 +1,5 @@
 import { createContext, createElement, useEffect } from 'react'
-import { NOT_SAVED } from '#src/data/apiClient.ts'
+import type { NOT_SAVED, STILL_UNSURE } from '#src/data/apiClient.ts'
 import { LockIcon } from './LockIcon'
 import { useToast } from '../hooks/useToast'
 
@@ -29,7 +29,7 @@ export const NOTICE_OVER_SHEETS = 'data-notice-over-sheets'
  * over it. Nothing signs in by itself: a Wi-Fi that wants a sign-in of its own can look the same as a session that ended.
  */
 export function useSignInNotice(
-  said: typeof SIGN_IN_ENDED | typeof NOT_SAVED | null,
+  said: typeof SIGN_IN_ENDED | typeof NOT_SAVED | typeof STILL_UNSURE | null,
   signInAgain: () => void,
 ): void {
   const { showToast, dismissToast } = useToast()
@@ -42,7 +42,7 @@ export function useSignInNotice(
       { heldAs: HELD_AS, underSheets: said === SIGN_IN_ENDED, icon: createElement(LockIcon), roomAs: HELD_NOTICE_ROOM },
     )
     const page = document.documentElement
-    page.toggleAttribute(NOTICE_OVER_SHEETS, said === NOT_SAVED)
+    page.toggleAttribute(NOTICE_OVER_SHEETS, said !== SIGN_IN_ENDED)
     return () => {
       page.removeAttribute(NOTICE_OVER_SHEETS)
       dismissToast?.(HELD_AS)

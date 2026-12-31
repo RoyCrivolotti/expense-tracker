@@ -52,8 +52,11 @@ export function planningWrites(
       await source.deleteScenario!(id)
       applyPatch((d) => patchAfterScenarioDelete(d, id))
     },
-    createInstallmentPlan: async (input) => {
-      const plan = await source.createInstallmentPlan!(input)
+    createInstallmentPlan: async (
+      input,
+      key,
+    ) => {
+      const plan = await source.createInstallmentPlan!(input, key)
       applyPatch((d) => patchAfterInstallmentPlanCreate(d, plan))
       return plan
     },

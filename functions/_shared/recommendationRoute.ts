@@ -1,4 +1,5 @@
 import type { Decision } from '#src/domain/application/recommendationService.ts'
+import { ALREADY_DECIDED } from '#src/domain/capture/alreadyDecided.ts'
 import { RECOMMENDATION_ID_PATTERN } from '#src/domain/application/recommendationService.ts'
 import { HttpError } from './http'
 import { routeParam } from './params'
@@ -16,7 +17,7 @@ export function refuse(decision: Extract<Decision, { ok: false }> | { ok: false;
     case 'missing':
       throw new HttpError(404, 'Recommendation not found')
     case 'decided':
-      throw new HttpError(409, 'This recommendation was already decided')
+      throw new HttpError(409, ALREADY_DECIDED)
     case 'unconfirmed':
       throw new HttpError(409, 'You have added payments worded like this, so this needs a second tap')
     case 'no-transaction':

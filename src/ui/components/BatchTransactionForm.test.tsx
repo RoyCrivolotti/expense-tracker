@@ -312,4 +312,18 @@ describe('BatchTransactionForm — save', () => {
     await waitFor(() => expect(actions.createTransactions).toHaveBeenCalledTimes(1))
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  it('has another key for the next ones once these are saved', async () => {
+    const createTransactions = vi.fn().mockResolvedValue(undefined)
+    renderForm(makeActions({ createTransactions }))
+    fireEvent.change(amountInputs()[0]!, { target: { value: '5' } })
+    fireEvent.change(descriptionInputs()[0]!, { target: { value: 'Snack' } })
+    for (const times of [1, 2]) {
+      await waitFor(() => expect(screen.getByRole('button', { name: /add 1 transaction/i })).toBeEnabled())
+      fireEvent.click(screen.getByRole('button', { name: /add 1 transaction/i }))
+      await waitFor(() => expect(createTransactions).toHaveBeenCalledTimes(times))
+    }
+    const [first, second] = createTransactions.mock.calls.map((call: unknown[]) => call[1])
+    expect(second).not.toBe(first)
+  })
 })

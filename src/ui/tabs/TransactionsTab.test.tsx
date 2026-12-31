@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '#src/data/apiClient.ts'
 import type { Account, ExpenseDataset } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import { makeDataset, makeFlag, makeTransaction } from '#src/testing/factories.ts'
@@ -252,6 +253,7 @@ describe('TransactionsTab reimbursements', () => {
     await waitFor(() => expect(actions.updateTransactions).toHaveBeenCalledWith([7], { settledBy: 99, flagId: null }))
     expect(actions.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'refund', amountCents: 10_000 }),
+      expect.stringMatching(/^[0-9a-f]{32}$/),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -259,13 +261,13 @@ describe('TransactionsTab reimbursements', () => {
   it('stays open and says why when the payment could not be recorded', async () => {
     const actions = makeActions({
       createTransaction: vi.fn().mockResolvedValue(makeTransaction({ id: 99 })),
-      updateTransactions: vi.fn().mockRejectedValue(new Error('Receipt storage is full')),
+      updateTransactions: vi.fn().mockRejectedValue(new ApiError('A line was deleted', 400)),
     })
     const { user, sheet } = await openSettleSheet(actions)
 
     await user.click(within(sheet).getByRole('button', { name: /^Record / }))
 
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Receipt storage is full')
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('A line was deleted. Nothing was recorded')
     expect(sheet).toBeInTheDocument()
   })
 

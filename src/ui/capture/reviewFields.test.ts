@@ -3,7 +3,8 @@ import { makeTransaction } from '#src/testing/factories.ts'
 import { pushAt, arrivedAt, askedAgainst, makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
-import { describeRecommendation, seedOf, transactionOf } from './reviewFields'
+import { describeRecommendation, seedOf } from './reviewFields'
+import { transactionOf } from './reviewSent'
 
 const model = makeReviewModel()
 const merchants = buildMerchantIndex(model.dataset.transactions, '2026-11-14')

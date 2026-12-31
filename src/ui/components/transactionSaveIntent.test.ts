@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { NewTransaction } from '#src/data/dataSource.ts'
+import { MaybeSavedError } from '#src/data/addOnce.ts'
+import { ApiError } from '#src/data/apiClient.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { createTransactionWithIntent, updateTransactionWithIntent } from './transactionSaveIntent'
+
+/** The key goes with the request: what it is, and that it stays the same, is for `press.test.ts`. */
+const KEY = expect.any(String) as string
 
 const input: NewTransaction = {
   date: '2026-01-15',
@@ -28,12 +33,12 @@ describe('createTransactionWithIntent', () => {
     })
 
     expect(createInstallmentPlan).toHaveBeenCalledTimes(1)
-    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ planId: 9, installmentIndex: 14 }))
+    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ planId: 9, installmentIndex: 14 }), KEY)
   })
 
   it('rolls back the created plan when linking the transaction fails', async () => {
     const createInstallmentPlan = vi.fn().mockResolvedValue({ id: 9 })
-    const createTransaction = vi.fn().mockRejectedValue(new Error('network down'))
+    const createTransaction = vi.fn().mockRejectedValue(new ApiError('refused', 409))
     const deleteInstallmentPlan = vi.fn().mockResolvedValue(undefined)
     const actions = makeActions({ createInstallmentPlan, createTransaction, deleteInstallmentPlan })
 
@@ -43,14 +48,14 @@ describe('createTransactionWithIntent', () => {
         totalCount: 24,
         installmentIndex: 14,
       }),
-    ).rejects.toThrow('network down')
+    ).rejects.toThrow('refused')
 
     expect(deleteInstallmentPlan).toHaveBeenCalledWith(9)
   })
 
   it('does not swallow the original error if the rollback delete also fails', async () => {
     const createInstallmentPlan = vi.fn().mockResolvedValue({ id: 9 })
-    const createTransaction = vi.fn().mockRejectedValue(new Error('network down'))
+    const createTransaction = vi.fn().mockRejectedValue(new ApiError('refused', 409))
     const deleteInstallmentPlan = vi.fn().mockRejectedValue(new Error('delete also failed'))
     const actions = makeActions({ createInstallmentPlan, createTransaction, deleteInstallmentPlan })
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -61,7 +66,7 @@ describe('createTransactionWithIntent', () => {
         totalCount: 24,
         installmentIndex: 14,
       }),
-    ).rejects.toThrow('network down')
+    ).rejects.toThrow('refused')
 
     consoleError.mockRestore()
   })
@@ -77,9 +82,10 @@ describe('createTransactionWithIntent', () => {
       { kind: 'new', totalCount: 3, installmentIndex: 1, splitTotal: true },
     )
 
-    expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 18123 }))
+    expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 18123 }), KEY)
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ amountCents: -18123, planId: 9, installmentIndex: 1 }),
+      KEY,
     )
   })
 
@@ -106,8 +112,8 @@ describe('createTransactionWithIntent', () => {
         { kind: 'new', totalCount: count, installmentIndex: 1, splitTotal: true },
       )
 
-      expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: restCents }))
-      expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: firstCents }))
+      expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: restCents }), KEY)
+      expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: firstCents }), KEY)
       // The property under test, stated directly: this installment plus the remaining
       // (count - 1) at the plan's stored amount must equal the entered total.
       expect(firstCents + restCents * (count - 1)).toBe(totalCents)
@@ -141,8 +147,8 @@ describe('createTransactionWithIntent', () => {
       installmentIndex: 14,
     })
 
-    expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 5783 }))
-    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: -5783 }))
+    expect(createInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 5783 }), KEY)
+    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: -5783 }), KEY)
   })
 
   it('links to an existing plan without creating a new one', async () => {
@@ -153,23 +159,23 @@ describe('createTransactionWithIntent', () => {
     await createTransactionWithIntent(actions, input, { kind: 'link', planId: 3, installmentIndex: 5 })
 
     expect(createInstallmentPlan).not.toHaveBeenCalled()
-    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ planId: 3, installmentIndex: 5 }))
+    expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ planId: 3, installmentIndex: 5 }), KEY)
   })
 
   it('creates a plain transaction with no intent', async () => {
     const createTransaction = vi.fn().mockResolvedValue(undefined)
     const actions = makeActions({ createTransaction })
 
-    await createTransactionWithIntent(actions, input)
+    await createTransactionWithIntent(actions, input, undefined)
 
-    expect(createTransaction).toHaveBeenCalledWith(input)
+    expect(createTransaction).toHaveBeenCalledWith(input, KEY)
   })
 })
 
 describe('updateTransactionWithIntent', () => {
   it('rolls back the created plan when updating the transaction fails', async () => {
     const createInstallmentPlan = vi.fn().mockResolvedValue({ id: 11 })
-    const updateTransaction = vi.fn().mockRejectedValue(new Error('conflict'))
+    const updateTransaction = vi.fn().mockRejectedValue(new ApiError('conflict', 409))
     const deleteInstallmentPlan = vi.fn().mockResolvedValue(undefined)
     const actions = makeActions({ createInstallmentPlan, updateTransaction, deleteInstallmentPlan })
 
@@ -199,7 +205,7 @@ describe('createTransactionWithIntent — the created row', () => {
     const created = makeTransaction({ id: 42 })
     const actions = makeActions({ createTransaction: vi.fn().mockResolvedValue(created) })
 
-    await expect(createTransactionWithIntent(actions, input)).resolves.toBe(created)
+    await expect(createTransactionWithIntent(actions, input, undefined)).resolves.toBe(created)
   })
 
   it('resolves with the stored transaction on the link-to-existing-plan path', async () => {
@@ -239,7 +245,7 @@ describe('createTransactionWithIntent — the created row', () => {
     const deleteInstallmentPlan = vi.fn().mockResolvedValue(undefined)
     const actions = makeActions({
       createInstallmentPlan: vi.fn().mockResolvedValue({ id: 9 }),
-      createTransaction: vi.fn().mockRejectedValue(new Error('link failed')),
+      createTransaction: vi.fn().mockRejectedValue(new ApiError('link failed', 400)),
       deleteInstallmentPlan,
     })
 
@@ -252,5 +258,67 @@ describe('createTransactionWithIntent — the created row', () => {
       }),
     ).rejects.toThrow('link failed')
     expect(deleteInstallmentPlan).toHaveBeenCalledWith(9)
+  })
+})
+
+describe('a new plan whose answers are lost', () => {
+  const intent = { kind: 'new', totalCount: 24, installmentIndex: 14 } as const
+
+  it('keeps the plan when its payment may have been saved, for the next press to find', async () => {
+    const lost = new MaybeSavedError(new TypeError('Failed to fetch'))
+    const actions = makeActions({ createTransaction: vi.fn().mockRejectedValue(lost) })
+    await expect(createTransactionWithIntent(actions, { ...input }, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    expect(actions.deleteInstallmentPlan).not.toHaveBeenCalled()
+  })
+
+  it('sends the payment again to the same plan when the press before it got no answer', async () => {
+    const sofa = { ...input }
+    const createTransaction = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ id: 4 })
+    const createInstallmentPlan = vi.fn().mockResolvedValue({ id: 9 })
+    const actions = makeActions({ createInstallmentPlan, createTransaction })
+    await expect(createTransactionWithIntent(actions, sofa, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    await createTransactionWithIntent(actions, sofa, intent)
+    expect(createInstallmentPlan).toHaveBeenCalledTimes(1)
+    expect(createTransaction.mock.calls[1]).toEqual(createTransaction.mock.calls[0])
+    expect(createTransaction.mock.calls[0]).toEqual([
+      expect.objectContaining({ planId: 9 }),
+      (createInstallmentPlan.mock.calls[0] as unknown[])[1],
+    ])
+  })
+
+  // The review's fourth case: both saved, and the next press turned away before the server looked the key up.
+  it.each([401, 402, 403, 429])('keeps the plan when the press after that is turned away with %i', async (status) => {
+    const sofa = { ...input }
+    const actions = makeActions({
+      createInstallmentPlan: vi.fn().mockResolvedValue({ id: 9 }),
+      createTransaction: vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new ApiError('Not now', status))
+        .mockRejectedValueOnce(new ApiError('No room', 409)),
+    })
+    await expect(createTransactionWithIntent(actions, sofa, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    await expect(createTransactionWithIntent(actions, sofa, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    expect(actions.deleteInstallmentPlan).not.toHaveBeenCalled()
+    // A refusal that did look says that nothing was saved, so the plan has no payment.
+    await expect(createTransactionWithIntent(actions, sofa, intent)).rejects.toThrow('No room')
+    expect(actions.deleteInstallmentPlan).toHaveBeenCalledWith(9)
+  })
+
+  it('keeps the plan when linking an existing payment to it got no answer', async () => {
+    const lost = new TypeError('Failed to fetch')
+    const actions = makeActions({ updateTransaction: vi.fn().mockRejectedValue(lost) })
+    await expect(updateTransactionWithIntent(actions, 42, { ...input }, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    expect(actions.deleteInstallmentPlan).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing more when the plan itself got no answer', async () => {
+    const lost = new MaybeSavedError(new TypeError('Failed to fetch'))
+    const actions = makeActions({ createInstallmentPlan: vi.fn().mockRejectedValue(lost) })
+    await expect(createTransactionWithIntent(actions, { ...input }, intent)).rejects.toBe(lost)
+    expect(actions.createTransaction).not.toHaveBeenCalled()
   })
 })

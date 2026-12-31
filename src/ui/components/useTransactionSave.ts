@@ -4,7 +4,7 @@ import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { MoneyFormat } from '#src/engine/money.ts'
 import { revokeStaged, type PendingReceipt } from '#src/data/pendingReceipts.ts'
 import type { ToastApi } from '../hooks/useToast'
-import type { ExpenseActions } from '../actions'
+import type { ExpenseActions, TransactionSeed } from '../actions'
 import type { FormFields } from './transactionFormState'
 import type { InstallmentDraft, InstallmentIntent } from './installmentIntent'
 import {
@@ -17,9 +17,11 @@ import {
   validateForm,
 } from './transactionFormSupport'
 import { saveProblem } from '../saveProblem'
+import { useSent, type Sent } from './useSent'
 
 export interface SaveArgs {
   editing: Transaction | null
+  seed?: TransactionSeed | undefined
   form: FormFields
   draft: InstallmentDraft
   format: MoneyFormat
@@ -32,6 +34,11 @@ export interface SaveArgs {
   ) => Promise<Transaction | null>
   onClose: () => void
   onViewChange: (view: 'fields' | 'installment') => void
+  /**
+   * Shows what was sent, which may be saved: no answer came. The fields were off meanwhile, but a flag that was being
+   * made when the form was sent is put in it when it is ready.
+   */
+  showSent: (sent: { form: FormFields; draft: InstallmentDraft }) => void
   /** Asked once the form is valid, before anything is stored: true when it opened a question and the save must wait. */
   askFirst?: (() => boolean) | undefined
 }
@@ -43,13 +50,43 @@ export interface SaveFlow {
   savedId: number | null
   uploading: { done: number; total: number } | null
   err: string | null
+  /** What was sent got no answer, so the form shows that, can only send it again, and has its fields off (`useSent`). */
+  unanswered: boolean
+  /** What may be saved without the form knowing, in words, or null: it was sent and no answer has come. */
+  unsure: string | null
   /** `confirmed` once the person has answered the question `askFirst` opened. */
   submit: (confirmed?: boolean) => Promise<void>
 }
 
+/** What the form asks for now, or null while it is not valid or a question is open. */
+function askedOf(
+  { editing, form, draft, format, onViewChange, askFirst }: SaveArgs,
+  savedId: number | null,
+  setErr: (message: string) => void,
+  confirmed: boolean | undefined,
+): Sent | null {
+  const valid = validateForm(form, draft, format, setErr, onViewChange)
+  if (!valid) return null
+  // A retry after a partial save stores a row that is already there, and was asked about on the first press.
+  if (!confirmed && savedId == null && askFirst?.() === true) return null
+  return {
+    input: toInput(form, valid.cents, editing),
+    // `savedId` means a previous press created the row and only its receipts
+    // failed. Send that id so this becomes an update: going through the create
+    // path again would make a second transaction, and skipping onSubmit
+    // entirely would silently discard any field the user corrected meanwhile.
+    id: savedId ?? editing?.id,
+    // The plan intent was already applied on the first press; re-sending it
+    // would create a second installment plan alongside the first.
+    intent: savedId != null ? undefined : valid.intent,
+    form,
+    draft,
+  }
+}
+
 /** The save button's whole round trip: validate, store the row, labels, then receipts. */
 export function useTransactionSave(args: SaveArgs): SaveFlow {
-  const { editing, form, draft, format, showToast, actions, onSubmit, onClose, onViewChange } = args
+  const { editing, form, showToast, actions, onSubmit, onClose } = args
   const [busy, setBusy] = useState(false)
   // Owned here, not in ReceiptStrip: the id these upload against is only known
   // in `submit` below, and there is no channel back up from the strip.
@@ -59,6 +96,7 @@ export function useTransactionSave(args: SaveArgs): SaveFlow {
   const [savedId, setSavedId] = useState<number | null>(null)
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const sent = useSent(args)
   /**
    * The label set actually confirmed on the server for this session, advanced after
    * each successful save rather than read from `editing?.labelIds` directly. `editing`
@@ -89,45 +127,46 @@ export function useTransactionSave(args: SaveArgs): SaveFlow {
     setBusy(false)
   }
 
-  // A retry after a partial save stores a row that is already there, and was asked about on the first press.
-  const waitsForAnswer = (confirmed: boolean | undefined) => !confirmed && savedId == null && args.askFirst?.() === true
-
   const submit = async (confirmed?: boolean) => {
-    const valid = validateForm(form, draft, format, setErr, onViewChange)
-    if (!valid || waitsForAnswer(confirmed)) return
+    // The very same request, never the form as it is now: a changed one is another payment (`pressed`).
+    const asked = sent.unanswered ?? askedOf(args, savedId, setErr, confirmed)
+    if (!asked) return
     setBusy(true)
     setErr(null)
+    sent.sending(asked)
     try {
-      // `savedId` means a previous press created the row and only its receipts
-      // failed. Send that id so this becomes an update: going through the create
-      // path again would make a second transaction, and skipping onSubmit
-      // entirely would silently discard any field the user corrected meanwhile.
-      const targetId = savedId ?? editing?.id
-      // The plan intent was already applied on the first press; re-sending it
-      // would create a second installment plan alongside the first.
-      const intent = savedId != null ? undefined : valid.intent
-      const saved = await onSubmit(toInput(form, valid.cents, editing), targetId, intent)
-      const savedTxnId = saved?.id ?? targetId ?? null
+      const saved = await onSubmit(asked.input, asked.id, asked.intent)
+      sent.answered()
+      const savedTxnId = saved?.id ?? asked.id ?? null
       const labelsError = await saveLabelsIfChanged(
         actions,
         savedTxnId,
         form.labelIds,
         lastSavedLabelIds.current,
-        (saved) => {
-          lastSavedLabelIds.current = saved
-        },
+        (saved) => void (lastSavedLabelIds.current = saved),
       )
       await afterSave(savedTxnId)
       // After afterSave's own toast, not before: the toast has one slot, and the
       // transaction-saved message would otherwise overwrite this one immediately.
       if (labelsError) showToast(`Transaction saved, but labels were not: ${labelsError}`, 'error')
     } catch (e) {
-      setErr(saveProblem(e, 'Could not save'))
       setBusy(false)
+      if (sent.failed(e, asked)) args.showSent(asked)
+      else setErr(saveProblem(e, 'Could not save'))
     }
   }
 
-  return { busy, pendingFiles, setPendingFiles, savedId, uploading, err, submit }
+  return {
+    busy,
+    pendingFiles,
+    setPendingFiles,
+    savedId,
+    uploading,
+    err: err ?? sent.said,
+    unanswered: sent.unanswered !== null,
+    unsure: sent.unsure,
+    submit,
+  }
 }
 
 /**
@@ -174,6 +213,19 @@ export function useRevokeStagedOnUnmount(pendingFiles: PendingReceipt[]): void {
   useEffect(() => {
     return () => revokeStaged(stagedRef.current)
   }, [])
+}
+
+/** Tells the caller what may be saved without the form knowing, in words, until the form knows or goes. */
+export function useUnsureReporting(
+  unsure: string | null,
+  onUnsureChange: ((what: string | null) => void) | undefined,
+): void {
+  useEffect(() => {
+    onUnsureChange?.(unsure)
+    return () => onUnsureChange?.(null)
+    // As for useDirtyReporting: callers pass a setter inline, so only a change of `unsure` is news.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsure])
 }
 
 /** Tells the caller while a save is under way, from the press until it and its receipts have landed or failed. */

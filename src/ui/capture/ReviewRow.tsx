@@ -43,7 +43,7 @@ function Note({ note, failure }: { note: RowNote; failure: string | undefined })
     return (
       <span role="alert" className={styles.bad}>
         {note.text}
-        <span className={styles.srOnly}>: {failure}</span>
+        <span className={styles.srOnly}>: {failure ?? 'it may already be added'}</span>
       </span>
     )
   return <span className={styles[note.tone]}>{note.text}</span>

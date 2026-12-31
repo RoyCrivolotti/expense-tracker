@@ -1,5 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
-import { PossibleDuplicateError } from '#src/data/recommendationsApi.ts'
+import { MaybeSavedError } from '#src/data/addOnce.ts'
+import { ApiError } from '#src/data/apiClient.ts'
+import { PossibleDuplicateError, reloadRecommendations } from '#src/data/recommendationsApi.ts'
+import { ALREADY_DECIDED } from '#src/domain/capture/alreadyDecided.ts'
 import { UNDO_SHORTCUT } from '../components/toastShortcuts'
 import { useToast } from '../hooks/useToast'
 import type { Decide, ReviewCore } from './reviewContext'
@@ -26,6 +29,10 @@ function useHidden() {
   return { hidden, held, hide }
 }
 
+/** Someone decided the payment before: this person, when their add was saved and its answer lost, or another device. */
+const isDecided = (error: unknown) =>
+  error instanceof ApiError && error.status === 409 && error.message === ALREADY_DECIDED
+
 /**
  * Holds each decision for the undo window and keeps the payments it hides out of the list. A send that fails puts its
  * own payments back with the reason, and no other decision's. `done` is told once a payment has been decided on the
@@ -42,7 +49,7 @@ export function useReviewDecisions(
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map())
 
   const decide = useCallback<Decide>(
-    (id, message, failure, send, { putBack, also = [], touches = [], inTurn, after, answer } = {}) => {
+    (id, message, failure, send, { putBack, also = [], touches = [], inTurn, after, answer, inDoubt } = {}) => {
       // A payment that stays may be decided while what was said about it is held.
       const key = answer?.stays ? `${id} stays` : id
       if (held.current.has(key)) return
@@ -73,9 +80,14 @@ export function useReviewDecisions(
             if (e instanceof PossibleDuplicateError) {
               refused(id, e)
               showToast('Not added yet \u00b7 you may have entered this already.', 'info')
+            } else if (!answer && isDecided(e)) {
+              for (const decided of ids) done(decided)
+              reloadRecommendations()
+              showToast(ALREADY_DECIDED, 'error')
             } else {
-              if (!answer) setFailures((was) => new Map(was).set(id, messageOf(e)))
-              showToast(answer ? answer.failed(e) : `Couldn't ${failure}. It is back in the list.`, 'error')
+              const unsure = e instanceof MaybeSavedError ? inDoubt : undefined
+              if (!answer) setFailures((was) => new Map(was).set(id, unsure ?? messageOf(e)))
+              showToast(answer ? answer.failed(e) : (unsure ?? `Couldn't ${failure}. It is back in the list.`), 'error')
             }
           }
           release()

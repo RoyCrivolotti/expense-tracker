@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '#src/data/apiClient.ts'
 import type { ExpenseDataset, InstallmentPlan, Label, Transaction } from '#src/types.ts'
 import { defaultExpenseSettings } from '#src/engine/index.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
@@ -596,6 +597,7 @@ describe('TransactionModal — withdrawals', () => {
     await waitFor(() => expect(actions.createTransaction).toHaveBeenCalledTimes(1))
     expect(actions.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type, amountCents, description: 'Each type' }),
+      expect.stringMatching(/^[0-9a-f]{32}$/),
     )
   })
 
@@ -612,6 +614,7 @@ describe('TransactionModal — withdrawals', () => {
     await waitFor(() => expect(actions.createTransaction).toHaveBeenCalledTimes(1))
     expect(actions.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'investment', amountCents: -19_840 }),
+      expect.stringMatching(/^[0-9a-f]{32}$/),
     )
   })
 })
@@ -1120,7 +1123,7 @@ describe('TransactionModal, a queue of captured payments', () => {
   })
 
   it('leaves the ordinary add form and the edit form ending with their buttons, as before', async () => {
-    const createTransaction = vi.fn().mockRejectedValue(new Error('Offline'))
+    const createTransaction = vi.fn().mockRejectedValue(new ApiError('Offline', 400))
     const add = renderModal({ actions: { createTransaction } })
     const save = singleForm(add.container).getByRole('button', { name: 'Add transaction' })
     expect(save.parentElement).not.toHaveClass(formStyles.pinned!)

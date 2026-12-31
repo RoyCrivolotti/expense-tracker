@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { MaybeSavedError } from '#src/data/addOnce.ts'
 import { ApiError } from '#src/data/apiClient.ts'
 import { IMPORT_CHUNK, ImportStopped, importInChunks } from './importInChunks'
 
@@ -38,12 +39,12 @@ describe('importInChunks', () => {
     [
       1,
       new TypeError('Failed to fetch'),
-      'The transaction may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or it may be there twice.',
+      'The transaction may or may not have been saved (Failed to fetch). Confirm again: it will not be added twice.',
     ],
     [
       101,
       new TypeError('Failed to fetch'),
-      'Imported 100 of 101 transactions. The last one may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or it may be there twice.',
+      'Imported 100 of 101 transactions. The last one may or may not have been saved (Failed to fetch). Confirm again: it will not be added twice.',
     ],
     [
       101,
@@ -73,7 +74,7 @@ describe('importInChunks', () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
 
-  it('says that a request the server answered with an error may have been saved, and that confirming again could duplicate it', async () => {
+  it('says that a request the server answered with an error may have been saved, and that confirming again adds nothing twice', async () => {
     const send = vi
       .fn()
       .mockResolvedValueOnce(undefined)
@@ -84,7 +85,7 @@ describe('importInChunks', () => {
     expect(stopped.message).toContain('may or may not have been saved')
     expect(stopped.message).toContain('Something went wrong on our side')
     expect(stopped.message).toContain('150 left')
-    expect(stopped.message).toContain('Look in Transactions')
+    expect(stopped.message).toContain('none will be added twice')
   })
 
   it('says the same of a request that never got an answer', async () => {
@@ -129,7 +130,7 @@ describe('importInChunks', () => {
     const stopped = (await importInChunks(rows(250), send).catch((error: unknown) => error)) as ImportStopped
     expect(stopped).toMatchObject({ imported: 0, maybe: 100 })
     expect(stopped.message).toBe(
-      'The first 100 of 250 transactions may or may not have been saved (Failed to fetch). Look in Transactions before you confirm again, or those 100 may be there twice.',
+      'The first 100 of 250 transactions may or may not have been saved (Failed to fetch). Confirm again: they will not be added twice.',
     )
   })
 
@@ -151,6 +152,35 @@ describe('importInChunks', () => {
     expect(later).toMatchObject({ imported: 100, maybe: 200 })
     expect(later.message).toContain('The next 100 may or may not have been saved (Row 103: bad)')
     expect(await again({ saved: 0, maybe: 100 })).toMatchObject({ name: 'ImportStopped', imported: 0, maybe: 100 })
+  })
+
+  it('gives each request a key of its own, and starts again with the one that stopped it', async () => {
+    const keys: string[] = []
+    let answer = true
+    const send = (
+      _: number[],
+      key: string,
+    ) => {
+      keys.push(key)
+      return answer ? Promise.resolve() : Promise.reject(new TypeError('Failed to fetch'))
+    }
+    const from = await importInChunks(rows(250), send, {
+      onReach: ({ saved }) => (answer = saved === 0),
+    }).catch((error: unknown) => error as ImportStopped)
+    expect(from).toMatchObject({ imported: 100, maybe: 200, key: keys[1] })
+    answer = true
+    const { imported: saved, maybe, key } = from as ImportStopped
+    await importInChunks(rows(250), send, { from: { saved, maybe, key } })
+    expect(keys).toEqual([keys[0], keys[1], keys[1], keys[3]])
+    expect(new Set(keys).size).toBe(3)
+  })
+
+  it('gives the reason under a request that nothing answered, and says what is left', async () => {
+    const lost = new MaybeSavedError(new TypeError('Failed to fetch'))
+    const send = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValue(lost)
+    await expect(importInChunks(rows(250), send)).rejects.toThrow(
+      'Imported 100 of 250 transactions. The next 100 may or may not have been saved (Failed to fetch). Confirm again for the 150 left: none will be added twice.',
+    )
   })
 
   it('does not end a reason that is a sentence with two full stops', async () => {

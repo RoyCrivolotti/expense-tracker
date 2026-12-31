@@ -8,6 +8,13 @@ export const REQUEST_KEY_HEADER = 'idempotency-key'
 /** The `code` of the 409 for a key that has already saved something else. Its `saved` holds what was saved. */
 export const SAVED_DIFFERENTLY = 'saved-differently'
 
+/**
+ * A key nobody can guess: 128 random bits, in hex. `crypto.randomUUID` would do, but a page has it only on https or
+ * localhost, and the app is also opened from a phone at a local address.
+ */
+export const newRequestKey = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+
 const REQUEST_KEY = /^[A-Za-z0-9_-]{16,64}$/
 
 /** Undefined when the request has no key, as from a page from before there were any, and null when it is no key. */

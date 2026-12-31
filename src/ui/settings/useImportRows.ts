@@ -10,7 +10,10 @@ import { importNoteKey, parseImportNotes, readImportNotes, whileImporting, write
 import { useImportNotes } from './useImportNotes'
 
 /** A file whose import stopped: all its rows, those saved included, and how far it got. */
-interface PartDone extends ImportReach, ParseExportResult {}
+interface PartDone extends ImportReach, ParseExportResult {
+  /** Of the request that stopped it, to send again. */
+  key?: string
+}
 
 /** An import that has ended: what it says, and the lines of the file it skipped, which stay in view until another file. */
 export interface ImportDone {
@@ -97,9 +100,9 @@ export function useImportRows(
       await whileImporting(key, run)
     } catch (error) {
       if (error instanceof ImportStopped) {
-        const { imported: saved, maybe } = error
+        const { imported: saved, maybe, key: stoppedKey } = error
         setResult({ ...result, rows: file.rows.slice(saved) })
-        setPartDone({ ...file, saved, maybe })
+        setPartDone({ ...file, saved, maybe, key: stoppedKey })
         setStopped(error.message)
         // What happened and what to do is on the page, where it stays; the toast only says that it stopped.
         showToast(saved === 0 ? 'Import stopped' : `Import stopped: ${saved} of ${total} imported`, 'error')
