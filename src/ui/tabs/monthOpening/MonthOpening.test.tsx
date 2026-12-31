@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   computeMonthlyTotals,
@@ -7,12 +7,9 @@ import {
   resolveMoneyFormat,
   shiftBudgetMonth,
 } from '#src/engine/index.ts'
-import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
-import type { Transaction } from '#src/types.ts'
-import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
-import { MoneyFormatProvider } from '#src/ui/hooks/MoneyFormatProvider.tsx'
-import { DashboardTab } from '../DashboardTab'
+import { chartKey as key, drawMonth as draw, spent } from '#src/testing/monthOpeningKit.tsx'
+import { OWNER_KEYS } from '#src/ui/hooks/accountOwner.ts'
 import { DASHBOARD_OPENING_MQ } from '../useDashboardColumns'
 import { monthChart } from './monthChartChunk'
 
@@ -31,33 +28,13 @@ beforeAll(async () => {
 beforeEach(() => {
   media.setMatching((query) => query === DASHBOARD_OPENING_MQ)
   vi.useFakeTimers({ toFake: ['Date'] })
+  // The month before is the line chosen here; `MonthTypical.test.tsx` has the typical month.
+  localStorage.setItem(OWNER_KEYS.monthChartAgainst, 'last')
 })
-afterEach(() => vi.useRealTimers())
-
-function draw(
-  transactions: Transaction[],
-  month: string,
-  today: string,
-  { currency = 'EUR', locale = 'es-ES', rolloverDay = 1 } = {},
-) {
-  vi.setSystemTime(new Date(`${today}T12:00:00`))
-  const dataset = makeDataset({ transactions })
-  dataset.settings = { ...dataset.settings, budgetRolloverDay: rolloverDay }
-  return render(
-    <MoneyFormatProvider currencyCode={currency} numberLocale={locale}>
-      <DashboardTab model={buildExpenseModel(dataset)} month={month} />
-    </MoneyFormatProvider>,
-  )
-}
-
-const key = () =>
-  screen.queryAllByRole('listitem').flatMap((li) => (li.querySelector('strong') ? [li.textContent.trim()] : []))
-const spent = (
-  id: number,
-  date: string,
-  amountCents: number,
-  over: Partial<Transaction> = {},
-) => makeTransaction({ id, date, budgetMonth: date.slice(0, 7), amountCents, ...over })
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
+})
 
 const ROWS = [
   spent(1, '2026-01-10', 30_000),

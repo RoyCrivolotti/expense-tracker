@@ -11,6 +11,16 @@
  * the page does not scroll sideways. From 900px wide the plan chart keeps its card and the Dashboard has none, and that is
  * checked too. On the Dashboard the month's line also ends on the Expenses figure, for each month its arrows go to.
  *
+ * The Dashboard's choice of what the month is set against, a typical month or the month before, at four phone widths and
+ * the three text sizes, light and dark: it is a group of two options that says which is chosen, each is whole, readable
+ * and takes a finger 44px high, and it lies over nothing. Choosing draws the other line and names it over the chart and
+ * in the card, changes no figure, asks the server for nothing, and is still chosen after the page is loaded again. The
+ * card of a day's figures, which opens over the choice, says every word whole on the first and the last day, with the
+ * longest name and a large amount too.
+ *
+ * A press on that card stays on it: the choice under it is not made and the card stays, by finger and by mouse, on days
+ * across the chart, at widths from 320 to 899px. From 900px to 1280px there is no such chart and no choice.
+ *
  * What a finger does, at each size: swipes up from the middle and by each border, slides across, diagonals at 30, 45 and
  * 60 degrees, a flick up and one sideways, a press held 600ms, swipes that start 5 and 15px from each border, and a tap.
  * Each step of a gesture reads the page's scroll and the year picked, so one that moved both, or changed its mind, fails.
@@ -142,6 +152,13 @@ const SCREENS = {
 }
 const NAMES = (process.env.SCREENS ?? Object.keys(SCREENS).join(',')).split(',')
 
+/**
+ * Takes the mouse off to a corner. Left where it last clicked, or where a finger last tapped anything but the chart, it is
+ * over the chart once the page scrolls or is laid out anew, and WebKit then sends the chart a move nobody made: a day is
+ * read and its card opens over what is to be pressed or measured, or closes as the mouse next moves off.
+ */
+const restMouse = (page) => page.mouse.move(2, 2)
+
 async function openPage(
   screen,
   browser,
@@ -164,6 +181,7 @@ async function openPage(
   // above it moves it: a press there has gone down on the button and come up on a card. By its text and not its name,
   // which the tabs of the rail do not have.
   await page.locator('nav button').filter({ hasText: screen.title, visible: true }).click({ timeout: OPEN_MS })
+  await restMouse(page)
   if (viewport.width < WIDE || screen.keepsChartWide)
     await page
       .locator(screen.chart)
@@ -642,6 +660,441 @@ async function checkMonths(
   await context.close()
 }
 
+/** Runs in the page: what is wrong with the choice of what the month is set against. */
+function measureChoice(selector) {
+  const wrong = []
+  const box = (el) => el.getBoundingClientRect()
+  const page = document.documentElement
+  if (page.scrollWidth > page.clientWidth) wrong.push(`the page is ${page.scrollWidth - page.clientWidth}px too wide`)
+  const opening = document.querySelector(selector).closest('[class*="_opening_"]')
+  const group = opening.querySelector('[role="radiogroup"]')
+  if (!group?.getAttribute('aria-label')) return ['there is no named group of options']
+  const options = [...group.querySelectorAll('[role="radio"]')]
+  const said = options.map((o) => `${o.textContent}${o.getAttribute('aria-checked') === 'true' ? ' (chosen)' : ''}`)
+  if (options.length !== 2 || said.filter((o) => o.endsWith('(chosen)')).length !== 1)
+    wrong.push(`the options are ${said.join(' and ')}`)
+
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const rgb = (value) => {
+    canvas.clearRect(0, 0, 1, 1)
+    canvas.fillStyle = value
+    canvas.fillRect(0, 0, 1, 1)
+    return [...canvas.getImageData(0, 0, 1, 1).data]
+  }
+  const luminance = ([r, g, b]) => {
+    const [x, y, z] = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z
+  }
+  const ground = (el) => {
+    for (let at = el; at; at = at.parentElement) {
+      const colour = rgb(getComputedStyle(at).backgroundColor)
+      if (colour[3] === 255) return colour
+    }
+    return rgb(getComputedStyle(page).getPropertyValue('--exp-page').trim())
+  }
+
+  const within = box(opening)
+  const others = [
+    ['the figure', opening.querySelector('[class*="_figure_"]')],
+    ...[...opening.querySelectorAll('[class*="_key_"] li')].map((li) => [`"${li.textContent}"`, li]),
+    ['the chart', document.querySelector(selector)],
+  ]
+  for (const [name, el] of others) {
+    const b = box(el)
+    if (name !== 'the chart' && (b.left < within.left - 0.5 || b.right > within.right + 0.5))
+      wrong.push(`${name} runs from ${b.left} to ${b.right}, out of ${within.left} to ${within.right}`)
+  }
+  for (const option of options) {
+    const name = `"${option.textContent}"`
+    const b = box(option)
+    // Its words, on one line inside it: the option's own box says nothing of them, since what it takes a press over
+    // reaches past it.
+    const words = document.createRange()
+    words.selectNodeContents(option)
+    const w = words.getBoundingClientRect()
+    if (b.left < within.left - 0.5 || b.right > within.right + 0.5)
+      wrong.push(`${name} runs from ${b.left} to ${b.right}, out of ${within.left} to ${within.right}`)
+    if (
+      w.left < b.left ||
+      w.right > b.right ||
+      w.top < b.top ||
+      w.bottom > b.bottom ||
+      words.getClientRects().length > 1
+    )
+      wrong.push(`the words of ${name} are cut (${w.left} to ${w.right} in ${b.left} to ${b.right})`)
+    const [hi, lo] = [luminance(rgb(getComputedStyle(option).color)), luminance(ground(option))].sort((x, y) => y - x)
+    if ((hi + 0.05) / (lo + 0.05) < 4.5) wrong.push(`${name} is ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}:1`)
+    // What a finger gets: 44px high about its middle and its own width, at least 44px.
+    const middle = (b.top + b.bottom) / 2
+    const reach = { left: b.left + 1, right: b.right - 1, top: middle - 21.5, bottom: middle + 21.5 }
+    if (b.width < 44) wrong.push(`${name} is ${b.width}px wide`)
+    for (const x of [reach.left, (b.left + b.right) / 2, reach.right])
+      for (const y of [reach.top, middle, reach.bottom])
+        if (document.elementFromPoint(x, y) !== option)
+          wrong.push(`${name} does not take a press at ${Math.round(x)}, ${Math.round(y)}`)
+    for (const [other, el] of others) {
+      const o = box(el)
+      if (reach.left < o.right - 0.5 && reach.right > o.left + 0.5 && reach.top < o.bottom && reach.bottom > o.top)
+        // The figure's box has room over and under its digits; the digits themselves are what must stay clear.
+        if (other !== 'the figure' || (b.left < o.right && b.top < o.bottom && b.bottom > o.top))
+          wrong.push(`${name} takes presses meant for ${other}`)
+    }
+  }
+  return wrong
+}
+
+/**
+ * Runs in the page: what is wrong with the card of a day's figures. `longest` puts the longest name the card can give a
+ * line, and a five-figure amount, in its last row first, which the demo data has no month for.
+ */
+function measureCard(longest) {
+  const card = document.querySelector('[role="tooltip"]')
+  if (!card || getComputedStyle(card).visibility !== 'visible') return ['no card is shown']
+  const wrong = []
+  const texts = (el) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    const found = []
+    while (walk.nextNode()) if (walk.currentNode.data.trim()) found.push(walk.currentNode)
+    return found
+  }
+  if (longest) {
+    const [label, value] = [...card.querySelectorAll('li:last-child > span')].map((el) => texts(el))
+    label[0].data = '6-month average, whole month'
+    for (const more of label.slice(1)) more.data = ''
+    value[0].data = '12.345,67 \u20ac'
+  }
+  const c = card.getBoundingClientRect()
+  if (c.left < 0 || c.right > innerWidth || c.top < 0 || c.bottom > innerHeight)
+    wrong.push(`the card is at ${c.left},${c.top} to ${c.right},${c.bottom}, off the screen`)
+  if (card.scrollHeight > card.clientHeight + 1) wrong.push('the card has rows out of sight')
+  for (const el of card.querySelectorAll('*'))
+    if (getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth)
+      wrong.push(`"${el.textContent}" is cut: it needs ${el.scrollWidth}px and has ${el.clientWidth}px`)
+  for (const row of card.querySelectorAll('li')) {
+    const [name, value] = [...row.children].map((el) => el.getBoundingClientRect())
+    if (name.right > value.left + 0.5 || value.right > c.right) wrong.push(`"${row.textContent}" runs over its figure`)
+  }
+  for (const node of texts(card))
+    for (const word of node.data.matchAll(/[^\s-]+-?/g)) {
+      const range = document.createRange()
+      range.setStart(node, word.index)
+      range.setEnd(node, word.index + word[0].length)
+      const lines = [...range.getClientRects()].filter((b) => b.width > 0)
+      if (lines.length !== 1) wrong.push(`"${word[0]}" is broken over ${lines.length} lines`)
+      else if (lines[0].left < c.left || lines[0].right > c.right) wrong.push(`"${word[0]}" runs out of the card`)
+    }
+  for (let across = 0.02; across < 1; across += 0.08)
+    for (let down = 0.05; down < 1; down += 0.1) {
+      const [x, y] = [c.left + c.width * across, c.top + c.height * down]
+      const under = document.elementFromPoint(x, y)
+      if (!card.contains(under))
+        wrong.push(`a press on the card at ${Math.round(x)}, ${Math.round(y)} lands on "${under?.textContent}"`)
+    }
+  return wrong
+}
+
+/** What the opening says: the four figures, the key over the chart, which option is chosen and what the card reads. */
+const openingSays = (
+  page,
+  chart,
+) =>
+  page.evaluate((selector) => {
+    const opening = document.querySelector(selector).closest('[class*="_opening_"]')
+    return {
+      figures: ['Expenses', 'Income', 'Net saving', 'Invested'].map((name) => {
+        const label = [...document.querySelectorAll('main span, main div, main p')].find(
+          (el) => el.children.length === 0 && el.textContent.trim() === name,
+        )
+        return `${name} ${label?.nextElementSibling?.textContent}`
+      }),
+      key: [...opening.querySelectorAll('[class*="_key_"] li')].map((li) => li.textContent.trim()),
+      chosen: opening.querySelector('[role="radio"][aria-checked="true"]')?.textContent,
+      name: document.querySelector(selector).getAttribute('aria-label'),
+      dashed: document.querySelectorAll(`${selector} path[stroke-dasharray]`).length,
+      card: [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join(),
+    }
+  }, chart)
+
+const CHOICE_WIDTHS = [
+  [320, 568],
+  [375, 667],
+  [393, 852],
+  [430, 932],
+]
+
+const chooseLine = async (
+  page,
+  name,
+) => {
+  await page.getByRole('radio', { name, exact: true }).click()
+  await restMouse(page)
+}
+
+/** The choice between a typical month and the month before: how it is drawn, and what choosing does. */
+async function checkChoice(
+  screen,
+  engine,
+  browser,
+) {
+  const { context, page } = await openScreen(screen, browser, { width: 393, height: 852 }, screen.plans[0])
+  const asked = []
+  page.on('request', (request) => asked.push(request.url()))
+  const where = `${screen.title}, ${engine}, the choice of line`
+  for (const [width, height] of CHOICE_WIDTHS) {
+    await page.setViewportSize({ width, height })
+    await layoutFor(page, screen, false)
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      // Its colours fade from one scheme to the other, and are measured once they have, however long a busy runner takes.
+      await page.waitForFunction(
+        ({ selector, scheme }) =>
+          matchMedia(`(prefers-color-scheme: ${scheme})`).matches &&
+          !document.querySelector(selector).closest('[class*="_opening_"]').getAnimations({ subtree: true }).length,
+        { selector: screen.chart, scheme: colorScheme },
+      )
+      for (const size of TEXT) {
+        await page.evaluate((px) => {
+          document.documentElement.style.fontSize = `${px}px`
+          window.scrollTo(0, 0)
+        }, size)
+        await page.waitForTimeout(60)
+        const wrong = await page.evaluate(measureChoice, screen.chart)
+        count(`${where}, drawn`, wrong.length === 0)
+        failures.push(
+          ...wrong.map((w) => `${where} ${width}x${height}, ${(size / 16) * 100}% text, ${colorScheme}: ${w}`),
+        )
+        for (const name of ['Last month', 'Average']) {
+          await chooseLine(page, name)
+          for (const [key, longest] of [
+            ['Home', false],
+            ['End', false],
+            ['End', true],
+          ]) {
+            await page.locator(screen.chart).first().press(key)
+            const card = await page.evaluate(measureCard, longest)
+            count(`${where}, the words of the card`, card.length === 0)
+            const at = `${width}x${height}, ${(size / 16) * 100}% text, ${colorScheme}, ${name}, ${key}`
+            failures.push(...card.map((w) => `${where} ${at}${longest ? ', longest words' : ''}: ${w}`))
+            // Out of the way of the next press, and with its own words back.
+            await page.locator(screen.chart).first().press('Escape')
+          }
+        }
+      }
+    }
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  await page.setViewportSize({ width: 393, height: 852 })
+
+  const says = async () => {
+    await page.locator(screen.chart).first().waitFor()
+    await page.locator(screen.chart).first().press('End')
+    return openingSays(page, screen.chart)
+  }
+  const press = async (name) => {
+    // The card of the day just read is over the choice, and goes first.
+    await page.locator(screen.chart).first().press('Escape')
+    await chooseLine(page, name)
+  }
+  const expect = (
+    what,
+    ok,
+    detail,
+  ) => {
+    count(`${where}, ${what}`, ok)
+    if (!ok) failures.push(`${where}: ${what}: ${JSON.stringify(detail)}`)
+  }
+  const average = /^\d+-month average/
+  const first = await says()
+  expect(
+    'opens on a typical month, named over the chart and in the card',
+    first.chosen === 'Average' && average.test(first.key[1]) && /\d+-month average/.test(first.card),
+    first,
+  )
+  asked.length = 0
+  await press('Last month')
+  const last = await says()
+  expect(
+    'draws the month before when it is chosen, named over the chart and in the card',
+    last.chosen === 'Last month' &&
+      last.key.length === 2 &&
+      !/average/.test(`${last.key[1]}${last.card}${last.name}`) &&
+      last.name !== first.name,
+    last,
+  )
+  expect('draws one dashed line at a time', first.dashed === 1 && last.dashed === 1, [first.dashed, last.dashed])
+  expect(
+    'changes no figure and not the month\u2019s own line',
+    `${last.figures}${last.key[0]}` === `${first.figures}${first.key[0]}`,
+    [first, last],
+  )
+  await page.waitForTimeout(500)
+  expect('asks the server for nothing', asked.length === 0, asked)
+  await page.reload({ timeout: OPEN_MS })
+  await openingGone(page, OPEN_MS)
+  const again = await says()
+  expect(
+    'is still chosen when the page is loaded again',
+    again.chosen === 'Last month' && again.key[1] === last.key[1],
+    again,
+  )
+  await press('Average')
+  await page.reload({ timeout: OPEN_MS })
+  await openingGone(page, OPEN_MS)
+  const back = await says()
+  expect('and goes back', back.chosen === 'Average' && back.key[1] === first.key[1], back)
+  await context.close()
+}
+
+/** From this wide the card floats at the day read, where under it it is docked to the chart (`useDockedTooltip`). */
+const FLOATS = 720
+/** Every width from a small phone to a computer, on both sides of where the card stops docking and the chart goes. */
+const PRESS_SIZES = [
+  [
+    [320, 568],
+    [375, 667],
+    [393, 852],
+    [430, 932],
+    [568, 320],
+  ],
+  [
+    [667, 375],
+    [719, 900],
+    [720, 900],
+    [768, 1024],
+    [820, 1180],
+  ],
+  [
+    [844, 390],
+    [852, 393],
+    [899, 1000],
+    [900, 1000],
+    [1024, 768],
+    [1280, 800],
+  ],
+]
+
+/** Runs in the page: where to press each option that the card of a day lies over, in the middle of what it covers. */
+function coveredOptions() {
+  const card = document.querySelector('[role="tooltip"]')?.getBoundingClientRect()
+  if (!card) return null
+  return [...document.querySelectorAll('main [class*="_against_"] [role="radio"]')].flatMap((option) => {
+    const b = option.getBoundingClientRect()
+    const [left, right] = [Math.max(b.left, card.left), Math.min(b.right, card.right)]
+    const [top, bottom] = [Math.max(b.top, card.top), Math.min(b.bottom, card.bottom)]
+    return right - left > 2 && bottom - top > 2 ? [[(left + right) / 2, (top + bottom) / 2]] : []
+  })
+}
+
+/**
+ * Runs in the page: how far down a finger or a mouse meets the chart at `x`, and not a bar or a button over it; null if
+ * nowhere. A few px either side have to be the chart too, since a tap is not sent to a fraction of a pixel.
+ */
+function reachAt({ selector, x }) {
+  const svg = document.querySelector(selector)
+  const { top, bottom } = svg.getBoundingClientRect()
+  const met = []
+  const meets = (y) => [x - 4, x, x + 4].every((at) => svg.contains(document.elementFromPoint(at, y)))
+  for (let y = Math.ceil(top) + 1; y < bottom; y += 2) if (meets(y)) met.push(y)
+  return met.length ? { top: met[0], middle: met[Math.floor(met.length / 2)], whole: met[0] < top + 4 } : null
+}
+
+/**
+ * A press on the card of a day, wherever it lies over the choice under it: the choice is not made and the card stays,
+ * the second time too. The card is opened by a finger on days across the chart, and by a key and pressed by mouse (one
+ * that has been on the chart closes the card as it leaves).
+ */
+async function checkCardPresses(
+  screen,
+  engine,
+  browser,
+  sizes,
+) {
+  const { context, page } = await openScreen(screen, browser, { width: 393, height: 852 }, screen.plans[0])
+  const chart = page.locator(screen.chart).first()
+  const now = () =>
+    page.evaluate(() => ({
+      chosen: document.querySelector('main [class*="_against_"] [aria-checked="true"]')?.textContent,
+      saved: localStorage.getItem('expense:month-chart-against'),
+      card: document.querySelector('[role="tooltip"]')?.textContent,
+    }))
+  const check = (
+    what,
+    ok,
+    detail,
+  ) => {
+    count(`${screen.title}, ${engine}, ${what}`, ok)
+    if (!ok) failures.push(`${screen.title}, ${engine}, ${what}: ${JSON.stringify(detail)}`)
+  }
+  /** Presses each option the card is over, twice, and says how many there were. */
+  const pressCovered = async (
+    pointer,
+    at,
+  ) => {
+    const points = (await page.evaluate(coveredOptions)) ?? []
+    const before = await now()
+    for (const [x, y] of points) {
+      const after = []
+      for (let press = 0; press < 2; press++) {
+        await (pointer === 'finger' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+        // Two taps, not one of two: time for the first to do what it does.
+        await page.waitForTimeout(80)
+        after.push(await now())
+      }
+      const held = after.every((a) => a.chosen === 'Average' && a.saved !== 'last' && a.card === before.card)
+      check('a press on the card stays on it', Boolean(before.card) && held, { ...at, pointer, x, y, before, after })
+    }
+    return points.length
+  }
+  for (const [width, height] of sizes)
+    for (const size of [16, 24]) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), size)
+      await layoutFor(page, screen, width >= WIDE)
+      await page.waitForTimeout(150)
+      if (width >= WIDE) {
+        const left = [await chart.count(), await page.locator('main [class*="_against_"] [role="radio"]').count()]
+        check('no chart and no choice on a wide screen', left.join() === '0,0', { width, left })
+        continue
+      }
+      await chart.waitFor()
+      let covered = 0
+      // As the page opens, and with the chart further up the screen, where a card may find no room above it.
+      for (const down of [0, 60, 130]) {
+        await page.evaluate((y) => window.scrollTo(0, y), down)
+        await page.waitForTimeout(60)
+        const plot = await chart.boundingBox()
+        const at = { width, height, size, down }
+        for (const across of [0.03, 0.4, 0.75, 0.97]) {
+          await restMouse(page)
+          const x = Math.round(plot.x + plot.width * across)
+          const reach = await page.evaluate(reachAt, { selector: screen.chart, x })
+          if (!reach) continue
+          await page.touchscreen.tap(x, reach.middle)
+          covered += await pressCovered('finger', { ...at, across })
+          await chart.press('Escape')
+        }
+        for (const key of ['Home', 'End']) {
+          await restMouse(page)
+          await chart.press(key)
+          covered += await pressCovered('mouse', { ...at, key })
+          await chart.press('Escape')
+        }
+        // At the very top of the chart, where a floating card that reached down over it would take the mouse off and close.
+        await restMouse(page)
+        const x = Math.round(plot.x + plot.width * 0.3)
+        const edge = await page.evaluate(reachAt, { selector: screen.chart, x })
+        if (width >= FLOATS && edge?.whole) {
+          for (const on of [0, 2, 4]) await page.mouse.move(x + on, edge.top)
+          await page.waitForTimeout(60)
+          check('a mouse at the top of the chart keeps its card', Boolean((await now()).card), at)
+        }
+        await restMouse(page)
+      }
+      check('the card lies over the choice somewhere, so the presses say something', covered > 0, { width, size })
+    }
+  await context.close()
+}
+
 /** Runs the jobs a few at a time. */
 async function pool(jobs) {
   const left = [...jobs]
@@ -662,7 +1115,13 @@ try {
         ...DEVICES.filter(({ width }) => width < WIDE || screen.keepsChartWide).map(
           (device) => () => checkGestures(screen, engine, browser, device),
         ),
-        ...(screen === SCREENS.dashboard ? [() => checkMonths(screen, engine, browser)] : []),
+        ...(screen === SCREENS.dashboard
+          ? [
+              () => checkMonths(screen, engine, browser),
+              () => checkChoice(screen, engine, browser),
+              ...PRESS_SIZES.map((sizes) => () => checkCardPresses(screen, engine, browser, sizes)),
+            ]
+          : []),
       ]),
     )
     await browser.close()

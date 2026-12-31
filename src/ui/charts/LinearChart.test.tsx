@@ -855,3 +855,41 @@ describe('a line and band that start part-way along the axis', () => {
     expect(screen.getByText('v28')).toBeInTheDocument()
   })
 })
+
+describe('a floating card that takes presses', () => {
+  const draw = (solidCard: boolean) => {
+    vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 300, 400, 200))
+    Object.defineProperty(SVGSVGElement.prototype, 'viewBox', {
+      configurable: true,
+      get: () => ({ baseVal: { x: 0, y: 0, width: 400, height: 200 } }),
+    })
+    render(<LinearChart {...defaultProps} series={[makeLine('a', [1, 2, 3])]} solidCard={solidCard} />)
+    fireEvent.keyDown(screen.getByRole('img'), { key: 'End' })
+    return screen.getByRole('tooltip')
+  }
+  const tap = (el: Element) => {
+    fireEvent.pointerDown(el, { pointerId: 1, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(el, { pointerId: 1, clientX: 5, clientY: 5 })
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(SVGSVGElement.prototype, 'viewBox')
+  })
+
+  it('stays open when it is tapped, though it is not inside its chart, and closes on a tap elsewhere', () => {
+    const card = draw(true)
+    expect(card.parentElement).toBe(document.body)
+    tap(card)
+    expect(screen.getByRole('tooltip')).toBe(card)
+    tap(document.body)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('stands clear of the room over the plot, where a mouse still reads the chart', () => {
+    expect(draw(true).style.top).toBe('292px')
+  })
+
+  it('is placed from the plot otherwise', () => {
+    expect(draw(false).style.top).toBe('308px')
+  })
+})

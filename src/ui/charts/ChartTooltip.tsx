@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './charts.module.css'
 import { useDockedTooltip } from './useDockedTooltip'
@@ -56,7 +56,20 @@ interface Props {
    * card of many lines stays short. A cut name is still whole in the page, so a screen reader reads all of it.
    */
   oneLine?: boolean | undefined
+  /** Names keep their line's own key (dashed or dotted, as in a one-line card) and wrap whole where they do not fit. */
+  lineKeys?: boolean | undefined
+  /**
+   * The card takes the presses made on it, for a chart with a control where the card goes: let through, a press would
+   * work a control nobody can see. Otherwise they reach the page under it. A floating card with no room above its
+   * chart lies over the chart itself, and there it still lets the chart be read through it.
+   */
+  solid?: boolean | undefined
+  /** Given the floating card, which is not inside its chart on the page, so the chart can tell a press on it. */
+  cardRef?: RefObject<HTMLDivElement | null> | undefined
 }
+
+/** The chart keeps the focus it was read with: losing it closes the card, and the press would end on what is under it. */
+const keepFocus = (e: MouseEvent) => e.preventDefault()
 
 /**
  * The one year every ended line ended in, said once in the title rather than on every row. Null where no line has ended,
@@ -68,8 +81,9 @@ function sharedEnd(lines: TooltipLine[]): string | null {
 }
 
 /**
- * The key to a row's line. A one-line card draws the list's own (`SeriesSwatch`), dashed or dotted as the line is, so
- * where two colours look alike to someone, the shape still tells the open plan and the plan from today apart.
+ * The key to a row's line. A one-line card, or one with `lineKeys`, draws the list's own (`SeriesSwatch`), dashed or
+ * dotted as the line is, so where two colours look alike to someone, the shape still tells the open plan and the plan
+ * from today apart.
  */
 function Swatch({ line, keyed }: { line: TooltipLine; keyed: boolean }) {
   if (!line.color) return null
@@ -119,7 +133,7 @@ function CutName({ parts }: { parts: NameParts }) {
   )
 }
 
-function TooltipBody({ title, lines, oneLine }: Pick<Props, 'title' | 'lines' | 'oneLine'>) {
+function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 'lines' | 'oneLine' | 'lineKeys'>) {
   const end = sharedEnd(lines)
   const names = oneLine ? nameParts(lines.map((line) => line.label)) : null
   return (
@@ -141,7 +155,7 @@ function TooltipBody({ title, lines, oneLine }: Pick<Props, 'title' | 'lines' | 
             className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
           >
             <span className={styles.tooltipLabel}>
-              <Swatch line={line} keyed={oneLine === true} />
+              <Swatch line={line} keyed={oneLine === true || lineKeys === true} />
               {names ? <CutName parts={names[i]!} /> : line.label}
             </span>
             <span className={line.status ? `${styles.tooltipValue} ${styles.tooltipStatus}` : styles.tooltipValue}>
@@ -163,27 +177,61 @@ function contentKey(
   return `${title}|${lines.map((line) => `${line.label}:${line.value}:${line.endedIn ?? ''}`).join('|')}`
 }
 
-function FloatingTooltip({ title, lines, anchor, oneLine }: Props) {
-  const key = contentKey(title, lines)
-  const { ref, pos } = useTooltipPosition(anchor?.x ?? null, anchor?.y ?? null, key)
+/** Whether a floating card stands above its chart, where it may take presses without keeping them from the chart. */
+function standsAbove(
+  pos: { top: number } | null,
+  anchor: Anchor | null,
+): boolean {
+  return pos !== null && anchor !== null && pos.top < anchor.y
+}
+
+function floatingStyle(pos: { left: number; top: number } | null): CSSProperties {
+  return pos ? { ...pos, visibility: 'visible' } : { left: 0, top: 0, visibility: 'hidden' }
+}
+
+function FloatingTooltip({ title, lines, anchor, oneLine, lineKeys, solid, cardRef }: Props) {
+  const own = useRef<HTMLDivElement>(null)
+  const ref = cardRef ?? own
+  const pos = useTooltipPosition(ref, anchor?.x ?? null, anchor?.y ?? null, contentKey(title, lines))
+  const holds = solid === true && standsAbove(pos, anchor)
 
   if (typeof document === 'undefined') return null
 
   return createPortal(
     <div
       ref={ref}
-      className={styles.tooltipFixed}
-      style={{
-        left: pos?.left ?? 0,
-        top: pos?.top ?? 0,
-        visibility: pos ? 'visible' : 'hidden',
-      }}
+      className={holds ? `${styles.tooltipFixed} ${styles.tooltipSolid}` : styles.tooltipFixed}
+      style={floatingStyle(pos)}
       role="tooltip"
+      onMouseDown={holds ? keepFocus : undefined}
     >
-      <TooltipBody title={title} lines={lines} oneLine={oneLine} />
+      <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>,
     document.body,
   )
+}
+
+type DockedProps = Omit<Props, 'anchor' | 'cardRef'>
+
+interface DockedState {
+  side: 'above' | 'below'
+  keepAbove: boolean
+  capped: boolean
+  solid: boolean | undefined
+  heldBack: boolean
+}
+
+function dockedClass({ side, keepAbove, capped, solid, heldBack }: DockedState): string {
+  return [
+    styles.tooltipDocked,
+    side === 'above' ? styles.tooltipAbove : styles.tooltipBelow,
+    keepAbove && styles.tooltipOverHeader,
+    capped && styles.tooltipScrollable,
+    solid && styles.tooltipSolid,
+    heldBack && styles.tooltipHeldBack,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /**
@@ -198,55 +246,44 @@ function FloatingTooltip({ title, lines, anchor, oneLine }: Props) {
  *
  * A panel with too many rows for its side gets a cap from `useTooltipSide` and scrolls its own
  * rows instead of being drawn over the header or tab bar. `pointer-events` is switched back on
- * only then, so the ordinary case (nearly all of them) still passes a tap straight through to the
- * page underneath, exactly as before.
+ * only then, or for a `solid` one, so the ordinary case (nearly all of them) still passes a tap
+ * straight through to the page underneath, exactly as before.
  */
-function DockedPanel({
-  title,
-  lines,
-  chart,
-  dockBelow,
-  oneLine,
-}: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
+function DockedPanel({ title, lines, chart, dockBelow, oneLine, lineKeys, solid }: DockedProps) {
   const ref = useRef<HTMLDivElement>(null)
   // dockBelow left unset means true, so only an explicit false or 'never' keeps the panel above.
   const keepAbove = dockBelow === false || dockBelow === 'never'
   const { side, maxHeight, squeezed } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove)
-  const sideClass = side === 'above' ? styles.tooltipAbove : styles.tooltipBelow
   // Below a chart whose list is in sight there, or kept to a room too small for a row on a short screen: laid out all
   // the same, since its height decides the side, but not shown.
   const heldBack = (dockBelow === 'never' && side === 'below') || (keepAbove && squeezed)
   return (
     <div
       ref={ref}
-      className={`${styles.tooltipDocked} ${sideClass}${keepAbove ? ` ${styles.tooltipOverHeader}` : ''}${maxHeight !== null ? ` ${styles.tooltipScrollable}` : ''}${heldBack ? ` ${styles.tooltipHeldBack}` : ''}`}
+      className={dockedClass({ side, keepAbove, capped: maxHeight !== null, solid, heldBack })}
       style={maxHeight !== null ? { maxHeight } : undefined}
       role="tooltip"
       aria-hidden={heldBack || undefined}
+      onMouseDown={solid ? keepFocus : undefined}
     >
-      <TooltipBody title={title} lines={lines} oneLine={oneLine} />
+      <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>
   )
 }
 
-function DockedTooltip({
-  title,
-  lines,
-  chart,
-  dockBelow,
-  oneLine,
-}: Pick<Props, 'title' | 'lines' | 'dockBelow' | 'oneLine'> & { chart: Props['chart'] | undefined }) {
+function DockedTooltip(props: DockedProps) {
+  const { chart } = props
   // A panel is only as useful as the chart it belongs to: with the chart scrolled away it would
   // hang over whatever is there now. Where nothing can be observed it is shown.
   const chartOnScreen = useInBand(chart, CHART_ON_SCREEN_SHARE, { enabled: chart !== undefined, fallback: true })
   if (chart !== undefined && !chartOnScreen) return null
-  return <DockedPanel title={title} lines={lines} chart={chart} dockBelow={dockBelow} oneLine={oneLine} />
+  return <DockedPanel {...props} />
 }
 
-export function ChartTooltip({ title, lines, anchor, chart, dockBelow, oneLine }: Props) {
+export function ChartTooltip({ anchor, cardRef, ...props }: Props) {
   const docked = useDockedTooltip()
 
-  if (docked) return <DockedTooltip title={title} lines={lines} chart={chart} dockBelow={dockBelow} oneLine={oneLine} />
+  if (docked) return <DockedTooltip {...props} />
 
-  return <FloatingTooltip title={title} lines={lines} anchor={anchor} oneLine={oneLine} />
+  return <FloatingTooltip {...props} anchor={anchor} cardRef={cardRef} />
 }
