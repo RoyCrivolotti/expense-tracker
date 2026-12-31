@@ -7083,20 +7083,27 @@ async function checkLaterChartPhone(
   await page.waitForSelector('text=Invested portfolio projection', { timeout: 20000 })
   await saveLaterCopy(page, { phone: true })
   const start = await laterStartOf(page, LATER_MONTHS)
-  const rest = await page.getByText(/The values are for \d{4}, the last year every scenario reaches\./).count()
-  check(where, '(later-chart) the rows show the resting year’s figures and say which year', rest === 1, String(rest))
-  // The list's row, not the card's a press shows over the chart: a row with a value, as only the list's rows have.
-  const row = page.locator(`[class*="heroChart"] ${LIST_ROW}`, { hasText: LATER_COPY }).first()
+  // With no year pressed the row under the chart opens the year the chips above it are for.
+  const rest = (await page.getByText(/^In \d{4}\. Tap a line/).textContent()).match(/\d{4}/)[0]
+  await page.getByRole('button', { name: /All figures$/ }).click()
+  const list = page.getByRole('dialog', { name: rest })
+  await list.waitFor()
+  const said = await list.locator('li', { hasText: LATER_COPY }).first().textContent()
   check(
     where,
-    '(later-chart) its row carries when it starts',
-    ((await row.textContent()) ?? '').includes(`from ${MONTH_NAMES[start.month]} ${start.year}`),
-    await row.textContent(),
+    '(later-chart) its line in the sheet of all figures carries when it starts',
+    said.includes(`from ${MONTH_NAMES[start.month]} ${start.year}`),
+    said,
   )
+  await page.keyboard.press('Escape')
+  await list.waitFor({ state: 'detached' })
   const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
   check(where, '(later-chart) the page does not scroll sideways', wide[0] <= wide[1], JSON.stringify(wide))
+  await heroSvg(page).evaluate((svg) => svg.scrollIntoView({ block: 'end' }))
+  await page.evaluate(() => window.scrollBy(0, 120))
   await pointAtYear(page, heroSvg(page), 10)
-  const card = await rowFigure(row)
+  const row = page.getByRole('tooltip').locator('li', { hasText: LATER_COPY })
+  const card = (await row.textContent())?.match(/-?[\d.,]+[kM]? €/)?.[0] ?? null
   await page.locator('[class*="heroChart"]').first().scrollIntoViewIfNeeded()
   await page.setViewportSize({ width: 812, height: 375 })
   await page.waitForTimeout(500)
@@ -7324,8 +7331,17 @@ async function checkStartLaterPhone(
   await page.waitForTimeout(800)
   await page.getByRole('tab', { name: 'Chart', exact: true }).click()
   await page.waitForTimeout(400)
-  const legend = (await page.locator('[class*="heroChart"]').first().textContent()) ?? ''
-  check(where, '(start-later) the copy is on the chart, from its date', legend.includes(`from ${starts}`), legend)
+  // The row under a phone's chart opens the list of its lines.
+  await page.getByRole('button', { name: /All figures$/ }).click()
+  const list = page.getByRole('dialog')
+  await list.waitFor()
+  const said = (await list.textContent()) ?? ''
+  check(
+    where,
+    '(start-later) the copy is among the chart’s lines, from its date',
+    said.includes(`from ${starts}`),
+    said,
+  )
   await context.close()
 }
 

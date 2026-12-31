@@ -4,6 +4,8 @@ import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { useGoalsNarrow } from '../useGoalsNarrow'
 import { useActiveIndex } from './heroSheet/useActiveIndex'
 import { useListReadable } from './useListReadable'
+import { usePhone } from './sheetOrientation'
+import { useYearList } from './yearList/useYearList'
 import { useHeroSheet } from './heroSheet/useHeroSheet'
 import { chartMoneyLabel } from '../planMoneyLabel'
 import { formatMoneyShort } from '../chartTheme'
@@ -53,7 +55,7 @@ function useReadings(
 }
 
 /**
- * What a screen reader is told of the year pointed at on a phone: what the list under the chart reads, whole names
+ * What a screen reader is told of the year pointed at on a phone: every line's figure as the card has it, whole names
  * included, in the words the full-screen chart uses. The card says the same, but nothing announces a card. Null where
  * the chart has no such announcement (a wide screen, where it never had one), and empty while no year is pointed at.
  */
@@ -75,6 +77,16 @@ function phoneSentence(
 function openName(env: ChartEnv): string | null {
   const open = env.activeId === null ? undefined : env.scenarios.find((s) => s.id === env.activeId)
   return open ? env.draft.name.trim() || open.name : null
+}
+
+/**
+ * What a phone's chips and its list of a year call the line being edited. With edits its saved line is beside it, so this
+ * one says which it is, as the card does.
+ */
+function chipName(env: ChartEnv): string {
+  const name = openName(env)
+  if (name === null) return 'Unsaved draft'
+  return env.dirty ? `${name} (editing)` : name
 }
 
 /**
@@ -100,9 +112,7 @@ function usePhoneChips(
   { fromTodayRow, years }: Pick<Drawn, 'fromTodayRow' | 'years'>,
 ) {
   const on = env.isHero && env.narrow
-  const name = openName(env)
-  // With edits its saved line has a chip beside it, so this one says which it is, as the list and the card do.
-  const said = name === null ? 'Unsaved draft' : env.dirty ? `${name} (editing)` : name
+  const said = chipName(env)
   return useMemo(() => {
     if (!on) return null
     const chips = lineChips(sheetReading, chipRestIndex, fromTodayRow, said)
@@ -147,11 +157,13 @@ function useChartEnv(input: ChartInput): ChartEnv {
   const format = useMoneyFormat()
   const assumedInflation = useAssumedInflation()
   const narrow = useGoalsNarrow()
+  const touchPhone = usePhone()
   const isHero = input.variant === 'hero'
+  const phone = isHero && narrow && touchPhone
   const { previewing, projectionRate } = projectionAtPreview(input.nominalMode, input.viewInflation, assumedInflation)
   const openKey = openLineKey(input.activeId, input.dirty)
   const openHidden = input.hiddenIds?.has(openKey) ?? false
-  return { ...input, format, assumedInflation, narrow, isHero, previewing, projectionRate, openKey, openHidden }
+  return { ...input, format, assumedInflation, narrow, isHero, phone, previewing, projectionRate, openKey, openHidden }
 }
 
 /** Everything the net worth chart card draws, worked out in the order the card has always worked it out. */
@@ -164,18 +176,20 @@ export function useNetWorthChart(input: ChartInput) {
   const marks = useChartMarks(env, placed, drawn)
   const readings = useReadings(env, placed, drawn, activeIndex)
   const lifeEventMarkers = useLifeEventMarkers(isHero && !env.openHidden, draft, placed.windowYears, placed.draftOffset)
-  // The list under the chart, which the phone's card stands in for only while it cannot be read whole.
+  // The list under the chart, which the docked card stands in for only while it cannot be read whole, or a phone's row,
+  // which it never covers.
   const listRef = useRef<HTMLDivElement>(null)
   // Decided again whenever the rows change: the year pressed, or what the list holds.
   const listSight = useListReadable(listRef, isHero && narrow && activeIndex !== null, readings.legendWithFromToday)
+  // With every line hidden the card would hold a year and nothing else.
+  const allHidden = readings.legendWithFromToday.every((row) => row.hidden)
   const heroVariantProps = variantProps(
     isHero,
     narrow,
     drawn.markerYears,
     lifeEventMarkers,
     onActiveIndexChange,
-    // With every line hidden a card would hold a year and nothing else.
-    readings.legendWithFromToday.every((row) => row.hidden) ? 'whole' : listSight,
+    allHidden ? 'whole' : listSight,
   )
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,
@@ -184,12 +198,14 @@ export function useNetWorthChart(input: ChartInput) {
     tooltip: readings.tooltip,
   })
   const sheet = useSheet(env, placed, sheetChart, readings.sheetReading, drawn, lastIndex)
-  const hint = chartHint(isHero, narrow, sheet.money, draft.expectedRealReturn)
+  const hint = chartHint(isHero, narrow, env.phone, sheet.money, draft.expectedRealReturn)
   const announcement = phoneSentence(env, readings)
   const title = heroTitle(env, readings)
   const chips = usePhoneChips(env, readings, drawn)
+  const yearList = useYearList(env, placed, readings, activeIndex, chipName(env), sheet.money)
   return {
     chips,
+    yearList,
     title,
     env,
     listRef,

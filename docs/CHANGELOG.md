@@ -2,6 +2,13 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Every line of the Goals chart in one year)
+
+- **On a phone, one row takes the place of the list under the Goals chart.** Press a year on the chart and the row names it; tap the row for every line in that year with its figure in full, where the card over the chart shortens it. With no year pressed it opens on the year the chips above the chart are for. The arrows beside the year go to the one before or after, and the year pressed on the chart stays pressed when you close the list.
+- **A line you have hidden is in the list too**, dimmed and marked, so you can read it without showing it again. Nothing on the page moves as you press, open or close. A tablet and a computer keep what they had.
+- **What buying a home did says the month you buy it in.** Where scenarios start on different days, a home bought in October 2036 could be listed under 2037 with no date, and "End invested" could be less than the figure above it for the same year. Each purchase now has its month, on every screen, and its last amount is called "Left after buying". On a phone the list also says which month its figures are for, and has a purchase in the year it is made.
+- **The card on a phone's chart goes under the row** when it does not fit above the chart, and never over it.
+
 ## December 2026 (Two screens that say what they show)
 
 - **Under Analytics, the choice of comparison says "no comparison" when there is nothing to compare with.** It read "vs last year" beside figures that said "no comparison", as in your first year. The list behind it still offers every comparison. The savings rate, when only it is missing, says "no income" or "no earlier income".

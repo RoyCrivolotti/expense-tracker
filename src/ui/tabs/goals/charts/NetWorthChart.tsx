@@ -15,7 +15,7 @@ import { useNetWorthChart, type NetWorthChartModel } from './useNetWorthChart'
 
 /** The header, the line above the chart, and the chart, with its tools under it on a phone. */
 function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: NetWorthChartProps['headerAside'] }) {
-  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint, title } = m
+  const { env, placed, drawn, marks, readings, heroVariantProps, sheet, hint, title, yearList, listRef } = m
   const { isHero, todayIndex } = env
   const { chartSeries, fiChartMarker, startMarks, formatValue, valueTags } = marks
   const { lines: refLines, curves: refCurves, highlight: refHighlight, annotations } = marks.pick
@@ -37,6 +37,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
       <ChartHint hint={hint} isHero={isHero} />
       <LinearChart
         {...heroVariantProps}
+        dockPast={yearList.row ? listRef : undefined}
         aboveTop={fiChartMarker}
         series={chartSeries}
         xLabels={labels}
@@ -54,6 +55,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
         tooltip={readings.tooltip}
       />
       {open ? tools : null}
+      {yearList.row ? <div ref={listRef}>{yearList.row}</div> : null}
       <ChartHowToRead hint={hint} isHero={isHero} />
     </>
   )
@@ -67,21 +69,23 @@ function ChartUnder({ m }: { m: NetWorthChartModel }) {
   const { pick } = marks
   return (
     <>
-      <PortfolioLegend
-        isHero={isHero}
-        narrow={narrow}
-        staticLegend={marks.staticLegend}
-        legendItems={legendWithFromToday}
-        chipsAbove={legendStore !== undefined}
-        activeYear={activeYear}
-        breakdowns={breakdowns}
-        yearZeroHint={yearZeroHint}
-        breakdownInTodaysMoney={nominalMode}
-        floatSide={floatSideFor(activeIndex, drawn.years.length)}
-        onToggle={onToggleVisible}
-        calendar={calendar}
-        listRef={listRef}
-      />
+      {env.phone ? null : (
+        <PortfolioLegend
+          isHero={isHero}
+          narrow={narrow}
+          staticLegend={marks.staticLegend}
+          legendItems={legendWithFromToday}
+          chipsAbove={legendStore !== undefined}
+          activeYear={activeYear}
+          breakdowns={breakdowns}
+          yearZeroHint={yearZeroHint}
+          breakdownInTodaysMoney={nominalMode}
+          floatSide={floatSideFor(activeIndex, drawn.years.length)}
+          onToggle={onToggleVisible}
+          calendar={calendar}
+          listRef={listRef}
+        />
+      )}
       <ChartKeys {...chartKeyMarks(isHero, drawn.displayExtraSeries.length, lifeEventMarkers)} />
       <MilestonePicker
         available={pick.available}
@@ -134,6 +138,7 @@ function NetWorthChartImpl({
         <ChartPlot m={m} headerAside={headerAside} />
         <Card>{under}</Card>
         {m.sheet.sheet}
+        {m.yearList.sheet}
       </section>
     )
   return (
@@ -141,6 +146,7 @@ function NetWorthChartImpl({
       <ChartPlot m={m} headerAside={headerAside} />
       {under}
       {m.sheet.sheet}
+      {m.yearList.sheet}
     </Card>
   )
 }

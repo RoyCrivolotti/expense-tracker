@@ -1,0 +1,165 @@
+/* The row under a phone's chart. Everything it can say is laid out in one cell, so it keeps the height of the tallest. */
+.row {
+  composes: quiet from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.6rem 0.85rem;
+  --button-font-weight: var(--weight-text);
+  --button-font-size: var(--text-sm);
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  margin: 0.75rem 0 0.25rem;
+  text-align: start;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.layer {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.room {
+  visibility: hidden;
+}
+
+.say {
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.year {
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  font-weight: var(--weight-strong);
+  color: var(--color-accent);
+}
+
+.chevron {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* In the sheet's header, between the year and the cross. */
+.steps {
+  display: flex;
+  flex: none;
+  /* Level with the cross, which is 1.7rem tall. */
+  margin-block: calc((1.7rem - 44px) / 2);
+}
+
+.step {
+  composes: plain from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.step svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.step[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.back {
+  transform: scaleX(-1);
+}
+
+.money {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The figure goes under the name where the text is too large for both on one line; neither is ever cut. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.1rem 0.65rem;
+  padding: 0.6rem 0;
+  line-height: 1.35;
+}
+
+.line + .line {
+  border-top: 1px solid var(--exp-line);
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--text-sm) * 1.35);
+}
+
+.mark > * {
+  margin-top: 0;
+}
+
+.words {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.amount {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  text-align: end;
+}
+
+.figure {
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status {
+  color: var(--color-text-muted);
+}
+
+/* Read, but not on the chart: its words are quieter and say so, and its colour is dimmed. */
+.lineHidden .mark {
+  opacity: 0.45;
+}
+
+.lineHidden .name,
+.lineHidden .figure {
+  color: var(--color-text-muted);
+}

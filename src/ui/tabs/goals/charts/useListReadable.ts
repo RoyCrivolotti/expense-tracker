@@ -13,7 +13,9 @@ export const READABLE_MARGIN = 8
 /** Slack for a row that sits exactly on an edge and measures a fraction over it. */
 const EDGE_SLACK = 0.5
 
-/** The rows the card stands in for: the year heading and each line's row, not the purchase breakdown under them. */
+/**
+ * The rows the card must not cover: the year heading and each line's row, not the purchase breakdown under them.
+ */
 export function listRows(wrap: HTMLElement): HTMLElement[] {
   return [...wrap.querySelectorAll<HTMLElement>(':scope > p, :scope > ul > li')]
 }

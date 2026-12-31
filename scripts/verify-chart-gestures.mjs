@@ -7,7 +7,7 @@
  * How it is drawn, at every size in DEVICES, upright and on its side, with two, four and seven plans, at the usual text
  * size, a quarter larger and half as large again, light and dark, and in Chromium with the safe areas of a phone with a
  * notch: the plot reaches both borders (or the notch), every label is whole inside it and apart from the others, its
- * words are 4.5:1 and its lines 3:1 on the page, there is no panel under the chart and there is one under the list, and
+ * words are 4.5:1 and its lines 3:1 on the page, there is no panel under the chart and there is one under what follows it, and
  * the page does not scroll sideways. From 900px wide the plan chart keeps its card and the Dashboard has none, and that is
  * checked too. On the Dashboard the month's line also ends on the Expenses figure, for each month its arrows go to.
  *
@@ -138,7 +138,8 @@ const SCREENS = {
   goals: {
     title: 'Goals',
     chart: 'main svg[aria-label^="Invested portfolio projection"]',
-    panel: 'main [class*="chartCard"] ul[class*="_list_"]',
+    // The list on a tablet; a phone has the milestones there.
+    panel: 'main [class*="chartCard"] :is(ul[class*="_list_"], [role="group"][aria-label="Milestones"])',
     plans: [2, 4, 7],
     keepsChartWide: true,
   },
@@ -243,7 +244,7 @@ function measureDrawing({ selector, panelSelector, wide, inset }) {
   if (Math.abs(plot.left - from) > 1 || Math.abs(plot.right - to) > 1)
     wrong.push(`the chart runs from ${plot.left} to ${plot.right}, not ${from} to ${to}`)
 
-  // On the page's own colour, with nothing between, and the list under it in a panel.
+  // On the page's own colour, with nothing between, and what follows it in a panel.
   const ground = rgb(getComputedStyle(document.documentElement).getPropertyValue('--exp-page').trim())
   for (let el = wrap; el && el.tagName !== 'MAIN'; el = el.parentElement) {
     const style = getComputedStyle(el)

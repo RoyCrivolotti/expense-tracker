@@ -743,7 +743,7 @@ describe('NetWorthChart', () => {
     expect(legendClass(true)).not.toContain('chips')
   })
 
-  it('shows a card on a phone for every press, while the list under the chart reads the same year', () => {
+  it('shows a card on a phone for every press, while the row under the chart names the same year', () => {
     const media = (matches: boolean) =>
       vi.stubGlobal('matchMedia', (query: string) => ({
         matches,
@@ -762,7 +762,7 @@ describe('NetWorthChart', () => {
     const io = installFakeIntersectionObserver()
     const { container, unmount } = render(<NetWorthChart {...heroProps} />)
     const svg = container.querySelector('svg[role="img"]')!
-    const legend = container.querySelector('ul:not([data-line-chips])')!.parentElement!
+    const row = screen.getByRole('button', { name: /^Press the chart/ })
     // Room above the chart: jsdom lays nothing out, so an unmocked rect reads as {0,0,0,0}, which the card would read
     // as no room above. This test is about when the card shows, not which side it takes.
     svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
@@ -772,11 +772,11 @@ describe('NetWorthChart', () => {
     fireEvent.keyDown(svg, { key: 'Home' })
     chartIs(0.8)
     expect(screen.getByRole('tooltip')).toHaveTextContent('Year 0')
-    expect(legend).toHaveTextContent('Year 0')
-    // The chart scrolls away: the card goes with it, and the list still reads the year.
+    expect(row).toHaveTextContent('Year 0')
+    // The chart scrolls away: the card goes with it, and the row still names the year.
     chartIs(0.1)
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-    expect(legend).toHaveTextContent('Year 0')
+    expect(row).toHaveTextContent('Year 0')
     chartIs(0.8)
     expect(screen.getByRole('tooltip')).toHaveTextContent('Year 0')
     fireEvent.keyDown(svg, { key: 'Escape' })

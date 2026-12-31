@@ -209,7 +209,7 @@ describe('the stops of every chart other than the two check-in charts', () => {
     ).toMatchSnapshot()
   })
 
-  it('Goals, net worth (the plan chart), in each window, phone and wide', () => {
+  it('Goals, net worth (the plan chart), in each window, phone, narrow and wide', () => {
     installFakeIntersectionObserver()
     const draft = draftOf({ planStartDate: '2024-03-01', housePurchaseYear: 6, horizonYears: 30 })
     const other = makeScenario({ id: 2, name: 'Path B', sortOrder: 1, monthlyContributionCents: 60_000 })
@@ -226,9 +226,14 @@ describe('the stops of every chart other than the two check-in charts', () => {
     )
     // The hero card's tooltip is hidden: what a stop shows is in the chips above it and the lines under it.
     const heroReadout = (root: HTMLElement) => `${JSON.stringify(store.get())} ${root.textContent ?? ''}`
-    for (const narrow of [false, true]) {
-      installFakeMatchMedia((query) => narrow && query.includes('max-width'))
-      expect(record(chart, heroReadout)).toMatchSnapshot(narrow ? 'phone' : 'wide')
+    const narrow = (query: string) => query.includes('max-width')
+    for (const [name, matching] of [
+      ['wide', () => false],
+      ['narrow, not a phone', (query: string) => narrow(query) && query !== PHONE_MQ],
+      ['phone', narrow],
+    ] as const) {
+      installFakeMatchMedia(matching)
+      expect(record(chart, heroReadout)).toMatchSnapshot(name)
     }
     expect(record(<NetWorthChart milestones={milestones} scenarios={[]} draft={draft} />)).toMatchSnapshot('card')
   })

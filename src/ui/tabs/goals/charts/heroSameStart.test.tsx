@@ -71,6 +71,8 @@ const extra = [checkins]
 interface Case {
   name: string
   narrow: boolean
+  /** Narrow and not a phone, which keeps the list under the chart. */
+  tablet?: boolean
   draft?: GoalScenario
   dirty?: boolean
   nominal?: boolean
@@ -87,6 +89,8 @@ const CASES: Case[] = [
   { name: 'wide, another scenario open', narrow: false, draft: renter },
   { name: 'phone, the plan open', narrow: true, noStore: true },
   { name: 'phone, Nominal', narrow: true, noStore: true, nominal: true },
+  { name: 'upright tablet, the plan open', narrow: true, tablet: true, noStore: true },
+  { name: 'upright tablet, Nominal', narrow: true, tablet: true, noStore: true, nominal: true },
   {
     name: 'no start dates at all',
     narrow: false,
@@ -95,8 +99,13 @@ const CASES: Case[] = [
   },
 ]
 
-function media(narrow: boolean) {
-  installFakeMatchMedia((q) => (narrow ? q === NARROW_MQ || q === PHONE_MQ || q === '(hover: none)' : false))
+function media(
+  narrow: boolean,
+  tablet = false,
+) {
+  installFakeMatchMedia((q) =>
+    narrow ? q === NARROW_MQ || (q === PHONE_MQ && !tablet) || q === '(hover: none)' : false,
+  )
 }
 
 function renderCase(c: Case) {
@@ -168,7 +177,7 @@ afterEach(() => {
 describe('the hero chart when every scenario starts on one day', () => {
   for (const c of CASES) {
     it(`draws and says what it always has: ${c.name}`, () => {
-      media(c.narrow)
+      media(c.narrow, c.tablet)
       const io = installFakeIntersectionObserver()
       const { container, store, unmount } = renderCase(c)
       const svg = container.querySelector('svg[role="img"]')!
