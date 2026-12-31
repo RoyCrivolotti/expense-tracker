@@ -15,7 +15,7 @@ export function YearlyOverviewMobile({ model }: { model: ExpenseModel }) {
     <div className={styles.section}>
       <p className={styles.hint}>Cash, investments and net worth at the end of each month.</p>
       {rows.map((r) => (
-        <div key={r.month} className={styles.monthCard}>
+        <div key={r.month} className={styles.month}>
           <div className={styles.monthHeader}>{fullMonthLabel(r.month)}</div>
           <Row label="Income" cents={r.incomeCents} color="var(--exp-income)" />
           <Row

@@ -1,24 +1,22 @@
 import type { ExpenseActions } from '../actions'
 import type { ExpenseModel } from '../expenseModel'
-import { SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { CashView } from './cash/CashView'
 import { YearlyOverviewTable } from './YearlyOverviewTable'
 import { YearlyOverviewMobile } from './mobile/YearlyOverviewMobile'
 import tableStyles from './analytics.module.css'
-import tabStyles from '../tabs/tabs.module.css'
 
 /** The yearly paid-flow ledger lives with Cash: its running balance is a cash number. */
 function YearlySection({ model }: { model: ExpenseModel }) {
   const isMobile = useIsMobile()
   return (
-    <section className={tabStyles.analyticsSection}>
-      <SectionTitle>Yearly overview</SectionTitle>
+    <Card title="Yearly overview" className={tableStyles.tableCard}>
       <p className={tableStyles.note}>
         What came in and went out each month. Card charges stay in the Forecast column until their statement is paid.
       </p>
       {isMobile ? <YearlyOverviewMobile model={model} /> : <YearlyOverviewTable model={model} />}
-    </section>
+    </Card>
   )
 }
 
