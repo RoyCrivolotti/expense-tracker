@@ -25,7 +25,13 @@ export function MilestoneToolbar({
 }) {
   return (
     <div className={styles.matrixTools}>
-      <SegmentedControl options={[...UNITS]} value={unit} onChange={onUnit} ariaLabel="Show each milestone as" />
+      <SegmentedControl
+        options={[...UNITS]}
+        value={unit}
+        onChange={onUnit}
+        ariaLabel="Show each milestone as"
+        layout="card"
+      />
       <button
         type="button"
         className={`${styles.matrixToggle} ${hasPlan && vsPlan ? styles.toggleOn : styles.toggleOff}`}

@@ -1357,8 +1357,10 @@
   composes: option from '#src/ui/components/buttons.module.css';
   position: relative;
   flex: none;
+  box-sizing: border-box;
+  min-width: 44px;
   min-height: 2.35rem;
-  padding: 0 0.75rem;
+  padding: 0 var(--strip-padding, 0.75rem);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   font: inherit;

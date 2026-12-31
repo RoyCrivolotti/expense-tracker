@@ -221,6 +221,7 @@
   margin-bottom: 0.75rem;
 }
 .back {
+  composes: reach from '#src/ui/components/buttons.module.css';
   width: 1.7rem;
   height: 1.7rem;
   flex: none;
@@ -245,6 +246,7 @@
   color: var(--color-text-muted);
 }
 .close {
+  composes: reach from '#src/ui/components/buttons.module.css';
   width: 1.7rem;
   height: 1.7rem;
   border: 0;

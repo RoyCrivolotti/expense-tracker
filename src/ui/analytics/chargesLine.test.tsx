@@ -164,7 +164,7 @@ describe('the line on a card whose figures wait for the recurring charges', () =
         expect(screen.getAllByRole('button', { expanded: true }).length, grouping).toBeGreaterThan(0)
         expect(screen.queryAllByText(line), grouping).toEqual([])
       }
-      fireEvent.click(screen.getByRole('radio', { name: 'Fixed / flexible' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'Fixed / Flexible' }))
       expect(screen.getAllByText(line)).toHaveLength(1)
       fireEvent.click(screen.getAllByRole('button', { expanded: false })[0]!)
       expect(screen.getAllByText(line)).toHaveLength(2)

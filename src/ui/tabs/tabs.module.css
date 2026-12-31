@@ -148,13 +148,10 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-/* Shaped like the Flagged and Plans buttons it sits beside; the accent says it changes what a tap on a row does. */
+/* Shaped like the other buttons of its line; the accent says it changes what a tap on a row does. */
 .selectBtn {
-  flex: none;
-  margin-left: auto;
-  padding: 0.35rem 0.85rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-accent);
   font: inherit;
@@ -162,15 +159,6 @@
   font-weight: var(--weight-strong);
   cursor: pointer;
   white-space: nowrap;
-}
-/* Flagged, Plans and Select are small to look at, with a tap area grown to 44px above and below. */
-.listTools button {
-  position: relative;
-}
-.listTools button::after {
-  content: '';
-  position: absolute;
-  inset: -0.6rem 0;
 }
 .selectBtn:disabled {
   opacity: 0.5;
@@ -513,51 +501,44 @@
   }
 }
 
-/* The sticky bar's height, shared with the day headers that stack under it
-   (TransactionList.module.css reads it; elsewhere it falls back to 0). */
-.txnStack {
-  --txn-bar-h: 2.75rem;
-}
+/* One gap over the list's buttons, from the search box, under them, to the totals, and under those, to the line that ends
+   the bar. Part of the first is the page's own gap between two things; the bar's padding makes up the rest. The sticky
+   bar's height is what it holds, the buttons and the figures (2.5rem), and its share of the gaps.
 
-/* Flagged, Plans and Select, the things kept beside the list rather than over it. A line of their own above the
-   sticky bar, which keeps one fixed height that the day headers are pinned under; this line wraps with larger
-   text instead, Select keeping to the right. */
-.listTools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.listTools:empty {
-  display: none;
-}
-.listShortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+   On a short screen the bar is not held: with it, a day header and the selection bar there, no row could be seen or
+   ticked between them. That is a phone on its side, or a small one with large text. 28rem holds all of them and a row;
+   in rem, since each grows with the text, and in svh, so the bar does not let go as a browser's own bars come and go.
+   --txn-unpin is 0 or a length no list reaches, which taken off a sticky `top` leaves the bar where the page puts it.
+   The day headers stack under what is held (--txn-bar-pinned in TransactionList.module.css; elsewhere it falls back
+   to 0). */
+.txnStack {
+  --txn-stack-gap: 1rem;
+  --txn-row-gap: 1.45rem;
+  --txn-bar-h: calc(3 * var(--txn-row-gap) - var(--txn-stack-gap) + 2.5rem);
+  --txn-unpin: clamp(0px, (28rem - 100svh) * 100000, 1000000px);
+  --txn-bar-pinned: max(0px, var(--txn-bar-h) - var(--txn-unpin));
+  gap: var(--txn-stack-gap);
 }
 
 /*
- * The Filters button and the list's totals on one line, held under the app header while
- * the list scrolls. Full-bleed (the page pads 1rem each side) so rows pass cleanly under
- * it. The top padding is the few pixels of the bar that tuck beneath the header, the same
- * overlap the day headers use, so the content sits centred in what is actually visible.
- * Background is opaque: rows scroll underneath.
+ * The buttons of the list (Flagged and Plans, which open what is kept beside it, and at the right Filters and Select,
+ * which act on it) with the list's totals on a line under them, held under the app header while the list scrolls.
+ * Full-bleed (the page pads 1rem each side) so rows pass cleanly under it. The top padding includes the few pixels of
+ * the bar that tuck beneath the header, the same overlap the day headers use. Background is opaque: rows scroll
+ * underneath.
  */
 .resultBar {
   position: sticky;
-  top: calc(var(--exp-header) - var(--exp-header-tuck) + env(safe-area-inset-top, 0px));
+  top: calc(var(--exp-header) - var(--exp-header-tuck) + env(safe-area-inset-top, 0px) - var(--txn-unpin));
   z-index: 6;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: var(--txn-row-gap);
   height: var(--txn-bar-h);
   margin-inline: -1rem;
-  padding: 0.3rem 1rem 0;
+  padding: calc(var(--txn-row-gap) - var(--txn-stack-gap)) 1rem 0;
   background: var(--exp-page);
   border-bottom: 1px solid var(--exp-line);
-  font-size: var(--text-sm);
   color: var(--color-text-muted);
   container-type: inline-size;
   /* The Flagged card's drill-in scrolls here. AppShell's header is sticky, so without
@@ -572,23 +553,46 @@
 
 /* The bar is stuck inside the band the page's scroll padding keeps clear (useTransactionsScrollPadding).
    Focus inside it takes that padding back out, or a control that is stuck would count as hidden
-   and the page would scroll to uncover it. */
+   and the page would scroll to uncover it. Where the bar is not held, the padding stays. */
 .resultBar * {
-  scroll-margin-top: calc(-1 * var(--scroll-pad-top, 0px));
+  scroll-margin-top: calc(min(var(--txn-unpin), var(--scroll-pad-top, 0px)) - var(--scroll-pad-top, 0px));
 }
 
-.resultBar .filterToggle {
-  position: relative;
-  justify-content: center;
-  min-width: 2.75rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: var(--radius-full);
+/* One line at every size, since the bar has one height that the day headers are pinned under. Where the words do not
+   fit they fold into their icons, in the steps below. In reading order, which is also the Tab order. */
+.listTools {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  height: 1.9rem;
 }
-/* Its tap area reaches 44px whatever the text size, the icon alone included. */
-.resultBar .filterToggle::after {
+.listActions {
+  margin-left: auto;
+}
+.listShortcuts,
+.listActions {
+  display: flex;
+  gap: 0.4rem;
+}
+.listTools button {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+}
+/* A tap area of 44px, most of it below, in the gap over the totals: the app header lies over what is above. */
+.listTools button::after {
   content: '';
   position: absolute;
-  inset: -0.6rem 0;
+  inset: -0.1rem 0 -0.75rem;
+}
+/* The space in "Flagged · 12" is the word's own, not the gap an icon has. */
+.flaggedWord {
+  margin-right: -0.4rem;
+  white-space: pre;
 }
 
 /* The chips belong to the bar above them, not to the list below. */
@@ -596,7 +600,7 @@
   margin-top: -0.4rem;
 }
 
-/* Filters are narrowing the list, so the totals beside them cover a subset. */
+/* Filters are narrowing the list, so the totals under them cover a subset. */
 .resultBar[data-filtered] {
   background: color-mix(in srgb, var(--color-accent) 9%, var(--exp-page));
   border-bottom-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
@@ -606,20 +610,15 @@
   color: var(--color-accent);
 }
 
-/* The count, "Net spend" and its figure share a line where they fit. Where they do not, the figure moves under its
-   label, and with less room still the label goes with it: two lines, right-aligned, which the bar holds without
-   growing (the day headers are pinned under it). */
+/* The totals, as one line of text. It stops growing at a share of the bar's width, so a long figure at the largest
+   text still ends inside a 320px phone. */
 .resultStats {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: baseline;
-  gap: 0 0.3em;
-  min-width: 0;
+  gap: 0.3em;
   line-height: 1.2;
-  margin-left: auto;
+  font-size: min(var(--text-sm), 5.2cqi);
   white-space: nowrap;
-  text-align: right;
   transition: opacity var(--motion-enter-fade) var(--motion-ease-out);
 }
 
@@ -628,9 +627,14 @@
   opacity: 0.55;
 }
 
-/* The count's wider gap, on the label's left, where it is lost at the start of a line rather than left at an end. */
+/* From the top of the figures to the line they stand on, so the gap over them is the one that is seen: the empty part of a
+   line of text would add to it. */
+.resultStats > * {
+  text-box: trim-both cap alphabetic;
+}
+
 .resultLabel {
-  margin-left: calc(0.75rem - 0.3em);
+  margin-left: 0.6em;
 }
 
 .resultAmount {
@@ -638,39 +642,118 @@
   color: var(--color-text);
 }
 
-/* "Net spend" stays drawn wherever two lines can hold the count, the label and the figure beside the Filters
-   button. Only with a filter on at 320px and text at 150%, where the button also carries its count, is it read out
-   and not drawn; the figure's sign says what it is. "Filters" is drawn only where it leaves the stacked label room,
-   and its button keeps its icon and badge. In rem, so the steps follow the text size as well as the width. */
-@container (max-width: 11.5rem) {
-  .resultBar[data-filtered] .resultLabel {
+/* What folds first where the line is too narrow for all of it. The icons of Flagged and Plans go, since their words say
+   it; then the word "Flagged", whose icon comes back beside its count, and the two say it; then "Filters", whose icon is
+   known from other apps; then "Plans", whose card icon says the least alone; and the count last, at 320px with text at
+   150%. "Select" has no icon and stays, so the right end of the line looks the same at every width. A word that goes is still read
+   out. With nothing flagged there is room for longer; with a filter on, the Filters button carries its count and each
+   step comes sooner. In rem, so the steps follow the text size as well as the width. */
+@container (max-width: 24.2rem) {
+  .resultBar[data-filtered] .listTools:has([data-flagged]) .listShortcuts .filterToggleIcon {
+    display: none;
+  }
+}
+@container (max-width: 22.5rem) {
+  .listTools:has([data-flagged]) .listShortcuts .filterToggleIcon {
+    display: none;
+  }
+}
+@container (max-width: 21.2rem) {
+  .resultBar[data-filtered] .listTools:has([data-flagged]) .flaggedWord {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+  }
+  .resultBar[data-filtered] .listTools:has([data-flagged]) [data-flagged] > :first-child .filterToggleIcon {
+    display: block;
   }
 }
-@container (max-width: 13.5rem) {
-  .resultBar .filterToggleText {
+@container (max-width: 19.8rem) {
+  .listTools:has([data-flagged]) .flaggedWord {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+  }
+  .listTools:has([data-flagged]) [data-flagged] > :first-child .filterToggleIcon {
+    display: block;
   }
 }
-/* With a filter on, the button also carries its count, so the word goes a step sooner; the badge says what it is. */
-@container (max-width: 14.5rem) {
+@container (max-width: 19rem) {
+  .resultBar[data-filtered] .listTools:has([data-flagged]) .filterToggleText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 17.5rem) {
+  .listTools:has([data-flagged]) .filterToggleText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 16rem) {
+  .listTools,
+  .listShortcuts,
+  .listActions {
+    gap: 0.25rem;
+  }
   .resultBar[data-filtered] .filterToggleText {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+  }
+  .resultBar[data-filtered] .listTools:has([data-flagged]) .plansWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .resultBar[data-filtered] .listTools:has([data-flagged]) .listShortcuts .filterToggleIcon {
+    display: block;
+  }
+}
+@container (max-width: 14.6rem) {
+  .listTools button {
+    padding-inline: 0.45rem;
+  }
+  .listTools:not(:has([data-flagged])) .listShortcuts .filterToggleIcon {
+    display: none;
+  }
+  .listTools:has([data-flagged]) .plansWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .listTools:has([data-flagged]) .listShortcuts .filterToggleIcon {
+    display: block;
+  }
+}
+@container (max-width: 13rem) {
+  .filterToggleText,
+  .listTools:has([data-flagged]) .flaggedCount {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .listTools button {
+    gap: 0.2rem;
+    padding-inline: 0.4rem;
   }
 }
 

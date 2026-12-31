@@ -40,9 +40,9 @@ export interface TxnFiltersProps {
   canSelect: boolean
   secondaryFilterCount: number
   hasActiveFilters: boolean
-  /** The item count and net spend, shown beside the Filters button in the sticky bar. */
+  /** The item count and net spend, on a line of their own under the buttons in the sticky bar. */
   summary: ReactNode
-  /** Buttons for what sits beside the list (Flagged, Plans), on the line under the search field, before Select. */
+  /** Buttons for what sits beside the list (Flagged, Plans), at the left of the line with Filters and Select. */
   shortcuts?: ReactNode
   onClearFilters: () => void
   onQuery: (value: string) => void
@@ -76,32 +76,33 @@ export function TxnFilters(props: TxnFiltersProps) {
         onQuery={props.onQuery}
         onLockedPress={props.onLockedPress}
       />
-      <div className={styles.listTools}>
-        {props.shortcuts}
-        <SelectToggle
-          selectMode={props.selectMode}
-          selectBusy={props.selectBusy ?? false}
-          canSelect={props.canSelect}
-          onToggleSelectMode={props.onToggleSelectMode}
-        />
-      </div>
       {/*
-        A direct child of the page stack rather than of .filters: a sticky element only
-        holds while its parent is on screen, and .filters is two rows tall. The id is the
-        scroll anchor the Flagged card drills in to (see scrollToResults).
+        A direct child of the page stack: a sticky element only holds while its parent is on screen. The id is the
+        scroll anchor the Flagged sheet drills in to (see scrollToResults).
       */}
       <div
         id={RESULTS_ANCHOR_ID}
         className={styles.resultBar}
         {...(props.hasActiveFilters ? { 'data-filtered': 'true' } : {})}
       >
-        <FilterToggle
-          expanded={expanded}
-          onToggle={() => setExpanded((open) => !open)}
-          secondaryFilterCount={props.secondaryFilterCount}
-          selectMode={props.selectMode}
-          onLockedPress={props.onLockedPress}
-        />
+        <div className={styles.listTools}>
+          {props.shortcuts}
+          <div className={styles.listActions}>
+            <FilterToggle
+              expanded={expanded}
+              onToggle={() => setExpanded((open) => !open)}
+              secondaryFilterCount={props.secondaryFilterCount}
+              selectMode={props.selectMode}
+              onLockedPress={props.onLockedPress}
+            />
+            <SelectToggle
+              selectMode={props.selectMode}
+              selectBusy={props.selectBusy ?? false}
+              canSelect={props.canSelect}
+              onToggleSelectMode={props.onToggleSelectMode}
+            />
+          </div>
+        </div>
         {props.summary}
       </div>
       <ActiveFilterChips

@@ -105,7 +105,7 @@ export function PlanHero({
         value={mode}
         onChange={onModeChange}
         ariaLabel="Value display mode"
-        layout="compact"
+        layout="card"
       />
     ),
     [mode, onModeChange],

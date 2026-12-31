@@ -1,9 +1,9 @@
 import type { SpendingGroupBy } from '#src/engine/index.ts'
-import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { SegmentedStrip } from '#src/ui/components/SegmentedStrip.tsx'
 
 const ALL_OPTIONS: { value: SpendingGroupBy; label: string }[] = [
   { value: 'category', label: 'Category' },
-  { value: 'fixedFlexible', label: 'Fixed / flexible' },
+  { value: 'fixedFlexible', label: 'Fixed / Flexible' },
   { value: 'label', label: 'Label' },
   { value: 'description', label: 'Description' },
 ]
@@ -19,13 +19,5 @@ export function GroupByControl({
   hasLabels: boolean
 }) {
   const options = hasLabels ? ALL_OPTIONS : ALL_OPTIONS.filter((o) => o.value !== 'label')
-  return (
-    <SegmentedControl
-      options={options}
-      value={value}
-      onChange={onChange}
-      ariaLabel="Group spending by"
-      layout="scroll"
-    />
-  )
+  return <SegmentedStrip options={options} value={value} onChange={onChange} ariaLabel="Group spending by" />
 }
