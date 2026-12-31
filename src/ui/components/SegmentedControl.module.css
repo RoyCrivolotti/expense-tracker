@@ -24,7 +24,7 @@
 }
 /* Unpainted: a finger's 44px of height, and half the gap to the next segment. --reach-above and
    --reach-most as in buttons.module.css. */
-.group:not(.groupBar, .groupScroll, .groupCard) .seg::before {
+.group:not(.groupBar, .groupScroll) .seg::before {
   --reach: min(0px, 100% - 44px);
   content: '';
   position: absolute;
@@ -171,21 +171,9 @@
 
 /* The two sizes in vw only bite where the labels would not fit even on two lines: a 320px phone, or large text. */
 .groupCard .seg {
-  position: relative;
   min-width: min-content;
   padding-inline: min(0.7rem, 2.2vw);
   font-size: min(var(--text-xs), 4.5vw);
   line-height: 1.2;
   white-space: normal;
-}
-
-/* Unpainted: a tap over 44px of height, and over half the gap to the next segment, is a tap on the segment. */
-.groupCard .seg::before {
-  content: '';
-  position: absolute;
-  inset-inline: -0.075rem;
-  top: 50%;
-  height: 2.75rem;
-  min-height: 100%;
-  transform: translateY(-50%);
 }
