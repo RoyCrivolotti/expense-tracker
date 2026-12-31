@@ -58,7 +58,7 @@
 }
 .label {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   min-width: 0;
   max-width: 7.75rem;
   overflow: hidden;

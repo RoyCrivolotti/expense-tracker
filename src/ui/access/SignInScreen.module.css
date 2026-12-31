@@ -57,7 +57,7 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -108,7 +108,7 @@
   color: #1f1f1f;
   font-family: var(--font-device);
   font-size: calc(var(--button-height) * 0.43);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -242,7 +242,7 @@
 .reviewLabel {
   color: var(--color-text);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .reviewRow {
@@ -273,7 +273,7 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 

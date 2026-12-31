@@ -30,5 +30,5 @@
 }
 .static {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }

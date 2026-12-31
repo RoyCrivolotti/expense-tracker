@@ -3,7 +3,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .toggle input {
@@ -32,7 +32,7 @@
 .rowName {
   /* Held to the screen's width, or a long word breaks at a large text size. */
   font-size: min(var(--text-md), 5.6vw);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .rowMeta {
   font-size: var(--text-xs);
@@ -69,7 +69,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .textEditBtn::before {
@@ -88,7 +88,7 @@
 .addBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.6rem;

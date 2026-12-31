@@ -7,7 +7,7 @@
 /* The reason a date cannot be used is what to read next, so it is the text colour, not the muted one. */
 .refusal {
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .changes {
@@ -43,13 +43,13 @@
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.45;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 
 /* A scenario's name inside a sentence: bold, after a dot in its colour, kept on one line with its dot. */
 .name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 

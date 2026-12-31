@@ -178,7 +178,7 @@
 .docType {
   margin: 0 0 0.15rem;
   font-size: var(--text-xs);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -265,7 +265,7 @@
 
 .metaRow dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -345,7 +345,7 @@
   border-radius: 0.3rem;
   background: var(--color-surface-muted);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-title);
   font-variant-numeric: tabular-nums;
 }
 
@@ -380,7 +380,7 @@
 
 .table thead th {
   font-size: var(--text-xs);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -400,12 +400,12 @@
 
 .total {
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-title);
 }
 
 .table tfoot th {
   text-align: right;
-  font-weight: 650;
+  font-weight: var(--weight-title);
 }
 
 .warning {
@@ -496,7 +496,7 @@
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: 0.4rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: none;
   color: var(--color-text);
   white-space: nowrap;

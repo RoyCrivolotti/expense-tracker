@@ -81,7 +81,7 @@
 
 .title {
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: var(--weight-title);
   margin: 0 0 0.45rem;
 }
 
@@ -130,7 +130,7 @@
   padding: 0.75rem;
   border-radius: 0.7rem;
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 

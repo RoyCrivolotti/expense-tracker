@@ -126,6 +126,11 @@
   --exp-warning-surface: color-mix(in srgb, var(--exp-warning) 12%, var(--color-bg));
   --exp-warning-border: color-mix(in srgb, var(--exp-warning) 35%, var(--color-border));
 
+  /* The weights text comes in; textWeights.test.ts fails on any other. */
+  --weight-text: 500; /* anything read, and what the page has where a style says nothing */
+  --weight-strong: 600; /* names, labels, buttons and the amounts of a list */
+  --weight-title: 700; /* titles, totals and the figure a screen leads with */
+
   /* The rail with the phone's safe area beside it, which it covers: on its side, the camera can be at the left. */
   --exp-rail: calc(15rem + env(safe-area-inset-left, 0px));
   --exp-rail-collapsed: calc(4.5rem + env(safe-area-inset-left, 0px));
@@ -419,6 +424,14 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+html,
+button,
+input,
+select,
+textarea {
+  font-weight: var(--weight-text);
 }
 
 /* A browser's own grey for a hint is under 4.5:1 on a field: Chrome's in the dark theme, Safari's in the light one. */

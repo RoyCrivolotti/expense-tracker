@@ -10,12 +10,12 @@
 }
 .accountName {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   /* A card's name can be one word wider than the card. */
   overflow-wrap: break-word;
 }
 .archived {
-  font-weight: 500;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
 }
 /* No gap: the rows sit straight on the section's card and draw their own hairline between months. */

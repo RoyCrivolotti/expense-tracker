@@ -50,7 +50,7 @@
 
 .captionHeading {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.35;
   color: var(--color-text);
   white-space: nowrap;
@@ -59,7 +59,7 @@
 .captionValue {
   flex: none;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--color-text-muted);
@@ -235,7 +235,7 @@
 .annotationNoteSub {
   fill: var(--color-text);
   font-size: var(--text-chart);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   pointer-events: none;
   stroke: var(--chart-ground, var(--exp-card));
   stroke-width: 3px;
@@ -245,14 +245,14 @@
 .annotationNoteSub {
   fill: var(--color-text-muted);
   font-size: var(--text-chart);
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 
 /* A target off the top of the chart: the same grey as the reference lines it stands in for. */
 .aboveMarker {
   fill: color-mix(in srgb, var(--color-text) 60%, transparent);
   font-size: var(--text-chart);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   pointer-events: none;
 }
 /* A halo in the card's colour, so a mark or the band behind the label does not run through it. */
@@ -267,7 +267,7 @@
 .markerLabel {
   fill: var(--color-text-muted);
   font-size: var(--text-chart);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   /* Takes the pointer, so a hover shows the long form in its title; the chart's own readout still follows it. */
   pointer-events: auto;
   stroke: var(--chart-ground, var(--exp-card));
@@ -316,7 +316,7 @@
 .extremeLabel {
   fill: var(--color-text);
   font-size: var(--text-chart);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   stroke: var(--chart-ground, var(--exp-card));
@@ -328,7 +328,7 @@
 /* "High" and "Low" are quieter than the figure they name. */
 .extremeWord {
   fill: var(--color-text-muted);
-  font-weight: 500;
+  font-weight: var(--weight-text);
 }
 
 .lifeEventInflow {
@@ -433,7 +433,7 @@
 .tooltipTitle {
   margin: 0 0 0.5rem;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.3;
   color: var(--color-text);
 }
@@ -551,7 +551,7 @@
 
 /* When the ended lines ended: once in the title, or beside each figure where they ended in different years. */
 .tooltipEnded {
-  font-weight: 400;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -564,17 +564,17 @@
 
 .tooltip_income .tooltipValue {
   color: var(--exp-success);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .tooltip_expense .tooltipValue {
   color: var(--exp-danger);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .tooltip_neutral .tooltipValue {
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .tooltipDetail {
@@ -587,7 +587,7 @@
 }
 
 .tooltipDetail .tooltipValue {
-  font-weight: 500;
+  font-weight: var(--weight-text);
 }
 
 .legend {
@@ -766,7 +766,7 @@
 }
 
 .valueTagText {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* The over and under values of the shaded band: dashed and washed, so they read as a range and not as a line. */
@@ -789,7 +789,7 @@
 
 .valueTagMergedText {
   font-size: var(--text-chart);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   fill: var(--color-text);
 }
@@ -810,7 +810,7 @@
 .startLabel {
   fill: var(--color-text-muted);
   font-size: var(--text-chart);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   pointer-events: none;
   paint-order: stroke;
   stroke: var(--chart-ground, var(--color-surface));

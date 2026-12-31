@@ -46,7 +46,7 @@
   border-radius: 0.6rem;
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 /* A tap area 44px tall around the button's middle while the button is shorter, without changing how it looks. */
@@ -106,7 +106,7 @@
 .label {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .field input,
 .field select {
@@ -182,7 +182,7 @@
   --button-padding: 0.4rem 0.5rem;
   --button-radius: 0.6rem;
   --button-font-size: var(--text-sm);
-  --button-font-weight: 400;
+  --button-font-weight: var(--weight-text);
   /* Fixed, not flex: 1 — every chip is the same width so a second row lines
      up under the first instead of a lone wrapped chip stretching to fill
      it. Three per row: keep in sync with .chipRow's gap. */
@@ -304,7 +304,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   cursor: pointer;
 }

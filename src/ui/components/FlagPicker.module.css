@@ -81,11 +81,11 @@
 
 .optionName {
   font-size: var(--text-sm);
-  font-weight: 550;
+  font-weight: var(--weight-text);
 }
 
 .archived {
-  font-weight: 400;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
 }
 
@@ -117,7 +117,7 @@
   background: none;
   color: var(--color-accent);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -136,7 +136,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -171,7 +171,7 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .createError {

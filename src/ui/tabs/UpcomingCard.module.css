@@ -18,7 +18,7 @@
 }
 .desc {
   font-size: var(--text-md);
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -38,11 +38,11 @@
 /* Not worded as a deadline until it is one: today is stated plainly, a late one in the warning colour
    (never by colour alone, the words say it too). */
 .today {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 .late {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--exp-warning-text);
 }
 /* What the bank pushes say about the charge. A waiting push is the way in, so its line is a button that opens it as
@@ -57,7 +57,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   color: var(--color-accent);
   cursor: pointer;
@@ -74,7 +74,7 @@
   color: var(--exp-warning-text);
 }
 .forMonth {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-size: var(--text-xs);
@@ -101,7 +101,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   color: var(--color-text);
   line-height: 1;
@@ -176,7 +176,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .moreBtn:hover {

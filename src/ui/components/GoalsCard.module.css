@@ -1,7 +1,7 @@
 .primary {
   margin: 0;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
   line-height: 1.35;
 }
@@ -16,7 +16,7 @@
   --button-padding: 0.35rem 0.65rem;
   --button-radius: var(--radius-sm, 4px);
   --button-font-size: var(--text-sm);
-  --button-font-weight: 500;
+  --button-font-weight: var(--weight-text);
   margin-top: 0.85rem;
 }
 .trackBadge {
@@ -27,7 +27,7 @@
   padding: 0.2rem 0.55rem;
   border-radius: var(--radius-sm, 4px);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   width: fit-content;
 }
 
@@ -67,5 +67,5 @@
   --button-padding: 0;
   --button-radius: 0;
   --button-font-size: var(--text-xs);
-  --button-font-weight: 500;
+  --button-font-weight: var(--weight-text);
 }

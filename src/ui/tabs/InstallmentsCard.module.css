@@ -40,7 +40,7 @@
 }
 .desc {
   font-size: var(--text-md);
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -65,7 +65,7 @@
   background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 .amount {
@@ -74,7 +74,7 @@
   margin-left: auto;
   padding-left: 0.75rem;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -128,7 +128,7 @@
 .manageBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.55rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.6rem;
@@ -147,7 +147,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   color: var(--color-text);
   line-height: 1;

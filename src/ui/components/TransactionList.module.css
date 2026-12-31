@@ -126,7 +126,7 @@
   color: var(--color-text-muted);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -187,7 +187,7 @@
   color: inherit;
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -212,7 +212,7 @@
 .dayCount {
   margin-left: auto;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 
@@ -374,7 +374,7 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-xs);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .deleteAction {
@@ -384,7 +384,7 @@
   color: var(--exp-danger-contrast);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -439,7 +439,7 @@
 }
 .desc {
   font-size: var(--text-md);
-  font-weight: 550;
+  font-weight: var(--weight-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -493,7 +493,7 @@
 }
 .amount {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 /* A row narrow for its text, a 320px screen or a phone with larger text, says its name and its amount a step smaller, so
    both keep the room they need. */
@@ -505,7 +505,7 @@
 }
 .statusWord {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   /* With the kind word's, a set height that the windowed list's height model reads (rowHeights.ts). */
   line-height: 1.2;
   color: var(--color-text-muted);
@@ -517,7 +517,7 @@
 /* Says what the amount is where its colour does not: a refund or an investment is in the text colour, like spending. */
 .kindWord {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   color: var(--color-text-muted);
   white-space: nowrap;

@@ -117,7 +117,7 @@
 }
 
 .gapAmount {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -136,7 +136,7 @@
 }
 
 .gapRowMuted .gapAmount {
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 
 .summaryCard {
@@ -150,7 +150,7 @@
   align-items: center;
   gap: 0.625rem;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .statusDot {
@@ -182,7 +182,7 @@
 
 .summaryValue {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
   white-space: nowrap;
 }
@@ -257,7 +257,7 @@
 .accountKindBadge {
   flex-shrink: 0;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   padding: 0.125rem 0.25rem;
@@ -313,7 +313,7 @@
 
 .formLabel {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 
@@ -398,13 +398,13 @@
 
 .checkinDate {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 
 .checkinTotal {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--color-text);
@@ -447,7 +447,7 @@
 .checkinEntryValue {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--weight-text);
   color: var(--color-text);
 }
 

@@ -21,7 +21,7 @@
 }
 
 .label {
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -41,7 +41,7 @@
   padding: 0.25rem 0;
   color: var(--color-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .restore::after {

@@ -10,7 +10,7 @@
 
 .freshTitle {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: var(--text-sm);
 }
 
@@ -72,7 +72,7 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -89,7 +89,7 @@
   padding: 0.25rem 0;
   color: var(--color-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .revoke {
@@ -131,7 +131,7 @@
 }
 
 .label {
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

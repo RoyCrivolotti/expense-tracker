@@ -13,7 +13,7 @@
 .label {
   display: block;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -54,7 +54,7 @@
   color: var(--color-text-muted);
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 
 .error {
@@ -79,7 +79,7 @@
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.7rem 1rem;
   min-height: 2.75rem;
-  --button-font-weight: 400;
+  --button-font-weight: var(--weight-text);
 }
 
 .deleteBtn {
@@ -90,7 +90,7 @@
   color: var(--exp-danger);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 

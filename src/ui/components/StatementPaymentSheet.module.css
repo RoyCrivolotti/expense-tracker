@@ -21,7 +21,7 @@
 }
 .secondary {
   composes: tinted from './buttons.module.css';
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   flex: 1;
   min-height: 2.75rem;
 }

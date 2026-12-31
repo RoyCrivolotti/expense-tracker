@@ -63,7 +63,7 @@
 .summaryName {
   max-width: calc(100cqi - 1.5rem);
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: var(--weight-title);
   overflow-wrap: break-word;
 }
 
@@ -91,7 +91,7 @@
 
 .total {
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 
 .body {
@@ -120,7 +120,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -218,7 +218,7 @@
 
 .rollupCount {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .rollupScope {
@@ -228,7 +228,7 @@
 
 .rollupTotal {
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-title);
   flex: none;
   margin-left: auto;
   margin-right: 0.35rem;

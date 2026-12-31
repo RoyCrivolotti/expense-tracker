@@ -7,7 +7,7 @@
   padding: 0.35rem 0.25rem;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .hiddenNote {
@@ -82,7 +82,7 @@
 .desc {
   /* Held to the screen's width, which keeps a short name whole on a small phone with large text. */
   font-size: min(var(--text-md), 6.6vw);
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -107,18 +107,18 @@
 }
 /* Today is said plainly, a late one in the warning colour; the words say it too, never the colour alone. */
 .today {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 .late {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--exp-warning-text);
 }
 .forMonth {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .captured {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-accent);
 }
 .maybe {
@@ -129,7 +129,7 @@
   flex: none;
   color: var(--color-text-muted);
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -145,7 +145,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .addBtn::after {
@@ -171,6 +171,6 @@
 .optionPrimary {
   composes: filled from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem 1rem;
-  --button-font-weight: 600;
+  --button-font-weight: var(--weight-strong);
   min-height: 2.75rem;
 }

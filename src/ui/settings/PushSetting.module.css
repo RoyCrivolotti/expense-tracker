@@ -7,7 +7,7 @@
   color: var(--color-accent-contrast);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .label {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: var(--text-sm);
 }
 

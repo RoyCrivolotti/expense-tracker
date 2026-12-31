@@ -66,7 +66,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -103,7 +103,7 @@
   border-color: transparent;
   background: none;
   color: var(--color-text-muted);
-  font-weight: 500;
+  font-weight: var(--weight-text);
 }
 
 .basisHint {

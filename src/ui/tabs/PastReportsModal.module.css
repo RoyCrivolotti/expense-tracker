@@ -30,7 +30,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

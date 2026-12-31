@@ -13,6 +13,6 @@
   background: color-mix(in srgb, var(--disc) 18%, transparent);
   color: color-mix(in srgb, var(--disc) 60%, var(--color-text));
   font-size: calc(var(--disc-size) * 0.4);
-  font-weight: 700;
+  font-weight: var(--weight-title);
   line-height: 1;
 }

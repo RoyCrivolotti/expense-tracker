@@ -16,7 +16,7 @@
   align-items: baseline;
   gap: 0.15em;
   min-width: 0;
-  font-weight: 680;
+  font-weight: var(--weight-title);
   font-variant-numeric: tabular-nums;
 }
 /* The sizes amountFit.ts steps through, largest first, never under 16px. */
@@ -60,10 +60,10 @@
   height: 3.125rem;
   line-height: 3.125rem;
 }
-/* The hint in the quieter grey of every other (theme.css), and at regular weight, so an empty field does not read as a
+/* The hint in the quieter grey of every other (theme.css), and at the weight of plain text, so an empty field does not read as a
    typed zero. */
 .input::placeholder {
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 /* Where a field can be as wide as its text, the symbol sits right after the number rather than at the far edge. */
 @supports (field-sizing: content) {
@@ -77,6 +77,6 @@
 .symbol {
   flex: none;
   font-size: 0.6em;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }

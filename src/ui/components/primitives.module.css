@@ -26,7 +26,7 @@
   gap: 0 0.75rem;
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-title);
   color: var(--color-text-muted);
 }
 
@@ -39,7 +39,7 @@
 }
 .sectionTitle h2 {
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: var(--weight-title);
   margin: 0;
   color: var(--color-text);
 }
@@ -57,7 +57,7 @@
 }
 .kpiValue {
   font-size: var(--text-xl);
-  font-weight: 680;
+  font-weight: var(--weight-title);
 }
 .kpiHint {
   font-size: var(--text-xs);
@@ -67,7 +67,7 @@
 .pill {
   display: inline-block;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   border: 1px solid transparent;

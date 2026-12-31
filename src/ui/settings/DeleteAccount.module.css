@@ -17,7 +17,7 @@
   composes: tintedDanger from '#src/ui/components/buttons.module.css';
   --button-padding: 0 1rem;
   --button-font-size: var(--text-sm);
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   min-height: 44px;
 }
 
@@ -97,7 +97,7 @@
 .button {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0 1rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   flex: none;
   min-height: 44px;
 }

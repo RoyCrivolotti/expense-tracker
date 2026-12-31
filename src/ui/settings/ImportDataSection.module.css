@@ -68,13 +68,13 @@
   overflow-wrap: anywhere;
 }
 .preview th {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 .kind {
   display: block;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 .more {

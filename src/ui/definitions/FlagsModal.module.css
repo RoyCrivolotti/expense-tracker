@@ -51,11 +51,11 @@
 
 .rowName {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .archived {
-  font-weight: 400;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
 }
 

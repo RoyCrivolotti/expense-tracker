@@ -51,7 +51,7 @@
   color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text));
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .markPaid:hover:not(:disabled) {
@@ -99,7 +99,7 @@
 .title {
   margin: 0;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .meta {
   margin: 0.12rem 0 0;
@@ -108,7 +108,7 @@
 }
 .due,
 .paid {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .due {
   color: var(--exp-warning-text);
@@ -119,7 +119,7 @@
 .amount {
   flex: none;
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   color: var(--exp-expense);
   font-variant-numeric: tabular-nums;
 }
@@ -143,7 +143,7 @@
 }
 .amountMuted {
   color: var(--color-text-muted);
-  font-weight: 550;
+  font-weight: var(--weight-text);
 }
 /* Straight on its section's card, spaced like a transaction row: no box, a hairline between cards. The tints are mixed
    with transparent so they follow whatever surface the card has. The button keeps its own tint: it is the one

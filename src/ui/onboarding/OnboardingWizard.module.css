@@ -131,7 +131,7 @@
 
 .fieldLabel {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 
@@ -161,7 +161,7 @@
   font-size: var(--text-sm);
 }
 .preview strong {
-  font-weight: 680;
+  font-weight: var(--weight-title);
   margin-left: auto;
 }
 .changeLink {
@@ -195,7 +195,7 @@
   padding: 0.55rem 1rem;
   border-radius: 0.65rem;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 

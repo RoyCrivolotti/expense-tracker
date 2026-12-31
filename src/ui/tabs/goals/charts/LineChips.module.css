@@ -68,7 +68,7 @@
   composes: quiet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.3rem 0.5rem;
   --button-radius: var(--radius-sm, 6px);
-  --button-font-weight: 400;
+  --button-font-weight: var(--weight-text);
 }
 
 .key {
@@ -104,7 +104,7 @@
 }
 
 .figure {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

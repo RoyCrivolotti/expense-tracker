@@ -82,7 +82,7 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .compactAmount:focus {
@@ -90,7 +90,7 @@
   outline: none;
 }
 .compactAmount::placeholder {
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 
 .compactSelect {
@@ -161,7 +161,7 @@
 }
 .columnHeaders span {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;

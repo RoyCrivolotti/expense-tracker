@@ -31,7 +31,7 @@
 }
 
 .stepTitle {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: var(--text-md);
 }
 
@@ -69,7 +69,7 @@
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0 0.9rem;
   --button-radius: 0.6rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   min-height: 2.75rem;
 }
 
@@ -130,7 +130,7 @@
   border-radius: 0.6rem;
   background: var(--color-accent);
   color: var(--color-accent-contrast, #fff);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
@@ -153,7 +153,7 @@
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -167,7 +167,7 @@
 .toggleCount {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: var(--weight-text);
   text-align: right;
 }
 
