@@ -296,7 +296,8 @@
   pointer-events: none;
 }
 
-.scatterDot {
+.scatterDot,
+.extremeDot {
   pointer-events: none;
 }
 

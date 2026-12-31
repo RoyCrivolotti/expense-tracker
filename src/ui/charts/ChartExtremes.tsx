@@ -1,5 +1,6 @@
 import type { ScatterPoint } from './linearScale'
 import type { ChartGeometry } from './linearChartGeometry'
+import { ReadingDot } from './chartDataLayers'
 import { placeExtremeLabels, RING_RADIUS, type Extremes } from './extremes'
 import styles from './charts.module.css'
 
@@ -17,6 +18,9 @@ const WORDS = { high: 'High', low: 'Low' } as const
  * A ring round the highest and the lowest reading of a line, and each one's figure. While a place is being read the
  * figures step back, since the crosshair and the pressed dots would run through them and the card states the values;
  * the rings stay.
+ *
+ * Each marked reading's dot is drawn again inside its ring, over every line: where two lines share a point, or nearly,
+ * the one drawn later covers the other's dot, and the ring would stand round the wrong line's.
  */
 export function ChartExtremes({
   extremes,
@@ -49,6 +53,7 @@ export function ChartExtremes({
     <g data-chart-extremes>
       {marks.map(({ which, figure, at }) => (
         <g key={which} data-extreme={which}>
+          <ReadingDot x={at.x} y={at.y} color={extremes.color} className={styles.extremeDot} />
           <circle
             cx={at.x}
             cy={at.y}

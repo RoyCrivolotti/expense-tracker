@@ -118,6 +118,30 @@ export function ChartBandLayer({
   )
 }
 
+/** The dot of one reading. */
+export function ReadingDot({
+  x,
+  y,
+  color,
+  className,
+}: {
+  x: number
+  y: number
+  color: string
+  className: string | undefined
+}) {
+  return (
+    <circle
+      cx={x}
+      cy={y}
+      r={4.5}
+      style={{ fill: color, stroke: 'var(--chart-ground, var(--color-bg))' }}
+      strokeWidth={2}
+      className={className}
+    />
+  )
+}
+
 /** Scatter dots for sparse check-in actuals at fractional x positions. */
 export function ChartScatterLayer({
   color,
@@ -154,15 +178,7 @@ export function ChartScatterLayer({
         />
       ) : null}
       {(dots ? points : []).map((p, i) => (
-        <circle
-          key={i}
-          cx={xForIndex(p.xIndex)}
-          cy={scaleY(p.value)}
-          r={4.5}
-          style={{ fill: color, stroke: 'var(--chart-ground, var(--color-bg))' }}
-          strokeWidth={2}
-          className={styles.scatterDot}
-        />
+        <ReadingDot key={i} x={xForIndex(p.xIndex)} y={scaleY(p.value)} color={color} className={styles.scatterDot} />
       ))}
     </>
   )
