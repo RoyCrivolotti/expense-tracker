@@ -40,6 +40,8 @@
 .chartHeaderRow [role='radiogroup'] {
   flex-wrap: wrap;
   max-width: 100%;
+  /* Where the longest of them wraps, its options take half the gap between the lines and no more. */
+  --reach-most: calc(0.075rem + clamp(0px, (100vw - 19.9rem) * 1000, 44px));
 }
 
 .displayModeRow [role='radiogroup'] {

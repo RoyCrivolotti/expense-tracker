@@ -23,9 +23,8 @@
   flex-direction: column;
   min-width: 0;
 }
-/* As tall as a finger needs, whatever the pill in it measures: each option takes a tap over the whole of that height
-   (unpainted, as on the bar a page is navigated by) and over its half of the gap to the next one. It takes no room
-   until the chart has put its choice there. */
+/* As tall as a finger needs, whatever the pill in it measures, since that is how far its options take a tap. It takes no
+   room until the chart has put its choice there. */
 .against {
   display: flex;
   align-items: center;
@@ -33,17 +32,6 @@
 }
 .against:empty {
   display: none;
-}
-.against button {
-  position: relative;
-}
-.against button::before {
-  content: '';
-  position: absolute;
-  inset-inline: -0.075rem;
-  top: 50%;
-  height: 2.75rem;
-  transform: translateY(-50%);
 }
 .label {
   font-size: var(--text-xs);

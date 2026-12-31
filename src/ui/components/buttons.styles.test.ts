@@ -331,7 +331,10 @@ describe('a shared button under a finger', () => {
     expect(shared.find((rule) => rule.selectors.includes('.reach'))?.declarations.get('position')).toBe('relative')
     expect(after?.get('content')).toBe("''")
     expect(after?.get('position')).toBe('absolute')
-    expect(after?.get('inset')).toMatch(REACHES)
+    expect(after?.get('--reach')).toBe('min(0px, 100% - 44px)')
+    // The two shares are what tapAreas.test.ts works out.
+    expect(after?.get('top')).toContain('var(--reach) * var(--reach-above, 0.5)')
+    expect(after?.get('bottom')).toContain('var(--reach) * (1 - var(--reach-above, 0.5))')
   })
 
   it.each(

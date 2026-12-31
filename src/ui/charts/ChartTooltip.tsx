@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './charts.module.css'
+import { dockedClass, dockedStyle } from './dockedPanel'
 import { useDockedTooltip } from './useDockedTooltip'
 import { useInBand } from './useInBand'
 import { useTooltipPosition } from './useTooltipPosition'
@@ -51,6 +52,11 @@ interface Props {
    * the panel is never drawn over it. Defaults to true.
    */
   dockBelow?: boolean | 'never' | undefined
+  /**
+   * What follows the chart that a docked panel may never cover: below the chart it goes under this, and it goes there
+   * whenever it fits there whole and not above (`sideGoingPast`).
+   */
+  dockPast?: RefObject<HTMLElement | null> | undefined
   /**
    * One row a line: each name on one line, cut where it does not fit (see `nameParts`), and its figure beside it, so a
    * card of many lines stays short. A cut name is still whole in the page, so a screen reader reads all of it.
@@ -213,27 +219,6 @@ function FloatingTooltip({ title, lines, anchor, oneLine, lineKeys, solid, cardR
 
 type DockedProps = Omit<Props, 'anchor' | 'cardRef'>
 
-interface DockedState {
-  side: 'above' | 'below'
-  keepAbove: boolean
-  capped: boolean
-  solid: boolean | undefined
-  heldBack: boolean
-}
-
-function dockedClass({ side, keepAbove, capped, solid, heldBack }: DockedState): string {
-  return [
-    styles.tooltipDocked,
-    side === 'above' ? styles.tooltipAbove : styles.tooltipBelow,
-    keepAbove && styles.tooltipOverHeader,
-    capped && styles.tooltipScrollable,
-    solid && styles.tooltipSolid,
-    heldBack && styles.tooltipHeldBack,
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
-
 /**
  * On a phone the tooltip is a panel on the chart's own edge, on the side with more room. It is
  * laid over the page rather than in it, so it takes no space and the chart never moves, and it
@@ -249,11 +234,11 @@ function dockedClass({ side, keepAbove, capped, solid, heldBack }: DockedState):
  * only then, or for a `solid` one, so the ordinary case (nearly all of them) still passes a tap
  * straight through to the page underneath, exactly as before.
  */
-function DockedPanel({ title, lines, chart, dockBelow, oneLine, lineKeys, solid }: DockedProps) {
+function DockedPanel({ title, lines, chart, dockBelow, dockPast, oneLine, lineKeys, solid }: DockedProps) {
   const ref = useRef<HTMLDivElement>(null)
   // dockBelow left unset means true, so only an explicit false or 'never' keeps the panel above.
   const keepAbove = dockBelow === false || dockBelow === 'never'
-  const { side, maxHeight, squeezed } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove)
+  const { side, maxHeight, squeezed, past } = useTooltipSide(chart, ref, contentKey(title, lines), keepAbove, dockPast)
   // Below a chart whose list is in sight there, or kept to a room too small for a row on a short screen: laid out all
   // the same, since its height decides the side, but not shown.
   const heldBack = (dockBelow === 'never' && side === 'below') || (keepAbove && squeezed)
@@ -261,7 +246,7 @@ function DockedPanel({ title, lines, chart, dockBelow, oneLine, lineKeys, solid 
     <div
       ref={ref}
       className={dockedClass({ side, keepAbove, capped: maxHeight !== null, solid, heldBack })}
-      style={maxHeight !== null ? { maxHeight } : undefined}
+      style={dockedStyle(maxHeight, past)}
       role="tooltip"
       aria-hidden={heldBack || undefined}
       onMouseDown={solid ? keepFocus : undefined}

@@ -34,6 +34,20 @@ describe('Modal', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
   })
 
+  it('leaves the focus on the control that changed the title of a steady sheet, and keeps one height', () => {
+    const sheet = (title: string) => (
+      <Modal title={title} onClose={vi.fn()} steady headerExtra={<button type="button">Next</button>}>
+        <p>Body</p>
+      </Modal>
+    )
+    const { rerender } = render(sheet('2045'))
+    const next = screen.getByRole('button', { name: 'Next' })
+    next.focus()
+    rerender(sheet('2046'))
+    expect(next).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: '2046' })).toHaveAttribute('data-steady', 'true')
+  })
+
   it('moves focus to the heading when the title changes after mount, so screen readers announce the new step', () => {
     const { rerender } = render(
       <Modal title="Step one" onClose={vi.fn()}>

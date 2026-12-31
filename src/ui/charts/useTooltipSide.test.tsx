@@ -6,6 +6,7 @@ import {
   chooseSide,
   pickSide,
   roomAround,
+  sideGoingPast,
   sideKeepingAbove,
   useTooltipSide,
   visibleBand,
@@ -187,6 +188,26 @@ describe('sideKeepingAbove', () => {
   })
 })
 
+describe('sideGoingPast', () => {
+  it('keeps above while the panel is whole there', () => {
+    expect(sideGoingPast({ above: 206, below: 600 }, 200, 104, 6)).toBe('above')
+  })
+
+  it('goes below rather than be cut above, if it is whole there', () => {
+    expect(sideGoingPast({ above: 205, below: 206 }, 200, 104, 6)).toBe('below')
+    // Cut either way, it keeps above as any other does.
+    expect(sideGoingPast({ above: 205, below: 205 }, 200, 104, 6)).toBe('above')
+    expect(sideGoingPast({ above: 100, below: 205 }, 200, 104, 6)).toBe('below')
+  })
+
+  it('changes side only for 8px more room than staying takes', () => {
+    expect(sideGoingPast({ above: 205, below: 213 }, 200, 104, 6, 'above')).toBe('above')
+    expect(sideGoingPast({ above: 205, below: 214 }, 200, 104, 6, 'above')).toBe('below')
+    expect(sideGoingPast({ above: 213, below: 206 }, 200, 104, 6, 'below')).toBe('below')
+    expect(sideGoingPast({ above: 214, below: 206 }, 200, 104, 6, 'below')).toBe('above')
+  })
+})
+
 describe('useTooltipSide', () => {
   const render = (
     s: ReturnType<typeof scene>,
@@ -197,6 +218,17 @@ describe('useTooltipSide', () => {
     withBars()
     expect(render(scene(screenHeight() - 300, screenHeight() - 70)).result.current.side).toBe('above')
     expect(render(scene(70, 300)).result.current.side).toBe('below')
+  })
+
+  it('goes past what is under the chart, and has only the room left there', () => {
+    withBars()
+    const s = scene(20, 250, 900)
+    const row = scene(270, 314).chart
+    const { result } = renderHook(() => useTooltipSide(s.chart, s.panel, 'x', true, row))
+    const { result: alone } = renderHook(() => useTooltipSide(s.chart, s.panel, 'x', true))
+    expect(result.current).toMatchObject({ side: 'below', past: 64 })
+    expect(alone.current).toMatchObject({ side: 'below', past: 0 })
+    expect(alone.current.maxHeight! - result.current.maxHeight!).toBe(64)
   })
 
   it('is above when it has no chart to measure', () => {

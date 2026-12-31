@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeScenario } from '#src/testing/factories.ts'
 import { defaultMilestones } from '#src/engine/index.ts'
 import { NetWorthChart } from './NetWorthChart'
+import { PHONE_MQ } from './sheetOrientation'
 
 /**
- * The plan chart on a phone shows its card only while the list under it cannot be read whole. jsdom lays nothing
+ * The plan chart in a narrow window that is not a phone, which has a list under it where a phone has a row that opens one,
+ * shows its card only while that list cannot be read whole. jsdom lays nothing
  * out, so each test says where the list's rows are: `listTop` is the year heading's top, each row 20px under the last,
  * on a screen 768px tall with a 60px header and a 64px tab bar. The chart sits well above the list, with room over it.
  */
@@ -20,11 +22,15 @@ function rect(
   return { top, bottom: top + height, height, left: 0, right: 300, width: 300 } as DOMRect
 }
 
+/** What holds a phone's row. */
+const holdsRow = (el: Element) => el.querySelector(':scope > button[data-keeps-reading]') !== null
+
 beforeEach(() => {
   chartTop = 260
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0))
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const probe = this.dataset.length
+    if (holdsRow(this)) return rect(listTop, 44)
     if (probe !== undefined) return rect(0, probe.includes('--exp-bottom-bar') ? 64 : 60)
     const list = this.closest('ul')?.parentElement ?? (this.tagName === 'P' ? this.parentElement : null)
     if (list?.querySelector(':scope > ul') && (this.tagName === 'LI' || this.parentElement === list)) {
@@ -42,9 +48,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function phone(matches: boolean) {
+function narrow(on: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches,
+    matches: on && query !== PHONE_MQ,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -78,9 +84,9 @@ function press() {
   return { container, svg, told: () => screen.getByRole('status').textContent }
 }
 
-describe('the plan chart’s card on a phone, beside the list under it', () => {
+describe('the plan chart’s card in a narrow window, beside the list under it', () => {
   it('is not shown while the list is whole on screen, and the year stays marked and read out', () => {
-    phone(true)
+    narrow(true)
     listTop = 420
     const { container, told } = press()
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
@@ -90,7 +96,7 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
   })
 
   it('is shown while a row of the list is cut, and the screen reader hears the same sentence', () => {
-    phone(true)
+    narrow(true)
     listTop = 420
     const whole = press()
     const sentence = whole.told()
@@ -103,7 +109,7 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
   })
 
   it('comes when the page scrolls the list off the bottom while the finger is down, and goes when it comes back', () => {
-    phone(true)
+    narrow(true)
     listTop = 420
     press()
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
@@ -122,7 +128,7 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
   })
 
   it('is not drawn over the list: with the chart at the top and the list cut under it, the rows in sight are the reading', () => {
-    phone(true)
+    narrow(true)
     // The chart just under the 60px header, no room for a card above it; the list starts under it and runs off the
     // bottom of the screen.
     chartTop = 70
@@ -135,7 +141,7 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
   })
 
   it('may sit below the chart where the list is out of sight altogether', () => {
-    phone(true)
+    narrow(true)
     chartTop = 70
     listTop = 900
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200)
@@ -144,11 +150,72 @@ describe('the plan chart’s card on a phone, beside the list under it', () => {
   })
 
   it('changes nothing on a computer, where the chips above the chart are the reading', () => {
-    phone(false)
+    narrow(false)
     listTop = 650
     press()
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     // Nor a spoken sentence, which a computer has never had.
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
+
+describe('the plan chart’s card on a phone, beside the row under it', () => {
+  const phone = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  const row = () => screen.getByRole('button', { name: /in full Open$/ })
+
+  it('is shown with the row whole on screen, since the row gives no figures', () => {
+    phone()
+    listTop = 420
+    press()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Year 5')
+    expect(row()).toHaveTextContent('Year 5')
+  })
+
+  /** A card of 200px, with the chart up against the tabs unless told where, so with no room above it. */
+  const underTheTabs = (
+    row: number,
+    chart = 70,
+  ) => {
+    phone()
+    chartTop = chart
+    listTop = row
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200)
+    return press()
+  }
+
+  it('goes under the row, not over it, where it has no room above the chart', () => {
+    underTheTabs(270)
+    const card = screen.getByRole('tooltip')
+    expect(card).toHaveTextContent('Year 5')
+    // The chart ends at 230px and the row at 314px, where the card starts.
+    expect(card.style.getPropertyValue('--dock-past')).toBe('84px')
+    expect(card.style.maxHeight).toBe('')
+  })
+
+  it('goes there whole rather than be cut above the chart, where there is room for part of it', () => {
+    underTheTabs(400, 200)
+    const card = screen.getByRole('tooltip')
+    expect(card.style.getPropertyValue('--dock-past')).toBe('84px')
+    expect(card.className).toMatch(/tooltipBelow/)
+    expect(card.style.maxHeight).toBe('')
+  })
+
+  it('is cut to the room under the row, not to the room under the chart', () => {
+    underTheTabs(530)
+    // From the row's foot at 574px to the tab bar at 704px, less the gap it keeps.
+    expect(screen.getByRole('tooltip').style.maxHeight).toBe('70px')
+  })
+
+  it('is not shown with no room on either side: the row names the year and opens it', () => {
+    const { told } = underTheTabs(680)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(row()).toHaveTextContent('Year 5')
+    expect(told()).toMatch(/^Year 5\. /)
   })
 })

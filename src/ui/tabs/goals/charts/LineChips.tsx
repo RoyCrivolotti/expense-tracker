@@ -21,7 +21,7 @@ function ChipFigure({ chip }: { chip: LineChip }) {
 /**
  * The lines of a phone's chart, named above it with their figures in one shared year: what is on the chart can be read
  * without pressing it. Each is a switch for its line, the same one as its eye in the Scenarios list. They stay as they
- * are while the chart is pressed; the card and the list under the chart read the year pressed.
+ * are while the chart is pressed; the card, and the list or a phone's sheet, read the year pressed.
  *
  * Two to a row, not one row that scrolls sideways: a row shows two or three of seven names and hides the rest behind a
  * swipe, which is what the chips are here to end.

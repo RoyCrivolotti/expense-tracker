@@ -1,4 +1,5 @@
 .trigger {
+  composes: reach from './buttons.module.css';
   display: flex;
   align-items: center;
   gap: 0.45rem;

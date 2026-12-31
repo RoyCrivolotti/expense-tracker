@@ -8,6 +8,17 @@ export function monthYear(date: string): string {
   return MONTH_YEAR.format(new Date(`${date}T00:00:00Z`))
 }
 
+/** The calendar year and the month a home is bought in, a whole number of years after its plan starts. */
+export function boughtIn(
+  start: string,
+  purchaseYear: number | null,
+): { year: number; month: string } | null {
+  if (!purchaseYear) return null
+  const year = Number(start.slice(0, 4)) + purchaseYear
+  // The first of the month: a start on 29 February has no such day in most years.
+  return { year, month: monthYear(`${year}-${start.slice(5, 7)}-01`) }
+}
+
 const DAY_MONTH_YEAR = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',

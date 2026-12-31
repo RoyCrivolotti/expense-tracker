@@ -30,6 +30,7 @@
 }
 
 .banner {
+  composes: reach from '#src/ui/components/buttons.module.css';
   border: 1px solid color-mix(in srgb, var(--exp-warning) 40%, transparent);
   background: color-mix(in srgb, var(--exp-warning) 10%, transparent);
   color: var(--color-text);
@@ -329,6 +330,7 @@
 }
 
 .foldSummary {
+  composes: reach from '#src/ui/components/buttons.module.css';
   cursor: pointer;
   font-size: var(--text-sm);
   font-weight: var(--weight-title);

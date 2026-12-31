@@ -151,7 +151,7 @@
 .addBtn::after {
   content: '';
   position: absolute;
-  inset: -0.5rem -0.25rem;
+  inset: min(-0.5rem, 50% - 22px) -0.25rem;
 }
 .addBtn:hover {
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);

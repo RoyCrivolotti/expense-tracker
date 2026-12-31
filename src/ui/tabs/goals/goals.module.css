@@ -259,6 +259,15 @@
   cursor: pointer;
   list-style: none;
   user-select: none;
+  position: relative;
+}
+
+/* A finger's 44px of height, less of it below, where the open section's first control is. */
+.controlSummary::before {
+  --reach: min(0px, 100% - 44px);
+  content: '';
+  position: absolute;
+  inset: calc(var(--reach) * 0.6) 0 calc(var(--reach) * 0.4);
 }
 
 .controlSummary::-webkit-details-marker {
@@ -673,6 +682,10 @@
   flex-direction: column;
   gap: 0.55rem;
   margin-top: 0.35rem;
+}
+/* The scenario's name is close over the colours, and nothing under them. */
+.activeHeader [role='group'] {
+  --reach-above: 0.23;
 }
 
 .planColorHint {
@@ -1275,6 +1288,10 @@
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   container-type: inline-size;
+}
+/* The note under the row is 7px away and a finger tall itself. */
+.chartToolsSpread [role='radiogroup'] {
+  --reach-above: 0.83;
 }
 
 /* With large text on a narrow phone the window buttons give up some of their padding to stay inside the card. */
@@ -2773,10 +2790,19 @@
 }
 
 .lifeEventSignLabel {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 0.25rem;
   cursor: pointer;
+}
+/* Half the gap to the other choice, which is under it on a phone. Behind the choice's own circle, as .labelReach is. */
+.lifeEventSignLabel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.375rem 0;
 }
 
 .lifeEventActions {

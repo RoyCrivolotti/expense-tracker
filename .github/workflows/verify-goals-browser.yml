@@ -25,10 +25,12 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-line-chips.mjs'
+      - 'scripts/verify-year-list.mjs'
       - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
+      - 'scripts/verify-tap-strips.mjs'
       - 'scripts/safariTab.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
@@ -51,10 +53,12 @@ on:
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
       - 'scripts/verify-line-chips.mjs'
+      - 'scripts/verify-year-list.mjs'
       - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
+      - 'scripts/verify-tap-strips.mjs'
       - 'scripts/safariTab.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
@@ -143,6 +147,14 @@ jobs:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-sheet-popups.mjs
 
+      # In both engines, which round a box on a fraction of a pixel differently.
+      - name: Press the strips between two controls in ${{ matrix.engine }}
+        if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 4) }}
+        env:
+          CAPTURE_PORT: '5186'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-tap-strips.mjs
+
       # In both engines, as they time animations differently.
       - name: Press the app's mark in ${{ matrix.engine }}
         if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 4) }}
@@ -166,6 +178,14 @@ jobs:
           CAPTURE_PORT: '5182'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-line-chips.mjs
+
+      # Under half a minute in each engine.
+      - name: Open the list of a year under the plan chart on a phone in ${{ matrix.engine }}
+        if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 3) }}
+        env:
+          CAPTURE_PORT: '5183'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-year-list.mjs
 
       # Real touches in Chromium; WebKit cannot be dragged by a script, so it checks how the chart is drawn there and which
       # touches it takes for itself. About a minute each.

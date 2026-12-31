@@ -65,6 +65,7 @@
 
 .primary,
 .copy {
+  composes: reach from '#src/ui/components/buttons.module.css';
   min-height: 2.6rem;
   padding: 0 0.75rem;
   border: 0;

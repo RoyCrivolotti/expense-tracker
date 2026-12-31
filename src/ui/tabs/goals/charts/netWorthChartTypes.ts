@@ -53,6 +53,8 @@ export interface ChartEnv extends ChartInput {
   assumedInflation: number
   narrow: boolean
   isHero: boolean
+  /** The hero on a phone, where a row that opens the list stands in for the list under the chart. */
+  phone: boolean
   previewing: boolean
   projectionRate: number
   /** What hiding the line being edited is keyed on. */

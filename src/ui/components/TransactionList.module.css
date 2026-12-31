@@ -94,6 +94,28 @@
   cursor: pointer;
 }
 
+/* A day's buttons reach into the gap over it, as far as the day above is as near: 36px in all, not a finger's 44px,
+   which would take the last row of that day or the first of this one. */
+.dayCollapseBtn,
+.dayToggleBtn,
+.dayAddBtn,
+.daySelectBtn {
+  position: relative;
+}
+.dayCollapseBtn::before,
+.dayToggleBtn::before,
+.dayAddBtn::before,
+.daySelectBtn::before {
+  content: '';
+  position: absolute;
+  inset: max(-0.5rem, min(0px, 100% - 44px)) -0.15rem 0;
+}
+/* As tall as its words, in the middle of a heading of 1.75rem: from the heading's foot, as the others are. */
+.daySelectBtn::before {
+  top: max(50% - 1.375rem, 50% + 0.875rem - 44px);
+  bottom: calc(50% - 0.875rem);
+}
+
 /* The day header is stuck inside the band the page's scroll padding keeps clear, like the bar
    above it (tabs.module.css). */
 .dayHeaderRow *,

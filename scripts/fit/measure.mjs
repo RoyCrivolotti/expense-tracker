@@ -17,7 +17,8 @@
  *   surface), since a pinned bar passes over the page by design.
  * - `word-break`: a word split across two lines anywhere but after a hyphen or a slash.
  * - `target`: a control under 44px tall, counting a tap area drawn by `::before` or `::after`. A link inside running
- *   text is exempt, as WCAG exempts it; a hidden checkbox or radio is judged by its label.
+ *   text is exempt, as WCAG exempts it; a checkbox or radio is judged by the label round it, which takes its tap,
+ *   and by its own size where it is drawn too faint to see.
  * - `scroll-x`: a strip that scrolls sideways because its content is wider than it.
  * - `fade`: a strip showing the fade the app draws where there is more to scroll (it marks the strip with
  *   `data-more-before` or `data-more-after`). Any overflow counts, however small, since the fade then covers the end of
@@ -388,8 +389,9 @@ export function measureFit(options) {
     let target = control
     const s = css(control)
     if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio')) {
-      const r = control.getBoundingClientRect()
-      if (s.opacity === '0' || r.width < 2 || r.height < 2) target = control.closest('label') ?? control
+      // Unless it is there but too faint to see. One hidden altogether has a label that draws its state instead.
+      const opacity = Number(s.opacity)
+      if (opacity === 0 || opacity >= 0.5) target = control.closest('label') ?? control
     }
     if (control instanceof HTMLAnchorElement && s.display === 'inline') {
       const parent = control.parentElement
@@ -403,6 +405,8 @@ export function measureFit(options) {
     const past = Math.max(r.right - vw, -r.left)
     if (past > 1 && !inSideScroller(target)) note({ rule: 'screen-edge', element: describe(control), px: round(past) })
     if (clippedAway(target)) continue
+    // One that takes no tap has no area to judge: the hidden colour input that a swatch opens, an option that is off.
+    if (s.pointerEvents === 'none') continue
     const reach = pseudoReach(target, r)
     if (reach < 43.5) note({ rule: 'target', element: describe(control), px: round(44 - reach) })
   }

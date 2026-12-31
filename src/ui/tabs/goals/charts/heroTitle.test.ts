@@ -93,6 +93,7 @@ describe('what the title reads off the chart', () => {
     startsIn: null,
     endsIn: null,
     ownMoney: null,
+    bought: null,
     ...overrides,
   })
   const saved = line({ id: 'saved-2', scenarioId: 2, dashed: false })
