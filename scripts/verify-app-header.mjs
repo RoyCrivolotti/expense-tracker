@@ -23,6 +23,9 @@
  * At every width and text size the tab bar must keep all five tabs on the screen and at least 44px tall, each name
  * shown inside its tab and clear of the next, at its normal size wherever five fit at that size.
  *
+ * From 768px the tabs are a rail at the side, of icons alone up to 1023px. There each tab must have the name for a screen
+ * reader that it has in the bar, and the tab the person is on must be marked as it is there.
+ *
  * By hand, and in Chromium in `verify-goals-browser.yml`. Starts its own dev server on CAPTURE_PORT (5173 unless set),
  * with DOCS_CAPTURE=1 so it has the seeded demo data and nothing real. Nothing in it reads today's date.
  * Exits 1 and says what was measured if anything fails.
@@ -46,6 +49,13 @@ const TEXT_SIZES = [20, 24, 32]
 /** Root font sizes for the second way of making text larger: 125% and 150%. */
 const ROOT_SIZES = [20, 24]
 const PHONES = [320, 375, 393, 430]
+/** Where the tabs are a rail: a tablet, a phone on its side, and either side of where the rail gets its words. */
+const RAILS = [
+  [768, 1024],
+  [844, 390],
+  [1023, 700],
+  [1024, 768],
+]
 /** A finger's width: what each tap area must offer. */
 const FINGER = 44
 const SIX_LETTERS = 'Keddan'
@@ -334,6 +344,46 @@ async function checkEngine(
   }
 }
 
+/** What a screen reader has for each tab shown: its name, and whether it is the one the person is on. */
+async function tabsRead(page) {
+  const tabs = await page.locator('nav').getByRole('button').filter({ visible: true }).all()
+  return Promise.all(
+    tabs.map(async (tab) => {
+      const [read] = (await tab.ariaSnapshot()).split('\n')
+      return `${read.replace(/^- |:$/g, '')}${(await tab.getAttribute('aria-current')) === 'page' ? ', current' : ''}`
+    }),
+  )
+}
+
+async function checkRail(engine) {
+  const browser = await LAUNCH[engine].launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 767, height: 1024 } })
+    await page.goto(`${BASE}/`)
+    await page.waitForSelector('text=Recent activity', { timeout: 30000 })
+    await openingGone(page)
+    for (const title of ['Dashboard', 'Settings']) {
+      await page.setViewportSize({ width: 767, height: 1024 })
+      const tab = page.locator('nav button').filter({ hasText: title, visible: true })
+      await tab.click()
+      await tab.and(page.locator('[aria-current="page"]')).waitFor()
+      const bar = await tabsRead(page)
+      if (bar.length !== 5 || bar.filter((tab) => tab.endsWith(', current')).length !== 1)
+        failures.push(`${engine}: the bar reads ${bar.join(' | ')}`)
+      for (const [width, height] of RAILS) {
+        await page.setViewportSize({ width, height })
+        const rail = await tabsRead(page)
+        const same = rail.join(' | ') === bar.join(' | ')
+        const where = `${engine} ${width}x${height}, on ${title}`
+        console.log(`  ${same ? 'ok  ' : 'FAIL'} ${where}: the rail reads ${rail.join(' | ')}`)
+        if (!same) failures.push(`${where}: the rail reads ${rail.join(' | ')}, the bar ${bar.join(' | ')}`)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 if (await answers()) {
   console.error(`Something already answers on ${BASE}. Set CAPTURE_PORT to a free port.`)
   process.exit(1)
@@ -341,6 +391,7 @@ if (await answers()) {
 const dev = startDev()
 try {
   await waitForServer()
+  for (const engine of ENGINES) await checkRail(engine)
   for (const engine of ENGINES) await checkEngine(engine, WIDTHS)
   if (ENGINES.includes('chromium')) {
     for (const size of TEXT_SIZES) await checkEngine('chromium', [320, 375, 390, 430], size)

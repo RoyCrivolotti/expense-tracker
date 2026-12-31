@@ -84,3 +84,12 @@ describe('the tab bar on a phone', () => {
     expect(rule(shell, '.navBtn')).toMatch(/padding: 0\.45rem min\(0\.25rem, 4px\) 0\.35rem;/)
   })
 })
+
+describe('the rail of icons', () => {
+  it('keeps the word of each tab for a screen reader, which has no other name for it', () => {
+    const icons = shell.slice(shell.indexOf('@media (min-width: 768px) and (max-width: 1023px)'))
+    const label = /\.railList \.navLabel \{([^}]*)\}/.exec(icons)?.[1] ?? ''
+    expect(label).toMatch(/clip-path: inset\(50%\);/)
+    expect(label).not.toMatch(/display: none|visibility: hidden/)
+  })
+})
