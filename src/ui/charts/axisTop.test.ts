@@ -83,8 +83,7 @@ describe('an axis topped at a gridline', () => {
     expect(topAtGridlineScale(0, 5_010_000_00, 3).step).toBe(M)
   })
 
-  it('keeps whole cents, so a chart of nothing has two lines, not one drawn twice', () => {
-    const { ticks } = topAtGridlineScale(0, 0, 3)
-    expect(new Set(ticks).size).toBe(ticks.length)
+  it('labels a chart of nothing with zero alone, and still gives it a height', () => {
+    expect(topAtGridlineScale(0, 0, 3)).toEqual({ min: 0, max: 1, ticks: [0], step: 1 })
   })
 })

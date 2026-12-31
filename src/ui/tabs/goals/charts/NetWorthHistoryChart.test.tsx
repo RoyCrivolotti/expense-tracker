@@ -103,6 +103,15 @@ describe('NetWorthHistoryChart', () => {
     expect(screen.getAllByText('Invested')).toHaveLength(2)
   })
 
+  it.each([
+    ['0,00 €', 0],
+    ['5,0M €', 500_000_000],
+  ])('has one amount on its axis where no check-in moved it: %s', (amount, broker) => {
+    const checkins = [checkin(1, monthsAgo(3), broker, 0), checkin(2, monthsAgo(0), broker, 0)]
+    const { container } = render(<NetWorthHistoryChart checkins={checkins} accounts={accounts} />)
+    expect([...container.querySelectorAll(`text.${chartStyles.yLabel}`)].map((t) => t.textContent)).toEqual([amount])
+  })
+
   it('stops only on its check-ins, titled with their days, however far the keys go', () => {
     const checkins = [checkin(1, monthsAgo(11), 100_000_00, 20_000_00), checkin(2, monthsAgo(0), 125_000_00, 20_000_00)]
     render(<NetWorthHistoryChart checkins={checkins} accounts={accounts} />)

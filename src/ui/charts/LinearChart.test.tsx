@@ -47,13 +47,12 @@ describe('LinearChart', () => {
       ),
     })
     // A value just past a gridline (where the axis used to stop above its last line), one far past it, a negative line,
-    // cents, and nothing but zero; on a short chart and a tall one, with the usual grid and the quiet one.
+    // and cents; on a short chart and a tall one, with the usual grid and the quiet one.
     it.each([
       ['just past a gridline', [0, 4_000_000, 8_080_000], 210],
       ['far past one', [0, 1_000, 5_010_000], 316],
       ['below zero', [-3_370_000, 0, 2_000_000], 210],
       ['in cents', [0, 5, 9], 200],
-      ['flat at zero', [0, 0, 0], 210],
       ['a mini chart', [1_000_000, 4_000_000, 8_080_000], 120],
     ] as const)('ends every line at or under the top gridline, at the plot top: %s', (_case, values, height) => {
       for (const grid of [undefined, 'quiet'] as const) {
@@ -76,6 +75,25 @@ describe('LinearChart', () => {
         for (let i = 1; i < sorted.length; i++) expect(sorted[i]! - sorted[i - 1]!).toBeGreaterThanOrEqual(12)
         unmount()
       }
+    })
+
+    it.each([
+      ['of nothing', 0, true],
+      ['of nothing, without it', 0, false],
+      ['of a balance that never moved', 500_000_000, false],
+    ])('has one gridline, at the value the line is on, for a chart %s', (_case, value, topAtGridline) => {
+      const { container } = render(
+        <LinearChart
+          {...defaultProps}
+          fitDomain
+          topAtGridline={topAtGridline}
+          series={[makeLine('s1', [value, value, value])]}
+        />,
+      )
+      const drawn = [...container.querySelectorAll(`text.${chartStyles.yLabel}`)]
+      expect(drawn.map((label) => label.textContent)).toEqual([String(value)])
+      const { labels, lines } = ys(container)
+      expect(new Set([...labels, ...lines]).size).toBe(1)
     })
 
     it('stops a little past the data without it, as every other chart does', () => {

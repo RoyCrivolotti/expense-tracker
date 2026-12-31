@@ -16,7 +16,7 @@ export function monthLabel(ym: string): string {
  * whose ceiling is the next power-of-ten step.
  */
 export function chartAxis(values: number[]): { max: number; ticks: number[] } {
-  const { max, ticks } = niceScale(0, Math.max(1, ...values))
+  const { max, ticks } = niceScale(0, Math.max(0, ...values))
   return { max, ticks: [...new Set(ticks)] }
 }
 
