@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## December 2026 (Two screens that say what they show)
 
 - **Under Analytics, the choice of comparison says "no comparison" when there is nothing to compare with.** It read "vs last year" beside figures that said "no comparison", as in your first year. The list behind it still offers every comparison. The savings rate, when only it is missing, says "no income" or "no earlier income".
+- **A card statement keeps its title and its Close button at the top while you scroll it**, with large text or a phone held sideways.
 
 ## December 2026 (A payment is saved once)
 
