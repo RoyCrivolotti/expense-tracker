@@ -5000,7 +5000,7 @@ async function checkTimelineAt(
       off,
       dimmed,
       labels: [...document.querySelectorAll('[class*="tlLabelPick"]')].map((l) => l.textContent),
-      pressed: document.querySelector('[class*="tl"] button[aria-pressed="true"]')?.textContent,
+      pressed: document.querySelector('[aria-label^="Follow one milestone"] button[aria-pressed="true"]')?.textContent,
     }
   })
   check(
