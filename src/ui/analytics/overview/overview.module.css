@@ -207,6 +207,22 @@
   white-space: nowrap;
 }
 
+/* A row whose value is a figure and its change: together they can be wider than the words beside them leave, so they go
+   under the words, and the change under the figure where even that is too narrow. */
+.kvRowFolds {
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+}
+
+.kvFigures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.15rem 0.25rem;
+  margin-inline-start: auto;
+}
+
 .kvHint {
   font-size: var(--text-xs);
 }

@@ -7,6 +7,12 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **Under Analytics, the choice of comparison says "no comparison" when there is nothing to compare with.** It read "vs last year" beside figures that said "no comparison", as in your first year. The list behind it still offers every comparison. The savings rate, when only it is missing, says "no income" or "no earlier income".
 - **A card statement keeps its title and its Close button at the top while you scroll it**, with large text or a phone held sideways.
 
+## December 2026 (Three small display faults)
+
+- **A chart with nothing in it yet no longer says "0,01 €" at its top.** Its axis reads zero, on the Dashboard, in Analytics and in Goals. A balance that never moved is written once beside the chart, not twice.
+- **On Net worth over time, the rings at the high and the low are round the Net worth line's own dots**, also on a day when everything was invested and the two lines meet.
+- **On Analytics' Spending baseline, the percentage beside "Goals plan assumes" stays inside its card** on a small phone with large text.
+
 ## December 2026 (A payment is saved once)
 
 - **A payment is no longer saved twice when the connection drops while you add it.** The payment could be saved and the answer lost on the way back. Chrome then sent it again by itself, and in Safari pressing Add again added a second one. Keel now sends it again itself, twice at most, and however often it arrives it is saved once. It holds for one payment, several, instalments, a reimbursement, an import and To review.

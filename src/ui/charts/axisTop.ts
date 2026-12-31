@@ -16,7 +16,7 @@ function onLadder(
 }
 
 /** The largest power of ten every one of `values` is a whole number of, for how precisely their labels are written. */
-function precisionOf(values: number[]): number {
+export function precisionOf(values: number[]): number {
   let unit = 10 ** Math.ceil(Math.log10(Math.max(1, ...values.map(Math.abs))))
   while (unit > 1 && values.some((v) => Math.abs(v / unit - Math.round(v / unit)) > 1e-9)) unit /= 10
   return unit
@@ -98,7 +98,8 @@ function linesOut(
  * (21k €), labelled where it clears the label above it; a top close over zero is raised until its label clears zero's.
  * `minGap` is the share of the plot's height two labels need between them. The returned `step` is the precision the
  * labels need (1,25M € with 2,50M €, not 1,3M €), which is what a caller's formatter reads it as. The plot never starts
- * above zero: no chart that tops its axis this way fits its domain to the data.
+ * above zero: no chart that tops its axis this way fits its domain to the data. With nothing above or under zero, zero
+ * is the only gridline.
  */
 export function topAtGridlineScale(
   min: number,
@@ -109,7 +110,7 @@ export function topAtGridlineScale(
   const gap = Math.min(Math.max(0, minGap), MOST_GAP)
   const lowest = Math.max(0, -min)
   const roughDepth = rungAtLeast(lowest)
-  if (max <= 0 && lowest === 0) return { min: 0, max: 1, ticks: [0, 1], step: 1 }
+  if (max <= 0 && lowest === 0) return { min: 0, max: 1, ticks: [0], step: 1 }
   const top = max > 0 ? rungAtLeast(Math.max(max, (gap * finelyAtLeast(lowest)) / (1 - gap))) : 0
   const dominant = Math.max(top, roughDepth)
   const most = Math.max(1, maxLines - 1 - (top > 0 && lowest > 0 ? 1 : 0))
