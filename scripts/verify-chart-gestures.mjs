@@ -35,6 +35,12 @@ const BASE = `http://127.0.0.1:${PORT}`
 const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
 const LAUNCH = { chromium, webkit }
 const PAGES_AT_ONCE = 4
+/**
+ * How long a page may take to open, and then the chart. The dev server hands out the app in over a thousand files, which
+ * a busy machine has taken 45s over, so this says nothing of how fast the built app is. After 15s the app says that it
+ * could not load the screen and goes on loading it (`PART_WAIT_MS` in ChunkBoundary.tsx): the wait has to be longer.
+ */
+const OPEN_MS = 60_000
 
 const PHONES = [
   [320, 568],
@@ -136,7 +142,7 @@ const SCREENS = {
 }
 const NAMES = (process.env.SCREENS ?? Object.keys(SCREENS).join(',')).split(',')
 
-async function openScreen(
+async function openPage(
   screen,
   browser,
   viewport,
@@ -151,20 +157,33 @@ async function openScreen(
       body: `export default ${JSON.stringify({ scenarios: plans(n) })}`,
     }),
   )
-  await page.goto(`${BASE}/`)
-  await page.waitForSelector('text=Recent activity', { timeout: 30000 })
-  await openingGone(page)
-  for (const tab of await page.locator(`button:has-text("${screen.title}")`).all()) {
-    if (await tab.isVisible()) {
-      await tab.click()
-      break
-    }
-  }
+  await page.goto(`${BASE}/`, { timeout: OPEN_MS })
+  await page.waitForSelector('text=Recent activity', { timeout: OPEN_MS })
+  await openingGone(page, OPEN_MS)
+  // The tab itself, which stays where it is. The Dashboard has an "Open Goals" too, far down, and what is still arriving
+  // above it moves it: a press there has gone down on the button and come up on a card. By its text and not its name,
+  // which the tabs of the rail do not have.
+  await page.locator('nav button').filter({ hasText: screen.title, visible: true }).click({ timeout: OPEN_MS })
   if (viewport.width < WIDE || screen.keepsChartWide)
-    await page.locator(screen.chart).first().waitFor({ timeout: 15000 })
+    await page
+      .locator(screen.chart)
+      .first()
+      .waitFor({ timeout: OPEN_MS })
+      .catch(async () => {
+        const shown = await page.locator('main').innerText()
+        throw new Error(`No chart on ${screen.title} after ${OPEN_MS / 1000}s. The page shows: ${shown.slice(0, 200)}`)
+      })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
   return { context, page }
+}
+
+/** Opens one page at a time, though several are measured at once: four opening together wait for each other's files. */
+let opened = Promise.resolve()
+function openScreen(...args) {
+  const page = opened.then(() => openPage(...args))
+  opened = page.catch(() => {})
+  return page
 }
 
 /** Runs in the page: what is wrong with how the chart is drawn, with `inset` px kept clear at each side. */
