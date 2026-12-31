@@ -416,7 +416,7 @@
   margin-bottom: 0.375rem;
 }
 .tooltipBelow {
-  top: 100%;
+  top: calc(100% + var(--dock-past, 0px));
   margin-top: 0.375rem;
 }
 
