@@ -140,6 +140,7 @@ describe('a scenario that starts later, read on the hero chart', () => {
               startsIn: 'Jul 2027',
               endsIn: '2057',
               ownMoney: '2027 euros',
+              bought: null,
             },
           ],
           readings: [

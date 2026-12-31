@@ -490,6 +490,16 @@ export const SCREENS = [
     },
   },
   {
+    id: 'goals-year-list',
+    scope: 'dialog',
+    covers: ['src/ui/tabs/goals/charts/yearList/YearListSheet.tsx'],
+    open: async (h) => {
+      await h.nav('Goals')
+      await h.tab('Chart').click()
+      await h.btn(/All figures$/).click()
+    },
+  },
+  {
     id: 'goals-start-later',
     scope: 'dialog',
     covers: ['src/ui/tabs/goals/StartLaterSheet.tsx'],

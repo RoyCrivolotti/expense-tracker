@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { keepsReading } from './keepsReading'
 
 /** A finger that travels further than this between down and up is scrolling, not tapping. */
 const TAP_SLOP_PX = 8
@@ -7,7 +8,7 @@ const TAP_SLOP_PX = 8
  * Calls `onDismiss` on a tap or click outside `containerRef` (and `excludeRef`). A pointer
  * that comes down outside and then moves is a scroll, and scrolling the page to see what
  * the tap opened must not close it: on a phone the docked tooltip sits under the chart,
- * often below the fold.
+ * often below the fold. Nor does a tap on what is about the thing shown (`KEEPS_READING`).
  */
 export function useDismissOnOutsidePointer(
   containerRef: RefObject<HTMLElement | null>,
@@ -28,7 +29,7 @@ export function useDismissOnOutsidePointer(
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node
       if (containerRef.current?.contains(target)) return
-      if (excludeRef?.current?.contains(target)) return
+      if (excludeRef?.current?.contains(target) || keepsReading(target)) return
       down = { id: e.pointerId, x: e.clientX, y: e.clientY }
     }
     const onPointerUp = (e: PointerEvent) => {

@@ -225,6 +225,11 @@
   }
 }
 
+/* As tall as its `max-height` lets it be, whatever it holds (`steady`), so what its header holds does not move. */
+.sheet[data-steady='true'] {
+  height: 100%;
+}
+
 .handle {
   width: 2.5rem;
   height: 0.25rem;

@@ -107,6 +107,8 @@ export interface LinearChartProps {
   /** Passed straight through to `ChartTooltip`; see its own doc comment. Defaults to true. */
   dockBelow?: boolean | 'never' | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
+  dockPast?: RefObject<HTMLElement | null> | undefined
+  /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   oneLine?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   lineKeys?: boolean | undefined
@@ -187,7 +189,7 @@ function useFocusedTooltip(
   const { xForIndex } = geo
   const cardRef = useRef<HTMLDivElement>(null)
   const xForStop = useCallback((i: number) => xForIndex(stops?.[i] ?? 0), [xForIndex, stops])
-  const { active, ...handlers } = useChartFocus(
+  const { active, dismiss, ...handlers } = useChartFocus(
     stops ? stops.length : geo.n,
     stops ? xForStop : xForIndex,
     containerRef,
@@ -215,10 +217,10 @@ function useFocusedTooltip(
   // closes whoever had it before. Gated on showsTooltip, not `active`, so a chart tracking
   // focus without ever rendering a tooltip (tooltipMode="hidden") can never close a real one.
   useEffect(() => {
-    if (showsTooltip) claimActiveTooltip(handlers.onBlur)
-    else releaseActiveTooltip(handlers.onBlur)
-    return () => releaseActiveTooltip(handlers.onBlur)
-  }, [showsTooltip, handlers.onBlur])
+    if (showsTooltip) claimActiveTooltip(dismiss)
+    else releaseActiveTooltip(dismiss)
+    return () => releaseActiveTooltip(dismiss)
+  }, [showsTooltip, dismiss])
   return { place, handlers, focusX, anchor, cardRef, tip, showsTooltip }
 }
 
@@ -234,8 +236,8 @@ function cardStandsOn(
 }
 
 /** What a chart asks of its card. */
-function cardOf({ dockBelow, oneLine, lineKeys, solidCard }: LinearChartProps) {
-  return { dockBelow, oneLine, lineKeys, solid: solidCard }
+function cardOf({ dockBelow, dockPast, oneLine, lineKeys, solidCard }: LinearChartProps) {
+  return { dockBelow, dockPast, oneLine, lineKeys, solid: solidCard }
 }
 
 export function LinearChart(props: LinearChartProps) {

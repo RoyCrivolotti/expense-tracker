@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { quarterTurnX } from './chartPointer'
-import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer'
+import { useLetGo } from './useLetGo'
 import { useScrollThroughTouch } from './useScrollThroughTouch'
 
 /** The index whose x is nearest, or null when the nearest is further than `reach`. */
@@ -94,7 +94,7 @@ export function useChartFocus(
     if (!sticky) setActive(null)
   }, [sticky])
 
-  useDismissOnOutsidePointer(containerRef, active != null && !sticky, dismiss, cardRef)
+  const onBlur = useLetGo(containerRef, active != null && !sticky, dismiss, cardRef)
 
   const pick = useCallback(
     (clientX: number, clientY: number, svg: SVGSVGElement, anywhere: boolean, finger: boolean) => {
@@ -129,8 +129,7 @@ export function useChartFocus(
   }
 
   const onPointerLeave = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.pointerType !== 'mouse' || byFinger.current) return
-    dismiss()
+    if (e.pointerType === 'mouse' && !byFinger.current) dismiss()
   }
 
   const onKeyDown = keyStepper(length, active, setActive, dismiss)
@@ -143,7 +142,8 @@ export function useChartFocus(
     onPointerCancel: onPointerUp,
     onPointerLeave,
     onKeyDown,
-    onBlur: dismiss,
+    onBlur,
+    dismiss,
   }
 }
 
@@ -199,5 +199,5 @@ function plotX(
   return pt.matrixTransform(ctm.inverse()).x
 }
 
-/** Everything the hook returns except `active`: spread onto the svg. */
-export type ChartFocusHandlers = Omit<ReturnType<typeof useChartFocus>, 'active'>
+/** What the hook returns to spread onto the svg. */
+export type ChartFocusHandlers = Omit<ReturnType<typeof useChartFocus>, 'active' | 'dismiss'>

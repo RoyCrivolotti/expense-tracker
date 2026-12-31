@@ -20,6 +20,11 @@ interface ModalProps {
   children: ReactNode
   /** True while a nested dialog (e.g. a `ConfirmSheet`) is open on top of this modal — see `useFocusTrap`. */
   trapPaused?: boolean
+  /**
+   * The title is a reading that a control in the header steps: a new one leaves the focus on that control, and the sheet
+   * is as tall as it can be whatever it holds, so the control stays under the finger.
+   */
+  steady?: boolean
   /** Controls drawn in the header between the title and the close cross. */
   headerExtra?: ReactNode
   /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
@@ -131,6 +136,7 @@ export function Modal({
   onBack,
   children,
   trapPaused = false,
+  steady,
   headerExtra,
   overAll = false,
   holdsReload,
@@ -169,8 +175,8 @@ export function Modal({
       skipNextTitleFocus.current = false
       return
     }
-    headingRef.current?.focus()
-  }, [title])
+    if (!steady) headingRef.current?.focus()
+  }, [title, steady])
 
   return (
     <div
@@ -193,6 +199,7 @@ export function Modal({
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
+          data-steady={steady}
         >
           <div className={styles.handle} aria-hidden {...sheetGrabProps} />
           <SheetHeader

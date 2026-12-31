@@ -89,6 +89,7 @@
     "verify:app-header": "node scripts/verify-app-header.mjs",
     "verify:chart-tooltip": "node scripts/verify-chart-tooltip-rows.mjs",
     "verify:line-chips": "node scripts/verify-line-chips.mjs",
+    "verify:year-list": "node scripts/verify-year-list.mjs",
     "verify:chart-gestures": "node scripts/verify-chart-gestures.mjs",
     "verify:fixed-column": "node scripts/verify-fixed-column.mjs",
     "verify:fit": "node scripts/verify-fit.mjs",

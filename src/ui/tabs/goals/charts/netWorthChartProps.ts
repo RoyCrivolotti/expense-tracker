@@ -51,13 +51,14 @@ export function fiMarker(
 export function chartHint(
   isHero: boolean,
   narrow: boolean,
+  phone: boolean,
   money: string,
   expectedRealReturn: number,
 ): HintText | null {
   // What the chart's euros are leads, apart from the rest, so it can stay in view when the rest is folded.
   const said = (rest: string) => ({ lead: `${money.charAt(0).toUpperCase()}${money.slice(1)}.`, rest })
   if (!isHero) return said(DEFAULT_HINT)
-  return narrow ? said(heroHint(expectedRealReturn)) : null
+  return narrow ? said(heroHint(expectedRealReturn, phone)) : null
 }
 
 /** How far the band reaches either side of the return: three points, or less down below a return of three, where it stops at zero. */
@@ -89,9 +90,10 @@ export function variantProps(
         markerYears,
         lifeEventMarkers,
         // On a wide screen the chips above the chart read every line at the year pointed at, so it has no card. On a
-        // phone the card is for while the list under the chart cannot be read whole (`useListReadable`): with the list
-        // on screen it would only cover it. It keeps above the chart, since below is where the hand is, and while any of
-        // the list is in sight it is never drawn below, over it: the rows in sight are then the reading.
+        // phone it always has one. In between, where the list is under a narrow chart, the card is for while that cannot
+        // be read whole (`useListReadable`): with the list on screen it would only cover it. It keeps above the chart,
+        // since below is where the hand is, and while any of the list is in sight it is never drawn below, over it: the
+        // rows in sight are then the reading. A phone's row gives no figures, so there it goes below, under the row.
         tooltipMode: narrow && listSight !== 'whole' ? ('full' as const) : ('hidden' as const),
         dockBelow: listSight === 'part' ? ('never' as const) : false,
         // One row a line, so six lines take a fifth of a phone's screen, not half of it.
@@ -108,8 +110,15 @@ export function variantProps(
     : { height: 210, markerYears: [], tooltipMode: 'full' as const }
 }
 
-function heroHint(expectedRealReturn: number): string {
-  return `At a purchase year, return and contributions apply before the down payment is withdrawn. Select a year on the chart for values and the purchase breakdown. Dashed vertical marks show purchase years. The shaded band is the edited plan at a return ${bandReach(expectedRealReturn).lowerAndHigher}: how much the return matters, not how likely an outcome is.`
+const YEAR_VALUES = 'Select a year on the chart for values and the purchase breakdown.'
+const PHONE_YEAR_VALUES =
+  'Press a year on the chart for its values, then the row under the chart for every line in full and the purchase breakdown.'
+
+function heroHint(
+  expectedRealReturn: number,
+  phone: boolean,
+): string {
+  return `At a purchase year, return and contributions apply before the down payment is withdrawn. ${phone ? PHONE_YEAR_VALUES : YEAR_VALUES} Dashed vertical marks show purchase years. The shaded band is the edited plan at a return ${bandReach(expectedRealReturn).lowerAndHigher}: how much the return matters, not how likely an outcome is.`
 }
 const DEFAULT_HINT =
   'Compare saved scenarios plus your live edits. At a purchase year, return and contributions apply before the down payment is withdrawn. Hover that year for the breakdown.'

@@ -14,7 +14,7 @@ import {
 import { planMoneyLabel } from '../planMoneyLabel'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { scenarioColor, scenarioInk } from '../scenarioInk'
-import { monthYear } from './heroAxisText'
+import { boughtIn, monthYear } from './heroAxisText'
 import { openLineKey } from '../hiddenLines'
 import { NO_HIDDEN, type LineReading, type ScenarioLine } from './heroLegendState'
 
@@ -105,6 +105,7 @@ export function scenarioLines(
       startsIn: offsetYears > 0 && start ? monthYear(start) : null,
       endsIn: axis.calendar && axis.origin ? endYear(start, axis.origin, scenario.horizonYears) : null,
       ownMoney: offsetYears > 0 ? planMoneyLabel(start, format) : null,
+      bought: axis.calendar && start ? boughtIn(start, scenario.housePurchaseYear) : null,
     }
   })
 }
