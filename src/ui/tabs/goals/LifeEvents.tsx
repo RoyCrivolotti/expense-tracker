@@ -148,10 +148,10 @@ function LifeEventForm({
         </label>
       </div>
       <div className={styles.lifeEventActions}>
-        <button type="button" className={styles.addLifeEventBtn} onClick={submit}>
+        <button type="button" className={styles.btn} onClick={submit}>
           Add
         </button>
-        <button type="button" className={styles.lifeEventCancelBtn} onClick={onCancel}>
+        <button type="button" className={styles.btnPlain} onClick={onCancel}>
           Cancel
         </button>
       </div>

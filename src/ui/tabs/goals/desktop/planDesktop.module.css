@@ -267,7 +267,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
   min-width: 0;
-  border: 1px solid var(--color-border);
+  /* See-through, so a chip is one size open or not and forced colours has an edge to draw. */
+  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -275,7 +276,12 @@
 }
 
 .chip:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+}
+/* The quieter grey is under 4.5:1 on that wash in the dark theme, so its words step nearer the text with it. */
+.chip:hover .chipNote,
+.chip:hover .chipStatus {
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
 }
 
 /* The one in the editor: the accent on its edge and a wash of it behind. */
@@ -377,10 +383,14 @@
   color: var(--color-text);
 }
 
-/* Hidden from the chart: dimmed, the name struck through and no value, since there is no line. */
-.chipHidden .chipOpen,
-.chipHidden .chipEye {
-  opacity: 0.55;
+/* Hidden from the chart: a quieter ink, the name struck through and no value, since there is no line. The ink is one that
+   still reads, where fading the chip would not. */
+.chipHidden .chipOpen {
+  color: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text));
+}
+
+.chipHidden .tabDot {
+  opacity: 0.45;
 }
 
 .chipHidden .chipName {
@@ -426,28 +436,6 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-/* As tall as the view switch beside it, and Save and Discard (goals.module.css .btn): the title row
-   is one line of that height, so nothing shifts when those two come. */
-.duplicate {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.duplicate:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-}
-
-.duplicate:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* The pill hangs from the top of its column in the phone's header, where it was built. Here
@@ -498,21 +486,17 @@
 }
 
 .menuTrigger {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0;
+  --button-radius: 8px;
+  --button-font-size: 1.1rem;
   width: 1.9rem;
   height: 1.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
 }
 
-.menuTrigger:hover,
+/* Open, it keeps the wash it has while it is pressed. */
 .menuTrigger[aria-expanded='true'] {
-  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
 }
 
 /* The scenario's options, in the same popover the app's other pickers use. */
@@ -593,6 +577,12 @@
 
 .menuDanger {
   color: var(--exp-danger-text);
+}
+
+/* The button keeps its words on one line, and the name gives up the room. */
+.menuBtn {
+  flex: none;
+  white-space: nowrap;
 }
 
 .menuNote {

@@ -241,6 +241,20 @@ describe.each([
     },
   )
 
+  it("the words of a scenario's chip on a computer read at 4.5:1 at rest, under the mouse and in the editor", () => {
+    const plan = rules(read('tabs/goals/desktop/planDesktop.module.css'))
+    const value = (
+      chosen: string,
+      property: string,
+    ) => plan.find((rule) => rule.selectors.includes(chosen))?.declarations.get(property) ?? ''
+    const quiet = colour(value('.chip:hover .chipNote', 'color'), theme)
+    expect(contrast(quiet, colour(value('.chip:hover', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+    const muted = colour(value('.chipNote', 'color'), theme)
+    expect(contrast(muted, colour(value('.chip', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+    const words = colour('var(--color-text)', theme)
+    expect(contrast(words, colour(value('.chipOn', 'background'), theme))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('the words of a quiet slot that holds something read better than those of an empty one', () => {
     for (const ground of GROUNDS) {
       const fill = drawn(kind('quiet').background, ground, theme)

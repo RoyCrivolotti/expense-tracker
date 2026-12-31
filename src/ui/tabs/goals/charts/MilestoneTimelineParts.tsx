@@ -98,7 +98,7 @@ export function FollowChips({
           <button
             key={m.amountCents}
             type="button"
-            className={styles.matrixToggle}
+            className={`${styles.matrixToggle} ${follow === i ? styles.toggleOn : styles.toggleOff}`}
             aria-pressed={follow === i}
             onClick={() => onFollow(follow === i ? null : i)}
           >
@@ -107,7 +107,7 @@ export function FollowChips({
         ),
       )}
       {follow !== null ? (
-        <button type="button" className={styles.matrixToggle} onClick={() => onFollow(null)}>
+        <button type="button" className={styles.matrixClear} onClick={() => onFollow(null)}>
           Clear
         </button>
       ) : null}

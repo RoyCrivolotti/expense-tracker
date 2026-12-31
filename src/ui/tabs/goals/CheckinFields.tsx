@@ -111,7 +111,7 @@ export function CheckinActions({
 
       <div className={styles.formActions}>
         <button
-          className={goalStyles.btn}
+          className={goalStyles.btnFilled}
           onClick={() => {
             void handleSubmit()
           }}
@@ -120,11 +120,7 @@ export function CheckinActions({
           {submitting ? 'Saving…' : 'Save check-in'}
         </button>
         {onDone ? (
-          <button
-            className={goalStyles.btn}
-            style={{ background: 'none', color: 'var(--color-text-muted)' }}
-            onClick={onDone}
-          >
+          <button className={goalStyles.btn} onClick={onDone}>
             Cancel
           </button>
         ) : null}

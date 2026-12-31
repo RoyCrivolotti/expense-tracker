@@ -75,11 +75,51 @@ describe('goals styles', () => {
     expect(colour('.lifeEventOutflow')).toBe('var(--exp-danger)')
   })
 
-  it('extends the tap area of the section chips and the buttons beside them past their painted edges', () => {
-    const css = stylesheet('tabs/goals/goals.module.css')
+  it('gives the section chips and the buttons beside them a 44px tap area, which their strip has the room for', () => {
+    const all = rules('tabs/goals/goals.module.css')
+    const body = (selector: string) => all.find((r) => r.selector === selector)?.body ?? ''
 
-    expect(css).toContain('.sectionChips .chip::before')
-    expect(css).toContain('.unsavedActions .btn::before')
+    for (const name of ['toggleOn', 'toggleOff', 'btnFilled', 'btnDanger'])
+      expect(body(`.${name}`), name).toMatch(/composes: \w+ reach from/)
+    // The strip scrolls, so it cuts what is drawn past it: a chip of 1.575rem and its 2px border, and this above and below.
+    const room = /--chip-room:\s*max\(([\d.]+)rem, calc\(([\d.]+)px - ([\d.]+)rem\)\);/.exec(body('.sectionNav'))
+    expect(body('.chipRow.sectionChips')).toMatch(/padding:\s*var\(--chip-room\) 0/)
+    const [least, half, chip] = [Number(room?.[1]) * 16, Number(room?.[2]), Number(room?.[3]) * 16]
+    expect(2 * Math.max(least, half - chip) + 1.575 * 16 + 2).toBeGreaterThanOrEqual(44)
+  })
+
+  it('makes the bar that picks a chart 44px tall on a phone, all of it the tap area of its options', () => {
+    const all = rules('tabs/goals/goals.module.css')
+    const body = (selector: string) => all.find((r) => r.selector === selector)?.body ?? ''
+
+    expect(body('.chipRow.viewStrip')).toMatch(/padding:\s*0\.2rem;/)
+    expect(body('.viewOption')).toMatch(/min-height:\s*2\.35rem/)
+    expect(body('.viewOption::after')).toMatch(/inset:\s*calc\(-0\.2rem - 1px\)/)
+  })
+
+  it.each(['toggleOn', 'viewOptionOn'])(
+    'draws an edge round .%s in forced colours, where its fill is replaced',
+    (name) => {
+      const forced = [
+        ...stylesheet('tabs/goals/goals.module.css').matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g),
+      ]
+      expect(forced.some((m) => new RegExp(`\\.${name}\\b[^{}]*\\{[^}]*2px solid Highlight`).test(m[1] ?? ''))).toBe(
+        true,
+      )
+    },
+  )
+
+  it('draws what deletes or throws away in red, and nothing else', () => {
+    const red = (file: string) =>
+      rules(file)
+        .filter((r) => /composes: tintedDanger\b/.test(r.body))
+        .map((r) => r.selector)
+    expect(red('tabs/goals/goals.module.css').sort()).toEqual(['.btnDanger', '.iconBtn', '.lifeEventRemove'])
+    expect(
+      red('tabs/tabs.module.css')
+        .filter((s) => s.startsWith('.milestone'))
+        .sort(),
+    ).toEqual(['.milestoneRemove', '.milestoneResetBtn'])
   })
 
   it('never cuts the month a change in the monthly investing starts in, which is the point of its line: the row wraps instead', () => {
@@ -98,6 +138,26 @@ describe('goals styles', () => {
     expect(buttons?.body).toMatch(/display:\s*inline-flex/)
     expect(buttons?.body).toMatch(/flex-shrink:\s*0/)
     expect(buttons?.body).toMatch(/white-space:\s*nowrap/)
+  })
+
+  it('keeps the tap areas of two rows of events or changes apart, since the cross removes without asking', () => {
+    const all = rules('tabs/goals/goals.module.css')
+    const body = (selector: string) => all.find((r) => r.selector === selector)?.body ?? ''
+    const rem = (
+      from: string,
+      property: string,
+    ) => Number(new RegExp(`(?:^|[\\s;])${property}:\\s*([\\d.]+)rem`).exec(body(from))?.[1])
+
+    const margin = /margin-block:\s*max\(0px, calc\(22px - ([\d.]+)rem\)\)/.exec(
+      all.find((r) => r.selector.startsWith('.lifeEventRow .lifeEventRemove'))?.body ?? '',
+    )
+    for (const root of [16, 20, 24]) {
+      const own = Math.max(0, 22 - Number(margin?.[1]) * root)
+      const pitch = (name: string) =>
+        (rem(name, 'min-height') + 2 * rem('.lifeEventRow', 'padding') + rem('.lifeEventList', 'gap')) * root + 2 * own
+      expect(pitch('.lifeEventRemove'), `cross, ${root}px text`).toBeGreaterThanOrEqual(44)
+      expect(pitch('.lifeEventEdit'), `Edit, ${root}px text`).toBeGreaterThanOrEqual(44)
+    }
   })
 
   it('ends the chip strip with room as wide as the fade that Save and Discard bring, and keeps focus out of it', () => {
@@ -327,7 +387,7 @@ describe('the inputs panel on a touch screen', () => {
   it('takes the life event buttons, the sign labels and the help line to 44px', () => {
     const selectors = [
       '.stack .addLifeEventBtn',
-      '.stack .lifeEventCancelBtn',
+      '.stack .lifeEventActions button',
       '.stack .lifeEventSignLabel',
       '.stack .controlSummary',
     ]

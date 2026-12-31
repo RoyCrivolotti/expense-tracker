@@ -28,7 +28,7 @@ export function MilestoneToolbar({
       <SegmentedControl options={[...UNITS]} value={unit} onChange={onUnit} ariaLabel="Show each milestone as" />
       <button
         type="button"
-        className={styles.matrixToggle}
+        className={`${styles.matrixToggle} ${hasPlan && vsPlan ? styles.toggleOn : styles.toggleOff}`}
         aria-pressed={hasPlan && vsPlan}
         disabled={!hasPlan}
         title={hasPlan ? 'Show how many years sooner or later each path gets there than the plan' : NO_PLAN}

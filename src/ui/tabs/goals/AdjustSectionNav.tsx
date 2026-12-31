@@ -103,7 +103,7 @@ export function AdjustSectionNav({ unsaved }: { unsaved?: UnsavedActions | undef
             <button
               key={s.key}
               type="button"
-              className={`${styles.chip}${s.key === active ? ` ${styles.chipActive}` : ''}`}
+              className={`${styles.toggle} ${s.key === active ? styles.toggleOn : styles.toggleOff}`}
               aria-current={s.key === active ? 'true' : undefined}
               onClick={() => {
                 pinned.current = true

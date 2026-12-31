@@ -43,9 +43,7 @@
   margin-top: 0;
 }
 
-.float,
-.grip,
-.dock {
+.grip {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -62,13 +60,33 @@
 
 .float,
 .dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   width: 2.5rem;
+  height: 2.5rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.float {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.6rem;
+  --button-radius: 999px;
+}
+.dock {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.6rem;
+  --button-radius: 999px;
 }
 
-.float:focus-visible,
-.grip:focus-visible,
-.dock:focus-visible {
+.grip:focus-visible {
   outline: 2px solid var(--color-accent);
+}
+
+/* Inside the edge: the rail scrolls, and would cut a ring drawn outside the button. */
+.railHead .float:focus-visible,
+.floatBar .grip:focus-visible,
+.floatBar .dock:focus-visible {
   outline-offset: -2px;
 }
 
@@ -182,6 +200,9 @@
    first line, so the window buttons wrap under it as they did, and the button's 44px reach comes
    from a margin that gives back what it adds, so the header is no taller than it was. */
 .open {
+  composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
+  --button-padding: 0.7rem;
+  --button-radius: 999px;
   display: flex;
   flex: none;
   align-items: center;
@@ -189,16 +210,7 @@
   width: 2.75rem;
   height: 2.75rem;
   margin: -0.625rem 0;
-  padding: 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text) 4%, var(--color-bg));
-  color: var(--color-text);
-  cursor: pointer;
+  /* Over the line under the row, whose own tap area starts a few pixels up into this button. */
+  z-index: 1;
   -webkit-tap-highlight-color: transparent;
-}
-
-.open:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
