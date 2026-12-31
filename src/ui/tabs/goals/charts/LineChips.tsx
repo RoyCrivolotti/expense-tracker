@@ -49,7 +49,7 @@ export function LineChips({
               type="button"
               role="switch"
               aria-checked={!chip.hidden}
-              className={chip.hidden ? `${styles.chip} ${styles.chipHidden}` : styles.chip}
+              className={`${styles.chip} ${chip.hidden ? styles.chipHidden : styles.chipShown}`}
               onClick={() => onToggle?.(chip.key)}
             >
               <span className={styles.key} aria-hidden>

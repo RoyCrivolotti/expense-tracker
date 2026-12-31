@@ -93,6 +93,15 @@ describe('a class that composes a shared button', () => {
     expect(faults).toEqual([])
   })
 
+  it('gives its differences as values: `inherit` in a custom property unsets it, and the shared look comes back', () => {
+    const faults = composing.flatMap(({ file, rule }) =>
+      [...rule.declarations]
+        .filter(([property, value]) => property.startsWith('--button-') && /^(inherit|initial|unset)$/.test(value))
+        .map(([property, value]) => `${file} ${rule.selectors.join()} has ${property}: ${value}`),
+    )
+    expect(faults).toEqual([])
+  })
+
   it('has no second rule of the same weight that sets it either', () => {
     const faults = composing.flatMap(({ file, rule, names }) => {
       const selector = rule.selectors[0] ?? ''
