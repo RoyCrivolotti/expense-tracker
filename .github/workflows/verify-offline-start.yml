@@ -4,7 +4,8 @@ name: Verify the offline start in a browser
 # updates one and answers a navigation with it. This builds the app and checks, in Chromium and WebKit, that it opens
 # with no network after one visit and shows the copy of the data it kept, that a network or a server that says nothing
 # does not hold the launch past its limits, that the update from the worker deployed before
-# the shell was precached lands and cannot strand anyone, and that a launch still reaches Cloudflare Access when the
+# the shell was precached lands and cannot strand anyone, that an app brought back after a deploy opens the new version,
+# and that a launch still reaches Cloudflare Access when the
 # session has ended (`scripts/verify-offline-start.mjs`). It asks the same of a host of the app's own sign-in, against
 # its real routes: what each way for a session to end leaves on the device, and that no one sees another person's copy.
 # `scripts/verify-load-failures.mjs` then makes every file of the same build fail in turn and opens every screen: nobody
@@ -71,6 +72,10 @@ on:
       - 'src/ui/hooks/ConnectivityProvider.tsx'
       - 'src/ui/hooks/accountOwner.ts'
       - 'src/ui/hooks/PwaUpdatePrompt.tsx'
+      - 'src/ui/hooks/lookForNewVersion.ts'
+      - 'src/ui/hooks/reloadWhenWorkerReplaced.ts'
+      - 'src/ui/hooks/reloadPage.ts'
+      - 'src/ui/tabs/selectionHooks.ts'
       - 'src/boot/**'
       - 'src/ui/hooks/recoverPage.ts'
       - 'src/ui/hooks/updateReloadHold.ts'
