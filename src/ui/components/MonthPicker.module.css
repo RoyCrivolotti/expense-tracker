@@ -22,7 +22,7 @@
   border-radius: 50%;
   background: none;
   color: var(--color-text-muted);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   line-height: 1;
   cursor: pointer;
 }
@@ -57,8 +57,8 @@
   color: var(--color-text);
 }
 .label {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   min-width: 0;
   max-width: 7.75rem;
   overflow: hidden;

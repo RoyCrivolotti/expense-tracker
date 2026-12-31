@@ -6,15 +6,15 @@
   margin: 0;
   padding: 0.35rem 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
 .hiddenNote {
   margin: 0;
   padding: 0 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .row {
@@ -80,8 +80,9 @@
   min-width: 0;
 }
 .desc {
-  font-size: 0.92rem;
-  font-weight: 550;
+  /* Held to the screen's width, which keeps a short name whole on a small phone with large text. */
+  font-size: min(var(--text-md), 6.6vw);
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -89,7 +90,7 @@
 .meta,
 .captured,
 .maybe {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 /* Its parts wrap whole where they can, never mid-word: on a narrow screen or with larger text the date moves to a
@@ -106,18 +107,18 @@
 }
 /* Today is said plainly, a late one in the warning colour; the words say it too, never the colour alone. */
 .today {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text);
 }
 .late {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--exp-warning-text);
 }
 .forMonth {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .captured {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-accent);
 }
 .maybe {
@@ -127,8 +128,8 @@
 .amount {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -139,12 +140,12 @@
   margin-right: 0.25rem;
   padding: 0.3rem 0.7rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .addBtn::after {
@@ -170,6 +171,6 @@
 .optionPrimary {
   composes: filled from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem 1rem;
-  --button-font-weight: 600;
+  --button-font-weight: var(--weight-strong);
   min-height: 2.75rem;
 }

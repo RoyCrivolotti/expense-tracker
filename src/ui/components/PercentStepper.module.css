@@ -10,18 +10,18 @@
   min-height: var(--stepper-size, 0);
   padding: 0.25rem 0.35rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   text-align: right;
 }
 .btn {
   composes: quiet quietSet reach from './buttons.module.css';
   --button-padding: 0;
-  --button-radius: var(--radius-sm, 6px);
-  --button-font-size: 0.75rem;
+  --button-radius: var(--radius-sm);
+  --button-font-size: var(--text-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -29,6 +29,6 @@
   height: var(--stepper-size, 1.6rem);
 }
 .static {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }

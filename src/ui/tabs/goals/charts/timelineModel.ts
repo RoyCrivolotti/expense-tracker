@@ -85,7 +85,7 @@ export function axisTicks(
   return ticks
 }
 
-const CHAR_PX = 6
+const CHAR_PX = 7
 const LABEL_PAD = 8
 
 /** The width a label is given, which is a guess from its length: the text is not measured. */

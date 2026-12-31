@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .toggle input {
@@ -30,11 +30,12 @@
   min-width: 0;
 }
 .rowName {
-  font-size: 0.92rem;
-  font-weight: 600;
+  /* Held to the screen's width, or a long word breaks at a large text size. */
+  font-size: min(var(--text-md), 5.6vw);
+  font-weight: var(--weight-strong);
 }
 .rowMeta {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -46,8 +47,8 @@
 .editBtn {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.7rem;
-  --button-radius: 0.55rem;
-  --button-font-size: 0.78rem;
+  --button-radius: var(--radius-sm);
+  --button-font-size: var(--text-xs);
   flex-shrink: 0;
 }
 
@@ -67,8 +68,8 @@
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 650;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .textEditBtn::before {
@@ -87,7 +88,7 @@
 .addBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.6rem;
@@ -100,8 +101,8 @@
 .deleteBtn {
   composes: tintedDanger from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.7rem;
-  --button-radius: 0.55rem;
-  --button-font-size: 0.78rem;
+  --button-radius: var(--radius-sm);
+  --button-font-size: var(--text-xs);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.85rem;
@@ -112,7 +113,7 @@
 
 .deleteNote {
   margin: 0.85rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -124,14 +125,14 @@
 
 .deleteError {
   margin: 0.5rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--exp-danger, #e5484d);
   text-align: center;
 }
 
 .usageNote {
   margin: 0.5rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 

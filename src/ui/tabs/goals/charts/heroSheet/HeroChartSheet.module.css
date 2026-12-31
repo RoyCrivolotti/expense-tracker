@@ -26,7 +26,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
@@ -51,7 +51,7 @@
   height: 2.5rem;
   padding: 0.6rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -71,12 +71,12 @@
 .float {
   composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
 }
 .dock {
   composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.6rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
 }
 
 .grip:focus-visible {
@@ -111,7 +111,7 @@
   width: 100%;
   height: 100%;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
   --pop-shift: 0.3rem;
@@ -131,7 +131,7 @@
 
 .grip {
   flex: 1 1 auto;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: grab;
   /* A finger on the grip is a drag, not a scroll of the page behind it, and not a selection. */
   touch-action: none;
@@ -151,7 +151,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 .floatContent {
@@ -179,7 +179,7 @@
   height: 2.5rem;
   padding: 0.4rem;
   border: 0;
-  border-radius: 10px 0 10px 0;
+  border-radius: var(--radius-md) 0 var(--radius-md) 0;
   background: transparent;
   color: var(--color-text-muted);
   cursor: nwse-resize;
@@ -202,7 +202,7 @@
 .open {
   composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.7rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
   display: flex;
   flex: none;
   align-items: center;

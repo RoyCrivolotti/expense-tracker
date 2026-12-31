@@ -973,15 +973,25 @@ const PRESS_SIZES = [
   ],
 ]
 
-/** Runs in the page: where to press each option that the card of a day lies over, in the middle of what it covers. */
-function coveredOptions() {
+/**
+ * How far inside the card a press is. A browser gives a finger that comes down by an edge to the control beside it: WebKit
+ * from 3px inside the card, Chromium from 6px, to the part of an option that shows past the card. That is the browser's
+ * own reading of a finger, and the option it presses is one that can be seen.
+ */
+const CLEAR_OF_EDGE = 8
+
+/**
+ * Runs in the page: where to press each option that the card of a day lies over, in the middle of what it covers. An
+ * option that only reaches a few px under the card has no such place.
+ */
+function coveredOptions(clear) {
   const card = document.querySelector('[role="tooltip"]')?.getBoundingClientRect()
   if (!card) return null
   return [...document.querySelectorAll('main [class*="_against_"] [role="radio"]')].flatMap((option) => {
     const b = option.getBoundingClientRect()
     const [left, right] = [Math.max(b.left, card.left), Math.min(b.right, card.right)]
     const [top, bottom] = [Math.max(b.top, card.top), Math.min(b.bottom, card.bottom)]
-    return right - left > 2 && bottom - top > 2 ? [[(left + right) / 2, (top + bottom) / 2]] : []
+    return right - left > 2 * clear && bottom - top > 2 * clear ? [[(left + right) / 2, (top + bottom) / 2]] : []
   })
 }
 
@@ -1030,7 +1040,7 @@ async function checkCardPresses(
     pointer,
     at,
   ) => {
-    const points = (await page.evaluate(coveredOptions)) ?? []
+    const points = (await page.evaluate(coveredOptions, CLEAR_OF_EDGE)) ?? []
     const before = await now()
     for (const [x, y] of points) {
       const after = []

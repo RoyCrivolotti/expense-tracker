@@ -34,7 +34,7 @@
 
 .summary::after {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1;
   color: var(--color-text-muted);
   content: '▸';
@@ -62,14 +62,14 @@
    mark) is capped there and breaks; 1.5rem is the mark and the gap. */
 .summaryName {
   max-width: calc(100cqi - 1.5rem);
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-md);
+  font-weight: var(--weight-title);
   overflow-wrap: break-word;
 }
 
 .summaryDesc {
   max-width: calc(100cqi - 1.5rem);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   overflow-wrap: break-word;
 }
@@ -85,13 +85,13 @@
 }
 
 .count {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
 .total {
-  font-size: 0.92rem;
-  font-weight: 650;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 
 .body {
@@ -115,12 +115,12 @@
   min-height: 2.75rem;
   padding: 0.4rem 0.6rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -160,8 +160,8 @@
 .manageBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.55rem;
-  --button-radius: 0.6rem;
-  --button-font-size: 0.85rem;
+  --button-radius: var(--radius-md);
+  --button-font-size: var(--text-sm);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.2rem;
@@ -190,7 +190,7 @@
 
 .rollup::after {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1;
   color: var(--color-text-muted);
   content: '▸';
@@ -217,18 +217,18 @@
 }
 
 .rollupCount {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
 .rollupScope {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
 .rollupTotal {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--weight-title);
   flex: none;
   margin-left: auto;
   margin-right: 0.35rem;

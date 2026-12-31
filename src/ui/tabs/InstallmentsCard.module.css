@@ -39,8 +39,8 @@
   min-width: 0;
 }
 .desc {
-  font-size: 0.92rem;
-  font-weight: 550;
+  font-size: var(--text-md);
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -48,12 +48,12 @@
 .position {
   flex: none;
   margin-left: 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 .meta {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 .chip {
@@ -61,11 +61,11 @@
   flex: none;
   margin-left: 0.5rem;
   padding: 0.05rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 .amount {
@@ -73,8 +73,8 @@
   flex: none;
   margin-left: auto;
   padding-left: 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -86,7 +86,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 /* A flex box, not a plain block: an inline-block pill inside a line box sits on the
@@ -128,7 +128,7 @@
 .manageBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.55rem;
-  --button-font-weight: 650;
+  --button-font-weight: var(--weight-strong);
   width: 100%;
   min-height: 2.75rem;
   margin-top: 0.6rem;
@@ -146,8 +146,8 @@
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: var(--color-bg);
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
   cursor: pointer;
   color: var(--color-text);
   line-height: 1;
@@ -264,7 +264,7 @@
     align-items: center;
     padding: 0.5rem 0 0.35rem;
     border-bottom: 1px solid var(--color-border);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
   .colPlan {

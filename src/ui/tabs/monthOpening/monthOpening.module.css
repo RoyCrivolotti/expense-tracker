@@ -46,14 +46,14 @@
   transform: translateY(-50%);
 }
 .label {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
 .figure {
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-title);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -65,11 +65,11 @@
   margin: 0.25rem 0 0.5rem;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 .key strong {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
   white-space: nowrap;
@@ -87,7 +87,7 @@
 }
 .note {
   margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -110,7 +110,7 @@
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -126,5 +126,5 @@
   flex: 1 0 auto;
 }
 .others > * > :last-child {
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
 }

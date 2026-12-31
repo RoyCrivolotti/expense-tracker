@@ -50,12 +50,12 @@
 }
 
 .rowName {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 
 .archived {
-  font-weight: 400;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
 }
 
@@ -64,7 +64,7 @@
  * only, unless one word is wider than the line: `anywhere` would also let the column narrow to a single letter.
  */
 .rowMeta {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   overflow-wrap: break-word;
 }

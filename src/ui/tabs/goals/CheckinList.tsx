@@ -83,7 +83,7 @@ export function CheckinList({ checkins, accounts, plan, canWrite, actions }: Pro
                 </div>
 
                 {c.note ? (
-                  <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', margin: 0 }}>{c.note}</p>
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', margin: 0 }}>{c.note}</p>
                 ) : null}
 
                 {c.entries.length > 0 ? (

@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '#src/types.ts'
 import type { TransactionListRow } from '#src/engine/index.ts'
+import { remOf } from '#src/testing/styleDeclarations.ts'
 import {
   LABEL_LINE_REM,
   RAIL_PILL_PX,
@@ -114,14 +115,14 @@ describe('createRowHeights', () => {
     ])
     expect(heights.height('3', 4)).toBe(50)
     heights.setRail({ rowWidth: 343, rem: 16 })
-    expect(heights.height('3', 4)).toBeCloseTo(50 + 2 * 0.912 * 16 - (1.08 * 16 + 2))
-    expect(heights.height('4', 8)).toBeCloseTo(50 + 0.912 * 16)
-    expect(heights.height('5', 12)).toBeCloseTo(50 + 2 * 0.912 * 16)
+    expect(heights.height('3', 4)).toBeCloseTo(50 + 2 * 0.9 * 16 - (1.14 * 16 + 2))
+    expect(heights.height('4', 8)).toBeCloseTo(50 + 0.9 * 16)
+    expect(heights.height('5', 12)).toBeCloseTo(50 + 2 * 0.9 * 16)
     // A row with a label has more room down its left side than the status takes, but not than all three take.
     expect(heights.height('6', 5)).toBe(72)
-    expect(heights.height('7', 13)).toBeCloseTo(50 + 2 * 0.912 * 16)
+    expect(heights.height('7', 13)).toBeCloseTo(50 + 2 * 0.9 * 16)
     heights.setRail({ rowWidth: 343, rem: 24 })
-    expect(heights.height('5', 12)).toBeCloseTo(50 + 2 * 0.912 * 24)
+    expect(heights.height('5', 12)).toBeCloseTo(50 + 2 * 0.9 * 24)
     heights.setRail({ rowWidth: 864, rem: 16 })
     expect(heights.height('5', 12)).toBe(50)
     heights.record([{ key: '8', shape: 12, height: 81 }])
@@ -254,14 +255,14 @@ describe('the stylesheet the figures are read from', () => {
   it('draws each word at the height the figures give it, and the shared line as tall as the pill', () => {
     for (const word of ['.kindWord', '.statusWord']) {
       const declarations = rule(word)
-      expect(
-        Number.parseFloat(value(declarations, 'font-size') ?? '') * Number(value(declarations, 'line-height')),
-      ).toBeCloseTo(RAIL_WORD_REM)
+      expect(remOf(value(declarations, 'font-size') ?? '') * Number(value(declarations, 'line-height'))).toBeCloseTo(
+        RAIL_WORD_REM,
+      )
     }
-    const pill = /calc\(([\d.]+)rem \* ([\d.]+) \+ ([\d.]+)rem \+ ([\d.]+)px\)/.exec(
+    const pill = /calc\((var\(--[\w-]+\)) \* ([\d.]+) \+ ([\d.]+)rem \+ ([\d.]+)px\)/.exec(
       value(rule('.railMeta'), 'min-height') ?? '',
     )
-    expect(Number(pill?.[1]) * Number(pill?.[2]) + Number(pill?.[3])).toBeCloseTo(RAIL_PILL_REM)
+    expect(remOf(pill?.[1] ?? '') * Number(pill?.[2]) + Number(pill?.[3])).toBeCloseTo(RAIL_PILL_REM)
     expect(Number(pill?.[4])).toBe(RAIL_PILL_PX)
   })
 
@@ -274,7 +275,7 @@ describe('the stylesheet the figures are read from', () => {
     const padding = value(chip, 'padding')?.split(' ')[0] ?? ''
     expect(
       Number.parseFloat(value(rule('.body'), 'gap') ?? '') +
-        Number.parseFloat(value(chip, 'font-size') ?? '') * Number(value(chip, 'line-height')) +
+        remOf(value(chip, 'font-size') ?? '') * Number(value(chip, 'line-height')) +
         2 * Number.parseFloat(padding),
     ).toBeCloseTo(LABEL_LINE_REM)
     const heights = createRowHeights()

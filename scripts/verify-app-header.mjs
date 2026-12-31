@@ -286,8 +286,8 @@ function measureTabBar({ finger }) {
   const tabs = [...bar.querySelectorAll('button')]
   if (tabs.length !== 5) wrong.push(`${tabs.length} tabs`)
   const root = parseFloat(getComputedStyle(document.documentElement).fontSize)
-  // Five names at their normal size (0.72rem) take 24 times it with room between them, and the tabs 40px of padding.
-  const roomForNormal = bar.clientWidth >= 40 + root * 24 * 0.72
+  // Five names at their normal size (0.75rem) take 24 times it with room between them, and the tabs 40px of padding.
+  const roomForNormal = bar.clientWidth >= 40 + root * 24 * 0.75
   const labels = tabs.map((tab) => {
     const label = tab.lastElementChild
     const box = tab.getBoundingClientRect()
@@ -298,7 +298,7 @@ function measureTabBar({ finger }) {
     if (text.width < 2 || label.scrollWidth > label.clientWidth + 0.5) wrong.push(`${name}'s name is not shown whole`)
     if (text.left < box.left - 0.5 || text.right > box.right + 0.5) wrong.push(`${name}'s name leaves its tab`)
     const size = parseFloat(getComputedStyle(label).fontSize)
-    if (roomForNormal && Math.abs(size - root * 0.72) > 0.05)
+    if (roomForNormal && Math.abs(size - root * 0.75) > 0.05)
       wrong.push(`${name} is ${size}px with room for its normal size`)
     return text
   })

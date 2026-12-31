@@ -10,7 +10,7 @@
   border: 0;
   color: var(--color-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   padding: 0.2rem 0;
 }
@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   gap: max(0.4rem, calc(43px - 2rem)) 0.15rem;
   padding: 0.15rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .modeBtn {
@@ -32,10 +32,10 @@
   flex: 1 1 auto;
   padding: 0.5rem 0.6rem;
   border: 1px solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -56,7 +56,7 @@
 }
 
 .summary {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   margin: 0;
 }
@@ -65,8 +65,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 

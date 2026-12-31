@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Fewer sizes, weights and corners)
+
+- **Text, cards and buttons now keep to a small set of sizes on every screen.** There are six text sizes, three weights and three corners, where there were dozens a hair apart. Plain text is a little heavier, cards are a little rounder, and the month's figure on the Dashboard and the headline figure in Goals are larger.
+
 ## December 2026 (The spending baseline says what its button does)
 
 - **Under Analytics, Spending baseline now says what its button will do before you press it**, and the button names the figure: "Try 24.000,00 € a year in Goals" instead of "Use in Goals". It does what it did.

@@ -66,7 +66,7 @@ export function NoteField({ note, setNote }: { note: string; setNote: (note: str
   return (
     <div className={styles.formField}>
       <label className={styles.formLabel} htmlFor="checkin-note">
-        Note <span style={{ fontWeight: 400 }}>(optional)</span>
+        Note <span style={{ fontWeight: 'var(--weight-text)' }}>(optional)</span>
       </label>
       <input
         id="checkin-note"

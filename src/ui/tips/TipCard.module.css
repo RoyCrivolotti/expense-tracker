@@ -63,18 +63,18 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.9rem 1.1rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
 }
 .title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-md);
+  font-weight: var(--weight-title);
 }
 .body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 .body p {
@@ -89,6 +89,6 @@
 .action {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0 1rem;
-  --button-radius: 0.65rem;
+  --button-radius: var(--radius-md);
   min-height: 2.75rem;
 }

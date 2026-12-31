@@ -5,25 +5,25 @@
 }
 .guide {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   line-height: 1.4;
 }
 .guide code {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 .fileInput {
   display: none;
 }
 .summary {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 .errors {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--exp-danger, #c0392b);
   /* A line repeats the value it could not read, whole, since that is what to look for in the file; one with no spaces
      (a misplaced column) still wraps inside the card. */
@@ -31,12 +31,12 @@
 }
 .advice {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 .stopped {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--exp-danger, #c0392b);
 }
@@ -53,7 +53,7 @@
 .preview {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .preview th,
 .preview td {
@@ -68,23 +68,23 @@
   overflow-wrap: anywhere;
 }
 .preview th {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 .kind {
   display: block;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
   color: var(--color-text-muted);
 }
 .more {
   margin: 0.35rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 .done {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--exp-success, #2d8a4e);
 }
 

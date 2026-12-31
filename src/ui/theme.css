@@ -43,6 +43,24 @@
   --font-device: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-sans: 'Manrope', var(--font-device);
 
+  /* The sizes text comes in. A new style takes one of these; textSizes.test.ts fails on any other. In rem, so they follow
+     the text size a person has set.
+       xs   labels, hints, badges and the small line under a row
+       sm   supporting text, buttons in a row, dense tables
+       md   what a row or a field says, and section titles
+       lg   titles of sheets and of the app, a card's own figure
+       xl   screen headings and tiles
+       2xl  the one figure a screen leads with */
+  --text-xs: 0.75rem;
+  --text-sm: 0.84375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2.5rem;
+  /* Words drawn inside a chart. In px: the charts place their labels by this width, and a chart does not grow with the
+     text around it. */
+  --text-chart: 11px;
+
   /* Keel's colours. One blue for buttons and links, the same hue in both themes; money in is green, and red says
      behind, over or owing. Each is dark enough in light, and light enough in dark, to be read as text at 4.5:1 on the
      page, a card, a field and on a wash of 18% of itself, so a word can take the bare colour. The blue is set here too
@@ -108,6 +126,11 @@
   --exp-warning-surface: color-mix(in srgb, var(--exp-warning) 12%, var(--color-bg));
   --exp-warning-border: color-mix(in srgb, var(--exp-warning) 35%, var(--color-border));
 
+  /* The weights text comes in; textWeights.test.ts fails on any other. */
+  --weight-text: 500; /* anything read, and what the page has where a style says nothing */
+  --weight-strong: 600; /* names, labels, buttons and the amounts of a list */
+  --weight-title: 700; /* titles, totals and the figure a screen leads with */
+
   /* The rail with the phone's safe area beside it, which it covers: on its side, the camera can be at the left. */
   --exp-rail: calc(15rem + env(safe-area-inset-left, 0px));
   --exp-rail-collapsed: calc(4.5rem + env(safe-area-inset-left, 0px));
@@ -149,12 +172,12 @@
      pull-to-refresh strip. Nothing is held in the DOM for this one, so it is only here. */
   --motion-fold: 180ms;
 
-  /* Was referenced as `var(--radius-sm, Npx)` in several goals/charts CSS
-     files without ever being defined here — every one of those was silently
-     falling back to its own literal (6px in most, 4px in a few). Defining it
-     for real makes them agree; 6px matches the majority of the existing
-     fallbacks. */
-  --radius-sm: 6px;
+  /* The corners a box comes in; corners.test.ts fails on any other. The marks of a chart, a swatch or a tick are under
+     5px and keep their own. The first three replace the shared tokens' values (tokens.css). */
+  --radius-sm: 0.5rem; /* something small, or inside a rounded control: an option, a badge, a row's focus ring */
+  --radius-md: 0.75rem; /* a button, a field, a notice, a panel inside a card */
+  --radius-lg: 1.25rem; /* a card, a sheet, a popover */
+  --radius-full: 999px; /* a pill, a switch, a disc */
 }
 
 /* Where the app header is two rows (AppShell.module.css): the second is a button's height and the gap over it. */
@@ -401,6 +424,14 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+html,
+button,
+input,
+select,
+textarea {
+  font-weight: var(--weight-text);
 }
 
 /* A browser's own grey for a hint is under 4.5:1 on a field: Chrome's in the dark theme, Safari's in the light one. */

@@ -85,7 +85,7 @@
   --exp-line: var(--color-border);
   background: var(--exp-sheet);
   border: 1px solid var(--color-border);
-  border-radius: 1.25rem 1.25rem 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: 1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0));
   /* How far it travels to be out of sight: its own height. The sheet rests at the true
      bottom of the screen (the scroll lock no longer shrinks the layout viewport), so
@@ -209,7 +209,7 @@
   width: 2.5rem;
   height: 0.25rem;
   margin: 0 auto 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-border);
 }
 
@@ -234,12 +234,14 @@
   min-width: 0;
 }
 .header h2 {
-  font-size: 1.05rem;
+  /* Held to the screen's width, or "New transaction" takes two lines on a small phone with large text, and the
+     suggestions under Description lose one. */
+  font-size: min(var(--text-lg), 7.9vw);
   margin: 0;
 }
 .subtitle {
   margin: 0.2rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 .close {
@@ -265,7 +267,7 @@
   }
   .sheet {
     max-height: 92%;
-    border-radius: 1.25rem;
+    border-radius: var(--radius-lg);
     /* A dialog in the middle of the screen has no edge to slide in from: it rises a
        little and fades, and leaves the same way. */
     --sheet-travel: 1.25rem;
