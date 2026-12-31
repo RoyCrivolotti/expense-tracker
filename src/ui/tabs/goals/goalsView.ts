@@ -17,6 +17,14 @@ export function optionsFrom<T extends string>(labels: Record<T, string>): { valu
 export type AssumptionsFocus = 'inflation' | 'accounts'
 
 /**
+ * The annual spend the Analytics baseline hands over, from its measured monthly mean. The button that
+ * offers it says this figure, so both read it from here.
+ */
+export function baselineAnnualCents(monthlyCents: number): number {
+  return monthlyCents * 12
+}
+
+/**
  * The draft edit a Goals entry carries, or null for entries that edit nothing.
  * The Analytics baseline hands over a measured monthly spend; the scenario
  * lever it prefills is annual.
@@ -25,7 +33,7 @@ export function entryDraftPatch(
   entry: 'checkin' | { kind: 'baseline'; monthlyCents: number } | null | undefined,
 ): { annualSpendCents: number } | null {
   if (!entry || entry === 'checkin') return null
-  return { annualSpendCents: entry.monthlyCents * 12 }
+  return { annualSpendCents: baselineAnnualCents(entry.monthlyCents) }
 }
 
 /**

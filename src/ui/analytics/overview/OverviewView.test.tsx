@@ -116,7 +116,7 @@ describe('OverviewView', () => {
     expect(
       screen.getByText(/of\s+history before this one, up to 12\. A trailing average, not a calendar year/),
     ).toBeTruthy()
-    expect(screen.getByText(/Annual spend at FI/)).toBeTruthy()
+    expect(screen.getByText(/set against the plan.s "Annual spend at FI"/)).toBeTruthy()
   })
 
   it('explains how the pace, allocation and baseline cards are calculated', () => {
@@ -124,7 +124,7 @@ describe('OverviewView', () => {
     expect(screen.getAllByText('How is this calculated?')).toHaveLength(3)
     expect(screen.getByText(/at least 3 times, monthly, quarterly or yearly/)).toBeTruthy()
     expect(screen.getByText(/Left over is income minus fixed, flexible and invested/)).toBeTruthy()
-    expect(screen.getByText(/Use in Goals sets the plan.s annual spend to the mean times 12/)).toBeTruthy()
+    expect(screen.getByText(/The Goals button sets the plan.s annual spend to the mean times 12/)).toBeTruthy()
   })
 
   it('lists the detected fixed costs behind the cards', () => {
@@ -142,7 +142,7 @@ describe('OverviewView', () => {
   it('hands the measured baseline to Goals when asked', () => {
     const onUseBaselineInGoals = vi.fn()
     renderView({ onUseBaselineInGoals })
-    fireEvent.click(screen.getByRole('button', { name: 'Use in Goals' }))
+    fireEvent.click(screen.getByRole('button', { name: /a year in Goals$/ }))
     expect(onUseBaselineInGoals).toHaveBeenCalledWith(expect.any(Number))
   })
 
