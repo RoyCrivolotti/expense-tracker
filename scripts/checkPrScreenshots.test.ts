@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evidenceImages } from './prScreenshotEvidence.mjs'
+import { evidenceImages, showsOnScreen } from './prScreenshotEvidence.mjs'
 
 const RAW = 'https://raw.githubusercontent.com/owner/repo'
 const image = (url: string) => `![shot](${url})`
@@ -37,4 +37,18 @@ describe('evidenceImages', () => {
   it('finds nothing in a body with no images', () => {
     expect(evidenceImages('Just prose, no pictures.')).toEqual([])
   })
+})
+
+describe('showsOnScreen', () => {
+  it.each(['src/ui/charts/LinearChart.tsx', 'src/ui/charts/linearScale.ts', 'src/boot/start.module.css'])(
+    'asks for a picture of %s',
+    (file) => expect(showsOnScreen(file)).toBe(true),
+  )
+
+  it.each([
+    'src/ui/charts/otherChartStops.test.tsx',
+    'src/ui/hooks/reloadPage.test.ts',
+    'src/ui/charts/__snapshots__/otherChartStops.test.tsx.snap',
+    'src/domain/ledger.ts',
+  ])('asks for none of %s', (file) => expect(showsOnScreen(file)).toBe(false))
 })

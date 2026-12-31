@@ -11,17 +11,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { filesTouchedByPr, ignoredRevisions } from './formattingCommits.mjs'
-import { evidenceImages } from './prScreenshotEvidence.mjs'
-
-const VISUAL_FILE_RE = /^(?:src\/ui\/.*|.*\.module\.css)$/
-
-/**
- * A test renders nothing anyone ships, so a before/after of it is a picture of
- * nothing. Requiring one anyway teaches people to attach whatever image is to hand,
- * which costs more than the check gains: a screenshot nobody chose is a screenshot
- * nobody reads. Adding a test under src/ui is what surfaced this.
- */
-const TEST_FILE_RE = /\.test\.tsx?$/
+import { evidenceImages, showsOnScreen } from './prScreenshotEvidence.mjs'
 
 function usageError(message) {
   console.error(`check-pr-screenshots: ${message}`)
@@ -43,7 +33,7 @@ const diffedFiles = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`
 const formattingCommits = ignoredRevisions(base)
 const changedFiles = formattingCommits.length > 0 ? filesTouchedByPr(base, diffedFiles, formattingCommits) : diffedFiles
 
-const visualFiles = changedFiles.filter((f) => VISUAL_FILE_RE.test(f) && !TEST_FILE_RE.test(f))
+const visualFiles = changedFiles.filter(showsOnScreen)
 if (visualFiles.length === 0) {
   console.log('check-pr-screenshots: no UI-facing files changed, nothing to require.')
   process.exit(0)
