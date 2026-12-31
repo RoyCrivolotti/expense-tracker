@@ -98,6 +98,27 @@ describe('SpendingView', () => {
     expect(onOpenTransactions).toHaveBeenCalledWith({ categoryId: 1, month: '2026-03' })
   })
 
+  it('holds the list or grid switch and the sort in the card, and what it is grouped by on the page', () => {
+    renderView()
+
+    const card = screen.getByRole('heading', { level: 3, name: 'March 2026' }).closest('section')!
+    expect(card).toContainElement(screen.getByRole('radiogroup', { name: 'Spending mode' }))
+    expect(card).toContainElement(screen.getByRole('radiogroup', { name: 'Sort spending' }))
+    expect(card).not.toContainElement(screen.getByRole('radiogroup', { name: 'Group spending by' }))
+  })
+
+  it('keeps the focus on the switch when it turns the list into the grid', () => {
+    renderView()
+    const grid = screen.getByRole('radio', { name: 'Grid' })
+    grid.focus()
+    fireEvent.click(grid)
+
+    const card = screen.getByRole('heading', { level: 3, name: 'Month by month' }).closest('section')!
+    expect(card).toContainElement(screen.getByRole('table'))
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Export CSV' }))
+    expect(screen.getByRole('radio', { name: 'Grid' })).toHaveFocus()
+  })
+
   it('asks Transactions for posted rows only when the basis is paid, so the list sums to the row', () => {
     const { onOpenTransactions } = renderView('paid')
     fireEvent.click(screen.getByRole('button', { name: /Groceries/ }))
