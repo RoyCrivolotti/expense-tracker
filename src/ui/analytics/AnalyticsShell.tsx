@@ -48,9 +48,9 @@ export function AnalyticsShell({
       value={view}
       onChange={setView}
     >
-      {view !== 'cash' && <AnalyticsFilterRow filters={filters} withPeriod={view === 'overview'} />}
       {view === 'overview' && (
         <OverviewView
+          filterRow={(noComparison) => <AnalyticsFilterRow filters={filters} withPeriod noComparison={noComparison} />}
           model={model}
           month={month}
           basis={filters.basis}
@@ -64,14 +64,17 @@ export function AnalyticsShell({
         />
       )}
       {view === 'spending' && (
-        <SpendingView
-          model={model}
-          month={month}
-          basis={filters.basis}
-          today={today}
-          openMonth={openMonth}
-          onOpenTransactions={onOpenTransactions}
-        />
+        <>
+          <AnalyticsFilterRow filters={filters} />
+          <SpendingView
+            model={model}
+            month={month}
+            basis={filters.basis}
+            today={today}
+            openMonth={openMonth}
+            onOpenTransactions={onOpenTransactions}
+          />
+        </>
       )}
       {view === 'cash' && <CashPanel model={model} month={month} openMonth={openMonth} actions={actions} />}
     </SectionTabs>

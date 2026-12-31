@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
 import { ChevronIcon } from '../icons'
 import type { AnalyticsFilters } from './useAnalyticsFilters'
@@ -32,23 +32,30 @@ const WINDOW_COMPARE: Record<Exclude<AnalyticsPeriod, 'month'>, string> = {
   last12: 'vs the year before',
 }
 
+/** What the comparison says when there is nothing to compare with, in the words the figures use (HeadlineFigures). */
+const NO_COMPARISON = 'no comparison'
+
 /**
  * One choice as a chip that reads its current value. The native select laid over it is the
  * control, so the keyboard, a screen reader and the phone's own picker all work as they do
  * for any select, while the chip keeps its own size: the app sets every select on a phone to
- * 16px so iOS does not zoom, and only the invisible one is that size here.
+ * 16px so iOS does not zoom, and only the invisible one is that size here. `reads` replaces the chip's words where the
+ * choice in force comes to nothing; the picker still names every choice, and a screen reader hears both.
  */
 function ChipSelect<T extends string>({
   label,
   options,
   value,
   onChange,
+  reads,
 }: {
   label: string
   options: ChipOption<T>[]
   value: T
   onChange: (next: T) => void
+  reads?: string | undefined
 }) {
+  const wordsId = useId()
   const chip = useRef<HTMLSpanElement>(null)
   const chosen = useRef(false)
   // A new choice can make the chip wider, and the last chip then ends under the strip's fade: the strip is scrolled to
@@ -63,11 +70,14 @@ function ChipSelect<T extends string>({
   }, [value])
   return (
     <span ref={chip} className={styles.chip}>
-      <span aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
+      <span id={wordsId} aria-hidden="true">
+        {reads ?? options.find((o) => o.value === value)?.label}
+      </span>
       <ChevronIcon className={styles.chipChevron} aria-hidden="true" />
       <select
         className={styles.chipSelect}
         aria-label={label}
+        aria-describedby={reads ? wordsId : undefined}
         value={value}
         onChange={(e) => {
           chosen.current = true
@@ -119,14 +129,17 @@ function useMoreEitherSide(ref: RefObject<HTMLElement | null>): { before: boolea
  * Period, comparison and basis for Overview as one line of chips, which scrolls where it is wider
  * than the screen (a narrow phone, large text), with a fade on each side that has more. Spending shows only the
  * basis, and Cash, paid-basis by nature, shows none of it. Paid only is said in words because
- * it is the one choice that makes these figures differ from budgets and the Dashboard.
+ * it is the one choice that makes these figures differ from budgets and the Dashboard. `noComparison` says that the
+ * figures have nothing to be compared with, and then the comparison says so too.
  */
 export function AnalyticsFilterRow({
   filters,
   withPeriod = false,
+  noComparison = false,
 }: {
   filters: AnalyticsFilters
   withPeriod?: boolean
+  noComparison?: boolean
 }) {
   const strip = useRef<HTMLDivElement>(null)
   const more = useMoreEitherSide(strip)
@@ -148,9 +161,12 @@ export function AnalyticsFilterRow({
               options={COMPARE_OPTIONS}
               value={filters.compare}
               onChange={filters.setCompare}
+              reads={noComparison ? NO_COMPARISON : undefined}
             />
           ) : (
-            <span className={`${styles.chip} ${styles.chipFixed}`}>{WINDOW_COMPARE[filters.period]}</span>
+            <span className={`${styles.chip} ${styles.chipFixed}`}>
+              {noComparison ? NO_COMPARISON : WINDOW_COMPARE[filters.period]}
+            </span>
           ))}
         <ChipSelect label="Spending basis" options={BASIS_OPTIONS} value={filters.basis} onChange={filters.setBasis} />
       </div>

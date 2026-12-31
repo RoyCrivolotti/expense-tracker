@@ -137,10 +137,11 @@ function changeLine(
   change: Change,
   baselineText: string | null,
   format: MoneyFormat,
+  none: string,
 ): string[] {
   switch (change.kind) {
     case 'none':
-      return ['no comparison']
+      return [none]
     case 'new':
       return ['new']
     case 'flat':
@@ -148,6 +149,18 @@ function changeLine(
     default:
       return [`${change.kind} ${changeSize(change, format)}`, `vs ${baselineText}`]
   }
+}
+
+/**
+ * Why a row says nothing of how it moved. Only the savings rate can lack a figure on one side while there is a period to
+ * compare with, for want of income: "no comparison" would then deny the one the filter row names.
+ */
+function whyNone(
+  value: number | null,
+  kpis: OverviewKpis,
+): string {
+  if (!kpis.baseline) return 'no comparison'
+  return value === null ? 'no income' : 'no earlier income'
 }
 
 function Row({ spec, kpis }: { spec: RowSpec; kpis: OverviewKpis }) {
@@ -170,12 +183,14 @@ function Row({ spec, kpis }: { spec: RowSpec; kpis: OverviewKpis }) {
       <span className={styles.figureAmount}>
         {spec.kind === 'money' ? <FigureText text={display} /> : display}
         <span className={`${styles.figureChange} ${toneClass(isGood(change, spec.upGood))}`}>
-          {changeLine(change, baseline === null ? null : show(baseline), format).map((piece, i) => (
-            <Fragment key={piece}>
-              {i > 0 && ' '}
-              <span>{piece}</span>
-            </Fragment>
-          ))}
+          {changeLine(change, baseline === null ? null : show(baseline), format, whyNone(value, kpis)).map(
+            (piece, i) => (
+              <Fragment key={piece}>
+                {i > 0 && ' '}
+                <span>{piece}</span>
+              </Fragment>
+            ),
+          )}
         </span>
       </span>
     </li>
