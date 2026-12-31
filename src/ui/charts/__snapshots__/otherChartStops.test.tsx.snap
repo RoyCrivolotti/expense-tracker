@@ -1108,7 +1108,7 @@ exports[`the stops of every chart other than the two check-in charts > Goals, co
 }
 `;
 
-exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, phone, narrow and wide > card 1`] = `
+exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, card 1`] = `
 {
   "only": {
     "drag": [
@@ -1566,7 +1566,7 @@ exports[`the stops of every chart other than the two check-in charts > Goals, ne
 }
 `;
 
-exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, phone, narrow and wide > narrow, not a phone 1`] = `
+exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, narrow, not a phone 1`] = `
 {
   "Projection window: 10Y": {
     "drag": [
@@ -2618,7 +2618,7 @@ exports[`the stops of every chart other than the two check-in charts > Goals, ne
 }
 `;
 
-exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, phone, narrow and wide > phone 1`] = `
+exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, phone 1`] = `
 {
   "Projection window: 10Y": {
     "drag": [
@@ -3670,7 +3670,7 @@ exports[`the stops of every chart other than the two check-in charts > Goals, ne
 }
 `;
 
-exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, phone, narrow and wide > wide 1`] = `
+exports[`the stops of every chart other than the two check-in charts > Goals, net worth (the plan chart), in each window, wide 1`] = `
 {
   "Projection window: 10Y": {
     "drag": [

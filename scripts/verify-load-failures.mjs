@@ -1730,13 +1730,13 @@ async function sheetWithNothingToFetch(
       const own = await startOwnSignIn()
       const { page, context, loads } = await newPage(browser, { reloads: true, worker })
       try {
-        await signInAs(own, page, ANA)
         if (worker) {
-          await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
-          // Only a page opened under a worker is one that a release replaces it under.
+          // Before anyone signs in: a worker that becomes active while the page comes back may never take that page.
+          // Every page from here on is opened under it, and only such a page is one that a release replaces it under.
           await page.goto(own.site.origin)
-          await sees(page, rowOf(ANA))
+          await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
         }
+        await signInAs(own, page, ANA)
         check(
           where,
           'the sheet is fetched once the app is open',
@@ -1746,6 +1746,7 @@ async function sheetWithNothingToFetch(
         await startTyping(page)
         const form = page.getByRole('dialog')
         await form.locator('input[inputmode="decimal"]:visible').first().fill('12')
+        const from = loads.count
         if (release) own.site.state.root = nextDeploy(join(tmp, `sheet-${engine}-${i}`))
         if (worker) {
           await page.evaluate(async () => {
@@ -1761,8 +1762,20 @@ async function sheetWithNothingToFetch(
         }
         before?.(own.site)
         own.signIn.loseSessions()
-        const from = loads.count
-        await form.getByRole('button', { name: 'Add transaction' }).click()
+        const pressed = await form
+          .getByRole('button', { name: 'Add transaction' })
+          .click()
+          .then(
+            () => true,
+            () => false,
+          )
+        check(
+          where,
+          'the form is still there to be saved',
+          pressed,
+          `${loads.count - from} loads; ${await onScreen(page)}`,
+        )
+        if (!pressed) return
         check(where, 'says so', await sees(page, NOT_SAVED), await onScreen(page))
         await after?.(own.site)
         await signInAgain(page).click()
