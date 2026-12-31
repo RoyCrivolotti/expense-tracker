@@ -1730,13 +1730,13 @@ async function sheetWithNothingToFetch(
       const own = await startOwnSignIn()
       const { page, context, loads } = await newPage(browser, { reloads: true, worker })
       try {
-        await signInAs(own, page, ANA)
         if (worker) {
-          await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
-          // Only a page opened under a worker is one that a release replaces it under.
+          // Before anyone signs in: a worker that becomes active while the page comes back may never take that page.
+          // Every page from here on is opened under it, and only such a page is one that a release replaces it under.
           await page.goto(own.site.origin)
-          await sees(page, rowOf(ANA))
+          await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
         }
+        await signInAs(own, page, ANA)
         check(
           where,
           'the sheet is fetched once the app is open',

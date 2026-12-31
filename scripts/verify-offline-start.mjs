@@ -3915,9 +3915,10 @@ async function signedInOn(
   }, rowOf(ANA))
   const page = await context.newPage()
   await page.goto(`${own.site.origin}/`)
+  // Before the trip: a worker that becomes active while the page comes back may never take that page.
+  await controlled(page)
   await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
   await signInWithGoogle(own, page, ANA)
-  await controlled(page)
   await until(() => says(page, rowOf(ANA)), 10_000)
   await until(async () => (await savedKeys(page)).length === 1, 5_000)
   let ahead = 0
@@ -4130,12 +4131,13 @@ async function anaWithHerLedger(
       paths.add(pathname + search)
   })
   await page.goto(`${own.site.origin}/`)
+  // Before the trip, as in `signedInOn`.
+  await controlled(page)
   await page.locator('[data-provider="google"][aria-disabled="false"]').waitFor({ timeout: 10_000 })
   await signInWithGoogle(own, page, ANA)
   await until(() => canAdd(page), 10_000)
   const receipt = await writeLedger(page, rowOf(ANA))
   await page.goto(`${own.site.origin}/`)
-  await controlled(page)
   await until(() => says(page, rowOf(ANA)), 10_000)
   await until(async () => (await savedKeys(page)).length === 1, 5_000)
   // The parts the first screen does not ask for, each twice, since a browser may keep only what is asked for again.
