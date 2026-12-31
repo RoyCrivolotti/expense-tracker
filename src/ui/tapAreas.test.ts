@@ -68,6 +68,7 @@ const segments = sheet('components/SegmentedControl.module.css')
 const swatches = sheet('components/ColorSwatchPicker.module.css')
 const progress = sheet('tabs/goals/progress.module.css')
 const report = sheet('tabs/ExpenseReportView.module.css')
+const list = sheet('components/TransactionList.module.css')
 const legend = sheet('charts/LiveLegend.module.css')
 const push = sheet('settings/PushSetting.module.css')
 const batch = sheet('components/BatchTransactionForm.module.css')
@@ -197,6 +198,35 @@ describe('a control in each row of a list, whose press acts at once', () => {
   it('is as drawn where removing a payment cannot be undone', () => {
     expect(() => declared(batch, '.removeRow', 'composes')).toThrow('declares no composes')
     expect(batch).toMatch(/\.removeRow\s*\{/)
+  })
+})
+
+describe('a day heading’s buttons', () => {
+  const inset = declared(
+    list,
+    '.dayCollapseBtn::before,\n.dayToggleBtn::before,\n.dayAddBtn::before,\n.daySelectBtn::before',
+    'inset',
+  )
+  const top = /^max\(.*?\)\)/.exec(inset)?.[0] ?? ''
+
+  it.each([16, 20, 24])('reach no more than half way to the day above, with text at %i px', (root) => {
+    const at = { height: 1.75 * root, root, width: 393 }
+    expect(-px(top, at)).toBeGreaterThan(0)
+    expect(-px(top, at)).toBeLessThanOrEqual(px(declared(list, '.list', 'gap'), at) / 2)
+  })
+
+  it('never reach down over the first row of their own day', () => {
+    expect(inset.slice(top.length).trim()).toMatch(/ 0$/)
+  })
+
+  it.each([16, 20, 24])('are as tall for the day itself, which is as tall as its words, with text at %i px', (root) => {
+    const at = { height: 1.1 * root, root, width: 393 }
+    const heading = 1.75 * root
+    const spare = (heading - at.height) / 2
+    expect(px(declared(list, '.daySelectBtn::before', 'bottom'), at)).toBeCloseTo(-spare)
+    expect(px(declared(list, '.daySelectBtn::before', 'top'), at)).toBeCloseTo(
+      px(top, { ...at, height: heading }) - spare,
+    )
   })
 })
 
