@@ -8,7 +8,14 @@
   padding: 1rem 1.1rem;
 }
 
-/* The title is a small label, quieter than what the card holds. */
+/* A card's title is a small label, quieter than what the card holds. A card that sets its title out itself composes this
+   and adds the margin, which is not here so that no order of style sheets can decide between the two. */
+.cardTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-title);
+  color: var(--color-text-muted);
+}
+
 .cardHead {
   display: flex;
   flex-wrap: wrap;
@@ -17,7 +24,7 @@
   gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
-.cardHead h2 {
+.cardHead > .cardTitle {
   flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
@@ -25,9 +32,6 @@
   justify-content: space-between;
   gap: 0 0.75rem;
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-title);
-  color: var(--color-text-muted);
 }
 
 .sectionTitle {

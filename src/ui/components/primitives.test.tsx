@@ -18,6 +18,16 @@ describe('Card', () => {
     expect(screen.queryByRole('region')).toBeNull()
   })
 
+  it('takes a lower heading level where the page has a heading of its own', () => {
+    render(
+      <Card title="History" titleLevel={3}>
+        Rows
+      </Card>,
+    )
+
+    expect(screen.getByRole('heading', { level: 3, name: 'History' })).toBeInTheDocument()
+  })
+
   it('draws no heading without a title', () => {
     const { container } = render(<Card>Rows</Card>)
 

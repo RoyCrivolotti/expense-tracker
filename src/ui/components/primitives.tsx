@@ -11,14 +11,17 @@ interface CardProps {
   title?: ReactNode
   /** What changes the card's contents (a sort, a switch), at the other end of the title's line or, with no room, under it. */
   control?: ReactNode
+  /** The title's heading level, 3 where the card sits under a heading of the page's own. */
+  titleLevel?: 2 | 3
 }
 
-export function Card({ children, className, title, control }: CardProps) {
+export function Card({ children, className, title, control, titleLevel = 2 }: CardProps) {
+  const Heading = `h${titleLevel}` as const
   return (
     <section className={`${styles.card} ${className ?? ''}`}>
       {title ? (
         <div className={styles.cardHead}>
-          <h2>{title}</h2>
+          <Heading className={styles.cardTitle}>{title}</Heading>
           {control}
         </div>
       ) : null}

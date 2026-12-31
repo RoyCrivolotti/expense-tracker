@@ -7,6 +7,15 @@
   max-width: 100%;
 }
 
+/* In a card of its own the table runs to the card's edges, which are its frame. */
+.tableCard > .scroll {
+  max-width: none;
+  margin: 0 -1.1rem -1rem;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
 .table {
   composes: fixedColumn from '../components/fixedColumn.module.css';
   --fixed-fill: var(--color-bg);
