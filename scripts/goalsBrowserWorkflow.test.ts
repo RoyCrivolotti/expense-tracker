@@ -73,6 +73,7 @@ const EVERY_RUN = [
   ['verify-logo-press', ['chromium 4/4', 'webkit 1/2']],
   ['verify-chart-tooltip-rows', ['chromium 3/4', 'webkit 1/2']],
   ['verify-line-chips', ['chromium 3/4', 'webkit 1/2']],
+  ['verify-year-list', ['chromium 3/4', 'webkit 1/2']],
   ['verify-chart-gestures', ['chromium 1/4', 'webkit 1/2']],
   ['verify-fixed-column', ['chromium 4/4', 'webkit 1/2']],
   ['verify-fit', ['chromium 2/4', 'webkit 2/2']],
