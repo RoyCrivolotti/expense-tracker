@@ -122,15 +122,53 @@ async function openList(
   return { context, page }
 }
 
+/** The longest a page is given to draw, so that one that has stopped is read as it is and fails. */
+const DRAW_MS = 10_000
+
+/** Waits for two frames: what the first sets off, such as a list fitted again as its sheet scrolls, is in the second. */
+const drawn = (page) =>
+  page.evaluate(
+    (ms) =>
+      new Promise((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))
+        setTimeout(done, ms)
+      }),
+    DRAW_MS,
+  )
+
+/**
+ * Resizes the window and waits until the page has drawn at the new size. The app fits a sheet, and a list open in it, as
+ * the page is drawn at its new size, and WebKit on a busy runner has gone 0.7s without drawing: what is measured before
+ * that is never on the screen. It waits for the drawing and not for the fit, so a list that does not fit still fails.
+ */
+async function resizeTo(
+  page,
+  { width, height },
+) {
+  const now = page.viewportSize()
+  if (now.width === width && now.height === height) return
+  const resize = await page.evaluateHandle((ms) => {
+    const seen = new Promise((done) => {
+      addEventListener('resize', done, { once: true })
+      setTimeout(done, ms)
+    })
+    return { seen }
+  }, DRAW_MS)
+  await page.setViewportSize({ width, height })
+  await resize.evaluate(({ seen }) => seen.then(() => undefined))
+  await drawn(page)
+}
+
 /** Cuts the window to what the keyboard leaves and marks the page, after the field has taken focus. */
 async function keyboardUp(
   page,
   phone,
 ) {
-  await page.setViewportSize({ width: phone.width, height: phone.keyboardUp })
+  await resizeTo(page, { width: phone.width, height: phone.keyboardUp })
   await page.waitForTimeout(150)
   await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', true))
   await page.waitForTimeout(400)
+  await drawn(page)
 }
 
 /** Where a thing is against the visible window, and whether a tap at its middle reaches it rather than what covers it. */
@@ -377,7 +415,7 @@ async function checkEditLists(
       `${screen.name} at ${(text / 16) * 100}% editing a payment, suggestions`,
     )
     await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', false))
-    await page.setViewportSize({ width: screen.width, height: screen.height })
+    await resizeTo(page, screen)
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Discard', exact: true }).click()
     await sheet.waitFor({ state: 'detached' })
@@ -462,7 +500,7 @@ async function checkEditList(
 
   if (screen.keyboardUp) {
     await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', false))
-    await page.setViewportSize({ width: screen.width, height: screen.height })
+    await resizeTo(page, screen)
     // Emptied first: the box holds the same letter, and putting it in again would be no typing.
     await box.fill('')
     await box.fill('s')
@@ -596,12 +634,13 @@ async function checkEarlyLetter(
   const sheet = page.getByRole('dialog').last()
   await page.waitForTimeout(400)
   await description(sheet).click()
-  await page.setViewportSize({ width: screen.width, height: screen.keyboardUp })
+  await resizeTo(page, { width: screen.width, height: screen.keyboardUp })
   await page.waitForTimeout(100)
   await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', true))
   await page.waitForTimeout(50)
   await page.keyboard.type('s')
   await page.waitForTimeout(700)
+  await drawn(page)
   const list = await listPlace(sheet)
   const enough = screen.name === SHORTEST.name ? SHORTEST.inSight : IN_SIGHT
   check(
