@@ -2,7 +2,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--exp-panel-edge);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: var(--exp-card);
   max-width: 100%;
 }
@@ -10,9 +10,12 @@
 .table {
   composes: fixedColumn from '../components/fixedColumn.module.css';
   --fixed-fill: var(--color-bg);
-  border-collapse: collapse;
+  /* Each cell draws its own rule, and the fixed column's fill lies under it. With shared rules the fill stopped a pixel
+     short of the row beside it wherever a row did not start on a whole pixel. */
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -28,8 +31,8 @@
   position: sticky;
   top: 0;
   background: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
-  font-weight: 650;
-  font-size: 0.74rem;
+  font-weight: var(--weight-strong);
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--color-text-muted);
@@ -39,7 +42,7 @@
 .table th:first-child,
 .table td:first-child {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .table thead th:first-child {
   --fixed-fill: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
@@ -55,9 +58,10 @@
 }
 
 .totalRow td {
-  font-weight: 700;
-  border-top: 2px solid var(--color-border);
-  border-bottom: 0;
+  font-weight: var(--weight-title);
+  /* Two pixels with the rule of the row above. The clear one under it keeps the fixed column's fill to the last pixel. */
+  border-top: 1px solid var(--color-border);
+  border-bottom-color: transparent;
 }
 
 .muted {
@@ -71,7 +75,7 @@
 }
 .over {
   color: var(--exp-danger);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .warn {
   color: var(--exp-warning-text);
@@ -79,7 +83,7 @@
 .reconciled {
   margin-left: 0.35rem;
   color: var(--exp-income);
-  font-weight: 700;
+  font-weight: var(--weight-title);
 }
 .zero {
   color: var(--color-text-muted);
@@ -87,7 +91,7 @@
 }
 
 .note {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   margin: 0 0 0.35rem;
   line-height: 1.45;
@@ -103,7 +107,7 @@
   color: var(--color-text);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-sm);
 }
 .cashInput:focus-visible {
   outline: 2px solid var(--exp-income);

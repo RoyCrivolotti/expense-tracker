@@ -7,6 +7,7 @@ import { makeActions } from '#src/testing/makeActions.ts'
 import { buildLookup } from '../format'
 import type { ExpenseModel } from '../expenseModel'
 import { ReviewContext, type ReviewCore } from '../capture/reviewContext'
+import { RESULTS_ANCHOR_ID } from './scrollToResults'
 import { TransactionsTab } from './TransactionsTab'
 
 // useIsMobile reads matchMedia, and jumping to the list scrolls, neither of which jsdom implements.
@@ -80,6 +81,35 @@ describe('Flagged and Plans beside the list', () => {
 
     render(<TransactionsTab model={flagged()} month="2025-01" />)
     expect(screen.queryByRole('button', { name: /^Flagged, / })).toBeNull()
+  })
+
+  it('stands at the left of Filters and Select in the results bar, and opens its sheets outside it', async () => {
+    const { user } = renderTab(modelFor({ ...flagged().dataset, installmentPlans: [plan] }))
+    const bar = document.getElementById(RESULTS_ANCHOR_ID)!
+    const names = () =>
+      within(bar)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    expect(names()).toEqual(['Flagged · 3', 'Plans', 'Filters', 'Select'])
+
+    // The bar is a size container and pinned under the app header: a sheet inside it would be held to its box.
+    await user.click(screen.getByRole('button', { name: 'Flagged, 3 items' }))
+    expect(bar).not.toContainElement(screen.getByRole('dialog', { name: 'Flagged' }))
+  })
+
+  it('closes an open sheet when the app goes read-only, and does not open it again by itself', async () => {
+    const user = userEvent.setup()
+    const tab = (actions?: ReturnType<typeof makeActions>) => (
+      <TransactionsTab model={flagged()} month="2025-01" {...(actions ? { actions } : {})} />
+    )
+    const view = render(tab(makeActions()))
+    await user.click(screen.getByRole('button', { name: /^Flagged, / }))
+    view.rerender(tab())
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    view.rerender(tab(makeActions()))
+    expect(screen.getByRole('button', { name: /^Flagged, / })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('closes the sheet, filters the list to the flag and widens its dates when asked to filter', async () => {

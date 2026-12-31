@@ -3,7 +3,7 @@
   padding: 1rem 0 1.5rem;
   text-align: center;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .footer:focus {
@@ -13,6 +13,6 @@
 .retry {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem 1rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
   min-height: 44px;
 }

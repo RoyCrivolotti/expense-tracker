@@ -147,7 +147,7 @@ describe('layoutRow', () => {
 
 describe('labels', () => {
   it('gives a label the width of its letters and a little more', () => {
-    expect(labelWidth('300k')).toBe(4 * 6 + 8)
+    expect(labelWidth('300k')).toBe(4 * 7 + 8)
   })
 
   it('writes one amount as it is and a run as a range, sharing the unit where it can', () => {
@@ -158,7 +158,7 @@ describe('labels', () => {
   })
 
   it('shows the labels that fit, on the upper level then the lower, and leaves off those that fit neither', () => {
-    // 100px between them on a track 300 wide and span 3: each label is 4 letters, 32px.
+    // 100px between them on a track 300 wide and span 3: each label is 4 letters, 36px.
     const items = [
       { at: 1, text: '100k', pick: false },
       { at: 1.1, text: '200k', pick: false },

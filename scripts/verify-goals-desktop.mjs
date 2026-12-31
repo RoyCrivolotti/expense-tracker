@@ -1983,7 +1983,7 @@ async function checkLeverRows(
   for (const lever of [tall.page.getByRole('textbox', { name: 'Monthly investing', exact: true }), field]) {
     await lever.evaluate((el) => el.focus({ preventScroll: true }))
     await tall.page.keyboard.press('ControlOrMeta+a')
-    await tall.page.keyboard.type('9999999999')
+    await tall.page.keyboard.type('999999999999')
     await tall.page.keyboard.press('Enter')
   }
   const typed = (await leverRoom(tall.page)).rest

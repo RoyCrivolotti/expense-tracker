@@ -138,12 +138,17 @@ describe('the page scroll padding', () => {
     },
   )
 
-  it.each([
-    ['tabs/tabs.module.css', '.resultBar *'],
-    ['components/TransactionList.module.css', '.dayHeaderRow *,\n.dayHeaderSelect *'],
-  ])('is taken back out by what sticks under the header in Transactions, %s %s', (file, selector) => {
-    expect(declarations(stylesheet(file), selector)).toMatch(
+  it('is taken back out by the day headers, which stick under the header in Transactions', () => {
+    const list = stylesheet('components/TransactionList.module.css')
+    expect(declarations(list, '.dayHeaderRow *,\n.dayHeaderSelect *')).toMatch(
       /scroll-margin-top:\s*calc\(-1 \* var\(--scroll-pad-top, 0px\)\)/,
+    )
+  })
+
+  it('is taken back out by the bar over the list too, but only while the bar is held there', () => {
+    // --txn-unpin is 0 while it is held, which leaves "0 - padding", and past any padding while it is not, which leaves 0.
+    expect(declarations(stylesheet('tabs/tabs.module.css'), '.resultBar *')).toMatch(
+      /scroll-margin-top:\s*calc\(min\(var\(--txn-unpin\), var\(--scroll-pad-top, 0px\)\) - var\(--scroll-pad-top, 0px\)\)/,
     )
   })
 })

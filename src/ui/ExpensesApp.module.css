@@ -11,14 +11,14 @@
 }
 .errorTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   color: var(--color-text);
 }
 .retryButton {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem 1rem;
-  --button-radius: 999px;
-  --button-font-size: 0.9rem;
+  --button-radius: var(--radius-full);
+  --button-font-size: var(--text-sm);
 }
 
 .headerActions {
@@ -61,6 +61,6 @@
 }
 .monthLoading {
   margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }

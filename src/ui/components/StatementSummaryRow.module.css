@@ -1,7 +1,7 @@
 /* The tint and the corners sit on the wrapper so a row and the button under it read as one
    piece. It clips, so the row's hover and focus are drawn inside it. */
 .item {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
   overflow: hidden;
   container-type: inline-size;
@@ -45,13 +45,13 @@
   min-height: 2.75rem;
   margin: 0 0.85rem 0.65rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   /* The plain accent on its own tint is only 4.5:1 in the light theme. */
   color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text));
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 650;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .markPaid:hover:not(:disabled) {
@@ -76,7 +76,7 @@
   height: 2rem;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
   color: var(--color-accent);
 }
@@ -98,17 +98,17 @@
 }
 .title {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 .meta {
   margin: 0.12rem 0 0;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 .due,
 .paid {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .due {
   color: var(--exp-warning-text);
@@ -118,8 +118,8 @@
 }
 .amount {
   flex: none;
-  font-size: 0.92rem;
-  font-weight: 650;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
   color: var(--exp-expense);
   font-variant-numeric: tabular-nums;
 }
@@ -127,7 +127,7 @@
   flex: none;
   margin-left: -0.3rem;
   color: var(--color-text-muted);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 /* The amount and the chevron, kept together, so a narrow row moves them under the name as one. */
@@ -143,7 +143,7 @@
 }
 .amountMuted {
   color: var(--color-text-muted);
-  font-weight: 550;
+  font-weight: var(--weight-text);
 }
 /* Straight on its section's card, spaced like a transaction row: no box, a hairline between cards. The tints are mixed
    with transparent so they follow whatever surface the card has. The button keeps its own tint: it is the one

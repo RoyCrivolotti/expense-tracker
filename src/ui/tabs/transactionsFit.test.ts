@@ -67,31 +67,94 @@ describe('the search line', () => {
   })
 
   it('gives the clear button’s room back while the hint shows', () => {
-    expect(rule(tabs, '.search:placeholder-shown')).toMatch(/padding-right:\s*0\.75rem/)
+    expect(rule(tabs, '.search:placeholder-shown')).toMatch(/padding-right:\s*0\.6rem/)
   })
 })
 
-describe('the line with Flagged, Plans and Select', () => {
-  it('wraps rather than cutting, with Select kept to the right', () => {
-    expect(rule(tabs, '.listTools')).toMatch(/flex-wrap:\s*wrap/)
-    expect(rule(tabs, '.selectBtn')).toMatch(/margin-left:\s*auto/)
+describe('the line with Flagged, Plans, Filters and Select', () => {
+  it('is one line in a bar of one height, which the day headings are pinned under', () => {
+    expect(rule(tabs, '.listTools')).not.toMatch(/flex-wrap/)
+    expect(rule(tabs, '.resultBar')).toMatch(/height:\s*var\(--txn-bar-h\)/)
+    expect(rule(tabs, '.listActions')).toMatch(/margin-left:\s*auto/)
   })
 
-  it('takes no room when it holds nothing', () => {
-    expect(rule(tabs, '.listTools:empty')).toMatch(/display:\s*none/)
-  })
-})
-
-describe('the small buttons beside the list', () => {
-  it('give Flagged, Plans and Select a tap area of 44px, above and below what is drawn', () => {
-    expect(rule(tabs, '.listTools button')).toMatch(/position:\s*relative/)
-    expect(rule(tabs, '.listTools button::after')).toMatch(/inset:\s*-0\.6rem 0/)
+  it('has one gap over the buttons and under them, and counts it in the height of the bar', () => {
+    const stack = rule(tabs, '.txnStack')
+    expect(stack).toMatch(/[^-]gap:\s*var\(--txn-stack-gap\)/)
+    expect(stack).toMatch(/--txn-bar-h:\s*calc\(3 \* var\(--txn-row-gap\) - var\(--txn-stack-gap\)/)
+    const bar = rule(tabs, '.resultBar')
+    expect(bar).toMatch(/[^-]gap:\s*var\(--txn-row-gap\)/)
+    expect(bar).toMatch(/padding:\s*calc\(var\(--txn-row-gap\) - var\(--txn-stack-gap\)\) 1rem 0/)
   })
 
-  it('give the Filters button the same, and its icon alone a 44px width', () => {
-    expect(rule(tabs, '.resultBar .filterToggle')).toMatch(/min-width:\s*2\.75rem/)
-    expect(rule(tabs, '.resultBar .filterToggle')).toMatch(/position:\s*relative/)
-    expect(rule(tabs, '.resultBar .filterToggle::after')).toMatch(/inset:\s*-0\.6rem 0/)
+  it('is not held on a screen too short for it, a day heading, the selection bar and a row, and the headings know', () => {
+    const stack = rule(tabs, '.txnStack')
+    const short = Number(/--txn-unpin:\s*clamp\(0px, \(([\d.]+)rem - 100svh\) \* 100000, 1000000px\)/.exec(stack)?.[1])
+    // In rem, at 150% text: a 320 by 568px phone, where no row was left to tick, is 23.7, and a 393 by 852px one is 35.5.
+    expect(short).toBeGreaterThan(568 / 24)
+    expect(short).toBeLessThan(852 / 24)
+    // At the usual size a 320 by 568px phone holds it, and one on its side, 430px high at most, does not.
+    expect(short).toBeLessThan(568 / 16)
+    expect(short).toBeGreaterThan(430 / 16)
+    expect(stack).toMatch(/--txn-bar-pinned:\s*max\(0px, var\(--txn-bar-h\) - var\(--txn-unpin\)\)/)
+    expect(rule(tabs, '.resultBar')).toMatch(/top:\s*calc\([^;]*- var\(--txn-unpin\)\s*\)/)
+    const list = readFileSync(resolve(process.cwd(), 'src/ui/components/TransactionList.module.css'), 'utf8')
+    for (const heading of ['.dayHeaderRow', '.dayHeaderSelect']) {
+      expect(rule(list, heading), heading).toMatch(/top:\s*calc\([^;]*var\(--txn-bar-pinned, 0px\)/)
+    }
+  })
+
+  it('gives each button 44px to press, in width too where only its icon is left', () => {
+    const button = rule(tabs, '.listTools button')
+    expect(button).toMatch(/position:\s*relative/)
+    expect(button).toMatch(/min-width:\s*44px/)
+    const drawn = Number(/height:\s*([\d.]+)rem/.exec(rule(tabs, '.listTools'))?.[1])
+    const reach = /inset:\s*-([\d.]+)rem 0 -([\d.]+)rem/.exec(rule(tabs, '.listTools button::after'))
+    expect((drawn + Number(reach?.[1]) + Number(reach?.[2])) * 16).toBeGreaterThanOrEqual(44)
+  })
+
+  /** The widest bar, in rem, at which a query folds what exactly this selector names. */
+  const foldsAt = (selector: string) =>
+    Math.max(
+      ...containerQueries(tabs)
+        .filter(({ body }) =>
+          [...body.matchAll(/([^{}]+)\{/g)].some((found) =>
+            found[1]!.split(',').some((one) => one.trim().replace(/\s+/g, ' ') === selector),
+          ),
+        )
+        .map(({ condition }) => widthOf(condition)),
+    )
+  const flagged = '.listTools:has([data-flagged])'
+
+  it('folds the word Flagged first, then Filters, then Plans, and the count last', () => {
+    const order = ['flaggedWord', 'filterToggleText', 'plansWord'].map((word) => foldsAt(`${flagged} .${word}`))
+    expect(order).toEqual([...order].sort((a, b) => b - a))
+    expect(new Set(order).size).toBe(3)
+    const count = containerQueries(tabs).filter(({ body }) => body.includes('.flaggedCount'))
+    expect(count).toHaveLength(1)
+    // 13.6rem is a 375px phone with text at 150%, where the count still shows; 11.3rem is a 320px one.
+    expect(widthOf(count[0]!.condition)).toBeLessThan(13.6)
+  })
+
+  it('keeps every word at 393px, whose bar is 22.56rem, with rows flagged and no filter on', () => {
+    expect(foldsAt(`${flagged} .listShortcuts .filterToggleIcon`)).toBeLessThan(22.56)
+    expect(foldsAt(`${flagged} .flaggedWord`)).toBeLessThan(22.56)
+  })
+
+  it('folds a step sooner with a filter on, when the Filters button carries its count', () => {
+    for (const word of ['flaggedWord', 'filterToggleText', 'plansWord']) {
+      expect(foldsAt(`.resultBar[data-filtered] ${flagged} .${word}`), word).toBeGreaterThan(
+        foldsAt(`${flagged} .${word}`),
+      )
+    }
+  })
+
+  it('reads out every word it folds', () => {
+    const folding = containerQueries(tabs).flatMap(({ body }) =>
+      [...body.matchAll(/([^{}]*(?:Word|ToggleText|flaggedCount))\s*\{([^{}]*)\}/g)].map((match) => match[2]!),
+    )
+    expect(folding.length).toBeGreaterThan(5)
+    for (const declarations of folding) expect(readOutOnly(declarations)).toBe(true)
   })
 })
 
@@ -118,35 +181,12 @@ describe('the selection bar', () => {
   })
 })
 
-describe('the bar with the count and net spend', () => {
-  it('stacks the two where they do not share a line, keeping the bar’s height', () => {
+describe('the line with the count and net spend', () => {
+  it('stays on one line, its text held to a share of the bar where larger text would outgrow it', () => {
     const stats = rule(tabs, '.resultStats')
-    expect(stats).toMatch(/flex-wrap:\s*wrap/)
-    expect(stats).toMatch(/min-width:\s*0/)
-    expect(rule(tabs, '.resultBar')).toMatch(/height:\s*var\(--txn-bar-h\)/)
-  })
-
-  it('keeps "Net spend" drawn but for a filter on at the narrowest size, and the count’s gap on its left', () => {
+    expect(stats).toMatch(/white-space:\s*nowrap/)
+    expect(stats).toMatch(/font-size:\s*min\(var\(--text-sm\), [\d.]+cqi\)/)
     expect(rule(tabs, '.resultBar')).toMatch(/container-type:\s*inline-size/)
-    expect(rule(tabs, '.resultLabel')).toMatch(/margin-left:\s*calc\(0\.75rem - 0\.3em\)/)
-    const queries = containerQueries(tabs)
-    const hiding = queries.filter((query) => /\.resultLabel\s*\{/.test(query.body))
-    expect(hiding).toHaveLength(1)
-    expect(hiding[0]!.body).toMatch(/\.resultBar\[data-filtered\] \.resultLabel\s*\{/)
-    expect(readOutOnly(rule(hiding[0]!.body, '.resultBar[data-filtered] .resultLabel'))).toBe(true)
-    // 11.5rem of bar content is 320px with text at 150% (11.3rem); 320px at 125% is 14.4rem.
-    expect(widthOf(hiding[0]!.condition)).toBeLessThanOrEqual(11.5)
-  })
-
-  it('reads "Filters" out only where the stacked label needs its room, a step sooner with a filter on', () => {
-    const queries = containerQueries(tabs)
-    const always = queries.find((query) => /\.resultBar \.filterToggleText\s*\{/.test(query.body))
-    const filtered = queries.find((query) => /\.resultBar\[data-filtered\] \.filterToggleText\s*\{/.test(query.body))
-    expect(readOutOnly(rule(always!.body, '.resultBar .filterToggleText'))).toBe(true)
-    expect(readOutOnly(rule(filtered!.body, '.resultBar[data-filtered] .filterToggleText'))).toBe(true)
-    // At 393px with text at 150% the bar's content is 14.4rem: "Filters" stays there unless a filter is on.
-    expect(widthOf(always!.condition)).toBeLessThan(14.3)
-    expect(widthOf(filtered!.condition)).toBeGreaterThan(widthOf(always!.condition))
   })
 })
 

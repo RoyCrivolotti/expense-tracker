@@ -28,10 +28,10 @@
   padding: var(--button-padding, 0.8rem 1rem);
   /* See-through, so that every kind is the same size and forced colours has an edge to draw. */
   border: 1px solid transparent;
-  border-radius: var(--button-radius, 0.7rem);
+  border-radius: var(--button-radius, var(--radius-md));
   font: inherit;
   font-size: var(--button-font-size, inherit);
-  font-weight: var(--button-font-weight, 600);
+  font-weight: var(--button-font-weight, var(--weight-strong));
   cursor: pointer;
 }
 
@@ -55,7 +55,6 @@
 
 .filled {
   background: var(--color-accent);
-  font-weight: var(--button-font-weight, 650);
   color: var(--color-accent-contrast);
 }
 

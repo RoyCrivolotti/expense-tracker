@@ -11,7 +11,7 @@ import { FILTERS_LOCKED_HINT } from './selectionLockHints'
 import { FiltersBar, ResultsList, UpcomingInList } from './TransactionsTabParts'
 import { TransactionsTips } from '../tips/TransactionsTips'
 import { TabSheets } from './TransactionsTabSheets'
-import { ListShortcuts } from './ListShortcuts'
+import { useListShortcuts } from './useListShortcuts'
 import { useTabOverlays } from './useTabOverlays'
 import styles from './tabs.module.css'
 
@@ -45,21 +45,16 @@ export function TransactionsTab({
   const announcement = useDebouncedAnnouncement(matchAnnouncement(state))
   const { showToast } = useToast()
   const explainFilterLock = () => showToast(FILTERS_LOCKED_HINT)
+  const shortcuts = useListShortcuts({
+    ...{ model, month, actions, state, overlays },
+    onLockedFilterPress: explainFilterLock,
+  })
 
   return (
     <div className={`${styles.stack} ${styles.txnStack}`}>
       {actions && <TransactionsTips model={model} phone={state.isMobile} />}
 
-      <FiltersBar
-        model={model}
-        state={state}
-        onLockedPress={explainFilterLock}
-        shortcuts={
-          actions && (
-            <ListShortcuts {...{ model, month, actions, state, overlays }} onLockedFilterPress={explainFilterLock} />
-          )
-        }
-      />
+      <FiltersBar model={model} state={state} onLockedPress={explainFilterLock} shortcuts={shortcuts.buttons} />
 
       {/*
         The announcement is a separate, debounced node rather than role=status on
@@ -82,6 +77,7 @@ export function TransactionsTab({
       </StaleList>
       {state.footer}
 
+      {shortcuts.sheets}
       <TabSheets model={model} actions={actions} state={state} overlays={overlays} />
     </div>
   )

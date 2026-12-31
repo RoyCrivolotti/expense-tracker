@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildMerchantIndex } from '#src/domain/capture/review.ts'
 import { makeDataset, makeFlag, makeLabel, makeTransaction } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
+import { reachableButton } from '#src/testing/reachableButton.ts'
 import { makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
@@ -100,10 +101,11 @@ function openSheet(
 }
 
 /** The form of the payment on screen. The others are kept, hidden. */
-const shown = () => within(document.querySelector<HTMLElement>('form:not([hidden])')!)
+const shownForm = () => document.querySelector<HTMLElement>('form:not([hidden])')!
+const shown = () => within(shownForm())
 const counter = () => screen.getByText(/\d+ of \d+/)
-const previousArrow = () => screen.getByRole('button', { name: 'Previous payment' })
-const nextArrow = () => screen.getByRole('button', { name: 'Next payment' })
+const previousArrow = () => reachableButton(document.body, 'Previous payment')
+const nextArrow = () => reachableButton(document.body, 'Next payment')
 const amount = () => shown().getByLabelText<HTMLInputElement>(/amount/i).value
 
 beforeEach(() => setMotionDisabledForTests(true))
@@ -378,17 +380,17 @@ describe('what was typed for each payment', () => {
     fireEvent.change(form.getByLabelText(/^description$/i), { target: { value: values.description } })
     fireEvent.change(form.getByLabelText('Category'), { target: { value: values.category } })
     fireEvent.change(form.getByLabelText('Account'), { target: { value: values.account } })
-    await user.click(form.getByRole('button', { name: 'Date' }))
-    await user.click(screen.getByRole('button', { name: picks.day }))
-    await user.click(form.getByRole('button', { name: 'Budget month' }))
-    await user.click(screen.getByRole('button', { name: picks.month }))
-    fireEvent.click(form.getByRole('button', { name: /add note/i }))
+    await user.click(reachableButton(shownForm(), 'Date'))
+    await user.click(reachableButton(document.body, picks.day))
+    await user.click(reachableButton(shownForm(), 'Budget month'))
+    await user.click(reachableButton(document.body, picks.month))
+    fireEvent.click(reachableButton(shownForm(), /add note/i))
     fireEvent.change(form.getByLabelText(/note/i), { target: { value: values.note } })
-    await user.click(form.getByRole('button', { name: 'No labels' }))
-    await user.click(screen.getByRole('button', { name: picks.label }))
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-    await user.click(form.getByRole('button', { name: /No flag/ }))
-    await user.click(screen.getByRole('button', { name: picks.flag }))
+    await user.click(reachableButton(shownForm(), 'No labels'))
+    await user.click(reachableButton(document.body, picks.label))
+    await user.click(reachableButton(document.body, 'Done'))
+    await user.click(reachableButton(shownForm(), /No flag/))
+    await user.click(reachableButton(document.body, picks.flag))
   }
 
   const A = { type: 'Refund', amount: '71,17', description: 'Alpha', category: '2', account: '2', note: 'note A' }
@@ -415,19 +417,19 @@ describe('what was typed for each payment', () => {
     fireEvent.click(nextArrow())
     // Payment 2 opens as it came, nothing of payment 1's on it.
     expect(amount()).toBe('20,02')
-    expect(shown().getByRole('button', { name: 'No labels' })).toBeInTheDocument()
-    expect(shown().getByRole('button', { name: /No flag/ })).toBeInTheDocument()
+    expect(reachableButton(shownForm(), 'No labels')).toBeInTheDocument()
+    expect(reachableButton(shownForm(), /No flag/)).toBeInTheDocument()
     expect(shown().queryByText('a.jpg')).not.toBeInTheDocument()
     await fill(B, { day: '4 November 2026', month: 'Oct 2026', label: /Work trip/, flag: /Tax deductible/ })
 
     fireEvent.click(previousArrow())
     expectShown(A)
-    expect(shown().getByRole('button', { name: '1 label' })).toBeInTheDocument()
-    expect(shown().getByRole('button', { name: /Work travel/ })).toBeInTheDocument()
+    expect(reachableButton(shownForm(), '1 label')).toBeInTheDocument()
+    expect(reachableButton(shownForm(), /Work travel/)).toBeInTheDocument()
     fireEvent.click(nextArrow())
     expectShown(B)
 
-    fireEvent.click(shown().getByRole('button', { name: 'Add and next (2 left)' }))
+    fireEvent.click(reachableButton(shownForm(), 'Add and next (2 left)'))
     await waitFor(() => expect(actions.submitRecommendation).toHaveBeenCalledTimes(1))
     expect(actions.submitRecommendation).toHaveBeenCalledWith(
       ID(2),
@@ -450,7 +452,7 @@ describe('what was typed for each payment', () => {
     await waitFor(() => expect(amount()).toBe('30,03'))
     fireEvent.click(previousArrow())
     expectShown(A)
-    fireEvent.click(shown().getByRole('button', { name: 'Add and next (1 left)' }))
+    fireEvent.click(reachableButton(shownForm(), 'Add and next (1 left)'))
     await waitFor(() => expect(actions.submitRecommendation).toHaveBeenCalledTimes(2))
     expect(vi.mocked(actions.submitRecommendation!).mock.calls[1]).toEqual([
       ID(1),
@@ -469,8 +471,7 @@ describe('what was typed for each payment', () => {
     await waitFor(() => expect(setTransactionLabels).toHaveBeenCalledWith(501, [1]))
     expect(uploadAttachment).toHaveBeenCalledOnce()
     expect(uploadAttachment).toHaveBeenCalledWith(501, file)
-    // Every field of two payments through the real pickers: about a second here, over five on a CI runner.
-  }, 20_000)
+  })
 
   it('keeps a plan being set up with its own payment', () => {
     openSheet(2, 1)

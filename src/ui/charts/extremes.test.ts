@@ -282,14 +282,16 @@ describe('placeExtremeLabels', () => {
     })
   })
 
-  it('never leaves the plot, lets the two labels meet or covers a ring, wherever the two readings are', () => {
-    const range = (
-      from: number,
-      to: number,
-      step: number,
-    ) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
-    const faults: string[] = []
-    for (const right of [240, 300, 398, 1100]) {
+  // A test per width: all four in one came near the time limit on a slow runner.
+  it.each([240, 300, 398, 1100])(
+    'never leaves the plot, lets the two labels meet or covers a ring, wherever the two readings are, to %i',
+    (right) => {
+      const range = (
+        from: number,
+        to: number,
+        step: number,
+      ) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
+      const faults: string[] = []
       const box: LabelBox = { left: 56, right, top: 0, bottom: 158 }
       // The foot of a label beside a reading may hang a few px under the plot, over the months' margin.
       const inside = (r: LabelBox) =>
@@ -326,8 +328,8 @@ describe('placeExtremeLabels', () => {
         })
         faults.push(...failed.map(({ xh, yh, xl, yl }) => `${figure} to ${right}: ${xh},${yh} ${xl},${yl}`))
       }
-    }
 
-    expect(faults).toEqual([])
-  })
+      expect(faults).toEqual([])
+    },
+  )
 })

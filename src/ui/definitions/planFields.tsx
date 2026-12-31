@@ -61,7 +61,7 @@ export function PlanScheduleFields({
             onChange={(e) => set('startInstallmentIndex', e.target.value)}
           />
         </label>
-        <div className={formStyles.field}>
+        <div className={`${formStyles.field} ${styles.anchorMonth}`}>
           <span className={formStyles.label}>Its budget month</span>
           <MonthInput
             value={f.anchorBudgetMonth}

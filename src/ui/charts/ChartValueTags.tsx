@@ -132,7 +132,7 @@ function TodayTag({
         y={y + 4}
         textAnchor="middle"
         className={styles.valueTagBandText}
-        style={{ fontWeight: 600 }}
+        style={{ fontWeight: 'var(--weight-strong)' }}
       >
         {tag.text}
       </text>

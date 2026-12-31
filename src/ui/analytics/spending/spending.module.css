@@ -19,8 +19,8 @@
 .exportBtn {
   composes: plain reach from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.25rem + 1px) calc(0.8rem + 1px);
-  --button-radius: 999px;
-  --button-font-size: 0.78rem;
+  --button-radius: var(--radius-full);
+  --button-font-size: var(--text-xs);
 }
 
 .split {
@@ -37,7 +37,7 @@
 
 .listHint {
   margin: 0 0 0.4rem;
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -53,8 +53,8 @@
 
 .detailTitle {
   margin: 0 0 0.6rem;
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-md);
+  font-weight: var(--weight-title);
 }
 
 /* Rows */
@@ -80,7 +80,7 @@
 
 .row[aria-expanded='true'] {
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .rowName {
@@ -99,8 +99,8 @@
 }
 
 .rowTitle {
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  font-size: var(--text-sm);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -108,7 +108,7 @@
 
 .rowCount {
   color: var(--color-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -121,7 +121,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.15rem;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -134,7 +134,7 @@
 .bullet {
   position: relative;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
 }
 
@@ -143,14 +143,14 @@
   top: 0;
   bottom: 0;
   left: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .bulletUnpaid {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
   opacity: 0.75;
 }
 
@@ -212,32 +212,33 @@
 
 .stat {
   background: var(--color-surface-muted);
-  border-radius: 10px;
-  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.4rem;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
 }
 
 .statLabel {
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
   color: var(--color-text-muted);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .statValue {
-  font-weight: 700;
-  font-size: 0.92rem;
+  /* On one line across the three, whatever its label wraps to. */
+  margin-top: auto;
+  font-weight: var(--weight-title);
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
 .detailNote {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -252,7 +253,7 @@
   grid-template-columns: 2.2rem 1fr auto;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 
 .historyMonth {
@@ -262,7 +263,7 @@
 .historyTrack {
   position: relative;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
 }
 
@@ -272,7 +273,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-refund);
 }
 
@@ -303,7 +304,7 @@
 
 .topTitle {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-muted);
@@ -312,8 +313,8 @@
 .topRow {
   display: grid;
   grid-template-columns: 2.6rem 1fr auto;
-  gap: 0.5rem;
-  font-size: 0.82rem;
+  gap: 0.35rem;
+  font-size: var(--text-sm);
   align-items: baseline;
 }
 
@@ -329,15 +330,15 @@
 }
 
 .topAmount {
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .openTxns {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.9rem;
-  --button-radius: 999px;
-  --button-font-size: 0.8rem;
-  --button-font-weight: 650;
+  --button-radius: var(--radius-full);
+  --button-font-size: var(--text-sm);
+  --button-font-weight: var(--weight-strong);
   align-self: flex-start;
 }

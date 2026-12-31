@@ -9,7 +9,7 @@
   min-width: min(17rem, calc(100vw - 1rem));
   max-width: min(22rem, calc(100vw - 1rem));
   padding: 0.4rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -37,9 +37,9 @@
   align-items: flex-start;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.5rem 0.55rem;
+  padding: 0.55rem;
   border: 1px solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   text-align: left;
@@ -67,7 +67,7 @@
 /* A hollow ring reads as "nothing applied" without needing a colour. */
 .swatchNone {
   border: 1.5px dashed var(--color-text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   opacity: 0.7;
 }
 
@@ -80,30 +80,30 @@
 }
 
 .optionName {
-  font-size: 0.9rem;
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-text);
 }
 
 .archived {
-  font-weight: 400;
+  font-weight: var(--weight-text);
   color: var(--color-text-muted);
 }
 
 .optionDesc {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   line-height: 1.35;
 }
 
 .tick {
   color: var(--color-accent);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   margin-top: 0.1rem;
 }
 
 .empty {
   margin: 0.4rem 0.55rem 0.6rem;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   line-height: 1.4;
 }
@@ -113,11 +113,11 @@
   margin-top: 0.25rem;
   padding: 0.5rem;
   border: 1px dashed var(--color-border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -135,8 +135,8 @@
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -156,28 +156,28 @@
   min-width: 0;
   padding: 0.4rem 0.55rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.45rem;
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .createAdd {
   flex: 0 0 auto;
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.45rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .createError {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--exp-danger);
 }
 
@@ -188,7 +188,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   cursor: pointer;
 }

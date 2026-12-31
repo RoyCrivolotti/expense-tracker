@@ -23,7 +23,7 @@ export function LabelOptionList({
             <button type="button" className={styles.option} onClick={() => onToggle(label.id)} aria-pressed={selected}>
               <span
                 className={styles.swatch}
-                style={{ background: markInk(label.color), borderRadius: '999px' }}
+                style={{ background: markInk(label.color), borderRadius: 'var(--radius-full)' }}
                 aria-hidden
               />
               <span className={styles.optionBody}>

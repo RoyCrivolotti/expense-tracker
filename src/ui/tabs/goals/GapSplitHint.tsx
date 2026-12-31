@@ -7,7 +7,7 @@ import { planMoneyLabel } from './planMoneyLabel'
 import styles from './progress.module.css'
 import goalStyles from './goals.module.css'
 
-const hintStyle = { fontSize: '0.8125rem', color: 'var(--color-text-muted)', margin: 0 } as const
+const hintStyle = { fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', margin: 0 } as const
 
 /** Why saving and the market are said together, and what would tell them apart. */
 function mergedNote(

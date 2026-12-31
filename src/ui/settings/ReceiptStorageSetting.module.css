@@ -6,22 +6,22 @@
   margin-bottom: 0.4rem;
 }
 .used {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 .muted {
   color: var(--color-text-muted);
-  font-weight: 400;
+  font-weight: var(--weight-text);
 }
 .track {
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   transition: width 0.4s ease;
 }
 /* Class names match the Pill tones they are chosen alongside in toneFor. */

@@ -80,7 +80,7 @@ describe('the quiet header', () => {
 describe('the tab bar on a phone', () => {
   it('stops the names growing at the size five fit, by its own width', () => {
     expect(rule(shell, '.bottomBar')).toMatch(/container: tab-bar \/ inline-size;/)
-    expect(rule(shell, '.barList .navLabel')).toMatch(/font-size: min\(0\.72rem, \(100cqi - 40px\) \/ 24\);/)
+    expect(rule(shell, '.barList .navLabel')).toMatch(/font-size: min\(var\(--text-xs\), \(100cqi - 40px\) \/ 24\);/)
     expect(rule(shell, '.navBtn')).toMatch(/padding: 0\.45rem min\(0\.25rem, 4px\) 0\.35rem;/)
   })
 })

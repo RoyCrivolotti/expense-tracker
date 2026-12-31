@@ -33,8 +33,8 @@ describe('AppShell active tab', () => {
     const [active] = screen.getAllByRole('button', { name: /Dashboard/ })
     const [other] = screen.getAllByRole('button', { name: /Transactions/ })
     expect(getComputedStyle(active!).color).toBe('var(--color-text)')
-    expect(getComputedStyle(active!).fontWeight).toBe('600')
-    expect(getComputedStyle(other!).fontWeight).not.toBe('600')
+    expect(getComputedStyle(active!).fontWeight).toBe('var(--weight-strong)')
+    expect(getComputedStyle(other!).fontWeight).not.toBe('var(--weight-strong)')
   })
 })
 

@@ -155,11 +155,15 @@ describe('TxnFilters', () => {
     expect(screen.queryByText('Clear filters')).not.toBeInTheDocument()
   })
 
-  it('puts the summary beside the Filters button, as the results anchor', () => {
-    render(<TxnFilters {...baseProps({ summary: <span>7 items</span> })} />)
+  it('puts what is kept beside the list first, then Filters and Select together, then the totals, in the results bar', () => {
+    render(<TxnFilters {...baseProps({ summary: <span>7 items</span>, shortcuts: <button>Plans</button> })} />)
     const bar = document.getElementById('txn-results')!
-    expect(within(bar).getByRole('button', { name: /Filters/ })).toBeInTheDocument()
-    expect(within(bar).getByText('7 items')).toBeInTheDocument()
+    const buttons = within(bar).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual(['Plans', 'Filters', 'Select'])
+    const totals = within(bar).getByText('7 items')
+    expect(buttons[2]!.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(buttons[1]!.parentElement).toBe(buttons[2]!.parentElement)
+    expect(buttons[1]!.parentElement).not.toContainElement(totals)
   })
 
   it('marks the bar only while filters are narrowing the list', () => {

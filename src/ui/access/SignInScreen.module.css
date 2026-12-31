@@ -44,7 +44,7 @@
   margin: 0;
   text-align: left;
   color: var(--color-text);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -53,11 +53,11 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--exp-line);
-  border-radius: calc(var(--button-height) / 2);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -68,7 +68,7 @@
 
 .heading {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   color: var(--color-text);
 }
 
@@ -103,12 +103,12 @@
   height: var(--button-height);
   padding: 0 calc(var(--button-height) + var(--space-4));
   border: 0;
-  border-radius: calc(var(--button-height) / 2);
+  border-radius: var(--radius-full);
   background: #fff;
   color: #1f1f1f;
   font-family: var(--font-device);
   font-size: calc(var(--button-height) * 0.43);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -207,7 +207,7 @@
   display: grid;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
   text-wrap: balance;
 }
@@ -225,7 +225,7 @@
   background: none;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -241,8 +241,8 @@
 
 .reviewLabel {
   color: var(--color-text);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
 .reviewRow {
@@ -261,7 +261,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 
 .reviewSend {
@@ -273,7 +273,7 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -294,6 +294,6 @@
   min-height: 1.5em;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }

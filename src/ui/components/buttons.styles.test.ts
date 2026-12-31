@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { remOf } from '#src/testing/styleDeclarations.ts'
 
 /*
  * jsdom draws nothing, so these read the stylesheets. Two things about the shared buttons cannot be seen in a unit test
@@ -343,7 +344,7 @@ describe('a shared button under a finger', () => {
     if (names.includes('reach') || REACHES.test(own?.get('inset') ?? '')) return
     // Its height as the browser works it out: two paddings, two edges and one line of the font, which is 1.2 of its size.
     const [padding] = (declarations.get('--button-padding') ?? '0.8rem').split(/ (?![^(]*\))/)
-    const drawn = 2 * px(padding ?? '') + 2 + 1.2 * px(declarations.get('--button-font-size') ?? '1rem')
+    const drawn = 2 * px(padding ?? '') + 2 + 1.2 * 16 * remOf(declarations.get('--button-font-size') ?? '1rem')
     const least = px(declarations.get('min-height') ?? declarations.get('height') ?? '0')
     // Half a pixel short is a full tap area for the browser check too (`fit/measure.mjs`).
     expect(Math.max(drawn, least)).toBeGreaterThanOrEqual(43.5)

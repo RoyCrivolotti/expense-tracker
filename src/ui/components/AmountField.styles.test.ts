@@ -53,7 +53,7 @@ describe('the amount stylesheet', () => {
     expect(fontSize(".line[data-size='large']")).toBe('2.5rem')
   })
 
-  it('draws the empty hint at regular weight, so it does not read as a typed zero', () => {
-    expect(rule('.input::placeholder')).toMatch(/font-weight:\s*400\s*;/)
+  it('draws the empty hint at the weight of plain text, so it does not read as a typed zero', () => {
+    expect(rule('.input::placeholder')).toMatch(/font-weight:\s*var\(--weight-text\)\s*;/)
   })
 })

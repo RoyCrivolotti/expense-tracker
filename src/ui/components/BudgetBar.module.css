@@ -7,7 +7,7 @@
   border-top: 1px solid var(--color-border);
 }
 .totalRow .name {
-  font-weight: 700;
+  font-weight: var(--weight-title);
 }
 .head {
   display: flex;
@@ -21,8 +21,8 @@
    they and the name's longest word cannot share one. */
 .name {
   flex: 1 1 6rem;
-  font-size: 0.9rem;
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-text);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -30,7 +30,7 @@
 .values {
   margin-left: auto;
   text-align: right;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .muted {
   color: var(--color-text-muted);
@@ -46,13 +46,13 @@
 }
 .track {
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   transition: width 0.4s ease;
 }
 /* Zero-width in practice — present so `styles[status]` always resolves, and so
@@ -72,8 +72,8 @@
 
 /* A line as tall as the bar, so a row with a percentage is no taller than one without. */
 .percent {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
   line-height: 0.5rem;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;

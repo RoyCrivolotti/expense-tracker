@@ -23,13 +23,13 @@ const STATEMENT_SHAPE = 4 * STACK_STEP
  * which is always as tall as the month's pill (`.railMeta`'s min-height), so the row's height does not change.
  */
 export const STACK_FROM_REM = 26
-/** A word under the amount: `.kindWord` and `.statusWord`, 0.76rem text at a line height of 1.2. */
-export const RAIL_WORD_REM = 0.76 * 1.2
-/** The budget month's pill: Pill's 0.7rem text at a line height of 1.2 and its padding, then its border. */
-export const RAIL_PILL_REM = 0.7 * 1.2 + 0.24
+/** A word under the amount: `.kindWord` and `.statusWord`, 0.75rem text (--text-xs) at a line height of 1.2. */
+export const RAIL_WORD_REM = 0.75 * 1.2
+/** The budget month's pill: Pill's 0.75rem text at a line height of 1.2 and its padding, then its border. */
+export const RAIL_PILL_REM = 0.75 * 1.2 + 0.24
 export const RAIL_PILL_PX = 2
-/** The line of label chips: `.body`'s 0.15rem gap, then a chip's 0.7rem text at a line height of 1.3 and its padding. */
-export const LABEL_LINE_REM = 0.15 + 0.7 * 1.3 + 2 * 0.12
+/** The line of label chips: `.body`'s 0.15rem gap, then a chip's 0.75rem text at a line height of 1.3 and its padding. */
+export const LABEL_LINE_REM = 0.15 + 0.75 * 1.3 + 2 * 0.12
 
 /** The status word stacks under a kind word as 1, the month as 2: a shape's step above the labels. */
 function railStack(

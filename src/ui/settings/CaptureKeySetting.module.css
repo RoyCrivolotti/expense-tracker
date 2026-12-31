@@ -3,21 +3,21 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.75rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--color-surface-muted);
   border: 1px solid var(--color-accent);
 }
 
 .freshTitle {
   margin: 0;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  font-size: var(--text-sm);
 }
 
 /* A long unbroken key must wrap inside a 375px card instead of widening the page. */
 .keyText {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -43,7 +43,7 @@
 }
 
 .fieldLabel {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -52,11 +52,11 @@
   min-width: 0;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .input:focus {
   border-color: var(--color-accent);
@@ -66,13 +66,13 @@
 .primary,
 .copy {
   min-height: 2.6rem;
-  padding: 0 1rem;
+  padding: 0 0.75rem;
   border: 0;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -89,7 +89,7 @@
   padding: 0.25rem 0;
   color: var(--color-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .revoke {
@@ -131,13 +131,13 @@
 }
 
 .label {
-  font-weight: 550;
+  font-weight: var(--weight-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .meta {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }

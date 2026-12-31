@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Milestone } from '#src/types.ts'
 import { milestoneName } from '#src/engine/index.ts'
 import { BackIcon, ChevronIcon } from '#src/ui/icons.tsx'
-import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { SegmentedStrip } from '#src/ui/components/SegmentedStrip.tsx'
 import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { scenarioInk } from '../scenarioInk'
@@ -144,8 +144,7 @@ export function MilestoneByGoal({
   return (
     <div className={styles.byGoal}>
       <div ref={picker} className={styles.byGoalPicker}>
-        <SegmentedControl
-          layout="scroll"
+        <SegmentedStrip
           ariaLabel="Milestone"
           value={String(index)}
           onChange={(value) => onIndex(Number(value))}

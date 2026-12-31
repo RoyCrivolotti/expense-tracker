@@ -1,22 +1,22 @@
 .primary {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
   color: var(--color-text);
   line-height: 1.35;
 }
 .secondary {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   line-height: 1.4;
 }
 .cta {
   composes: tinted reach from './buttons.module.css';
   --button-padding: 0.35rem 0.65rem;
-  --button-radius: var(--radius-sm, 4px);
-  --button-font-size: 0.82rem;
-  --button-font-weight: 500;
+  --button-radius: var(--radius-sm);
+  --button-font-size: var(--text-sm);
+  --button-font-weight: var(--weight-text);
   margin-top: 0.85rem;
 }
 .trackBadge {
@@ -25,9 +25,9 @@
   gap: 0.375rem;
   margin-top: 0.6rem;
   padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-sm, 4px);
-  font-size: 0.78rem;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
   width: fit-content;
 }
 
@@ -58,7 +58,7 @@
 
 .nudge {
   margin: 0.6rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -66,6 +66,6 @@
   composes: plain reach from './buttons.module.css';
   --button-padding: 0;
   --button-radius: 0;
-  --button-font-size: 0.75rem;
-  --button-font-weight: 500;
+  --button-font-size: var(--text-xs);
+  --button-font-weight: var(--weight-text);
 }
