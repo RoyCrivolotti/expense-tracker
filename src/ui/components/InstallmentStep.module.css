@@ -5,6 +5,7 @@
 }
 
 .back {
+  composes: reach from '#src/ui/components/buttons.module.css';
   align-self: flex-start;
   background: none;
   border: 0;

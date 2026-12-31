@@ -150,3 +150,8 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* A finger's height, which the month's own text and padding fall a little short of. */
+.anchorMonth > button {
+  min-height: 44px;
+}
