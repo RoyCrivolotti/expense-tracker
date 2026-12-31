@@ -234,12 +234,14 @@
   min-width: 0;
 }
 .header h2 {
-  font-size: 1.05rem;
+  /* Held to the screen's width, or "New transaction" takes two lines on a small phone with large text, and the
+     suggestions under Description lose one. */
+  font-size: min(var(--text-lg), 7.9vw);
   margin: 0;
 }
 .subtitle {
   margin: 0.2rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 .close {

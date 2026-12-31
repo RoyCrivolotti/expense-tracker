@@ -19,8 +19,8 @@ function rule(selector: string): string {
   return new RegExp(`(?:^|[{};\\s])${escaped}\\s*\\{([^{}]*)\\}`).exec(css)?.[1] ?? ''
 }
 
-/** A button's height at a root font size, as measured in Chromium and WebKit: 0.82rem text, 0.5rem padding, 1px border. */
-const buttonHeight = (root: number): number => 1.984 * root + 2
+/** A button's height at a root font size, as measured in Chromium and WebKit: 0.84375rem text, 0.5rem padding, 1px border. */
+const buttonHeight = (root: number): number => 2.0125 * root + 2
 
 /** The gap between wrapped lines, read from `gap: max(Arem, calc(Bpx - Crem)) …`. */
 function rowGap(root: number): number {
@@ -63,8 +63,8 @@ const flagCss = readFileSync(resolve(process.cwd(), 'src/ui/components/FlagField
   '',
 )
 
-/** A chip's height at a root font size, as measured in Chromium and WebKit: 0.82rem text, 0.4rem padding, 1px edge. */
-const chipHeight = (root: number): number => 1.783 * root + 2
+/** A chip's height at a root font size, as measured in Chromium and WebKit: 0.84375rem text, 0.4rem padding, 1px edge. */
+const chipHeight = (root: number): number => 1.8125 * root + 2
 
 /** The gap between two lines of chips, read from `gap: max(Arem, calc(Bpx - Crem)) …`. */
 function chipRowGap(root: number): number {

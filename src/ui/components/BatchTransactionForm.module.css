@@ -66,7 +66,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .compactType:focus {
   border-color: var(--color-accent);
@@ -81,7 +81,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -101,7 +101,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .compactSelect:focus {
   border-color: var(--color-accent);
@@ -123,7 +123,7 @@
 .compactDescription input {
   min-height: 44px;
   padding: 0.5rem 0.6rem !important;
-  font-size: 0.88rem !important;
+  font-size: var(--text-sm) !important;
 }
 
 .removeRow {
@@ -160,7 +160,7 @@
   display: none;
 }
 .columnHeaders span {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text-muted);
   text-transform: uppercase;
@@ -190,7 +190,7 @@
   composes: quiet quietSet from './buttons.module.css';
   --button-padding: 0.6rem;
   --button-radius: 0.6rem;
-  --button-font-size: 0.88rem;
+  --button-font-size: var(--text-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -201,7 +201,7 @@
   composes: tinted from './buttons.module.css';
   --button-padding: 0.6rem;
   --button-radius: 0.6rem;
-  --button-font-size: 0.88rem;
+  --button-font-size: var(--text-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,7 +226,7 @@
   text-align: center;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 /* ─── Responsive ──────────────────────────────────────────────────────────── */

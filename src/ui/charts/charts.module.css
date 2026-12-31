@@ -49,7 +49,7 @@
 }
 
 .captionHeading {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.35;
   color: var(--color-text);
@@ -58,7 +58,7 @@
 
 .captionValue {
   flex: none;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -177,7 +177,7 @@
 
 .yLabel,
 .axisLabel {
-  font-size: 11px;
+  font-size: var(--text-chart);
   fill: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -234,7 +234,7 @@
 .annotationNote,
 .annotationNoteSub {
   fill: var(--color-text);
-  font-size: 11px;
+  font-size: var(--text-chart);
   font-weight: 600;
   pointer-events: none;
   stroke: var(--chart-ground, var(--exp-card));
@@ -244,14 +244,14 @@
 }
 .annotationNoteSub {
   fill: var(--color-text-muted);
-  font-size: 10px;
+  font-size: var(--text-chart);
   font-weight: 400;
 }
 
 /* A target off the top of the chart: the same grey as the reference lines it stands in for. */
 .aboveMarker {
   fill: color-mix(in srgb, var(--color-text) 60%, transparent);
-  font-size: 11px;
+  font-size: var(--text-chart);
   font-weight: 600;
   pointer-events: none;
 }
@@ -266,7 +266,7 @@
 /* The name of a turning point, in the muted text colour with a halo in the card's, so a line behind it does not run through it. */
 .markerLabel {
   fill: var(--color-text-muted);
-  font-size: 11px;
+  font-size: var(--text-chart);
   font-weight: 600;
   /* Takes the pointer, so a hover shows the long form in its title; the chart's own readout still follows it. */
   pointer-events: auto;
@@ -315,7 +315,7 @@
 /* The figure of a marked reading, with a halo in the card's colour so a line or a dot behind it does not run through it. */
 .extremeLabel {
   fill: var(--color-text);
-  font-size: 11px;
+  font-size: var(--text-chart);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -432,7 +432,7 @@
 
 .tooltipTitle {
   margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.3;
   color: var(--color-text);
@@ -442,7 +442,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -578,7 +578,7 @@
 }
 
 .tooltipDetail {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .tooltipDetail .tooltipLabel {
@@ -596,7 +596,7 @@
   gap: 0.75rem 1.25rem;
   margin-top: 0.875rem;
   padding-top: 0.625rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -663,7 +663,7 @@
   padding: 0;
   width: 100%;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .pieLegend li {
@@ -697,7 +697,7 @@
   .pieLegendAmount {
     grid-column: 2;
     grid-row: 2;
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 
@@ -739,7 +739,7 @@
 
 .pieLegendPct {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -747,7 +747,7 @@
 
 .muted {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 /* Each line's value at the focused year, in a chip level with the line's dot, in the line's colour. */
@@ -761,7 +761,7 @@
 
 .valueTagText,
 .valueTagBandText {
-  font-size: 11.5px;
+  font-size: var(--text-chart);
   font-variant-numeric: tabular-nums;
 }
 
@@ -788,7 +788,7 @@
 }
 
 .valueTagMergedText {
-  font-size: 11.5px;
+  font-size: var(--text-chart);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   fill: var(--color-text);
@@ -809,7 +809,7 @@
 /* When a line that starts part-way along the axis begins, beside its first point. */
 .startLabel {
   fill: var(--color-text-muted);
-  font-size: 11px;
+  font-size: var(--text-chart);
   font-weight: 500;
   pointer-events: none;
   paint-order: stroke;

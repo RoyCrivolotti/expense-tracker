@@ -21,9 +21,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.05rem 0.45rem;
+  padding: 0.05rem 0.3rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 650;
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
@@ -43,7 +43,7 @@
 
 .how {
   margin-top: 0.7rem;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -51,6 +51,9 @@
   cursor: pointer;
   font-weight: 600;
   list-style-position: inside;
+  /* 44px to press, drawn no taller. */
+  padding-block: 0.95rem;
+  margin-block: -0.95rem;
 }
 
 .howBody {
@@ -66,12 +69,12 @@
 
 .needs {
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .needsTitle {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 650;
 }

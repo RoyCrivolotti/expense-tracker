@@ -6,7 +6,7 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -22,7 +22,7 @@
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -55,11 +55,11 @@
 
 .label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .meta {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -75,7 +75,7 @@
 .modes legend {
   padding: 0;
   margin-bottom: 0.3rem;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -83,5 +83,5 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }

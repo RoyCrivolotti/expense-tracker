@@ -67,14 +67,14 @@
 }
 .title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 650;
 }
 .body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 .body p {

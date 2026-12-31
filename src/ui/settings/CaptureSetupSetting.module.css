@@ -32,7 +32,7 @@
 
 .stepTitle {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 .stepBody {
@@ -40,7 +40,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.45rem;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -59,7 +59,7 @@
 /* A long address must wrap inside a 375px card instead of widening the page. */
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
   user-select: all;
   color: var(--color-text);
@@ -89,7 +89,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .warn {
@@ -152,7 +152,7 @@
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 650;
   text-align: left;
   cursor: pointer;
@@ -166,7 +166,7 @@
 
 .toggleCount {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   text-align: right;
 }

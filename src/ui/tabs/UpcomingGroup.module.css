@@ -6,7 +6,7 @@
   margin: 0;
   padding: 0.35rem 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -14,7 +14,7 @@
   margin: 0;
   padding: 0 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .row {
@@ -80,7 +80,8 @@
   min-width: 0;
 }
 .desc {
-  font-size: 0.92rem;
+  /* Held to the screen's width, which keeps a short name whole on a small phone with large text. */
+  font-size: min(var(--text-md), 6.6vw);
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -89,7 +90,7 @@
 .meta,
 .captured,
 .maybe {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 /* Its parts wrap whole where they can, never mid-word: on a narrow screen or with larger text the date moves to a
@@ -127,7 +128,7 @@
 .amount {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -143,7 +144,7 @@
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }

@@ -4,12 +4,12 @@
   border-left: 3px solid var(--color-accent);
   border-radius: 0.25rem;
   background: var(--color-surface-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .charges {
   margin: 0.15rem 0 0.35rem;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }

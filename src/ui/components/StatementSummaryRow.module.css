@@ -50,7 +50,7 @@
   /* The plain accent on its own tint is only 4.5:1 in the light theme. */
   color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text));
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 650;
   cursor: pointer;
 }
@@ -98,12 +98,12 @@
 }
 .title {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 .meta {
   margin: 0.12rem 0 0;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 .due,
@@ -118,7 +118,7 @@
 }
 .amount {
   flex: none;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 650;
   color: var(--exp-expense);
   font-variant-numeric: tabular-nums;
@@ -127,7 +127,7 @@
   flex: none;
   margin-left: -0.3rem;
   color: var(--color-text-muted);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 /* The amount and the chevron, kept together, so a narrow row moves them under the name as one. */

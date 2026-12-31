@@ -75,7 +75,7 @@
   margin: 0;
   padding: 0.6rem 1rem;
   color: var(--exp-warning-text);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /*
@@ -130,20 +130,20 @@
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem min(0.9rem, 3.84vw);
   --button-radius: 0.6rem;
-  --button-font-size: 0.88rem;
+  --button-font-size: var(--text-sm);
 }
 .secondaryBtn {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.5rem min(0.9rem, 3.84vw);
   --button-radius: 0.6rem;
-  --button-font-size: 0.88rem;
+  --button-font-size: var(--text-sm);
 }
 
 .printBtn {
   composes: filled reach from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.5rem - 1px) calc(min(0.9rem, 3.84vw) - 1px);
   --button-radius: 0.6rem;
-  --button-font-size: 0.88rem;
+  --button-font-size: var(--text-sm);
 }
 
 .sheet {
@@ -177,7 +177,7 @@
 
 .docType {
   margin: 0 0 0.15rem;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -186,7 +186,7 @@
 
 .title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-xl);
 }
 
 .titleRow {
@@ -202,7 +202,7 @@
   background: none;
   color: var(--color-accent);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -218,7 +218,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 1.5rem;
+  font-size: var(--text-xl);
 }
 
 .subtitle {
@@ -249,7 +249,7 @@
 .meta {
   margin: 0;
   flex: 0 1 auto;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -271,7 +271,7 @@
 
 .range {
   margin: 0.5rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -303,6 +303,8 @@
   }
 
   .reportControls {
+    /* Close enough that both switches share a line on a 393px phone. */
+    column-gap: 0.25rem;
     padding: 0.85rem 1rem 0;
   }
 
@@ -317,7 +319,7 @@
 
 .notes {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -330,7 +332,7 @@
 
 .sectionRow {
   padding-top: 1rem !important;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -342,7 +344,7 @@
   padding: 0.05rem 0.35rem;
   border-radius: 0.3rem;
   background: var(--color-surface-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -359,14 +361,14 @@
 
 .signatureLabel {
   margin: 0.35rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .table th,
@@ -377,7 +379,7 @@
 }
 
 .table thead th {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -397,7 +399,7 @@
 }
 
 .total {
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
@@ -412,7 +414,7 @@
   border-radius: 0.6rem;
   background: color-mix(in srgb, var(--exp-warning) 14%, transparent);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
@@ -445,7 +447,7 @@
 }
 
 .receiptsTitle {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   margin: 0 0 1rem;
 }
 
@@ -468,7 +470,7 @@
 
 .caption {
   margin-top: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -477,7 +479,7 @@
   padding: 0.75rem;
   border: 1px dashed var(--color-border);
   border-radius: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   display: flex;
   flex-wrap: wrap;
@@ -643,6 +645,6 @@
   top: 100%;
   right: 1rem;
   margin: 0.25rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--exp-danger);
 }

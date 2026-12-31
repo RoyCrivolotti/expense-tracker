@@ -13,7 +13,8 @@
   gap: 0.25rem 0.75rem;
   min-height: 2.75rem;
   padding: 0.5rem 0;
-  font-size: 0.92rem;
+  /* Held to the screen's width, which leaves a field beside its name the room for its hint. */
+  font-size: min(var(--text-md), 6.7vw);
 }
 .row + .row {
   border-top: 1px solid var(--color-border);
@@ -138,7 +139,7 @@
   border-radius: 0;
   background: none;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
 }
@@ -168,7 +169,7 @@
 
 .footer {
   margin: 0.5rem 0.25rem 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 /* A group without a title that follows another group's lines keeps clear of them. */

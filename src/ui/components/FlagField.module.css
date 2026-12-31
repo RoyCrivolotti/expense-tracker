@@ -9,7 +9,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
 }
@@ -23,7 +23,7 @@
   composes: quiet from './buttons.module.css';
   --button-padding: 0.4rem 0.5rem;
   --button-radius: 0.6rem;
-  --button-font-size: 0.82rem;
+  --button-font-size: var(--text-sm);
   --button-font-weight: 400;
   /* Matches TransactionForm.module.css's .chip: fixed width, three per row,
      so this lines up with its row-mates instead of stretching to fill a

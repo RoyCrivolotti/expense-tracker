@@ -45,7 +45,7 @@
   border: 1px solid transparent;
   border-radius: 0.6rem;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -104,7 +104,7 @@
   min-width: 0;
 }
 .label {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -117,7 +117,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 /* The description, which is typed in and tapped on a phone: never less than a finger needs, whatever the font's lines. */
 .field input[role='combobox'] {
@@ -143,18 +143,18 @@
 
 .error {
   color: var(--exp-danger);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   margin: 0;
 }
 /* A quiet line under a field, for what the form decided on the user's behalf. */
 .fieldHint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .inactiveWarning {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--exp-warning-text);
   margin: 0;
 }
@@ -181,7 +181,7 @@
   composes: quiet from './buttons.module.css';
   --button-padding: 0.4rem 0.5rem;
   --button-radius: 0.6rem;
-  --button-font-size: 0.82rem;
+  --button-font-size: var(--text-sm);
   --button-font-weight: 400;
   /* Fixed, not flex: 1 — every chip is the same width so a second row lines
      up under the first instead of a lone wrapped chip stretching to fill
@@ -295,7 +295,7 @@
   border-radius: 0.7rem;
   background: color-mix(in srgb, var(--exp-warning) 18%, var(--color-surface));
   color: var(--exp-warning-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .noticeButton {

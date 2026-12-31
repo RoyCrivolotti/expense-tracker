@@ -43,6 +43,24 @@
   --font-device: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-sans: 'Manrope', var(--font-device);
 
+  /* The sizes text comes in. A new style takes one of these; textSizes.test.ts fails on any other. In rem, so they follow
+     the text size a person has set.
+       xs   labels, hints, badges and the small line under a row
+       sm   supporting text, buttons in a row, dense tables
+       md   what a row or a field says, and section titles
+       lg   titles of sheets and of the app, a card's own figure
+       xl   screen headings and tiles
+       2xl  the one figure a screen leads with */
+  --text-xs: 0.75rem;
+  --text-sm: 0.84375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2.5rem;
+  /* Words drawn inside a chart. In px: the charts place their labels by this width, and a chart does not grow with the
+     text around it. */
+  --text-chart: 11px;
+
   /* Keel's colours. One blue for buttons and links, the same hue in both themes; money in is green, and red says
      behind, over or owing. Each is dark enough in light, and light enough in dark, to be read as text at 4.5:1 on the
      page, a card, a field and on a wash of 18% of itself, so a word can take the bare colour. The blue is set here too

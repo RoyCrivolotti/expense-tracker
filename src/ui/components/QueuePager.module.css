@@ -39,7 +39,7 @@
   min-width: 3.6em;
   pointer-events: none;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--color-text-muted);

@@ -112,7 +112,7 @@
 
 .hint {
   margin: 0 0 0.45rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
@@ -121,7 +121,7 @@
   /* As tall as the hint it replaces, so pointing at the chart does not move what is below. */
   min-height: 1.05rem;
   margin: 0 0 0.45rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text);
 }
@@ -160,7 +160,7 @@
 
 .breakdownTitle {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -170,14 +170,14 @@
 
 .breakdownNote {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
 
 .yearZeroHint {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
@@ -193,7 +193,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.2rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .breakdownLabel {

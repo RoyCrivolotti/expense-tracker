@@ -20,7 +20,7 @@
 
 .heading {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   line-height: 1.2;
 }
 
@@ -32,7 +32,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   text-wrap: pretty;
 }
 

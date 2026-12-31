@@ -17,13 +17,13 @@
 }
 .name {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 650;
   overflow-wrap: break-word;
 }
 .text {
   margin: 0.25rem 0 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
@@ -39,7 +39,7 @@
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;

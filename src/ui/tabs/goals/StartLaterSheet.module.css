@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--color-text);
 }
@@ -41,7 +41,7 @@
 /* What the rules below add up to, read first. */
 .outcome {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   font-weight: 600;
   color: var(--color-text);

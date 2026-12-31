@@ -1,7 +1,7 @@
 /* A sender wraps rather than truncate: the whole name is how the person recognises it. */
 .answer {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }

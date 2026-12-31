@@ -11,7 +11,7 @@
   composes: option from './buttons.module.css';
   appearance: none;
   border: none;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   padding: 0.28rem 0.7rem;
   border-radius: 999px;
@@ -55,9 +55,22 @@
   min-width: 0;
   text-align: center;
   padding: 0.38rem 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   white-space: normal;
   line-height: 1.2;
+  position: relative;
+}
+
+/* Unpainted: labels on one line leave a segment shorter than 44px, and a tap over 44px of height is still a tap on it.
+   The tall bar has a reach of its own below. */
+.groupBar:not(.tall) .seg::before {
+  content: '';
+  position: absolute;
+  inset-inline: calc(-0.5 * var(--bar-inset));
+  top: 50%;
+  height: 2.75rem;
+  min-height: 100%;
+  transform: translateY(-50%);
 }
 
 /* Fills the height of whatever holds it. The segments stretch with it, and reach out to the
@@ -81,7 +94,7 @@
   justify-content: center;
   padding-inline: 0.25rem;
   white-space: nowrap;
-  font-size: min(0.78rem, 4.5cqi);
+  font-size: min(var(--text-xs), 4.5cqi);
   position: relative;
 }
 
@@ -121,8 +134,8 @@
 
 .groupScroll .seg {
   flex: none;
-  padding: 0.38rem 0.85rem;
-  font-size: 0.8125rem;
+  padding: 0.38rem 0.75rem;
+  font-size: var(--text-sm);
 }
 
 /* The negative margin keeps the title's line close to the height of its words. */
@@ -137,7 +150,7 @@
   position: relative;
   min-width: min-content;
   padding-inline: min(0.7rem, 3vw);
-  font-size: min(0.74rem, 4.5vw);
+  font-size: min(var(--text-xs), 4.5vw);
   line-height: 1.2;
   white-space: normal;
 }

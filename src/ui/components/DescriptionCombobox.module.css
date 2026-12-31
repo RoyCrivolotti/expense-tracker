@@ -9,7 +9,7 @@
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .list {
   position: absolute;
@@ -28,8 +28,8 @@
   overflow-y: auto;
 }
 .option {
-  padding: 0.55rem 0.7rem;
-  font-size: 0.92rem;
+  padding: 0.48rem 0.7rem;
+  font-size: var(--text-md);
   /* A name with no space in it breaks onto the next line instead of making the list scroll sideways. */
   overflow-wrap: anywhere;
   cursor: pointer;

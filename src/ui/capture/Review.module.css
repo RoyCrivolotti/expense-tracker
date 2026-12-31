@@ -1,6 +1,6 @@
 .hint {
   margin: 0.15rem 0 0.6rem;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -34,7 +34,7 @@
 
 .muteWords {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
@@ -42,7 +42,7 @@
 .muteButton {
   composes: quiet quietSet from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem min(0.9rem, 3vw);
-  --button-font-size: 0.85rem;
+  --button-font-size: var(--text-sm);
   max-width: 100%;
   min-height: 2.75rem;
 }
@@ -57,7 +57,7 @@
 .muteKeep {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem min(0.9rem, 3vw);
-  --button-font-size: 0.85rem;
+  --button-font-size: var(--text-sm);
   max-width: 100%;
   min-height: 2.75rem;
 }
@@ -65,7 +65,7 @@
 .muteConfirm {
   composes: tintedDanger from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem min(0.9rem, 3vw);
-  --button-font-size: 0.85rem;
+  --button-font-size: var(--text-sm);
   max-width: 100%;
   min-height: 2.75rem;
 }
@@ -77,7 +77,7 @@
   border-left: 3px solid var(--color-accent);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .seriesText {
@@ -92,7 +92,7 @@
 
 .error {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--exp-danger-text);
 }
 
@@ -151,7 +151,7 @@
 .fromWhen {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -173,7 +173,7 @@
   overflow: hidden;
   white-space: nowrap;
   opacity: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   transition:
@@ -249,7 +249,7 @@
 
 .fromMessage {
   margin: 0.2rem 0 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -257,7 +257,7 @@
   margin: 0.5rem 0 0;
   padding-top: 0.5rem;
   border-top: 1px solid var(--color-border);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -273,7 +273,7 @@
   border-left: 3px solid var(--exp-warning);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--exp-warning) 12%, var(--exp-sheet));
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .same {
@@ -315,13 +315,13 @@
 }
 
 .entryName {
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 
 .entryMeta {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -375,7 +375,7 @@
   border-left: 3px solid var(--color-accent);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   animation: billIn var(--motion-enter-fade) var(--motion-ease-out);
 }
 

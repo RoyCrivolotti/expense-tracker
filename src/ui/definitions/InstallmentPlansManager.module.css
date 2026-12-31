@@ -20,7 +20,7 @@
 .name {
   flex: 1 1 7rem;
   overflow-wrap: anywhere;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -52,7 +52,7 @@
 }
 
 .stats {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -61,6 +61,6 @@
   composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.7rem;
   --button-radius: 0.55rem;
-  --button-font-size: 0.78rem;
+  --button-font-size: var(--text-xs);
   flex-shrink: 0;
 }

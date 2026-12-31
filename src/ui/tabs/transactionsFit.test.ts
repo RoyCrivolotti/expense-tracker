@@ -67,7 +67,7 @@ describe('the search line', () => {
   })
 
   it('gives the clear button’s room back while the hint shows', () => {
-    expect(rule(tabs, '.search:placeholder-shown')).toMatch(/padding-right:\s*0\.75rem/)
+    expect(rule(tabs, '.search:placeholder-shown')).toMatch(/padding-right:\s*0\.6rem/)
   })
 })
 

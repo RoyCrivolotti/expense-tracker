@@ -29,7 +29,7 @@
   flex: none;
 }
 .fieldLabel {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -38,7 +38,7 @@
 }
 .fieldHint {
   margin: 0.35rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
@@ -51,7 +51,7 @@
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .fieldInput select:focus,
 .fieldInput input[role='combobox']:focus {
@@ -81,5 +81,5 @@
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--exp-warning) 12%, transparent);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
