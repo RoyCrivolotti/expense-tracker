@@ -1,3 +1,5 @@
+import { precisionOf } from './axisTop'
+
 export interface Pt {
   x: number
   y: number
@@ -77,6 +79,9 @@ function axisAt(
  * chart half empty above its lines. `maxTicks` is what the height can label: past it the step
  * goes up the ladder until the ticks fit, so a short chart is not left with labels on top of
  * each other. `step` is the distance between ticks, which says how precisely they have to be written.
+ *
+ * Where every value is the same there is one tick, at that value: a second could only be a cent above it, and an axis
+ * with nothing entered would name an amount nobody has ("0,01 €").
  */
 export function niceScale(
   min: number,
@@ -84,13 +89,13 @@ export function niceScale(
   count = 5,
   maxTicks = 7,
 ): { min: number; max: number; ticks: number[]; step: number } {
-  const hi = min === max ? min + 1 : max
-  let step = niceNum((hi - min) / Math.max(1, count - 1), true) || 1
-  let scale = axisAt(min, hi, step)
+  if (min === max) return { min, max: min + 1, ticks: [min], step: precisionOf([min]) }
+  let step = niceNum((max - min) / Math.max(1, count - 1), true) || 1
+  let scale = axisAt(min, max, step)
   // Each rung at least doubles the step, so a few rungs always get down to two ticks.
   for (let rung = 0; rung < 24 && scale.ticks.length > Math.max(2, maxTicks); rung++) {
     step = coarser(step)
-    scale = axisAt(min, hi, step)
+    scale = axisAt(min, max, step)
   }
   return scale
 }

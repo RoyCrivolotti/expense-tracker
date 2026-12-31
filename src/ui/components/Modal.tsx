@@ -26,6 +26,8 @@ interface ModalProps {
   overAll?: boolean
   /** False for a sheet that only says a part did not load: nothing in it can be lost (see `updateReloadHold`). */
   holdsReload?: boolean | undefined
+  /** Keeps the header at the top while the sheet scrolls, with no keyboard up as well as with one. */
+  keepsTitle?: boolean
 }
 
 /**
@@ -50,7 +52,7 @@ function overlayVars(
 
 /**
  * The header's height, as `--sheet-header-height` on the sheet, for a line that sticks just under it while a keyboard
- * is up (the review view's summary of the bank's message).
+ * is up (the review view's summary of the bank's message), and for the room a header that always stays takes.
  */
 function useHeaderHeight(sheetRef: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
@@ -77,8 +79,10 @@ function bandPosition(viewport: { top: number; height: number } | null): CSSProp
 function sheetClassName(
   dragging: boolean,
   leaving: boolean,
+  keepsTitle: boolean,
 ): string {
   const classes = [styles.sheet, styles.sheetTall]
+  if (keepsTitle) classes.push(styles.sheetTitled)
   if (dragging) classes.push(styles.sheetDragging)
   if (leaving) classes.push(styles.sheetClosing)
   return classes.join(' ')
@@ -130,6 +134,7 @@ export function Modal({
   headerExtra,
   overAll = false,
   holdsReload,
+  keepsTitle = false,
 }: ModalProps) {
   // Told by the owner's `Presence` that it has let go, whichever way it did: the Close
   // button, a swipe, Save, or anything else that clears the state this modal hangs on.
@@ -182,7 +187,7 @@ export function Modal({
       <div className={styles.band} style={bandPosition(viewport)}>
         <div
           ref={sheetRef}
-          className={sheetClassName(isDragging, leaving)}
+          className={sheetClassName(isDragging, leaving, keepsTitle)}
           style={!leaving && offset > 0 ? { transform: `translateY(${offset}px)` } : undefined}
           role="dialog"
           aria-modal="true"

@@ -91,6 +91,20 @@ describe('TrendChart', () => {
     expect([figures(none.container), amounts(none.container)[0]]).toEqual([['1.940 €', '0 €'], '1.000 €'])
   })
 
+  it('has zero once on its axis where nothing was spent or earned in any month', () => {
+    const model = buildTrendModel(
+      ['2026-01', '2026-02'].map((month) => ({
+        month,
+        totals: { incomeCents: 0, spendCents: 0, savedCents: 0, investedCents: 25_000, rate: null },
+      })),
+      new Map(),
+    )
+    const { container } = render(
+      <TrendChart model={model} selectedMonth="2026-02" openMonth="2026-02" onSelectMonth={() => {}} />,
+    )
+    expect(amounts(container)).toEqual(['0 €'])
+  })
+
   it('is as it was where the highest and the lowest read the same', () => {
     const { container } = render(chart([1500, 1500]))
 

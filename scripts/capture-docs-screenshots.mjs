@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { openingGone } from './openingGone.mjs'
 import { assertGoalsSecondaryTabsNoOverlap } from './verify-goals-mobile-tabs.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -154,10 +155,13 @@ async function waitForAccessAdmin(page) {
   await page.waitForSelector('text=Access management', { timeout: 15000 })
   await page.waitForSelector('text=Revoke all', { timeout: 15000 })
   await page.waitForSelector('text=Financial documents', { timeout: 15000 })
+  await openingGone(page)
 }
 
 async function waitForDashboard(page) {
   await page.waitForSelector('text=Recent activity', { timeout: 15000 })
+  // The opening screen lies over the page a moment longer than its text takes to arrive.
+  await openingGone(page)
   // Tab panes fade in over 120ms; shooting on selector match alone captures a greyed frame.
   await page.waitForFunction(() => {
     const pane = document.querySelector('[class*="tabPane"]')
@@ -203,8 +207,12 @@ async function setMonthLabel(
   page,
   monthName,
 ) {
-  const pattern = new RegExp(`${monthName} 2026`)
-  const headerMonth = page.getByRole('banner').getByText(pattern)
+  // The header writes the month twice, in full and short for a narrow screen, and May reads the same in both. The full
+  // one comes first and is there at every width.
+  const headerMonth = page
+    .getByRole('banner')
+    .getByText(new RegExp(`${monthName} 2026`))
+    .first()
   for (let i = 0; i < 12; i++) {
     if (await headerMonth.isVisible()) return
     await page.getByRole('button', { name: 'Previous month' }).click()

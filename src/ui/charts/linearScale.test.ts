@@ -85,6 +85,13 @@ describe('niceScale', () => {
     }
   })
 
+  it('labels a chart of one value with that value alone, not with a cent above it', () => {
+    expect(niceScale(0, 0)).toEqual({ min: 0, max: 1, ticks: [0], step: 1 })
+    // Whole millions need no decimals to be exact; the odd figure needs all of them.
+    expect(niceScale(500_000_000, 500_000_000)).toMatchObject({ ticks: [500_000_000], step: 100_000_000 })
+    expect(niceScale(-1_234_567, -1_234_567)).toMatchObject({ ticks: [-1_234_567], step: 1 })
+  })
+
   it('keeps the margin below the data as well, when the data goes negative', () => {
     const { min } = niceScale(-1_050_000, 1_000_000)
     expect(min).toBeGreaterThan(-1_050_000 - 2_050_000 * 0.081)

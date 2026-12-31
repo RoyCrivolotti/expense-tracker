@@ -9,6 +9,22 @@ import { Modal } from './Modal'
 import { Presence } from './Presence'
 
 describe('Modal', () => {
+  it('lets its header scroll away unless it is asked to keep the title', () => {
+    const header = () => screen.getByRole('heading').closest('header')!
+    const { rerender } = render(
+      <Modal title="Filters" onClose={vi.fn()}>
+        text
+      </Modal>,
+    )
+    expect(getComputedStyle(header()).position).not.toBe('sticky')
+    rerender(
+      <Modal title="Filters" onClose={vi.fn()} keepsTitle>
+        text
+      </Modal>,
+    )
+    expect(getComputedStyle(header()).position).toBe('sticky')
+  })
+
   it('sends initial focus to the first focusable control (the header Close button), not the heading', () => {
     render(
       <Modal title="Step one" onClose={vi.fn()}>

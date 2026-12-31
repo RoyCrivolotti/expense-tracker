@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import type { AnalyticsBasis, AnalyticsPeriod, CompareMode } from '#src/engine/index.ts'
 import type { ExpenseModel } from '#src/ui/expenseModel.ts'
 import { type ChargesState, chargesState, useHistoryWatch } from '#src/ui/useHistoryWatch.ts'
@@ -32,6 +32,8 @@ const WINDOW_BASELINE_NAME: Record<Exclude<AnalyticsPeriod, 'month'>, string> = 
 }
 
 interface Props {
+  /** The row of choices, drawn from here because only the figures know whether there is anything to compare with. */
+  filterRow?: ((noComparison: boolean) => ReactNode) | undefined
   model: ExpenseModel
   month: string
   basis: AnalyticsBasis
@@ -47,6 +49,7 @@ interface Props {
 
 /** How am I doing? KPIs, trend, pace, signals, allocation, movers, baseline. */
 export function OverviewView({
+  filterRow,
   model,
   month,
   basis,
@@ -72,32 +75,35 @@ export function OverviewView({
   const baselineName = period === 'month' ? BASELINE_NAME[compare] : WINDOW_BASELINE_NAME[period]
 
   return (
-    <div className={styles.stack}>
-      <HistoryNote model={model} />
-      <Headline data={data} period={period} compare={compare} baselineName={baselineName} />
-      <SignalsCard signals={data.signals} onShowView={onShowView} charges={charges} />
-      <div className={styles.grid2}>
-        <Card>
-          <div className={styles.cardHead}>
-            <h3 className={styles.cardTitle}>Trend</h3>
-            <button type="button" className={styles.tableToggle} onClick={() => setShowTable((v) => !v)}>
-              {showTable ? 'Hide table' : 'Table'}
-            </button>
-          </div>
-          <TrendChart model={trend} selectedMonth={month} openMonth={openMonth} onSelectMonth={onSelectMonth} />
-        </Card>
-        <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} charges={charges} />
+    <>
+      {filterRow?.(data.kpis.baseline === null)}
+      <div className={styles.stack}>
+        <HistoryNote model={model} />
+        <Headline data={data} period={period} compare={compare} baselineName={baselineName} />
+        <SignalsCard signals={data.signals} onShowView={onShowView} charges={charges} />
+        <div className={styles.grid2}>
+          <Card>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardTitle}>Trend</h3>
+              <button type="button" className={styles.tableToggle} onClick={() => setShowTable((v) => !v)}>
+                {showTable ? 'Hide table' : 'Table'}
+              </button>
+            </div>
+            <TrendChart model={trend} selectedMonth={month} openMonth={openMonth} onSelectMonth={onSelectMonth} />
+          </Card>
+          <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} charges={charges} />
+        </div>
+        {showTable && (
+          <Card>
+            <h3 className={styles.cardTitle}>Monthly totals</h3>
+            <MonthlyTotalsTable model={model} basis={basis} />
+          </Card>
+        )}
+        <AllocationAndMovers data={data} hasEarlierMonth={model.months.some((m) => m < month)} charges={charges} />
+        <FixedCostsCard items={data.fixedCosts} charges={charges} />
+        <BaselineCard baseline={data.baseline} onUseInGoals={onUseBaselineInGoals} />
       </div>
-      {showTable && (
-        <Card>
-          <h3 className={styles.cardTitle}>Monthly totals</h3>
-          <MonthlyTotalsTable model={model} basis={basis} />
-        </Card>
-      )}
-      <AllocationAndMovers data={data} hasEarlierMonth={model.months.some((m) => m < month)} charges={charges} />
-      <FixedCostsCard items={data.fixedCosts} charges={charges} />
-      <BaselineCard baseline={data.baseline} onUseInGoals={onUseBaselineInGoals} />
-    </div>
+    </>
   )
 }
 
@@ -147,16 +153,16 @@ function Headline({
   const sameDays = data.kpis.openDayLimit
   const unsaved = data.unsaved.kpis
   const days = sameDays === 1 ? 'first day' : `first ${sameDays} days`
+  const openMonthNote = () => {
+    if (data.kpis.baseline === null) return `The open month counts its ${days}.`
+    return period === 'month'
+      ? `Open month, compared with the ${days} of ${baselineName}.`
+      : `The open month counts its ${days}, to match ${baselineName}.`
+  }
   return (
     <>
       {unsaved && <NeedsLine>{unsavedLine(unsaved)}</NeedsLine>}
-      {sameDays !== null && !unsaved && (
-        <p className={styles.sameDaysNote}>
-          {period === 'month'
-            ? `Open month, compared with the ${days} of ${baselineName}.`
-            : `The open month counts its ${days}, to match ${baselineName}.`}
-        </p>
-      )}
+      {sameDays !== null && !unsaved && <p className={styles.sameDaysNote}>{openMonthNote()}</p>}
       {unsaved !== 'month' && <HeadlineFigures kpis={data.kpis} period={period} compare={compare} />}
     </>
   )

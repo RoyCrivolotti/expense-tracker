@@ -101,6 +101,8 @@ describe('the opening of a ledger with next to nothing in it', () => {
       // 20 March is in the budget month that began on the 13th.
       render(<DashboardTab model={await modelOf(dataset)} month="" />)
       expect(chartKey()).toEqual(['April so far 0,00 €'])
+      // Zero is the plot's floor, which goes without its amount; a gridline over it could only name a cent.
+      expect(screen.getByRole('img', { name: /^Spending by day/ })).not.toHaveTextContent('€')
     },
   )
 })

@@ -49,6 +49,14 @@ function draw(
 }
 
 const rings = (container: HTMLElement) => [...container.querySelectorAll(`circle.${chartStyles.extremeRing}`)]
+/** What is painted last at a place: the top one of the dots centred there. */
+const topDotAt = (
+  container: HTMLElement,
+  ring: Element | undefined,
+) =>
+  [...container.querySelectorAll<SVGCircleElement>(`circle:not(.${chartStyles.extremeRing})`)]
+    .filter((dot) => ['cx', 'cy'].every((side) => dot.getAttribute(side) === ring?.getAttribute(side)))
+    .at(-1)?.style.fill
 const labels = (container: HTMLElement) => [...container.querySelectorAll(`text.${chartStyles.extremeLabel}`)]
 
 describe('ChartExtremes', () => {
@@ -59,6 +67,46 @@ describe('ChartExtremes', () => {
     expect([low?.getAttribute('cx'), low?.getAttribute('cy')]).toEqual(['117', '110'])
     expect((high as SVGCircleElement).style.stroke).toBe('rgb(99, 102, 241)')
     expect((low as SVGCircleElement).style.stroke).toBe('rgb(99, 102, 241)')
+  })
+
+  it.each([
+    ['the same reading', 110],
+    ['a reading a few pixels off, whose dot runs into it', 107],
+  ])("rings its own line's dot where another line, drawn over it, has %s", (_case, other) => {
+    const line = (
+      id: string,
+      color: string,
+      values: number[],
+    ): ChartSeries => ({
+      id,
+      color,
+      values: [],
+      kind: 'scatter',
+      connect: true,
+      points: values.map((value, xIndex) => ({ xIndex, value })),
+    })
+    const { container } = render(
+      <LinearChart
+        height={200}
+        xLabels={['a', 'b', 'c']}
+        formatValue={String}
+        ariaLabel="Two lines"
+        tooltip={() => ({ title: '', lines: [] })}
+        series={[
+          { id: 'axis', color: 'transparent', values: [150, 110, 160] },
+          line('marked', '#6366f1', [150, 110, 160]),
+          line('over', '#10b981', [130, other, 120]),
+        ]}
+        extremes={{ ...marks, high: { xIndex: 2, value: 160 }, low: { xIndex: 1, value: 110 } }}
+      />,
+    )
+    const own = 'rgb(99, 102, 241)'
+    const [high, low] = rings(container)
+    expect([topDotAt(container, high), topDotAt(container, low)]).toEqual([own, own])
+    // Over every other dot on the chart, not only those centred on it.
+    const circles = [...container.querySelectorAll<SVGCircleElement>('circle')]
+    const last = Math.max(...circles.map((c, i) => (c.style.fill === 'rgb(16, 185, 129)' ? i : -1)))
+    expect(circles.slice(last + 1).filter((c) => c.style.fill === own)).toHaveLength(2)
   })
 
   it("names each with its figure, the high's over its ring and the low's under it", () => {

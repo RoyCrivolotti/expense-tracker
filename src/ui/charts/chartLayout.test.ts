@@ -11,10 +11,9 @@ describe('chartAxis', () => {
     expect(ticks.every((t) => t <= max)).toBe(true)
   })
 
-  it('has one gridline per value, even for an empty chart', () => {
-    const { max, ticks } = chartAxis([0, 0])
-    expect(max).toBeGreaterThan(0)
-    expect(new Set(ticks).size).toBe(ticks.length)
-    expect(chartAxis([]).max).toBe(max)
+  it('has a height and only its zero line when there is nothing to draw', () => {
+    // A gridline over it could only be a cent up, which the axis writes as a second "0 €".
+    expect(chartAxis([0, 0])).toEqual({ max: 1, ticks: [0] })
+    expect(chartAxis([])).toEqual({ max: 1, ticks: [0] })
   })
 })
