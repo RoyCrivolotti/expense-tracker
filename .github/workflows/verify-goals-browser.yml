@@ -29,6 +29,7 @@ on:
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
+      - 'scripts/verify-tap-strips.mjs'
       - 'scripts/safariTab.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
@@ -55,6 +56,7 @@ on:
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
       - 'scripts/verify-sheet-popups.mjs'
+      - 'scripts/verify-tap-strips.mjs'
       - 'scripts/safariTab.mjs'
       - 'scripts/check-fit-baseline.mjs'
       - 'scripts/verifyReviewCardData.mjs'
@@ -142,6 +144,14 @@ jobs:
           CAPTURE_PORT: '5179'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-sheet-popups.mjs
+
+      # In both engines, which round a box on a fraction of a pixel differently.
+      - name: Press the strips between two controls in ${{ matrix.engine }}
+        if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 4) }}
+        env:
+          CAPTURE_PORT: '5186'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-tap-strips.mjs
 
       # In both engines, as they time animations differently.
       - name: Press the app's mark in ${{ matrix.engine }}
