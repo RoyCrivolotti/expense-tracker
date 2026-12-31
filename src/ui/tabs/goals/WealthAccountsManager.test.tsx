@@ -61,7 +61,7 @@ describe('WealthAccountsManager', () => {
     await user.click(screen.getByRole('button', { name: /delete broker 1/i }))
 
     expect(screen.getByText('Delete Broker 1?')).toBeInTheDocument()
-    expect(screen.getByText(/removed outright/)).toBeInTheDocument()
+    expect(screen.getByText(/removed for good/)).toBeInTheDocument()
     expect(actions.deleteWealthAccount).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))

@@ -6,7 +6,7 @@ import { makeDataset } from '#src/testing/factories.ts'
 import { GoalsTab } from './GoalsTab'
 import { NARROW_MQ } from './useGoalsNarrow'
 
-const INTRO = /when you can reach financial independence/
+const INTRO = /when you could reach financial independence/
 /** The hero card's line above its title, which names the chart. */
 const CHART = /^Invested portfolio projection, in /
 const GLOSSARY = 'What do these terms mean?'

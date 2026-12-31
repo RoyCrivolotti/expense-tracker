@@ -227,7 +227,7 @@ describe('StatementPaymentSheet — a month that comes to a credit', () => {
 
     expect(screen.getByText(/^Credit/)).toHaveTextContent(/^Credit 290,50\s€$/)
     expect(screen.getByText('Nothing to pay')).toBeInTheDocument()
-    expect(screen.queryByText(/Charge|Due|Paid date controls/)).toBeNull()
+    expect(screen.queryByText(/Charge|Due|on the date it was paid/)).toBeNull()
     expect(screen.getByLabelText('Statement settled on')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Mark as settled' }))
 
@@ -260,7 +260,7 @@ describe('StatementPaymentSheet — a month that comes to a credit', () => {
     expect(screen.getByText(/^Charge/)).toBeInTheDocument()
     expect(screen.getByText('Due')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Mark as paid' })).toBeInTheDocument()
-    expect(screen.getByText('Paid date controls where this debit appears in Transactions.')).toBeInTheDocument()
+    expect(screen.getByText('Transactions shows this payment on the date it was paid.')).toBeInTheDocument()
   })
 
   it('reads a month at exactly 0,00 as its row does, Nothing to settle, with nothing to mark', () => {
@@ -269,7 +269,7 @@ describe('StatementPaymentSheet — a month that comes to a credit', () => {
     const pill = screen.getByText('Nothing to settle')
     expect(pill.className).toContain(pillStyles.neutral!)
     expect(screen.getByText(/^0,00\s€$/)).toBeInTheDocument()
-    expect(screen.queryByText(/Charge|Credit|Due|Paid date controls/)).toBeNull()
+    expect(screen.queryByText(/Charge|Credit|Due|on the date it was paid/)).toBeNull()
     expect(screen.queryByLabelText(/^Statement (paid|settled) on$/)).toBeNull()
     expect(screen.queryByRole('button', { name: /^Mark as/ })).toBeNull()
   })

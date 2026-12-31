@@ -67,7 +67,7 @@ export function SpendingDetailBody({ detail, model, onOpenTransactions, rowsUnsa
       </div>
       {detail.monthsOver > 0 && (
         <p className={styles.detailNote}>
-          Over budget in {detail.monthsOver} of the last {detail.history.length} months — against today&apos;s budget.
+          Over today&apos;s budget in {detail.monthsOver} of the last {detail.history.length} months.
         </p>
       )}
       <HistoryBars detail={detail} />

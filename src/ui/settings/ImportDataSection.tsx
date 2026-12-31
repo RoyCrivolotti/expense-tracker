@@ -27,10 +27,10 @@ function ImportGuide() {
   const types = EXPORT_CSV_TYPES.join(', ')
   return (
     <p className={importStyles.guide}>
-      Set up your categories and accounts first: the file must use their names. CSV must match the export format
-      exactly. Columns: {describeExportCsvColumns()}. <code>type</code> is one of {types}. <code>amount_cents</code> is
-      integer cents, positive except on an <code>investment</code> row, where a negative amount is a withdrawal. Easiest
-      path: export from Settings first, edit, then re-import.
+      Set up your categories and accounts first: the file must use their names. The easiest way is to export from
+      Settings, edit that file and import it. Its columns must stay exactly these: {describeExportCsvColumns()}.{' '}
+      <code>type</code> is one of {types}. <code>amount_cents</code> is a whole number of cents, above zero except on an{' '}
+      <code>investment</code> row, where a negative amount is a withdrawal.
     </p>
   )
 }

@@ -69,7 +69,7 @@ export interface ChartFocusOptions {
 
 /**
  * Hover (desktop), tap (touch) or arrow keys (keyboard) focus on the nearest chart index.
- * `containerRef` is the chart's wrapper: a tap outside it clears the focus.
+ * `containerRef` is the chart's wrapper: a tap outside it clears the focus, unless it is on the chart's card (`cardRef`).
  */
 export function useChartFocus(
   length: number,
@@ -77,6 +77,7 @@ export function useChartFocus(
   containerRef: RefObject<HTMLElement | null>,
   options: ChartFocusOptions = {},
   svgRef: RefObject<SVGSVGElement | null> = NO_SVG,
+  cardRef?: RefObject<HTMLElement | null>,
 ) {
   const { sticky = false, initial = null, turn = 0, hoverReach = HOVER_REACH, scrollThrough = false } = options
   const [stored, setActive] = useState<number | null>(initial)
@@ -93,7 +94,7 @@ export function useChartFocus(
     if (!sticky) setActive(null)
   }, [sticky])
 
-  useDismissOnOutsidePointer(containerRef, active != null && !sticky, dismiss)
+  useDismissOnOutsidePointer(containerRef, active != null && !sticky, dismiss, cardRef)
 
   const pick = useCallback(
     (clientX: number, clientY: number, svg: SVGSVGElement, anywhere: boolean, finger: boolean) => {

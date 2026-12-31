@@ -11,7 +11,7 @@ const PLAN_ERROR_COPY: Record<string, string> = {
   'dueDayOfMonth must be between 1 and 31': 'Due day of month must be between 1 and 31.',
   'startInstallmentIndex must be between 1 and totalCount':
     'First tracked installment must be between 1 and the total number of installments.',
-  'anchorBudgetMonth must be YYYY-MM': 'Anchor budget month must be a real month.',
+  'anchorBudgetMonth must be YYYY-MM': 'Choose the budget month of the first tracked installment.',
   'Description is required': 'Give the plan a description.',
 }
 

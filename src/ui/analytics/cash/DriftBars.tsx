@@ -24,7 +24,7 @@ export function DriftBars({ rows }: { rows: CashRow[] }) {
     <div className={styles.drift}>
       <div className={styles.driftHead}>
         <span>New drift per counted month</span>
-        <span className={styles.driftTolerance}>band: ±{formatCents(CASH_DRIFT_TOLERANCE_CENTS, format)}</span>
+        <span className={styles.driftTolerance}>fine up to ±{formatCents(CASH_DRIFT_TOLERANCE_CENTS, format)}</span>
       </div>
       {counted.map((row) => {
         const gap = row.monthGapCents!

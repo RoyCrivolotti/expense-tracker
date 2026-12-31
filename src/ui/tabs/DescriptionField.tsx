@@ -29,7 +29,7 @@ export function DescriptionField({ value, index, replaced, onChange }: Descripti
       />
       {replaced && replaced.length > 0 && <p className={styles.fieldHint}>{replacedSummary(replaced)}</p>}
       <p className={styles.fieldHint}>
-        Transactions that share a description count as one recurring pattern in Analytics.
+        Transactions with the same description are read as one repeating payment in Analytics.
       </p>
     </>
   )

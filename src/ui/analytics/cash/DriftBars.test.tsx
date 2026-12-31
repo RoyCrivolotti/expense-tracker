@@ -17,7 +17,7 @@ describe('DriftBars', () => {
     )
 
     expect(screen.getByText('New drift per counted month')).toBeInTheDocument()
-    expect(screen.getByText(/band: ±/)).toBeInTheDocument()
+    expect(screen.getByText(/fine up to ±/)).toBeInTheDocument()
     expect(screen.getByText('Jan')).toBeInTheDocument()
     expect(screen.getByText('Mar')).toBeInTheDocument()
     expect(screen.queryByText('Apr')).toBeNull()

@@ -17,7 +17,7 @@ describe('Goals copy that names the Assumptions tab', () => {
   it('introduces Plan without calling its controls assumptions', () => {
     render(<GoalsTab model={buildExpenseModel(makeDataset())} />)
 
-    expect(screen.getByText(/when you can reach financial independence/)).toBeInTheDocument()
+    expect(screen.getByText(/when you could reach financial independence/)).toBeInTheDocument()
     expect(screen.queryByText(/different assumptions/)).not.toBeInTheDocument()
   })
 
@@ -46,7 +46,7 @@ describe('Goals copy that names the Assumptions tab', () => {
       ).container.textContent ?? ''
     expect(usd).toContain('4% up to 35 years, 3.5% up to 49 and 3.25% from 50')
     expect(usd).toContain('replays the plan in 10,000 different markets')
-    expect(usd).toContain('default $500 in demo')
+    expect(usd).toContain('$500 until you change it')
     expect(usd).not.toContain('3,5%')
     expect(usd).not.toContain('10.000')
     const euro = render(<GoalsExplainer />).container.textContent ?? ''

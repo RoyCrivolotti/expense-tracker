@@ -16,8 +16,8 @@ const ACTIVITY_MODES: { value: ActivityMode; label: string }[] = [
 ]
 
 const ACTIVITY_HINTS: Record<ActivityMode, string> = {
-  latest: 'Newest by transaction date.',
-  added: 'Last entries you logged — dates show when they happened.',
+  latest: 'Newest first.',
+  added: 'Last added first. Dates show when each happened.',
 }
 
 interface Props {

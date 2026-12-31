@@ -108,8 +108,8 @@ export function FlagForm({ flag, existing, usageCount, usage, actions, onDone, o
         <span>
           To be reimbursed
           <span className={styles.checkHint}>
-            Adds an expense report and a Record reimbursement action to this flag. Leave it off for a flag that just
-            needs a closer look, not money back — for a permanent tag like tax-deductible spending, use a label instead.
+            Adds an expense report and Record reimbursement to this flag. Leave it off if you expect no money back. For
+            something permanent, such as tax-deductible spending, use a label.
           </span>
         </span>
       </label>

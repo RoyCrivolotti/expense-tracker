@@ -64,9 +64,9 @@ function MilestoneMatrixImpl({
         )}
       </div>
       <p className={styles.chartHint}>
-        Invested portfolio only. Edit the list in Assumptions. A milestone is an amount on your account, so each path is
-        counted after inflation. Every path is counted in whole years from today, rounded up from the day it first
-        reaches the amount, so it can be up to a year later than the date on the Progress tab.
+        When your invested portfolio reaches each amount, counted in whole years from today and rounded up, so it can be
+        up to a year later than the date on the Progress tab. A milestone is an amount on your account, so inflation is
+        counted in. Edit the list in Assumptions.
         {fromToday ? ' "From today" is the plan started again from your latest check-in.' : ''}
         {view === 'timeline' ? ' Each dot is a milestone, at the years from now the path reaches it.' : ''}
       </p>

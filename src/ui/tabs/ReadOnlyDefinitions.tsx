@@ -39,7 +39,7 @@ export function Definitions({ model }: { model: ExpenseModel }) {
           <div key={a.id} className={styles.defRow}>
             <span>{a.name}</span>
             <Pill tone={a.settlement === 'immediate' ? 'success' : 'neutral'}>
-              {a.settlement === 'immediate' ? 'Debit · posts instantly' : 'Card · posts when paid'}
+              {a.settlement === 'immediate' ? 'Debit · paid at once' : 'Card · paid with the statement'}
             </Pill>
           </div>
         ))}

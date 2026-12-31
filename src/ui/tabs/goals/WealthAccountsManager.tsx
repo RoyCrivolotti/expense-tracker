@@ -18,7 +18,7 @@ function deleteMessage(
   const inHistory = checkins.some((c) => c.entries.some((e) => e.accountId === account.id))
   return inHistory
     ? 'It appears in past check-ins, so it is archived rather than deleted: those balances stay and it leaves this list.'
-    : 'No check-in mentions it yet, so it is removed outright.'
+    : 'No check-in uses it yet, so it is removed for good.'
 }
 
 interface Props {
@@ -37,7 +37,7 @@ export function WealthAccountsManager({ accounts, checkins = [], actions }: Prop
     <Card>
       <h3 className={goalStyles.sectionTitle}>Wealth accounts</h3>
       <p className={styles.emptyHint} style={{ marginBottom: '0.75rem' }}>
-        Name the accounts you track — broker, savings, pension, etc.
+        Name the accounts you track, such as a broker, savings or a pension.
       </p>
 
       {active.length > 0 && (

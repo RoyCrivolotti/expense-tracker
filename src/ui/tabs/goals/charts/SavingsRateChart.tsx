@@ -102,10 +102,10 @@ function SavingsRateChartImpl({
     <ChartShell embedded={embedded}>
       <h3 className={styles.chartTitle}>Actual investing vs plan</h3>
       <p className={styles.chartHint}>
-        Investment transactions per month{since} vs{' '}
+        What you invested each month{since}, against{' '}
         {planChanges
-          ? `the plan, which goes from ${formatMoneyShort(planFirst, format)} to ${formatMoneyShort(planLast, format)}/mo over these months`
-          : `the ${formatMoneyShort(planFirst, format)}/mo this scenario assumes`}
+          ? `the plan, which goes from ${formatMoneyShort(planFirst, format)} to ${formatMoneyShort(planLast, format)} a month over these months`
+          : `the ${formatMoneyShort(planFirst, format)} a month this scenario assumes`}
         . The fainter line is net saving, what was left after expenses; the gap is money that stayed in the current
         account. In {currencyWord(format)} as they went through the account.
       </p>

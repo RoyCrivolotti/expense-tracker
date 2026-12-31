@@ -150,11 +150,11 @@ function FireChartImpl({
     <ChartShell embedded={embedded}>
       <h3 className={styles.chartTitle}>FI drawdown</h3>
       <p className={styles.chartHint}>
-        FI target {target.plan} in {target.planLabel} · reached year {fiYear} ({aboutOnAccount(target)}). {targets}{' '}
-        Post-FI only: year 0 on this chart is the FI year, not today, and it runs for the {draft.retirementYears} years
-        the money must last. After that it takes the plan's return every year and withdraws a constant amount in{' '}
-        {planMoneyLabel(draft.planStartDate, format)}, so it illustrates the target and is not a forecast: a bad run of
-        early years would leave less.
+        FI target {target.plan} in {target.planLabel} · reached year {fiYear} ({aboutOnAccount(target)}). {targets} Year
+        0 here is the FI year, not today, and the chart runs for the {draft.retirementYears} years the money must last.
+        It takes the plan's return every year and the same spending every year in{' '}
+        {planMoneyLabel(draft.planStartDate, format)}, so it is an illustration, not a forecast: a bad run of early
+        years would leave less.
       </p>
       {oddsLine ? <p className={styles.chartHint}>{oddsLine}</p> : null}
       <LinearChart

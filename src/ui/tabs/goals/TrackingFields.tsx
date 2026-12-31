@@ -65,8 +65,8 @@ function RebaselineField({ draft, latest, onChange }: TrackingProps) {
       ? rebaselined.lines
       : null
   const rebaselineHint = latest
-    ? `Sets the starting balance to ${formatCents(latest.investedCents, format)} and the start date to ${formatCheckinDate(latest.date)}, your latest check-in. From then on ahead or behind starts again from zero at that date, so it shows what you invest and how markets do from there. It is the reset to reach for after a one-off inflow, or when the plan was made from a guess.`
-    : 'Log a wealth check-in first; re-baselining sets the starting balance and start date from it.'
+    ? `Sets the starting balance to ${formatCents(latest.investedCents, format)} and the start date to ${formatCheckinDate(latest.date)}, your latest check-in. From then on ahead or behind starts again from zero at that date, so it shows what you invest and how markets do from there. Use it after a one-off amount comes in, or when the plan was made from a guess.`
+    : 'Log a check-in first. Re-baselining takes the starting balance and the start date from it.'
   return (
     <div className={styles.field}>
       <button
@@ -112,7 +112,7 @@ export function TrackingFields({ draft, latest, otherPlan = null, onChange }: Tr
       <DateField
         label="Plan start date"
         value={draft.planStartDate ?? null}
-        hint="Anchors the projection to a calendar date so wealth check-ins can show whether you are ahead or behind. Changes to the monthly amount count from it too, and one that has begun by it becomes the amount you start with."
+        hint="The day the plan starts, so check-ins can show whether you are ahead or behind. Changes to the monthly amount count from it too, and one that has begun by then becomes the amount you start with."
         onChange={(v) => onChange(planStartPatch(draft, v))}
       />
       <p className={styles.fieldHint}>

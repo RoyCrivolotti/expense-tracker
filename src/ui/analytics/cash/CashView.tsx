@@ -22,15 +22,15 @@ import { DriftBars } from './DriftBars'
 import styles from './cash.module.css'
 
 const STATUS_NOTE = {
-  counted: 'Counted — this month is square.',
-  drift: 'Counted, with drift beyond the band: a transaction is missing or mistyped.',
+  counted: 'Counted, and it matches.',
+  drift: 'Counted, but it does not match: a transaction is missing or mistyped.',
   ready: 'Card statements are paid or settled. Count the cash you hold and enter it below.',
   waiting: 'A card statement is still to pay or to settle, so the cash cannot be counted yet.',
   open: 'This month has not ended yet. Count the cash once it does.',
-  untracked: 'From before you started counting, so there is nothing to reconcile here.',
+  untracked: 'From before your first count, so there is nothing to compare here.',
 } as const
 
-const BASELINE_NOTE = 'Starting point: this count sets the baseline, and drift is measured from here on.'
+const BASELINE_NOTE = 'This count is your starting point. Drift is measured from here on.'
 
 function CloseCard({
   row,
@@ -59,7 +59,7 @@ function CloseCard({
           Total gap {formatCentsCompact(row.gapCents, format)}
           {!baseline &&
             row.monthGapCents !== null &&
-            ` — of it new this month: ${formatCentsCompact(row.monthGapCents, format)}`}
+            `, of which new this month: ${formatCentsCompact(row.monthGapCents, format)}`}
           .
         </p>
       )}
@@ -93,7 +93,7 @@ function DriftCard({
             <b>{formatCentsCompact(balances.investedAtCostCents, format)}</b>
           </div>
           <p className={styles.balanceNote}>
-            Cost, not market value — Goals tracks the market value from your check-ins.
+            What you paid, not what it is worth now. Goals follows its value from your check-ins.
           </p>
         </div>
       )}
@@ -137,7 +137,7 @@ export function CashView({
   )
 
   if (rows.length === 0 || !selected) {
-    return <EmptyState firstTime>No months to reconcile yet.</EmptyState>
+    return <EmptyState firstTime>No months to count yet.</EmptyState>
   }
   const countingStart = firstCountedMonth(rows)
   const status = monthCloseStatus(selected, undefined, openMonth, countingStart)

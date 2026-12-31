@@ -21,7 +21,7 @@ describe('ReceiptViewer', () => {
     )
 
     expect(screen.getByRole('link', { name: /Open the PDF/ })).toHaveAttribute('href', '/api/expenses/attachments/9')
-    expect(screen.getByText(/cannot run scripts in the app/)).toBeInTheDocument()
+    expect(screen.getByText(/downloaded instead of opened here, which is safer/)).toBeInTheDocument()
   })
 
   it('falls back to a generic title when the file had no name', () => {

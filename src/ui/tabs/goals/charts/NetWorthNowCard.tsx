@@ -102,7 +102,7 @@ function NetWorthNowCardImpl({
             </li>
             <li>
               <strong>{pct.toFixed(0)}%</strong> of your {formatMoneyShort(fiTarget, format)} FI target
-              <span className={styles.nowListNote}>target is from future annual spend at FI, not current spending</span>
+              <span className={styles.nowListNote}>from your annual spend at FI, not what you spend now</span>
               <span className={styles.nowListNote}>{targetNote}</span>
               {targets ? <span className={styles.nowListNote}>{targets}</span> : null}
             </li>

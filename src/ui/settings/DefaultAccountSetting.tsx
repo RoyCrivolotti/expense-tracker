@@ -25,8 +25,7 @@ export function DefaultAccountSetting({ accounts, categories, settings, onChange
       title="New transactions"
       footer={
         <p>
-          Every Invest and Withdraw transaction is filed under this category; the form locks it so investments never
-          land in a spending category.
+          Invest and Withdraw transactions always go in the investment category, so they never mix with your spending.
         </p>
       }
     >

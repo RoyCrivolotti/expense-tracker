@@ -41,7 +41,7 @@ function CloseConfirm({
       title={saved ? 'Leave without the receipts?' : 'Discard unsaved changes?'}
       message={
         saved
-          ? `The transaction is saved. The ${stranded} ${noun} that failed to upload will be discarded — you can attach them later from the transaction.`
+          ? `The transaction is saved. The ${stranded} ${noun} that failed to upload will be discarded. You can attach ${stranded === 1 ? 'it' : 'them'} later from the transaction.`
           : "Closing now will lose what you've entered."
       }
       confirmLabel={saved ? 'Leave' : 'Discard'}

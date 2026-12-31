@@ -83,7 +83,7 @@ function BudgetsSection({
     >
       {budgets.length === 0 ? (
         <EmptyState actionLabel={onOpenSettings ? 'Set budgets in Settings' : undefined} onAction={onOpenSettings}>
-          No budgeted categories yet.
+          No category has a budget yet.
         </EmptyState>
       ) : (
         budgets.map((b) => (

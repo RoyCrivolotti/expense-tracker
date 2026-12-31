@@ -6,6 +6,16 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Under Analytics, Spending baseline now says what its button will do before you press it**, and the button names the figure: "Try 24.000,00 € a year in Goals" instead of "Use in Goals". It does what it did.
 
+## December 2026 (The Dashboard chart against a typical month)
+
+- **On a phone, the dashed line on the Dashboard's chart is now a typical month**: the average, day by day, of the six months before the one on screen that are over. The month is then read against how your months usually go, and not against one month that may have been unusual. The key over the chart says how many months it averages: fewer in a young ledger or where a month had nothing spent in it, and with fewer than two the line stays the month before. The first month you ever entered is never one of them, since you may have begun part-way through it.
+- **A switch beside the Expenses figure, Average or Last month, picks which of the two is drawn.** It is remembered on the device. The month's own line and every figure are as they were.
+- **With nothing entered yet, the chart shows the current month at zero.** It read "January -∞ €".
+
+## December 2026 (Plainer words)
+
+- **Labels, notes and help say what they mean for your money, not how the app works.** A category in Settings reads "500,00 € a month" instead of "500,00 € · order 0", an account "paid with the statement" instead of "posts when paid", and the Goals card on the Dashboard is two sentences. Long help is shorter, and what it warned about is still there. No figure and no button has changed what it does.
+
 ## December 2026 (One family of buttons on Goals)
 
 - **Goals has the same buttons as the rest of the app.** Save is solid blue. Duplicate, Add and Log check-in are a wash of blue. What deletes or throws away (Discard, Delete, the crosses in the lists, and "Reset to defaults" for your milestones) is a wash of red. "Add a change" and "Add life event" lose their dashed outline.
@@ -391,18 +401,22 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## October 2026 (new plans start for a long retirement)
 
 - **A new plan starts with the money lasting 40 years at a 3,5% withdrawal rate**, where it started at 30 years and 4%. In the app's own replay, 4% for 30 years lasts in about 86 of 100 simulated markets and 3,5% for 40 years in about 85, so the default no longer looks safer than it is for a retirement that begins early. The FI target for the same spending is higher (30.000 € a year needs 857.143 € at 3,5% and 750.000 € at 4%). Only a plan created from now on starts there: every saved scenario keeps its years and rate, and either can be changed on any plan.
+
 ## October 2026 (less to read on the Plan page)
 
 - **Rent vs buy, Housing, FI inputs and the spread card say what a reader needs and keep the rest behind a note.** On a house plan the Plan page had about 800 words of prose against about 340 before the changes, most of it explaining how each figure was counted. What stops a wrong decision stays in view: the loan and upkeep come from your income and not the portfolio, rates are entered as quoted, spend is before the tax on what you withdraw, the years the money must last point to a rule of thumb and not a promise, selling costs and tax are left out of Rent vs buy, and only the market changes in the spread. How the price, fees, rent and rates are counted, the guide for the years and the FI formula, what Rent vs buy assumes and how to read the spread are in closed notes ("How these are counted", "How FI is worked out", "What this assumes", "How to read it").
 - **Purchase cost reads "Year 8 takes 70.871 € from the portfolio"** instead of "Purchase cost from portfolio, in 2026 euros: ... dip on the invested line in year 8", with the account figure in brackets.
+
 ## October 2026 (a house paid early or late in the gap split)
 
 - **A house bought a few weeks before its anniversary no longer reads as under-saving by its price.** The split counted the plan's payment on the plan's anniversary and the recorded withdrawal on its own date, so the weeks between showed the whole payment as money not saved (or, paid just after a check-in, as saved). A recorded payment now counts from the day it was made; the gap to the plan's line still shows it, as timing.
+
 ## October 2026 (the server checks what it stores)
 
 - **A malformed life event can no longer blank the app.** A stored `[null]` or an amount that was text made the Goals screen throw, with nothing above it to catch it and no way to repair the row from the app. The server now refuses a life event that is not a year from 0 to 100, a whole number of cents and a label, and a stored row that already holds one reads without the bad entries.
 - **The server refuses numbers no plan has**: a horizon past 100 years, amounts past a hundred billion euros, a return or house growth outside -50% to +100%, a mortgage rate outside 0 to 100%, a purchase year past 200, a plan start outside 2000 to 2100 and a name past 100 characters (the name boxes stop there, and a copy of a long name is cut to fit instead of being refused). A request that leaves out a number a scenario needs now says which one, instead of failing as an unexplained error.
 - **Check-in balances and the opening balances are checked.** A balance must be a whole number of cents, a hundred billion euros at most either way (a negative one is an overdrawn account), and the opening investments cannot be negative.
+
 ## October 2026 (the number boxes stop guessing)
 
 - **A number with a letter in it is no longer read as the digits in it.** "250k" in an amount became 250, "1e9" became 19 and "1.5M" became 1,50; "about 4" in a percentage became the least the field allows, which for the withdrawal rate multiplied the FI target by eight. The box now goes back to what it had, as it already did for text with no digit. This covers the amounts, years and percentages on the Plan page, the levers bar, a milestone's amount and a check-in's balances.
@@ -411,6 +425,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **A check-in balance typed into and left as text goes back to what it held when you entered it**, not to the first digit typed ("1e9" had left 1).
 - **A percentage box shows a second decimal when the value has one**: 3.25% reads "3,25", not "3,3", and tabbing through it no longer writes 3.3% back.
 - **A very long number is held to 100 billion** instead of becoming Infinity, and a number held to the most or least a field takes shows that value in the box instead of what was typed (100 years in the horizon box stays "100" over a 60 it was already at).
+
 ## October 2026 (first-run texts point at things that are there)
 
 - **Three empty-state sentences now point where the thing is.** With no plan, Progress said to open a scenario "under Plan" and choose Use as my plan, which does not exist before a scenario is saved: it now says to save one on the Plan page (Scenarios on a phone). With no account, the history said "Log your first snapshot above" although nothing is above: it says to set up an account in Assumptions. Rent vs buy with no house price says where the price is set.

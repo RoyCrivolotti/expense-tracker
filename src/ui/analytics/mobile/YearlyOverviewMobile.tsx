@@ -13,7 +13,7 @@ export function YearlyOverviewMobile({ model }: { model: ExpenseModel }) {
 
   return (
     <div className={styles.section}>
-      <p className={styles.hint}>Running balances — cash, investments, and net worth.</p>
+      <p className={styles.hint}>Cash, investments and net worth at the end of each month.</p>
       {rows.map((r) => (
         <div key={r.month} className={styles.monthCard}>
           <div className={styles.monthHeader}>{fullMonthLabel(r.month)}</div>

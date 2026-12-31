@@ -26,8 +26,8 @@ export function FlagList({ model, actions }: { model: ExpenseModel; actions: Exp
       <Card>
         {flags.length === 0 ? (
           <p className={styles.deleteNote}>
-            No flags yet. Flags mark transactions you need to follow up on — expenses to claim back, say — and group
-            them in the Transactions tab.
+            No flags yet. Flags mark transactions to follow up on, such as expenses to claim back, and group them in the
+            Transactions tab.
           </p>
         ) : (
           flags.map((flag) => (

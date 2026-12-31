@@ -26,7 +26,7 @@ export function AnalyticsTab({
       <div className={styles.stack}>
         <SectionTitle>Analytics</SectionTitle>
         <EmptyState firstTime actionLabel={actions?.onAdd ? 'Add transaction' : undefined} onAction={actions?.onAdd}>
-          No data yet — add transactions to get started.
+          No data yet. Add transactions to get started.
         </EmptyState>
       </div>
     )

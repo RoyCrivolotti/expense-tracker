@@ -97,7 +97,7 @@ describe('FlagsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete flag' }))
 
     expect(screen.getByRole('alertdialog')).toHaveTextContent(/1 transaction will be unflagged/)
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(/no transaction is deleted/)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/No transaction is deleted/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -259,7 +259,7 @@ describe('FlagsModal — configuring an auto-label', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Work travel/ }))
 
-    expect(screen.getByText(/Applied to every transaction flagged Work travel/)).toBeInTheDocument()
+    expect(screen.getByText(/Every transaction flagged Work travel gets this label/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /No auto-label/ })).toBeInTheDocument()
   })
 

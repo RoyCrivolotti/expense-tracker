@@ -14,7 +14,7 @@ export interface OnboardingConfirmSummaryInput {
 
 /** Shown under the confirm popup's summary every time, regardless of content. */
 export const ONBOARDING_CONFIRM_FOOTNOTE =
-  "This adds to what you already have — it doesn't check for or merge duplicate categories or accounts."
+  "This adds to what you already have. It doesn't look for categories or accounts you have twice."
 
 function pluralize(
   count: number,

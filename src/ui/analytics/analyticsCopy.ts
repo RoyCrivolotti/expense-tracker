@@ -3,12 +3,12 @@
  * believed. One place, so the same rule reads the same on every card that leans on it.
  */
 export const FIXED_RULE =
-  'Fixed costs are charges that settle an instalment plan, or that repeat on a regular rhythm: the same description, account and category at least 3 times, monthly, quarterly or yearly. Weekly habits such as groceries are never fixed. A new subscription becomes fixed on its third charge.'
+  'Fixed costs are instalments, and charges that repeat every month, quarter or year: the same description, account and category at least 3 times. Weekly habits such as groceries are never fixed. A new subscription becomes fixed on its third charge.'
 
 export const PACE_NOTES: string[] = [
   FIXED_RULE,
   'Flexible spending is every other expense, net of refunds, in categories that have a budget.',
-  'The budget shown is the sum of your category budgets minus the fixed charges expected this month (instalments due and monthly patterns seen recently).',
+  'The budget shown is your category budgets added up, less the fixed charges expected this month (instalments due and charges that have been repeating monthly).',
   'Should be today spreads that budget evenly over the days of the month so far. Month ends near is what you have spent so far, scaled up to the whole month.',
 ]
 

@@ -235,7 +235,7 @@ describe('OnboardingWizard', () => {
       for (const checkbox of screen.getAllByRole('checkbox')) {
         expect(checkbox).not.toBeChecked()
       }
-      expect(screen.getByText('No new categories will be added — Continue to accounts and settings.')).toBeTruthy()
+      expect(screen.getByText('No new categories will be added. Continue to accounts and settings.')).toBeTruthy()
       expect(screen.getByText('Continue')).not.toBeDisabled()
     })
 
@@ -255,7 +255,7 @@ describe('OnboardingWizard', () => {
       )
       goToStep(1)
       fireEvent.click(screen.getAllByRole('checkbox')[0]!)
-      expect(screen.queryByText('No new categories will be added — Continue to accounts and settings.')).toBeNull()
+      expect(screen.queryByText('No new categories will be added. Continue to accounts and settings.')).toBeNull()
       expect(screen.getByText('Continue')).not.toBeDisabled()
     })
   })
@@ -453,7 +453,7 @@ describe('OnboardingWizard', () => {
       expect(screen.getByText('1 new account: Main account')).toBeTruthy()
       expect(
         screen.getByText(
-          "This adds to what you already have — it doesn't check for or merge duplicate categories or accounts.",
+          "This adds to what you already have. It doesn't look for categories or accounts you have twice.",
         ),
       ).toBeTruthy()
       expect(createAccount).not.toHaveBeenCalled()

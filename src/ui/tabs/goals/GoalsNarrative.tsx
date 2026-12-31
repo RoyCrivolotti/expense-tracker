@@ -118,7 +118,7 @@ function fiSentence({
     fiYear != null
       ? `reachable around year ${fiYear} (${aboutOnAccount(target)})`
       : `not reached in the horizon (${aboutOnAccount(target)}, when the plan ends)`
-  return `FI target (${formatPercent(draft.safeWithdrawalRate, format)} SWR) is ${formatMoneyShort(fiTarget, format)} in ${target.planLabel}, ${reached}.`
+  return `Your FI target, at a withdrawal rate of ${formatPercent(draft.safeWithdrawalRate, format)}, is ${formatMoneyShort(fiTarget, format)} in ${target.planLabel}, ${reached}.`
 }
 
 function FullNarrative({ draft, milestones }: { draft: NewGoalScenario; milestones: Milestone[] }) {

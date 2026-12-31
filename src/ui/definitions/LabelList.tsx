@@ -24,8 +24,8 @@ export function LabelList({ model, actions }: { model: ExpenseModel; actions: Ex
       <Card>
         {labels.length === 0 ? (
           <p className={styles.deleteNote}>
-            No labels yet. Labels mark what a transaction permanently belongs to — a trip, a project — and stay even
-            after any flag on it clears.
+            No labels yet. Labels mark what a transaction belongs to for good, such as a trip or a project. They stay
+            when a flag on it is cleared.
           </p>
         ) : (
           labels.map((label) => (

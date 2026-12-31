@@ -14,15 +14,15 @@ export function readOnlyScenarioNote(
       ? 'Without a subscription, these changes can’t be saved. They are lost when you leave Goals or reload.'
       : 'Without a subscription, scenarios can’t be saved.'
   return hasEdits
-    ? 'Read-only session, so these changes cannot be saved. They are lost when you leave Goals or reload.'
-    : 'Read-only session — scenarios cannot be saved.'
+    ? 'This session is read-only, so these changes cannot be saved. They are lost when you leave Goals or reload.'
+    : 'This session is read-only, so scenarios cannot be saved.'
 }
 
 /** Why the assumptions cannot be changed here. */
 export const readOnlyAssumptions = (unsubscribed: boolean): string =>
   unsubscribed
     ? 'Without a subscription, assumptions can’t be changed.'
-    : 'Read-only session — assumptions cannot be changed.'
+    : 'This session is read-only, so assumptions cannot be changed.'
 
 /** The end of the discard question: what keeping the edits would take, which a read-only session cannot do. */
 export function keepEditsHint(

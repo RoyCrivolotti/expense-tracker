@@ -65,7 +65,7 @@ export function FireFields({ draft, onChange, omit = NO_LEVERS, wrap = plain }: 
 function FireNotes({ explainsTarget }: { explainsTarget: boolean }) {
   const format = useMoneyFormat()
   const notes = [
-    'FI is searched within your Horizon (years); if it is never reached, the drawdown charts show the target only.',
+    'FI only counts within your horizon. If the plan does not reach it, the drawdown charts show the target only.',
     ...retirementYearsNotes(format),
     ...(explainsTarget
       ? ['4% is the usual rule of thumb. A lower rate means spending less, which is a higher FI target.']

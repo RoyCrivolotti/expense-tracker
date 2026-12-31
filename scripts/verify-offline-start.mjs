@@ -1283,6 +1283,20 @@ const comeBackTo = (
 const leave = (page) => turnPage(page, ['hidden'])
 
 const isNext = (page) => page.evaluate(() => document.documentElement.hasAttribute('data-next')).catch(() => false)
+
+/**
+ * Whether the new version opens, with one load and no more. Its page can be read before it has finished loading, which
+ * is when the load is counted, so the count is waited for, and then a moment in which a second one would come.
+ */
+async function opensNextOnce(
+  page,
+  loads,
+) {
+  const landed = (await until(() => isNext(page))) && (await until(() => loads.count > 0))
+  await new Promise((resolve) => setTimeout(resolve, 1_500))
+  return landed && loads.count === 1 && (await isNext(page))
+}
+
 const looksSince = (
   site,
   mark,
@@ -1407,8 +1421,8 @@ async function newVersionOnReturn(
       `${loads.count} loads`,
     )
     await leave(page)
-    const landed = await until(() => isNext(page))
-    check(where, 'and the new version opens as they leave the app', landed && loads.count === 1, `${loads.count} loads`)
+    const opened = await opensNextOnce(page, loads)
+    check(where, 'and the new version opens as they leave the app', opened, `${loads.count} loads`)
 
     await openingGone(page)
     await comeBackTo(page)
@@ -1463,8 +1477,8 @@ async function newVersionOverWork(
     )
     await page.getByRole('button', { name: 'Cancel', exact: true }).first().click()
     await comeBackTo(page)
-    const landed = await until(() => isNext(page))
-    check(where, 'and the return after picking has ended opens the new version', landed && loads.count === 1)
+    const opened = await opensNextOnce(page, loads)
+    check(where, 'and the return after picking has ended opens the new version', opened, `${loads.count} loads`)
   } finally {
     await context.close()
     await site.close()
