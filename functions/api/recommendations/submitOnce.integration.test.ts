@@ -12,8 +12,10 @@ import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from '#fun
 import { meetBeforeSaving } from '#functions/_shared/testing/savingBatches.ts'
 import { createD1CaptureRepository } from '#functions/_shared/adapters/d1CaptureRepository.ts'
 import { onRequestPost as postTransaction } from '../expenses/transactions/index'
+import { onRequestPost as postSeveral } from '../expenses/transactions/bulk'
 import { onRequestPost as submit } from './[id]/submit'
 import { onRequestPost as dismiss } from './[id]/dismiss'
+import { onRequestPost as same } from './[id]/same'
 
 const ID = '00000000-0000-4000-8000-000000000007'
 const KEY = 'press-of-add-on-a-card'
@@ -36,8 +38,12 @@ beforeEach(async () => {
       categoryId: add("INSERT INTO categories (name, owner) VALUES ('Food', ?)"),
     }
   }
-  await createD1CaptureRepository(world.env).createRecommendation({
-    id: ID,
+  await offer(ID)
+})
+
+const offer = (id: string) =>
+  createD1CaptureRepository(world.env).createRecommendation({
+    id,
     owner: OWNER,
     accountId: ids[OWNER]!.accountId,
     amountCents: 1250,
@@ -49,7 +55,6 @@ beforeEach(async () => {
     suggestedType: 'expense',
     createdAt: '2026-03-02T09:00:00.000Z',
   })
-})
 
 const payment = (over: Record<string, unknown> = {}) => ({
   date: '2026-03-02',
@@ -67,11 +72,12 @@ const call = (
   body: unknown,
   key?: string,
   email = OWNER,
+  id = ID,
 ) =>
   world.call(handler, {
     method: 'POST',
-    path: `/../recommendations/${ID}/${action}`,
-    params: { id: ID },
+    path: `/../recommendations/${id}/${action}`,
+    params: { id },
     body,
     email,
     ...(key ? { headers: { [REQUEST_KEY_HEADER]: key } } : {}),
@@ -242,5 +248,126 @@ describe('what is still refused', () => {
     expect(theirs.status).toBe(404)
     expect((await call(submit, 'submit', payment(), 'short')).status).toBe(400)
     expectAddedOnce()
+  })
+})
+
+describe('a payment saved and not marked, decided some other way before its request is sent again', () => {
+  const OTHER_PRESS = 'press-on-another-device'
+  const OTHER_ID = '00000000-0000-4000-8000-000000000008'
+  /** The first sending: its payment is saved, and the database fails before the recommendation is marked. */
+  const savedAndNotMarked = async (key = KEY) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    before(MARK, () => {
+      throw new Error('stopped')
+    })
+    expect((await add(key)).status).toBe(500)
+    expect(recommendation().state).toBe('open')
+    return rows().at(-1)!.id as number
+  }
+  const sayItIs = (
+    id: string,
+    entry: number,
+  ) => {
+    const seen = { amountCents: 1250, text: 'CAFE EXAMPLE', otherText: 'Coffee' }
+    return call(same, 'same', { entry, seen }, undefined, OWNER, id)
+  }
+
+  it.each([
+    ['with other details', OTHER_PRESS, { amountCents: 1300, description: 'Lunch' }],
+    ['as it was, after the question about the one saved', OTHER_PRESS, { allowDuplicate: true }],
+    ['from a page that sends no key', undefined, { amountCents: 1300, description: 'Lunch' }],
+  ])('leaves the one payment that was added since: %s', async (_how, key, over) => {
+    const left = await savedAndNotMarked()
+    const added = await call(submit, 'submit', payment(over), key)
+    expect(added.status).toBe(201)
+    const { id } = await added.json<Transaction>()
+    expect(id).not.toBe(left)
+    for (let i = 0; i < 2; i += 1) {
+      const refused = await add()
+      expect([refused.status, await refused.json()]).toEqual([
+        409,
+        { error: 'This recommendation was already decided' },
+      ])
+      expect(rows().map((row) => row.id)).toEqual([id])
+    }
+    expect(recommendation()).toEqual({ state: 'submitted', txn_id: id })
+  })
+
+  it('and when the request sent again asks for something else than it saved', async () => {
+    await savedAndNotMarked()
+    const { id } = await (await add(OTHER_PRESS, { amountCents: 1300 })).json<Transaction>()
+    const refused = await add(KEY, { amountCents: 1400 })
+    expect([refused.status, await refused.json()]).toEqual([409, { error: 'This recommendation was already decided' }])
+    expect(rows().map((row) => row.id)).toEqual([id])
+  })
+
+  it('whichever of two presses that both failed is sent again first', async () => {
+    const first = await savedAndNotMarked()
+    before(MARK, () => {
+      throw new Error('stopped')
+    })
+    const second = () => add(OTHER_PRESS, { amountCents: 1300 })
+    expect((await second()).status).toBe(500)
+    expect(rows()).toHaveLength(2)
+    expect((await add()).status).toBe(201)
+    expect((await second()).status).toBe(409)
+    expect(rows().map((row) => row.id)).toEqual([first])
+    expectAddedOnce()
+  })
+
+  it('takes the payment back when the person chose not to add it', async () => {
+    await savedAndNotMarked()
+    expect((await call(dismiss, 'dismiss', {})).status).toBe(200)
+    expect((await add()).status).toBe(409)
+    expect(rows()).toEqual([])
+  })
+
+  it('tries again when it could not be taken back', async () => {
+    await savedAndNotMarked()
+    await add(OTHER_PRESS, { amountCents: 1300 })
+    before(/^DELETE FROM transactions /, () => {
+      throw new Error('stopped')
+    })
+    expect((await add()).status).toBe(500)
+    expect((await add()).status).toBe(409)
+    expectAddedOnce()
+  })
+
+  it('keeps a payment the person said is this one, and answers with it', async () => {
+    const left = await savedAndNotMarked()
+    expect((await sayItIs(ID, left)).status).toBe(200)
+    const again = await add()
+    expect([again.status, (await again.json<Transaction>()).id]).toEqual([201, left])
+    expectAddedOnce()
+  })
+
+  it('keeps a payment the person said is another one that waited, when this one was not added', async () => {
+    const left = await savedAndNotMarked()
+    await offer(OTHER_ID)
+    expect((await sayItIs(OTHER_ID, left)).status).toBe(200)
+    expect((await call(dismiss, 'dismiss', {})).status).toBe(200)
+    const again = await add()
+    expect([again.status, (await again.json<Transaction>()).id]).toEqual([201, left])
+    expect(rows()).toHaveLength(1)
+    const changed = await add(KEY, { amountCents: 1300 })
+    expect([changed.status, await changed.json()]).toMatchObject([
+      409,
+      { code: 'saved-differently', saved: [{ id: left }] },
+    ])
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('touches nothing of a request that saved several', async () => {
+    await world.call(postSeveral, {
+      method: 'POST',
+      path: '/transactions/bulk',
+      body: { transactions: [payment(), payment({ description: 'Tea' })] },
+      headers: { [REQUEST_KEY_HEADER]: KEY },
+    })
+    expect((await add()).status).toBe(409)
+    expect(recommendation().state).toBe('open')
+    await call(dismiss, 'dismiss', {})
+    expect((await add()).status).toBe(409)
+    expect(rows()).toHaveLength(2)
   })
 })

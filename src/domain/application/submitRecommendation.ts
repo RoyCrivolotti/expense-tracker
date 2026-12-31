@@ -30,27 +30,38 @@ async function rowAlreadySaved(
   return saved?.[0] ?? null
 }
 
-const isAnsweredBy = (
-  rec: Recommendation | null,
-  row: Transaction,
-): boolean => rec?.state === 'submitted' && rec.txnId === row.id
+type Submitted = Decision<{ transaction: Transaction }>
 
 /**
- * The open recommendation, or the answer when it is not open: the row, when it is this very request that added it and
- * only its answer was lost, and otherwise that it was decided.
+ * The answer when the recommendation is not open and this request has a row in the ledger. A row that a recommendation
+ * answers for was added, and is the answer: this request marked it, or the person said since that it is the payment of
+ * this one or of another. Any other is left from a sending that could not mark it, and the person has decided otherwise
+ * since, so it goes: with a payment they added in its place, it would be that payment a second time.
  */
+async function settle(
+  captures: CaptureRepository,
+  expenses: ExpenseRepository,
+  owner: string,
+  row: Transaction,
+): Promise<Submitted> {
+  if ((await captures.recommendationOf(owner, row.id)) !== null) return { ok: true, transaction: row }
+  await expenses.deleteTransaction(owner, row.id)
+  return { ok: false, reason: 'decided' }
+}
+
+/** The open recommendation, or the answer when it is not open. */
 async function openOrAnswered(
   captures: CaptureRepository,
+  expenses: ExpenseRepository,
   owner: string,
   id: string,
   alreadySaved: () => Promise<Transaction | null>,
-): Promise<{ rec: Recommendation } | { answer: Decision<{ transaction: Transaction }> }> {
+): Promise<{ rec: Recommendation } | { answer: Submitted }> {
   const rec = await captures.getRecommendation(owner, id)
   if (!rec) return { answer: { ok: false, reason: 'missing' } }
   if (rec.state === 'open') return { rec }
-  const row = rec.state === 'submitted' ? await alreadySaved() : null
-  const ours = row !== null && isAnsweredBy(rec, row)
-  return { answer: ours ? { ok: true, transaction: row } : { ok: false, reason: 'decided' } }
+  const row = await alreadySaved()
+  return { answer: row ? await settle(captures, expenses, owner, row) : { ok: false, reason: 'decided' } }
 }
 
 /**
@@ -61,7 +72,8 @@ async function openOrAnswered(
  *
  * With a `requestKey` another sending of the same request ends as the first one did, whichever of the two writes that
  * one had reached. One that asks for something else throws `SavedDifferentlyError`, with the recommendation marked for
- * the payment that was saved: it was added, so it must not be offered again.
+ * the payment that was saved: it was added, so it must not be offered again. When something else decided the
+ * recommendation first, that payment is settled as an unchanged request's is.
  */
 export async function submitRecommendation(
   captures: CaptureRepository,
@@ -71,12 +83,17 @@ export async function submitRecommendation(
   input: NewTransaction,
   now: Date,
   options: SubmitOptions = {},
-): Promise<Decision<{ transaction: Transaction }> | DuplicateRefusal> {
+): Promise<Submitted | DuplicateRefusal> {
   try {
     return await submitOnce(captures, expenses, owner, id, input, now, options)
   } catch (error) {
-    if (error instanceof SavedDifferentlyError && Array.isArray(error.saved)) {
-      await mark(captures, owner, id, error.saved[0]!.id, now)
+    // A submit saves one row. Several are another request's, and not this one's to mark or to delete.
+    if (!(error instanceof SavedDifferentlyError) || !Array.isArray(error.saved) || error.saved.length !== 1)
+      throw error
+    const row = error.saved[0]!
+    if (!(await mark(captures, owner, id, row.id, now))) {
+      const answer = await settle(captures, expenses, owner, row)
+      if (!answer.ok) return answer
     }
     throw error
   }
@@ -104,9 +121,9 @@ async function submitOnce(
   input: NewTransaction,
   now: Date,
   { allowDuplicate = false, requestKey }: SubmitOptions,
-): Promise<Decision<{ transaction: Transaction }> | DuplicateRefusal> {
+): Promise<Submitted | DuplicateRefusal> {
   const alreadySaved = () => rowAlreadySaved(expenses, owner, input, requestKey)
-  const open = await openOrAnswered(captures, owner, id, alreadySaved)
+  const open = await openOrAnswered(captures, expenses, owner, id, alreadySaved)
   if ('answer' in open) return open.answer
   if (!allowDuplicate) {
     // Checked after validation so a malformed body is still a 400, and before anything is written so a refusal
@@ -126,11 +143,7 @@ async function submitOnce(
     if (!(await alreadySaved().catch(() => transaction))) await removeQuietly(expenses, owner, transaction.id)
     throw error
   }
-  if (!marked) {
-    if (isAnsweredBy(await captures.getRecommendation(owner, id), transaction)) return { ok: true, transaction }
-    await expenses.deleteTransaction(owner, transaction.id)
-    return { ok: false, reason: 'decided' }
-  }
+  if (!marked) return settle(captures, expenses, owner, transaction)
   await learnAfterDecision(captures, owner, open.rec, { kind: 'submitted', saved: savedRow(transaction) }, now)
   return { ok: true, transaction }
 }

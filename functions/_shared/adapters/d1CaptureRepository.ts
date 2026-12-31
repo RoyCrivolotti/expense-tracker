@@ -40,6 +40,7 @@ import {
   GET_RECOMMENDATION_SQL,
   LIST_OPEN_AFTER_SQL,
   LIST_OPEN_FIRST_SQL,
+  RECOMMENDATION_OF_SQL,
   createParams,
   toRecommendation,
 } from '../capture/captureRecommendationsSql'
@@ -79,6 +80,10 @@ function recommendations(db: D1Database): CaptureRecommendationStore {
       const row = await db.prepare(GET_RECOMMENDATION_SQL).bind(owner, id).first<RecommendationRow>()
       return row ? toRecommendation(row) : null
     },
+    recommendationOf: async (
+      owner,
+      txnId,
+    ) => (await db.prepare(RECOMMENDATION_OF_SQL).bind(owner, txnId).first<{ id: string }>())?.id ?? null,
     listOpenRecommendations: async (
       owner,
       limit,

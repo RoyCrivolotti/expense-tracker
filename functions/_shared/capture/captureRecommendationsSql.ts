@@ -18,6 +18,9 @@ VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
 
 export const GET_RECOMMENDATION_SQL = `SELECT ${COLUMNS} FROM recommendations WHERE owner = ?1 AND id = ?2`
 
+/** At most one: the index on `txn_id` is unique. */
+export const RECOMMENDATION_OF_SQL = 'SELECT id FROM recommendations WHERE owner = ?1 AND txn_id = ?2'
+
 /** Newest day first. The index ends in the id, so a page is read in this order with no sort. */
 export const LIST_OPEN_FIRST_SQL = `SELECT ${COLUMNS} FROM recommendations
 WHERE owner = ?1 AND state = 'open' ORDER BY local_date DESC, id DESC LIMIT ?2`

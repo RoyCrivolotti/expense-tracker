@@ -28,6 +28,9 @@ the row. Another sending finds the rows by that key and is answered with them.
 - **A payment added from To review** is saved and then marked, in two writes. A repeat goes on from wherever the first
   one stopped, and one that finds the mark made for its own row is answered with it and not with "already decided". One
   with other content is refused, and the payment that was saved is marked as added, so it is not offered again.
+- **When marking fails, the payment stays** for the next sending to mark. If the recommendation is decided some other way
+  first (added by another press, or dismissed), that sending deletes the payment and answers "already decided", unless a
+  recommendation answers for it by then: a yes to "Same payment?" makes it the payment.
 
 **The key stays on the row** and is in no answer, export or backup: those name their columns. A restored ledger has none,
 which is right, since no request from before the restore is still on its way.
@@ -36,5 +39,6 @@ which is right, since no request from before the restore is still on its way.
 common, and Chromium's own repeat never lets the page ask. A table of keys apart from the rows: it needs its own
 clean-up, and a row deleted by hand would still answer for its key.
 
-**Not covered.** Accounts, categories, labels, flags, scenarios and wealth entries. A second one is in plain sight and
-adds no money.
+**Not covered.** A payment saved and not marked, whose request is never sent again: when another press adds it too, both
+stand, and only "Same payment?" can ask about them. And accounts, categories, labels, flags, scenarios and wealth
+entries: a second one is in plain sight and adds no money.
