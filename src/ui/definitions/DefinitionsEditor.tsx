@@ -4,7 +4,7 @@ import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import type { Category, ExpenseSettings } from '#src/types.ts'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { Money } from '../components/Money'
 import { PresenceValue } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
@@ -51,9 +51,19 @@ function DefRow({
   )
 }
 
-function ScalarCard({ rows, onEdit, label }: { rows: ReactNode; onEdit: () => void; label: string }) {
+function ScalarCard({
+  title,
+  rows,
+  onEdit,
+  label,
+}: {
+  title: string
+  rows: ReactNode
+  onEdit: () => void
+  label: string
+}) {
   return (
-    <Card>
+    <Card title={title}>
       {rows}
       <button type="button" className={styles.addBtn} onClick={onEdit}>
         {label}
@@ -67,7 +77,7 @@ function CategoryList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit }
   const cats = model.dataset.categories
   const total = cats.reduce((s, c) => s + c.monthlyBudgetCents, 0)
   return (
-    <Card>
+    <Card title="Categories">
       {cats.length === 0 && (
         <p className={`${styles.deleteNote} ${styles.emptyNote}`}>
           No categories yet. They group your spending and carry a monthly budget. Add one below.
@@ -96,7 +106,7 @@ function CategoryList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit }
 
 function AccountList({ model, onEdit }: { model: ExpenseModel; onEdit: OnEdit }) {
   return (
-    <Card>
+    <Card title="Accounts">
       {model.dataset.accounts.length === 0 && (
         <p className={`${styles.deleteNote} ${styles.emptyNote}`}>
           No accounts yet. They are the cards and bank accounts you pay from. Add one below.
@@ -138,14 +148,12 @@ export function DefinitionsEditor({ model, actions }: { model: ExpenseModel; act
 
   return (
     <>
-      <SectionTitle>Categories</SectionTitle>
       <CategoryList model={model} onEdit={setTarget} />
-      <SectionTitle>Accounts</SectionTitle>
       <AccountList model={model} onEdit={setTarget} />
       <FlagList model={model} actions={actions} />
       <LabelList model={model} actions={actions} />
-      <SectionTitle>Opening balances</SectionTitle>
       <ScalarCard
+        title="Opening balances"
         rows={<BalanceRows s={model.dataset.settings} />}
         label="Edit balances"
         onEdit={() => setTarget({ kind: 'settings' })}

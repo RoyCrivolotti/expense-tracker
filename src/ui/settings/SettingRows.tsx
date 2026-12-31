@@ -1,5 +1,5 @@
 import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { ChevronIcon } from '../icons'
 import styles from './SettingRows.module.css'
 
@@ -19,8 +19,7 @@ export function SettingGroup({
 }) {
   return (
     <>
-      {title && <SectionTitle>{title}</SectionTitle>}
-      <Card className={title ? undefined : styles.untitled}>
+      <Card title={title}>
         <div className={styles.rows}>{children}</div>
       </Card>
       {footer && <SettingFooter>{footer}</SettingFooter>}

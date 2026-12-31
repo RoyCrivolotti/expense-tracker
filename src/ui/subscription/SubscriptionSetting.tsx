@@ -1,6 +1,6 @@
 import { inTheApp } from '#src/native/keelChannel.ts'
 import type { Session } from '../access/sessionContext'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { Egg } from './Egg'
 import { askForPlans } from './plansAsk'
@@ -35,31 +35,28 @@ export function SubscriptionSetting({ session }: { session: Session }) {
   const words = online ? settingWords(session.entitlement, session.freeMonth, now, place, removal) : OFFLINE
   const { act } = words
   return (
-    <>
-      <SectionTitle>Subscription</SectionTitle>
-      <Card className={words.warn ? styles.warn : undefined}>
-        <div className={styles.head}>
-          {words.egg === null ? null : <Egg share={words.egg} />}
-          <div className={styles.words}>
-            <p className={styles.name}>{words.name}</p>
-            {words.text.map((line) => (
-              <p key={line} className={styles.text}>
-                {line}
-              </p>
-            ))}
-          </div>
+    <Card title="Subscription" className={words.warn ? styles.warn : undefined}>
+      <div className={styles.head}>
+        {words.egg === null ? null : <Egg share={words.egg} />}
+        <div className={styles.words}>
+          <p className={styles.name}>{words.name}</p>
+          {words.text.map((line) => (
+            <p key={line} className={styles.text}>
+              {line}
+            </p>
+          ))}
         </div>
-        {act ? (
-          <button
-            type="button"
-            className={act.main ? styles.act : `${styles.act} ${styles.quiet}`}
-            onClick={() => acts.run(act.act)}
-          >
-            {BUTTON[act.act]}
-          </button>
-        ) : null}
-        {act?.act === 'subscribed' ? <LookedLine looked={acts.looked} first={first} /> : null}
-      </Card>
-    </>
+      </div>
+      {act ? (
+        <button
+          type="button"
+          className={act.main ? styles.act : `${styles.act} ${styles.quiet}`}
+          onClick={() => acts.run(act.act)}
+        >
+          {BUTTON[act.act]}
+        </button>
+      ) : null}
+      {act?.act === 'subscribed' ? <LookedLine looked={acts.looked} first={first} /> : null}
+    </Card>
   )
 }

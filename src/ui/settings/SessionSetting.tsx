@@ -7,7 +7,7 @@ import { SignInEndedContext } from '../access/signInEnded'
 import { useReviewCore } from '../capture/reviewContext'
 import { Notice } from '../components/Notice'
 import { PresenceValue } from '../components/Presence'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { EXIT_MS } from '../hooks/motion'
 import { useConnectivity } from '../hooks/useConnectivity'
 import { OfflineCloudIcon } from '../icons'
@@ -168,8 +168,7 @@ export function SessionSetting({
   const failed = here.failed ? STILL_SIGNED_IN_LINES : null
   return (
     <>
-      <SectionTitle>Account</SectionTitle>
-      <Card>
+      <Card title="Account">
         <div className={account.row}>
           <div className={styles.who}>
             <p className={account.label}>{label}</p>

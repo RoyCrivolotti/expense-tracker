@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { devicePlatform, isAppleTouch } from '#src/config/device.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { useAccountOwner } from '../hooks/accountOwner'
 import tabStyles from '../tabs/tabs.module.css'
 import { Waiting } from './CaptureSetupCheck'
@@ -37,12 +37,9 @@ export function CaptureSetupSetting() {
   const platform = devicePlatform()
   if (!isAppleTouch(platform) && platform !== 'unknown') {
     return (
-      <>
-        <SectionTitle>Set up capture</SectionTitle>
-        <Card>
-          <p className={tabStyles.settingHint}>{ELSEWHERE}</p>
-        </Card>
-      </>
+      <Card title="Set up capture">
+        <p className={tabStyles.settingHint}>{ELSEWHERE}</p>
+      </Card>
     )
   }
   // Keyed by person, so the ticks are read again when someone else signs in without the page reloading.
@@ -65,8 +62,7 @@ function SetupOnThisDevice() {
   return (
     <>
       <CaptureIntro setup={setup} onStart={startSetup} />
-      <SectionTitle>Set up capture</SectionTitle>
-      <Card>
+      <Card title="Set up capture">
         <SetupSteps setup={setup} toggle={toggle} />
       </Card>
     </>

@@ -4,7 +4,7 @@ import { ChunkBoundary } from '../components/ChunkBoundary'
 import { SheetUnavailable } from '../components/ChunkFallbacks'
 import { chunked } from '../components/chunked'
 import { Presence } from '../components/Presence'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { EXIT_MS } from '../hooks/motion'
 import type { ExpenseModel } from '../expenseModel'
 import { CARRIED_OVER, DELETES, DELETES_RENEWING, DELETE_ACCOUNT } from './deleteWords'
@@ -41,8 +41,7 @@ export function DeleteAccountSetting({
   }, [off, carried])
   return (
     <>
-      <SectionTitle>{DELETE_ACCOUNT}</SectionTitle>
-      <Card>
+      <Card title={DELETE_ACCOUNT}>
         {carried ? (
           <p className={styles.text}>{CARRIED_OVER}</p>
         ) : (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { shortDayLabel } from '../format'
@@ -123,8 +123,7 @@ export function CaptureKeySetting() {
 
   return (
     <>
-      <SectionTitle>Capture key</SectionTitle>
-      <Card>
+      <Card title="Capture key">
         <div className={tabStyles.settingGroup}>
           <p className={tabStyles.settingHint}>
             Your Shortcut sends each bank notification with a key that only you can make. Name it after the phone, make

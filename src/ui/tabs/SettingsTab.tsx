@@ -4,7 +4,7 @@ import type { ExpenseModel } from '../expenseModel'
 import { needsOnboarding } from '#src/domain/onboarding/needsOnboarding.ts'
 import type { ExpenseActions } from '../actions'
 import type { ExpenseSettings } from '#src/types.ts'
-import { Card, EmptyState, SectionTitle } from '../components/primitives'
+import { Card, EmptyState } from '../components/primitives'
 import { SectionTabs } from '../components/SectionTabs'
 import { StatementToggles } from '../components/StatementToggles'
 import { DefinitionsEditor } from '../definitions/DefinitionsEditor'
@@ -118,18 +118,15 @@ function SetupView({
       {actions ? <DefinitionsEditor model={model} actions={actions} /> : <Definitions model={model} />}
 
       {actions && (
-        <>
-          <SectionTitle>Card statements</SectionTitle>
-          <Card>
-            {model.months.length === 0 ? (
-              <EmptyState firstTime actionLabel="Add transaction" onAction={actions.onAdd}>
-                No data yet. Add transactions to get started.
-              </EmptyState>
-            ) : (
-              <StatementToggles model={model} onToggle={actions.setStatementPaid} />
-            )}
-          </Card>
-        </>
+        <Card title="Card statements">
+          {model.months.length === 0 ? (
+            <EmptyState firstTime actionLabel="Add transaction" onAction={actions.onAdd}>
+              No data yet. Add transactions to get started.
+            </EmptyState>
+          ) : (
+            <StatementToggles model={model} onToggle={actions.setStatementPaid} />
+          )}
+        </Card>
       )}
     </>
   )

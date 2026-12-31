@@ -9,7 +9,7 @@ import {
 import { announceRecommendationsChanged } from '#src/data/recommendationsApi.ts'
 import { maskedDigits } from '../capture/cardLinks'
 import { ConfirmSheet } from '../components/ConfirmSheet'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import type { ExpenseModel } from '../expenseModel'
 import styles from './CaptureKeySetting.module.css'
@@ -75,8 +75,7 @@ export function CaptureCardsSetting({ model }: { model: ExpenseModel }) {
   const [removing, setRemoving] = useState<CardLink | null>(null)
   return (
     <>
-      <SectionTitle>Linked numbers</SectionTitle>
-      <Card>
+      <Card title="Linked numbers">
         <div className={tabStyles.settingGroup}>
           <p className={tabStyles.settingHint}>
             The first time a card or account number shows up in a captured payment you are asked which account it is,

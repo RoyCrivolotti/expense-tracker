@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { Transaction } from '#src/types.ts'
 import { stillStopped } from '#src/engine/index.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { formatDayLabel } from '../format'
 import { useStoppedSuggestions } from '../tabs/stoppedSuggestions'
 import tabStyles from '../tabs/tabs.module.css'
@@ -35,32 +35,29 @@ export function StoppedSuggestionsSetting({
   if (entries.length === 0) return null
 
   return (
-    <>
-      <SectionTitle>Suggestions you stopped</SectionTitle>
-      <Card>
-        <p className={tabStyles.settingHint}>
-          The Upcoming card no longer suggests these on this device. One comes back by itself when you log a new charge
-          for it.
-        </p>
-        <ul className={styles.list}>
-          {entries.map(([seriesKey, entry]) => (
-            <li key={seriesKey} className={styles.row}>
-              <span className={styles.name}>
-                <span className={styles.label}>{entry.label}</span>
-                <span className={styles.meta}>Last charge {formatDayLabel(entry.after)}</span>
-              </span>
-              <button
-                type="button"
-                className={styles.restore}
-                onClick={() => restore(seriesKey)}
-                aria-label={`Suggest ${entry.label} again`}
-              >
-                Suggest again
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </>
+    <Card title="Suggestions you stopped">
+      <p className={tabStyles.settingHint}>
+        The Upcoming card no longer suggests these on this device. One comes back by itself when you log a new charge
+        for it.
+      </p>
+      <ul className={styles.list}>
+        {entries.map(([seriesKey, entry]) => (
+          <li key={seriesKey} className={styles.row}>
+            <span className={styles.name}>
+              <span className={styles.label}>{entry.label}</span>
+              <span className={styles.meta}>Last charge {formatDayLabel(entry.after)}</span>
+            </span>
+            <button
+              type="button"
+              className={styles.restore}
+              onClick={() => restore(seriesKey)}
+              aria-label={`Suggest ${entry.label} again`}
+            >
+              Suggest again
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
