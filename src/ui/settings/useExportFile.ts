@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { downloadTransactionsCsv } from '#src/data/exportCsv.ts'
 import type { ExpenseModel } from '../expenseModel'
+import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 
 /**
  * Why the last export left no file: the transactions could not all be read (most often the connection), the server kept
@@ -23,6 +24,7 @@ export const FAILURE_LINE: Record<Failure, string> = {
 export function useExportFile(model: ExpenseModel) {
   const [reading, setReading] = useState<number | null>(null)
   const [failed, setFailed] = useState<Failure | null>(null)
+  useHoldUpdateReload(reading !== null)
   const { exportAll } = model
 
   const save = (

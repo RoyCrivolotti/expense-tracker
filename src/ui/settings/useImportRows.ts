@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import type { ParseExportError, ParseExportResult } from '#src/domain/data/parseExportCsv.ts'
 import type { ExpenseActions } from '../actions'
 import { useAccountOwner } from '../hooks/accountOwner'
+import { holdUpdateReload, useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { useToast } from '../hooks/useToast'
 import { countOf, ImportStopped, importInChunks, type ImportReach } from './importInChunks'
 import { notesDuring } from './importFile'
@@ -24,7 +25,10 @@ const transactions = (n: number): string => `${n} ${n === 1 ? 'transaction' : 't
 const doneWords = ({ rows: { length: total }, saved }: PartDone): string =>
   saved === 0 ? `Imported ${transactions(total)}` : `Imported the last ${transactions(total - saved)}, ${total} in all`
 
-/** Sends the rows with the notes kept up to date. An import that saved nothing leaves them as they were. */
+/**
+ * Sends the rows with the notes kept up to date. An import that saved nothing leaves them as they were. The app does not
+ * reload itself meanwhile, also once Settings is left, since the import goes on.
+ */
 async function importNoted(
   key: string,
   file: PartDone,
@@ -33,6 +37,7 @@ async function importNoted(
 ): Promise<void> {
   const notes = parseImportNotes(readImportNotes(key))
   const during = notesDuring(notes, file)
+  const release = holdUpdateReload()
   await importInChunks(
     file.rows.map((row) => row.input),
     send,
@@ -43,7 +48,7 @@ async function importNoted(
         onSaved(reach.saved)
       },
     },
-  )
+  ).finally(release)
   writeImportNotes(key, during.others)
 }
 
@@ -65,6 +70,8 @@ export function useImportRows(
   const [done, setDone] = useState<ImportDone | null>(null)
   const [stopped, setStopped] = useState<string | null>(null)
   const [partDone, setPartDone] = useState<PartDone | null>(null)
+  // Rows to confirm, or left by an import that stopped.
+  useHoldUpdateReload(result !== null)
 
   const clear = useCallback(() => {
     setDone(null)

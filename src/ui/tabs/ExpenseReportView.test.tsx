@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExpenseDataset, Transaction } from '#src/types.ts'
@@ -7,6 +7,7 @@ import { buildLookup } from '../format'
 import { Presence } from '../components/Presence'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
+import { isReloadHeld } from '../hooks/updateReloadHold'
 import { deliverReceipts } from '#src/data/receiptDownload.ts'
 import { ExpenseReportView } from './ExpenseReportView'
 
@@ -505,6 +506,20 @@ describe('ExpenseReportView — renaming the claim', () => {
     await user.click(screen.getByRole('button', { name: 'Send receipts' }))
 
     expect(deliverReceipts).toHaveBeenCalledWith(expect.anything(), 'Alicante trip 2026-08 receipts')
+  })
+})
+
+describe('ExpenseReportView — a reload of the app', () => {
+  it('is held back while a report is open, since what is typed in it is kept nowhere else', () => {
+    renderPack(datasetWith([txn(1, '2026-05-02')]))
+    expect(isReloadHeld()).toBe(true)
+    cleanup()
+    expect(isReloadHeld()).toBe(false)
+  })
+
+  it('is not held back by a report with nothing in it, which draws nothing', () => {
+    renderPack(datasetWith([]))
+    expect(isReloadHeld()).toBe(false)
   })
 })
 

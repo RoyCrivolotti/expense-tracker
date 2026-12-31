@@ -4,6 +4,7 @@ import type { Transaction } from '#src/domain/types.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import type { ExpenseModel } from '../expenseModel'
+import { isReloadHeld } from '../hooks/updateReloadHold'
 import { ExportStuckError } from '#src/data/exportAllTransactions.ts'
 import { ExportDataSection } from './ExportDataSection'
 
@@ -48,6 +49,8 @@ describe('ExportDataSection', () => {
     expect(exportAll()).toHaveTextContent('Exporting 12,345 rows…')
     expect(exportAll()).toBeDisabled()
     expect(download).not.toHaveBeenCalled()
+    // A reload of the app would drop what has been read.
+    expect(isReloadHeld()).toBe(true)
     const all = dataset.transactions.slice(0, 2)
     await act(() => {
       read.resolve(all)
@@ -57,6 +60,7 @@ describe('ExportDataSection', () => {
     expect(download).toHaveBeenCalledWith({ ...model.dataset, transactions: all }, {})
     expect(exportAll()).toHaveTextContent('Export all transactions to CSV')
     expect(exportAll()).toBeEnabled()
+    expect(isReloadHeld()).toBe(false)
   })
 
   it('still writes the month from the rows it holds while the rest is being read', () => {

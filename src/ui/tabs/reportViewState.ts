@@ -7,6 +7,7 @@ import {
   type ExpenseReport,
 } from '#src/domain/engine/expenseReport.ts'
 import type { Lookup } from '../format'
+import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 
 /**
  * Names the page while the report is open.
@@ -94,7 +95,8 @@ export function useReportEdits(baseReport: ExpenseReport | null): ReportEdits {
 }
 
 /**
- * Flags the body while the report is open.
+ * Flags the body while the report is open, and keeps the app from reloading itself: what is typed in it is kept nowhere
+ * else (`ReportEdits`).
  *
  * Guarded on `baseReport`, and called before the early return so the hook order
  * is stable. Setting the flag unconditionally meant an empty report rendered
@@ -103,6 +105,7 @@ export function useReportEdits(baseReport: ExpenseReport | null): ReportEdits {
  * Cmd+P anywhere in the app produced a blank page until reload.
  */
 export function useReportOpenFlag(baseReport: ExpenseReport | null) {
+  useHoldUpdateReload(baseReport !== null)
   useEffect(() => {
     if (!baseReport) return
     document.body.dataset.reportOpen = 'true'

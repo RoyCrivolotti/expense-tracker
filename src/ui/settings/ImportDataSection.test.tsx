@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { chooseFile, csvOf, renderSection } from '#src/testing/importKit.tsx'
+import { isReloadHeld } from '#src/ui/hooks/updateReloadHold.ts'
 
 const sizes = (mock: ReturnType<typeof vi.fn>): number[] =>
   mock.mock.calls.map(([inputs]) => (inputs as NewTransaction[]).length)
@@ -20,6 +21,36 @@ describe('ImportDataSection, the words above the buttons', () => {
     expect(
       screen.getByText(/Set up your categories and accounts first: the file must use their names\./),
     ).toBeInTheDocument()
+  })
+})
+
+describe('ImportDataSection, a reload of the app', () => {
+  it('is held back from a file being chosen until its rows are in, also once Settings is left', async () => {
+    let release: () => void = () => undefined
+    const { container, unmount, createTransactions } = renderSection(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    expect(isReloadHeld()).toBe(false)
+    await chooseFile(container, csvOf(150))
+    expect(isReloadHeld()).toBe(true)
+    confirm()
+    await waitFor(() => expect(createTransactions).toHaveBeenCalledTimes(1))
+    unmount()
+    expect(isReloadHeld()).toBe(true)
+    release()
+    await waitFor(() => expect(createTransactions).toHaveBeenCalledTimes(2))
+    expect(isReloadHeld()).toBe(true)
+    release()
+    await waitFor(() => expect(isReloadHeld()).toBe(false))
+  })
+
+  it('is held back by the rows an import that stopped has left', async () => {
+    const { container, createTransactions } = renderSection(() => Promise.reject(new ApiError('No', 400)))
+    await chooseFile(container, csvOf(5))
+    confirm()
+    await waitFor(() => expect(createTransactions).toHaveBeenCalledTimes(1))
+    await screen.findByRole('button', { name: 'Confirm import' })
+    expect(isReloadHeld()).toBe(true)
   })
 })
 

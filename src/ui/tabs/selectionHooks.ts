@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 
 /**
  * A dialog or popover on screen owns Escape; the list behind it does not. One that is
@@ -13,6 +14,8 @@ function dialogIsOpen(): boolean {
 /** Whether selecting is on, and the shell told about it, including when the tab is left mid-selection. */
 export function useSelectMode(onSelectModeChange: ((selecting: boolean) => void) | undefined) {
   const [selectMode, setSelectModeState] = useState(false)
+  // The picked rows are kept nowhere else.
+  useHoldUpdateReload(selectMode)
   // Reported from the handlers that change it rather than mirrored in an effect, so the
   // shell hears about it in the same update.
   const setSelectMode = (selecting: boolean) => {
