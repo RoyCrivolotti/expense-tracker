@@ -19,6 +19,8 @@ export function reachableButton(
   }
   const found = [...scope.querySelectorAll<HTMLElement>('button')].filter((b) => isNamed(b) && !isInaccessible(b))
   if (found.length !== 1) throw new Error(`${found.length} buttons named ${String(name)} within reach, not one`)
+  // A button element can be given another role, a tab's for one, and is then not a button to a screen reader.
+  expect(found[0]).toHaveRole('button')
   expect(found[0]).toHaveAccessibleName(name)
   return found[0]!
 }

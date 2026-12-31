@@ -29,3 +29,9 @@ it.each([
   expect(() => within(body).getByRole('button', { name: 'Save' })).toThrow()
   expect(() => reachableButton(body, 'Save')).toThrow('within reach')
 })
+
+it('refuses, as getByRole does, a button element with the role of something else', () => {
+  const body = page('<button role="tab">Save</button>')
+  expect(() => within(body).getByRole('button', { name: 'Save' })).toThrow()
+  expect(() => reachableButton(body, 'Save')).toThrow('toHaveRole')
+})
