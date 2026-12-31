@@ -28,6 +28,20 @@ and Safari on iOS 27): `src/sw/straightToNetwork.ts` routes it to the network. H
 while its page closes was lost about half the time in Chromium, since the page was gone before the worker had handed it
 back. Safari delivered those saves without the route too. A browser with no such routes installs the worker as it did.
 
+**When a new version is looked for.** A browser looks once, a second or two after a page has loaded, and never again while
+the page stays open. An app on the Home Screen is suspended and brought back as it was, with no load, so it stayed on the
+version it was opened with until it was closed. The app therefore looks when it is brought back
+(`src/ui/hooks/lookForNewVersion.ts`), at most once in five minutes, so that a quick switch to another app asks nothing. It
+does not look over an open form: a new worker removes the old version's files as it takes over, and the form may still
+need one. The reload that follows waits for open forms like any other (`updateReloadHold.ts`), and for an import, an
+expense report, rows being picked and an export being read, which are kept nowhere but in the page.
+
+The files of a new version can take many seconds on a slow connection, and a reload always ends on the Dashboard. So once
+somebody has pressed something after coming back, the reload waits until they leave the app (`trackUse`). A phone may
+suspend the page before that reload has loaded anything, so a page that is still there on the next return asks again. What
+is left: in between, the old version's files are gone, and opening Goals or Analytics for the first time brings the new
+version at once, on the Dashboard (see [Files that do not load](./files-that-do-not-load.md)).
+
 **Consequences.**
 - A launch with no network opens the app. The access check cannot answer, so the app opens on the saved copy of the data
   for the person it names, read-only, or says the person is offline when there is no copy

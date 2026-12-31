@@ -20,6 +20,7 @@ import { chromium, devices, webkit } from 'playwright'
 import { tsImport } from 'tsx/esm/api'
 import { deepDescription, NEWEST_DESCRIPTION, OWNER, demoDataset } from './offlineStart/dataset.mjs'
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
+import { buildNextSite } from './offlineStart/nextBuild.mjs'
 import { buildPreviousSite } from './offlineStart/previousWorker.mjs'
 import { startSignIn } from './offlineStart/signIn.mjs'
 import { openingGone } from './openingGone.mjs'
@@ -36,6 +37,7 @@ const ONLY = (process.env.ONLY ?? '').toLowerCase().split(',').filter(Boolean)
 
 const { ACCESS_ANSWER_MS, LEDGER_ANSWER_MS } = await tsImport('#src/data/answerLimits.ts', import.meta.url)
 const { NAVIGATION_ANSWER_SECONDS } = await tsImport('#src/sw/shellNavigation.ts', import.meta.url)
+const { LOOK_GAP_MS } = await tsImport('#src/ui/hooks/lookForNewVersion.ts', import.meta.url)
 /** What a browser and a runner add to a wait the app sets itself: a limit is met when the wait is no longer than it plus this. */
 const SLACK_MS = 6_000
 
@@ -804,17 +806,8 @@ async function readerKeepsPlaceIn(
 /** How many times the page is left with two decisions held. Without the worker’s route about half of them lose one or both. */
 const LEAVES = 12
 
-/**
- * Two decisions on the To review card wait out their Undo, and the page is reloaded, or left for another address: both
- * reach the server, in order. Counted at the server, with the worker installed and nothing between the page and it. A
- * request that a test stands in for (`page.route`) is answered by the test's own process, and one sent by a page that
- * is going away is lost there now and then, whatever the app does.
- */
-async function decisionsHeldAsThePageGoes(
-  browser,
-  engine,
-) {
-  const where = `${engine}, two decisions held as the page goes`
+/** The app with payments to review of which two can be decided at once, "Yes, same" and "Mark". */
+async function siteWithTwoDecisions() {
   const site = await startSite({ root: DIST })
   const dataset = demoDataset(new Date(NOW))
   const card = { ...dataset.accounts[0], kind: 'credit', settlement: 'statement' }
@@ -829,6 +822,21 @@ async function decisionsHeldAsThePageGoes(
   for (const { id } of waiting)
     for (const decision of ['same', 'card-bill'])
       site.state.api.set(`/api/recommendations/${id}/${decision}`, { ok: true })
+  return site
+}
+
+/**
+ * Two decisions on the To review card wait out their Undo, and the page is reloaded, or left for another address: both
+ * reach the server, in order. Counted at the server, with the worker installed and nothing between the page and it. A
+ * request that a test stands in for (`page.route`) is answered by the test's own process, and one sent by a page that
+ * is going away is lost there now and then, whatever the app does.
+ */
+async function decisionsHeldAsThePageGoes(
+  browser,
+  engine,
+) {
+  const where = `${engine}, two decisions held as the page goes`
+  const site = await siteWithTwoDecisions()
   const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
   const page = await context.newPage()
   try {
@@ -1245,6 +1253,297 @@ async function updateThatCannotInstall(
     await controlled(page)
     await goOffline(site, context, engine)
     await opensOffline(where, page, site.origin, ['/'])
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+const turnPage = (
+  page,
+  states,
+  away = 0,
+) =>
+  page.evaluate(
+    ([ms, turns]) => {
+      window.passTime(ms)
+      for (const state of turns) {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+      }
+    },
+    [away, states],
+  )
+/** The page is left and looked at again, `away` ms later by its own clock. */
+const comeBackTo = (
+  page,
+  away = LOOK_GAP_MS,
+) => turnPage(page, ['hidden', 'visible'], away)
+/** The page is left. */
+const leave = (page) => turnPage(page, ['hidden'])
+
+const isNext = (page) => page.evaluate(() => document.documentElement.hasAttribute('data-next')).catch(() => false)
+const looksSince = (
+  site,
+  mark,
+) => site.state.requests.slice(mark).filter(({ path }) => path === '/sw.js').length
+
+/**
+ * A page whose clock can be moved on (`comeBackTo`), opened under a worker as an app that is already installed is. A
+ * browser looks for a new worker by itself once a page has loaded, a second or two later, and that look is waited for:
+ * what is deployed afterwards is found only if the app looks.
+ */
+async function openInstalled(
+  context,
+  site,
+) {
+  await context.addInitScript(() => {
+    const now = Date.now
+    let passed = 0
+    window.passTime = (ms) => (passed += ms)
+    Date.now = () => now() + passed
+  })
+  const page = await context.newPage()
+  await page.goto(`${site.origin}/`)
+  await controlled(page)
+  const mark = site.state.requests.length
+  await page.goto(`${site.origin}/`)
+  await openingGone(page)
+  if (!(await until(() => looksSince(site, mark) > 0))) throw new Error('The browser never looked for a new worker')
+  await new Promise((resolve) => setTimeout(resolve, 1_000))
+  return page
+}
+
+/**
+ * An app left open across a deploy has the new version once it is looked at again, without being closed: not on every
+ * return, not over a form, not under the hands of somebody who has gone on using it, and quietly with no network.
+ */
+async function newVersionOnReturn(
+  browser,
+  engine,
+  tmp,
+) {
+  const where = `${engine}, brought back after a deploy`
+  const next = buildNextSite(DIST, join(tmp, `next-${engine}`))
+  const site = await startSite({ root: DIST })
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, demoDataset(new Date()))
+  const context = await browser.newContext()
+  const page = await openInstalled(context, site)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  const loads = countLoads(page)
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const form = page.getByRole('dialog')
+  const box = form.getByLabel('Description').filter({ visible: true }).first()
+  const openForm = () => page.getByRole('button', { name: 'Add transaction', exact: true }).first().click()
+  const closeForm = async () => {
+    await box.fill('')
+    await form.getByRole('button', { name: 'Close' }).last().click()
+    await until(async () => (await form.count()) === 0)
+  }
+  try {
+    site.state.root = next
+    let mark = site.state.requests.length
+    await comeBackTo(page, 60_000)
+    await wait(1_500)
+    check(where, 'a quick switch to another app and back asks nothing', looksSince(site, mark) === 0)
+
+    await openForm()
+    await box.fill('Dinner with Ana')
+    await comeBackTo(page)
+    await wait(1_500)
+    check(
+      where,
+      'with a form open it does not look, and what is typed stays',
+      looksSince(site, mark) === 0 && loads.count === 0 && (await box.inputValue()) === 'Dinner with Ana',
+      `${looksSince(site, mark)} looks, ${loads.count} loads`,
+    )
+    await closeForm()
+
+    await goOffline(site, context, engine)
+    await comeBackTo(page, 0)
+    await wait(2_000)
+    const words = await page.evaluate(() => document.body.innerText)
+    check(
+      where,
+      'with no network nothing is said about it, and the page stays',
+      loads.count === 0 && errors.length === 0 && !/update|version/i.test(words) && words.includes('Recent activity'),
+      `${loads.count} loads, errors: ${errors.join(', ') || 'none'}`,
+    )
+    // Chromium says that the network is back, which is a look too.
+    mark = site.state.requests.length
+    const answer = site.hold('/sw.js')
+    await comeBack(site, context, engine)
+
+    // The form is opened while the new version is on its way, which is the reload's to wait for.
+    await comeBackTo(page, 0)
+    const looked = await until(() => looksSince(site, mark) > 0)
+    check(where, 'the first return after that looks, once', looked && looksSince(site, mark) === 1)
+    await page.evaluate(() =>
+      navigator.serviceWorker.addEventListener('controllerchange', () => (window.workerReplaced = true)),
+    )
+    await openForm()
+    await box.fill('Dinner with Ana')
+    answer()
+    const replaced = await until(() => page.evaluate(() => window.workerReplaced === true))
+    await wait(1_500)
+    check(
+      where,
+      'a form opened before the new version came keeps what is typed',
+      replaced && loads.count === 0 && (await box.inputValue()) === 'Dinner with Ana',
+      `replaced ${replaced}, ${loads.count} loads`,
+    )
+    await closeForm()
+    await page.getByRole('button', { name: 'Transactions', exact: true }).first().click()
+    const search = page.getByLabel('Search transactions').filter({ visible: true }).first()
+    await search.fill('a')
+    await search.blur()
+    await wait(2_500)
+    check(
+      where,
+      'nor does it come once the form is closed, over the screen they have gone on to',
+      loads.count === 0 && (await search.inputValue()) === 'a',
+      `${loads.count} loads`,
+    )
+    await leave(page)
+    const landed = await until(() => isNext(page))
+    check(where, 'and the new version opens as they leave the app', landed && loads.count === 1, `${loads.count} loads`)
+
+    await openingGone(page)
+    await comeBackTo(page)
+    await wait(2_000)
+    check(where, 'the next return finds nothing new and loads nothing', loads.count === 1, `${loads.count} loads`)
+    await goOffline(site, context, engine)
+    await opensOffline(where, page, site.origin, ['/'])
+    check(where, 'and with no network it is the new version that opens', await isNext(page))
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** What somebody was in the middle of when they left, in no dialog and with nothing focused, is there when they are back. */
+async function newVersionOverWork(
+  browser,
+  engine,
+  tmp,
+) {
+  const where = `${engine}, brought back to work under way`
+  const next = buildNextSite(DIST, join(tmp, `next-work-${engine}`))
+  const site = await startSite({ root: DIST })
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, demoDataset(new Date()))
+  const context = await browser.newContext()
+  try {
+    const page = await openInstalled(context, site)
+    const loads = countLoads(page)
+    await page.getByRole('button', { name: 'Transactions', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Select', exact: true }).first().click()
+    await page
+      .locator('label')
+      .filter({ has: page.getByRole('checkbox') })
+      .first()
+      .click()
+    const picked = () =>
+      page
+        .getByText(/^1 selected/)
+        .filter({ visible: true })
+        .count()
+    const before = await picked()
+    site.state.root = next
+    const mark = site.state.requests.length
+    await comeBackTo(page)
+    await new Promise((resolve) => setTimeout(resolve, 2_500))
+    check(
+      where,
+      'a picked row is still picked, and nothing was asked',
+      before > 0 && (await picked()) === before && loads.count === 0 && looksSince(site, mark) === 0,
+      `${before} before, ${await picked()} after, ${loads.count} loads, ${looksSince(site, mark)} looks`,
+    )
+    await page.getByRole('button', { name: 'Cancel', exact: true }).first().click()
+    await comeBackTo(page)
+    const landed = await until(() => isNext(page))
+    check(where, 'and the return after picking has ended opens the new version', landed && loads.count === 1)
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** Two tabs of the app: a new version found by one replaces the worker of both, and each loads itself once. */
+async function newVersionInTwoTabs(
+  browser,
+  engine,
+  tmp,
+) {
+  const where = `${engine}, two tabs brought back after a deploy`
+  const next = buildNextSite(DIST, join(tmp, `next-tabs-${engine}`))
+  const site = await startSite({ root: DIST })
+  site.state.api.set('/api/access/status', { status: 'allowed', email: OWNER })
+  serveLedgerParts(site, demoDataset(new Date()))
+  const context = await browser.newContext()
+  const tabs = [await openInstalled(context, site), await openInstalled(context, site)]
+  const loads = tabs.map(countLoads)
+  try {
+    site.state.root = next
+    await Promise.all(tabs.map((tab) => comeBackTo(tab)))
+    const landed = await until(async () => (await Promise.all(tabs.map(isNext))).every(Boolean))
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500))
+      await Promise.all(tabs.map((tab) => comeBackTo(tab)))
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    const counts = loads.map(({ count }) => count).join(' and ')
+    check(where, 'each opens the new version with one load, and no more follow', landed && counts === '1 and 1', counts)
+  } finally {
+    await context.close()
+    await site.close()
+  }
+}
+
+/** Two decisions made on the card just before the new version lands keep their Undo, and reach the server once each. */
+async function newVersionOverDecisions(
+  browser,
+  engine,
+  tmp,
+) {
+  const where = `${engine}, two decisions held as a new version lands`
+  const next = buildNextSite(DIST, join(tmp, `next-decisions-${engine}`))
+  const site = await siteWithTwoDecisions()
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  try {
+    await context.clock.install({ time: new Date(NOW) })
+    await context.addInitScript(() => localStorage.setItem('exp-review-card', 'open'))
+    const page = await openInstalled(context, site)
+    site.state.root = next
+    const mark = site.state.requests.length
+    const answer = site.hold('/sw.js')
+    await comeBackTo(page)
+    await until(() => looksSince(site, mark) > 0)
+    await page.getByRole('button', { name: /^Yes, same/ }).click()
+    await page.getByRole('button', { name: /^Mark / }).click()
+    const sent = () =>
+      site.state.requests
+        .slice(mark)
+        .flatMap(({ path }) => /^\/api\/recommendations\/[^/]+\/([^/]+)$/.exec(path)?.[1] ?? [])
+    await page.evaluate(() =>
+      navigator.serviceWorker.addEventListener('controllerchange', () => (window.workerReplaced = true)),
+    )
+    answer()
+    const replaced = await until(() => page.evaluate(() => window.workerReplaced === true))
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    const early = sent().length
+    check(where, 'they can still be undone', replaced && early === 0 && !(await isNext(page)), `${early} sent`)
+    await leave(page)
+    const landed = await until(() => isNext(page))
+    await new Promise((resolve) => setTimeout(resolve, 2_000))
+    check(
+      where,
+      'as the app is left both reach the server, once each',
+      landed && early === 0 && sent().sort().join() === 'card-bill,same',
+      `landed ${landed}, ${early} sent before it, then ${sent().join(', ') || 'nothing'}`,
+    )
   } finally {
     await context.close()
     await site.close()
@@ -4289,6 +4588,10 @@ const SCENARIOS = [
   updateFromDeployed,
   updateBeforeRegistration,
   updateThatCannotInstall,
+  newVersionOnReturn,
+  newVersionOverWork,
+  newVersionInTwoTabs,
+  newVersionOverDecisions,
   behindAccess,
   leftWhileScriptsLoad,
   sessionEndedOverCopy,

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { batchDeleteMessage, bulkOutcomeCopy } from './selectionCopy'
 import { useTransactionSelection } from './useTransactionSelection'
 import type { ExpenseActions } from '../actions'
+import { isReloadHeld } from '../hooks/updateReloadHold'
 import { ToastContext } from '../hooks/useToast'
 
 function mockActions(overrides: Partial<ExpenseActions> = {}): ExpenseActions {
@@ -107,6 +108,21 @@ describe('bulkOutcomeCopy', () => {
     expect(bulkOutcomeCopy('Renamed', 14, 14, 'Netflix')).toBe('Renamed 14 transactions to Netflix')
     expect(bulkOutcomeCopy('Renamed', 1, 1, 'Netflix')).toBe('Renamed 1 transaction to Netflix')
     expect(bulkOutcomeCopy('Renamed', 3, 5, 'Netflix')).toBe('Renamed 3 of 5 transactions to Netflix')
+  })
+})
+
+describe('useTransactionSelection — a reload of the app', () => {
+  it('is held back while rows are being picked, which are kept nowhere else', () => {
+    const { result, unmount } = renderHook(() => useTransactionSelection(mockActions()))
+    expect(isReloadHeld()).toBe(false)
+    act(() => result.current.toggleSelectMode())
+    act(() => result.current.toggleSelected(1))
+    expect(isReloadHeld()).toBe(true)
+    act(() => result.current.toggleSelectMode())
+    expect(isReloadHeld()).toBe(false)
+    act(() => result.current.toggleSelectMode())
+    unmount()
+    expect(isReloadHeld()).toBe(false)
   })
 })
 

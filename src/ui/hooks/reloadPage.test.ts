@@ -25,3 +25,18 @@ it('tells the page that loads next whether anybody was there, as of when it load
   expect(reload).toHaveBeenCalledTimes(1)
   expect(takeNobodyHere()).toBe(true)
 })
+
+it('asks again when the page is still there as it is looked at again, as after a phone suspended it', () => {
+  const state = vi.spyOn(document, 'visibilityState', 'get')
+  const turn = (to: DocumentVisibilityState) => {
+    state.mockReturnValue(to)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  reload.mockClear()
+  reloadPageWhenNothingOpen()
+  turn('hidden')
+  expect(reload).toHaveBeenCalledTimes(1)
+  turn('visible')
+  expect(reload).toHaveBeenCalledTimes(2)
+  state.mockRestore()
+})

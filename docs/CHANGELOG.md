@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (A new version without closing the app)
+
+- **The app on your Home Screen now picks up a new version when you come back to it.** It used to stay on the one it was opened with until it was closed. If you were away for five minutes or more it looks for a new version and opens it, as soon as it has arrived. If you have started using the app by then, it waits until you leave it again.
+- **An import, an expense report or rows you have picked are no longer cut off by a new version.** It waits until you are done, as it already did for an open form.
+
 ## December 2026 (Nothing over the names in Analytics' tables)
 
 - **In Analytics' tables the first column now covers what scrolls under it.** In the Spending grid the dash of a month with nothing spent slid over the category's name, and in Safari thin strokes of the figures could show down the left edge of every table.
