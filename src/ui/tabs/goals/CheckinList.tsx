@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { GoalScenario, WealthAccount, WealthCheckin } from '#src/types.ts'
 import type { ExpenseActions } from '#src/ui/actions.ts'
 import { Card } from '#src/ui/components/primitives.tsx'
@@ -20,6 +20,8 @@ interface Props {
   plan: GoalScenario | null
   canWrite: boolean
   actions: ExpenseActions | undefined
+  /** What adds to the list, beside its title. */
+  control?: ReactNode
 }
 
 function accountName(
@@ -29,7 +31,7 @@ function accountName(
   return accounts.find((a) => a.id === id)?.name ?? `Account ${id}`
 }
 
-export function CheckinList({ checkins, accounts, plan, canWrite, actions }: Props) {
+export function CheckinList({ checkins, accounts, plan, canWrite, actions, control }: Props) {
   const format = useMoneyFormat()
   const inflationRate = useAssumedInflation()
   // A check-in is a month's worth of balances typed by hand and cannot be re-created
@@ -41,8 +43,7 @@ export function CheckinList({ checkins, accounts, plan, canWrite, actions }: Pro
   const sorted = [...checkins].sort((a, b) => (b.checkinDate > a.checkinDate ? 1 : -1))
 
   return (
-    <Card>
-      <h3 className={goalStyles.sectionTitle}>History</h3>
+    <Card title="History" titleLevel={3} control={control}>
       {plan?.planStartDate && sorted.length > 0 ? (
         <p className={goalStyles.chartHint}>
           The gap to the plan is for your investments, in {planMoneyLabel(plan.planStartDate, format)}.

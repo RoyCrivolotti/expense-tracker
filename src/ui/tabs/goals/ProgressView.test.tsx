@@ -45,9 +45,32 @@ describe('ProgressView', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: '+ Log check-in' })).toBeInTheDocument()
+    const log = screen.getByRole('button', { name: '+ Log check-in' })
+    const history = screen.getByRole('heading', { level: 3, name: 'History' }).closest('section')!
+    expect(history).toContainElement(log)
     expect(screen.queryByText('Wealth accounts')).not.toBeInTheDocument()
     expect(screen.queryByText('Milestones')).not.toBeInTheDocument()
+  })
+
+  it('puts the form in the place of the button that opens it, and brings the button back when it closes', () => {
+    render(
+      <ProgressView
+        accounts={[makeWealthAccount({ id: 1 })]}
+        checkins={[]}
+        milestones={[]}
+        reached={new Map()}
+        plan={null}
+        actions={makeActions()}
+        canWrite
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Log check-in' }))
+    expect(screen.getByRole('heading', { name: 'New check-in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Log check-in' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: '+ Log check-in' })).toBeInTheDocument()
   })
 
   it('hands the re-baseline button to the tab, which owns the plan and its draft', () => {
