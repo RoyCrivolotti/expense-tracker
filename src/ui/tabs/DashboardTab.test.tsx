@@ -95,6 +95,36 @@ describe('DashboardTab in two columns', () => {
     expect(order()).toEqual(['figures', 'statements', 'budgets', 'goals', 'recent'])
   })
 
+  it.each([false, true])('has each title and its control inside its card (two columns: %s)', (wide) => {
+    draw(wide)
+
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((h) => h.closest('section'))
+    expect(cards).toHaveLength(4)
+    expect(cards).not.toContain(null)
+    expect(new Set(cards).size).toBe(4)
+    const recent = screen.getByRole('heading', { name: 'Recent activity' }).closest('section')!
+    expect(within(recent).getByRole('radiogroup', { name: 'Recent activity sort' })).toBeInTheDocument()
+    expect(within(recent).getByText('Newest by transaction date.')).toBeInTheDocument()
+  })
+
+  it('has the sort of the budgets in their card once there is a budget to sort', () => {
+    const budgeted = buildExpenseModel(
+      makeDataset({
+        categories: [{ id: 1, name: 'Groceries', monthlyBudgetCents: 50_000, sortOrder: 0, active: true }],
+      }),
+    )
+    render(
+      <MoneyFormatProvider currencyCode="EUR" numberLocale="en-GB">
+        <DashboardTab model={budgeted} month="2026-12" />
+      </MoneyFormatProvider>,
+    )
+
+    const budgets = screen.getByRole('heading', { name: 'Budgets' }).closest('section')!
+    expect(within(budgets).getByText('Groceries')).toBeInTheDocument()
+    fireEvent.click(within(budgets).getByRole('radio', { name: 'Most over' }))
+    expect(within(budgets).getByRole('radio', { name: 'Most over' })).toBeChecked()
+  })
+
   it('reads down the left column, figures then budgets, before the right one', () => {
     draw(true)
 

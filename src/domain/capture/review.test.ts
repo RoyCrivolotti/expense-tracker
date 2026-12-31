@@ -4,7 +4,6 @@ import {
   buildMerchantIndex,
   merchantHistory,
   reviewReasons,
-  REVIEW_TEXT,
   type HistoryRow,
   type ReviewFacts,
 } from './review'
@@ -290,6 +289,7 @@ describe('reviewReasons', () => {
     ['no amount', { amountCents: null }, 'no-amount'],
     ['a zero amount', { amountCents: 0 }, 'zero-amount'],
     ['an investment', { suggestedType: 'investment' }, 'own-money'],
+    ['a refund', { suggestedType: 'refund' }, 'refund'],
     ['no merchant', { hasMerchant: false }, 'no-merchant'],
     ['no category', { categoryId: null }, 'no-category'],
     ['no account', { accountId: null }, 'no-account'],
@@ -321,14 +321,20 @@ describe('reviewReasons', () => {
     expect(reviewReasons({ ...clean, currency: null })).toEqual([])
   })
 
-  it('never allows one tap for a type the app cannot add in one tap: every suggested type is either added or sent to Review', () => {
+  it('allows one tap for an expense and income only: an investment, a refund and no type are sent to Review', () => {
     for (const suggestedType of ['expense', 'income', 'refund', 'investment', null] as const) {
       for (const amountCents of [null, 0, 1250]) {
         const reasons = reviewReasons({ ...clean, suggestedType, amountCents })
-        const addable =
-          suggestedType !== null && suggestedType !== 'investment' && amountCents !== null && amountCents > 0
+        const oneTapType = suggestedType === 'expense' || suggestedType === 'income'
+        const addable = oneTapType && amountCents !== null && amountCents > 0
         expect(reasons.length === 0, `${suggestedType} ${amountCents}`).toBe(addable)
       }
+    }
+  })
+
+  it('says only that it may be a refund, however settled the merchant is', () => {
+    for (const sightings of [MIN_SIGHTINGS, 40]) {
+      expect(reviewReasons({ ...clean, suggestedType: 'refund', sightings })).toEqual(['refund'])
     }
   })
 
@@ -336,13 +342,12 @@ describe('reviewReasons', () => {
     expect(reviewReasons({ ...clean, newShape: false, amountRelearned: false })).toEqual([])
   })
 
-  it('names the server’s reasons in plain words, the amount next to the other amount reasons', () => {
+  it('lists the server’s reasons in order, the amount next to the other amount reasons', () => {
     expect(reviewReasons({ ...clean, amountCents: 0, amountRelearned: true, newShape: true })).toEqual([
       'zero-amount',
       'amount-relearned',
       'new-shape',
     ])
-    expect([REVIEW_TEXT['new-shape'], REVIEW_TEXT['amount-relearned']]).toEqual(['New push wording', 'Amount re-read'])
   })
 
   it('lists every reason, not only the first', () => {
@@ -421,13 +426,11 @@ describe('a merchant saved once', () => {
     expect(reviewReasons({ ...base, manyNames: true })).toEqual(['mixed-description'])
     expect(reviewReasons({ ...base, manyNames: true, savedOnce: true })).toEqual(['saved-once'])
     expect(reviewReasons({ ...base, sightings: 2, settled: true, manyNames: true })).toEqual([])
-    expect([REVIEW_TEXT['still-learning'], REVIEW_TEXT['new-merchant']]).toEqual(['Still learning', 'New name'])
   })
 
   it('is new with no save, even when a caller says saved once', () => {
     expect(reviewReasons({ ...base, sightings: 0, savedOnce: true })).toEqual(['new-merchant'])
     expect(reviewReasons({ ...base, sightings: 1, savedOnce: true })).toEqual(['saved-once'])
     expect(reviewReasons({ ...base, sightings: 1 })).toEqual(['still-learning'])
-    expect(REVIEW_TEXT['saved-once']).toBe('Saved once')
   })
 })

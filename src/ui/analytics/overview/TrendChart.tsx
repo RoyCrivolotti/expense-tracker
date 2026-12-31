@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { ChartYAxis } from '#src/ui/charts/ChartYAxis.tsx'
 import { CHART_H, CHART_W, PAD, innerSize, yAt } from '#src/ui/charts/chartLayout.ts'
@@ -6,7 +6,8 @@ import { useChartFocus } from '#src/ui/charts/useChartFocus.ts'
 import { useSvgAnchor } from '#src/ui/charts/useSvgAnchor.ts'
 import { ChartHatchDefs } from '../shared/ChartHatchDefs'
 import type { TrendModel } from './trendChartModel'
-import { Bars, TrendCrosshair, TrendIncome, TrendLegend, TrendTooltip } from './trendChartParts'
+import { Bars, TrendCrosshair, TrendIncome, TrendLegend, TrendRules, TrendTooltip } from './trendChartParts'
+import { trendMarks } from './trendExtremes'
 import { trendHandlers } from './trendHandlers'
 import chartStyles from '#src/ui/charts/charts.module.css'
 import styles from './overview.module.css'
@@ -14,14 +15,17 @@ import styles from './overview.module.css'
 interface Props {
   model: TrendModel
   selectedMonth: string
+  /** The month that is not over yet, which is never marked as the lowest. */
+  openMonth: string
   onSelectMonth: (month: string) => void
 }
 
 /**
  * Spending bars (hatched where a card statement is still unpaid), the income
- * line, and the 12-month average spend. Clicking a month moves the page there.
+ * line, the 12-month average spend, and rules at the months with the most and the least
+ * spending. Clicking a month moves the page there.
  */
-export function TrendChart({ model, selectedMonth, onSelectMonth }: Props) {
+export function TrendChart({ model, selectedMonth, openMonth, onSelectMonth }: Props) {
   const format = useMoneyFormat()
   const { points, avgSpendCents, maxVal, ticks } = model
   const { w: innerW, h: innerH } = innerSize()
@@ -37,6 +41,8 @@ export function TrendChart({ model, selectedMonth, onSelectMonth }: Props) {
 
   const { onClick, onKeyDown } = trendHandlers(points, active, xForIndex, onSelectMonth, focusKeyDown)
 
+  const marks = useMemo(() => trendMarks(model, openMonth, format), [model, openMonth, format])
+
   if (points.length === 0) return null
 
   return (
@@ -49,13 +55,13 @@ export function TrendChart({ model, selectedMonth, onSelectMonth }: Props) {
           className={`${chartStyles.svg} ${styles.trendClickable}`}
           tabIndex={0}
           role="img"
-          aria-label="Spending bars and income line by month"
+          aria-label={marks.name}
           {...pointerHandlers}
           onKeyDown={onKeyDown}
           onClick={onClick}
         >
           <ChartHatchDefs stroke="var(--exp-expense)" />
-          <ChartYAxis maxVal={maxVal} ticks={ticks} innerH={innerH} />
+          <ChartYAxis maxVal={maxVal} ticks={ticks} innerH={innerH} unlabelled={marks.covered} />
           <line
             x1={PAD.left}
             x2={PAD.left + innerW}
@@ -72,12 +78,13 @@ export function TrendChart({ model, selectedMonth, onSelectMonth }: Props) {
             active={active}
             selectedMonth={selectedMonth}
           />
+          <TrendRules rules={marks.rules} format={format} />
           <TrendIncome points={points} xForIndex={xForIndex} maxVal={maxVal} innerH={innerH} />
           {focus && <TrendCrosshair x={xForIndex(active!)} innerH={innerH} />}
         </svg>
         {focus && <TrendTooltip focus={focus} anchor={anchor} wrapRef={wrapRef} format={format} />}
       </div>
-      <TrendLegend count={points.length} />
+      <TrendLegend count={points.length} extremes={marks.legend} />
     </figure>
   )
 }

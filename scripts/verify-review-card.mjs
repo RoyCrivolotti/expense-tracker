@@ -20,10 +20,12 @@ import { checkAnnounced } from './verifyReviewAnnounced.mjs'
 import { checkCardBillBlock, checkCardBillPair, checkCardBillRows } from './verifyReviewCardBill.mjs'
 import { checkCardFolds, checkFold, checkPressWhileFolding } from './verifyReviewFold.mjs'
 import { checkFocusClear } from './verifyReviewFocus.mjs'
+import { checkReviewDoubleTap } from './verifyReviewDoubleTap.mjs'
 import { checkMuteFits, checkMuteWording } from './verifyReviewMute.mjs'
 import { checkSameBlock, checkSameFits } from './verifyReviewSame.mjs'
 import { checkUndoClear, checkUndoLeave, checkUndoOrder, checkUndoPush } from './verifyReviewUndo.mjs'
 import { checkNameDoubt } from './verifyReviewDoubt.mjs'
+import { startReviewServer } from './verifyReviewServer.mjs'
 import { checkManyNames, checkNames } from './verifyReviewNames.mjs'
 import { checkPagerFits, checkPagerKeyboard, checkPagerMove } from './verifyReviewPager.mjs'
 import { openingGone } from './openingGone.mjs'
@@ -114,16 +116,43 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
+/** What the server answers the card with for these payments. */
+function listOf(recommendations) {
+  const dueCount = recommendations.filter((r) => countsOn(r, NOW.slice(0, 10))).length
+  return { recommendations, next: null, openCount: recommendations.length, dueCount }
+}
+
+/** Answers the list and the saves in place of the server. `refuse` turns the first save away. */
+async function answerInBrowser(
+  context,
+  all,
+  refuse,
+) {
+  // The list is read again after an answer to "Same payment?", and a yes takes a payment off it.
+  const gone = new Set()
+  context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
+  await context.route('**/api/recommendations?*', (route) =>
+    route.fulfill({ json: listOf(all.filter((r) => !gone.has(r.id))) }),
+  )
+  let refused = !refuse
+  await context.route('**/api/recommendations/*/submit', (route) => {
+    if (refused) return route.fulfill({ json: { id: 9000 } })
+    refused = true
+    return route.fulfill({ status: 409, json: REFUSAL })
+  })
+}
+
 /**
  * The Dashboard with one of the invented lists waiting, the card open unless `fold` says otherwise. `refuse` makes the
  * first save answer that the payment looks like an entry the person already has. Motion is off unless `motion` says.
- * `stepped` lets a check move the page's timers on by hand.
+ * `stepped` lets a check move the page's timers on by hand. `counted` answers the list and the decisions from a server
+ * (`verifyReviewServer.mjs`) and not in the browser, for a check of what arrives once the page has gone.
  */
 async function openCard(
   browser,
   viewport,
   set,
-  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce', stepped = false } = {},
+  { theme = 'dark', fold = 'open', refuse = false, motion = 'reduce', stepped = false, counted = false } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -135,20 +164,8 @@ async function openCard(
   if (stepped) await context.clock.install({ time: new Date(NOW) })
   else await context.clock.setFixedTime(new Date(NOW))
   const all = SETS[set]()
-  // The list is read again after an answer to "Same payment?", and a yes takes a payment off it.
-  const gone = new Set()
-  context.on('request', (r) => gone.add(/([^/]+)\/same$/.exec(r.url())?.[1]))
-  await context.route('**/api/recommendations?*', (route) => {
-    const recommendations = all.filter((r) => !gone.has(r.id))
-    const dueCount = recommendations.filter((r) => countsOn(r, NOW.slice(0, 10))).length
-    return route.fulfill({ json: { recommendations, next: null, openCount: recommendations.length, dueCount } })
-  })
-  let refused = !refuse
-  await context.route('**/api/recommendations/*/submit', (route) => {
-    if (refused) return route.fulfill({ json: { id: 9000 } })
-    refused = true
-    return route.fulfill({ status: 409, json: REFUSAL })
-  })
+  const server = counted ? await startReviewServer(BASE, listOf(all)) : null
+  if (!server) await answerInBrowser(context, all, refuse)
   const page = await context.newPage()
   await page.addInitScript(
     ([selected, folded]) => {
@@ -158,14 +175,14 @@ async function openCard(
     },
     [theme, fold],
   )
-  await page.goto(`${BASE}/`)
+  await page.goto(`${server?.origin ?? BASE}/`)
   await page
     .getByRole('heading', { name: /to review/i })
     .first()
     .waitFor({ timeout: 30000 })
   await openingGone(page)
   await page.waitForTimeout(400)
-  return { page, context }
+  return { page, context, server }
 }
 
 const dialog = (page) => page.getByRole('dialog', { name: 'Review payment' })
@@ -515,6 +532,20 @@ async function checkKeyboard(
   await page.waitForTimeout(150)
   let seen = await inView(sheet.getByRole('button', { name: "Don't add" }))
   check(where, 'a focused field without a phone keyboard leaves the bar in place', seen.ok, seen.at)
+  await description.fill('din')
+  await page.waitForTimeout(200)
+  const above = await sheet.evaluate((el) => {
+    const list = el.querySelector('[role="listbox"]')
+    const bar = list?.closest('form').querySelector('[data-pinned-foot]').getBoundingClientRect()
+    return bar && { list: list.getBoundingClientRect().bottom, bar: bar.top }
+  })
+  check(
+    where,
+    'suggestions without a phone keyboard end above the bar',
+    Boolean(above) && above.list <= above.bar,
+    above ? `list ends at ${px(above.list)}, bar starts at ${px(above.bar)}` : 'no list',
+  )
+  await description.fill('')
 
   await mark(true)
   await page.waitForTimeout(400)
@@ -871,6 +902,7 @@ async function main() {
         await checkPressWhileFolding({ ...helpers, card }, browser, PHONE)
         for (const viewport of [NARROW, SHORT, PHONE, WIDE]) await checkMuteWording(helpers, browser, viewport)
         for (const viewport of [NARROW, PHONE_393]) await checkMuteFits(helpers, browser, viewport)
+        await checkReviewDoubleTap({ ...helpers, card }, browser, PHONE)
         await checkUndoOrder({ ...helpers, card }, browser, PHONE)
         await checkUndoLeave({ ...helpers, card }, browser, PHONE)
         for (const viewport of [PHONE, WIDE]) await checkUndoPush({ ...helpers, card }, browser, viewport)
@@ -884,7 +916,7 @@ async function main() {
         for (const viewport of [NARROW, PHONE, WIDE]) await checkNames(helpers, browser, viewport)
         await checkNames(helpers, browser, PHONE, 'light')
         for (const viewport of [NARROW, WIDE]) await checkManyNames(helpers, browser, viewport)
-        for (const set of ['usual', 'spelling']) {
+        for (const set of ['usual', 'spelling', 'refund']) {
           for (const viewport of [NARROW, PHONE, WIDE]) await checkNameDoubt(bills, browser, viewport, set)
           await checkNameDoubt(bills, browser, PHONE, set, 'light')
         }

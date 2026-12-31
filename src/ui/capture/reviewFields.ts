@@ -245,6 +245,7 @@ export function transactionOf(view: ReviewView): NewTransaction | null {
     !view.oneTap ||
     type === null ||
     type === 'investment' ||
+    type === 'refund' ||
     amountCents === null ||
     accountId === null ||
     categoryId === null

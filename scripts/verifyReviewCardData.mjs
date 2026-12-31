@@ -207,6 +207,10 @@ const market6 = () =>
 
 const SEVEN = () => [coffee(), unnamed(), gym(), ...together(utility(), utilityNotice()), market(), salary()]
 
+/** A shop saved five times, from a kind of message whose saves make it a refund. */
+const shoesBack = () =>
+  pay(2500, 3, 10, 31, { suggestedType: 'refund', merchantRaw: 'ZAPATERIA EJEMPLO', s: said('Shoe shop', 5) })
+
 const more = () => [
   pay(210, 9, 9, 5, { merchantRaw: 'PANADERIA EJEMPLO', s: said('Bakery', 1) }),
   pay(1820, 8, 21, 40, { merchantRaw: ALERT('18,20'), s: said(null, null, { sightings: 0, settled: false }) }),
@@ -215,7 +219,7 @@ const more = () => [
   pay(30000, 6, 11, 0, { suggestedType: null, merchantRaw: 'Moved by you: 300,00 EUR to your savings pot' }),
   pay(1299, 5, 6, 0, { merchantRaw: 'STREAMING EJEMPLO', s: said('Streaming', 5) }),
   pay(4250, 4, 13, 20, { merchantRaw: 'FARMACIA EJEMPLO', s: said('Pharmacy', 6, { settled: false }) }),
-  pay(2500, 3, 10, 31, { suggestedType: 'refund', merchantRaw: 'ZAPATERIA EJEMPLO', s: said('Shoe shop', 5) }),
+  shoesBack(),
   pay(890, 2, 8, 50, { merchantRaw: 'KIOSCO EJEMPLO', s: said('Kiosk', null) }),
   pay(7800, 2, 22, 15, { merchantRaw: 'RESTAURANTE EJEMPLO', s: said('Restaurant', 2) }),
   parking(),
@@ -429,6 +433,8 @@ export const SETS = {
   pair: () => [coffee(), ...together(utility(), utilityNotice())],
   named: () => [coffee(), ...namedByNotice(), market()],
   ready: () => [coffee()],
+  /** Payments one more save settles: each has Review, and could be added from its form as it is. */
+  doubts: () => Array.from({ length: 14 }, gym),
   five: () => Array.from({ length: 5 }, coffee),
   longPair: LONG_PAIR,
   duplicates: DUPLICATES,
@@ -440,6 +446,7 @@ export const SETS = {
   undo: UNDO,
   usual: () => [coffee(), metroTicket()],
   spelling: () => [coffee(), viaCompany()],
+  refund: () => [coffee(), shoesBack()],
   names: () => [coffee(), takeaway()],
   manyNames: () => [coffee(), market6()],
   announced: ANNOUNCED,

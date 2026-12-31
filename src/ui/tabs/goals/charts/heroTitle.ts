@@ -31,6 +31,8 @@ export interface TitleWords {
   figure: string
   after: string
   cut: NameCut
+  /** The figure's place holds a word, not an amount: it is set quieter. */
+  noFigure?: true
 }
 
 /** A phone keeps a name this long to two lines; a shorter one wraps whole. */
@@ -156,5 +158,24 @@ export function heroTitleWords(
     figure: money(reading.endCents),
     after: ` invested ${when}`,
     cut: nameCut(subject, others),
+  }
+}
+
+/**
+ * The title while the line it is about is hidden: it says so, and gives no figure for a line that is not drawn. The word
+ * stands where the figure does, so the chips and the chart under the title stay where they are as a tap hides the line.
+ */
+export function hiddenTitleWords(
+  name: string | null,
+  others: readonly string[] = [],
+): TitleWords {
+  const subject = name ?? 'The unsaved draft'
+  return {
+    name: subject,
+    lead: ' is ',
+    figure: 'hidden',
+    after: ' on the chart',
+    cut: nameCut(subject, others),
+    noFigure: true,
   }
 }

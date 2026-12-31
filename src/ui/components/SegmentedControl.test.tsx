@@ -36,6 +36,14 @@ describe('SegmentedControl', () => {
     expect(tall({ layout: 'compact', size: 'tall' })).toBe(false)
   })
 
+  it('is drawn for a card only when asked to be', () => {
+    const group = () => screen.getByRole('radiogroup').className
+    const { rerender } = render(<SegmentedControl options={options} value="a" onChange={vi.fn()} ariaLabel="Test" />)
+    expect(group()).not.toMatch(/groupCard/)
+    rerender(<SegmentedControl options={options} value="a" onChange={vi.fn()} ariaLabel="Test" layout="card" />)
+    expect(group()).toMatch(/groupCard/)
+  })
+
   describe('with the keyboard', () => {
     const three = [
       { value: 'a', label: 'A' },

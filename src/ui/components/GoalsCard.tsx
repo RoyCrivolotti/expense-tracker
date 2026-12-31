@@ -1,6 +1,6 @@
 import type { ExpenseDataset } from '#src/types.ts'
 import { trackVerdict, type TrackStatus } from '#src/engine/index.ts'
-import { Card, EmptyState, SectionTitle } from './primitives'
+import { Card, EmptyState } from './primitives'
 import { useAssumedInflation } from '../hooks/assumedInflationContext'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { formatMoneyShort } from '../tabs/goals/chartTheme'
@@ -69,16 +69,13 @@ function TrackBadge({ status, format, planMoney }: TrackBadgeProps) {
 
 function GoalsEmpty({ dataset, onOpenGoals }: { dataset: ExpenseDataset; onOpenGoals: (() => void) | undefined }) {
   return (
-    <>
-      <SectionTitle>Goals</SectionTitle>
-      <Card>
-        <EmptyState actionLabel={onOpenGoals ? 'Open Goals' : undefined} onAction={onOpenGoals}>
-          {dataset.goalScenarios.length > 0
-            ? 'Pick one of your scenarios as your plan under Goals, and this card will track it.'
-            : 'A long-range plan: what you invest each month and where that leads in 10, 20 or 30 years.'}
-        </EmptyState>
-      </Card>
-    </>
+    <Card title="Goals">
+      <EmptyState actionLabel={onOpenGoals ? 'Open Goals' : undefined} onAction={onOpenGoals}>
+        {dataset.goalScenarios.length > 0
+          ? 'Pick one of your scenarios as your plan under Goals, and this card will track it.'
+          : 'A long-range plan: what you invest each month and where that leads in 10, 20 or 30 years.'}
+      </EmptyState>
+    </Card>
   )
 }
 
@@ -92,31 +89,32 @@ export function GoalsCard({ dataset, onOpenGoals, onLogCheckin }: GoalsCardProps
   }
 
   return (
-    <>
-      <SectionTitle>
-        Goals
-        {onOpenGoals ? (
-          <>
-            {' '}
-            <button type="button" className={styles.openLink} onClick={onOpenGoals}>
-              View projections
-            </button>
-          </>
-        ) : null}
-      </SectionTitle>
-      <Card>
-        <p className={styles.primary}>{headline.primary}</p>
-        <p className={styles.secondary}>{headline.secondary}</p>
-        {track ? (
-          <TrackBadge status={track} format={format} planMoney={planMoneyLabel(scenario?.planStartDate, format)} />
-        ) : null}
-        {onLogCheckin ? <CheckinNudge dataset={dataset} onLogCheckin={onLogCheckin} /> : null}
-        {onOpenGoals ? (
-          <button type="button" className={styles.cta} onClick={onOpenGoals}>
-            Open Goals
-          </button>
-        ) : null}
-      </Card>
-    </>
+    <Card
+      title={
+        <>
+          Goals
+          {onOpenGoals ? (
+            <>
+              {' '}
+              <button type="button" className={styles.openLink} onClick={onOpenGoals}>
+                View projections
+              </button>
+            </>
+          ) : null}
+        </>
+      }
+    >
+      <p className={styles.primary}>{headline.primary}</p>
+      <p className={styles.secondary}>{headline.secondary}</p>
+      {track ? (
+        <TrackBadge status={track} format={format} planMoney={planMoneyLabel(scenario?.planStartDate, format)} />
+      ) : null}
+      {onLogCheckin ? <CheckinNudge dataset={dataset} onLogCheckin={onLogCheckin} /> : null}
+      {onOpenGoals ? (
+        <button type="button" className={styles.cta} onClick={onOpenGoals}>
+          Open Goals
+        </button>
+      ) : null}
+    </Card>
   )
 }

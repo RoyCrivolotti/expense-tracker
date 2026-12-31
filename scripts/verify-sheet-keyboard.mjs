@@ -6,8 +6,9 @@
  * adding a category or an account, editing a category, an account, a flag, a label, an installment plan or the opening
  * balances, the filters, starting a copy of a plan later, recording a reimbursement, and each step of running setup
  * again. Adding a flag or a label is the same form as editing one, and the To review card's sheets have their own
- * keyboard checks in `verify-review-card.mjs`. And of the suggestions under the description of a payment being edited: in
- * sight above the keyboard and below the header at every size, and on a computer.
+ * keyboard checks in `verify-review-card.mjs`. And of the suggestions under a description, in the four forms that have
+ * them (a payment being edited, one being added, several being added, several edited at once): in sight above the
+ * keyboard and below the header at every size, and on a computer, with Escape closing the list alone.
  *
  * A headless browser draws no keyboard. As in `verify-review-card.mjs`, the window is cut to the room a keyboard
  * leaves and the page is marked the way `useKeyboardOpen` marks it on a phone. What only a phone shows is not
@@ -102,17 +103,18 @@ async function waitForServer(ms = 30000) {
   throw new Error('Dev server did not start')
 }
 
-/** The Transactions tab of the demo instance, on a phone, motion off. */
+/** The Transactions tab of the demo instance, on a phone, motion off unless it is asked for. */
 async function openList(
   browser,
   phone,
+  { motion = false } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width: phone.width, height: phone.height },
     deviceScaleFactor: 2,
     locale: 'en-GB',
     colorScheme: 'dark',
-    reducedMotion: 'reduce',
+    reducedMotion: motion ? 'no-preference' : 'reduce',
   })
   const page = await context.newPage()
   await page.goto(BASE)
@@ -383,6 +385,45 @@ async function checkEditLists(
   await context.close()
 }
 
+const enoughInSight = (
+  list,
+  screen,
+) => list?.rows > IN_SIGHT && list.whole >= screen.inSightHere
+
+/** The open list is wholly inside what the sheet shows, with enough of its rows and the field in sight. */
+async function checkListInSight(
+  page,
+  sheet,
+  box,
+  screen,
+  where,
+) {
+  const at = await listPlace(sheet)
+  check(
+    where,
+    'the list is below the header and above the foot of what the sheet shows',
+    at !== null && at.top >= at.header && at.bottom <= at.foot + 0.5,
+    at && `${px(at.top)}..${px(at.bottom)}, header ends ${px(at.header)}, foot ${px(at.foot)}`,
+  )
+  check(
+    where,
+    `at least ${screen.inSightHere} suggestions are in sight`,
+    enoughInSight(at, screen),
+    `${at?.whole} of ${at?.rows}`,
+  )
+  const field = await placeOf(page, box)
+  check(where, 'the field is whole, below the header', inSight(field) && field.top >= at?.header, JSON.stringify(field))
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForTimeout(100)
+  check(
+    where,
+    'the arrow keys bring the last suggestion in sight',
+    (await listPlace(sheet))?.activeInSight === true,
+    JSON.stringify(await listPlace(sheet)),
+  )
+}
+
 /**
  * The suggestions of a payment being edited: none until something is typed, then a list that is wholly inside what the
  * sheet shows, and a pick that changes the description and nothing else.
@@ -403,26 +444,7 @@ async function checkEditList(
   // A letter the long name has none of, so that every row is one line.
   await box.fill('s')
   await page.waitForTimeout(150)
-  const at = await listPlace(sheet)
-  check(
-    where,
-    'the list is below the header and above the foot of what the sheet shows',
-    at !== null && at.top >= at.header && at.bottom <= at.foot + 0.5,
-    at && `${px(at.top)}..${px(at.bottom)}, header ends ${px(at.header)}, foot ${px(at.foot)}`,
-  )
-  const enough = (list) => list?.rows > IN_SIGHT && list.whole >= screen.inSightHere
-  check(where, `at least ${screen.inSightHere} suggestions are in sight`, enough(at), `${at?.whole} of ${at?.rows}`)
-  const field = await placeOf(page, box)
-  check(where, 'the field is whole, below the header', inSight(field) && field.top >= at?.header, JSON.stringify(field))
-  await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('ArrowUp')
-  await page.waitForTimeout(100)
-  check(
-    where,
-    'the arrow keys bring the last suggestion in sight',
-    (await listPlace(sheet))?.activeInSight === true,
-    JSON.stringify(await listPlace(sheet)),
-  )
+  await checkListInSight(page, sheet, box, screen, where)
 
   await box.fill('longmerchant')
   await page.waitForTimeout(150)
@@ -449,7 +471,7 @@ async function checkEditList(
     check(
       where,
       'a list that was open as the keyboard came up is fitted above it',
-      enough(risen) && risen.bottom <= risen.foot + 0.5,
+      enoughInSight(risen, screen) && risen.bottom <= risen.foot + 0.5,
       JSON.stringify(risen),
     )
   }
@@ -464,7 +486,151 @@ async function checkEditList(
   )
 }
 
+/**
+ * The other forms with suggestions under a description, whether closing one with text typed asks first, and how many
+ * suggestions the shortest phone shows with the text at 150% (a title of three lines leaves "adding several" room for one).
+ */
+const LIST_FORMS = [
+  {
+    name: 'adding a payment',
+    open: (page) => addNew(page),
+    save: (sheet) => submit(sheet),
+    asks: true,
+    shortest: 2,
+  },
+  {
+    name: 'adding several',
+    open: (page) => addSeveral(page),
+    save: (sheet) => sheet.getByRole('button', { name: /^Add \d+ transactions?$/ }),
+    asks: true,
+    shortest: 1,
+  },
+  {
+    name: 'editing several at once',
+    open: (page) => editSeveral(page),
+    save: (sheet) => sheet.getByRole('button', { name: 'Apply changes' }),
+    asks: false,
+    shortest: 2,
+  },
+]
+
+/** The suggestions of each other form, with the text at 100 and 150%, and those of a letter typed as the keyboard rises. */
+async function checkOtherLists(
+  browser,
+  screen,
+) {
+  for (const form of LIST_FORMS) {
+    for (const text of [16, 24]) {
+      const inSightHere = screen.name === SHORTEST.name && text === SHORTEST.text ? form.shortest : IN_SIGHT
+      const { context, page } = await openList(browser, screen)
+      await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), text)
+      await checkOtherList(
+        page,
+        { ...screen, inSightHere },
+        form,
+        `${screen.name} at ${(text / 16) * 100}% ${form.name}, suggestions`,
+      )
+      await context.close()
+    }
+  }
+  if (screen.keyboardUp) await checkEarlyLetter(browser, screen)
+}
+
+async function checkOtherList(
+  page,
+  screen,
+  form,
+  where,
+) {
+  await form.open(page)
+  const sheet = page.getByRole('dialog').last()
+  const box = sheet.getByRole('combobox', { name: 'Description', exact: true }).filter({ visible: true }).first()
+  await box.click()
+  if (screen.keyboardUp) await keyboardUp(page, screen)
+  await box.fill('s')
+  await page.waitForTimeout(150)
+  await checkListInSight(page, sheet, box, screen, where)
+  const save = await form.save(sheet).boundingBox()
+  const list = await listPlace(sheet)
+  check(
+    where,
+    'the list does not cover the main button',
+    save === null || list.bottom <= save.y || save.y >= list.foot,
+    `list ends ${px(list.bottom)}, button at ${px(save?.y ?? 0)}`,
+  )
+
+  const question = page.getByRole('button', { name: 'Discard', exact: true })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  check(
+    where,
+    'Escape closes the list, and neither closes the sheet nor asks about it',
+    (await listPlace(sheet)) === null && (await box.isVisible()) && (await question.count()) === 0,
+  )
+  // At the end, whatever is typed: the sheet's own trap puts the caret there or at the start.
+  await box.press('End')
+  await page.keyboard.type('h')
+  await page.waitForTimeout(150)
+  check(where, 'the list comes back when typing goes on', (await listPlace(sheet)) !== null)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  check(
+    where,
+    form.asks ? 'the next Escape asks about what was typed' : 'the next Escape closes the sheet',
+    form.asks ? (await question.count()) === 1 : !(await box.isVisible()),
+  )
+}
+
+/**
+ * A first letter typed while the keyboard is still coming up, with motion on: the glide that puts the field at the top
+ * (`useFieldReveal`) is still under way when the list opens, and has to leave the list its room.
+ */
+async function checkEarlyLetter(
+  browser,
+  screen,
+) {
+  const { context, page } = await openList(browser, screen, { motion: true })
+  await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), SHORTEST.text)
+  await addNew(page)
+  const sheet = page.getByRole('dialog').last()
+  await page.waitForTimeout(400)
+  await description(sheet).click()
+  await page.setViewportSize({ width: screen.width, height: screen.keyboardUp })
+  await page.waitForTimeout(100)
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-keyboard-open', true))
+  await page.waitForTimeout(50)
+  await page.keyboard.type('s')
+  await page.waitForTimeout(700)
+  const list = await listPlace(sheet)
+  const enough = screen.name === SHORTEST.name ? SHORTEST.inSight : IN_SIGHT
+  check(
+    `${screen.name} at 150% adding a payment, a letter typed as the keyboard rises`,
+    `at least ${enough} suggestions are in sight`,
+    list?.whole >= enough && list.bottom <= list.foot + 0.5,
+    JSON.stringify(list),
+  )
+  await context.close()
+}
+
 const addNew = (page) => page.getByRole('button', { name: 'Add transaction', exact: true }).first().click()
+/** Several at once, the form with a row for each. */
+async function addSeveral(page) {
+  await addNew(page)
+  await page
+    .getByRole('button', { name: 'Add multiple' })
+    .or(page.getByRole('tab', { name: 'Add multiple' }))
+    .click()
+}
+/** One row ticked and its description chosen to be changed. */
+async function editSeveral(page) {
+  await page.getByRole('button', { name: 'Transactions' }).first().click()
+  await page.getByRole('button', { name: 'Select', exact: true }).first().click()
+  await page.locator('label').filter({ hasText: 'Weekly shop' }).first().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Edit selected' })
+  await sheet.getByRole('checkbox', { name: 'Description', exact: true }).check()
+}
 /** An expense from the demo data, opened for editing. */
 const editOne = (page) => page.getByText('Dining out').first().click()
 const amount = (sheet) => sheet.getByRole('textbox', { name: /^Amount/ }).first()
@@ -532,13 +698,7 @@ const CASES = [
   { name: 'adding a payment, Description by the arrow', open: addNew, field: description, save: submit, from: amount },
   {
     name: 'adding several, a row amount',
-    open: async (page) => {
-      await addNew(page)
-      await page
-        .getByRole('button', { name: 'Add multiple' })
-        .or(page.getByRole('tab', { name: 'Add multiple' }))
-        .click()
-    },
+    open: (page) => addSeveral(page),
     field: (sheet) => sheet.getByLabel('Amount', { exact: true }).filter({ visible: true }).first(),
     save: (sheet) => sheet.getByRole('button', { name: /^Add \d+ transactions?$/ }),
   },
@@ -712,14 +872,7 @@ const CASES = [
   },
   {
     name: 'editing several at once, the description',
-    open: async (page) => {
-      await page.getByRole('button', { name: 'Transactions' }).first().click()
-      await page.getByRole('button', { name: 'Select', exact: true }).first().click()
-      await page.locator('label').filter({ hasText: 'Weekly shop' }).first().click()
-      await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
-      const sheet = page.getByRole('dialog', { name: 'Edit selected' })
-      await sheet.getByRole('checkbox', { name: 'Description', exact: true }).check()
-    },
+    open: (page) => editSeveral(page),
     field: (sheet) => sheet.getByPlaceholder('e.g. Netflix'),
     save: (sheet) => sheet.getByRole('button', { name: 'Apply changes' }),
   },
@@ -738,6 +891,8 @@ async function main() {
         for (const phone of PHONES) for (const c of CASES.filter(chosen)) await checkSheet(browser, phone, c)
         const lists = chosen({ name: 'editing a payment, suggestions' }) ? [...PHONES, ...LIST_SCREENS] : []
         for (const screen of lists) await checkEditLists(browser, screen)
+        const others = chosen({ name: 'adding a payment, suggestions' }) ? [...PHONES, ...LIST_SCREENS] : []
+        for (const screen of others) await checkOtherLists(browser, screen)
       } finally {
         await browser.close()
       }

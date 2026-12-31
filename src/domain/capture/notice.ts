@@ -52,7 +52,7 @@ export interface NoticeContext {
   rolloverDay: number
 }
 
-type ReadyType = 'expense' | 'income' | 'refund'
+type ReadyType = 'expense' | 'income'
 
 /** A look names its reason; an announcement also the day the bank named (`due`), which the notification shows. */
 export type Verdict =
@@ -246,8 +246,8 @@ export function paymentNotice(
     twice: p.samePayment?.stays === 'other',
     verdict:
       reason === undefined
-        ? // No reason means `reviewReasons` found neither `own-money` nor `no-category`, and no series filled the
-          // fields: a type one tap may add, and the person's own category, still in use.
+        ? // No reason means `reviewReasons` found no `own-money`, `refund` or `no-category`, and no series filled
+          // the fields: a type one tap may add, and the person's own category, still in use.
           {
             ready: true,
             type: fields.type as ReadyType,

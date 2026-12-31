@@ -30,6 +30,8 @@
 .option {
   padding: 0.55rem 0.7rem;
   font-size: 0.92rem;
+  /* A name with no space in it breaks onto the next line instead of making the list scroll sideways. */
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .optionActive {
@@ -37,11 +39,11 @@
   color: var(--color-accent);
 }
 
-/* Under the sheet's header where it sticks (3 in Modal.module.css), so the open list scrolls beneath it and Close stays. */
-.correcting {
-  z-index: 2;
-}
-/* A name with no space in it breaks onto the next line instead of making the list scroll sideways. */
-.correcting .option {
-  overflow-wrap: anywhere;
+/*
+ * While its list is open: over the fields after it, and under what sticks to the sheet's top (2 and 3 in Review.module.css
+ * and Modal.module.css) and the buttons pinned to its foot (1 in TransactionForm.module.css, and later in the page), so
+ * the list scrolls beneath them. Only then, or in a form with several of these boxes the next one would lie over the list.
+ */
+.open {
+  z-index: 1;
 }

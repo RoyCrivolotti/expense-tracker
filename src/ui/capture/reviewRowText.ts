@@ -134,6 +134,7 @@ const NOTES: readonly Rule[] = [
   (v) => (has(v, 'zero-amount') ? need('Amount is zero') : null),
   (v) => (has(v, 'amount-relearned') ? need('Check the amount') : null),
   (v) => (has(v, 'own-money') ? need(v.type === null ? 'Pick a type' : 'Check the type') : null),
+  (v) => (has(v, 'refund') ? need('Is it a refund?') : null),
   (v) =>
     v.hint?.kind === 'choose'
       ? need(paymentDirection(v.type) === 'in' ? 'Which monthly payment?' : 'Which monthly bill?')
@@ -180,7 +181,7 @@ export function rowNote(
     const note = rule(view, place, today, format)
     if (note) return note
   }
-  return plain(`${view.type === 'refund' ? 'Refund · ' : ''}${view.categoryName ?? ''}`)
+  return plain(view.categoryName ?? '')
 }
 
 /**

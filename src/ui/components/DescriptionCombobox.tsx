@@ -10,8 +10,7 @@ interface DescriptionComboboxProps {
   placeholder?: string
   /**
    * The box opens holding a saved description that is being corrected. The list then waits for typing instead of opening
-   * with the focus, leaves out what the box already says (the row being edited is in the index too), and keeps Escape to
-   * itself while it is open, so that the sheet stays.
+   * with the focus, and leaves out what the box already says (the row being edited is in the index too).
    */
   correcting?: boolean
   onChange: (value: string) => void
@@ -32,7 +31,7 @@ function useOffered(
   value: string,
   correcting: boolean,
 ) {
-  // Whether the list may show: from the focus on, or from the first key typed when correcting.
+  // Whether the list may show: from the first key typed, or from the focus on unless correcting.
   const [listening, setListening] = useState(false)
   // The suggestion that is highlighted, not its place in the list: older matches can arrive and move it, and Enter has to
   // accept the one the user chose.
@@ -70,7 +69,7 @@ export function DescriptionCombobox({
   }
 
   return (
-    <div className={correcting ? `${styles.combobox} ${styles.correcting}` : styles.combobox} ref={rootRef}>
+    <div className={open ? `${styles.combobox} ${styles.open}` : styles.combobox} ref={rootRef}>
       <ComboboxInput
         listId={listId}
         rootRef={rootRef}
@@ -79,9 +78,8 @@ export function DescriptionCombobox({
         open={open}
         highlight={highlight}
         suggestions={suggestions}
-        ownsEscape={correcting}
         onChange={(next) => {
-          if (correcting) setListening(true)
+          setListening(true)
           onChange(next)
         }}
         onFocus={() => {
@@ -93,13 +91,7 @@ export function DescriptionCombobox({
         onPick={pick}
       />
       {open && (
-        <DescriptionSuggestionList
-          listId={listId}
-          suggestions={suggestions}
-          highlight={highlight}
-          inSight={correcting}
-          onPick={pick}
-        />
+        <DescriptionSuggestionList listId={listId} suggestions={suggestions} highlight={highlight} onPick={pick} />
       )}
     </div>
   )

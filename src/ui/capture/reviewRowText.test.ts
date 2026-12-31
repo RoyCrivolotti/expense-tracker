@@ -87,8 +87,8 @@ const KINDS: Kind[] = [
     view: view({ suggestedType: 'refund', amountCents: 2500 }),
     title: 'Cafe Example',
     amount: '+25,00 €',
-    note: ['Refund · Eating out', 'plain'],
-    button: 'add',
+    note: ['Is it a refund?', 'need'],
+    button: 'review',
     when: ['Today', '09:41'],
   },
   {
@@ -406,6 +406,7 @@ const PRIORITY: Array<[string, Partial<ReviewView>, { failed?: boolean; not?: st
   ['Amount is zero', reason('zero-amount')],
   ['Check the amount', reason('amount-relearned')],
   ['Pick a type', { ...reason('own-money'), type: null }],
+  ['Is it a refund?', { ...reason('refund'), type: 'refund' }],
   ['Which monthly bill?', { hint: TWO_SERIES }, { not: ['Monthly, due 10 Nov'] }],
   ['Which account?', reason('no-account')],
   ['Usually 5,99\u00a0€', { ...reason('other-price'), usualCents: 599 }],

@@ -3,7 +3,7 @@ import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
 import type { Transaction } from '#src/types.ts'
 import { latestTransactions, recentlyAdded } from '#src/engine/index.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { TransactionList } from '../components/TransactionList'
 import styles from './tabs.module.css'
@@ -66,25 +66,30 @@ export function DashboardRecentActivity({ model, month, actions, wrapDescription
   )
 
   return (
-    <>
-      <div className={styles.sectionHeader}>
-        <SectionTitle>Recent activity</SectionTitle>
-        <SegmentedControl options={ACTIVITY_MODES} value={mode} onChange={setMode} ariaLabel="Recent activity sort" />
-      </div>
-      <p className={styles.activityHint}>{ACTIVITY_HINTS[mode]}</p>
-      <Card>
-        <TransactionList
-          rows={activity.map((txn) => ({ kind: 'transaction' as const, txn }))}
-          lookup={lookup}
-          flat
-          showDate
-          listMonth={month}
-          accountEmpty={model.months.length === 0}
-          canAdd={Boolean(actions)}
-          wrapDescriptions={wrapDescriptions}
-          {...(actions ? { onSelect: actions.onEdit } : {})}
+    <Card
+      title="Recent activity"
+      control={
+        <SegmentedControl
+          options={ACTIVITY_MODES}
+          value={mode}
+          onChange={setMode}
+          ariaLabel="Recent activity sort"
+          layout="card"
         />
-      </Card>
-    </>
+      }
+    >
+      <p className={styles.activityHint}>{ACTIVITY_HINTS[mode]}</p>
+      <TransactionList
+        rows={activity.map((txn) => ({ kind: 'transaction' as const, txn }))}
+        lookup={lookup}
+        flat
+        showDate
+        listMonth={month}
+        accountEmpty={model.months.length === 0}
+        canAdd={Boolean(actions)}
+        wrapDescriptions={wrapDescriptions}
+        {...(actions ? { onSelect: actions.onEdit } : {})}
+      />
+    </Card>
   )
 }

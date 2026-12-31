@@ -17,8 +17,11 @@ interface SegmentedControlProps<T extends string> {
   value: T
   onChange: (value: T) => void
   ariaLabel: string
-  /** compact: inline pill. bar: full-width equal segments. scroll: horizontal chip row. */
-  layout?: 'compact' | 'bar' | 'scroll'
+  /**
+   * compact: inline pill. bar: full-width equal segments. scroll: horizontal chip row. card: the pill beside a card's
+   * title, which never outgrows the card (its labels take a second line) and takes a tap over a finger's height.
+   */
+  layout?: 'compact' | 'bar' | 'scroll' | 'card'
   /**
    * tall: a bar that fills the height it is given, with one-line labels and segments as tall as
    * the bar. For the control a page is navigated by, where a thumb must hit it mid-scroll.
@@ -65,7 +68,9 @@ export function SegmentedControl<T extends string>({
       ? `${styles.group} ${styles.groupBar}${size === 'tall' ? ` ${styles.tall}` : ''}`
       : layout === 'scroll'
         ? `${styles.group} ${styles.groupScroll}`
-        : styles.group
+        : layout === 'card'
+          ? `${styles.group} ${styles.groupCard}`
+          : styles.group
   const group = useRef<HTMLDivElement>(null)
   const selected = options.findIndex((o) => o.value === value)
   const { stop, onKeyDown } = useRadioGroupKeys({

@@ -7,9 +7,8 @@ import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import type { ValueTagSpec } from '#src/ui/charts/valueTags.ts'
 import { formatMoneyShort } from '../chartTheme'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
-import { fromTodayPoints } from './fromTodayLine'
 import { HERO_WINDOWS, clipToWindow, heroWindowsFor, insideWindow, type HeroWindowKey } from './heroWindow'
-import { PLAN_COLOR, inkOn } from '../scenarioInk'
+import { inkOn } from '../scenarioInk'
 import { bandSeries, buildSeries, scenarioLines, type HeroAxis } from './heroSeries'
 
 /**
@@ -42,68 +41,16 @@ export function useHeroWindow(
   return { heroWindow, setHeroWindow, heroWindows, windowYears: isHero ? chosen : null }
 }
 
-/**
- * The plan from the latest check-in, hero only: the same assumptions projected from the
- * balance actually there, drawn from the check-in's place on the plan's axis as a dotted
- * line in the plan's colour, so ahead or behind can be read on into the future rather than
- * only as a gap today.
- */
-export function useFromTodaySeries(
-  isHero: boolean,
-  fromToday: PlanFromToday | null | undefined,
-  inflationRate: number,
-  windowYears: number | null,
-  extentYears: number,
-  planOffset: number,
-): ChartSeries | null {
-  return useMemo(() => {
-    if (!isHero || !fromToday) return null
-    const limit = windowYears ?? extentYears
-    const all = fromTodayPoints(fromToday, inflationRate, planOffset)
-    const points = all.filter((p) => p.xIndex <= limit)
-    // The steps sit a fraction of a year past the axis' own (the check-in is not on a year), so
-    // the last one inside the window stops short of it, and the line has no value at the final
-    // year. Carry it there along the step it is cut from.
-    const last = points[points.length - 1]
-    const next = all[points.length]
-    if (last && next && last.xIndex < limit) {
-      const t = (limit - last.xIndex) / (next.xIndex - last.xIndex)
-      points.push({ xIndex: limit, value: Math.round(last.value + t * (next.value - last.value)) })
-    }
-    if (points.length < 2) return null
-    return {
-      id: 'from-today',
-      color: PLAN_COLOR,
-      values: [],
-      kind: 'scatter',
-      points,
-      connect: true,
-      dashed: true,
-      dots: false,
-      tagged: true,
-    }
-  }, [isHero, fromToday, inflationRate, windowYears, extentYears, planOffset])
-}
-
-/** The from-today line as drawn, with the legend label it goes under. */
-export function fromTodayDrawing(
-  realPoints: ChartSeries[],
-  fromToday: PlanFromToday | null | undefined,
-): { line: ChartSeries | null; label: string } {
-  const line = realPoints[0] ?? null
-  return { line, label: fromToday ? `${fromToday.scenario.name}, from today` : '' }
-}
-
-/** The draft at a return three points either side, hero only: a sensitivity to the return, not a range of likely outcomes. */
+/** The draft at a return three points either side, on the hero and with its line only: a sensitivity to the return, not a range of likely outcomes. */
 export function useBandSeries(
-  isHero: boolean,
+  shown: boolean,
   draft: NewGoalScenario,
   inflationRate: number,
   offsetYears: number,
 ): ChartSeries | null {
   return useMemo(
-    () => (isHero ? bandSeries(draft, offsetYears, inflationRate) : null),
-    [isHero, draft, inflationRate, offsetYears],
+    () => (shown ? bandSeries(draft, offsetYears, inflationRate) : null),
+    [shown, draft, inflationRate, offsetYears],
   )
 }
 
@@ -169,13 +116,13 @@ export function useWindowedSeries(
 }
 
 export function useLifeEventMarkers(
-  isHero: boolean,
+  shown: boolean,
   draft: NewGoalScenario,
   windowYears: number | null,
   offsetYears: number,
 ) {
   return useMemo(() => {
-    if (!isHero) return []
+    if (!shown) return []
     return (draft.lifeEvents ?? [])
       .filter((ev) => ev.year >= 1 && ev.year <= draft.horizonYears && insideWindow(offsetYears + ev.year, windowYears))
       .map((ev) => ({
@@ -184,7 +131,7 @@ export function useLifeEventMarkers(
         amountCents: ev.amountCents,
         ...(offsetYears > 0 ? { year: ev.year } : {}),
       }))
-  }, [isHero, draft.lifeEvents, draft.horizonYears, windowYears, offsetYears])
+  }, [shown, draft.lifeEvents, draft.horizonYears, windowYears, offsetYears])
 }
 
 /**

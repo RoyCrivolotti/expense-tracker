@@ -150,7 +150,7 @@ describe('OverviewView', () => {
     // Pointer capture retargets clicks to the svg, so the svg maps x to a month.
     // jsdom has no CTM; an identity transform stands in for it.
     const { onSelectMonth } = renderView()
-    const svg = screen.getByRole('img', { name: 'Spending bars and income line by month' })
+    const svg = screen.getByRole('img', { name: /^Spending bars and income line by month/ })
     Object.assign(svg, {
       getScreenCTM: () => ({ inverse: () => 'identity' }),
       createSVGPoint: () => {
@@ -162,9 +162,27 @@ describe('OverviewView', () => {
     expect(onSelectMonth).toHaveBeenCalledWith('2025-12')
   })
 
+  it('tells the trend which month is not over, so its spending so far is not called the lowest', () => {
+    const start = buildExpenseModel(
+      makeDataset({
+        transactions: [
+          txn({ date: '2026-01-04', budgetMonth: '2026-01', description: 'Shop', amountCents: 90_000 }),
+          txn({ date: '2026-02-04', budgetMonth: '2026-02', description: 'Shop', amountCents: 60_000 }),
+          txn({ date: '2026-03-04', budgetMonth: '2026-03', description: 'Shop', amountCents: 20_000 }),
+        ],
+      }),
+    )
+    renderView({ model: start })
+    expect(
+      screen.getByRole('img', {
+        name: /highest at 900 € in Jan and, of the finished months, lowest at 600 € in Feb\.$/,
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('selects the keyboard-focused trend month with Enter', () => {
     const { onSelectMonth } = renderView()
-    const svg = screen.getByRole('img', { name: 'Spending bars and income line by month' })
+    const svg = screen.getByRole('img', { name: /^Spending bars and income line by month/ })
     fireEvent.keyDown(svg, { key: 'ArrowRight' })
     fireEvent.keyDown(svg, { key: 'Enter' })
     expect(onSelectMonth).toHaveBeenCalledWith('2025-12')
@@ -192,7 +210,7 @@ describe('OverviewView', () => {
       }),
     )
     renderView({ model: oneMonth })
-    const svg = screen.getByRole('img', { name: 'Spending bars and income line by month' })
+    const svg = screen.getByRole('img', { name: /^Spending bars and income line by month/ })
     expect(svg.querySelectorAll('circle')).toHaveLength(1)
   })
 })

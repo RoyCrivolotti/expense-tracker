@@ -23,6 +23,11 @@ claim the host's addresses is there ([SIGN-IN-IPHONE.md](../SIGN-IN-IPHONE.md)),
 in its place would say there is none. So are the [public pages](../PUBLIC-PAGES.md), which are files of their own and not
 precached either: a copy in the worker would be an old policy, and the shell in their place would say there is none. Both ends of a sign-in are under `/api/`, so they need no rule of their own.
 
+What the app posts to `/api/` does not reach the worker at all in a browser with static routes for workers (Chrome, Edge,
+and Safari on iOS 27): `src/sw/straightToNetwork.ts` routes it to the network. Handed to the worker first, a save sent
+while its page closes was lost about half the time in Chromium, since the page was gone before the worker had handed it
+back. Safari delivered those saves without the route too. A browser with no such routes installs the worker as it did.
+
 **Consequences.**
 - A launch with no network opens the app. The access check cannot answer, so the app opens on the saved copy of the data
   for the person it names, read-only, or says the person is offline when there is no copy

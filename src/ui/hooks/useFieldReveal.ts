@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { tooFewRowsAt } from './listRoom'
 import { isTextEntry, KEYBOARD_OPEN_ATTR } from './useKeyboardOpen'
 import { motionEnabled } from './motion'
 
@@ -149,6 +150,20 @@ export function clearOfCovers(el: HTMLElement): void {
 }
 
 /**
+ * `revealTop`, unless the field's suggestions are open and too few of them would show under it there: then its caption
+ * goes to the top, where `useListInSight` puts it, whichever of the two comes last.
+ */
+function topFor(
+  field: Element,
+  scroller: HTMLElement,
+): number {
+  const top = revealTop(field, scroller)
+  const list =
+    field.getAttribute('role') === 'combobox' && document.getElementById(field.getAttribute('aria-controls') ?? '')
+  return list && tooFewRowsAt(top, list, scroller) ? Math.max(top, captionAtTop(field, scroller)) : top
+}
+
+/**
  * With a phone keyboard up, keeps the field being typed in at the top of what the sheet still shows, so its text and
  * the suggestions that open under it are in view. Half of the field above stays showing, or the keyboard's up arrow
  * could not reach it.
@@ -183,13 +198,13 @@ export function useFieldReveal(
       if (!field || !keyboardOpen() || !isTextEntry(field) || !scroller.contains(field)) return
       if (!motionEnabled()) {
         // Twice: a line that sticks to the top is only in its place once the first move has put it there.
-        scroller.scrollTop = revealTop(field, scroller)
-        scroller.scrollTop = revealTop(field, scroller)
+        scroller.scrollTop = topFor(field, scroller)
+        scroller.scrollTop = topFor(field, scroller)
         return
       }
       const start = performance.now()
       const step = (now: number) => {
-        const target = revealTop(field, scroller)
+        const target = topFor(field, scroller)
         const done = now - start >= REVEAL_GLIDE_MS
         scroller.scrollTop = done ? target : scroller.scrollTop + (target - scroller.scrollTop) * GLIDE_STEP
         frame = done ? undefined : requestAnimationFrame(step)

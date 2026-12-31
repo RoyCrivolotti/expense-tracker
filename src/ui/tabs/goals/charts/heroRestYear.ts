@@ -1,4 +1,5 @@
 import type { GoalScenario } from '#src/types.ts'
+import type { NewGoalScenario } from '#src/data/dataSource.ts'
 import { scenarioAxis } from '#src/engine/index.ts'
 import { yearLabel } from '../yearLabel'
 import type { ScenarioLine } from './heroLegendState'
@@ -20,20 +21,21 @@ export interface AxisSpans {
 }
 
 /**
- * Where every scenario starts and ends on the axis: each line drawn, and each saved scenario that is
- * not one (hidden, or the loaded one the draft stands for). The comparison table has no hidden rows
- * and rests on the last year all of them reach, so counting only the lines drawn would let hiding one
- * move the chart's year off the table's.
+ * Where every scenario starts and ends on the axis: each line drawn, each saved scenario that is not
+ * one (hidden, or the loaded one the draft stands for), and the line being edited while it is hidden.
+ * The comparison table has no hidden rows and rests on the last year all of them reach, so counting only
+ * the lines drawn would let hiding one move the chart's year off the table's.
  */
 export function axisSpans(
   lines: readonly ScenarioLine[],
   scenarios: readonly GoalScenario[],
   origin: string | null,
+  draft: Pick<NewGoalScenario, 'planStartDate' | 'horizonYears'> | null = null,
 ): AxisSpans {
   const drawn = new Set(lines.map((line) => line.scenarioId))
-  const undrawn = scenarios
-    .filter((s) => !drawn.has(s.id))
-    .map((s) => ({ start: scenarioAxis([origin, s.planStartDate]).offsets[1] ?? 0, horizon: s.horizonYears }))
+  const undrawn = [...scenarios.filter((s) => !drawn.has(s.id)), ...(draft && !drawn.has(null) ? [draft] : [])].map(
+    (s) => ({ start: scenarioAxis([origin, s.planStartDate]).offsets[1] ?? 0, horizon: s.horizonYears }),
+  )
   return {
     starts: [...lines.map((line) => line.offsetYears), ...undrawn.map((u) => u.start)],
     ends: [

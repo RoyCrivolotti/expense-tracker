@@ -9,6 +9,7 @@ import { makeRecommendation, makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { SeriesFit, SeriesHint } from '#src/domain/capture/seriesMatch.ts'
 import type { ExpenseActions, TransactionSeed } from '../actions'
 import { buildExpenseModel } from '../buildExpenseModel'
+import { DOUBLE_TAP_MS } from '../capture/doubleTap'
 import { describeRecommendation } from '../capture/reviewFields'
 import { queuedSeed, type QueueSteps } from '../capture/reviewQueue'
 import { WaitingList } from '../capture/waitingList'
@@ -203,6 +204,23 @@ describe('deciding a payment with the pager', () => {
     await waitFor(() => expect(amount()).toBe('10,01'))
     expect(screen.queryByRole('group', { name: 'Payments to review' })).not.toBeInTheDocument()
     expect(vi.mocked(actions.submitRecommendation!).mock.calls.map((c) => c[0])).toEqual([ID(2), ID(3)])
+  })
+
+  it('saves once for a double tap on Add and next, and again for a tap after it', async () => {
+    const { actions } = openSheet(4, 2)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const at = { detail: 1, clientX: 250, clientY: 780 }
+    const saved = () => vi.mocked(actions.submitRecommendation!).mock.calls.map((c) => c[0])
+    fireEvent.click(shown().getByRole('button', { name: 'Add and next (3 left)' }), at)
+    await waitFor(() => expect(amount()).toBe('30,03'))
+
+    fireEvent.click(shown().getByRole('button', { name: 'Add and next (2 left)' }), { ...at, detail: 2 })
+    expect(saved()).toEqual([ID(2)])
+
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS))
+    fireEvent.click(shown().getByRole('button', { name: 'Add and next (2 left)' }), at)
+    await waitFor(() => expect(amount()).toBe('40,04'))
+    expect(saved()).toEqual([ID(2), ID(3)])
   })
 
   it('moves on from Don’t add the same way, and closes after the last', () => {

@@ -31,6 +31,10 @@ describe('unguardCsvValue', () => {
     expect(unguardCsvValue("'")).toBe("'")
   })
 
+  it('gives back a value whose apostrophe before a trigger is the person’s own', () => {
+    for (const value of ["'=cmd", "''-5"]) expect(unguardCsvValue(guardCsvValue(value))).toBe(value)
+  })
+
   it('round-trips an ordinary value unchanged', () => {
     expect(unguardCsvValue(guardCsvValue('Mercadona'))).toBe('Mercadona')
   })

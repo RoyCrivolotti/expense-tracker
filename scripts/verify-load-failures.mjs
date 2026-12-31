@@ -161,6 +161,8 @@ const nav = (
     .filter({ hasText: new RegExp(`^\\d*${name}$`) })
     .first()
     .click()
+/** The open form's own box: the page also holds that of "Add multiple", hidden, which has the same name and comes first. */
+const description = (page) => page.getByRole('dialog').getByLabel('Description').filter({ visible: true }).first()
 const pressAdd = (page) => page.getByRole('button', { name: 'Add transaction', exact: true }).first().click()
 
 /** Every place that loads code of its own: how to get there from the open app, what shows it is there, and how to leave. */
@@ -194,7 +196,7 @@ const STOPS = [
   {
     name: 'the add form',
     open: pressAdd,
-    there: (page) => page.getByRole('dialog').getByLabel('Description').first(),
+    there: description,
     close: true,
   },
   { name: 'Transactions', there: (page) => page.getByRole('button', { name: 'Filters' }) },
@@ -930,7 +932,6 @@ async function unsavedEdits(
   }
 }
 
-const description = (page) => page.getByRole('dialog').getByLabel('Description').first()
 async function startTyping(page) {
   await pressAdd(page)
   await description(page).fill('Dinner with Ana')

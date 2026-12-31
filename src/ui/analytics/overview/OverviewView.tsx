@@ -84,7 +84,7 @@ export function OverviewView({
               {showTable ? 'Hide table' : 'Table'}
             </button>
           </div>
-          <TrendChart model={trend} selectedMonth={month} onSelectMonth={onSelectMonth} />
+          <TrendChart model={trend} selectedMonth={month} openMonth={openMonth} onSelectMonth={onSelectMonth} />
         </Card>
         <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} charges={charges} />
       </div>

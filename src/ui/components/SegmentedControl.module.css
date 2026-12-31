@@ -124,3 +124,31 @@
   padding: 0.38rem 0.85rem;
   font-size: 0.8125rem;
 }
+
+/* The negative margin keeps the title's line close to the height of its words. */
+.groupCard {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block: -0.25rem;
+}
+
+/* The two sizes in vw only bite where the labels would not fit even on two lines: a 320px phone, or large text. */
+.groupCard .seg {
+  position: relative;
+  min-width: min-content;
+  padding-inline: min(0.7rem, 3vw);
+  font-size: min(0.74rem, 4.5vw);
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* Unpainted: a tap over 44px of height, and over half the gap to the next segment, is a tap on the segment. */
+.groupCard .seg::before {
+  content: '';
+  position: absolute;
+  inset-inline: -0.075rem;
+  top: 50%;
+  height: 2.75rem;
+  min-height: 100%;
+  transform: translateY(-50%);
+}

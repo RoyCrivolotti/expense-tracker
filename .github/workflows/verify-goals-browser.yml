@@ -24,6 +24,7 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-line-chips.mjs'
       - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
@@ -49,6 +50,7 @@ on:
       - 'scripts/verify-goals-mobile-tabs.mjs'
       - 'scripts/verify-logo-press.mjs'
       - 'scripts/verify-chart-tooltip-rows.mjs'
+      - 'scripts/verify-line-chips.mjs'
       - 'scripts/verify-chart-gestures.mjs'
       - 'scripts/verify-fixed-column.mjs'
       - 'scripts/verify-fit.mjs'
@@ -156,6 +158,14 @@ jobs:
           CAPTURE_PORT: '5177'
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-chart-tooltip-rows.mjs
+
+      # Under half a minute in each engine.
+      - name: Measure and tap the chips above the plan chart on a phone in ${{ matrix.engine }}
+        if: ${{ !cancelled() && ((matrix.engine == 'webkit' && matrix.shard == 1) || matrix.shard == 3) }}
+        env:
+          CAPTURE_PORT: '5182'
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-line-chips.mjs
 
       # Real touches in Chromium; WebKit cannot be dragged by a script, so it checks how the chart is drawn there and which
       # touches it takes for itself. About a minute each.

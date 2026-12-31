@@ -23,7 +23,12 @@ interface ScenarioSeriesLegendProps {
   breakdownInTodaysMoney?: boolean
   yearZeroHint?: boolean
   /** Makes each saved scenario's row a toggle for its line, as chart legends usually are. */
-  onToggle?: ((scenarioId: number) => void) | undefined
+  onToggle?: ((lineKey: number) => void) | undefined
+  /**
+   * The line being edited and the plan from today have a toggle for a row too. Not on a phone, where these rows have no
+   * room for a finger and the chips above the chart hide those lines.
+   */
+  everyRow?: boolean | undefined
   layout?: 'rows' | 'chips' | undefined
   /** Where the floating breakdown sits over the chart: away from the year being pointed at. */
   floatSide?: 'start' | 'end' | undefined
@@ -77,12 +82,13 @@ interface LegendMainProps {
   hint: string
   format: ReturnType<typeof useMoneyFormat>
   onToggle: ScenarioSeriesLegendProps['onToggle']
+  everyRow: boolean | undefined
   layout: ScenarioSeriesLegendProps['layout']
   calendarOrigin: string | null | undefined
 }
 
 /** The year pointed at, or how to point at one, and the rows; no rows where the chips above have them. */
-function LegendMain({ items, activeYear, hint, format, onToggle, layout, calendarOrigin }: LegendMainProps) {
+function LegendMain({ items, activeYear, hint, format, onToggle, everyRow, layout, calendarOrigin }: LegendMainProps) {
   return (
     <>
       {activeYear != null ? (
@@ -97,6 +103,7 @@ function LegendMain({ items, activeYear, hint, format, onToggle, layout, calenda
           items={items}
           formatValue={(cents) => formatMoneyShort(cents, format)}
           onToggle={onToggle}
+          everyRow={everyRow}
           layout={layout}
         />
       ) : null}
@@ -116,6 +123,7 @@ export function ScenarioSeriesLegend({
   breakdownInTodaysMoney = false,
   yearZeroHint = false,
   onToggle,
+  everyRow,
   layout,
   floatSide = 'end',
   hint: hintOverride,
@@ -149,6 +157,7 @@ export function ScenarioSeriesLegend({
       hint={hint}
       format={format}
       onToggle={onToggle}
+      everyRow={everyRow}
       layout={layout}
       calendarOrigin={calendarOrigin}
     />

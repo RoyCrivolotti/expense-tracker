@@ -209,6 +209,17 @@ describe('useChartFocus options', () => {
     expect(active()).toBe('0')
   })
 
+  it('has no focus at a step a shorter chart does not have, and keeps one it does', () => {
+    const { rerender } = render(<Harness options={{ initial: 3 }} length={5} />)
+    expect(active()).toBe('3')
+    rerender(<Harness options={{ initial: 3 }} length={4} />)
+    expect(active()).toBe('3')
+    rerender(<Harness options={{ initial: 3 }} length={3} />)
+    expect(active()).toBe('null')
+    rerender(<Harness options={{ initial: 3 }} length={0} />)
+    expect(active()).toBe('null')
+  })
+
   it('shows a sticky focus at the last step of a shorter chart and gets it back when it grows', () => {
     const { rerender } = render(<Harness options={{ sticky: true, initial: 3 }} length={5} />)
     expect(active()).toBe('3')

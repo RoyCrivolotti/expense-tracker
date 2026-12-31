@@ -2,6 +2,43 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Nothing over the names in Analytics' tables)
+
+- **In Analytics' tables the first column now covers what scrolls under it.** In the Spending grid the dash of a month with nothing spent slid over the category's name, and in Safari thin strokes of the figures could show down the left edge of every table.
+
+## December 2026 (The Goals bar with large text)
+
+- **The bar of inputs under the Goals chart no longer cuts a figure.** With large text in a narrow window a starting balance of a million could read "1.000". An input with a long figure now takes room from the others, a long name is shortened before any figure is, and when that is not enough the inputs go to more than one row. In rows the bar is no longer held over the chart: it sits in its place further down the page.
+- **At 1200px wide "Monthly investing" is written out**, where it lost its last letters.
+- **Tab through the bar while it is in rows no longer moves the page** in Safari.
+
+## December 2026 (Suggestions when adding a transaction)
+
+- **The suggestions under Description now fit above the keyboard when you add a transaction**, as they already did when editing one. On a small phone with large text they were behind it. The same goes for Add multiple and for editing several at once. The Description box in Add multiple is a little taller, so it is easier to tap.
+- **Escape closes the suggestions first.** One press used to ask about discarding what you had typed as well. The next press asks, as before.
+
+## December 2026 (Notes of several lines in an import)
+
+- **A note or description with line breaks now comes back whole when you import an export.** It was cut at the end of its first line, and the lines after it were reported as errors.
+- **A stray quote in an edited file can no longer change a row without a word.** The row is read as it is written, or its line is named and left out. A note with a comma and no quotes around it used to be cut at the comma; that line is now named too.
+
+## December 2026 (The lines of the Goals chart, named above it)
+
+- **On a phone, every line of the Goals chart now has a chip above it** with its colour, its name and what it comes to, so the plans can be told apart and compared without touching the chart. The figures are all for one year, which is written above them; a plan with nothing in that year shows its own end and says when that is.
+- **Tap a chip to hide its line, and again to bring it back.** That includes the plan you have open and the "from today" line, which could not be hidden before. The dots under Scenarios and the list under the chart follow, and the title says so while the open plan is hidden.
+
+## December 2026 (The Dashboard's titles inside their cards)
+
+- **On the Dashboard, each section's title is inside its card**, with its link or its sort beside it, so each card is one whole thing and more of the month fits on a screen. On a narrow phone or with large text the budgets' sort no longer runs off the side, and the sorts and "View projections" are easier to hit with a finger.
+
+## December 2026 (A decision is saved when you leave the page at once)
+
+- **In Chrome and Edge, a payment you decided on in To review stays decided if you reload or leave the page straight away.** The save waits ten seconds so that you can undo it, and goes out early when the page closes. About half of those early saves never arrived, and the payment was back in To review the next time. Safari and the iPhone were not affected.
+
+## December 2026 (A suggested refund always asks for a look)
+
+- **A payment To review suggests as a refund now has Review instead of the one-tap Add, and asks "Is it a refund?".** The suggestion comes from what you saved before, for messages worded like it or for a monthly payment it matches, and a purchase added as a refund by mistake puts your spending off by twice its amount. Its notification asks the same, and the opened payment says why. Expenses and income are added in one tap as before.
+
 ## December 2026 (A long list stays where you are reading it)
 
 - **In Safari and on the iPhone, a long list no longer jumps while the app catches up with the server.** With more than a hundred transactions in the list and the saved copy on screen first, scrolling down before the server's rows had come moved you some 35 rows further down a moment later.
@@ -14,13 +51,25 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **Flags and labels are a little lighter in the dark theme**, and a label's name can be read whichever colour you gave it.
 - **The privacy, terms and support pages are in the same colour** when your device is dark.
 
+## December 2026 (A double tap adds one payment)
+
+- **A double tap in To review no longer adds a payment you have not looked at.** The second tap on "Add and next" could land on the next payment's own button, and one on "Review" low in the full list could land on the button of the form it opened. It now does nothing. A tap half a second later works as always.
+
 ## December 2026 (Goals from the keyboard in Safari)
 
 - **Tab from a figure in the Goals bar to the slider beside it no longer moves the page** in Safari, with "Press Tab to highlight each item" turned on. The chart you were changing used to scroll off the top of the screen.
 
+## December 2026 (High and low on Analytics' Trend)
+
+- **Trend marks the months with the most and the least spending.** A dotted rule runs across the bars at each, with its figure among the amounts at the side where there is room for it, so you can see where any other month falls between them. A month that is not over can be the highest but is never called the lowest: while its bar is under that rule, the legend says the low is of finished months. Nothing is marked when the two would read the same.
+
 ## December 2026 (One refund no longer makes refunds of the rest)
 
 - **Saving one payment from a bank notification as a refund no longer turns the next ones worded like it into refunds.** To review remembers what kind of payment each kind of notification is from what you save. One save of another kind used to change it for every notification after, so a single purchase filed as a refund made a refund of each purchase that followed, one-tap Add included. Once two saves in a row agree, it now takes two in a row of another kind to change it.
+
+## December 2026 (Highs and lows on the net worth chart)
+
+- **"Net worth over time" marks its highest and its lowest check-in.** Each has a ring on the Net worth line and its figure beside it ("High 464k €", "Low 405k €"), for the window you are looking at, from 3M to All. While you read a check-in the two figures step back, so the card and the pressed dots are clear of them, and the rings stay. Nothing is marked when the two would read the same.
 
 ## December 2026 (One family of buttons on the pages)
 

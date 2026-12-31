@@ -98,6 +98,8 @@ interface Payment {
   otherSpellings?: MerchantRow[]
   /** Anything else of the list's row: a different push day, a card bill. */
   over?: Partial<RecommendationInfo>
+  /** The type the wording learned. */
+  learned?: string
   /** A suggestion as an older server sent it, in place of the one worked out from `memory`. */
   suggestion?: Suggestion
   /** The person's rows, when not the ledger above. */
@@ -117,7 +119,7 @@ function shown(p: Payment) {
       p.suggestion ??
       suggestFor(
         { amountCents: cents, accountId: 1, suggestedType: 'expense', slots: [] },
-        KNOWN_WORDING,
+        { ...KNOWN_WORDING, type: p.learned ?? null },
         p.memory ?? [],
         p.otherSpellings ?? [],
       ),
@@ -170,6 +172,16 @@ describe('a merchant saved once', () => {
     expect(p).toMatchObject({ name: 'Green Grocer', note: 'Saved once', button: 'review', notification: 'saved-once' })
     expect(p.why).toEqual([ONCE + PROMISE])
     expect(p.lockScreen).toBe('Needs a look: saved once')
+  })
+
+  it('saved once from a wording that learned a refund promises no one tap, and after a second save has none', () => {
+    const refund = 'a message like this one was saved as a refund before. If you paid this, choose Expense'
+    const once = shown({ bankText: 'GREEN GROCER 0042', learned: 'refund', memory: oneSave('Green Grocer', 629) })
+    expect(once).toMatchObject({ note: 'Is it a refund?', button: 'review', notification: 'refund' })
+    expect(once.why).toEqual([ONCE, refund])
+    const twice = shown({ bankText: 'GREEN GROCER 0042', learned: 'refund', memory: [saved('Green Grocer', 2)] })
+    expect(twice).toMatchObject({ note: 'Is it a refund?', button: 'review', notification: 'refund', why: [refund] })
+    expect(twice.lockScreen).toBe('Needs a look: is it a refund?')
   })
 
   it('saved once and typed by hand never: the save the server remembers is the one named', () => {

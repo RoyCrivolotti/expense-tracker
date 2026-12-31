@@ -260,6 +260,37 @@ describe('GoalsTab', () => {
     expect(scenarioTab('Path B')).toBeInTheDocument()
   })
 
+  it('has one switch for a line, whether it is thrown on its chip, in the Scenarios list or under the chart', async () => {
+    mockPhoneWidth()
+    const user = userEvent.setup()
+    const plan = makeScenario({ id: 1, name: 'Path A', sortOrder: 0, isActive: true })
+    const other = makeScenario({ id: 2, name: 'Path B', sortOrder: 1 })
+    const model = buildExpenseModel(makeDataset({ goalScenarios: [plan, other] }))
+    render(<GoalsTab model={model} actions={makeActions()} />)
+    const chip = (name: string) => screen.getByRole('switch', { name: new RegExp(`^${name}`) })
+    const others = (name: string) => screen.getAllByRole('button', { name: new RegExp(`${name}.* on chart$`) })
+
+    // Its dot in the Scenarios list, and for a plan that is not the open one its row in the list under the chart.
+    for (const [name, switches] of [
+      ['Path A', 1],
+      ['Path B', 2],
+    ] as const) {
+      expect(others(name)).toHaveLength(switches)
+      await user.click(chip(name))
+      expect(chip(name)).not.toBeChecked()
+      for (const eye of others(name)) expect(eye).toHaveAttribute('aria-pressed', 'false')
+      for (let i = 0; i < switches; i++) {
+        await user.click(others(name)[i]!)
+        expect(chip(name)).toBeChecked()
+        for (const eye of others(name)) expect(eye).toHaveAttribute('aria-pressed', 'true')
+        await user.click(others(name)[i]!)
+        expect(chip(name)).not.toBeChecked()
+      }
+      await user.click(chip(name))
+      expect(chip(name)).toBeChecked()
+    }
+  })
+
   it('takes an empty Progress view to Assumptions', async () => {
     const user = userEvent.setup()
     render(<GoalsTab model={makeModel()} actions={makeActions()} />)

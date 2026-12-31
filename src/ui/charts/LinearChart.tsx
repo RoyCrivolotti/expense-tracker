@@ -14,9 +14,10 @@ import { useChartBox, useGeometry, type AxisOptions, type ChartGeometry } from '
 import { ChartFocusLayers, ChartLineLayers, ChartPlotLayers } from './linearChartLayers'
 import { ChartEdgeValueLabels } from './chartAxisLabels'
 import { ChartMarkLayers } from './linearChartMarkLayers'
+import { ChartExtremes, type ChartExtremeMarks } from './ChartExtremes'
 import styles from './charts.module.css'
 
-export type { ScatterPoint, AnnotationDot, ChartAnnotations }
+export type { ScatterPoint, AnnotationDot, ChartAnnotations, ChartExtremeMarks }
 
 /**
  * A reference that moves across the chart, drawn as a thin dashed line: a target in the other money,
@@ -146,12 +147,21 @@ export interface LinearChartProps {
    * borders: the amounts stand on their gridlines inside the plot, and every word keeps clear of the borders.
    */
   edgeToEdge?: boolean | undefined
+  /** The highest and the lowest reading of one line, ringed and named; see `ChartExtremes`. */
+  extremes?: ChartExtremeMarks | undefined
 }
 
 /** What sets the chart's value axis, read off its props. */
 function axisOf(props: LinearChartProps): AxisOptions {
   const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge } = props
   return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge }
+}
+
+/** The readings drawn as dots, one list a series, in the order they are joined. */
+function readingsOf(series: ChartSeries[]): ScatterPoint[][] {
+  return series
+    .filter((s) => s.kind === 'scatter' && (s.dots ?? true))
+    .map((s) => [...(s.points ?? [])].sort((a, b) => a.xIndex - b.xIndex))
 }
 
 function wrapClass({ fillHeight, edgeToEdge }: LinearChartProps): string {
@@ -243,6 +253,7 @@ export function LinearChart(props: LinearChartProps) {
         />
         <ChartLineLayers series={series} lineSeries={lineSeries} geo={geo} />
         <ChartMarkLayers {...props} geo={geo} drawnHeight={drawnHeight} active={place} />
+        <ChartExtremes extremes={props.extremes} readings={readingsOf(series)} geo={geo} active={place} />
         {geo.edgeToEdge ? <ChartEdgeValueLabels geo={geo} formatValue={formatValue} /> : null}
         <ChartFocusLayers
           series={series}

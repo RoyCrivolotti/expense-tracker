@@ -33,6 +33,12 @@ const BECAUSE: Record<
     v.type === null
       ? 'it looks like your own money moving, so the type is yours to pick'
       : 'it looks like an investment, which is yours to confirm',
+  // Said last (`whyReasons`), so what to do about it ends the paragraph. A series that filled the fields gave the type
+  // too, and is named just before.
+  refund: (v) =>
+    `${
+      v.filled ? 'that one was saved as a refund before' : 'a message like this one was saved as a refund before'
+    }. If you paid this, choose Expense`,
   'other-price': (
     v,
     format,
@@ -99,9 +105,10 @@ export function whyReasons(
 ): string[] {
   return [
     ...(view.cardBill.kind === 'none' ? [] : ['it may be a card bill']),
-    ...view.reasons.filter((r) => r !== 'same-payment').map((r) => BECAUSE[r](view, format, today)),
+    ...view.reasons.filter((r) => r !== 'same-payment' && r !== 'refund').map((r) => BECAUSE[r](view, format, today)),
     ...hintReasons(view),
     ...(view.filled ? ['it was matched to a monthly payment for the first time'] : []),
+    ...(view.reasons.includes('refund') ? [BECAUSE.refund(view, format, today)] : []),
   ]
 }
 

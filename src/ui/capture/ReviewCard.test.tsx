@@ -208,12 +208,59 @@ describe('a row', () => {
     expect(vi.mocked(core.openForm).mock.calls.map(([seed]) => seed.recommendationId)).toEqual([id(1), id(1)])
   })
 
+  it.each([
+    ['refund', 'Is it a refund?'],
+    ['investment', 'Check the type'],
+  ] as const)(
+    'has no Add for a suggested %s, on the card or in the sheet: every press on its row opens the form',
+    (suggestedType, note) => {
+      const core = makeCore({ items: [1, 2, 3, 4, 5].map((n) => rec(n, { suggestedType })) })
+      show(core)
+      const pressAll = (list: HTMLElement) => {
+        for (const row of within(list).getAllByRole('listitem')) {
+          expect(within(row).getByText(note)).toHaveClass(styles.need!)
+          expect(within(row).queryByText('Add')).not.toBeInTheDocument()
+          for (const button of within(row).getAllByRole('button', { hidden: true })) fireEvent.click(button)
+        }
+      }
+
+      pressAll(screen.getByRole('list'))
+      fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
+      pressAll(screen.getByRole('dialog'))
+
+      expect(core.decide).not.toHaveBeenCalled()
+      expect(core.submit).not.toHaveBeenCalled()
+      const seeds = vi.mocked(core.openForm).mock.calls.map(([seed]) => seed)
+      expect(new Set(seeds.map((seed) => seed.recommendationId)).size).toBe(5)
+      expect(seeds[0]).toMatchObject({ type: suggestedType, amountCents: 1250, categoryId: 1 })
+    },
+  )
+
   it('never opens: nothing on it says it can be expanded', () => {
     show(makeCore({ items: [rec(1), newPlace(2)] }))
 
     for (const row of screen.getAllByRole('listitem'))
       for (const button of within(row).getAllByRole('button', { hidden: true }))
         expect(button).not.toHaveAttribute('aria-expanded')
+  })
+
+  it('ends the double tap that opens the form, from its button and from the row, so the rest presses nothing', () => {
+    const at = { detail: 1, clientX: 300, clientY: 700 }
+    const core = makeCore({ items: [newPlace(1), rec(2)] })
+    show(core)
+    const add = screen.getByRole('button', { name: /^Add Cafe Example/ })
+    for (const first of [screen.getByText('Review'), screen.getByRole('button', { name: /^Review BRAND/ })]) {
+      vi.useFakeTimers()
+      fireEvent.click(first, at)
+      // What the form puts there is not drawn here, so another button stands in for it.
+      fireEvent.click(add, { ...at, detail: 2 })
+      expect(core.decide).not.toHaveBeenCalled()
+      vi.runAllTimers()
+      vi.useRealTimers()
+    }
+    expect(core.openForm).toHaveBeenCalledTimes(2)
+    fireEvent.click(add, at)
+    expect(core.decide).toHaveBeenCalledOnce()
   })
 
   it('draws a note the person must decide in amber, and what it is plainly', () => {

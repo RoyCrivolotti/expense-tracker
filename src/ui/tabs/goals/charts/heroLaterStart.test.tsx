@@ -149,6 +149,7 @@ describe('a scenario that starts later, read on the hero chart', () => {
           years: Array.from({ length: 33 }, (_, y) => y),
           scenarios: [later],
           hiddenIds: undefined,
+          open: { key: -1, name: 'Plan (editing)', color: '#000' },
           calendarOrigin: '2026-01-01',
         },
         null,
@@ -218,7 +219,9 @@ describe('a scenario that starts later, read on the hero chart', () => {
     render(<Chart />)
     expect(screen.getByText(/The values are for 2056, the last year every scenario reaches\./)).toBeInTheDocument()
     expect(screen.getByText('from Jul 2027')).toBeInTheDocument()
-    expect(screen.getByText('Later').closest('li')).toHaveTextContent(formatMoneyShort(engineAt(30)!, EU_MONEY_FORMAT))
+    const row = screen.getByText('from Jul 2027').closest('li')
+    expect(row).toHaveTextContent('Later')
+    expect(row).toHaveTextContent(formatMoneyShort(engineAt(30)!, EU_MONEY_FORMAT))
   })
 
   it('takes each figure up by the inflation to its own year in the Nominal view', () => {

@@ -7,11 +7,15 @@ import { useListReadable } from './useListReadable'
 import { useHeroSheet } from './heroSheet/useHeroSheet'
 import { chartMoneyLabel } from '../planMoneyLabel'
 import { formatMoneyShort } from '../chartTheme'
+import { openLineKey } from '../hiddenLines'
+import { scenarioInk } from '../scenarioInk'
+import { openLineName } from './heroSeries'
+import { chipsCaption, lineChips } from './chipRows'
 import { axisYearName } from './heroLegendState'
 import { readoutSentence } from './heroSheet/heroReadout'
 import { useHeroReadings } from './heroReadings'
 import { chartHint, variantProps } from './netWorthChartProps'
-import { heroTitleWords, titleReading, type TitleWords } from './heroTitle'
+import { heroTitleWords, hiddenTitleWords, titleReading, type TitleWords } from './heroTitle'
 import type { ChartEnv, ChartInput } from './netWorthChartTypes'
 import { projectionAtPreview, useLifeEventMarkers } from './netWorthSeriesHooks'
 import { useAxisLines, useDrawnSeries, type Drawn, type Placed } from './useNetWorthLines'
@@ -24,7 +28,11 @@ function useReadings(
   drawn: Drawn,
   activeIndex: number | null,
 ) {
-  const { nominalMode, projectionRate, scenarios, hiddenIds, legendStore } = env
+  const { nominalMode, projectionRate, scenarios, hiddenIds, legendStore, draft, openKey } = env
+  const open = useMemo(
+    () => ({ key: openKey, name: openLineName(draft), color: scenarioInk(draft.color) }),
+    [openKey, draft],
+  )
   return useHeroReadings({
     lines: placed.lines,
     points: placed.full.points,
@@ -34,12 +42,13 @@ function useReadings(
     inflationRate: projectionRate,
     nominalMode,
     scenarios,
+    draft,
     hiddenIds,
     calendarOrigin: placed.calendarOrigin,
     activeIndex,
     legendStore,
-    fromTodayLine: drawn.fromTodayLine,
-    fromTodayLabel: drawn.fromTodayLabel,
+    fromToday: drawn.fromTodayRow,
+    open,
   })
 }
 
@@ -54,23 +63,51 @@ function phoneSentence(
 ): string | null {
   if (!env.isHero || !env.narrow) return null
   const { activeYear, legendWithFromToday, breakdowns, calendar } = readings
-  const year = activeYear === null ? null : axisYearName(activeYear, calendar?.origin ?? null)
+  // With every line hidden there is nothing to say of a year.
+  const silent = activeYear === null || legendWithFromToday.every((row) => row.hidden)
+  const year = silent ? null : axisYearName(activeYear, calendar?.origin ?? null)
   return readoutSentence(year, legendWithFromToday, breakdowns.length > 0, (cents) =>
     formatMoneyShort(cents, env.format),
   )
 }
 
-/** The hero's title: what the line being edited comes to, named as its chip names it. Null on a small chart. */
+/** The open scenario's name as it is typed; null for a draft with none behind it. */
+function openName(env: ChartEnv): string | null {
+  const open = env.activeId === null ? undefined : env.scenarios.find((s) => s.id === env.activeId)
+  return open ? env.draft.name.trim() || open.name : null
+}
+
+/**
+ * The hero's title: what the line being edited comes to, named as its chip names it, or that it is hidden. Null on a
+ * small chart.
+ */
 function heroTitle(
   env: ChartEnv,
   readings: Pick<ReturnType<typeof useHeroReadings>, 'sheetReading' | 'chipRestIndex'>,
 ): TitleWords | null {
   if (!env.isHero) return null
-  const open = env.activeId === null ? undefined : env.scenarios.find((s) => s.id === env.activeId)
-  const name = open ? env.draft.name.trim() || open.name : null
-  const reading = titleReading(readings.sheetReading, name, readings.chipRestIndex)
+  const name = openName(env)
   const others = env.scenarios.filter((s) => s.id !== env.activeId).map((s) => s.name)
+  if (env.openHidden) return hiddenTitleWords(name, others)
+  const reading = titleReading(readings.sheetReading, name, readings.chipRestIndex)
   return reading ? heroTitleWords(reading, (cents) => formatMoneyShort(cents, env.format), others) : null
+}
+
+/** The chips above a phone's chart, at the year its title reads; null where the chips are not the chart's own. */
+function usePhoneChips(
+  env: ChartEnv,
+  { sheetReading, chipRestIndex }: Pick<ReturnType<typeof useHeroReadings>, 'sheetReading' | 'chipRestIndex'>,
+  { fromTodayRow, years }: Pick<Drawn, 'fromTodayRow' | 'years'>,
+) {
+  const on = env.isHero && env.narrow
+  const name = openName(env)
+  // With edits its saved line has a chip beside it, so this one says which it is, as the list and the card do.
+  const said = name === null ? 'Unsaved draft' : env.dirty ? `${name} (editing)` : name
+  return useMemo(() => {
+    if (!on) return null
+    const chips = lineChips(sheetReading, chipRestIndex, fromTodayRow, said)
+    return { chips, caption: chipsCaption(chips, years[chipRestIndex] ?? 0, sheetReading.calendarOrigin) }
+  }, [on, sheetReading, chipRestIndex, fromTodayRow, said, years])
 }
 
 /** The full-screen chart's model and the sheet itself. */
@@ -79,15 +116,14 @@ function useSheet(
   placed: Placed,
   sheetChart: ReturnType<typeof useSheetChart>,
   sheetReading: ReturnType<typeof useHeroReadings>['sheetReading'],
-  fromToday: Pick<Drawn, 'fromTodayLine' | 'fromTodayLabel'>,
+  { fromTodayRow: fromToday }: Pick<Drawn, 'fromTodayRow'>,
   lastIndex: ReturnType<typeof useActiveIndex>['lastIndex'],
 ) {
   const { nominalMode, onToggleVisible, displaySwitch, format, isHero } = env
-  const { fromTodayLine, fromTodayLabel } = fromToday
   const { axis, heroWindows, heroWindow, setHeroWindow } = placed
   const sheetLegend = useMemo(
-    () => ({ ...sheetReading, fromTodayLine, fromTodayLabel, nominalMode, onToggleVisible }),
-    [sheetReading, fromTodayLine, fromTodayLabel, nominalMode, onToggleVisible],
+    () => ({ ...sheetReading, fromToday, nominalMode, onToggleVisible }),
+    [sheetReading, fromToday, nominalMode, onToggleVisible],
   )
   const money = chartMoneyLabel(axis.origin, nominalMode, format)
   const { onOpen: onOpenSheet, sheet } = useHeroSheet(
@@ -113,7 +149,9 @@ function useChartEnv(input: ChartInput): ChartEnv {
   const narrow = useGoalsNarrow()
   const isHero = input.variant === 'hero'
   const { previewing, projectionRate } = projectionAtPreview(input.nominalMode, input.viewInflation, assumedInflation)
-  return { ...input, format, assumedInflation, narrow, isHero, previewing, projectionRate }
+  const openKey = openLineKey(input.activeId, input.dirty)
+  const openHidden = input.hiddenIds?.has(openKey) ?? false
+  return { ...input, format, assumedInflation, narrow, isHero, previewing, projectionRate, openKey, openHidden }
 }
 
 /** Everything the net worth chart card draws, worked out in the order the card has always worked it out. */
@@ -125,7 +163,7 @@ export function useNetWorthChart(input: ChartInput) {
   const drawn = useDrawnSeries(env, placed)
   const marks = useChartMarks(env, placed, drawn)
   const readings = useReadings(env, placed, drawn, activeIndex)
-  const lifeEventMarkers = useLifeEventMarkers(isHero, draft, placed.windowYears, placed.draftOffset)
+  const lifeEventMarkers = useLifeEventMarkers(isHero && !env.openHidden, draft, placed.windowYears, placed.draftOffset)
   // The list under the chart, which the phone's card stands in for only while it cannot be read whole.
   const listRef = useRef<HTMLDivElement>(null)
   // Decided again whenever the rows change: the year pressed, or what the list holds.
@@ -136,7 +174,8 @@ export function useNetWorthChart(input: ChartInput) {
     drawn.markerYears,
     lifeEventMarkers,
     onActiveIndexChange,
-    listSight,
+    // With every line hidden a card would hold a year and nothing else.
+    readings.legendWithFromToday.every((row) => row.hidden) ? 'whole' : listSight,
   )
   const sheetChart = useSheetChart(marks, drawn, {
     lifeEventMarkers,
@@ -148,7 +187,9 @@ export function useNetWorthChart(input: ChartInput) {
   const hint = chartHint(isHero, narrow, sheet.money, draft.expectedRealReturn)
   const announcement = phoneSentence(env, readings)
   const title = heroTitle(env, readings)
+  const chips = usePhoneChips(env, readings, drawn)
   return {
+    chips,
     title,
     env,
     listRef,

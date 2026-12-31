@@ -178,6 +178,19 @@ describe('what the Worker says of an open payment, from the list the app reads',
     })
   })
 
+  it('is never ready as a refund the wording learned, and is ready as the expense or income it learned', async () => {
+    const id = await push()
+    accept()
+    remember('supermkt example', 'Supermarket', 7)
+    const learn = (type: string) => run('UPDATE capture_templates SET type = ?, type_streak = 2', type)
+    for (const type of ['expense', 'income']) {
+      learn(type)
+      expect((await noticeOf(id))?.verdict).toEqual({ ready: true, type, category: 'Groceries' })
+    }
+    learn('refund')
+    expect(await noticeOf(id)).toMatchObject({ type: 'refund', verdict: { ready: false, reason: 'refund' } })
+  })
+
   it('needs a look for a wording never added, then for a merchant saved only once, in that order of telling', async () => {
     const id = await push()
     expect((await noticeOf(id))?.verdict).toEqual({ ready: false, reason: 'no-account' })
