@@ -515,8 +515,9 @@
   .railList .navBtn::after {
     display: none;
   }
-  /* Not drawn, but still there for a screen reader: the word is the only name its tab has. */
-  .railList .navLabel {
+  /* Not drawn, but still there for a screen reader: the word is the only name a tab or the menu button has. */
+  .railList .navLabel,
+  .hubRail > span:last-child {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -524,7 +525,8 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .hubRail span:last-child {
+  /* The menu's sign has two bars here, and three beside its word. */
+  .hubRail > [aria-hidden] > span:last-child {
     display: none;
   }
 }

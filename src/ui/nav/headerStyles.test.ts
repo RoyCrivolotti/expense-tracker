@@ -86,9 +86,9 @@ describe('the tab bar on a phone', () => {
 })
 
 describe('the rail of icons', () => {
-  it('keeps the word of each tab for a screen reader, which has no other name for it', () => {
+  it('keeps the words of the tabs and the menu button for a screen reader, which has no other name for them', () => {
     const icons = shell.slice(shell.indexOf('@media (min-width: 768px) and (max-width: 1023px)'))
-    const label = /\.railList \.navLabel \{([^}]*)\}/.exec(icons)?.[1] ?? ''
+    const label = /\.railList \.navLabel,\s*\.hubRail > span:last-child \{([^}]*)\}/.exec(icons)?.[1] ?? ''
     expect(label).toMatch(/clip-path: inset\(50%\);/)
     expect(label).not.toMatch(/display: none|visibility: hidden/)
   })
