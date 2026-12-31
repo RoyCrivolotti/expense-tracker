@@ -81,8 +81,8 @@ export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, can
             <div className={`${barStyles.fill} ${barStyles[tone]}`} style={{ width: `${Math.max(1, pct)}%` }} />
           </div>
           <p className={styles.settingHint}>
-            {usage.count} receipt{usage.count === 1 ? '' : 's'} stored. Photos are shrunk before upload, so most are
-            well under a megabyte. Deleting a receipt frees its space immediately.
+            {usage.count} receipt{usage.count === 1 ? '' : 's'} stored. Photos are made smaller before upload. Deleting
+            a receipt frees its space at once.
           </p>
         </div>
       </Card>

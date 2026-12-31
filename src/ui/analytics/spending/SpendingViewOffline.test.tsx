@@ -79,7 +79,7 @@ describe('SpendingView offline, on a copy that has the rows of some months only'
     fireEvent.click(screen.getByRole('radio', { name: 'Label' }))
     expect(screen.getByText(GROUPS)).toBeInTheDocument()
     expect(screen.queryByText('Porto trip')).toBeNull()
-    expect(screen.queryByText(/tap a row/)).toBeNull()
+    expect(screen.queryByText(/Tap a row/)).toBeNull()
   })
 
   it('shows everything where every month it reads is saved', () => {
@@ -97,7 +97,7 @@ describe('SpendingView offline, on a copy that has the rows of some months only'
     show(offline(['2026-03']), '2026-03')
     expect(screen.getByText(CHANGES)).toBeInTheDocument()
     expect(screen.queryByText(GROUPS)).toBeNull()
-    expect(screen.getByText(/tap a row/)).toBeInTheDocument()
+    expect(screen.getByText(/Tap a row/)).toBeInTheDocument()
     expect(order()[0]).toContain('Coffee')
     expect(screen.getByText('1 item')).toBeInTheDocument()
     expect(screen.queryByText(CHIP)).toBeNull()

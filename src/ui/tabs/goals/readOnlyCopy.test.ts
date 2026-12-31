@@ -16,11 +16,11 @@ describe('what Goals says where nothing can be saved', () => {
   })
 
   it('says a read-only session as before offline or on a saved copy', () => {
-    expect(readOnlyScenarioNote(false)).toBe('Read-only session — scenarios cannot be saved.')
+    expect(readOnlyScenarioNote(false)).toBe('This session is read-only, so scenarios cannot be saved.')
     expect(readOnlyScenarioNote(true)).toBe(
-      'Read-only session, so these changes cannot be saved. They are lost when you leave Goals or reload.',
+      'This session is read-only, so these changes cannot be saved. They are lost when you leave Goals or reload.',
     )
-    expect(readOnlyAssumptions(false)).toBe('Read-only session — assumptions cannot be changed.')
+    expect(readOnlyAssumptions(false)).toBe('This session is read-only, so assumptions cannot be changed.')
     expect(keepEditsHint(false, true)).toBe('This session is read-only, so they cannot be saved.')
   })
 

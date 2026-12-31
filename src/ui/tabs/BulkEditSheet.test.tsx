@@ -321,7 +321,7 @@ describe('BulkEditSheet rename', () => {
 
     expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(
-      screen.getByText('Transactions that share a description count as one recurring pattern in Analytics.'),
+      screen.getByText('Transactions with the same description are read as one repeating payment in Analytics.'),
     ).toBeInTheDocument()
   })
 

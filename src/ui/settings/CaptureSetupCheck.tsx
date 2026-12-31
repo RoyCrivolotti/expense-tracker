@@ -53,10 +53,7 @@ function WaitingText({
   }
   if (state === 'quiet') {
     return (
-      <p>
-        {lastText(status)} Nothing since. That may only mean no card payments; if you did pay, check the shortcut. This
-        is information only.
-      </p>
+      <p>{lastText(status)} Nothing since. That may only mean no card payments; if you did pay, check the shortcut.</p>
     )
   }
   if (state === 'unrecognised') {

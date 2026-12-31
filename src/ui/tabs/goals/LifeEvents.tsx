@@ -135,7 +135,7 @@ function LifeEventForm({
             checked={amountCents >= 0}
             onChange={() => setAmountCents(Math.abs(amountCents))}
           />{' '}
-          Inflow (add to portfolio)
+          Money in (added to the portfolio)
         </label>
         <label className={styles.lifeEventSignLabel}>
           <input
@@ -144,7 +144,7 @@ function LifeEventForm({
             checked={amountCents < 0}
             onChange={() => setAmountCents(-Math.abs(amountCents))}
           />{' '}
-          Outflow (remove from portfolio)
+          Money out (taken from the portfolio)
         </label>
       </div>
       <div className={styles.lifeEventActions}>

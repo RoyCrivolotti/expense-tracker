@@ -34,9 +34,9 @@ describe('PaceCard', () => {
 
   it('tells a closed month from one that has not started', () => {
     const { rerender } = render(<PaceCard pace={pace({ open: false })} isFuture={false} />)
-    expect(screen.getByText(/Closed month/)).toBeInTheDocument()
+    expect(screen.getByText(/This month is over/)).toBeInTheDocument()
     rerender(<PaceCard pace={pace({ open: false })} isFuture />)
-    expect(screen.getByText(/Not started/)).toBeInTheDocument()
+    expect(screen.getByText(/This month has not started yet/)).toBeInTheDocument()
   })
 
   it('keeps the meter inside its track when refunds push the spend below zero', () => {

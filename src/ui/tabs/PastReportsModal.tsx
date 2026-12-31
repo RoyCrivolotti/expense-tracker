@@ -56,7 +56,7 @@ export function PastReportsModal({ model, onClose, onOpenReport, onOpenPayment }
                   <span className={styles.drift}>
                     {report.remaining === 0
                       ? 'None of the transactions this covered are still here. The figures above are the ones you submitted.'
-                      : 'Covered transactions have changed since you sent this. The figures above are the ones you submitted.'}
+                      : 'Some transactions in this report have changed since you sent it. The figures above are the ones you submitted.'}
                   </span>
                 ) : null}
               </div>

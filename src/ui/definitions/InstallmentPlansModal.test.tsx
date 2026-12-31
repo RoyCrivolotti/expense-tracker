@@ -152,7 +152,7 @@ describe('InstallmentPlansModal', () => {
     const onClose = vi.fn()
     render(<InstallmentPlansModal model={modelWith([basePlan])} actions={makeActions()} onClose={onClose} />)
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Anchor budget month' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Its budget month' }))
     expect(screen.getByRole('dialog', { name: 'Choose a month' })).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'Escape' })

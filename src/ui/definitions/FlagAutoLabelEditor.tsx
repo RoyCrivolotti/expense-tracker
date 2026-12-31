@@ -49,8 +49,7 @@ export function FlagAutoLabelEditor({ flag, labels, actions, onDone }: Props) {
   return (
     <div className={formStyles.form}>
       <p className={formStyles.hint}>
-        Applied to every transaction flagged {flag.name}, including ones already flagged when you save this — not just
-        ones flagged from now on.
+        Every transaction flagged {flag.name} gets this label, the ones you have already flagged too.
       </p>
       <ul className={pickerStyles.list}>
         <NoLabelOption selected={value === null} onSelect={() => setValue(null)} />

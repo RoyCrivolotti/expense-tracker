@@ -61,7 +61,7 @@ export function OnboardingCategoriesStep({
       </ul>
       {selectedCount === 0 ? (
         hasExistingCategories ? (
-          <p className={styles.hint}>No new categories will be added — Continue to accounts and settings.</p>
+          <p className={styles.hint}>No new categories will be added. Continue to accounts and settings.</p>
         ) : (
           <p className={styles.hintWarn}>Select at least one category, or skip setup.</p>
         )

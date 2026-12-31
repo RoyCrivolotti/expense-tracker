@@ -244,7 +244,7 @@ describe('ReceiptStrip — before the transaction exists', () => {
     expect(left.map((s) => s.file.name)).toEqual(['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'])
     // Says what was dropped, not just the policy: keeping four of six and
     // quoting the limit reads as though everything was accepted.
-    expect(screen.getByRole('alert')).toHaveTextContent('Only 4 receipts fit — 1 was not added.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Only 4 receipts fit. 1 was not added.')
   })
 
   it('announces an upload failure through an alert, not a toast', async () => {

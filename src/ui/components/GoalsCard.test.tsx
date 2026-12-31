@@ -60,7 +60,7 @@ describe('GoalsCard', () => {
         invest(4, '2026-04', 10_000),
       ]
       render(<GoalsCard dataset={makeDataset({ goalScenarios: [scenario], transactions })} />)
-      expect(screen.getByText(/actual avg 1\.200,00 €\/mo invested/)).toBeInTheDocument()
+      expect(screen.getByText(/you have invested 1\.200,00 € a month on average/)).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

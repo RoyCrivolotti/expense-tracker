@@ -83,7 +83,7 @@ export function useEntityFormSave<TEntity extends SortableEntity, TDraft extends
       showToast(
         affected === 0
           ? `Deleted ${entity.name}`
-          : `Deleted ${entity.name} — ${affectedNoun} ${transactionCountLabel(affected)}`,
+          : `Deleted ${entity.name} and ${affectedNoun} ${transactionCountLabel(affected)}`,
         'success',
       )
     })

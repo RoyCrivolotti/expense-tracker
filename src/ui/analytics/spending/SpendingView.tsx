@@ -174,7 +174,7 @@ function SpendingList({
   return (
     <Card className={styles.listCard}>
       <p className={styles.listHint}>
-        {unsaved.groups ? fullMonthLabel(month) : `${fullMonthLabel(month)} — tap a row for its story.`}
+        {unsaved.groups ? fullMonthLabel(month) : `${fullMonthLabel(month)}. Tap a row to see more.`}
       </p>
       <ChargesLine state={unsaved.groups ? null : charges} />
       {unsaved.groups ? (

@@ -92,7 +92,7 @@ describe('CashView', () => {
   it('labels the balances as cost and keeps the full table one fold away', () => {
     render(<CashView model={model()} month="2026-01" openMonth="2026-03" />)
     expect(screen.getByText('Invested, at cost')).toBeInTheDocument()
-    expect(screen.getByText(/Goals tracks the market value/)).toBeInTheDocument()
+    expect(screen.getByText(/Goals follows its value/)).toBeInTheDocument()
     expect(screen.getByText('Full reconciliation table')).toBeInTheDocument()
     // The old "net worth" wording is gone from this view.
     expect(screen.queryByText(/net worth/i)).toBeNull()
@@ -113,18 +113,18 @@ describe('CashView', () => {
     expect(screen.queryByText(/is ready to count/)).toBeNull()
     expect(screen.getByTitle('Jan: before counting began')).toHaveTextContent('–')
     expect(screen.getByTitle('Feb: counted')).toBeInTheDocument()
-    expect(screen.getByText(/Starting point: this count sets the baseline/)).toBeInTheDocument()
-    expect(screen.queryByText(/of it new this month/)).toBeNull()
+    expect(screen.getByText(/This count is your starting point/)).toBeInTheDocument()
+    expect(screen.queryByText(/new this month/)).toBeNull()
     expect(screen.getByText(/Drift shows from the second count/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByTitle('Jan: before counting began'))
-    expect(screen.getByText(/nothing to reconcile here/)).toBeInTheDocument()
+    expect(screen.getByText(/nothing to compare here/)).toBeInTheDocument()
   })
 
   it('says so when there is no month to reconcile', () => {
     const empty = buildExpenseModel(makeDataset({ accounts, transactions: [], cashActuals: [] }))
     render(<CashView model={empty} month="2026-01" openMonth="2026-01" />)
-    expect(screen.getByText('No months to reconcile yet.')).toBeInTheDocument()
+    expect(screen.getByText('No months to count yet.')).toBeInTheDocument()
   })
 })
 

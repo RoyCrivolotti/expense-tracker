@@ -35,8 +35,8 @@ export function FixedCostsCard({ items, charges = null }: { items: FixedCostItem
       <details className={styles.fixedDetails}>
         <summary className={styles.fixedSummary}>Detected fixed costs ({items.length})</summary>
         <p className={styles.cardSub}>
-          What the app counts as fixed. A charge missing here has not repeated 3 times at a regular rhythm yet. The ones
-          marked as in the budget are taken out of this month&apos;s flexible pace budget.
+          A charge missing here has not repeated 3 times at a regular rhythm yet. The ones marked as in the budget are
+          taken out of this month&apos;s flexible budget.
         </p>
         <div className={styles.fixedList}>
           {items.map((item) => (

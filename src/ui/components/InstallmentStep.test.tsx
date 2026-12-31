@@ -70,7 +70,7 @@ describe('InstallmentStep — NewFields', () => {
   it('renders the split-total checkbox when mode is new', () => {
     renderStep(draft())
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
-    expect(screen.getByText(/split evenly across installments/i)).toBeInTheDocument()
+    expect(screen.getByText(/split it evenly across the installments/i)).toBeInTheDocument()
   })
 
   it('calls set with splitTotal true when the checkbox is checked', () => {

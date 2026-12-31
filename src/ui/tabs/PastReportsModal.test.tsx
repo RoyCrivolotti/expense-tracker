@@ -90,19 +90,19 @@ describe('PastReportsModal — a report whose rows have changed', () => {
     renderModal(stampedSettled(3, 20_000))
 
     expect(screen.getByText(/3 transactions/)).toBeInTheDocument()
-    expect(screen.getByText(/have changed since you sent this/i)).toBeInTheDocument()
+    expect(screen.getByText(/have changed since you sent it/i)).toBeInTheDocument()
   })
 
   it('says nothing when the rows still match', () => {
     renderModal(stampedSettled(2, 14_000))
 
-    expect(screen.queryByText(/have changed since you sent this/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/have changed since you sent it/i)).not.toBeInTheDocument()
   })
 
   it('says nothing for a payment recorded before snapshots existed', () => {
     renderModal(settled)
 
-    expect(screen.queryByText(/have changed since you sent this/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/have changed since you sent it/i)).not.toBeInTheDocument()
   })
 })
 

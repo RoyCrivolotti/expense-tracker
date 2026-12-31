@@ -2,9 +2,7 @@
 
 /** Shown under the currency/number-format preview in both Settings and onboarding. */
 export const CURRENCY_DISPLAY_ONLY_HINT =
-  'Display only — changes the symbol and decimal separator for every transaction, past and ' +
-  "future. There's no currency conversion, so pick the one currency you actually track " +
-  'everything in.'
+  'This changes how every amount is shown. Nothing is converted, so pick the currency you track everything in.'
 
 /** ISO 4217 codes offered in the picker; symbol is derived at format time. */
 export const CURRENCIES: { code: string; label: string }[] = [

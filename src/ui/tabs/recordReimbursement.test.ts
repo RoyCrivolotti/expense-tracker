@@ -150,10 +150,10 @@ describe('reimbursementFailureCopy', () => {
   it('keeps the plain message when the rollback was clean', () => {
     const err = new ReimbursementSettleError(new Error('network down'), true)
 
-    expect(reimbursementFailureCopy(err)).toBe('network down. Nothing was recorded — try again.')
+    expect(reimbursementFailureCopy(err)).toBe('network down. Nothing was recorded. Try again.')
   })
 
   it('falls back for an error that never reached the settle step', () => {
-    expect(reimbursementFailureCopy(new Error('offline'))).toBe('offline. Nothing was recorded — try again.')
+    expect(reimbursementFailureCopy(new Error('offline'))).toBe('offline. Nothing was recorded. Try again.')
   })
 })

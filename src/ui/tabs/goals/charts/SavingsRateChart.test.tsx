@@ -41,7 +41,7 @@ describe('SavingsRateChart', () => {
   it('compares investing, not net saving, with the plan and says so', () => {
     render(<SavingsRateChart draft={draft(null)} monthly={[flow('2026-06', 40_000, 285_695)]} />)
     expect(screen.getByText('Actual investing vs plan')).toBeInTheDocument()
-    expect(screen.getByText(/Investment transactions per month vs the 500,00 €\/mo/)).toBeInTheDocument()
+    expect(screen.getByText(/What you invested each month, against the 500,00 € a month/)).toBeInTheDocument()
     expect(screen.getByText('Invested')).toBeInTheDocument()
     expect(screen.getByText('Net saving')).toBeInTheDocument()
   })
@@ -61,7 +61,7 @@ describe('SavingsRateChart', () => {
     const stepped = { ...draft('2026-01-01'), contributionSchedule: [{ from: '2026-06', monthlyCents: 90_000 }] }
     const { container } = render(<SavingsRateChart draft={stepped} monthly={months} />)
     expect(
-      screen.getByText(/vs the plan, which goes from 500,00 € to 900,00 €\/mo over these months/),
+      screen.getByText(/against the plan, which goes from 500,00 € to 900,00 € a month over these months/),
     ).toBeInTheDocument()
     // The plan is a series of its own, dashed like the net saving, instead of a flat line across.
     expect(dashedPaths(container)).toBe(flatDashed + 1)
@@ -69,7 +69,7 @@ describe('SavingsRateChart', () => {
 
   it('draws one flat line for a plan that does not change, as before', () => {
     render(<SavingsRateChart draft={draft('2026-01-01')} monthly={[flow('2026-04', 1, 1), flow('2026-05', 2, 2)]} />)
-    expect(screen.getByText(/vs the 500,00 €\/mo this scenario assumes/)).toBeInTheDocument()
+    expect(screen.getByText(/against the 500,00 € a month this scenario assumes/)).toBeInTheDocument()
     expect(screen.queryByText(/goes from/)).toBeNull()
   })
 

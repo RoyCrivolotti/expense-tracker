@@ -20,9 +20,7 @@ export function ReceiptViewer({ attachment, onClose }: { attachment: Transaction
           <a href={href} className={styles.pdfLink}>
             Open the PDF
           </a>
-          <span className={styles.pdfHint}>
-            PDFs download rather than opening here, so a document cannot run scripts in the app.
-          </span>
+          <span className={styles.pdfHint}>PDFs are downloaded instead of opened here, which is safer.</span>
         </p>
       ) : (
         <img src={href} alt={attachment.originalName ?? 'Receipt'} className={styles.full} />

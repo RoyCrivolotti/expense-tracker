@@ -299,7 +299,7 @@ describe('the sections of the controls', () => {
     const details = container.querySelector('details')!
     expect(details.open).toBe(false)
     expect(details.querySelector('summary')).toHaveTextContent('How FI is worked out')
-    expect(details).toHaveTextContent('FI is searched within your Horizon (years)')
+    expect(details).toHaveTextContent('FI only counts within your horizon.')
     expect(details).toHaveTextContent('4% is the usual rule of thumb')
     const clone = container.cloneNode(true) as HTMLElement
     clone.querySelector('details')!.remove()

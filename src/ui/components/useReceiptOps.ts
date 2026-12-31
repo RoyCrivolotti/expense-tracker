@@ -13,7 +13,7 @@ function capFilter(
   const dropped = chosen.length - room
   return {
     kept: chosen.slice(0, room),
-    error: `Only ${RECEIPT_CLIENT_POLICY.maxPerTransaction} receipts fit — ${dropped} ${
+    error: `Only ${RECEIPT_CLIENT_POLICY.maxPerTransaction} receipts fit. ${dropped} ${
       dropped === 1 ? 'was' : 'were'
     } not added.`,
   }

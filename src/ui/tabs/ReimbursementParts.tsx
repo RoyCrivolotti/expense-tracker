@@ -129,8 +129,8 @@ export function ReimbursementDestination({
         </select>
       </Field>
       <p className={styles.hint}>
-        Credited to the category the selected rows spent most in, in this month&rsquo;s budget — change either if
-        you&rsquo;d rather book it elsewhere.
+        Starts on the category the selected rows spent most in, and counts in this month&rsquo;s budget. Change the
+        category or the date if you want it elsewhere.
       </p>
     </>
   )

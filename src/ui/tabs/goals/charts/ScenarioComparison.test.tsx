@@ -92,9 +92,7 @@ describe('comparisonRows', () => {
       contributionSchedule: [{ from: '2027-03', monthlyCents: 2_000_00 }],
     })
     rerender(<ScenarioComparison scenarios={[plain, changing]} draft={draft} includeDraft={false} />)
-    expect(
-      screen.getByText(/monthly is what each path invests, and what a change to it comes to\./),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Monthly is what each path invests, and what it changes to later\./)).toBeInTheDocument()
     expect(screen.getByText('then 2.000,00 €')).toBeInTheDocument()
   })
 
@@ -130,12 +128,12 @@ describe('comparisonRows', () => {
     // Its money restarts too: the saved plan is in the euros of 2024, this row in those of 2026.
     expect(
       screen.getByText(
-        /restarted from the balance in your latest check-in, 1 Jan 2026, and counts its years and its euros from there \(2026 euros\)/,
+        /restarted from your latest check-in, 1 Jan 2026, with its years and its euros counted from there \(2026 euros\)/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByText(/Net worth and invested are .*, in 2024 euros/)).toBeInTheDocument()
     // The two counts of years start on different days, so FI is given as a month for both.
-    expect(screen.getByText(/FI is given as a month for the plan and its restart/)).toBeInTheDocument()
+    expect(screen.getByText(/FI is a month for those two/)).toBeInTheDocument()
   })
 
   it('says when FI is not reached within the horizon', () => {
@@ -188,7 +186,7 @@ describe('ScenarioComparison', () => {
   it("says which euros the figures are in, the plan's, as the whole plan is", () => {
     render(<ScenarioComparison scenarios={[]} draft={{ ...draft, planStartDate: '2026-01-01' }} />)
     expect(
-      screen.getByText(/Net worth and invested are .*, in 2026 euros; FI and the house purchase/),
+      screen.getByText(/Net worth and invested are .*, in 2026 euros\. FI and the house purchase/),
     ).toBeInTheDocument()
   })
 
@@ -201,13 +199,13 @@ describe('ScenarioComparison', () => {
     )
     expect(
       screen.getByText(
-        /^Net worth and invested are on the same date for every path, Jan 2054, the last year every scenario reaches, in 2024 euros; FI and the house purchase are given as a month;/,
+        /^Net worth and invested are on one date for every path, Jan 2054, the last year every scenario reaches, in 2024 euros\. FI and the house purchase are months\./,
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(/each in the euros of its own start date/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('radio', { name: '10Y' }))
-    expect(screen.getByText(/on the same date for every path, Jan 2034, in 2024 euros;/)).toBeInTheDocument()
+    expect(screen.getByText(/on one date for every path, Jan 2034, in 2024 euros\./)).toBeInTheDocument()
   })
 
   it('says the date is the last year shown when one path ends before another starts', () => {
@@ -219,7 +217,7 @@ describe('ScenarioComparison', () => {
     )
     expect(
       screen.getByText(
-        /^Net worth and invested are on the same date for every path, Jan 2042, the last year shown, in 2026 euros, or a path’s last figure when it ends sooner;/,
+        /^Net worth and invested are on one date for every path, Jan 2042, the last year shown, in 2026 euros, or a path’s last figure when it ends sooner\./,
       ),
     ).toBeInTheDocument()
     expect(screen.getAllByText(/\(ended 2031\)$/)).toHaveLength(2)
@@ -235,14 +233,14 @@ describe('ScenarioComparison', () => {
     expect(screen.getByRole('radiogroup', { name: 'Comparison year' })).toHaveTextContent('5Y10YHorizon')
     fireEvent.click(screen.getByRole('radio', { name: '10Y' }))
     // The first path ended in 2032; the second has not ended by 2034.
-    expect(screen.getByText(/, or a path’s last figure when it ends sooner;/)).toBeInTheDocument()
+    expect(screen.getByText(/, or a path’s last figure when it ends sooner\./)).toBeInTheDocument()
     expect(screen.getAllByText(/\(ended 2032\)$/)).toHaveLength(2)
   })
 
   it('says why a later path can show more net worth only when one has a house still to buy', () => {
     const early = makeScenario({ id: 1, name: 'Early', planStartDate: '2024-01-01', housePurchaseYear: 6 })
     const why =
-      /A path that starts later buys its house on an anniversary of its own start, so it can own it sooner than the same purchase elsewhere and show more net worth for that; invested compares like with like\./
+      /A path that starts later counts the house from its own start, so it can own it sooner and show more net worth for that\. Invested compares like with like\./
     const { rerender } = render(
       <ScenarioComparison
         scenarios={[early]}
@@ -270,7 +268,7 @@ describe('ScenarioComparison', () => {
       />,
     )
     expect(
-      screen.getByText(/"From today" is your plan restarted from the balance in your latest check-in, 1 Jan 2026\.$/),
+      screen.getByText(/"From today" is your plan restarted from your latest check-in, 1 Jan 2026\.$/),
     ).toBeInTheDocument()
   })
 
@@ -282,12 +280,12 @@ describe('ScenarioComparison', () => {
         includeDraft={false}
       />,
     )
-    expect(screen.getByText(/, in 2024 euros; FI and the house purchase/)).toBeInTheDocument()
+    expect(screen.getByText(/, in 2024 euros\. FI and the house purchase/)).toBeInTheDocument()
   })
 
   it("says today's euros for a plan with no start date", () => {
     render(<ScenarioComparison scenarios={[]} draft={{ ...draft, planStartDate: null }} />)
-    expect(screen.getByText(/, in today's euros; FI and the house purchase/)).toBeInTheDocument()
+    expect(screen.getByText(/, in today's euros\. FI and the house purchase/)).toBeInTheDocument()
   })
 
   it('keeps two scenarios with the same short name apart', () => {

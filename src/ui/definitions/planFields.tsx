@@ -62,10 +62,10 @@ export function PlanScheduleFields({
           />
         </label>
         <div className={formStyles.field}>
-          <span className={formStyles.label}>Anchor budget month</span>
+          <span className={formStyles.label}>Its budget month</span>
           <MonthInput
             value={f.anchorBudgetMonth}
-            ariaLabel="Anchor budget month"
+            ariaLabel="Its budget month"
             onChange={(v) => set('anchorBudgetMonth', v)}
             onTrapPausedChange={onTrapPausedChange}
           />

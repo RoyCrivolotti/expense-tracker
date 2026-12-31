@@ -361,7 +361,7 @@ describe('ScenarioBar', () => {
   it('can look but not change anything in a read-only session', () => {
     render(<Harness initial={[plan, other]} actions={undefined} />)
     expect(screen.getAllByRole('tab')).toHaveLength(2)
-    expect(screen.getByText(/Read-only session/)).toBeInTheDocument()
+    expect(screen.getByText(/This session is read-only/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Scenario options' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /New scenario/ })).not.toBeInTheDocument()
   })
@@ -381,7 +381,7 @@ describe('ScenarioBar', () => {
       expect(screen.queryByRole('button', { name: /Save changes/ })).not.toBeInTheDocument()
       expect(tab(/^Path A! Current plan$/)).toBeInTheDocument()
       expect(screen.getByRole('status')).toHaveTextContent(
-        'Read-only session, so these changes cannot be saved. They are lost when you leave Goals or reload.',
+        'This session is read-only, so these changes cannot be saved. They are lost when you leave Goals or reload.',
       )
     })
 
@@ -397,7 +397,7 @@ describe('ScenarioBar', () => {
 
     it('says only that scenarios cannot be saved while there is nothing edited', () => {
       render(<Harness initial={[plan, other]} actions={undefined} />)
-      expect(screen.getByRole('status')).toHaveTextContent('Read-only session — scenarios cannot be saved.')
+      expect(screen.getByRole('status')).toHaveTextContent('This session is read-only, so scenarios cannot be saved.')
     })
   })
 

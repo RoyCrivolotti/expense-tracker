@@ -126,7 +126,7 @@ describe('years from now and calendar year', () => {
   it('says in the hint that every path is counted from today, in yearly steps that can be later than the date on Progress', () => {
     renderTable()
 
-    expect(screen.getByText(/Every path is counted in whole years from today/)).toBeInTheDocument()
+    expect(screen.getByText(/counted in whole years from today and rounded up/)).toBeInTheDocument()
     expect(screen.getByText(/up to a year later than the date on the Progress tab/)).toBeInTheDocument()
   })
 

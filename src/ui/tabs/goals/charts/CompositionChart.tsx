@@ -108,7 +108,7 @@ function CompositionChartImpl({
     <ChartShell embedded={embedded}>
       <h3 className={styles.chartTitle}>Net worth composition</h3>
       <p className={styles.chartHint}>
-        Invested portfolio + house value − mortgage owed, for the scenario you are editing, in{' '}
+        What you have invested plus the house, less the mortgage still owed, for the scenario you are editing, in{' '}
         {planMoneyLabel(draft.planStartDate, format)}.
       </p>
       <LinearChart

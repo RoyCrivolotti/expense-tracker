@@ -26,7 +26,7 @@ describe('DashboardTab on a new account', () => {
       </MoneyFormatProvider>,
     )
 
-    expect(screen.getByText('No budgeted categories yet.')).toBeInTheDocument()
+    expect(screen.getByText('No category has a budget yet.')).toBeInTheDocument()
     expect(screen.getByText(/A long-range plan/)).toBeInTheDocument()
     expect(screen.getAllByTestId('logo')).toHaveLength(1)
     expect(screen.getAllByText('◇').length).toBeGreaterThanOrEqual(2)
@@ -104,7 +104,7 @@ describe('DashboardTab in two columns', () => {
     expect(new Set(cards).size).toBe(4)
     const recent = screen.getByRole('heading', { name: 'Recent activity' }).closest('section')!
     expect(within(recent).getByRole('radiogroup', { name: 'Recent activity sort' })).toBeInTheDocument()
-    expect(within(recent).getByText('Newest by transaction date.')).toBeInTheDocument()
+    expect(within(recent).getByText('Newest first.')).toBeInTheDocument()
   })
 
   it('has the sort of the budgets in their card once there is a budget to sort', () => {

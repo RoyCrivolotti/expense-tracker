@@ -106,7 +106,7 @@ export function CaptureMutedSetting() {
           <p className={tabStyles.settingHint}>
             {found && found.length === 0
               ? EMPTY
-              : 'A muted wording is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are masked; a merchant is masked once a second push of the wording has shown where it sits.'}
+              : 'A muted wording is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are hidden, and so is the shop once the same wording has arrived twice.'}
           </p>
           {error ? (
             <p className={tabStyles.settingError} role="alert">

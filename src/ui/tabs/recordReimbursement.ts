@@ -49,12 +49,12 @@ export class ReimbursementSettleError extends Error {
 export function reimbursementFailureCopy(error: unknown): string {
   const why = error instanceof Error ? error.message : 'Could not record the reimbursement'
   if (error instanceof ReimbursementSettleError && !error.rolledBack) {
-    return `${why}. The payment may still exist — check Past reports before recording it again.`
+    return `${why}. The payment may still exist. Check Past reports before recording it again.`
   }
   if (error instanceof ReimbursementSettleError && error.status === 409) {
-    return `${why}. Nothing was recorded, but retrying as-is will fail — refresh and check what is already settled.`
+    return `${why}. Nothing was recorded. Some of these may already be settled, so refresh and check before you record it.`
   }
-  return `${why}. Nothing was recorded — try again.`
+  return `${why}. Nothing was recorded. Try again.`
 }
 
 /**

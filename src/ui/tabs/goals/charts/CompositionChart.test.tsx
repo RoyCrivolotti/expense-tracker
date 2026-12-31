@@ -20,7 +20,9 @@ function legendValues(container: HTMLElement): string[] {
 describe('CompositionChart money', () => {
   it("says the figures are in the plan's euros", () => {
     render(<CompositionChart draft={{ ...draft, planStartDate: '2026-01-01' }} />)
-    expect(screen.getByText(/mortgage owed, for the scenario you are editing, in 2026 euros\./)).toBeInTheDocument()
+    expect(
+      screen.getByText(/mortgage still owed, for the scenario you are editing, in 2026 euros\./),
+    ).toBeInTheDocument()
   })
 
   it("says today's euros for a plan with no start date", () => {
@@ -66,7 +68,7 @@ describe('CompositionChart names', () => {
     render(<CompositionChart draft={draft} />)
 
     expect(screen.getByText('House value')).toBeInTheDocument()
-    expect(screen.getByText(/Invested portfolio \+ house value − mortgage owed/)).toBeInTheDocument()
+    expect(screen.getByText(/What you have invested plus the house, less the mortgage still owed/)).toBeInTheDocument()
     expect(screen.queryByText(/equity/i)).not.toBeInTheDocument()
   })
 
