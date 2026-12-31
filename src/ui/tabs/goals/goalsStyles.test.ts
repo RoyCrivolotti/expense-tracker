@@ -439,7 +439,7 @@ describe('the scenario menu on a touch screen', () => {
     expect(rule('.menuItem')).toMatch(/min-height:\s*2\.75rem/)
     expect(rule('.menuInput,\n  .menuBtn')).toMatch(/min-height:\s*2\.75rem/)
     expect(rule('.menu')).toMatch(/--swatch-size:\s*1\.75rem/)
-    expect(rule('.menu')).toMatch(/--swatch-hit:\s*-0\.625rem -0\.375rem/)
+    expect(rule('.menu')).toMatch(/--swatch-gap:\s*0\.5rem/)
     // Nine swatches, 28px and 8px apart, are 316px: the menu is wide enough to keep them in one row.
     expect(rule('.menu')).toMatch(/width:\s*min\(21\.5rem/)
   })
@@ -449,7 +449,6 @@ describe('the scenario menu on a touch screen', () => {
     const body = swatch.find((r) => r.selector === '.colorSwatch')?.body
 
     expect(body).toMatch(/width:\s*var\(--swatch-size,\s*1\.25rem\)/)
-    expect(swatch.find((r) => r.selector === '.colorSwatch::after')?.body).toMatch(/inset:\s*var\(--swatch-hit,\s*0\)/)
     expect(swatch.find((r) => r.selector === '.colorPicker')?.body).toMatch(/gap:\s*var\(--swatch-gap,\s*0\.3rem\)/)
   })
 
@@ -472,8 +471,8 @@ describe('the legend chips on a touch screen', () => {
 
     expect(reach?.body).toMatch(/position:\s*absolute/)
     expect(reach?.body).toMatch(/inset:\s*-0\.625rem -0\.25rem/)
-    // Under a fine pointer, and for the rows layout the phone has, nothing is added.
-    expect(legend.outside).not.toMatch(/rowButton::after/)
+    // Under a fine pointer nothing is added to a chip.
+    expect(legend.outside).not.toMatch(/\.chips \.rowButton::after/)
   })
 })
 

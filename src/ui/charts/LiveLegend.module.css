@@ -113,6 +113,16 @@
   color: var(--color-text-muted);
 }
 
+/* A line's button takes half of the gap to the next one: the lines are too close for a finger's 44px each. */
+.rowButton {
+  position: relative;
+}
+.rowButton::after {
+  content: '';
+  position: absolute;
+  inset: calc(-0.175rem - 1px) 0;
+}
+
 /* Side by side, for a chart wide enough that a row of figures under it would otherwise be one
    long line with the value a screen away from its name. The row keeps its swatch, name and
    value; each is a chip that wraps onto the next line when they do not fit. */

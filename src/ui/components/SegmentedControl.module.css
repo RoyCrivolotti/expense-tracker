@@ -9,6 +9,7 @@
 
 .seg {
   composes: option from './buttons.module.css';
+  position: relative;
   appearance: none;
   border: none;
   font-size: var(--text-xs);
@@ -20,6 +21,16 @@
   transition:
     background 0.12s ease,
     color 0.12s ease;
+}
+/* Unpainted: a finger's 44px of height, and half the gap to the next segment. --reach-above and
+   --reach-most as in buttons.module.css. */
+.group:not(.groupBar, .groupScroll, .groupCard) .seg::before {
+  --reach: min(0px, 100% - 44px);
+  content: '';
+  position: absolute;
+  top: max(var(--reach) * var(--reach-above, 0.5), -1 * var(--reach-most, 44px));
+  bottom: max(var(--reach) * (1 - var(--reach-above, 0.5)), -1 * var(--reach-most, 44px));
+  inset-inline: -0.075rem;
 }
 .seg:disabled {
   opacity: 0.5;

@@ -126,6 +126,8 @@
   font-size: var(--text-sm) !important;
 }
 
+/* No unseen tap area: a press removes the row at once. A phone gives a tap between two controls to the one whose area is
+   nearer, so an area here would take taps meant for the field over it or the button under it. */
 .removeRow {
   flex: none;
   width: 1.6rem;

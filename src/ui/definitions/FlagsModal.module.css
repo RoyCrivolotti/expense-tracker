@@ -21,6 +21,7 @@
    a button inside a button is invalid HTML and double-fires clicks). Resets
    button chrome so it reads as part of the row, not as a control of its own. */
 .rowMain {
+  composes: reach from '#src/ui/components/buttons.module.css';
   display: flex;
   align-items: center;
   gap: 0.6rem;

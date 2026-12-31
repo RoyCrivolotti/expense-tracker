@@ -16,6 +16,7 @@
 }
 
 .fieldHeader {
+  composes: labelReach from '#src/ui/components/buttons.module.css';
   display: flex;
   align-items: center;
   gap: 0.5rem;

@@ -131,14 +131,32 @@
 }
 
 /* A finger needs 44px. A button drawn smaller, to sit in a row or beside a title, takes the rest around its middle, unseen.
-   Two of these one above the other need 44px less their height between them. */
-.reach {
+   Two of these one above the other need 44px less their height between them. One with a neighbour closer on one side sets
+   --reach-above, the share of the rest that goes above it, so that a tap between the two goes to the nearer, and one that
+   can end up right over another sets --reach-most, the most it takes on each side. A list with one in each row sets
+   --row-pitch, the least there is from the top of a row to the top of the next: no area is taller than that, so those of
+   two rows meet half way between them and never cross. */
+.reach,
+.labelReach {
   position: relative;
 }
-.reach::after {
+.reach::after,
+.labelReach::after {
   content: '';
   position: absolute;
-  inset: min(0px, calc(50% - 22px)) 0;
+  --reach: min(0px, 100% - 44px);
+  --most: min(var(--reach-most, 44px), max(0px, var(--row-pitch, 100vh) - 100%) / 2);
+  top: max(var(--reach) * var(--reach-above, 0.5), -1 * var(--most));
+  bottom: max(var(--reach) * (1 - var(--reach-above, 0.5)), -1 * var(--most));
+  inset-inline: 0;
+}
+
+/* For the label of a tick box: behind the box, which keeps the press that is on it. */
+.labelReach {
+  isolation: isolate;
+}
+.labelReach::after {
+  z-index: -1;
 }
 
 .track {

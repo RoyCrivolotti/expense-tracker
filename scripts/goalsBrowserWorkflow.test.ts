@@ -70,6 +70,7 @@ const EVERY_RUN = [
   ['verify-app-header', ['chromium 1/4']],
   ['verify-goals-mobile-tabs', ['chromium 2/4']],
   ['verify-sheet-popups', ['chromium 1/4', 'webkit 2/2']],
+  ['verify-tap-strips', ['chromium 4/4', 'webkit 1/2']],
   ['verify-logo-press', ['chromium 4/4', 'webkit 1/2']],
   ['verify-chart-tooltip-rows', ['chromium 3/4', 'webkit 1/2']],
   ['verify-line-chips', ['chromium 3/4', 'webkit 1/2']],
