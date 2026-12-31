@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeScenario } from '#src/testing/factories.ts'
 import {
   DEFAULT_INFLATION_RATE,
@@ -174,21 +174,28 @@ describe('Net worth over time', () => {
     expect(stepAll()).toHaveLength(4)
   })
 
-  it('stops on all 84 monthly check-ins of seven years, by keys, finger and mouse', () => {
-    const checkins = Array.from({ length: 84 }, (_, i) => {
-      const d = new Date(Date.UTC(2026, 11 - 83 + i, 5))
-      return checkin(i + 1, d.toISOString().slice(0, 10), 50_000_00 + i * 1_000_00)
+  // One test for each way to read it: all three in one took most of the time a test has on a slow runner.
+  describe('stops on all 84 monthly check-ins of seven years', () => {
+    beforeEach(() => {
+      const checkins = Array.from({ length: 84 }, (_, i) => {
+        const d = new Date(Date.UTC(2026, 11 - 83 + i, 5))
+        return checkin(i + 1, d.toISOString().slice(0, 10), 50_000_00 + i * 1_000_00)
+      })
+      render(<NetWorthHistoryChart checkins={checkins} accounts={accounts} />)
+      fireEvent.click(screen.getByRole('radio', { name: 'All' }))
     })
-    render(<NetWorthHistoryChart checkins={checkins} accounts={accounts} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
-    const stops = stepAll()
-    expect(stops).toHaveLength(84)
-    expect(new Set(stops.map((s) => s.x)).size).toBe(84)
-    expect(stops[0]?.tip).toMatch(/^5 Jan 2020/)
-    expect(stops[83]?.tip).toMatch(/^5 Dec 2026/)
-    key('Escape')
-    expect(drag('touch')).toHaveLength(84)
-    expect(drag('mouse')).toHaveLength(84)
+
+    it('by keys', () => {
+      const stops = stepAll()
+      expect(stops).toHaveLength(84)
+      expect(new Set(stops.map((s) => s.x)).size).toBe(84)
+      expect(stops[0]?.tip).toMatch(/^5 Jan 2020/)
+      expect(stops[83]?.tip).toMatch(/^5 Dec 2026/)
+    })
+
+    it.each(['touch', 'mouse'] as const)('by %s', (pointer) => {
+      expect(drag(pointer)).toHaveLength(84)
+    })
   })
 
   it('shows the nearest check-in wherever a mouse hovers, however far apart they are', () => {
