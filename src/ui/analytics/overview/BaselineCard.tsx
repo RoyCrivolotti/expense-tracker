@@ -85,9 +85,9 @@ export function BaselineCard({
           value={compact(baseline.runRateAfterInstallmentsCents)}
         />
         {baseline.planMonthlyCents !== null && (
-          <div className={styles.kvRow}>
+          <div className={`${styles.kvRow} ${styles.kvRowFolds}`}>
             <span>Goals plan assumes</span>
-            <span className={styles.kvValue}>
+            <span className={`${styles.kvValue} ${styles.kvFigures}`}>
               {compact(baseline.planMonthlyCents)}{' '}
               <ChangeChip value={baseline.meanMonthlyCents} baseline={baseline.planMonthlyCents} upGood={false} />
             </span>

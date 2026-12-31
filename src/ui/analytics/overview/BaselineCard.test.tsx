@@ -8,7 +8,9 @@ import { buildExpenseModel } from '#src/ui/buildExpenseModel.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { makeDataset, makeScenario } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
+import { styleSheet } from '#src/testing/styleDeclarations.ts'
 import { BaselineCard } from './BaselineCard'
+import styles from './overview.module.css'
 
 beforeAll(() => {
   // The phone's layout, where every input of the plan is on the Scenarios view.
@@ -78,5 +80,21 @@ describe('BaselineCard, the button into Goals', () => {
     render(<BaselineCard baseline={baseline(100)} />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByText(/until you save there/)).toBeNull()
+  })
+})
+
+describe("BaselineCard, the plan's own row", () => {
+  // jsdom draws nothing, so what lets the row fold is read from its style sheet. Without it, at 320px and 150% text, a
+  // long percentage ran out of the card.
+  it('folds between its words, the figure and the change, however long the percentage', () => {
+    render(<BaselineCard baseline={{ ...baseline(34_600), planMonthlyCents: 1_256 }} />)
+    const row = screen.getByText('Goals plan assumes').parentElement!
+    expect(row).toHaveTextContent('Goals plan assumes13 € ▲ 2.655%')
+    expect(row).toHaveClass(styles.kvRow!, styles.kvRowFolds!)
+    expect(row.lastElementChild).toHaveClass(styles.kvFigures!)
+    const rule = (selector: string) =>
+      new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`).exec(styleSheet('analytics/overview/overview.module.css'))?.[1]
+    expect(rule('.kvRowFolds')).toMatch(/flex-wrap:\s*wrap/)
+    expect(rule('.kvFigures')).toMatch(/flex-wrap:\s*wrap/)
   })
 })
