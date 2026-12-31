@@ -94,6 +94,13 @@
   justify-content: flex-end;
   gap: 0.5rem;
 }
+/* One under the other on a narrow phone, 15px apart: each reaches away from the other. */
+.reportControls > :first-child {
+  --reach-above: 0.66;
+}
+.reportControls > :last-child {
+  --reach-above: 0.34;
+}
 
 .emptyNotice {
   margin: 2rem 1rem;
@@ -197,6 +204,9 @@
 }
 
 .titleEditBtn {
+  composes: reach from '#src/ui/components/buttons.module.css';
+  /* On the smallest phone with the largest text the two are 3px apart. */
+  --reach-most: calc(1.5px + clamp(0px, (100vw - 15rem) * 1000, 44px));
   padding: 0;
   border: 0;
   background: none;

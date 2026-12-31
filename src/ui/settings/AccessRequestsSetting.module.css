@@ -11,6 +11,7 @@
 }
 
 .link {
+  composes: reach from '#src/ui/components/buttons.module.css';
   align-self: flex-start;
   display: inline-flex;
   align-items: center;

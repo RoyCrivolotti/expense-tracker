@@ -1,4 +1,7 @@
 .toggle {
+  composes: labelReach from '#src/ui/components/buttons.module.css';
+  /* Half the form's gap to the field over it and the button under it. */
+  --reach-most: 0.425rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;

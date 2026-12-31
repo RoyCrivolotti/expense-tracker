@@ -484,6 +484,8 @@
   --button-radius: var(--radius-lg);
   --button-font-size: var(--text-sm);
   --button-font-weight: var(--weight-strong);
+  /* The question under it is a finger tall itself. */
+  --reach-above: 1;
   margin-top: 0.5rem;
   align-self: flex-start;
 }
@@ -583,6 +585,7 @@
 }
 
 .fixedSummary {
+  composes: reach from '#src/ui/components/buttons.module.css';
   cursor: pointer;
   font-weight: var(--weight-title);
   font-size: var(--text-md);

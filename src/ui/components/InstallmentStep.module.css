@@ -63,6 +63,9 @@
 }
 
 .splitToggle {
+  composes: labelReach from './buttons.module.css';
+  /* The fields over it are nearer than anything pressed under it. */
+  --reach-above: 0.25;
   display: flex;
   align-items: center;
   gap: 0.5rem;

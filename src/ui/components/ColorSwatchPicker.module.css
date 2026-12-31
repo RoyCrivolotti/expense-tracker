@@ -4,10 +4,11 @@
   gap: var(--swatch-gap, 0.3rem);
   flex-shrink: 0;
   position: relative;
+  isolation: isolate;
 }
 
-/* A surface that is used with a finger sets --swatch-size, --swatch-gap and --swatch-hit (how far
-   past the swatch a press still counts, as an inset); the defaults are the sizes everywhere else. */
+/* A page with the room sets --swatch-size and --swatch-gap; the defaults are the sizes everywhere else. A press counts
+   over a finger's 44px of height and half the gap to the next swatch, with --reach-above as in buttons.module.css. */
 .colorSwatch {
   position: relative;
   width: var(--swatch-size, 1.25rem);
@@ -22,7 +23,14 @@
 .colorSwatch::after {
   content: '';
   position: absolute;
-  inset: var(--swatch-hit, 0);
+  /* Under every swatch, so that where they take two lines an area never covers a swatch of the other. */
+  z-index: -1;
+  /* On two lines, which is what large text on a phone gives, no more than half the gap between them (and the 2px border). */
+  --reach-most: calc(var(--swatch-gap, 0.3rem) / 2 + 2px + clamp(0px, (100vw - 19.1rem) * 1000, 44px));
+  --reach: min(0px, 100% - 44px);
+  top: max(var(--reach) * var(--reach-above, 0.7), -1 * var(--reach-most, 44px));
+  bottom: max(var(--reach) * (1 - var(--reach-above, 0.7)), -1 * var(--reach-most, 44px));
+  inset-inline: calc(var(--swatch-gap, 0.3rem) / -2 - 2px);
 }
 
 .colorSwatch:disabled {
