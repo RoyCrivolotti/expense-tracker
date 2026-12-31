@@ -233,12 +233,12 @@ describe('the list of figures', () => {
     }
   })
 
-  it('shows a dash and no fabricated comparison when the rate does not exist', () => {
+  it('shows a dash when the rate does not exist, and says that there is no income and not that there is no comparison', () => {
     // No income: the savings rate is not 0%, it is not a number at all.
     show(kpisOf({}, { incomeCents: 300000, savedCents: 288000, rate: 0.96 }))
 
     const rate = rows().find(([name]) => name === 'Savings rate')
-    expect(rate).toEqual(['Savings rate', '—', 'no comparison'])
+    expect(rate).toEqual(['Savings rate', '—', 'no income'])
     expect(screen.queryByText(/pts/)).toBeNull()
   })
 

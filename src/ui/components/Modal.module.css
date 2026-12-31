@@ -116,6 +116,26 @@
 }
 
 /*
+ * A sheet that says what it is all the time (`keepsTitle`): its header stays at the top while the rest scrolls under it,
+ * with no keyboard up as well as with one (see `.sheetTall` below for how it meets the sheet's edge). What takes focus
+ * further up is brought clear of it, except under a keyboard, for the reason given above.
+ */
+.sheetTitled {
+  scroll-padding-top: calc(var(--sheet-header-height, 0px) + 0.25rem);
+}
+:global(html[data-keyboard-open]) .sheetTitled {
+  scroll-padding-top: 0;
+}
+.sheetTitled .header {
+  position: sticky;
+  top: -1rem;
+  z-index: 3;
+  margin-block: -0.5rem 0.25rem;
+  padding-block: 0.5rem;
+  background: var(--exp-sheet);
+}
+
+/*
  * A notice held over the sheet's foot (signInEnded.ts) would cover its Save. Not where a bar is pinned there: the notice is
  * above that (Toast.module.css).
  */

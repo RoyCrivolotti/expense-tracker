@@ -1282,19 +1282,32 @@ const comeBackTo = (
 /** The page is left. */
 const leave = (page) => turnPage(page, ['hidden'])
 
+/** Where a tab keeps how many pages it has started (`openInstalled`). */
+const PAGES_STARTED = 'verify-pages-started'
+
 const isNext = (page) => page.evaluate(() => document.documentElement.hasAttribute('data-next')).catch(() => false)
 
+/** How many pages the tab has started since `openInstalled` gave it over, or null while one is taking over from another. */
+const pagesStarted = (page) =>
+  page.evaluate((key) => Number(sessionStorage.getItem(key)), PAGES_STARTED).catch(() => null)
+
 /**
- * Whether the new version opens, with one load and no more. Its page can be read before it has finished loading, which
- * is when the load is counted, so the count is waited for, and then a moment in which a second one would come.
+ * Whether the new version opens, once and no more, and what was seen. A page can be read before it has finished
+ * loading, so its load is waited for, and then a moment in which a second page would come. Pages are counted as they
+ * start and not only as they finish: one that loads itself again before it has finished never counts as a load.
  */
 async function opensNextOnce(
   page,
   loads,
 ) {
-  const landed = (await until(() => isNext(page))) && (await until(() => loads.count > 0))
+  const opened = await until(() => isNext(page))
+  const finished = opened && (await until(() => loads.count > 0))
   await new Promise((resolve) => setTimeout(resolve, 1_500))
-  return landed && loads.count === 1 && (await isNext(page))
+  const started = await pagesStarted(page)
+  const seen = `${started ?? 'unknown'} pages started, ${loads.count} finished loading`
+  if (!opened) return { ok: false, seen: `the new version never opened: ${seen}` }
+  if (!finished) return { ok: false, seen: `the new version opened and never finished loading: ${seen}` }
+  return { ok: started === 1 && loads.count === 1 && (await isNext(page)), seen }
 }
 
 const looksSince = (
@@ -1305,18 +1318,23 @@ const looksSince = (
 /**
  * A page whose clock can be moved on (`comeBackTo`), opened under a worker as an app that is already installed is. A
  * browser looks for a new worker by itself once a page has loaded, a second or two later, and that look is waited for:
- * what is deployed afterwards is found only if the app looks.
+ * what is deployed afterwards is found only if the app looks. The tab counts the pages it starts from then on, before
+ * anything of theirs runs (`pagesStarted`).
  */
 async function openInstalled(
   context,
   site,
 ) {
-  await context.addInitScript(() => {
+  await context.addInitScript((key) => {
     const now = Date.now
     let passed = 0
     window.passTime = (ms) => (passed += ms)
     Date.now = () => now() + passed
-  })
+    // Two tabs of one context have this script twice, and a page is counted once. A blank page has no storage to count in.
+    if (window.pageCounted || window.top !== window || location.protocol === 'about:') return
+    window.pageCounted = true
+    sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key)) + 1))
+  }, PAGES_STARTED)
   const page = await context.newPage()
   await page.goto(`${site.origin}/`)
   await controlled(page)
@@ -1325,6 +1343,7 @@ async function openInstalled(
   await openingGone(page)
   if (!(await until(() => looksSince(site, mark) > 0))) throw new Error('The browser never looked for a new worker')
   await new Promise((resolve) => setTimeout(resolve, 1_000))
+  await page.evaluate((key) => sessionStorage.setItem(key, '0'), PAGES_STARTED)
   return page
 }
 
@@ -1422,12 +1441,18 @@ async function newVersionOnReturn(
     )
     await leave(page)
     const opened = await opensNextOnce(page, loads)
-    check(where, 'and the new version opens as they leave the app', opened, `${loads.count} loads`)
+    check(where, 'and the new version opens as they leave the app', opened.ok, opened.seen)
 
     await openingGone(page)
     await comeBackTo(page)
     await wait(2_000)
-    check(where, 'the next return finds nothing new and loads nothing', loads.count === 1, `${loads.count} loads`)
+    const since = await pagesStarted(page)
+    check(
+      where,
+      'the next return finds nothing new and loads nothing',
+      loads.count === 1 && since === 1,
+      `${since} pages started, ${loads.count} finished loading`,
+    )
     await goOffline(site, context, engine)
     await opensOffline(where, page, site.origin, ['/'])
     check(where, 'and with no network it is the new version that opens', await isNext(page))
@@ -1478,7 +1503,7 @@ async function newVersionOverWork(
     await page.getByRole('button', { name: 'Cancel', exact: true }).first().click()
     await comeBackTo(page)
     const opened = await opensNextOnce(page, loads)
-    check(where, 'and the return after picking has ended opens the new version', opened, `${loads.count} loads`)
+    check(where, 'and the return after picking has ended opens the new version', opened.ok, opened.seen)
   } finally {
     await context.close()
     await site.close()
@@ -1508,8 +1533,14 @@ async function newVersionInTwoTabs(
       await Promise.all(tabs.map((tab) => comeBackTo(tab)))
     }
     await new Promise((resolve) => setTimeout(resolve, 1_500))
-    const counts = loads.map(({ count }) => count).join(' and ')
-    check(where, 'each opens the new version with one load, and no more follow', landed && counts === '1 and 1', counts)
+    const finished = loads.map(({ count }) => count).join(' and ')
+    const started = (await Promise.all(tabs.map(pagesStarted))).join(' and ')
+    check(
+      where,
+      'each opens the new version with one load, and no more follow',
+      landed && finished === '1 and 1' && started === '1 and 1',
+      `${started} pages started, ${finished} finished loading`,
+    )
   } finally {
     await context.close()
     await site.close()

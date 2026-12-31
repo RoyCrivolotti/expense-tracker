@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Two screens that say what they show)
+
+- **Under Analytics, the choice of comparison says "no comparison" when there is nothing to compare with.** It read "vs last year" beside figures that said "no comparison", as in your first year. The list behind it still offers every comparison. The savings rate, when only it is missing, says "no income" or "no earlier income".
+- **A card statement keeps its title and its Close button at the top while you scroll it**, with large text or a phone held sideways.
+
 ## December 2026 (A payment is saved once)
 
 - **A payment is no longer saved twice when the connection drops while you add it.** The payment could be saved and the answer lost on the way back. Chrome then sent it again by itself, and in Safari pressing Add again added a second one. Keel now sends it again itself, twice at most, and however often it arrives it is saved once. It holds for one payment, several, instalments, a reimbursement, an import and To review.

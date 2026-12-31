@@ -26,6 +26,13 @@ function renderSheet(overrides: Partial<Parameters<typeof StatementPaymentSheet>
   return { onSave, onClose }
 }
 
+it('keeps its title and Close at the top while the rest scrolls, with no keyboard up', () => {
+  renderSheet()
+  const header = screen.getByRole('heading', { name: 'Visa statement' }).closest('header')!
+  expect(header).toContainElement(screen.getByRole('button', { name: 'Close' }))
+  expect(getComputedStyle(header).position).toBe('sticky')
+})
+
 describe('StatementPaymentSheet — Escape while the paid-on date popover is open', () => {
   // Only this block needs the popover fallback; the native control has no
   // separate focus trap for the Modal to collide with.
