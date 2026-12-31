@@ -62,7 +62,7 @@
   gap: 0.1875rem;
   padding: 0.5rem;
   border: 1px solid var(--exp-line);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font-size: var(--text-sm);

@@ -14,7 +14,7 @@
   gap: 0.6rem;
   padding: 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.85rem;
+  border-radius: var(--radius-md);
 }
 
 .batchHeader {
@@ -62,7 +62,7 @@
   min-width: 0;
   padding: 0.4rem 0.3rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -77,7 +77,7 @@
   min-width: 0;
   padding: 0.4rem 0.3rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -97,7 +97,7 @@
   min-width: 0;
   padding: 0.4rem 0.3rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -189,7 +189,7 @@
 .addRow {
   composes: quiet quietSet from './buttons.module.css';
   --button-padding: 0.6rem;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-md);
   --button-font-size: var(--text-sm);
   display: flex;
   align-items: center;
@@ -200,7 +200,7 @@
 .addBatch {
   composes: tinted from './buttons.module.css';
   --button-padding: 0.6rem;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-md);
   --button-font-size: var(--text-sm);
   display: flex;
   align-items: center;

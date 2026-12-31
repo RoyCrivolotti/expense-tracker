@@ -28,7 +28,7 @@
   --exp-line: var(--color-border);
   background: var(--exp-sheet);
   border: 1px solid var(--color-border);
-  border-radius: 1.25rem 1.25rem 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0));
   /* Out of sight is its own height plus a margin: see .sheet in Modal.module.css. */
   --sheet-travel: calc(100% + 5rem);
@@ -128,7 +128,7 @@
 .confirm {
   flex: 1;
   padding: 0.75rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   font: inherit;
   font-weight: var(--weight-strong);
   cursor: pointer;
@@ -157,7 +157,7 @@
     align-items: center;
   }
   .sheet {
-    border-radius: 1.25rem;
+    border-radius: var(--radius-lg);
     --sheet-travel: 1.25rem;
     animation-name: dialog-in;
   }

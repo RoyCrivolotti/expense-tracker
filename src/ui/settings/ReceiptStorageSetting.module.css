@@ -15,13 +15,13 @@
 }
 .track {
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   transition: width 0.4s ease;
 }
 /* Class names match the Pill tones they are chosen alongside in toneFor. */

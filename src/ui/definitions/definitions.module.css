@@ -47,7 +47,7 @@
 .editBtn {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.7rem;
-  --button-radius: 0.55rem;
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-xs);
   flex-shrink: 0;
 }
@@ -101,7 +101,7 @@
 .deleteBtn {
   composes: tintedDanger from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.7rem;
-  --button-radius: 0.55rem;
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-xs);
   width: 100%;
   min-height: 2.75rem;

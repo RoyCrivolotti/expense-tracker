@@ -63,7 +63,7 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.9rem 1.1rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
 }
 .title {
   margin: 0;
@@ -89,6 +89,6 @@
 .action {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0 1rem;
-  --button-radius: 0.65rem;
+  --button-radius: var(--radius-md);
   min-height: 2.75rem;
 }

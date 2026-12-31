@@ -7,7 +7,7 @@
 
 .fieldCard {
   border: 1px solid var(--color-border);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   padding: 0.65rem 0.75rem;
   transition: border-color 0.15s;
 }
@@ -47,7 +47,7 @@
   width: 100%;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -78,7 +78,7 @@
 .offScreen {
   margin: 0 0 0.85rem;
   padding: 0.5rem 0.65rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--exp-warning) 12%, transparent);
   color: var(--color-text);
   font-size: var(--text-sm);

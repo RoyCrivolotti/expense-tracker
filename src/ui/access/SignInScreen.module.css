@@ -53,7 +53,7 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--exp-line);
-  border-radius: calc(var(--button-height) / 2);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--color-text);
   font: inherit;
@@ -103,7 +103,7 @@
   height: var(--button-height);
   padding: 0 calc(var(--button-height) + var(--space-4));
   border: 0;
-  border-radius: calc(var(--button-height) / 2);
+  border-radius: var(--radius-full);
   background: #fff;
   color: #1f1f1f;
   font-family: var(--font-device);

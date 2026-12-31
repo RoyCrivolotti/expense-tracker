@@ -43,7 +43,7 @@
 .chipShown {
   padding: 0.3rem 0.5rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -67,7 +67,7 @@
 .chipHidden {
   composes: quiet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.3rem 0.5rem;
-  --button-radius: var(--radius-sm, 6px);
+  --button-radius: var(--radius-sm);
   --button-font-weight: var(--weight-text);
 }
 

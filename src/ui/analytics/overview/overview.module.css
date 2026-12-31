@@ -181,7 +181,7 @@
 .tableToggle {
   composes: plain reach from '#src/ui/components/buttons.module.css';
   --button-padding: calc(0.15rem + 1px) calc(0.7rem + 1px);
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
   --button-font-size: var(--text-xs);
 }
 
@@ -227,7 +227,7 @@
 .meter {
   position: relative;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--exp-track);
   margin-top: 0.6rem;
 }
@@ -235,7 +235,7 @@
 .meterFill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .meterOk {
@@ -328,7 +328,7 @@
   display: flex;
   gap: 2px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -464,8 +464,8 @@
 .useInGoals {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.35rem 0.9rem;
-  /* Not a full pill: at large text the label takes two lines. */
-  --button-radius: 22px;
+  /* Not a full pill: at large text the label takes two lines. On one line this is one. */
+  --button-radius: var(--radius-lg);
   --button-font-size: var(--text-sm);
   --button-font-weight: var(--weight-strong);
   margin-top: 0.5rem;
@@ -602,7 +602,7 @@
 .fixedTag {
   font-size: var(--text-xs);
   padding: 0.05rem 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   white-space: nowrap;

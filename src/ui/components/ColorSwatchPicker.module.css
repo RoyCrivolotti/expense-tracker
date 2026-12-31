@@ -14,7 +14,7 @@
   height: var(--swatch-size, 1.25rem);
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

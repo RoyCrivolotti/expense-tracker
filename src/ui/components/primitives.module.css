@@ -4,7 +4,7 @@
   --exp-line: var(--color-border);
   background: var(--exp-card);
   border: 1px solid var(--exp-panel-edge);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   padding: 1rem 1.1rem;
 }
 
@@ -69,7 +69,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);
   padding: 0.12rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid transparent;
   font-variant-numeric: tabular-nums;
 }
@@ -113,6 +113,6 @@
 .emptyAction {
   composes: tinted reach from './buttons.module.css';
   --button-padding: 0.45rem 0.9rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
   --button-font-size: var(--text-sm);
 }

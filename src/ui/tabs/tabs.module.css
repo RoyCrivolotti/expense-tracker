@@ -82,7 +82,7 @@
   gap: 0.4rem;
   border: 0;
   padding: 0.35rem 0.7rem;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -119,7 +119,7 @@
   min-width: 1.15rem;
   height: 1.15rem;
   padding: 0 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
   color: var(--color-bg, #fff);
   font-size: var(--text-xs);
@@ -140,7 +140,7 @@
   z-index: 1;
   padding: 0;
   border: 0;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: not-allowed;
 }
@@ -154,7 +154,7 @@
   margin-left: auto;
   padding: 0.35rem 0.85rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-accent);
   font: inherit;
@@ -195,7 +195,7 @@
   width: 100%;
   padding: 0.6rem 2.25rem 0.6rem calc(26px + 0.5em);
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -236,7 +236,7 @@
   min-width: 0;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -290,7 +290,7 @@
   min-width: 0;
   padding: 0.6rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -343,7 +343,7 @@
 }
 .filterChip {
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   padding: 0.2rem 0.55rem;
   background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
   color: var(--color-accent);
@@ -373,7 +373,7 @@
   width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -414,7 +414,7 @@
 .milestoneAmountInput {
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -436,7 +436,7 @@
 .milestoneRemove {
   composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-md);
   width: 1.9rem;
   height: 1.9rem;
@@ -444,7 +444,7 @@
 .milestoneClear {
   composes: quiet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-md);
   width: 1.9rem;
   height: 1.9rem;
@@ -458,14 +458,14 @@
 .milestoneAddBtn {
   composes: tinted reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.45rem 0.75rem;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-md);
   --button-font-size: var(--text-sm);
 }
 /* Red: it throws the milestones in the list away at once. */
 .milestoneResetBtn {
   composes: tintedDanger reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0.45rem 0.75rem;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-md);
   --button-font-size: var(--text-sm);
 }
 
@@ -481,7 +481,7 @@
       'amount target target';
     padding: 0.6rem;
     border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-md);
   }
   .milestoneLabelInput,
   .milestoneAmountInput {
@@ -582,7 +582,7 @@
   justify-content: center;
   min-width: 2.75rem;
   padding: 0.4rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 /* Its tap area reaches 44px whatever the text size, the icon alone included. */
 .resultBar .filterToggle::after {
@@ -713,7 +713,7 @@
   font-size: var(--text-sm);
   margin: 0;
   padding: 0.5rem 0.65rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--exp-danger) 12%, transparent);
   color: var(--exp-danger);
 }
@@ -731,7 +731,7 @@
 /* A usual value to set the stepper beside them to, on while it is the one set. */
 .presetChip {
   --button-padding: 0.35rem 0.75rem;
-  --button-radius: 999px;
+  --button-radius: var(--radius-full);
   --button-font-size: var(--text-sm);
   min-height: 2.25rem;
 }
@@ -838,7 +838,7 @@
   height: 2rem;
   padding: 0;
   border: 0;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -874,7 +874,7 @@
 .batchSelectAll {
   padding: 0.45rem 0.5rem;
   border: 0;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-accent);
   font: inherit;
@@ -889,7 +889,7 @@
 .batchEdit {
   padding: 0.55rem 0.9rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font: inherit;
@@ -903,7 +903,7 @@
 .batchDelete {
   padding: 0.55rem 0.9rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: var(--exp-danger);
   color: var(--exp-danger-contrast);
   font: inherit;
@@ -919,7 +919,7 @@
     bottom: 0;
     max-width: var(--exp-max);
     margin: 0 auto;
-    border-radius: 0.75rem 0.75rem 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 }
 
@@ -946,14 +946,14 @@
   margin-inline: -0.35rem;
   padding: 0.35rem;
   border: 1px solid var(--color-border);
-  border-radius: 1.05rem;
+  border-radius: var(--radius-lg);
 }
 .amountRange input {
   width: 100%;
   min-width: 0;
   padding: 0.6rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;

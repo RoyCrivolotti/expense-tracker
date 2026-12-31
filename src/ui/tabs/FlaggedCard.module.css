@@ -115,7 +115,7 @@
   min-height: 2.75rem;
   padding: 0.4rem 0.6rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--color-accent);
   font: inherit;
@@ -160,7 +160,7 @@
 .manageBtn {
   composes: tinted from '#src/ui/components/buttons.module.css';
   --button-padding: 0.55rem;
-  --button-radius: 0.6rem;
+  --button-radius: var(--radius-md);
   --button-font-size: var(--text-sm);
   width: 100%;
   min-height: 2.75rem;

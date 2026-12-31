@@ -2,7 +2,7 @@
   display: inline-flex;
   width: 0.6rem;
   height: 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: currentColor;
   flex: none;
   vertical-align: -0.05em;

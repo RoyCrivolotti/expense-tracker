@@ -172,12 +172,12 @@
      pull-to-refresh strip. Nothing is held in the DOM for this one, so it is only here. */
   --motion-fold: 180ms;
 
-  /* Was referenced as `var(--radius-sm, Npx)` in several goals/charts CSS
-     files without ever being defined here — every one of those was silently
-     falling back to its own literal (6px in most, 4px in a few). Defining it
-     for real makes them agree; 6px matches the majority of the existing
-     fallbacks. */
-  --radius-sm: 6px;
+  /* The corners a box comes in; corners.test.ts fails on any other. The marks of a chart, a swatch or a tick are under
+     5px and keep their own. The first three replace the shared tokens' values (tokens.css). */
+  --radius-sm: 0.5rem; /* something small, or inside a rounded control: an option, a badge, a row's focus ring */
+  --radius-md: 0.75rem; /* a button, a field, a notice, a panel inside a card */
+  --radius-lg: 1.25rem; /* a card, a sheet, a popover */
+  --radius-full: 999px; /* a pill, a switch, a disc */
 }
 
 /* Where the app header is two rows (AppShell.module.css): the second is a button's height and the gap over it. */

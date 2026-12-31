@@ -1,7 +1,7 @@
 /* The tint and the corners sit on the wrapper so a row and the button under it read as one
    piece. It clips, so the row's hover and focus are drawn inside it. */
 .item {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
   overflow: hidden;
   container-type: inline-size;
@@ -45,7 +45,7 @@
   min-height: 2.75rem;
   margin: 0 0.85rem 0.65rem;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   /* The plain accent on its own tint is only 4.5:1 in the light theme. */
   color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text));
@@ -76,7 +76,7 @@
   height: 2rem;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
   color: var(--color-accent);
 }

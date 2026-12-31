@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   gap: max(0.4rem, calc(43px - 2rem)) 0.15rem;
   padding: 0.15rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .modeBtn {
@@ -32,7 +32,7 @@
   flex: 1 1 auto;
   padding: 0.5rem 0.6rem;
   border: 1px solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);

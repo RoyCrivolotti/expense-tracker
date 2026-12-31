@@ -109,7 +109,7 @@ function LabelOption({ label, selected, onSelect }: { label: Label; selected: bo
       <button type="button" className={pickerStyles.option} onClick={onSelect} aria-pressed={selected}>
         <span
           className={pickerStyles.swatch}
-          style={{ background: markInk(label.color), borderRadius: '999px' }}
+          style={{ background: markInk(label.color), borderRadius: 'var(--radius-full)' }}
           aria-hidden
         />
         <span className={pickerStyles.optionBody}>

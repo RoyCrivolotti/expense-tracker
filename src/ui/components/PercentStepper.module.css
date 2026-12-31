@@ -10,7 +10,7 @@
   min-height: var(--stepper-size, 0);
   padding: 0.25rem 0.35rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -20,7 +20,7 @@
 .btn {
   composes: quiet quietSet reach from './buttons.module.css';
   --button-padding: 0;
-  --button-radius: var(--radius-sm, 6px);
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-xs);
   display: inline-flex;
   align-items: center;

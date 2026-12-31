@@ -19,7 +19,7 @@
 .toast {
   pointer-events: auto;
   padding: 0.65rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--color-text);
   color: var(--color-bg);
   font-size: var(--text-sm);
@@ -49,7 +49,7 @@
   margin: -0.65rem -0.5rem -0.65rem 0;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -66,7 +66,7 @@
   margin-left: -0.25rem;
   padding: 0.05rem 0.35rem;
   border: 1px solid currentColor;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-sm);
   font: inherit;
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);

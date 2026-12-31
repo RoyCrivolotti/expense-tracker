@@ -268,7 +268,7 @@
   min-width: 0;
   /* See-through, so a chip is one size open or not and forced colours has an edge to draw. */
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -298,7 +298,7 @@
   min-width: 0;
   padding: 0.3125rem 0.75rem;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -372,7 +372,7 @@
   width: 2rem;
   padding: 0;
   border: 0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: none;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -411,7 +411,7 @@
 .tabPlan,
 .tabEdited {
   padding: 0.05rem 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   font-size: var(--text-xs);
   /* Tight, as it is one line in capitals: any more and a tagged chip is taller than its row. */
   line-height: 1.1;
@@ -488,7 +488,7 @@
 .menuTrigger {
   composes: quiet quietSet reach from '#src/ui/components/buttons.module.css';
   --button-padding: 0;
-  --button-radius: 8px;
+  --button-radius: var(--radius-sm);
   --button-font-size: var(--text-lg);
   width: 1.9rem;
   height: 1.9rem;
@@ -508,7 +508,7 @@
   gap: 0.6rem;
   width: min(19rem, calc(100vw - 1rem));
   padding: 0.7rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -557,7 +557,7 @@
   width: 100%;
   padding: 0.5rem 0.55rem;
   border: 1px solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   font: inherit;

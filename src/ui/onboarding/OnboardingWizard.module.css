@@ -9,7 +9,7 @@
 .progressDotActive {
   width: 0.45rem;
   height: 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-border);
 }
 
@@ -71,7 +71,7 @@
   gap: 0.75rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--exp-card);
 }
 
@@ -96,7 +96,7 @@
   text-align: right;
   padding: 0.3rem 0.45rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.45rem;
+  border-radius: var(--radius-sm);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -139,7 +139,7 @@
 .field select {
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--exp-field-edge);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-md);
   background: var(--exp-field);
   color: var(--color-text);
   font: inherit;
@@ -156,7 +156,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.55rem 0.65rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   font-size: var(--text-sm);
 }
@@ -193,7 +193,7 @@
 .primaryBtn,
 .secondaryBtn {
   padding: 0.55rem 1rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-md);
   font: inherit;
   font-weight: var(--weight-strong);
   cursor: pointer;
