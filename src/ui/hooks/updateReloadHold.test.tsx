@@ -5,7 +5,9 @@ import {
   holdUpdateReload,
   reloadWhenNothingOpen,
   resetUpdateReloadHoldForTests,
+  isReloadHeld,
   trackTypingFocus,
+  trackUse,
   useHoldUpdateReload,
 } from './updateReloadHold'
 
@@ -182,5 +184,69 @@ describe('reloadPageWhenNothingOpen', () => {
     expect(document.body.inert).toBeFalsy()
     release()
     expect(document.body.inert).toBe(true)
+  })
+})
+
+describe('an app somebody came back to', () => {
+  let stop: () => void
+  const turn = (state: DocumentVisibilityState) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  const comeBack = () => {
+    turn('hidden')
+    turn('visible')
+  }
+  const press = (sign = 'pointerdown') => document.body.dispatchEvent(new Event(sign, { bubbles: true }))
+
+  beforeEach(() => {
+    stop = trackUse()
+  })
+  afterEach(() => {
+    stop()
+    vi.restoreAllMocks()
+  })
+
+  it.each(['pointerdown', 'keydown', 'wheel'])('is not reloaded after a %s, until it is left', (sign) => {
+    const reload = vi.fn()
+    comeBack()
+    press(sign)
+    reloadWhenNothingOpen(reload)
+    expect(reload).not.toHaveBeenCalled()
+    turn('hidden')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('is reloaded at once when nothing has been pressed since', () => {
+    const reload = vi.fn()
+    comeBack()
+    press()
+    comeBack()
+    reloadWhenNothingOpen(reload)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for a form too, and closing it is a use of the app', () => {
+    const reload = vi.fn()
+    comeBack()
+    const release = holdUpdateReload()
+    reloadWhenNothingOpen(reload)
+    comeBack()
+    expect(reload).not.toHaveBeenCalled()
+    press()
+    release()
+    expect(reload).not.toHaveBeenCalled()
+    turn('hidden')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not count a press before the first return, nor hold back a reload that is asked for', () => {
+    const reload = vi.fn()
+    press()
+    reloadWhenNothingOpen(reload)
+    expect(reload).toHaveBeenCalledTimes(1)
+    comeBack()
+    press()
+    expect(isReloadHeld()).toBe(false)
   })
 })

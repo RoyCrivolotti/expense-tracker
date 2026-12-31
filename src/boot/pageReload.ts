@@ -43,6 +43,8 @@ export async function reloadWouldHelp(): Promise<boolean> {
 /** How long a reload has to bring the next page. Past it this one stays, and can be used again. */
 export const GOING_MS = 10_000
 
+let callOff: ReturnType<typeof setTimeout> | undefined
+
 /**
  * Loads the page again. Until the server answers, the old page is still there, and what somebody typed in it would go
  * with it, so it takes no input meanwhile. A reload that brings nothing is called off before the page is given back.
@@ -51,7 +53,9 @@ export function reloadPage(): void {
   document.body.inert = true
   // WebKit goes on sending keys to what had the focus.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  setTimeout(() => {
+  // One asked for again has its own time: the page may have been suspended for longer than the first one's.
+  clearTimeout(callOff)
+  callOff = setTimeout(() => {
     window.stop()
     document.body.inert = false
   }, GOING_MS)

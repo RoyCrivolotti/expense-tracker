@@ -7,9 +7,10 @@ import './ui/theme.css'
 import { initExpenseTheme } from './ui/hooks/expenseThemeInit'
 import { ToastProvider } from './ui/hooks/ToastProvider'
 import { PwaUpdatePrompt } from './ui/hooks/PwaUpdatePrompt'
+import { lookForNewVersion } from './ui/hooks/lookForNewVersion'
 import { reloadWhenWorkerReplaced } from './ui/hooks/reloadWhenWorkerReplaced'
 import { reloadPageWhenNothingOpen } from './ui/hooks/reloadPage'
-import { trackTypingFocus } from './ui/hooks/updateReloadHold'
+import { trackTypingFocus, trackUse } from './ui/hooks/updateReloadHold'
 import { resolveSource } from './data/resolveSource'
 import { ExpensesApp } from './ui/ExpensesApp'
 import { AccessGate } from './ui/access/AccessGate'
@@ -38,7 +39,9 @@ takeSignInArrival()
 // takes over while the page is still starting is not missed.
 if (import.meta.env.PROD) {
   reloadWhenWorkerReplaced(navigator.serviceWorker, reloadPageWhenNothingOpen)
+  lookForNewVersion(navigator.serviceWorker)
   trackTypingFocus()
+  trackUse()
   watchPageLeaving(window, window.navigation)
 }
 

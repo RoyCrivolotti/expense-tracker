@@ -83,6 +83,21 @@ describe('reloadPage', () => {
     field.remove()
     vi.useRealTimers()
   })
+
+  it('gives a reload asked for again the whole of its time', () => {
+    vi.useFakeTimers()
+    const stop = vi.fn()
+    vi.stubGlobal('location', { reload: vi.fn() })
+    vi.stubGlobal('stop', stop)
+    reloadPage()
+    vi.advanceTimersByTime(GOING_MS - 1)
+    reloadPage()
+    vi.advanceTimersByTime(GOING_MS - 1)
+    expect(stop).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(stop).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
 })
 
 describe('reloadOnce', () => {

@@ -29,9 +29,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for the room every sheet keeps for the suggestions under a field while a phone's keyboard rises,
-// measured at 170,415.
-const START_MAX_GZIP = 170_800
+// START last raised for holding a new version back while the app is in use, which has to listen from the first press,
+// measured at 170,936.
+const START_MAX_GZIP = 171_300
 // TOTAL last raised for several changes landing together (the Goals chart's named lines, the highs and lows on two
 // charts, the room for suggestions, the Goals levers bar), measured at 447,490. It keeps some 500 bytes over that and
 // not the usual 3 KB.

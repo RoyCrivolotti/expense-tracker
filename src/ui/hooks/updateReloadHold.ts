@@ -11,7 +11,8 @@ import { useEffect } from 'react'
  * always on screen, such as the settings.
  *
  * Holds survive the app going to the background. Reloading then would still discard what is typed, and the person finds
- * it as they left it; the reload runs when they close the form or leave the field.
+ * it as they left it; the reload runs when they close the form or leave the field, or as they next leave the app if they
+ * have used it since they came back (`trackUse`).
  */
 interface Hold {
   /** The person is asked before a reload of their own drops it (`LeaveGuardProvider`). */
@@ -20,12 +21,14 @@ interface Hold {
 
 const holds = new Set<Hold>()
 let pending: (() => void) | null = null
+/** The app has been used since somebody came back to it. */
+let inUse = false
 let pollTimer: ReturnType<typeof setInterval> | undefined
 let reconcileFocus: () => void = () => undefined
 
 function runPending() {
   reconcileFocus()
-  if (holds.size > 0 || !pending) {
+  if (holds.size > 0 || inUse || !pending) {
     // A focused field that is removed from the page fires no blur, so while a reload waits, look again now and then.
     if (pending && !pollTimer) pollTimer = setInterval(runPending, 1000)
     return
@@ -67,7 +70,10 @@ export function openNow(): ReadonlySet<object> {
   return new Set(holds)
 }
 
-/** Runs `reload` now when nothing is open, otherwise when the last hold is released. Asking twice reloads once. */
+/**
+ * Runs `reload` now when nothing is open and nobody is using the app they came back to (`trackUse`), otherwise once that
+ * is over. Asking twice reloads once.
+ */
 export function reloadWhenNothingOpen(reload: () => void): void {
   pending ??= reload
   runPending()
@@ -76,6 +82,32 @@ export function reloadWhenNothingOpen(reload: () => void): void {
 /** Holds a held reload back for as long as the caller stays mounted, and only while `holding` if that is given. */
 export function useHoldUpdateReload(holding = true): void {
   useEffect(() => (holding ? holdUpdateReload() : undefined), [holding])
+}
+
+/**
+ * Keeps a reload from coming while somebody is using the app they came back to. A new version is looked for as they come
+ * back and can take many seconds to arrive on a slow connection, and the page that loads opens on the Dashboard, wherever
+ * they have got to by then. So from their first press the reload waits until they leave the app. It is no hold: nothing
+ * would be lost, so a reload they ask for or are waiting on does not mind it. Before the first return it is not counted,
+ * because the update a launch finds comes with the launch. Returns a function that stops listening.
+ */
+export function trackUse(doc: Document = document): () => void {
+  let cameBack = false
+  const onUse = () => {
+    inUse = cameBack
+  }
+  const onTurn = () => {
+    cameBack = true
+    inUse = false
+    runPending()
+  }
+  for (const sign of ['pointerdown', 'keydown', 'wheel']) doc.addEventListener(sign, onUse, true)
+  doc.addEventListener('visibilitychange', onTurn)
+  return () => {
+    inUse = false
+    for (const sign of ['pointerdown', 'keydown', 'wheel']) doc.removeEventListener(sign, onUse, true)
+    doc.removeEventListener('visibilitychange', onTurn)
+  }
 }
 
 const NOT_TEXT = new Set([
@@ -132,6 +164,7 @@ export function trackTypingFocus(doc: Document = document): () => void {
 export function resetUpdateReloadHoldForTests(): void {
   holds.clear()
   pending = null
+  inUse = false
   if (pollTimer) clearInterval(pollTimer)
   pollTimer = undefined
   reconcileFocus = () => undefined
