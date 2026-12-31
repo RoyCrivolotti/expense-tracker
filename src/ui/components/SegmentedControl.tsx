@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useRadioGroupKeys } from '../hooks/useRadioGroupKeys'
 import styles from './SegmentedControl.module.css'
 
@@ -12,13 +12,13 @@ interface TabsProps {
   panelId: string
 }
 
-interface SegmentedControlProps<T extends string> {
+export interface SegmentedControlProps<T extends string> {
   options: Option<T>[]
   value: T
   onChange: (value: T) => void
   ariaLabel: string
   /**
-   * compact: inline pill. bar: full-width equal segments. scroll: horizontal chip row. card: the pill beside a card's
+   * compact: inline pill. bar: full-width equal segments. scroll: one line that scrolls sideways, used through SegmentedStrip. card: the pill beside a card's
    * title, which never outgrows the card (its labels take a second line) and takes a tap over a finger's height.
    */
   layout?: 'compact' | 'bar' | 'scroll' | 'card'
@@ -35,6 +35,8 @@ interface SegmentedControlProps<T extends string> {
    */
   tabs?: TabsProps
   disabled?: boolean
+  /** The element that holds the options, for a caller that measures it. */
+  groupRef?: RefObject<HTMLDivElement | null>
 }
 
 /** What makes an option a radio, or a tab, and says whether it is the chosen one. */
@@ -62,6 +64,7 @@ export function SegmentedControl<T extends string>({
   size = 'default',
   tabs,
   disabled = false,
+  groupRef,
 }: SegmentedControlProps<T>) {
   const groupClass =
     layout === 'bar'
@@ -71,7 +74,8 @@ export function SegmentedControl<T extends string>({
         : layout === 'card'
           ? `${styles.group} ${styles.groupCard}`
           : styles.group
-  const group = useRef<HTMLDivElement>(null)
+  const ownRef = useRef<HTMLDivElement>(null)
+  const group = groupRef ?? ownRef
   const selected = options.findIndex((o) => o.value === value)
   const { stop, onKeyDown } = useRadioGroupKeys({
     groupRef: group,

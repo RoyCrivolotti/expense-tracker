@@ -24,6 +24,14 @@ export const ALLOWED = [
     reason: 'The fade that shows the Analytics options scroll, at the same sizes as the line itself.',
   },
   {
+    screen: 'analytics-spending',
+    rule: 'scroll-x',
+    element: 'radiogroup.group "Group spending by"',
+    sizes: ['320@100', '320@125', '320@150', '375@125', '375@150', '393@125', '393@150', '430@125', '430@150'],
+    reason:
+      'What Spending is grouped by is one strip, which fits from 375px at normal size; where it cannot, it scrolls and the option at the edge is drawn plainly cut (useStripPadding).',
+  },
+  {
     screen: 'goals-chart',
     rule: 'scroll-x',
     element: 'radiogroup.chipRow "Secondary chart view"',

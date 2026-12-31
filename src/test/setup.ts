@@ -36,6 +36,11 @@ if (typeof window !== 'undefined') {
   window.scrollTo = vi.fn()
 }
 
+/** jsdom measures an element, always as 0 by 0, but has nothing at all for a range of text (`useStripPadding`). */
+if (typeof Range !== 'undefined' && !('getBoundingClientRect' in Range.prototype)) {
+  Object.assign(Range.prototype, { getBoundingClientRect: () => new DOMRect() })
+}
+
 /**
  * jsdom has no ResizeObserver, and anything that repositions itself when its
  * content changes (popovers) constructs one. The stub records every instance so

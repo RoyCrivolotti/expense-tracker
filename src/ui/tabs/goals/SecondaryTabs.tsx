@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Card } from '#src/ui/components/primitives.tsx'
 import { useRadioGroupKeys } from '#src/ui/hooks/useRadioGroupKeys.ts'
+import { useStripPadding } from '#src/ui/hooks/useStripPadding.ts'
 import styles from './goals.module.css'
 
 const VIEWS = [
@@ -12,6 +13,8 @@ const VIEWS = [
   { value: 'savings', label: 'Investing' },
   { value: 'spread', label: 'Spread' },
 ] as const
+
+const VIEW_LABELS = VIEWS.map((view) => view.label).join('\n')
 
 export type SecondaryView = (typeof VIEWS)[number]['value']
 
@@ -51,6 +54,8 @@ function SecondaryTabPicker({ view, onViewChange }: { view: SecondaryView; onVie
       if (next && next.value !== view) onViewChange(next.value)
     },
   })
+  // The arrow and the thick of the fade over the strip's end (.tabScroller).
+  useStripPadding(ref, VIEW_LABELS, 1)
   const scrollStep = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 140, behavior: 'smooth' })
   const cls = [styles.tabScroller, atStart ? '' : styles.canScrollLeft, atEnd ? '' : styles.canScrollRight]
     .filter(Boolean)

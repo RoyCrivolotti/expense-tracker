@@ -1,6 +1,7 @@
 import type { Milestone } from '#src/types.ts'
 import { milestoneLabelWithAmount, shortMonthYearLabel } from '#src/engine/index.ts'
 import { SegmentedControl } from '#src/ui/components/SegmentedControl.tsx'
+import { SegmentedStrip } from '#src/ui/components/SegmentedStrip.tsx'
 import { ExpandIcon } from '#src/ui/icons.tsx'
 import { pageLabel } from './milestoneTable'
 import { type MilestoneRow } from './milestoneModel'
@@ -112,8 +113,7 @@ export function PhoneTools({
         ) : null}
       </div>
       {view === 'table' && pages.length > 1 ? (
-        <SegmentedControl
-          layout="scroll"
+        <SegmentedStrip
           ariaLabel="Milestones shown"
           value={String(page)}
           onChange={(value) => onPage(Number(value))}

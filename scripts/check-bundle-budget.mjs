@@ -29,12 +29,12 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for holding a new version back while the app is in use, which has to listen from the first press,
-// measured at 170,936.
-const START_MAX_GZIP = 171_300
-// TOTAL last raised for the typical month on the Dashboard's chart and the choice of it, measured at 449,171. It keeps some
-// 500 bytes over that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 449_600
+// START last raised for the way a strip of options reaches the control it draws, measured at 171,298; what measures the
+// strip waits in the chunks that have one. It keeps some 500 bytes over that.
+const START_MAX_GZIP = 171_800
+// TOTAL last raised for the strips of options that are sized to the screen, measured at 450,231. It keeps some 500 bytes
+// over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 450_700
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
