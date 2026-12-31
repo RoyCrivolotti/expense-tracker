@@ -1,7 +1,7 @@
 import { loadPart } from '#src/boot/loadPart.ts'
 import { cloudflareAccessLogoutUrl } from 'folio-shell'
 import { showOnAppBadge } from '../capture/useAppBadge'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import styles from './AccountSetting.module.css'
 
 /** Signing out must not wait on a store that does not answer. */
@@ -22,26 +22,23 @@ async function signOut(href: string): Promise<void> {
 export function AccountSetting({ email }: { email: string }) {
   const logoutHref = cloudflareAccessLogoutUrl()
   return (
-    <>
-      <SectionTitle>Account</SectionTitle>
-      <Card>
-        <div className={styles.row}>
-          <div>
-            <p className={styles.label}>Signed in as</p>
-            <p className={styles.email}>{email}</p>
-          </div>
-          <a
-            className={styles.logout}
-            href={logoutHref}
-            onClick={(event) => {
-              event.preventDefault()
-              void signOut(logoutHref)
-            }}
-          >
-            Sign out
-          </a>
+    <Card title="Account">
+      <div className={styles.row}>
+        <div>
+          <p className={styles.label}>Signed in as</p>
+          <p className={styles.email}>{email}</p>
         </div>
-      </Card>
-    </>
+        <a
+          className={styles.logout}
+          href={logoutHref}
+          onClick={(event) => {
+            event.preventDefault()
+            void signOut(logoutHref)
+          }}
+        >
+          Sign out
+        </a>
+      </div>
+    </Card>
   )
 }

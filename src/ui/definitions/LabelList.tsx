@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { LabelGlyph } from '../components/LabelGlyph'
 import { Presence } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
@@ -20,8 +20,7 @@ export function LabelList({ model, actions }: { model: ExpenseModel; actions: Ex
 
   return (
     <>
-      <SectionTitle>Labels</SectionTitle>
-      <Card>
+      <Card title="Labels">
         {labels.length === 0 ? (
           <p className={styles.deleteNote}>
             No labels yet. Labels mark what a transaction belongs to for good, such as a trip or a project. They stay

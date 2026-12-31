@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## December 2026 (Titles inside their cards)
+
+- **In Settings, Analytics and Goals each title now sits inside its card, small and grey, as on the Dashboard.** Settings is shorter for it, so more fits on a phone's screen at once.
+- **What changes one card is on that card.** Under Spending, By amount or By items and List or Grid are beside the month. Under Progress in Goals, Log check-in is beside History. What spending is grouped by and the choices at the top of Analytics stay on the page, since they change more than one card.
+- **The yearly overview under Cash is one card**, where a phone showed one for every month.
+
 ## December 2026 (Small buttons are easier to press)
 
 - **On a phone, small buttons take a tap from a finger's 44px of height, and nothing looks different.** Among them are the choices in a small switch ("5Y", "10Y", "All"), the colours, the date fields, the bar of a selection and "Turn off" for a device's notifications. No button's share goes more than half way to the next one, though an iPhone may still give a tap in the space between two to the button with the larger share. The crosses that remove a row or a date in Add multiple are as they were, since they act at once.

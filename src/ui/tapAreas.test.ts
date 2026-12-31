@@ -74,7 +74,7 @@ const push = sheet('settings/PushSetting.module.css')
 const batch = sheet('components/BatchTransactionForm.module.css')
 
 const REACH = '.reach::after,\n.labelReach::after'
-const SEGMENT = '.group:not(.groupBar, .groupScroll, .groupCard) .seg::before'
+const SEGMENT = '.group:not(.groupBar, .groupScroll) .seg::before'
 const SWATCH = '.colorSwatch::after'
 const PHONES = [320, 375, 393, 430].flatMap((width) => [16, 20, 24].map((root) => ({ width, root })))
 

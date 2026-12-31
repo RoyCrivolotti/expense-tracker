@@ -1,7 +1,7 @@
 import type { ExpenseModel } from '../expenseModel'
 import { resolveDefaultAccountId } from '#src/data/defaultAccount.ts'
 import { Money } from '../components/Money'
-import { Card, Pill, SectionTitle } from '../components/primitives'
+import { Card, Pill } from '../components/primitives'
 import styles from './tabs.module.css'
 import defStyles from '../definitions/definitions.module.css'
 
@@ -17,8 +17,7 @@ export function Definitions({ model }: { model: ExpenseModel }) {
   const budgeted = dataset.categories.filter((c) => c.monthlyBudgetCents > 0)
   return (
     <>
-      <SectionTitle>Categories</SectionTitle>
-      <Card>
+      <Card title="Categories">
         {budgeted.length === 0 && <EmptyLine>No categories yet.</EmptyLine>}
         {budgeted.map((c) => (
           <div key={c.id} className={styles.defRow}>
@@ -32,8 +31,7 @@ export function Definitions({ model }: { model: ExpenseModel }) {
         </div>
       </Card>
 
-      <SectionTitle>Accounts</SectionTitle>
-      <Card>
+      <Card title="Accounts">
         {dataset.accounts.length === 0 && <EmptyLine>No accounts yet.</EmptyLine>}
         {dataset.accounts.map((a) => (
           <div key={a.id} className={styles.defRow}>
@@ -45,8 +43,7 @@ export function Definitions({ model }: { model: ExpenseModel }) {
         ))}
       </Card>
 
-      <SectionTitle>New transactions</SectionTitle>
-      <Card>
+      <Card title="New transactions">
         <div className={styles.defRow}>
           <span>Default account</span>
           <span>
@@ -56,8 +53,7 @@ export function Definitions({ model }: { model: ExpenseModel }) {
         </div>
       </Card>
 
-      <SectionTitle>Opening balances</SectionTitle>
-      <Card>
+      <Card title="Opening balances">
         <div className={styles.defRow}>
           <span>Cash (1 Jan)</span>
           <Money cents={dataset.settings.openingCashCents} />

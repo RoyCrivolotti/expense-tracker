@@ -1,6 +1,6 @@
 import { PUSH_MODES, type PushMode } from '#src/domain/ports/pushRepository.ts'
 import type { PushDeviceInfo } from '#src/data/pushApi.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { shortDayLabel } from '../format'
 import { usePushDevice, type PushDevice } from '../push/usePushDevice'
 import tabStyles from '../tabs/tabs.module.css'
@@ -130,24 +130,21 @@ function Status({ push }: { push: PushDevice }) {
 export function PushSetting() {
   const push = usePushDevice()
   return (
-    <>
-      <SectionTitle>Notifications</SectionTitle>
-      <Card>
-        <div className={tabStyles.settingGroup}>
-          <p className={tabStyles.settingHint}>
-            A notification when a captured payment is waiting for a look: tap it to open the payment ready to edit. Each
-            device is turned on from that device.
+    <Card title="Notifications">
+      <div className={tabStyles.settingGroup}>
+        <p className={tabStyles.settingHint}>
+          A notification when a captured payment is waiting for a look: tap it to open the payment ready to edit. Each
+          device is turned on from that device.
+        </p>
+        <Status push={push} />
+        {push.error ? (
+          <p className={tabStyles.settingError} role="alert">
+            {push.error}
           </p>
-          <Status push={push} />
-          {push.error ? (
-            <p className={tabStyles.settingError} role="alert">
-              {push.error}
-            </p>
-          ) : null}
-          <Devices push={push} />
-          <Choice push={push} />
-        </div>
-      </Card>
-    </>
+        ) : null}
+        <Devices push={push} />
+        <Choice push={push} />
+      </div>
+    </Card>
   )
 }

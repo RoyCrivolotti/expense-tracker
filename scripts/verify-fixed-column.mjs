@@ -259,7 +259,9 @@ function place(
 ) {
   return scroller.evaluate(
     async (el, { step, part }) => {
-      el.style.marginLeft = `${step}px`
+      // On top of its own margin: a table in a card is drawn out to the card's edge by one.
+      el.style.marginLeft = ''
+      el.style.marginLeft = `calc(${getComputedStyle(el).marginLeft} + ${step}px)`
       const all = el.scrollWidth - el.clientWidth
       el.scrollLeft = all * part
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))

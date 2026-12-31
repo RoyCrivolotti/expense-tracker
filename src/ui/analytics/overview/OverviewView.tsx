@@ -18,6 +18,7 @@ import { AllocationBar } from './AllocationBar'
 import { MoversCard } from './MoversCard'
 import { BaselineCard } from './BaselineCard'
 import { FixedCostsCard } from './FixedCostsCard'
+import tableStyles from '../analytics.module.css'
 import styles from './overview.module.css'
 
 const BASELINE_NAME: Record<CompareMode, string> = {
@@ -94,8 +95,7 @@ export function OverviewView({
           <PaceCard pace={data.pace} isFuture={month > openMonth} unsaved={data.unsaved.pace} charges={charges} />
         </div>
         {showTable && (
-          <Card>
-            <h3 className={styles.cardTitle}>Monthly totals</h3>
+          <Card title="Monthly totals" titleLevel={3} className={tableStyles.tableCard}>
             <MonthlyTotalsTable model={model} basis={basis} />
           </Card>
         )}

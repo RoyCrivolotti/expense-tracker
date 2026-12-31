@@ -5,7 +5,7 @@ import {
   type SourceDiagnostics,
   type SourceStatus,
 } from '#src/data/captureStatusApi.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import { ratesOf } from './captureDiagnostics'
 import styles from './CaptureDiagnosticsSetting.module.css'
@@ -87,32 +87,29 @@ export function CaptureDiagnosticsSetting() {
 
   const sources = status?.sources
   return (
-    <>
-      <SectionTitle>Capture diagnostics</SectionTitle>
-      <Card>
-        <div className={tabStyles.settingGroup}>
-          <p className={tabStyles.settingHint}>
-            The last 30 days for each bank app: what reached the app, what became a suggestion and what you did with it.
-            These are counts only, never the text of a notification.
+    <Card title="Capture diagnostics">
+      <div className={tabStyles.settingGroup}>
+        <p className={tabStyles.settingHint}>
+          The last 30 days for each bank app: what reached the app, what became a suggestion and what you did with it.
+          These are counts only, never the text of a notification.
+        </p>
+        {error ? (
+          <p className={tabStyles.settingError} role="alert">
+            {error}
           </p>
-          {error ? (
-            <p className={tabStyles.settingError} role="alert">
-              {error}
-            </p>
-          ) : null}
-          {sources && sources.length === 0 ? (
-            <p className={tabStyles.settingHint}>Nothing has reached the app yet.</p>
-          ) : null}
-          {sources && sources.length > 0 ? (
-            <ul className={styles.sources}>
-              {sources.map((source) => (
-                <SourceDiagnosticsRow key={source.source} status={source} />
-              ))}
-            </ul>
-          ) : null}
-          <SameAnswered counts={status?.samePayment} />
-        </div>
-      </Card>
-    </>
+        ) : null}
+        {sources && sources.length === 0 ? (
+          <p className={tabStyles.settingHint}>Nothing has reached the app yet.</p>
+        ) : null}
+        {sources && sources.length > 0 ? (
+          <ul className={styles.sources}>
+            {sources.map((source) => (
+              <SourceDiagnosticsRow key={source.source} status={source} />
+            ))}
+          </ul>
+        ) : null}
+        <SameAnswered counts={status?.samePayment} />
+      </div>
+    </Card>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ExpenseModel } from '../expenseModel'
 import type { ExpenseActions } from '../actions'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import { FlagGlyph } from '../components/FlagGlyph'
 import { Presence } from '../components/Presence'
 import { EXIT_MS } from '../hooks/motion'
@@ -22,8 +22,7 @@ export function FlagList({ model, actions }: { model: ExpenseModel; actions: Exp
 
   return (
     <>
-      <SectionTitle>Flags</SectionTitle>
-      <Card>
+      <Card title="Flags">
         {flags.length === 0 ? (
           <p className={styles.deleteNote}>
             No flags yet. Flags mark transactions to follow up on, such as expenses to claim back, and group them in the

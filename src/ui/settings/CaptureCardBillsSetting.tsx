@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchCardBillAnswers, forgetCardBillAnswer, type RememberedCardBill } from '#src/data/captureCardBillsApi.ts'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import keyStyles from './CaptureKeySetting.module.css'
 import styles from './CaptureCardBillsSetting.module.css'
@@ -76,38 +76,35 @@ export function CaptureCardBillsSetting() {
   const { found, error, busy, forget } = useCardBillAnswers()
   if ((found === null || found.length === 0) && error === null) return null
   return (
-    <>
-      <SectionTitle>Card bills</SectionTitle>
-      <Card>
-        <div className={tabStyles.settingGroup}>
-          <p className={tabStyles.settingHint}>
-            Senders you told the app are, or are not, a card&rsquo;s bill. Forget makes it ask again next time.
+    <Card title="Card bills">
+      <div className={tabStyles.settingGroup}>
+        <p className={tabStyles.settingHint}>
+          Senders you told the app are, or are not, a card&rsquo;s bill. Forget makes it ask again next time.
+        </p>
+        {error ? (
+          <p className={tabStyles.settingError} role="alert">
+            {error}
           </p>
-          {error ? (
-            <p className={tabStyles.settingError} role="alert">
-              {error}
-            </p>
-          ) : null}
-          {found && found.length > 0 ? (
-            <ul className={keyStyles.list}>
-              {found.map((remembered) => (
-                <li key={remembered.key} className={keyStyles.row}>
-                  <Answer remembered={remembered} />
-                  <button
-                    type="button"
-                    className={`${keyStyles.quiet} ${styles.forget}`}
-                    disabled={busy}
-                    aria-label={`Forget ${senderOf(remembered.key)}`}
-                    onClick={() => void forget(remembered.key)}
-                  >
-                    Forget
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </Card>
-    </>
+        ) : null}
+        {found && found.length > 0 ? (
+          <ul className={keyStyles.list}>
+            {found.map((remembered) => (
+              <li key={remembered.key} className={keyStyles.row}>
+                <Answer remembered={remembered} />
+                <button
+                  type="button"
+                  className={`${keyStyles.quiet} ${styles.forget}`}
+                  disabled={busy}
+                  aria-label={`Forget ${senderOf(remembered.key)}`}
+                  onClick={() => void forget(remembered.key)}
+                >
+                  Forget
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </Card>
   )
 }

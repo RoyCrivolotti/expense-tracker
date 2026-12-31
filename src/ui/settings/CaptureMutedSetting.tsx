@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchMutedWordings, unmuteWording, type MutedWording } from '#src/data/captureTemplatesApi.ts'
 import { shortDayLabel } from '../format'
-import { Card, SectionTitle } from '../components/primitives'
+import { Card } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import keyStyles from './CaptureKeySetting.module.css'
 import styles from './CaptureMutedSetting.module.css'
@@ -99,34 +99,31 @@ function MutedRow({ wording, busy, onUnmute }: { wording: MutedWording; busy: bo
 export function CaptureMutedSetting() {
   const { found, error, busy, unmute } = useMutedList()
   return (
-    <>
-      <SectionTitle>Muted pushes</SectionTitle>
-      <Card>
-        <div className={tabStyles.settingGroup}>
-          <p className={tabStyles.settingHint}>
-            {found && found.length === 0
-              ? EMPTY
-              : 'A muted wording is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are hidden, and so is the shop once the same wording has arrived twice.'}
+    <Card title="Muted pushes">
+      <div className={tabStyles.settingGroup}>
+        <p className={tabStyles.settingHint}>
+          {found && found.length === 0
+            ? EMPTY
+            : 'A muted wording is counted but not suggested. Suggest again brings it back. Numbers, cards, dates and codes are hidden, and so is the shop once the same wording has arrived twice.'}
+        </p>
+        {error ? (
+          <p className={tabStyles.settingError} role="alert">
+            {error}
           </p>
-          {error ? (
-            <p className={tabStyles.settingError} role="alert">
-              {error}
-            </p>
-          ) : null}
-          {found && found.length > 0 ? (
-            <ul className={keyStyles.list}>
-              {found.map((wording) => (
-                <MutedRow
-                  key={wording.templateId}
-                  wording={wording}
-                  busy={busy}
-                  onUnmute={() => void unmute(wording.templateId)}
-                />
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </Card>
-    </>
+        ) : null}
+        {found && found.length > 0 ? (
+          <ul className={keyStyles.list}>
+            {found.map((wording) => (
+              <MutedRow
+                key={wording.templateId}
+                wording={wording}
+                busy={busy}
+                onUnmute={() => void unmute(wording.templateId)}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </Card>
   )
 }

@@ -67,6 +67,23 @@ describe('SettingsTab sections', () => {
     )
   }
 
+  it('puts every title inside its own card, in every section', () => {
+    renderSettings()
+
+    for (const { name, titles } of [
+      { name: 'Preferences', titles: ['Money & months', 'Expense reports', 'New transactions'] },
+      { name: 'Setup', titles: ['Categories', 'Accounts', 'Flags', 'Labels', 'Opening balances', 'Card statements'] },
+      { name: 'Data', titles: ['Export', 'Import'] },
+    ]) {
+      fireEvent.click(screen.getByRole('tab', { name }))
+      const headings = screen.getAllByRole('heading', { level: 2 })
+      expect(headings.map((h) => h.textContent)).toEqual(expect.arrayContaining(titles))
+      const cards = headings.map((h) => h.closest('section'))
+      expect(cards).not.toContain(null)
+      expect(new Set(cards).size).toBe(headings.length)
+    }
+  })
+
   it('offers Preferences, Setup, Account, Capture and Data as tabs over one panel, opening on Preferences', () => {
     renderSettings()
 

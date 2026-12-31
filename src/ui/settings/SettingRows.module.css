@@ -168,13 +168,13 @@
 }
 
 .footer {
-  margin: 0.5rem 0.25rem 0;
+  margin: -0.25rem 0.25rem 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
-/* A group without a title that follows another group's lines keeps clear of them. */
-.footer + .untitled {
-  margin-top: 1.25rem;
+/* The lines belong to the card above them, so the card that follows keeps further away. */
+.footer + section {
+  margin-top: 0.75rem;
 }
 .footer p {
   margin: 0;

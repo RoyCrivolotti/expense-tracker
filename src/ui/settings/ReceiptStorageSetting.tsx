@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { computeReceiptStorage, formatStorageSize } from '#src/domain/engine/receiptStorage.ts'
 import { RECEIPT_CLIENT_POLICY } from '#src/data/receiptClientPolicy.ts'
 import type { TransactionAttachment } from '#src/types.ts'
-import { Card, Pill, SectionTitle } from '../components/primitives'
+import { Card, Pill } from '../components/primitives'
 import styles from '../tabs/tabs.module.css'
 import barStyles from './ReceiptStorageSetting.module.css'
 
@@ -45,14 +45,11 @@ export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, can
   if (pending > 0 && !canRead) return null
   if (pending > 0) {
     return (
-      <>
-        <SectionTitle>Receipt storage</SectionTitle>
-        <Card>
-          <p className={styles.settingHint}>
-            {failed ? "Couldn't read the receipts. Refresh to try again." : 'Reading the receipts…'}
-          </p>
-        </Card>
-      </>
+      <Card title="Receipt storage">
+        <p className={styles.settingHint}>
+          {failed ? "Couldn't read the receipts. Refresh to try again." : 'Reading the receipts…'}
+        </p>
+      </Card>
     )
   }
   if (attachments.length === 0) return null
@@ -62,30 +59,27 @@ export function ReceiptStorageSetting({ attachments, pending = 0, ensureAll, can
   const tone = toneFor(usage.ratio)
 
   return (
-    <>
-      <SectionTitle>Receipt storage</SectionTitle>
-      <Card>
-        <div className={styles.settingGroup}>
-          <div className={barStyles.head}>
-            <span className={barStyles.used}>
-              {formatStorageSize(usage.usedBytes)}{' '}
-              <span className={barStyles.muted}>of {formatStorageSize(usage.limitBytes)}</span>
-            </span>
-            <Pill tone={tone}>
-              {/* Rounding hides the difference between "nearly nothing" and
+    <Card title="Receipt storage">
+      <div className={styles.settingGroup}>
+        <div className={barStyles.head}>
+          <span className={barStyles.used}>
+            {formatStorageSize(usage.usedBytes)}{' '}
+            <span className={barStyles.muted}>of {formatStorageSize(usage.limitBytes)}</span>
+          </span>
+          <Pill tone={tone}>
+            {/* Rounding hides the difference between "nearly nothing" and
                   "nothing", so anything non-zero floors at 1%. */}
-              {usage.usedBytes > 0 && pct === 0 ? '<1%' : `${pct}%`}
-            </Pill>
-          </div>
-          <div className={barStyles.track}>
-            <div className={`${barStyles.fill} ${barStyles[tone]}`} style={{ width: `${Math.max(1, pct)}%` }} />
-          </div>
-          <p className={styles.settingHint}>
-            {usage.count} receipt{usage.count === 1 ? '' : 's'} stored. Photos are made smaller before upload. Deleting
-            a receipt frees its space at once.
-          </p>
+            {usage.usedBytes > 0 && pct === 0 ? '<1%' : `${pct}%`}
+          </Pill>
         </div>
-      </Card>
-    </>
+        <div className={barStyles.track}>
+          <div className={`${barStyles.fill} ${barStyles[tone]}`} style={{ width: `${Math.max(1, pct)}%` }} />
+        </div>
+        <p className={styles.settingHint}>
+          {usage.count} receipt{usage.count === 1 ? '' : 's'} stored. Photos are made smaller before upload. Deleting a
+          receipt frees its space at once.
+        </p>
+      </div>
+    </Card>
   )
 }

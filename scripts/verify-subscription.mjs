@@ -839,15 +839,16 @@ async function settingsPart(
     await page.getByRole('tab', { name: 'Account' }).click()
     await page.getByRole('heading', { name: 'Subscription' }).waitFor({ timeout: 10_000 })
   }
-  const card = () =>
-    page.getByRole('heading', { name: 'Subscription' }).locator('xpath=../following-sibling::section[1]')
+  const card = () => page.getByRole('heading', { name: 'Subscription' }).locator('xpath=ancestor::section[1]')
+  /** What the card says under its title. */
+  const linesUnderTitle = async () => (await card().innerText()).split('\n').filter(Boolean).slice(1)
   try {
     for (const [state, [name, text, removal]] of Object.entries(SETTINGS)) {
       const where = `${engine}, Settings, ${state}`
       world.set(state)
       await world.open()
       await toAccount()
-      const said = (await card().innerText()).split('\n').filter(Boolean)
+      const said = await linesUnderTitle()
       check(where, `is named ${name}`, said[0] === name, said.join(' | '))
       check(where, 'and says what it means', text.test(said[1] ?? ''), said[1])
       if (removal)
@@ -869,7 +870,7 @@ async function settingsPart(
     world.free()
     await world.open()
     await toAccount()
-    check(`${engine}, Settings, free access`, 'is named so', (await card().innerText()).startsWith('Free access'))
+    check(`${engine}, Settings, free access`, 'is named so', (await linesUnderTitle())[0] === 'Free access')
     if (SHOTS) await card().screenshot({ path: join(SHOTS, `${engine}-settings-free.png`) })
     world.set('month-over')
     await world.open()

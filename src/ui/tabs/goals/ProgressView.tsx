@@ -59,10 +59,7 @@ export function ProgressView({
   openBudgetMonth,
   onRebaseline,
 }: Props) {
-  const [showCheckinForm, setShowCheckinForm] = useState(openCheckinForm)
   const latest = latestCheckin(checkins)
-  // A check-in records a balance per account, so with none there is nothing to log yet.
-  const hasAccounts = accounts.some((a) => !a.archived)
 
   return (
     <div className={styles.progressStack}>
@@ -89,32 +86,70 @@ export function ProgressView({
         fromToday={fromToday}
       />
 
+      <CheckinSection
+        checkins={checkins}
+        accounts={accounts}
+        plan={plan}
+        latest={latest}
+        canWrite={canWrite}
+        actions={actions}
+        onOpenAssumptions={onOpenAssumptions}
+        openCheckinForm={openCheckinForm}
+      />
+    </div>
+  )
+}
+
+/** The history of check-ins, with the button that logs one and the form it opens. */
+function CheckinSection({
+  checkins,
+  accounts,
+  plan,
+  latest,
+  canWrite,
+  actions,
+  onOpenAssumptions,
+  openCheckinForm,
+}: Pick<Props, 'checkins' | 'accounts' | 'plan' | 'canWrite' | 'actions' | 'onOpenAssumptions'> & {
+  latest: ReturnType<typeof latestCheckin>
+  openCheckinForm: boolean
+}) {
+  const [showCheckinForm, setShowCheckinForm] = useState(openCheckinForm)
+  // A check-in records a balance per account, so with none there is nothing to log yet.
+  const hasAccounts = accounts.some((a) => !a.archived)
+  const canLog = canWrite && actions && hasAccounts
+
+  return (
+    <>
       {canWrite && actions && !hasAccounts ? (
         <EmptyState firstTime actionLabel="Set up accounts" onAction={onOpenAssumptions}>
           Name the accounts you track before logging a check-in.
         </EmptyState>
       ) : null}
 
-      {canWrite && actions && hasAccounts ? (
-        showCheckinForm ? (
-          <CheckinFormSheet
-            accounts={accounts}
-            previous={latest}
-            actions={actions}
-            onDone={() => setShowCheckinForm(false)}
-          />
-        ) : (
-          <button
-            className={goalStyles.btn}
-            style={{ alignSelf: 'flex-start' }}
-            onClick={() => setShowCheckinForm(true)}
-          >
-            + Log check-in
-          </button>
-        )
+      {canLog && showCheckinForm ? (
+        <CheckinFormSheet
+          accounts={accounts}
+          previous={latest}
+          actions={actions}
+          onDone={() => setShowCheckinForm(false)}
+        />
       ) : null}
 
-      <CheckinList checkins={checkins} accounts={accounts} plan={plan} canWrite={canWrite} actions={actions} />
-    </div>
+      <CheckinList
+        checkins={checkins}
+        accounts={accounts}
+        plan={plan}
+        canWrite={canWrite}
+        actions={actions}
+        control={
+          canLog && !showCheckinForm ? (
+            <button className={goalStyles.btn} onClick={() => setShowCheckinForm(true)}>
+              + Log check-in
+            </button>
+          ) : null
+        }
+      />
+    </>
   )
 }
