@@ -8,6 +8,7 @@ import type { RecommendationInfo } from '../data/recommendationsApi'
 import type { ExpenseDataset } from '../types'
 import { appSource } from '../testing/appSource'
 import { makeDataset, makeTransaction } from '../testing/factories'
+import { reachableButton } from '../testing/reachableButton'
 import { makeRecommendation, makeReviewModel } from '../testing/reviewKit'
 import { ExpensesApp } from './ExpensesApp'
 import { EXIT_MS, setMotionDisabledForTests } from './hooks/motion'
@@ -115,7 +116,7 @@ function serverSettles(open: RecommendationInfo[]) {
 function save() {
   const select = within(shownForm()).getByLabelText<HTMLSelectElement>('Category')
   fireEvent.change(select, { target: { value: select.options[1]!.value } })
-  fireEvent.click(within(shownForm()).getByRole('button', { name: /^Add (and next|transaction)/ }))
+  fireEvent.click(reachableButton(shownForm(), /^Add (and next|transaction)/))
 }
 
 /** The payment's form on screen: the ones visited before stay mounted, hidden, until the sheet closes. */
@@ -130,11 +131,11 @@ async function openFromList(
   serverSettles(waiting(n))
   open()
   await screen.findByRole('heading', { name: new RegExp(`^${n} to review`) })
-  fireEvent.click(screen.getByRole('button', { name: `See all ${n}` }))
+  fireEvent.click(reachableButton(document.body, `See all ${n}`))
   const sheet = await screen.findByRole('dialog', { name: `To review (${n})` })
   // The sheet itself is what scrolls.
   sheet.scrollTop = 240
-  const payment = within(sheet).getByRole('button', { name: new RegExp(`^Review ${NAMES[row]!} PLACE,`, 'i') })
+  const payment = reachableButton(sheet, new RegExp(`^Review ${NAMES[row]!} PLACE,`, 'i'))
   // Awaited, because the form waits for its parts as it is drawn.
   await act(() => Promise.resolve(fireEvent.click(payment)))
   await waitFor(() => expect(form()).toBeInTheDocument())
@@ -142,7 +143,7 @@ async function openFromList(
 }
 
 function dontAdd(times: number) {
-  for (let i = 0; i < times; i++) fireEvent.click(within(form()!).getByRole('button', { name: "Don't add" }))
+  for (let i = 0; i < times; i++) fireEvent.click(reachableButton(form()!, "Don't add"))
 }
 
 /** A finger dragged down a sheet, as the Modal tests do it: jsdom has no TouchEvent, and the hook reads `touches[0]`. */
@@ -177,7 +178,7 @@ describe('closing a payment opened from the full list', () => {
   it('shows the list again, where it was, after the close cross', async () => {
     const { sheet } = await openFromList(7, 3)
 
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
 
     await waitFor(() => expect(form()).not.toBeInTheDocument())
     expect(list()).toBe(sheet)
@@ -213,7 +214,7 @@ describe('closing a payment opened from the full list', () => {
 
     dontAdd(2)
     await waitFor(() => expect(within(form()!).getByLabelText(/amount/i)).toHaveValue('5,00'))
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
 
     await waitFor(() => expect(form()).not.toBeInTheDocument())
     expect(list()).toBe(sheet)
@@ -238,7 +239,7 @@ describe('closing a payment opened from the full list', () => {
     expect(form()!.closest('[inert]')).toBeNull()
     expect(form()!.contains(document.activeElement)).toBe(true)
 
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
     await waitFor(() => expect(form()).not.toBeInTheDocument())
 
     expect(sheet.closest('[inert]')).toBeNull()
@@ -247,10 +248,10 @@ describe('closing a payment opened from the full list', () => {
 
   it('gives the focus back to the row it was opened from when that row is still there', async () => {
     const { sheet } = await openFromList(5, 1)
-    const opener = within(sheet).getByRole('button', { name: /^Review BRAVO PLACE,/i })
+    const opener = reachableButton(sheet, /^Review BRAVO PLACE,/i)
     const focus = vi.spyOn(opener, 'focus')
 
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
     await waitFor(() => expect(form()).not.toBeInTheDocument())
 
     expect(document.activeElement).toBe(opener)
@@ -262,7 +263,7 @@ describe('closing a payment opened from the full list', () => {
     const { sheet } = await openFromList(5, 1)
 
     dontAdd(1)
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
     await waitFor(() => expect(form()).not.toBeInTheDocument())
 
     expect(document.activeElement).toBe(within(sheet).getByRole('heading', { name: 'To review (4)' }))
@@ -275,9 +276,9 @@ describe('closing a payment opened from the full list', () => {
       save()
       await waitFor(() => expect(within(form()!).getByLabelText(/amount/i)).toHaveValue(amount))
     }
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
     // Only in jsdom does the form ask before dropping the payment it moved on to; a browser closes it at once.
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    fireEvent.click(reachableButton(screen.getByRole('alertdialog'), 'Discard'))
 
     await waitFor(() => expect(form()).not.toBeInTheDocument())
     expect(list()).toBe(sheet)
@@ -290,7 +291,7 @@ describe('closing a payment opened from the full list', () => {
     await openFromList(5, 0)
 
     dontAdd(4)
-    await waitFor(() => expect(within(form()!).getByRole('button', { name: 'Add transaction' })).toBeInTheDocument())
+    await waitFor(() => expect(reachableButton(form()!, 'Add transaction')).toBeInTheDocument())
     save()
 
     await waitFor(() => expect(form()).not.toBeInTheDocument())
@@ -302,13 +303,11 @@ describe('closing a payment opened from the full list', () => {
   it('closes both when every one is saved after moving through them with the arrows', async () => {
     await openFromList(5, 2)
 
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Next payment' }))
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Previous payment' }))
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Previous payment' }))
+    fireEvent.click(reachableButton(form()!, 'Next payment'))
+    fireEvent.click(reachableButton(form()!, 'Previous payment'))
+    fireEvent.click(reachableButton(form()!, 'Previous payment'))
     for (let left = 5; left > 0; left--) {
-      await waitFor(() =>
-        expect(within(form()!).getByRole('button', { name: /^Add (and next|transaction)/ })).toBeEnabled(),
-      )
+      await waitFor(() => expect(reachableButton(form()!, /^Add (and next|transaction)/)).toBeEnabled())
       save()
       if (left > 1) await waitFor(() => expect(api.submitRecommendation).toHaveBeenCalledTimes(6 - left))
     }
@@ -324,15 +323,15 @@ describe('closing a payment opened from the full list', () => {
     serverSettles([known, ...waiting(4)])
     open()
     await screen.findByRole('heading', { name: /^5 to review/ })
-    fireEvent.click(screen.getByRole('button', { name: 'See all 5' }))
+    fireEvent.click(reachableButton(document.body, 'See all 5'))
     const sheet = await screen.findByRole('dialog', { name: 'To review (5)' })
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Review ALPHA PLACE,/i }))
+    fireEvent.click(reachableButton(sheet, /^Review ALPHA PLACE,/i))
     await waitFor(() => expect(form()).toBeInTheDocument())
     dontAdd(4)
-    fireEvent.click(within(form()!).getByRole('button', { name: 'Close' }))
+    fireEvent.click(reachableButton(form()!, 'Close'))
     await waitFor(() => expect(form()).not.toBeInTheDocument())
 
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Add Cafe Example/ }))
+    fireEvent.click(reachableButton(sheet, /^Add Cafe Example/))
 
     expect(list()).toBe(sheet)
     expect(within(sheet).getByText('All caught up')).toBeInTheDocument()
@@ -360,7 +359,7 @@ describe('closing a payment opened from the Dashboard card', () => {
     open()
     await screen.findByRole('heading', { name: /^5 to review/ })
 
-    fireEvent.click(screen.getByRole('button', { name: /^Review ALPHA PLACE,/i }))
+    fireEvent.click(reachableButton(document.body, /^Review ALPHA PLACE,/i))
     await waitFor(() => expect(form()).toBeInTheDocument())
     dontAdd(1)
     fireEvent.keyDown(document, { key: 'Escape' })

@@ -149,19 +149,21 @@ function compareEveryYear(
 afterEach(() => installFakeMatchMedia())
 
 describe('the plan chart’s card on a phone', () => {
-  it.each(CASES)('says what the list says at every year of every window: $name', (c) => {
+  // A test per money view, so that neither comes near the time limit on a slow runner.
+  const VIEWS = CASES.flatMap((c) => [
+    { name: `today’s money, ${c.name}`, c, nominalMode: false },
+    { name: `future money, ${c.name}`, c, nominalMode: true },
+  ])
+  it.each(VIEWS)('says what the list says at every year of every window: $name', ({ c, nominalMode }) => {
     installFakeMatchMedia((q) => q === NARROW_MQ || q === DOCK_MQ)
+    const { container } = render(<Chart c={c} nominalMode={nominalMode} />)
+    const svg = container.querySelector('svg[role="img"]')!
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+    const windows = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? text(r))
     let compared = 0
-    for (const nominalMode of [false, true]) {
-      const { container, unmount } = render(<Chart c={c} nominalMode={nominalMode} />)
-      const svg = container.querySelector('svg[role="img"]')!
-      svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
-      const windows = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? text(r))
-      for (const name of windows) {
-        fireEvent.click(screen.getByRole('radio', { name }))
-        compared += compareEveryYear(svg, container, name)
-      }
-      unmount()
+    for (const name of windows) {
+      fireEvent.click(screen.getByRole('radio', { name }))
+      compared += compareEveryYear(svg, container, name)
     }
     expect(compared).toBeGreaterThan(20)
   })
