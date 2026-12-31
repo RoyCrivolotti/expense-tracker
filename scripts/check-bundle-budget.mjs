@@ -32,9 +32,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START last raised for holding a new version back while the app is in use, which has to listen from the first press,
 // measured at 170,936.
 const START_MAX_GZIP = 171_300
-// TOTAL last raised for the class names of the shared buttons on Goals, measured at 448,289. It keeps some 500 bytes over
-// that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 448_800
+// TOTAL last raised for the typical month on the Dashboard's chart and the choice of it, measured at 449,171. It keeps some
+// 500 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 449_600
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
