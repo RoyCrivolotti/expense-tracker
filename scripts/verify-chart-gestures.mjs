@@ -154,12 +154,10 @@ async function openScreen(
   await page.goto(`${BASE}/`)
   await page.waitForSelector('text=Recent activity', { timeout: 30000 })
   await openingGone(page)
-  for (const tab of await page.locator(`button:has-text("${screen.title}")`).all()) {
-    if (await tab.isVisible()) {
-      await tab.click()
-      break
-    }
-  }
+  // The tab itself, which stays where it is. The Dashboard has an "Open Goals" too, far down, and what is still arriving
+  // above it moves it: a press there has gone down on the button and come up on a card. By its text and not its name,
+  // which the tabs of the rail do not have.
+  await page.locator('nav button').filter({ hasText: screen.title, visible: true }).click()
   if (viewport.width < WIDE || screen.keepsChartWide)
     await page.locator(screen.chart).first().waitFor({ timeout: 15000 })
   await page.evaluate(() => document.fonts.ready)
