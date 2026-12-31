@@ -23,6 +23,7 @@ function line(
     startsIn: null,
     endsIn: null,
     ownMoney: null,
+    bought: null,
   }
 }
 

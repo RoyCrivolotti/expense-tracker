@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import type { GoalScenario } from '#src/types.ts'
-import type { ProjectionParams, PurchaseYearBreakdown } from '#src/engine/index.ts'
-import { purchaseYearBreakdown } from '#src/engine/index.ts'
+import type { ProjectionParams } from '#src/engine/index.ts'
 import type { ChartSeries } from '#src/ui/charts/LinearChart.tsx'
 import { pointSeriesValueAt } from './checkinChartUtils'
-import type { ScenarioLegendBreakdown, ScenarioLegendItem } from './ScenarioSeriesLegend'
+import type { ScenarioLegendItem } from './ScenarioSeriesLegend'
+import { ownsHomeFrom, purchasesAt } from './linePurchases'
 import { scenarioColor, scenarioInk } from '../scenarioInk'
 import { yearLabel } from '../yearLabel'
 import { FROM_TODAY_LINE } from '../hiddenLines'
@@ -26,6 +26,8 @@ export interface ScenarioLine {
   endsIn: string | null
   /** What its own figures are counted in ("2027 euros") where that is not the chart's money; null where it is. */
   ownMoney: string | null
+  /** When it buys its home, where the axis is a calendar and it buys after its first day; null otherwise. */
+  bought: { year: number; month: string } | null
 }
 
 /** A line as the legend reads it: a value at each of the axis' whole years, nothing where it has none. */
@@ -112,28 +114,6 @@ function fromTag(line: ScenarioLine | undefined): { note: string } | Record<stri
   return line?.startsIn && line.offsetYears > TAGGED_AFTER_YEARS ? { note: `from ${line.startsIn}` } : {}
 }
 
-/**
- * The purchase year of a line that is pointed at: the year itself for a line on the axis' places; for
- * one that starts part-way through a year, its purchase anniversary when that falls nearest the year
- * pointed at, since its own years never land on the axis' whole ones.
- */
-function ownYearAt(
-  line: ScenarioLine,
-  year: number,
-  ownYear: number | null | undefined,
-): number | null {
-  if (line.offsetYears === 0) return year
-  return ownYear != null && Math.round(line.offsetYears + ownYear) === year ? ownYear : null
-}
-
-function breakdownAt(
-  line: ScenarioLine,
-  year: number,
-): PurchaseYearBreakdown | null {
-  const own = ownYearAt(line, year, line.params.housePurchaseYear)
-  return own === null ? null : purchaseYearBreakdown(line.params, own)
-}
-
 /** One drawn line's row, read at `readIndex` (the year pointed at, or the resting one). */
 function rowOf(
   s: LineReading,
@@ -213,27 +193,11 @@ export function useChartLegendState(
   const readIndex = activeIndex ?? restIndex
   const readYear = readIndex != null ? (years[readIndex] ?? null) : null
   const legendItems: ScenarioLegendItem[] = useMemo(() => legendRows(input, readIndex), [input, readIndex])
-  const breakdowns: ScenarioLegendBreakdown[] = useMemo(() => {
-    if (activeYear == null) return []
-    return lines.flatMap((line) => {
-      const breakdown = breakdownAt(line, activeYear)
-      if (!breakdown) return []
-      return [
-        {
-          id: line.scenarioId === null ? 'draft' : String(line.scenarioId),
-          label: line.name,
-          color: line.color,
-          ...(line.dashed ? { dashed: true as const } : {}),
-          ...(line.ownMoney ? { money: line.ownMoney } : {}),
-          breakdown,
-        },
-      ]
-    })
-  }, [activeYear, lines])
-  const yearZeroHint = useMemo(() => {
-    if (activeYear == null || breakdowns.length > 0) return false
-    return lines.some((line) => line.params.housePurchaseYear === 0 && ownYearAt(line, activeYear, 0) === 0)
-  }, [activeYear, breakdowns.length, lines])
+  const breakdowns = useMemo(() => (activeYear == null ? [] : purchasesAt(lines, activeYear)), [activeYear, lines])
+  const yearZeroHint = useMemo(
+    () => activeYear != null && breakdowns.length === 0 && ownsHomeFrom(lines, activeYear),
+    [activeYear, breakdowns.length, lines],
+  )
 
   return { activeYear, readYear, legendItems, breakdowns, yearZeroHint }
 }

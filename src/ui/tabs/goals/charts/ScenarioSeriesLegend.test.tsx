@@ -68,6 +68,22 @@ describe('ScenarioSeriesLegend', () => {
     expect(error).not.toHaveBeenCalled()
   })
 
+  it('says the month of a purchase on a calendar, and names its amounts by the purchase and not by a year', () => {
+    const items = [{ label: 'Path A', color: '#6366f1', valueCents: 1_000_000 }]
+    const { rerender } = render(
+      <ScenarioSeriesLegend items={items} activeYear={5} breakdowns={[entry('1', 'Path A')]} />,
+    )
+    expect(screen.getByText('Start of year')).toBeInTheDocument()
+    expect(screen.getByText('End invested')).toBeInTheDocument()
+
+    const dated = { ...entry('1', 'Path A'), bought: 'Oct 2036', money: '2026 euros' }
+    rerender(<ScenarioSeriesLegend items={items} activeYear={5} breakdowns={[dated]} />)
+    expect(screen.getByText('Path A, bought Oct 2036, in 2026 euros')).toBeInTheDocument()
+    expect(screen.getByText('A year earlier')).toBeInTheDocument()
+    expect(screen.getByText('Left after buying')).toBeInTheDocument()
+    expect(screen.queryByText(/Start of year|End invested|prior year/)).not.toBeInTheDocument()
+  })
+
   it("says the purchase breakdown is in the plan's euros when the values above it are nominal, and only then", () => {
     const props = {
       items: [{ label: 'Path A', color: '#6366f1', valueCents: 1_000_000 }],

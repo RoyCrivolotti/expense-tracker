@@ -92,8 +92,10 @@ export function formatMoneyAxis(
 export function formatSignedMoneyShort(
   cents: number,
   format: MoneyFormat,
+  /** How the amount itself is written, short unless told otherwise. */
+  write: typeof formatMoneyShort = formatMoneyShort,
 ): string {
-  const abs = formatMoneyShort(Math.abs(cents), format)
+  const abs = write(Math.abs(cents), format)
   if (cents > 0) return `+${abs}`
   if (cents < 0) return `−${abs}`
   return abs
