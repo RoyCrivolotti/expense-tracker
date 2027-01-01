@@ -408,6 +408,78 @@ describe('the source word', () => {
     expect((await send(request({ body: { ...fromApp, app: 'a'.repeat(64) } }))).status).toBe(200)
     expect(sourceOf()).toEqual(['a'.repeat(32)])
   })
+
+  it.each([
+    ['empty', ''],
+    ['symbols alone', '🏦'],
+    ['missing', undefined],
+  ])('is the app’s identifier when its name is %s', async (_name, app) => {
+    const body = { ...fromApp, app, bundle: 'com.example.cards' }
+    expect((await send(request({ body }))).status).toBe(200)
+    expect(sourceOf()).toEqual(['com-example-cards'])
+  })
+
+  it('is the App name, or a typed source, whenever there is one beside the identifier', async () => {
+    await send(request({ body: { ...fromApp, app: 'SampleCards', bundle: 'com.example.cards' } }))
+    const typed = { ...PURCHASE, app: '', bundle: 'com.example.cards', date: '2026-11-03T09:42:07+01:00' }
+    await send(request({ body: typed }))
+    expect(sourceOf().sort()).toEqual(['iberia', 'samplecards'])
+  })
+
+  it.each([
+    ['empty', ''],
+    ['symbols alone', '...'],
+    ['not text', 5],
+    ['over 155 characters', 'a.'.repeat(78)],
+  ])('answers 400 when the name is empty and the identifier is %s', async (_name, bundle) => {
+    expect((await send(request({ body: { ...fromApp, app: '', bundle } }))).status).toBe(400)
+    expect(count('capture_events')).toBe(0)
+  })
+})
+
+// Every answer and row here was first recorded from the Worker as it was before it read a `bundle`. A shortcut on
+// somebody's phone is not updated with the app, so what it sends today has to come to the same thing for good.
+describe('what a shortcut already set up sends', () => {
+  const text = { title: PURCHASE.title, body: PURCHASE.body, date: PURCHASE.date }
+  const stored = (source: string) => ({ status: 200, log: `stored stored ${source}`, filed: [source], unreadable: 0 })
+  const refused = { status: 400, log: 'refused bad-body', filed: [], unreadable: 1 }
+  const unread = (reason: string) => ({ status: 200, log: `dropped ${reason} iberia`, filed: [], unreadable: 0 })
+
+  it.each([
+    ['a typed source', PURCHASE, stored('iberia')],
+    ['a typed source of 32 characters', { ...text, source: 'a'.repeat(32) }, stored('a'.repeat(32))],
+    ['a typed source beside the name', { ...PURCHASE, app: 'SampleCards' }, stored('iberia')],
+    [
+      'a placeholder left in the source',
+      { ...text, source: 'CARD_NAME_HERE', app: 'SampleCards' },
+      stored('samplecards'),
+    ],
+    ['the name', { ...text, app: 'Bank 24 Online' }, stored('bank-24-online')],
+    ['a name with accents', { ...text, app: 'Crédito Ñandú' }, stored('credito-nandu')],
+    [
+      'a long name',
+      { ...text, app: 'The Example Savings Bank of Somewhere' },
+      stored('the-example-savings-bank-of-some'),
+    ],
+    ['a name cut at a space', { ...text, app: `${'a'.repeat(31)} bank` }, stored('a'.repeat(31))],
+    ['fields nobody reads', { ...PURCHASE, device: 'phone', hello: false }, stored('iberia')],
+    ['an empty name', { ...text, app: '' }, refused],
+    ['a name in another script', { ...text, app: '한국은행' }, refused],
+    ['no name and no source', text, refused],
+    ['no date', { ...PURCHASE, date: undefined }, refused],
+    ['no amount', { ...PURCHASE, body: 'Your card is ready' }, unread('no-amount')],
+    ['a date nobody can read', { ...PURCHASE, date: 'today' }, unread('bad-date')],
+  ])('gets the same answer and is filed the same way: %s', async (_name, body, was) => {
+    const lines: CaptureLogLine[] = []
+    const res = await handleCapture(request({ body }), env, { ...repos(), now: () => NOW, log: (l) => lines.push(l) })
+    expect(await res.text()).toBe(was.status === 200 ? '{"ok":true}' : '{"error":"bad request"}')
+    expect({
+      status: res.status,
+      log: lines.map((l) => [l.outcome, l.reason, l.source].filter(Boolean).join(' ')).join(),
+      filed: rows('SELECT source FROM capture_events').map((r) => r.source),
+      unreadable: rows('SELECT SUM(malformed) AS n FROM capture_counters')[0]?.n ?? 0,
+    }).toEqual(was)
+  })
 })
 
 describe('a body the Worker cannot read', () => {

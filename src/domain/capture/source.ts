@@ -33,13 +33,43 @@ export const MAX_APP_NAME_LENGTH = 64
  * of the name is left, so a name of symbols alone gives no word rather than a made-up one.
  */
 export function sourceWordOf(app: string): string | null {
-  const word = app
+  const word = cut(folded(app), 32)
+  return isSourceWord(word) ? word : null
+}
+
+const folded = (name: string): string =>
+  name
     .toLowerCase()
     .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .slice(0, 32)
-    .replace(/-+$/, '')
-  return isSourceWord(word) ? word : null
+    .replace(/^-+|-+$/g, '')
+
+const cut = (
+  word: string,
+  length: number,
+): string => word.slice(0, length).replace(/-+$/, '')
+
+/** Longest bundle identifier Apple accepts. */
+export const MAX_BUNDLE_LENGTH = 155
+
+/**
+ * The source word for a bank app known only by its bundle identifier ("com.example.cards" is `com-example-cards`),
+ * which a phone can give for an app whose name arrives empty. One whose word would be over 32 characters keeps its
+ * first 24, which name the bank, and ends in a mark of the whole identifier: two banks can share an ending and two apps
+ * of one bank a beginning, and under one word a wording muted for one would drop the other's payments.
+ *
+ * This rule is final. Payments, muted wordings and card links are stored under the word it gives, so any change to it,
+ * the mark included, files a person's next payments under a new one and leaves the old behind.
+ */
+export function sourceWordOfBundle(bundle: string): string | null {
+  const word = folded(bundle)
+  return sourceWordOf(word.length > 32 ? `${cut(word, 24)}-${markOf(bundle.toLowerCase())}` : word)
+}
+
+/** Seven letters and digits that stand for the whole text: its 32-bit FNV-1a hash. It keeps words apart, not secrets. */
+function markOf(text: string): string {
+  let hash = 0x811c9dc5
+  for (const byte of new TextEncoder().encode(text)) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
+  return hash.toString(36).padStart(7, '0')
 }
