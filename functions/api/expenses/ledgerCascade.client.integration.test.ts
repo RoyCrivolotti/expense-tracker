@@ -25,6 +25,7 @@ import { patchAfterCategoryDelete, patchAfterFlag, patchAfterLabelDelete } from 
 import {
   patchAfterInstallmentPlanCreate,
   patchAfterInstallmentPlanDelete,
+  patchAfterCreateWithPlan,
   patchAfterPlanForPayment,
 } from '#src/ui/planningPatches.ts'
 import {
@@ -54,6 +55,7 @@ import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
 import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from './transactions/[id]'
 import { onRequestPost as postPlanOfPayment } from './transactions/[id]/plan'
+import { onRequestPost as postWithPlan } from './transactions/with-plan'
 
 const SLOW = 120_000
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
@@ -69,6 +71,7 @@ function routeFetch(world: World) {
     [/^\/api\/expenses\/installment-plans$/, 'POST', postPlan],
     [/^\/api\/expenses\/installment-plans\/(\d+)$/, 'DELETE', deletePlan],
     [/^\/api\/expenses\/transactions\/(\d+)\/plan$/, 'POST', postPlanOfPayment],
+    [/^\/api\/expenses\/transactions\/with-plan$/, 'POST', postWithPlan],
     [/^\/api\/expenses\/transactions\/bulk$/, 'DELETE', deleteMany],
     [/^\/api\/expenses\/transactions\/(\d+)$/, 'PATCH', patchOne],
     [/^\/api\/expenses\/transactions\/(\d+)$/, 'DELETE', deleteOne],
@@ -136,6 +139,26 @@ const STEPS: Step[] = [
         active: true,
       })
       return (d) => patchAfterInstallmentPlanCreate(d, plan)
+    },
+  },
+  {
+    name: 'a payment added with its plan, whose later ones are due',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 3]!
+      const what = { description: 'Sofa', accountId: VISA, categoryId: CAT.groceries, type: 'expense' as const }
+      const made = await apiDataSource.createTransactionWithPlan({
+        payment: { ...what, date: `${month}-04`, budgetMonth: month, amountCents: 3_334, cancelled: false },
+        plan: {
+          ...what,
+          totalCount: 3,
+          amountCents: 3_333,
+          anchorBudgetMonth: month,
+          startInstallmentIndex: 1,
+          active: true,
+        },
+      })
+      return (d) => patchAfterCreateWithPlan(d, made)
     },
   },
   {

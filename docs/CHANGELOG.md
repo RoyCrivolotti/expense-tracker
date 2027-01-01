@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (A new payment and its plan are saved together)
+
+- **Adding a payment with an installment plan no longer leaves a loose copy when it cannot be saved.** On a card paid once a month, Keel could fill the payment in from its plan before the payment itself was saved. If the payment was then refused, for example because its flag had been deleted on another device, that copy stayed, and each new try could leave one more. Both are now saved together or not at all. An app that was already open needs to be opened again for this.
+
 ## January 2027 (A payment taken off its card plan stays off)
 
 - **Removing a card plan from its only payment, or deleting that payment, no longer brings the payment back.** Keel fills in the payments of a card plan that are due, and it did so again for a plan left with none. The plan now goes with its last payment; one you had cancelled does not count, and stays in the list on no plan. A plan with other payments stays, and so does one on a debit account, where you log each payment yourself.

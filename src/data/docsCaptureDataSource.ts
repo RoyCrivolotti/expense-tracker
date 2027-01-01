@@ -26,7 +26,7 @@ import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { enrichDocsCaptureDataset } from './docsCaptureDemo'
 import { applyAutoLabelToFlagged, withAutoLabel } from './docsCaptureLabels'
 import { docsCaptureGoalScenarios } from './docsCaptureGoalScenarios'
-import { docsCapturePlanForPayment, docsCapturePlanWrites } from './docsCapturePlans'
+import { docsCapturePaymentWithPlan, docsCapturePlanForPayment, docsCapturePlanWrites } from './docsCapturePlans'
 import { docsCaptureWealthAccounts, docsCaptureWealthCheckins, docsCaptureWealthWrites } from './docsCaptureWealth'
 
 let nextId = 900_000
@@ -175,6 +175,7 @@ export const docsCaptureDataSource: LedgerSource = {
     replaceRows(loaded.map((t) => (t.id === id ? withLabel : t)))
     return Promise.resolve(withLabel)
   },
+  createTransactionWithPlan: docsCapturePaymentWithPlan(() => docsCaptureDataSource),
   addPlanToTransaction: docsCapturePlanForPayment(() => docsCaptureDataSource),
   // Was missing entirely, so anything routed through the bulk path — the
   // bulk-edit sheet, and recording a reimbursement — threw

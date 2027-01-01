@@ -1,7 +1,7 @@
 import type { ExpenseDataset, GoalScenario, InstallmentPlan, WealthAccount, WealthCheckin } from '../types'
-import type { PlannedPayment } from '../domain/data/planForPayment'
+import type { PlannedPayment, SavedWithPlan } from '../domain/data/planForPayment'
 import { cloneDataset, upsertById } from './datasetPatchHelpers'
-import { patchAfterTransactionUpdate } from './datasetPatches'
+import { patchAfterTransactionCreate, patchAfterTransactionUpdate } from './datasetPatches'
 
 function sortScenarios(scenarios: GoalScenario[]): GoalScenario[] {
   return scenarios.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
@@ -76,6 +76,12 @@ export function patchAfterInstallmentPlanCreate(
   d.installmentPlans = [...d.installmentPlans.filter((p) => p.id !== plan.id), plan]
   return d
 }
+
+export const patchAfterCreateWithPlan = (
+  dataset: ExpenseDataset,
+  { plan, transaction }: SavedWithPlan,
+): ExpenseDataset =>
+  patchAfterTransactionCreate(plan ? patchAfterInstallmentPlanCreate(dataset, plan) : dataset, transaction)
 
 export const patchAfterPlanForPayment = (
   dataset: ExpenseDataset,

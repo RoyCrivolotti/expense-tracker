@@ -157,6 +157,11 @@ describe('the requests that add money', () => {
     ],
     ['a plan', { id: 1 }, (key?: string): Promise<unknown> => planningRoutes.createInstallmentPlan(plan, key)],
     [
+      'a payment with its plan',
+      { transaction: { id: 1 }, plan: { id: 1 } },
+      (key?: string): Promise<unknown> => planningRoutes.createTransactionWithPlan({ payment: row, plan }, key),
+    ],
+    [
       'a plan for a saved payment',
       { transaction: { id: 1 }, plan: { id: 1 } },
       (key?: string): Promise<unknown> =>

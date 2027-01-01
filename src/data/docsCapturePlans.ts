@@ -77,3 +77,12 @@ export const docsCapturePlanForPayment =
     const transaction = await source().updateTransaction!(id, patch)
     return { plan, transaction }
   }
+
+/** The plan and then its payment, in two writes for the same reason. */
+export const docsCapturePaymentWithPlan =
+  (source: () => LedgerSource): NonNullable<LedgerSource['createTransactionWithPlan']> =>
+  async ({ payment, plan: input }) => {
+    const plan = await source().createInstallmentPlan!(input)
+    const link = { planId: plan.id, installmentIndex: plan.startInstallmentIndex }
+    return { plan, transaction: await source().createTransaction!({ ...payment, ...link }) }
+  }

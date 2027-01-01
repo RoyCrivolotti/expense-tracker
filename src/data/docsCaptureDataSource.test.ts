@@ -637,6 +637,26 @@ describe('docsCaptureDataSource installment plans', () => {
     expect((await plansNow()).find((p) => p.id === created.id)).toEqual(edited)
   })
 
+  it('keeps a payment added with its plan, and the plan', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const { date, budgetMonth, accountId, categoryId } = dataset.transactions[0]!
+    const what = { description: 'Sofa', accountId, categoryId, type: 'expense' as const }
+    const plan = {
+      ...what,
+      totalCount: 4,
+      amountCents: 500,
+      anchorBudgetMonth: budgetMonth,
+      startInstallmentIndex: 2,
+      active: true,
+    }
+    const payment = { ...what, date, budgetMonth, amountCents: 501, cancelled: false }
+    const saved = await source.createTransactionWithPlan({ payment, plan })
+    expect(saved.transaction).toMatchObject({ amountCents: 501, planId: saved.plan!.id, installmentIndex: 2 })
+    expect(await plansNow()).toContainEqual({ ...plan, id: saved.plan!.id })
+    const month = await source.readMonthsPart({ from: budgetMonth, to: budgetMonth })
+    expect(month.transactions.filter((t) => t.id === saved.transaction.id)).toMatchObject([saved.transaction])
+  })
+
   it('keeps a plan made for a payment, and the payment edited and on it', async () => {
     const dataset = await loadDocsCaptureDataset()
     const row = dataset.transactions.find((t) => t.planId === undefined)!

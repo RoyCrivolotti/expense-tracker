@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
-import type { NewInstallmentPlan, NewTransaction } from '#src/data/dataSource.ts'
+import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { Transaction } from '#src/types.ts'
 import { makeTransaction } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
@@ -36,7 +36,7 @@ function open(
   const actions = makeActions({
     createTransaction: vi.fn(answer),
     createTransactions: vi.fn(answer),
-    createInstallmentPlan: vi.fn(answer),
+    createTransactionWithPlan: vi.fn(answer),
     submitRecommendation: vi.fn(answer),
     updateTransaction: vi.fn(answer),
     addPlanToTransaction: vi.fn(answer),
@@ -92,8 +92,7 @@ function choosePlan(
   sheet.press('Back')
 }
 const payments = (sheet: Sheet) => vi.mocked(sheet.actions.createTransaction).mock.calls as [NewTransaction, string][]
-const plans = (sheet: Sheet) =>
-  vi.mocked(sheet.actions.createInstallmentPlan).mock.calls as [NewInstallmentPlan, string][]
+const withPlan = (sheet: Sheet) => vi.mocked(sheet.actions.createTransactionWithPlan).mock.calls
 
 const SAID = 'No answer from Keel. 100,00 € Sofa may already be saved. Trying again adds nothing twice.'
 
@@ -192,30 +191,29 @@ describe('an add that got no answer', () => {
     await sheet.reply(lost())
     sheet.press('Try again')
     await sheet.reply(makeTransaction({ id: 7 }))
-    expect(plans(sheet)).toHaveLength(0)
+    expect(withPlan(sheet)).toHaveLength(0)
     expect(payments(sheet)[1]).toEqual(payments(sheet)[0])
   })
 
-  it('finds the plan it saved, whatever was chosen or typed since', async () => {
+  it('sends a payment and its plan again as they were, whatever was chosen or typed since', async () => {
     const sheet = open()
     fill(sheet)
     choosePlan(sheet, '3')
     sheet.press('Add transaction')
-    await sheet.reply({ id: 9 })
-    await waitFor(() => expect(payments(sheet)).toHaveLength(1))
-    // The plan taken off, and the total doubled, while the payment is on its way.
+    // The plan taken off, and the total doubled, while both are on their way.
     sheet.press(/of 3|\/3/)
     sheet.press('No plan')
     sheet.press('Back')
     sheet.type(/amount/i, '200')
     await sheet.reply(lost())
     sheet.press('Try again')
-    await sheet.reply(makeTransaction({ id: 7 }))
-    expect(plans(sheet)).toHaveLength(1)
-    expect(payments(sheet)[1]).toEqual(payments(sheet)[0])
-    expect(payments(sheet)[0]![0]).toMatchObject({ planId: 9, amountCents: 10_000 })
-    expect(sheet.actions.updateInstallmentPlan).not.toHaveBeenCalled()
-    expect(sheet.actions.deleteInstallmentPlan).not.toHaveBeenCalled()
+    await sheet.reply({ transaction: makeTransaction({ id: 7 }), plan: null })
+    expect(sheet.onClose).toHaveBeenCalledTimes(1)
+    const [first, second] = withPlan(sheet)
+    expect(second).toEqual(first)
+    expect(first).toMatchObject([{ payment: { amountCents: 10_000 }, plan: { totalCount: 3 } }, expect.any(String)])
+    expect(payments(sheet)).toHaveLength(0)
+    expect(sheet.actions.createInstallmentPlan).not.toHaveBeenCalled()
   })
 
   it('sends a plan for a saved payment again as it was, whatever was typed since', async () => {
@@ -330,12 +328,11 @@ describe('leaving an add that got no answer, or has none yet', () => {
     expect(sheet.onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('names the plan too, which can be saved when the payment is not', async () => {
+  it('names the plan too, which was sent with it', async () => {
     const sheet = open()
     fill(sheet)
     choosePlan(sheet, '3')
     sheet.press('Add transaction')
-    await sheet.reply({ id: 9 })
     await sheet.reply(lost())
     sheet.press('Leave')
     expect(

@@ -4,7 +4,7 @@
  */
 import { newRequestKey } from '../domain/data/requestKey'
 import type { GoalScenario, InstallmentPlan, WealthAccount, WealthCheckin } from '../types'
-import type { PlanForPayment, PlannedPayment } from '../domain/data/planForPayment'
+import type { PaymentWithPlan, PlanForPayment, PlannedPayment, SavedWithPlan } from '../domain/data/planForPayment'
 import type { NewGoalScenario, NewInstallmentPlan, NewWealthAccount, NewWealthCheckin } from './dataSource'
 import { untilAnswered } from './addOnce'
 import { keyed, req } from './apiClient'
@@ -17,6 +17,7 @@ export const planningRoutes: Routes<
   | 'activateScenario'
   | 'deleteScenario'
   | 'createInstallmentPlan'
+  | 'createTransactionWithPlan'
   | 'addPlanToTransaction'
   | 'updateInstallmentPlan'
   | 'deleteInstallmentPlan'
@@ -49,6 +50,10 @@ export const planningRoutes: Routes<
     input: NewInstallmentPlan,
     key = newRequestKey(),
   ) => untilAnswered(key, () => req<InstallmentPlan>(`${BASE}/installment-plans`, keyed(key, input))),
+  createTransactionWithPlan: (
+    input: PaymentWithPlan,
+    key = newRequestKey(),
+  ) => untilAnswered(key, () => req<SavedWithPlan>(`${BASE}/transactions/with-plan`, keyed(key, input))),
   addPlanToTransaction: (
     id: number,
     input: PlanForPayment,

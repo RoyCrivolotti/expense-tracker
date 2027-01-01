@@ -157,8 +157,8 @@ text, the `+` seed, and the rows created automatically for credit-card plans.
 The Transactions tab is the single home for installments. Creating, attaching, moving, or unlinking a plan happens
 inside the transaction modal (add or edit): the "Installment plan" button swaps the modal body to an installment step
 where you pick None / New plan / Existing plan (plus Change plan / Remove on an already-linked row). A new plan is
-derived from the transaction's own fields, anchored to its budget month. Save applies the intent (create-plan-then-link,
-link, move, or unlink) via the standard create/update endpoints.
+derived from the transaction's own fields, anchored to its budget month. A new plan is saved together with its payment,
+new or already saved, in one request; link, move and unlink go through the standard create/update endpoints.
 
 Managing plans (progress, edit details, complete/reactivate, delete) lives behind the "Manage plans" button on the
 Installments card, which the Plans button above the transaction list opens as a sheet; "Manage plans" closes that sheet

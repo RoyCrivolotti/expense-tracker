@@ -1,6 +1,6 @@
 import type { InstallmentPlan, Transaction } from '../types'
 import type { NewInstallmentPlan, NewTransaction } from './dataSource'
-import type { PlanForPayment, PlannedPayment } from './planForPayment'
+import type { PaymentWithPlan, PlanForPayment, PlannedPayment, SavedWithPlan } from './planForPayment'
 
 /**
  * The creates that add money. Each takes the key of the press it belongs to (`requestKey.ts`): however often a key is
@@ -21,6 +21,11 @@ export interface MoneyCreates {
     input: NewInstallmentPlan,
     key?: string,
   ) => Promise<InstallmentPlan>
+  /** A new payment and its new plan, in one request. */
+  createTransactionWithPlan: (
+    input: PaymentWithPlan,
+    key?: string,
+  ) => Promise<SavedWithPlan>
   /** A new plan for the saved payment `id`, and the payment's edit, in one request. */
   addPlanToTransaction: (
     id: number,

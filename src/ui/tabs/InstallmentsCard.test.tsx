@@ -116,6 +116,7 @@ function noopActions(): ExpenseActions {
     activateScenario: vi.fn(),
     deleteScenario: vi.fn(),
     createInstallmentPlan: vi.fn(),
+    createTransactionWithPlan: vi.fn(),
     addPlanToTransaction: vi.fn(),
     updateInstallmentPlan: vi.fn(),
     deleteInstallmentPlan: vi.fn(),

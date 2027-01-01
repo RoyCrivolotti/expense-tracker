@@ -5,9 +5,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NewTransaction } from '#src/domain/data/dataSource.ts'
-import type { PlannedPayment } from '#src/domain/data/planForPayment.ts'
+import type { PlannedPayment, SavedWithPlan } from '#src/domain/data/planForPayment.ts'
 import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
-import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
+import type { Transaction } from '#src/domain/types.ts'
 import { MaybeSavedError } from '#src/data/addOnce.ts'
 import { keyed, req } from '#src/data/apiClient.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
@@ -15,11 +15,9 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { createTransactionWithIntent, updateTransactionWithIntent } from '#src/ui/components/transactionSaveIntent.ts'
 import { pinClock, type Handler } from '#functions/_shared/testing/expenseWorld.ts'
 import { PLAN_DAY, createPlanWorld, type PlanWorld, type Shown } from '#functions/_shared/testing/planWorld.ts'
-import { aroundSavingBatches, beforeStatement } from '#functions/_shared/testing/savingBatches.ts'
-import { onRequestPost as postOne } from './transactions/index'
+import { aroundSavingBatches } from '#functions/_shared/testing/savingBatches.ts'
 import { onRequestPost as postPlanOfPayment } from './transactions/[id]/plan'
-import { onRequestPost as postPlan } from './installment-plans/index'
-import { onRequestDelete as deletePlan } from './installment-plans/[id]'
+import { onRequestPost as postWithPlan } from './transactions/with-plan'
 
 let sqlite: ReturnType<typeof migratedDatabase>
 let d1: D1Database
@@ -33,18 +31,9 @@ const lost: Fate = async (ask) => {
   await ask()
   throw new TypeError('Load failed')
 }
-/** As the page itself reads the ledger again once it has made a plan. */
-const thenRead: Fate = async (ask) => {
-  const response = await ask()
-  await w.ledger()
-  return response
-}
-
 const ROUTES: Record<string, Handler> = {
-  'POST /api/expenses/transactions': postOne,
+  'POST /api/expenses/transactions/with-plan': postWithPlan,
   'POST /api/expenses/transactions/:id/plan': postPlanOfPayment,
-  'POST /api/expenses/installment-plans': postPlan,
-  'DELETE /api/expenses/installment-plans/:id': deletePlan,
 }
 
 let fates: Fate[]
@@ -80,15 +69,10 @@ const actions = makeActions({
     input,
     key,
   ) => req<PlannedPayment>(`${BASE}/transactions/${id}/plan`, keyed(key!, input)),
-  createInstallmentPlan: (
+  createTransactionWithPlan: (
     input,
     key,
-  ) => req<InstallmentPlan>(`${BASE}/installment-plans`, keyed(key!, input)),
-  createTransaction: (
-    input,
-    key,
-  ) => req<Transaction>(`${BASE}/transactions`, keyed(key!, input)),
-  deleteInstallmentPlan: (id) => req(`${BASE}/installment-plans/${id}`, { method: 'DELETE' }),
+  ) => req<SavedWithPlan>(`${BASE}/transactions/with-plan`, keyed(key!, input)),
 })
 
 interface New {
@@ -109,7 +93,7 @@ interface Case {
   asked: New
   amount: number
 }
-describe.each<[string, Case]>([
+const CASES: [string, Case][] = [
   [
     'the whole amount over 3',
     { account: 'card', row: {}, asked: { totalCount: 3, splitTotal: false }, amount: 10_000 },
@@ -134,7 +118,16 @@ describe.each<[string, Case]>([
       amount: -3_334,
     },
   ],
-])('a plan added to a saved payment: %s', (_of, { account, row, asked, amount }) => {
+]
+/** How every sending of a press but the last one ends. */
+const ENDS: [string, Fate[]][] = [
+  ['its answer was lost', [lost]],
+  ['it never arrived', [neverSent]],
+  ['it never arrived and then its answer was lost', [neverSent, lost]],
+  ['its answer was lost twice', [lost, lost]],
+]
+
+describe.each(CASES)('a plan added to a saved payment: %s', (_of, { account, row, asked, amount }) => {
   const input = (): NewTransaction => w.sofa({ accountId: w.mine[account], ...row })
   const planned: Shown[] = [['2026-05', amount, 1]]
 
@@ -153,12 +146,7 @@ describe.each<[string, Case]>([
     expect(w.plans()).toEqual([])
   })
 
-  it.each<[string, Fate[]]>([
-    ['its answer was lost', [lost]],
-    ['it never arrived', [neverSent]],
-    ['it never arrived and then its answer was lost', [neverSent, lost]],
-    ['its answer was lost twice', [lost, lost]],
-  ])('leaves one payment when another device reads before Try again, where %s', async (_what, ends) => {
+  it.each(ENDS)('leaves one payment when another device reads before Try again, where %s', async (_what, ends) => {
     const pressed = input()
     const { id } = await w.save(pressed)
     fates = [...ends]
@@ -271,80 +259,145 @@ it('leaves no plan behind a refusal, said again when it is sent again', async ()
   expect(await w.ledger()).toEqual([['2026-05', 10_000, null]])
 })
 
-// Two requests, the plan and then the payment. A read between them fills the payment in from the plan's own figures, and
-// the payment then takes that row over, since it comes under the key that made the plan.
-describe('a new payment saved together with its plan', () => {
-  const addBoth = (input: NewTransaction) =>
-    createTransactionWithIntent(actions, input, over({ totalCount: 3, splitTotal: true }))
-  const FILLED_IN: Shown[] = [['2026-05', 3_333, 1]]
-  const OWN: Shown[] = [['2026-05', 3_334, 1]]
+const addWithPlan = (
+  input: NewTransaction,
+  asked: New,
+) => createTransactionWithIntent(actions, input, over(asked))
 
-  it.each<[string, Fate[], Shown[]]>([
-    ['nothing reads in between', [answered, answered], OWN],
-    ['the page reads in between, as it does', [thenRead, answered], OWN],
-  ])('is there once when %s', async (_what, ends, ledger) => {
-    fates = ends
-    await addBoth(w.sofa())
+describe.each(CASES)('a new payment added with its plan: %s', (_of, { account, row, asked, amount }) => {
+  const input = (wrong: Partial<NewTransaction> = {}): NewTransaction => ({
+    ...w.sofa({ accountId: w.mine[account], ...row }),
+    ...wrong,
+  })
+  const planned: Shown[] = [['2026-05', amount, 1]]
+
+  it('is one request, and one payment', async () => {
+    expect(await addWithPlan(input(), asked)).toMatchObject({ amountCents: amount, installmentIndex: 1 })
+    expect(keys).toHaveLength(1)
+    expect(await w.ledger()).toEqual(planned)
+  })
+
+  it.each<[string, Fate, Shown[], number]>([
+    ['its answer was lost', lost, planned, 1],
+    ['it never arrived', neverSent, [], 0],
+  ])('is there whole or not at all when the person leaves, where %s', async (_what, end, ledger, plans) => {
+    fates = [end]
+    await expect(addWithPlan(input(), asked)).rejects.toThrow(MaybeSavedError)
     expect(await w.ledger()).toEqual(ledger)
+    expect(w.plans()).toHaveLength(plans)
+  })
+
+  it.each(ENDS)('is there once when another device reads before Try again, where %s', async (_what, ends) => {
+    const pressed = input()
+    fates = [...ends]
+    for (let i = 0; i < ends.length; i += 1) {
+      await expect(addWithPlan(pressed, asked)).rejects.toThrow(MaybeSavedError)
+      await w.ledger()
+    }
+    await addWithPlan(pressed, asked)
+    expect(keys).toEqual(new Array(ends.length + 1).fill(keys[0]))
+    expect(await w.ledger()).toEqual(planned)
     expect(w.plans()).toHaveLength(1)
   })
 
-  it.each<[string, Fate[], Shown[]]>([
-    ['the plan never arrived', [neverSent], []],
-    ['the plan’s answer was lost', [lost], FILLED_IN],
-    ['the payment never arrived', [thenRead, neverSent], FILLED_IN],
-    ['the payment’s answer was lost', [thenRead, lost], OWN],
-  ])('is there once at most when the person leaves, and once after Try again, where %s', async (_what, ends, left) => {
-    const input = w.sofa()
-    fates = ends
-    await expect(addBoth(input)).rejects.toThrow(MaybeSavedError)
-    expect(await w.ledger()).toEqual(left)
-    await addBoth(input)
-    expect(await w.ledger()).toEqual(OWN)
-    expect(w.plans()).toHaveLength(1)
-  })
-
-  it.each<[string, 'card' | 'debit', string, Shown[]]>([
-    ['a debit account', 'debit', '2026-05', [['2026-05', 3_334, 1]]],
-    ['a card, in a later month', 'card', '2026-08', [['2026-08', 3_334, 1]]],
-    [
-      'a card, in a past month',
-      'card',
-      '2026-04',
-      [
-        ['2026-04', 3_334, 1],
-        ['2026-05', 3_333, 2],
-      ],
-    ],
-  ])('is there once with the later ones that are due, on %s', async (_what, account, month, ledger) => {
-    fates = [thenRead, answered]
-    await addBoth(w.sofa({ accountId: w.mine[account], budgetMonth: month, date: `${month}-04` }))
-    expect(await w.ledger()).toEqual(ledger)
-  })
-
-  // Where the payment is refused once a read has filled it in, the app takes the plan back and the filled-in one stays,
-  // so saving again makes a second. Making the two one request would end it, as it did for a payment already saved.
-  const LEFT: Shown[] = [['2026-05', 3_333, null]]
-  const nothing = () => undefined
-  const readBeforeItsNumberIsChecked = () => {
-    beforeStatement(d1, /^SELECT 1 AS ok FROM transactions WHERE owner = \? AND plan_id/, () => w.ledger())
+  /** The same press again for each of `ends`. What each comes to is for the tables above. */
+  const pressFor = async (
+    input: NewTransaction,
+    ends: Fate[],
+  ) => {
+    fates = [...ends]
+    for (let i = 0; i < ends.length; i += 1) await addWithPlan(input, asked).catch(() => undefined)
   }
-  it.each<[string, Partial<NewTransaction>, () => void, Fate[], string]>([
-    ['its flag was deleted elsewhere', { flagId: 999_999 }, nothing, [thenRead], 'Invalid flagId'],
-    [
-      'a read came while it was being saved',
-      {},
-      readBeforeItsNumberIsChecked,
-      [answered],
-      'Installment already recorded for this index',
-    ],
-  ])('is there twice, still, when it is refused and saved again: %s', async (_what, wrong, first, ends, said) => {
-    fates = ends
-    first()
-    await expect(addBoth(w.sofa(wrong))).rejects.toThrow(said)
-    expect(await w.ledger()).toEqual(LEFT)
-    expect(w.plans()).toEqual([])
-    await addBoth(w.sofa())
-    expect(await w.ledger()).toEqual([...OWN, ...LEFT])
+
+  it.each<[string, Fate[]]>([
+    ['the person left', []],
+    ['Try again was answered', [answered]],
+    ['Try again got no answer, and then one', [lost, answered]],
+  ])('is there once when the request arrives late, after %s', async (_what, again) => {
+    let arrive = () => Promise.resolve(new Response())
+    const late: Fate = (ask) => {
+      arrive = ask
+      return Promise.reject(new TypeError('Load failed'))
+    }
+    await pressFor(input(), [late, ...again])
+    await w.ledger()
+    expect((await arrive()).status).toBe(201)
+    expect(keys).toEqual(new Array(again.length + 1).fill(keys[0]))
+    expect(await w.ledger()).toEqual(planned)
+    expect(w.plans()).toHaveLength(1)
   })
+
+  // Two requests left a loose copy behind each refusal, which the server had filled in from the plan alone.
+  it.each<[string, number, Fate[]]>([
+    ['once', 1, [answered]],
+    ['twice', 2, [answered]],
+    ['once, and its next answer is lost', 1, [lost, answered]],
+  ])('is there once when it is refused %s, for a flag deleted elsewhere', async (_what, refused, ends) => {
+    for (let i = 0; i < refused; i += 1) {
+      await expect(addWithPlan(input({ flagId: 999_999 }), asked)).rejects.toThrow('Invalid flagId')
+      expect([await w.ledger(), w.plans()]).toEqual([[], []])
+    }
+    await pressFor(input(), ends)
+    expect(await w.ledger()).toEqual(planned)
+    expect(w.plans()).toHaveLength(1)
+  })
+
+  it('is there once when another device reads right before and after it is saved, and it is added again', async () => {
+    let reads = 0
+    aroundSavingBatches(d1, async (run) => {
+      await w.ledger()
+      const results = await run()
+      await w.ledger()
+      reads += 2
+      return results
+    })
+    await pressFor(input(), [lost, answered])
+    expect([reads, keys.length]).toEqual([2, 2])
+    expect(await w.ledger()).toEqual(planned)
+  })
+})
+
+it.each<[string, New, Shown[]]>([
+  [
+    'the whole amount over 12',
+    { totalCount: 12, splitTotal: false },
+    [
+      ['2026-03', 10_000, 1],
+      ['2026-04', 10_000, 2],
+      ['2026-05', 10_000, 3],
+    ],
+  ],
+  [
+    'split over 2',
+    { totalCount: 2, splitTotal: true },
+    [
+      ['2026-03', 5_000, 1],
+      ['2026-04', 5_000, 2],
+    ],
+  ],
+])(
+  'a new payment from a past month is there once with the later ones, also when its answer is lost: %s',
+  async (_of, asked, ledger) => {
+    const march = w.sofa({ date: '2026-03-04', budgetMonth: '2026-03' })
+    fates = [lost]
+    await expect(addWithPlan(march, asked)).rejects.toThrow(MaybeSavedError)
+    expect(await w.ledger()).toEqual(ledger)
+    await addWithPlan(march, asked)
+    expect(await w.ledger()).toEqual(ledger)
+    expect(w.plans()).toHaveLength(1)
+  },
+)
+
+// What the form says on the way out: it may be saved, so look in Transactions first. Another press is another purchase.
+it('a new payment whose answer was lost is a second one when the person leaves and adds it again by hand', async () => {
+  const asked = { totalCount: 3, splitTotal: true }
+  fates = [lost]
+  await expect(addWithPlan(w.sofa(), asked)).rejects.toThrow(MaybeSavedError)
+  await addWithPlan(w.sofa(), asked)
+  expect(new Set(keys).size).toBe(2)
+  expect(await w.ledger()).toEqual([
+    ['2026-05', 3_334, 1],
+    ['2026-05', 3_334, 1],
+  ])
+  expect(w.plans()).toHaveLength(2)
 })
