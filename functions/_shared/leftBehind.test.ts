@@ -384,6 +384,8 @@ describe('in the daily run', () => {
   let lines: () => string[]
 
   beforeEach(async () => {
+    // Before these people signed in: the run also takes the proof of a sign-in off a session once it is old.
+    vi.setSystemTime('2026-12-15T03:00:00.000Z')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     // The sweep runs after the check and says its own line; its tests are in `sweep/`.
     lines = () => warn.mock.calls.map(([line]) => String(line)).filter((line) => !line.startsWith('sweep: '))
@@ -392,6 +394,8 @@ describe('in the daily run', () => {
     photos.fail = null
     await bumpRevision(env.DB, 'u7')
   })
+
+  afterEach(() => vi.useRealTimers())
 
   it('runs after a whole backup', async () => {
     await daily({ ...env, BACKUPS: backupBucket().binding })
