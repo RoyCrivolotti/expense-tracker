@@ -24,7 +24,9 @@ without the key. A database failure in either half is the fixed 500, never a 401
 through a counted stream and stops at 16 KB. The body is `{ app, title, body, date }`, with `app` the notification's
 App name (at most 64 characters), or `{ source, title, body, date }` from an older shortcut, whose `source` word wins
 when it is valid. A `bundle`, the app's bundle identifier (at most 155 characters), may sit beside `app` and names the
-source only when the name folds to no word, since iOS can give an empty name. Anything else, or a push with no source word, is a fixed 400, and from a valid key it adds one to
+source only when the name folds to no word, since iOS can give an empty name. A body that holds
+`"hello": true` and no field of a push is a shortcut saying it was just given its key: the key is marked used, nothing is stored or counted,
+and the answer is the `{"ok":true}` of a push. Anything else, or a push with no source word, is a fixed 400, and from a valid key it adds one to
 that day's `malformed` counter for the key's owner, under the word `-`, which no source can be and which takes no place
 in the source cap. The status route reports that count, so the setup card can say the shortcut sends something
 unreadable. Source words: [CAPTURE-SHAPES.md](CAPTURE-SHAPES.md), "Source words".
@@ -68,7 +70,7 @@ person who chose a daily or weekly summary the Worker's hourly cron (`scheduled`
 ## Reading what the Worker did
 
 Each request writes one line to Workers Logs (`[observability]` in `workers/capture/wrangler.toml`), whatever its
-outcome: `outcome` (`stored`, `replay`, `dropped`, `refused`, `limited`, `error`), a short `reason` from the closed list
+outcome: `outcome` (`stored`, `hello`, `replay`, `dropped`, `refused`, `limited`, `error`), a short `reason` from the closed list
 in [`log.ts`](../workers/capture/src/log.ts), the `status` the phone got, the `source` word, the public `keyId`, and
 `ms`. A push that joined an open recommendation says `grouped`, and a body it could not read `bad-body`. A dropped push says why: `no-amount`, `code-like`, `bad-date`, `too-old`, `clock-skew` or `ignored-shape` (a muted wording).
 A second line, `event: 'push'`, says what became of each announcement (`outcome`, `reason`, `status`, `devices`, `ms`).

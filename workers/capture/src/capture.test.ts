@@ -482,6 +482,70 @@ describe('what a shortcut already set up sends', () => {
   })
 })
 
+describe('a hello', () => {
+  const HELLO = { hello: true }
+  const lastUsed = (key: MintedCaptureKey) =>
+    rows(`SELECT last_used_at FROM capture_keys WHERE key_id = '${key.keyId}'`)[0]?.last_used_at
+
+  it('marks its own key used, answers as a push does, and stores or counts nothing', async () => {
+    const lines: CaptureLogLine[] = []
+    const hello = await handleCapture(request({ body: HELLO }), env, {
+      ...repos(),
+      now: () => NOW,
+      log: (l) => lines.push(l),
+    })
+    expect(lastUsed(minted)).toBe(NOW.toISOString())
+    expect(lastUsed(bobKey)).toBeNull()
+    expect(count('capture_events') + count('recommendations') + count('capture_counters')).toBe(0)
+    expect(lines).toEqual([
+      { event: 'capture', outcome: 'hello', reason: 'hello', status: 200, keyId: minted.keyId, ms: lines[0]?.ms },
+    ])
+    expect(await shape(hello)).toBe(await shape(await send(request())))
+  })
+
+  it('is refused, and marks nothing, with a key that is not accepted', async () => {
+    const wrong = `xpk_${minted.keyId}_${'0'.repeat(64)}`
+    await repos().captures.revokeKey(BOB, bobKey.keyId, NOW.toISOString())
+    for (const key of [null, wrong, bobKey.key]) expect((await send(request({ key, body: HELLO }))).status).toBe(401)
+    expect([lastUsed(minted), lastUsed(bobKey)]).toEqual([null, null])
+  })
+
+  it('says it failed when the use cannot be written, since that is all it is for', async () => {
+    const captures = { ...repos().captures, touchKey: vi.fn().mockRejectedValue(new Error('D1 down')) }
+    const deps = { captures, access: repos().access, now: () => NOW, log: () => undefined }
+    await expect(handleCapture(request({ body: HELLO }), env, deps)).rejects.toThrow('D1 down')
+  })
+
+  it('does not take the place of a push that carries the word too', async () => {
+    await send(request({ body: { ...PURCHASE, ...HELLO } }))
+    expect(count('capture_events')).toBe(1)
+  })
+
+  it.each([
+    ['a date that is not text', { ...PURCHASE, date: 5 }],
+    ['no name and no identifier', { title: 'x', body: 'y', date: PURCHASE.date, app: '', bundle: '' }],
+    ['a source alone', { source: 'iberia' }],
+    ['an app alone', { app: 'SampleCards' }],
+    ['an identifier alone', { bundle: 'com.example.cards' }],
+    ['a title alone', { title: 'x' }],
+    ['a body alone', { body: 'y' }],
+    ['an empty date alone', { date: '' }],
+  ])('does not hide a push that cannot be read: %s', async (_name, push) => {
+    expect((await send(request({ body: { ...push, ...HELLO } }))).status).toBe(400)
+    expect(rows('SELECT malformed FROM capture_counters')).toEqual([{ malformed: 1 }])
+    expect(lastUsed(minted)).toBeNull()
+  })
+
+  it.each([[{ hello: 'true' }], [{ hello: 1 }], [{ hello: false }], [{}], [[true]]])(
+    'is nothing but the word with true: %j is counted as unreadable',
+    async (body) => {
+      expect((await send(request({ body }))).status).toBe(400)
+      expect(rows('SELECT malformed FROM capture_counters')).toEqual([{ malformed: 1 }])
+      expect(lastUsed(minted)).toBeNull()
+    },
+  )
+})
+
 describe('a body the Worker cannot read', () => {
   const malformed = () => rows('SELECT owner, source, day, received, unrecognised, malformed FROM capture_counters')
 

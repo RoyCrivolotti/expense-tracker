@@ -28,6 +28,18 @@ export function parsePush(text: string): RawPush | null {
   return { source: word, title, body, date }
 }
 
+/**
+ * Whether the body is the hello a shortcut sends once it has been given its key: `{ "hello": true }`. One that holds any
+ * field of a push is a payment somebody meant to send, so when it cannot be read it is counted as that and not answered
+ * as a hello, which would tell the phone that all is well.
+ */
+export function isHello(text: string): boolean {
+  const sent = objectIn(text)
+  return sent?.hello === true && !PUSH_FIELDS.some((field) => field in sent)
+}
+
+const PUSH_FIELDS = ['source', 'app', 'bundle', 'title', 'body', 'date'] as const
+
 function objectIn(text: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(text)
