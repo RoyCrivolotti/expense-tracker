@@ -68,13 +68,6 @@
 .split .sheet > :last-child {
   flex: none;
 }
-/* One under the other where larger text leaves a word no room beside the other button. */
-.long .actions {
-  flex-wrap: wrap;
-}
-.long .actions button {
-  min-width: min-content;
-}
 .long button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
@@ -136,9 +129,14 @@
   margin-bottom: 1rem;
 }
 
+/* One under the other where larger text leaves a word no room beside the other button. */
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
+}
+.actions button {
+  min-width: min-content;
 }
 
 .cancel,
