@@ -8,6 +8,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **The amounts beside a chart are each written once.** With a payment of 1,50 € Trend could say "1 €" twice, and Net worth over time said the same amount on every line when a balance had moved by cents.
 - **The amounts beside a Goals chart are whole in every currency.** In Swiss francs, for one, every amount from 100 to 500 lost its first digit and read as the same one. The plot now starts as far in as the longest amount needs.
 - **On a phone, the card over the Net worth chart stays inside its own card.** It could lie over "Time window" in the one below. Where there is no room beside the chart it now lies over the edge of it, on the side away from the points you pressed, or up over the header for as long as it shows. With very large text or a debt on the chart it can still cover one of them, and its figure is in the card.
+- **The chart picker on Goals no longer ends on half of "FI"**, which looked like a smudge at the edge on phones 376 to 439px wide. A longer word is cut there instead, so that you can tell there is more.
 
 ## January 2027 (Connect an iPhone with one button)
 
