@@ -43,6 +43,7 @@ import { checkRules } from './fit/knownFaults.mjs'
 import { measureFit, measureKeyboard } from './fit/measure.mjs'
 import { SCREENS } from './fit/screens.mjs'
 import { openingGone } from './openingGone.mjs'
+import { leaving, stayLocal } from './stayLocal.mjs'
 import { SETS } from './verifyReviewCardData.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -99,6 +100,7 @@ const CAPTURE_ROUTES = {
 
 /** The walk's fixed day and capture answers, for this check and any other that opens the same screens. */
 export async function prepareWalk(context) {
+  await stayLocal(context)
   await context.clock.setFixedTime(new Date(DEMO_DATE))
   await context.addInitScript(() => localStorage.setItem('exp-theme', 'light'))
   await context.route('**/api/**', (route) => {
@@ -410,6 +412,9 @@ async function runEngine(
       else await h.topDialog().waitFor()
       await settle(page)
       await measureScreen(page, screen, h, engine, found, hasNew)
+      // A screen that presses a link out reads it first and compares it; anything still here was not expected.
+      const out = Object.values(await leaving(page)).flat()
+      if (out.length) throw new Error(`the browser was sent to ${out.join(' and ')}`)
       if (screen.reloadAfter) await reload(page)
       console.log(`  ${engine} ${screen.id} (${Date.now() - started}ms)`)
     } catch (error) {

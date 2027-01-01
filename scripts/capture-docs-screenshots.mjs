@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openingGone } from './openingGone.mjs'
+import { stayLocal } from './stayLocal.mjs'
 import { assertGoalsSecondaryTabsNoOverlap } from './verify-goals-mobile-tabs.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -70,6 +71,7 @@ const CAPTURE_ROUTES = {
 }
 
 async function answerCaptureRoutes(context) {
+  await stayLocal(context)
   await context.route('**/api/**', (route) => {
     const body = CAPTURE_ROUTES[new URL(route.request().url()).pathname]
     return body ? route.fulfill({ json: body }) : route.continue()
