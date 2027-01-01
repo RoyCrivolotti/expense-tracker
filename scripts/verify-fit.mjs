@@ -6,6 +6,9 @@
  * gone, a sheet whose title, focused field or main button cannot be reached. `fit/measure.mjs` has the rules,
  * `fit/screens.mjs` the walk.
  *
+ * Before the app, each engine measures a page of known faults (`fit/knownFaults.mjs`), and the run stops if a rule misses
+ * its own or reports a good control. A screen on which no control was measured fails too.
+ *
  * Each screen is opened once per engine and measured at 320, 375, 393 and 430px wide with text at 100, 125 and 150%
  * (the browser's default font size at 16, 20 and 24px, which is what a larger-text setting changes), without being
  * opened again. Light theme only: the dark theme changes colours and nothing that takes room.
@@ -36,6 +39,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALLOWED } from './fit/allowed.mjs'
 import { allowanceFor, formatBaseline, judge, measuredOn, parseBaseline, recordBaseline } from './fit/compare.mjs'
+import { checkRules } from './fit/knownFaults.mjs'
 import { measureFit, measureKeyboard } from './fit/measure.mjs'
 import { SCREENS } from './fit/screens.mjs'
 import { openingGone } from './openingGone.mjs'
@@ -381,6 +385,7 @@ async function runEngine(
 ) {
   const playwright = await import('playwright')
   const browser = await playwright[engine].launch()
+  await checkRules(browser)
   const context = await browser.newContext({
     viewport: HOME,
     isMobile: true,
@@ -426,6 +431,7 @@ function line(f) {
 async function main() {
   const named = (id) => ONLY.some((p) => (p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : id === p))
   const screens = ONLY.length ? SCREENS.filter((s) => named(s.id)) : SCREENS
+  if (!FROM && !ENGINES.length) throw new Error('ENGINES names no engine, so nothing would be measured')
   if (!screens.length) throw new Error(`No screen is called ${ONLY.join(' or ')}`)
   const started = Date.now()
   /** @type {import('./fit/compare.mjs').Found[]} */
@@ -538,7 +544,7 @@ async function main() {
   if (failures) {
     console.log(
       `\nFit check failed (${counts}): ${failing.fresh.length} new, ${failing.worse.length} worse, ` +
-        `${walkFailures.length} screens that would not open. ` +
+        `${walkFailures.length} times a screen would not open or had no control to measure. ` +
         `${known.length} known faults from the baseline were seen again.`,
     )
     process.exit(1)

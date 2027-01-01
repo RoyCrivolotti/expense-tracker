@@ -220,6 +220,17 @@ async function checkPair(
     return
   }
   await holdPresses(page, above, below)
+  // A label that lets presses through leaves the strip to its neighbour, so no press would land on the wrong one.
+  const own = {
+    above: await press(page, over.x + over.width / 2, over.y + over.height / 2),
+    below: await press(page, under.x + under.width / 2, under.y + under.height / 2),
+  }
+  check(
+    where,
+    'a press on either lands on it',
+    own.above === 'above' && own.below === 'below',
+    `on the first one it lands on ${own.above}, on the second on ${own.below}`,
+  )
   const x = (left + right) / 2
   const middle = height / 2
   // Every pixel, and just past the slack on each side of the middle, where an area that reaches too far shows first.
