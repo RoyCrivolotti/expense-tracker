@@ -34,6 +34,9 @@ export interface Asked {
   seen?: number | null
 }
 
+/** A payment near the end of `month`. */
+export const inMonth = (month: string) => ({ budgetMonth: month, date: `${month}-28` })
+
 type Ids = Record<'card' | 'debit' | 'category' | 'flag' | 'label', number>
 const YEAR = '?from=2026-01&to=2026-12'
 

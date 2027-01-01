@@ -5,17 +5,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlannedPayment } from '#src/domain/data/planForPayment.ts'
-import { splitInstallmentCents } from '#src/domain/engine/installments.ts'
-import type { Transaction } from '#src/domain/types.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { pinClock } from '#functions/_shared/testing/expenseWorld.ts'
-import {
-  PLAN_DAY,
-  createPlanWorld,
-  type Asked,
-  type PlanWorld,
-  type Shown,
-} from '#functions/_shared/testing/planWorld.ts'
+import { PLAN_CASES } from '#functions/_shared/testing/planCases.ts'
+import { PLAN_COMBINATIONS } from '#functions/_shared/testing/planCombinations.ts'
+import { PLAN_DAY, createPlanWorld, inMonth, type PlanWorld, type Shown } from '#functions/_shared/testing/planWorld.ts'
 import { onRequestPatch as patchBulk } from './transactions/bulk'
 
 const PRESS = 'one-press-of-save'
@@ -30,207 +24,8 @@ beforeEach(() => {
 })
 afterEach(() => void vi.useRealTimers())
 
-interface Case {
-  account: 'card' | 'debit'
-  over: Partial<Transaction>
-  asked: Required<Omit<Asked, 'seen'>>
-  ledger: Shown[]
-  active: boolean
-}
-const inMonth = (month: string) => ({ budgetMonth: month, date: `${month}-28` })
-
 describe('a new plan for a saved payment', () => {
-  it.each<[string, Case]>([
-    [
-      'the only payment, this month, on a card',
-      {
-        account: 'card',
-        over: {},
-        asked: { count: 1, at: 1, now: 10_000, each: 10_000 },
-        ledger: [['2026-05', 10_000, 1]],
-        active: false,
-      },
-    ],
-    [
-      'the only payment, a later month, on a debit account',
-      {
-        account: 'debit',
-        over: inMonth('2026-09'),
-        asked: { count: 1, at: 1, now: 10_000, each: 10_000 },
-        ledger: [['2026-09', 10_000, 1]],
-        active: false,
-      },
-    ],
-    [
-      'two that divide evenly, this month, on a card',
-      {
-        account: 'card',
-        over: {},
-        asked: { count: 2, at: 1, now: 5_000, each: 5_000 },
-        ledger: [['2026-05', 5_000, 1]],
-        active: true,
-      },
-    ],
-    [
-      'two with a cent over, both due, on a card',
-      {
-        account: 'card',
-        over: { ...inMonth('2026-04'), amountCents: 9_999 },
-        asked: { count: 2, at: 1, now: 5_000, each: 4_999 },
-        ledger: [
-          ['2026-04', 5_000, 1],
-          ['2026-05', 4_999, 2],
-        ],
-        active: false,
-      },
-    ],
-    [
-      'two with a cent over, the first past, on a debit account',
-      {
-        account: 'debit',
-        over: { ...inMonth('2026-04'), amountCents: 9_999 },
-        asked: { count: 2, at: 1, now: 5_000, each: 4_999 },
-        ledger: [['2026-04', 5_000, 1]],
-        active: true,
-      },
-    ],
-    [
-      'three, this month, on a card',
-      {
-        account: 'card',
-        over: {},
-        asked: { count: 3, at: 1, now: 3_334, each: 3_333 },
-        ledger: [['2026-05', 3_334, 1]],
-        active: true,
-      },
-    ],
-    [
-      'three, a later month, on a card',
-      {
-        account: 'card',
-        over: inMonth('2026-08'),
-        asked: { count: 3, at: 1, now: 3_334, each: 3_333 },
-        ledger: [['2026-08', 3_334, 1]],
-        active: true,
-      },
-    ],
-    [
-      'three of a refund from a past month, on a card',
-      {
-        account: 'card',
-        over: { ...inMonth('2026-04'), type: 'refund' },
-        asked: { count: 3, at: 1, now: 3_334, each: 3_333 },
-        ledger: [
-          ['2026-04', 3_334, 1],
-          ['2026-05', 3_333, 2],
-        ],
-        active: true,
-      },
-    ],
-    [
-      'three of a refund from a past month, on a debit account',
-      {
-        account: 'debit',
-        over: { ...inMonth('2026-04'), type: 'refund' },
-        asked: { count: 3, at: 1, now: 3_334, each: 3_333 },
-        ledger: [['2026-04', 3_334, 1]],
-        active: true,
-      },
-    ],
-    [
-      'three of an income, each the whole amount, on a debit account',
-      {
-        account: 'debit',
-        over: { type: 'income', amountCents: 2_500 },
-        asked: { count: 3, at: 2, now: 2_500, each: 2_500 },
-        ledger: [['2026-05', 2_500, 2]],
-        active: true,
-      },
-    ],
-    [
-      'three of money taken out of an investment, on a debit account',
-      {
-        account: 'debit',
-        over: { type: 'investment', amountCents: -10_000 },
-        asked: { count: 3, at: 1, now: -3_334, each: 3_333 },
-        ledger: [['2026-05', -3_334, 1]],
-        active: true,
-      },
-    ],
-    [
-      'the fourth of six from a past month, on a card',
-      {
-        account: 'card',
-        over: { ...inMonth('2026-04'), amountCents: 5_000 },
-        asked: { count: 6, at: 4, now: 835, each: 833 },
-        ledger: [
-          ['2026-04', 835, 4],
-          ['2026-05', 833, 5],
-        ],
-        active: true,
-      },
-    ],
-    [
-      'twelve split from a past month, on a card',
-      {
-        account: 'card',
-        over: inMonth('2026-03'),
-        asked: { count: 12, at: 1, now: 837, each: 833 },
-        ledger: [
-          ['2026-03', 837, 1],
-          ['2026-04', 833, 2],
-          ['2026-05', 833, 3],
-        ],
-        active: true,
-      },
-    ],
-    [
-      'twelve of the whole amount each, from a past month, on a card',
-      {
-        account: 'card',
-        over: { ...inMonth('2026-04'), amountCents: 2_500 },
-        asked: { count: 12, at: 1, now: 2_500, each: 2_500 },
-        ledger: [
-          ['2026-04', 2_500, 1],
-          ['2026-05', 2_500, 2],
-        ],
-        active: true,
-      },
-    ],
-    [
-      'twelve of the whole amount each, a later month, on a debit account',
-      {
-        account: 'debit',
-        over: { ...inMonth('2026-07'), amountCents: 2_500 },
-        asked: { count: 12, at: 1, now: 2_500, each: 2_500 },
-        ledger: [['2026-07', 2_500, 1]],
-        active: true,
-      },
-    ],
-    [
-      'the last of twelve, from a past month, on a card',
-      {
-        account: 'card',
-        over: inMonth('2026-02'),
-        asked: { count: 12, at: 12, now: 837, each: 833 },
-        ledger: [['2026-02', 837, 12]],
-        active: false,
-      },
-    ],
-    [
-      'the last but one of the most there can be, on a card',
-      {
-        account: 'card',
-        over: inMonth('2026-04'),
-        asked: { count: 120, at: 119, now: 163, each: 83 },
-        ledger: [
-          ['2026-04', 163, 119],
-          ['2026-05', 83, 120],
-        ],
-        active: false,
-      },
-    ],
-  ])('has one payment a month for %s', async (_what, { account, over, asked, ledger, active }) => {
+  it.each(PLAN_CASES)('has one payment a month for %s', async (_what, { account, over, asked, ledger, active }) => {
     const row = w.sofa({ ...over, accountId: w.mine[account] })
     const { id } = await w.save(row)
     const response = await w.send(id, w.planned(row, asked), PRESS)
@@ -243,40 +38,8 @@ describe('a new plan for a saved payment', () => {
   })
 })
 
-/** What this payment and each later one come to, for a total and a number of payments. */
-type Share = (
-  cents: number,
-  count: number,
-) => Asked
-const split: Share = (
-  cents,
-  count,
-) => {
-  const { perInstallmentCents, remainderCents } = splitInstallmentCents(Math.abs(cents), count)
-  return { each: perInstallmentCents, now: Math.sign(cents) * (perInstallmentCents + remainderCents) }
-}
-const whole: Share = (cents) => ({ each: Math.abs(cents), now: cents })
-
-const SHAPES: [string, Partial<Transaction>, Share][] = [
-  ['an expense, split', { amountCents: 10_000 }, split],
-  ['an expense of the whole amount each time', { amountCents: 2_500 }, whole],
-  ['a refund, split', { type: 'refund', amountCents: 101 }, split],
-  ['an income, split', { type: 'income', amountCents: 9_999 }, split],
-  ['money put in an investment, split', { type: 'investment', amountCents: 7_777 }, split],
-  ['money taken out of an investment', { type: 'investment', amountCents: -500 }, whole],
-  ['a cancelled payment, which completes no plan', { cancelled: true }, split],
-  ['a payment with a note', { notes: 'Blue' }, split],
-]
-const COMBINATIONS = SHAPES.flatMap(([shape, over, share]) =>
-  (['card', 'debit'] as const).flatMap((account) =>
-    ['2026-03', '2026-05', '2026-08'].flatMap((month) =>
-      [1, 2, 3, 12, 120].map((count) => ({ shape, over, share, account, month, count })),
-    ),
-  ),
-).filter(({ over, share, count }) => share(over.amountCents ?? 10_000, count).each! > 0)
-
 describe('ends as an older page’s plan and then edit do when nothing reads between them', () => {
-  it.each(COMBINATIONS)(
+  it.each(PLAN_COMBINATIONS)(
     '$shape over $count from $month on $account',
     async ({ over, share, account, month, count }) => {
       const [once, older] = [w, open()]
