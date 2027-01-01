@@ -166,6 +166,21 @@ export function withoutEmptiedPlans<T extends StoredTransaction>(
   return { plans: left, transactions: after.map((t) => (emptied(t.planId) ? offPlan(t) : t)) }
 }
 
+/** How many of `plans` go with the payments `ids` when those are deleted, or taken off them. */
+export function plansEmptiedBy(
+  held: {
+    installmentPlans: InstallmentPlan[]
+    accounts: readonly Account[]
+    transactions: readonly StoredTransaction[]
+  },
+  ids: Iterable<number>,
+): number {
+  const { installmentPlans: plans, accounts, transactions } = held
+  const taken = new Set(ids)
+  const left = transactions.filter((t) => !taken.has(t.id))
+  return plans.length - withoutEmptiedPlans(plans, accounts, transactions, left).plans.length
+}
+
 export interface PaidInstallment {
   transaction: Transaction
   installmentIndex: number

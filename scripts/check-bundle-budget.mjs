@@ -29,10 +29,10 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for a saved payment and its new plan going in one request, measured at 173,153.
-const START_MAX_GZIP = 173_400
-// TOTAL last raised for that too, measured at 457,170. It keeps some 300 bytes over that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 457_500
+// START last raised for a card's plan going with its last payment and the form saying so first, measured at 173,452.
+const START_MAX_GZIP = 173_700
+// TOTAL last raised for that too, measured at 457,608. It keeps some 300 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 457_900
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

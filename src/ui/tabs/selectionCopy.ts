@@ -15,10 +15,13 @@ export function offScreenNote(
 export function batchDeleteMessage(
   count: number,
   hiddenCount = 0,
+  /** How many plans lose their last payment and go too. */
+  planCount = 0,
 ): string {
   const noun = count === 1 ? 'transaction' : 'transactions'
+  const plans = planCount > 0 ? ` and ${planCount} ${planCount === 1 ? 'plan' : 'plans'}` : ''
   const note = offScreenNote(hiddenCount, 'deleted')
-  return `${count} ${noun} will be removed permanently.${note ? ` ${note}` : ''}`
+  return `${count} ${noun}${plans} will be removed permanently.${note ? ` ${note}` : ''}`
 }
 
 /**

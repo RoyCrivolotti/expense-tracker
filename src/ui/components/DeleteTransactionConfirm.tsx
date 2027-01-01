@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { Lookup } from '../format'
 import { EXIT_MS } from '../hooks/motion'
@@ -10,7 +11,8 @@ function deleteConfirmMessage(
   lookup: Lookup,
 ): string {
   const label = txn.description || lookup.categoryName(txn.categoryId)
-  return `"${label}" will be removed permanently.`
+  const plan = lookup.plansEmptiedBy([txn.id]) > 0 ? ' and its plan' : ''
+  return `"${label}"${plan} will be removed permanently.`
 }
 
 /** The question before one transaction is deleted, asked the same way from a swiped row and from the edit sheet. */
@@ -25,10 +27,12 @@ export function DeleteTransactionConfirm({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  // Said as it was asked: once the payment is deleted it has no plan to name, and the question is still leaving.
+  const [message] = useState(() => deleteConfirmMessage(txn, lookup))
   return (
     <ConfirmSheet
       title="Delete transaction?"
-      message={deleteConfirmMessage(txn, lookup)}
+      message={message}
       confirmLabel="Delete"
       destructive
       onConfirm={onConfirm}

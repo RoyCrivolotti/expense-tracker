@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeDataset, makeTransaction } from '#src/testing/factories.ts'
+import { makeDataset, makeLookup, makeTransaction } from '#src/testing/factories.ts'
 import { makeActions } from '#src/testing/makeActions.ts'
 import { buildExpenseModel } from '../buildExpenseModel'
 import { EXIT_MS, setMotionDisabledForTests } from '../hooks/motion'
@@ -161,6 +161,16 @@ describe('TransactionsSelectFooter delete confirm', () => {
     expect(screen.getByRole('alertdialog', { name: 'Delete transactions?' })).toHaveTextContent(
       '3 transactions will be removed permanently.',
     )
+  })
+
+  it('says how many plans go with them', () => {
+    const emptied = vi.fn(() => 2)
+    const model = { ...MODEL, lookup: makeLookup({ plansEmptiedBy: emptied }) }
+    const selection = makeSelection({ pendingBatchDelete: true })
+    render(footer(selection, { model }))
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('3 transactions and 2 plans will be removed permanently.')
+    expect(emptied).toHaveBeenCalledWith(selection.selected)
   })
 
   it('says how many chosen rows it leaves alone', () => {

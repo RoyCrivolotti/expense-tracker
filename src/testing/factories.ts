@@ -166,6 +166,7 @@ export function makeLookup(overrides: Partial<Lookup> = {}): Lookup {
     categoryName: () => '',
     accountName: () => '',
     installmentPlan: () => undefined,
+    plansEmptiedBy: () => 0,
     settlementFor: () => undefined,
     settledBy: () => [],
     ...overrides,

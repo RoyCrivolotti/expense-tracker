@@ -72,6 +72,7 @@ function modelWithPlans(
       categoryName: () => 'Tech',
       accountName: (id) => accs.find((a) => a.id === id)?.name ?? 'Unknown',
       installmentPlan: (id) => plans.find((p) => p.id === id),
+      plansEmptiedBy: () => 0,
       settlementFor: () => undefined,
       settledBy: () => [],
     },

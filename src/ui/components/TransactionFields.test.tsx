@@ -44,6 +44,7 @@ function modelWith(overrides: Partial<ExpenseModel['dataset']> = {}): ExpenseMod
       attachments: () => [],
       attachmentCount: () => 0,
       installmentPlan: () => undefined,
+      plansEmptiedBy: () => 0,
       settlementFor: () => undefined,
       settledBy: () => [],
     },
