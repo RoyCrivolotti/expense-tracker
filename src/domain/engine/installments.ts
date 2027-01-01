@@ -4,7 +4,7 @@
  * `startInstallmentIndex` payment); every other installment's budget month is
  * that anchor shifted by the index offset.
  */
-import type { InstallmentPlan, StoredTransaction, Transaction, TxnType } from '../types'
+import type { Account, InstallmentPlan, StoredTransaction, Transaction, TxnType } from '../types'
 import { monthsBetweenBudget, shiftBudgetMonth } from './dates'
 
 export interface PlanProgress {
@@ -128,6 +128,42 @@ export function planProgress(
     complete: lastIndex >= plan.totalCount,
     finalBudgetMonth: finalBudgetMonth(plan),
   }
+}
+
+interface PlansAndPayments<T extends StoredTransaction> {
+  plans: InstallmentPlan[]
+  transactions: T[]
+}
+
+/** The payment as it is once it is on no plan. */
+export function offPlan<T extends StoredTransaction>(txn: T): T {
+  const copy = { ...txn }
+  delete copy.planId
+  delete copy.installmentIndex
+  return copy
+}
+
+/**
+ * `plans` and `after` once a write has taken payments off their plans, `before` being the payments until then. A plan on
+ * a deferred card goes with its last payment: the server fills its due payments in by itself (`dbInstallmentBackfill.ts`)
+ * and would bring that one back. A cancelled payment is not one there, so one that is left comes off the plan. On any
+ * other account a plan with no payment is waiting for its first to be logged, and stays.
+ */
+export function withoutEmptiedPlans<T extends StoredTransaction>(
+  plans: InstallmentPlan[],
+  accounts: readonly Account[],
+  before: readonly StoredTransaction[],
+  after: T[],
+): PlansAndPayments<T> {
+  const planNow = new Map(after.map((t) => [t.id, t.planId]))
+  const lostOne = new Set(before.filter((t) => t.planId !== planNow.get(t.id)).map((t) => t.planId))
+  const paid = new Set(after.filter((t) => !t.cancelled).map((t) => t.planId))
+  const deferred = new Set(accounts.filter((a) => a.settlement === 'deferred').map((a) => a.id))
+  const emptied = (id: number | undefined) =>
+    lostOne.has(id) && !paid.has(id) && plans.some((p) => p.id === id && deferred.has(p.accountId))
+  const left = plans.filter((plan) => !emptied(plan.id))
+  if (left.length === plans.length) return { plans, transactions: after }
+  return { plans: left, transactions: after.map((t) => (emptied(t.planId) ? offPlan(t) : t)) }
 }
 
 export interface PaidInstallment {

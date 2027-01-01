@@ -214,6 +214,26 @@ const CASES: Record<string, (ids: SeededIds) => Request & { status: number }> = 
     path: `/transactions/${ids.spareTransaction}`,
     params: id(ids.spareTransaction),
   }),
+  'POST /transactions/:id/plan': (ids) => ({
+    status: 201,
+    path: `/transactions/${ids.transactions[0]}/plan`,
+    params: id(ids.transactions[0]!),
+    body: {
+      payment: { description: 'Chair' },
+      plan: {
+        description: 'Chair',
+        totalCount: 3,
+        amountCents: 15_000,
+        accountId: ids.card,
+        categoryId: ids.travel,
+        type: 'expense',
+        anchorBudgetMonth: '2026-12',
+        startInstallmentIndex: 1,
+        active: true,
+      },
+      seenPlanId: null,
+    },
+  }),
   'PUT /transactions/:id/labels': (ids) => ({
     status: 200,
     path: `/transactions/${ids.transactions[1]}/labels`,

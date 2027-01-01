@@ -1,11 +1,14 @@
 import { validateDueDay, validatePlanInput } from '../domain/application/installmentPlanService'
-import { SavedDifferentlyError, askedForPlan } from '../domain/data/savedRequest'
+import { BULK_REVISION_MESSAGE } from '../domain/data/bulkEdit'
+import { SavedDifferentlyError, askedForPlan, askedForPlanOfPayment } from '../domain/data/savedRequest'
 import type { NewGoalScenario, NewInstallmentPlan } from '../domain/data/dataSource'
 import type { ExpensePlanning } from '../domain/ports/expensePlanning'
-import type { GoalScenario, InstallmentPlan, StoredTransaction } from '../domain/types'
+import { offPlan, withoutEmptiedPlans } from '../domain/engine/installments'
+import type { GoalScenario, InstallmentPlan } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { assertOwnedAccount, assertOwnedCategory } from './inMemoryGuards'
-import { nextId, type InMemoryState, type Op, using } from './inMemoryStore'
+import { derivedTransactions, nextId, type InMemoryState, type Op, using } from './inMemoryStore'
+import { updateTransaction } from './inMemoryTransactionWrites'
 
 export const createScenario: Op<'createScenario'> = (
   state,
@@ -92,6 +95,44 @@ export const createInstallmentPlan: Op<'createInstallmentPlan'> = (
   return Promise.resolve({ ...plan })
 }
 
+export const addPlanToTransaction: Op<'addPlanToTransaction'> = async (
+  state,
+  owner,
+  id,
+  input,
+  requestKey,
+) => {
+  const store = state.storeFor(owner)
+  const asked = askedForPlanOfPayment(id, input)
+  const request = requestKey === undefined ? undefined : store.savedUnder.get(`plan:${requestKey}`)
+  const before = store.installmentPlans.find((p) => request?.ids.includes(p.id))
+  if (request && before) {
+    const transaction = derivedTransactions(store).find((row) => row.id === id)
+    if (!transaction) throw new RepoHttpError(404, 'Transaction not found')
+    const saved = { transaction, plan: { ...before } }
+    if (request.asked !== asked) throw new SavedDifferentlyError(saved)
+    return saved
+  }
+  const { seenPlanId } = input
+  const rows = [...store.transactions]
+  const row = rows.find((t) => t.id === id)
+  if (row && (row.planId ?? null) !== seenPlanId) throw new RepoHttpError(409, BULK_REVISION_MESSAGE)
+  const plan = await createInstallmentPlan(state, owner, input.plan)
+  const link = { planId: plan.id, installmentIndex: plan.startInstallmentIndex }
+  try {
+    const transaction = await updateTransaction(state, owner, id, { ...input.payment, ...link })
+    const left = withoutEmptiedPlans(store.installmentPlans, store.accounts, rows, store.transactions)
+    store.installmentPlans = left.plans
+    store.transactions = left.transactions
+    if (requestKey !== undefined) store.savedUnder.set(`plan:${requestKey}`, { ids: [plan.id], asked })
+    return { transaction, plan }
+  } catch (error) {
+    // Mirrors the D1 adapter, whose batch saves all of it or nothing.
+    store.installmentPlans = store.installmentPlans.filter((p) => p.id !== plan.id)
+    throw error
+  }
+}
+
 export const updateInstallmentPlan: Op<'updateInstallmentPlan'> = (
   state,
   owner,
@@ -127,13 +168,7 @@ export const deleteInstallmentPlan: Op<'deleteInstallmentPlan'> = (
   store.installmentPlans.splice(index, 1)
   // Mirror the D1 adapter: no FK on plan_id, so unlink transactions instead
   // of leaving them pointing at a deleted plan.
-  store.transactions = store.transactions.map((t) => {
-    if (t.planId !== id) return t
-    const copy: StoredTransaction = { ...t }
-    delete copy.planId
-    delete copy.installmentIndex
-    return copy
-  })
+  store.transactions = store.transactions.map((t) => (t.planId === id ? offPlan(t) : t))
   return Promise.resolve()
 }
 
@@ -144,6 +179,7 @@ export function planning(state: InMemoryState): ExpensePlanning {
     activateScenario: using(state, activateScenario),
     deleteScenario: using(state, deleteScenario),
     createInstallmentPlan: using(state, createInstallmentPlan),
+    addPlanToTransaction: using(state, addPlanToTransaction),
     updateInstallmentPlan: using(state, updateInstallmentPlan),
     deleteInstallmentPlan: using(state, deleteInstallmentPlan),
   }

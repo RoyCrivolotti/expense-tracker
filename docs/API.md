@@ -228,7 +228,7 @@ One chunk of one table of the owner's ledger as NDJSON, for the CSV export and t
 
 `POST`, `PATCH` and `DELETE /transactions/bulk` are in [`bulk.ts`](../functions/api/expenses/transactions/bulk.ts) and
 `POST /transactions/bulk/labels` in [`bulk/labels.ts`](../functions/api/expenses/transactions/bulk/labels.ts), the
-single-row routes beside them. `POST /transactions`, `/transactions/bulk`, `/installment-plans` and the To review submit take an `Idempotency-Key` (16 to 64 letters, digits, `-`, `_`; else a 400): a repeat saves nothing and gets the first one's answer, and a key with other content is a 409 with `code: "saved-differently"` and the row, rows or plan in `saved` ([decision](./decisions/save-once.md)).
+single-row routes beside them. `POST /transactions`, `/transactions/bulk`, `/transactions/:id/plan`, `/installment-plans` and the To review submit take an `Idempotency-Key` (16 to 64 letters, digits, `-`, `_`; else a 400): a repeat saves nothing and gets the first one's answer, and a key with other content is a 409 with `code: "saved-differently"` and the row, rows or plan in `saved` ([decision](./decisions/save-once.md)).
 
 - **`POST /transactions/bulk`** with `{ transactions: [...] }` answers 201 with `{ created, transactions }`. The whole
   batch is validated before anything is written and a bad row is a 400 that names it ("Row 7: ..."). With a key the
@@ -262,8 +262,8 @@ single-row routes beside them. `POST /transactions`, `/transactions/bulk`, `/ins
   filter form ([decision](./decisions/no-filter-based-delete.md)).
 - **A budget month holds at most 5,000 rows** (`MAX_ROWS_PER_REQUEST`, every row `GET /transactions/months` returns
   for it). A write that would pass that is a 409 naming the month, with nothing written: "March 2027 already has 5,000
-  transactions, the most one month can hold" from `POST /transactions`, `PATCH /transactions/:id` and the To review
-  submit, and "This would put more than 5,000 transactions in March 2027, ..." from both bulk routes. An import request
+  transactions, the most one month can hold" from `POST /transactions`, `PATCH /transactions/:id`,
+  `POST /transactions/:id/plan` and the To review submit, and "This would put more than 5,000 transactions in March 2027, ..." from both bulk routes. An import request
   is checked whole first, so a refused one saves nothing and earlier requests stay saved. A write that adds nothing to a
   month (an edit in place, a delete, a move out) is never refused, so a month over the bound can be emptied, and the
   installment backfill skips a full month without failing the read. The count is read from `ledger_months` in the

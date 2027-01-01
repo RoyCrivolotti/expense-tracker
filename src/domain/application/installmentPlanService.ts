@@ -1,6 +1,8 @@
 import type { NewInstallmentPlan } from '../data/dataSource'
+import type { PlannedPayment } from '../data/planForPayment'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import type { InstallmentPlan } from '../types'
+import { validateTransactionPatch } from './transactionPatchValidation'
 import { ValidationError } from './validationError'
 
 const YEAR_MONTH = /^\d{4}-\d{2}$/
@@ -92,6 +94,30 @@ export async function createPlan(
   requestKey?: string,
 ): Promise<InstallmentPlan> {
   return repo.createInstallmentPlan(owner, validatePlanInput(input), requestKey)
+}
+
+/** A new plan for a saved payment: `raw` is a `PlanForPayment`, unchecked. */
+export async function addPlanToTransaction(
+  repo: ExpenseRepository,
+  owner: string,
+  id: number,
+  raw: unknown,
+  requestKey?: string,
+): Promise<PlannedPayment> {
+  const { payment, plan, seenPlanId } = (raw ?? {}) as { payment?: unknown; plan?: unknown; seenPlanId?: unknown }
+  if (plan == null || typeof plan !== 'object') throw new ValidationError('plan is required')
+  if (seenPlanId !== null && !Number.isInteger(seenPlanId))
+    throw new ValidationError('seenPlanId must be a plan or null')
+  const { planId, installmentIndex, ...edit } = validateTransactionPatch(payment)
+  if (planId !== undefined || installmentIndex !== undefined) {
+    throw new ValidationError('The payment takes its place from the new plan, so it cannot name one')
+  }
+  return repo.addPlanToTransaction(
+    owner,
+    id,
+    { payment: edit, plan: validatePlanInput(plan as NewInstallmentPlan), seenPlanId: seenPlanId as number | null },
+    requestKey,
+  )
 }
 
 export async function patchPlan(

@@ -3,12 +3,13 @@ import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { deriveStatus } from '#src/domain/engine/status.ts'
 import type { Env } from './env'
 import { toAccount, toStatement, toStoredTxn, type AccountRow, type StatementRow, type TxnRow } from './rows'
-import { descriptionNorm, descriptionNormSets } from './descriptionNorm'
+import { descriptionNorm } from './descriptionNorm'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
 import { maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
-import { COLUMN, patchValue, type PatchableTxnKey, type TxnPatch } from './dbTransactionPatch'
-import { assertAmountSignAgainstRow, assertPatchOwnership, settleGuard } from './dbWriteGuards'
+import type { TxnPatch } from './dbTransactionPatch'
+import { patchableKeys, updateRowStatement, whyNotUpdated } from './dbTransactionRowUpdate'
+import { assertAmountSignAgainstRow, assertPatchOwnership } from './dbWriteGuards'
 import { monthFull, roomForOneSql } from './monthRoom'
 import { asReturned, gone, withUnteaching } from './adapters/d1CaptureCorrections'
 
@@ -56,7 +57,7 @@ export async function deriveOne(
  * `INSERT OR IGNORE` plus the `auto_label_id IS NOT NULL` filter make this a safe
  * no-op both for a flag with no auto-label and for a row that already has it.
  */
-function maybeApplyAutoLabelStatement(
+export function maybeApplyAutoLabelStatement(
   env: Env,
   owner: string,
   transactionId: number,
@@ -157,41 +158,6 @@ export function reportSnapshotStatement(
   return env.DB.prepare(REPORT_SNAPSHOT_SQL).bind(owner, paymentId)
 }
 
-/**
- * An edit that sets a month moves the row only when it is in another month, and only then needs room there. A row
- * already in the month passes whatever the month holds, so an oversized month can still be edited.
- */
-function moveGuard(
-  owner: string,
-  month: string | undefined,
-): { clause: string; values: (string | number)[] } {
-  if (month == null) return { clause: '', values: [] }
-  const room = roomForOneSql(owner, month)
-  return { clause: ` AND (budget_month = ? OR ${room.sql})`, values: [month, ...room.params] }
-}
-
-/**
- * The guards and a missing row all return zero rows. Tell them apart rather than reporting "not found" for a row the
- * caller can see.
- */
-async function whyNotUpdated(
-  env: Env,
-  owner: string,
-  id: number,
-  patch: TxnPatch,
-): Promise<HttpError> {
-  const current = await env.DB.prepare('SELECT budget_month, settled_by FROM transactions WHERE id = ? AND owner = ?')
-    .bind(id, owner)
-    .first<{ budget_month: string; settled_by: number | null }>()
-  if (!current) return new HttpError(404, 'Transaction not found')
-  const settledElsewhere = new HttpError(409, 'Transaction is already settled by another reimbursement')
-  if (patch.settledBy != null && current.settled_by != null && current.settled_by !== patch.settledBy) {
-    return settledElsewhere
-  }
-  if (patch.budgetMonth != null && current.budget_month !== patch.budgetMonth) return monthFull(patch.budgetMonth)
-  return patch.settledBy != null ? settledElsewhere : new HttpError(404, 'Transaction not found')
-}
-
 /** Writes the patch, and un-teaches capture what the row's saved payment taught (`withUnteaching`). */
 export async function updateTransaction(
   env: Env,
@@ -208,21 +174,11 @@ async function writePatch(
   id: number,
   patch: TxnPatch,
 ): Promise<Transaction> {
-  const keys = (Object.keys(patch) as PatchableTxnKey[]).filter((k) => Object.hasOwn(COLUMN, k))
   const link = await planLinkColumns(env, owner, id, patch)
-  if (keys.length === 0 && link.sets.length === 0) throw new HttpError(400, 'Empty patch')
+  if (patchableKeys(patch).length === 0 && link.sets.length === 0) throw new HttpError(400, 'Empty patch')
   await assertPatchOwnership(env, owner, patch)
   await assertAmountSignAgainstRow(env, owner, id, patch)
-  const norm = descriptionNormSets(keys, patch)
-  const sets = keys.map((k) => `${COLUMN[k]} = ?`).concat(norm.sets, link.sets, "updated_at = datetime('now')")
-  const values = keys.map((k) => patchValue(k, patch[k])).concat(norm.values, link.values)
-  const guard = settleGuard(patch.settledBy)
-  const move = moveGuard(owner, patch.budgetMonth)
-  const row = await env.DB.prepare(
-    `UPDATE transactions SET ${sets.join(', ')} WHERE id = ? AND owner = ?${guard.clause}${move.clause} RETURNING *`,
-  )
-    .bind(...values, id, owner, ...guard.values, ...move.values)
-    .first<TxnRow>()
+  const row = await updateRowStatement(env, owner, id, patch, link).first<TxnRow>()
   if (!row) throw await whyNotUpdated(env, owner, id, patch)
   if (patch.settledBy != null) await reportSnapshotStatement(env, owner, patch.settledBy).run()
   if (patch.flagId != null) await maybeApplyAutoLabelStatement(env, owner, row.id, patch.flagId).run()
