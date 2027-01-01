@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
+import { launchOnDay } from './checkDay.mjs'
 import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -395,7 +396,7 @@ const dev = startDev()
 try {
   await waitForServer()
   for (const engine of ENGINES) {
-    const browser = await LAUNCH[engine].launch()
+    const browser = await launchOnDay(LAUNCH[engine])
     const from = checks
     try {
       await Promise.all(

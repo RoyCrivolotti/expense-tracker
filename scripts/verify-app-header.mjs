@@ -38,6 +38,7 @@ import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
+import { launchOnDay } from './checkDay.mjs'
 import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -316,7 +317,7 @@ async function checkEngine(
   rootSize,
 ) {
   const args = textSize ? [`--blink-settings=defaultFontSize=${textSize}`] : []
-  const browser = await LAUNCH[engine].launch({ args })
+  const browser = await launchOnDay(LAUNCH[engine], { args })
   try {
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true })
     const page = await context.newPage()
@@ -372,7 +373,7 @@ async function tabsRead(page) {
 }
 
 async function checkRail(engine) {
-  const browser = await LAUNCH[engine].launch()
+  const browser = await launchOnDay(LAUNCH[engine])
   try {
     const page = await browser.newPage({ viewport: { width: 767, height: 1024 } })
     await page.goto(`${BASE}/`)
@@ -449,7 +450,7 @@ async function giveSafeAreas(
 }
 
 async function checkShort(engine) {
-  const browser = await LAUNCH[engine].launch()
+  const browser = await launchOnDay(LAUNCH[engine])
   try {
     for (const safe of SAFE_AREAS) {
       const page = await browser.newPage({ viewport: { width: 844, height: 390 } })

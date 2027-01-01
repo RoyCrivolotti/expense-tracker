@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import sharp from 'sharp'
+import { launchOnDay } from './checkDay.mjs'
 import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -581,7 +582,7 @@ async function main() {
   try {
     await waitForServer()
     for (const engine of ENGINES) {
-      const browser = await LAUNCH[engine].launch()
+      const browser = await launchOnDay(LAUNCH[engine])
       try {
         const left = SCREENS.flatMap((screen) => SCHEMES.map((scheme) => [screen, scheme]))
         const next = async () => {

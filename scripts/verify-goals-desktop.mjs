@@ -175,6 +175,7 @@ import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LABEL_MONTHS, SHORT_MONTHS, checkNow, launchOnDay } from './checkDay.mjs'
 import { parseShard, pickShard } from './shardUnits.mjs'
 import { openingGone } from './openingGone.mjs'
 
@@ -1775,7 +1776,7 @@ async function checkLeverBand(
 ) {
   const shown =
     engine === 'chromium'
-      ? await (await import('playwright')).chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+      ? await launchOnDay((await import('playwright')).chromium, { ignoreDefaultArgs: ['--hide-scrollbars'] })
       : null
   const scrollBar = shown
     ? 'html { overflow-y: scroll } ::-webkit-scrollbar { width: 15px } ::-webkit-scrollbar-thumb { background: #999 }'
@@ -5151,20 +5152,13 @@ async function setDraftStart(
   await dialog.getByRole('button', { name: /^15 / }).click()
   await page.waitForTimeout(500)
   const label = await page.getByRole('button', { name: 'Plan start date' }).textContent()
-  return page.evaluate((text) => {
-    const [day, month, year] = text.split(' ')
-    const start = new Date(
-      Number(year),
-      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(month),
-      Number(day),
-      12,
-    )
-    return {
-      label: text,
-      startYear: start.getFullYear(),
-      elapsed: (Date.now() - start.getTime()) / (365.25 * 86_400_000),
-    }
-  }, label)
+  const [day, month, year] = label.split(' ')
+  const start = new Date(Number(year), LABEL_MONTHS.indexOf(month), Number(day), 12)
+  return {
+    label,
+    startYear: start.getFullYear(),
+    elapsed: (checkNow().getTime() - start.getTime()) / (365.25 * 86_400_000),
+  }
 }
 
 /** A path with start dates that differ, and milestones with names, as the situation to check. */
@@ -5417,7 +5411,7 @@ async function checkFromTodayTimeline(
     axis.top[0] === 'now' &&
       !axis.top.includes('start') &&
       axis.top[1] === '5y' &&
-      axis.bottom[0] === String(new Date().getFullYear()),
+      axis.bottom[0] === String(checkNow().getFullYear()),
     JSON.stringify(axis),
   )
 
@@ -6776,7 +6770,6 @@ async function checkHistoryRows(
  * the phone at 375px and 320px shows the same cells with nothing cut off and no sideways page scroll.
  */
 const COMPARE_LATER_MONTHS = 72
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function readCompare(page) {
   return page.evaluate(() => {
@@ -6812,10 +6805,10 @@ function monthFromNow(
   months,
   years = 0,
 ) {
-  const d = new Date()
+  const d = checkNow()
   d.setDate(1)
   d.setMonth(d.getMonth() + months + years * 12)
-  return `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`
+  return `${LABEL_MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
 
 async function checkComparisonTable(
@@ -6839,7 +6832,7 @@ async function checkComparisonTable(
   check(
     where,
     '(compare-table) and no cell says a path starts or ended, or gives a month for the house',
-    cells.length > 0 && !cells.some((c) => /starts|ended|^[A-Z][a-z]{2} \d{4}$/.test(c)),
+    cells.length > 0 && !cells.some((c) => /starts|ended|^[A-Z][a-z]{2,3} \d{4}$/.test(c)),
     JSON.stringify(cells),
   )
 
@@ -6866,7 +6859,7 @@ async function checkComparisonTable(
     where,
     "(compare-table) the hint names the one date and the earliest start's euros",
     at5.hint.startsWith(
-      `Net worth and invested are on one date for every path, ${monthFromNow(origin, 5)}, in ${monthFromNow(origin).slice(4)} euros.`,
+      `Net worth and invested are on one date for every path, ${monthFromNow(origin, 5)}, in ${monthFromNow(origin).split(' ')[1]} euros.`,
     ),
     at5.hint,
   )
@@ -6925,10 +6918,9 @@ async function checkComparisonTable(
 /**
  * The hero chart with a scenario that starts later (check group later-chart). The demo's scenarios all
  * start on one day, so Path B is copied with a start twenty months ahead and saved as its own scenario,
- * then the plan is opened beside it. Everything is relative to today, so it does not age.
+ * then the plan is opened beside it. Every date is counted from the day of the check (checkDay.mjs).
  */
 const LATER_COPY = 'Later copy'
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** A row of a list of lines (LiveLegend), under the chart or in the full-screen readout. */
 const LIST_ROW = 'li:has([class*="_value_"])'
@@ -7011,7 +7003,7 @@ async function checkLaterChartWide(
   const { page, context } = await openPlan(browser, SCREENS[1])
   await saveLaterCopy(page, { phone: false })
   const start = await laterStartOf(page, LATER_MONTHS)
-  const starts = `${MONTH_NAMES[start.month]} ${start.year}`
+  const starts = `${SHORT_MONTHS[start.month]} ${start.year}`
   const svg = heroSvg(page)
   const drawn = await svg.evaluate((el) => ({
     width: el.viewBox.baseVal.width,
@@ -7092,7 +7084,7 @@ async function checkLaterChartPhone(
   check(
     where,
     '(later-chart) its line in the sheet of all figures carries when it starts',
-    said.includes(`from ${MONTH_NAMES[start.month]} ${start.year}`),
+    said.includes(`from ${SHORT_MONTHS[start.month]} ${start.year}`),
     said,
   )
   await page.keyboard.press('Escape')
@@ -7180,7 +7172,7 @@ async function pickSheetDate(
     await dialog.getByRole('button', { name: new RegExp(`^15 ${LONG[target.month]} ${target.year}`) }).click()
   }
   await page.waitForTimeout(400)
-  return `${MONTH_NAMES[target.month]} ${target.year}`
+  return `${SHORT_MONTHS[target.month]} ${target.year}`
 }
 
 async function openStartLaterWide(
@@ -7364,7 +7356,7 @@ async function checkEventRows(
   engine,
 ) {
   const { scenarios } = JSON.parse(await readFile(join(ROOT, 'fixtures/demo-goal-scenarios.json'), 'utf8'))
-  const later = new Date().getFullYear() + 1
+  const later = checkNow().getFullYear() + 1
   const withRows = (monthlyCents) => ({
     scenarios: scenarios.map((row) => ({
       ...row,
@@ -7512,7 +7504,7 @@ async function main() {
     const playwright = await import('playwright')
     for (const engine of ENGINES) {
       console.log(`\n${engine}`)
-      const browser = await playwright[engine].launch()
+      const browser = await launchOnDay(playwright[engine])
       try {
         if (process.env.ONLY === 'toast') {
           await checkToastPlace(browser, engine)

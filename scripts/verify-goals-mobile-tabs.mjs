@@ -9,6 +9,7 @@
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { launchOnDay } from './checkDay.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
@@ -92,7 +93,7 @@ async function main() {
   try {
     await waitForServer()
     const { chromium } = await import('playwright')
-    const browser = await chromium.launch()
+    const browser = await launchOnDay(chromium)
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
       isMobile: true,
