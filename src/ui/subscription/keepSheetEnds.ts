@@ -3,6 +3,26 @@ const END_SLACK_PX = 2
 
 const atEnd = (sheet: HTMLElement): boolean => sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - END_SLACK_PX
 
+/** Whether the middle of `button`, where it is pressed, shows in the sheet. A bar pinned to the foot never scrolls. */
+function showsIn(
+  sheet: HTMLElement,
+  button: HTMLElement | null,
+): boolean {
+  if (!button || !sheet.contains(button) || button.closest('[data-pinned-foot]')) return false
+  const { top, bottom } = button.getBoundingClientRect()
+  const box = sheet.getBoundingClientRect()
+  return (top + bottom) / 2 > box.top && (top + bottom) / 2 < box.bottom
+}
+
+/** How far `button` reaches into the room kept at the sheet's foot, which is the sheet's own padding there. */
+function underLine(
+  sheet: HTMLElement,
+  button: HTMLElement,
+): number {
+  const room = Number.parseFloat(getComputedStyle(sheet).paddingBottom) || 0
+  return button.getBoundingClientRect().bottom - (sheet.getBoundingClientRect().bottom - room)
+}
+
 /** Something the person types into: while one in the sheet has focus, where the sheet scrolls is `useFieldReveal`'s. */
 const FIELD = 'input, textarea, select, [contenteditable="true"]'
 
@@ -16,6 +36,9 @@ const HER_INPUT = ['pointerdown', 'wheel', 'touchstart'] as const
  * changes (the line arrives, grows taller when the page gets narrower, or in steps as a keyboard comes up) and each time
  * the sheet or the window is resized, the sheet is scrolled to its new end.
  *
+ * A sheet that stopped short of its end, with more under the button she pressed, is scrolled only as far as brings
+ * `pressed` clear of the line: on a small phone Save can be the last thing in sight, just where the line arrives.
+ *
  * It lets go of a sheet only on the person's own input to it (a press, the wheel, a touch, a field focused), never on
  * where a scroll ended: its own scrolls end short of an end that has moved on meanwhile, and are no sign of hers. And it
  * never scrolls while a field in the sheet has focus, which would carry the field off the screen as a keyboard shrinks
@@ -23,19 +46,23 @@ const HER_INPUT = ['pointerdown', 'wheel', 'touchstart'] as const
  *
  * Read before the line is shown, while the room is still what it was. Returns what stops it.
  */
-export function keepSheetEndsInView(): () => void {
-  const kept = new Map<HTMLElement, boolean>()
-  for (const sheet of document.querySelectorAll<HTMLElement>('[role="dialog"]')) kept.set(sheet, atEnd(sheet))
+export function keepSheetEndsInView(pressed: HTMLElement | null = null): () => void {
+  const kept = new Map<HTMLElement, 'end' | 'pressed' | null>()
+  for (const sheet of document.querySelectorAll<HTMLElement>('[role="dialog"]'))
+    kept.set(sheet, atEnd(sheet) ? 'end' : showsIn(sheet, pressed) ? 'pressed' : null)
   if (kept.size === 0) return () => {}
   const typing = (sheet: HTMLElement) => {
     const focused = document.activeElement
     return focused instanceof HTMLElement && sheet.contains(focused) && focused.matches(FIELD)
   }
   const settle = () => {
-    for (const [sheet, keep] of kept)
-      if (keep && sheet.isConnected && !typing(sheet)) sheet.scrollTop = sheet.scrollHeight
+    for (const [sheet, keep] of kept) {
+      if (!keep || !sheet.isConnected || typing(sheet)) continue
+      if (keep === 'end') sheet.scrollTop = sheet.scrollHeight
+      else if (pressed?.isConnected) sheet.scrollTop += Math.max(0, Math.ceil(underLine(sheet, pressed)))
+    }
   }
-  const letGo = ({ currentTarget }: Event) => kept.set(currentTarget as HTMLElement, false)
+  const letGo = ({ currentTarget }: Event) => kept.set(currentTarget as HTMLElement, null)
   const onFocus = (event: FocusEvent) => {
     if (event.target instanceof HTMLElement && event.target.matches(FIELD)) letGo(event)
   }

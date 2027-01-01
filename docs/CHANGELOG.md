@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Five small display faults)
+
+- **"Not saved" no longer covers "Save changes".** On a small phone the button could be the last thing in sight, just where the line comes up. The form now moves up by as much as the line needs.
+
 ## January 2027 (Connect an iPhone with one button)
 
 - **Setting up bank payments takes two taps and no typing.** In Settings, Capture, tap Add to Shortcuts, then Connect this iPhone. The app gives the shortcut its key itself, so there is nothing to copy or paste, and it says "Connected, waiting for the first payment" once the phone has answered.
