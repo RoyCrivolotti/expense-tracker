@@ -191,7 +191,6 @@ export function StatementPaymentSheet({
       subtitle={fullMonthLabel(yearMonth)}
       onClose={onClose}
       trapPaused={datePopoverOpen}
-      keepsTitle
     >
       <AmountRow amountCents={amountCents} paid={paid} words={words} />
       {/* The lists open no sheet for a month at 0,00: this one reached it while open, and has nothing to mark. */}

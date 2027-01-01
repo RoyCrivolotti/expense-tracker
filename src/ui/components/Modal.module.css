@@ -115,24 +115,12 @@
   scroll-padding-bottom: 0;
 }
 
-/*
- * A sheet that says what it is all the time (`keepsTitle`): its header stays at the top while the rest scrolls under it,
- * with no keyboard up as well as with one (see `.sheetTall` below for how it meets the sheet's edge). What takes focus
- * further up is brought clear of it, except under a keyboard, for the reason given above.
- */
-.sheetTitled {
+/* What takes focus further up is brought clear of the header, except under a keyboard, for the reason given above. */
+.sheet {
   scroll-padding-top: calc(var(--sheet-header-height, 0px) + 0.25rem);
 }
-:global(html[data-keyboard-open]) .sheetTitled {
+:global(html[data-keyboard-open]) .sheet {
   scroll-padding-top: 0;
-}
-.sheetTitled .header {
-  position: sticky;
-  top: -1rem;
-  z-index: 3;
-  margin-block: -0.5rem 0.25rem;
-  padding-block: 0.5rem;
-  background: var(--exp-sheet);
 }
 
 /*
@@ -159,21 +147,10 @@
   :global(html[data-keyboard-open]) .sheetTall {
     max-height: 100%;
   }
-  /*
-   * The header stays at the top of that sheet while the fields scroll under it, so its title and Close are on screen
-   * whichever field the keyboard is in; useFieldReveal places the field below it. A sticky box stops at the sheet's
-   * padding, so `top` takes the sheet's 1rem back and the header meets the sheet's edge, with no strip above it for the
-   * fields to show through. The half rem it takes from the space above (and gives back as padding) is sheet colour
-   * behind its title once it sticks, and leaves the grab handle clear. `--sheet-header-height` (Modal.tsx) is where a
-   * line that sticks under it starts.
-   */
+  /* No room to spare under the title there: the third suggestion under a field needs it. */
   :global(html[data-keyboard-open]) .sheetTall .header {
-    position: sticky;
-    top: -1rem;
-    z-index: 3;
-    margin-top: -0.5rem;
-    padding-top: 0.5rem;
-    background: var(--exp-sheet);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0;
   }
 }
 
@@ -231,12 +208,25 @@
   background: var(--color-border);
 }
 
+/*
+ * Stays at the top of the sheet while the rest scrolls under it, so its title and Close are on screen whatever the sheet
+ * holds; useFieldReveal places a field below it. A sticky box stops at the sheet's padding, so `top` takes the sheet's
+ * 1rem back and the header meets the sheet's edge, with no strip above it for the fields to show through. The half rem
+ * it takes from the space above and below (and gives back as padding) is sheet colour round its title once it sticks,
+ * and leaves the grab handle clear. At the sides it reaches the sheet's edges, over the focus ring or the wider tap
+ * area of what scrolls under it. `--sheet-header-height` (Modal.tsx) is where a line that sticks under it starts.
+ */
 .header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  position: sticky;
+  top: -1rem;
+  z-index: 3;
+  margin: -0.5rem -1.1rem 0.25rem;
+  padding: 0.5rem 1.1rem;
+  background: var(--exp-sheet);
 }
 .back {
   composes: reach from '#src/ui/components/buttons.module.css';
@@ -257,6 +247,19 @@
      suggestions under Description lose one. */
   font-size: min(var(--text-lg), 7.9vw);
   margin: 0;
+}
+/*
+ * A title can be what somebody typed, or a file's name with no space in it. Since the header stays, a longer one on a
+ * small screen would leave no room for what the sheet is about. Not where Back or anything else is in the row too: those
+ * titles are the app's own, and on a 320px phone with large text they have less room than their longest word, which
+ * may run on past it rather than be split.
+ */
+.titleBlock:first-child:has(+ .close) h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .subtitle {
   margin: 0.2rem 0 0;

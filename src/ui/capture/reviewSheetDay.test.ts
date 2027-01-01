@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /*
- * A day of the See all sheet stays at the top while its rows scroll, with no strip above it for a row to show through.
+ * A day of the See all sheet stays under the sheet's header while its rows scroll, with no strip between the two for a
+ * row to show through.
  * jsdom lays nothing out, so these read the stylesheets.
  */
 
@@ -29,15 +30,17 @@ function rule(
 }
 
 describe('a day of the See all sheet', () => {
-  it('meets the sheet’s top edge once it is pinned', () => {
+  it('meets the sheet’s header once it is pinned', () => {
     const day = rule(stylesheet('src/ui/capture/ReviewList.module.css'), '.day')
     expect(day).toMatch(/position:\s*sticky/)
-    expect(day).toMatch(/top:\s*-1rem/)
+    expect(day).toMatch(/top:\s*calc\(var\(--sheet-header-height, 0px\) - 1rem\)/)
   })
 
   it('takes back exactly the sheet’s own padding', () => {
     // A pinned box stops at the sheet's padding: with top at 0 the rows showed through the 1rem above it.
     const sheet = rule(stylesheet('src/ui/components/Modal.module.css'), '.sheet')
     expect(sheet).toMatch(/padding:\s*1rem /)
+    const header = rule(stylesheet('src/ui/components/Modal.module.css'), '.header')
+    expect(header).toMatch(/top:\s*-1rem/)
   })
 })

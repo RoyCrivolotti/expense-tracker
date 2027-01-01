@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { BackIcon, CloseIcon } from '../icons'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
-import { useVisualViewportRect } from '../hooks/useVisualViewportRect'
+import { bandPosition, useVisualViewportRect } from '../hooks/useVisualViewportRect'
 import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { useExit } from '../hooks/usePresence'
 import { EASE_THROWN, useSheetExit, type SheetRelease } from '../hooks/useSheetExit'
@@ -32,8 +32,6 @@ interface ModalProps {
   overAll?: boolean
   /** False for a sheet that only says a part did not load: nothing in it can be lost (see `updateReloadHold`). */
   holdsReload?: boolean | undefined
-  /** Keeps the header at the top while the sheet scrolls, with no keyboard up as well as with one. */
-  keepsTitle?: boolean
 }
 
 /**
@@ -57,8 +55,9 @@ function overlayVars(
 }
 
 /**
- * The header's height, as `--sheet-header-height` on the sheet, for a line that sticks just under it while a keyboard
- * is up (the review view's summary of the bank's message), and for the room a header that always stays takes.
+ * The header's height, as `--sheet-header-height` on the sheet, for a line that sticks just under it (the day in the
+ * list to review, and the review view's summary of the bank's message while a keyboard is up), and for the room the
+ * header takes from what is scrolled into view.
  */
 function useHeaderHeight(sheetRef: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
@@ -73,22 +72,16 @@ function useHeaderHeight(sheetRef: RefObject<HTMLDivElement | null>): void {
   }, [sheetRef])
 }
 
-function bandPosition(viewport: { top: number; height: number } | null): CSSProperties | undefined {
-  return viewport ? { top: viewport.top, height: viewport.height } : undefined
-}
-
 /**
  * The sheet's classes: its size while a keyboard is up, and whether a finger or an exit is moving it. Every sheet keeps
- * its header at the top and the field being typed in just below it while a phone keyboard is up (`useFieldReveal`), so
- * a new one cannot lose its Close under the keyboard.
+ * its header at the top, and the field being typed in just below it while a phone keyboard is up (`useFieldReveal`), so
+ * a new one cannot lose its title or its Close.
  */
 function sheetClassName(
   dragging: boolean,
   leaving: boolean,
-  keepsTitle: boolean,
 ): string {
   const classes = [styles.sheet, styles.sheetTall]
-  if (keepsTitle) classes.push(styles.sheetTitled)
   if (dragging) classes.push(styles.sheetDragging)
   if (leaving) classes.push(styles.sheetClosing)
   return classes.join(' ')
@@ -163,7 +156,6 @@ export function Modal({
   headerExtra,
   overAll = false,
   holdsReload,
-  keepsTitle = false,
 }: ModalProps) {
   // Told by the owner's `Presence` that it has let go, whichever way it did: the Close
   // button, a swipe, Save, or anything else that clears the state this modal hangs on.
@@ -208,7 +200,7 @@ export function Modal({
       >
         <div
           ref={sheetRef}
-          className={sheetClassName(isDragging, leaving, keepsTitle)}
+          className={sheetClassName(isDragging, leaving)}
           style={!leaving && offset > 0 ? { transform: `translateY(${offset}px)` } : undefined}
           role="dialog"
           aria-modal="true"

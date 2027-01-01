@@ -137,6 +137,19 @@ describe('ConfirmSheet leaving', () => {
     expect(screen.getByRole('alertdialog').closest('body')).toBe(document.body)
   })
 
+  it('is no taller than what can be seen, and keeps its title at the top while the rest scrolls', () => {
+    const real = window.visualViewport
+    const seen = { offsetTop: 120, height: 400, addEventListener: () => {}, removeEventListener: () => {} }
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: seen })
+    render(sheet())
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: real })
+
+    const question = screen.getByRole('alertdialog')
+    expect(question.parentElement).toHaveStyle({ top: '120px', height: '400px' })
+    expect(getComputedStyle(question)).toMatchObject({ maxHeight: '100%', overflowY: 'auto' })
+    expect(getComputedStyle(screen.getByRole('heading', { name: 'Delete?' })).position).toBe('sticky')
+  })
+
   it('leaves over the time its owner holds it for, answering no more taps and letting none through', () => {
     const onCancel = vi.fn()
     const { rerender } = render(
@@ -144,7 +157,7 @@ describe('ConfirmSheet leaving', () => {
         {sheet({ onCancel })}
       </Presence>,
     )
-    const overlay = screen.getByRole('alertdialog').parentElement!
+    const overlay = screen.getByRole('alertdialog').closest<HTMLElement>('[role="presentation"]')!
     expect(screen.getByRole('alertdialog')).not.toHaveAttribute('inert')
 
     rerender(

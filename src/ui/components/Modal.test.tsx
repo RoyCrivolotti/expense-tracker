@@ -9,20 +9,17 @@ import { Modal } from './Modal'
 import { Presence } from './Presence'
 
 describe('Modal', () => {
-  it('lets its header scroll away unless it is asked to keep the title', () => {
-    const header = () => screen.getByRole('heading').closest('header')!
-    const { rerender } = render(
+  it('keeps its header, with the title and Close, at the top while it scrolls, whatever the title is', () => {
+    render(
       <Modal title="Filters" onClose={vi.fn()}>
         text
       </Modal>,
     )
-    expect(getComputedStyle(header()).position).not.toBe('sticky')
-    rerender(
-      <Modal title="Filters" onClose={vi.fn()} keepsTitle>
-        text
-      </Modal>,
-    )
-    expect(getComputedStyle(header()).position).toBe('sticky')
+    const heading = screen.getByRole('heading')
+    expect(getComputedStyle(heading.closest('header')!).position).toBe('sticky')
+    expect(heading.closest('header')).toContainElement(screen.getByRole('button', { name: 'Close' }))
+    // However long it is, it leaves room for the rest.
+    expect(getComputedStyle(heading).overflow).toBe('hidden')
   })
 
   it('sends initial focus to the first focusable control (the header Close button), not the heading', () => {

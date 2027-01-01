@@ -27,10 +27,10 @@
   cursor: default;
 }
 
-/* The window. */
+/* The window's title, with the class of every question's (ConfirmSheet.module.css), which keeps it at the top. */
 .title {
-  margin: 0 0 0.75rem;
-  font-size: var(--text-lg);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
   line-height: 1.3;
 }
 
