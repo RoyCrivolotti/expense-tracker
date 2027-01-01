@@ -38,14 +38,14 @@ export function Address({ setup }: { setup: Setup }) {
   return (
     <label className={styles.paste}>
       <span>
-        The app does not know the address of the capture Worker. Paste it here, in the form
-        https://capture.example.workers.dev (https only; the app adds /capture). It is kept in this browser.
+        Keel does not know the address to send payments to. Ask whoever runs it, then paste it here. It starts with
+        https://.
       </span>
       <input
         className={styles.input}
         type="url"
         inputMode="url"
-        placeholder="https://capture.example.workers.dev"
+        placeholder="https://…"
         value={setup.pasted}
         onChange={(e) => setup.paste(e.target.value)}
       />

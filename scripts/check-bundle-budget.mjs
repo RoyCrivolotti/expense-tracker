@@ -40,8 +40,8 @@ const TOTAL_MAX_GZIP = 457_200
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept
 // out of TOTAL so the feature has a line of its own and the default build cannot be blamed for it.
-// Last raised for the row that shows what was sent and got no answer, measured at 39,932.
-const CAPTURE_MAX_GZIP = 40_400
+// Last raised for connecting a phone with one button beside the steps by hand, measured at 42,465.
+const CAPTURE_MAX_GZIP = 43_400
 
 function gzipBytes(path) {
   return gzipSync(readFileSync(path)).length

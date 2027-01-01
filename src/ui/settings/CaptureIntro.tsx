@@ -12,7 +12,16 @@ import type { Setup } from './SetupStep'
  * not drawn before. Once a key exists the person has started, so the card is put away for good (revoking the key later
  * does not bring it back). "Start setup" opens the steps and takes the focus to them; "Not now" only puts the card away.
  */
-export function CaptureIntro({ setup, onStart }: { setup: Pick<Setup, 'keys' | 'status'>; onStart: () => void }) {
+export function CaptureIntro({
+  setup,
+  onStart,
+  quick = false,
+}: {
+  setup: Pick<Setup, 'keys' | 'status'>
+  onStart: () => void
+  /** The phone is connected with a button, and not built by hand. */
+  quick?: boolean
+}) {
   const { isShown, dismiss } = useTips()
   const noKey = setup.status !== null && setup.keys !== null && setup.keys.length === 0
   const hasKey = setup.keys !== null && setup.keys.length > 0
@@ -31,7 +40,7 @@ export function CaptureIntro({ setup, onStart }: { setup: Pick<Setup, 'keys' | '
       <ul className={styles.list}>
         <li>Turns your bank app&rsquo;s payment notifications into payments to confirm with a tap.</li>
         <li>Needs an iPhone or iPad with the Shortcuts app, tested on iOS 27.</li>
-        <li>Takes about ten minutes, once per device.</li>
+        <li>Takes {quick ? 'a few' : 'about ten'} minutes, once per device.</li>
         <li>Adding payments by hand always works without it.</li>
       </ul>
     </TipCard>

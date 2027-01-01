@@ -75,7 +75,9 @@ it makes a request, so blocking requests does not stop it: a check that pressed 
 own Shortcuts, and "Connect this iPhone" could run a real shortcut with a made-up key. `scripts/stayLocal.mjs` stops such
 a link at its click and notes it. It does not see what happens inside a frame. `prepareWalk` in `verify-fit.mjs`, the
 gallery's capture script and `verify-load-failures.mjs` use it, and a new script that can press a link out calls it before
-its first page. Every fit screen fails if anything in it tries to leave.
+its first page. The fit walk `settings-capture-connect` presses all
+three of the card's links and fails if one is not the link expected, or if anything else tries to leave; so does every
+other fit screen.
 
 | Command | What it checks |
 | --- | --- |

@@ -4,7 +4,6 @@ import type { ExpenseModel } from '../expenseModel'
 import { CaptureView } from './CaptureView'
 
 vi.mock('./CaptureSetupSetting', () => ({ CaptureSetupSetting: () => <p>setup steps</p> }))
-vi.mock('./CaptureKeySetting', () => ({ CaptureKeySetting: () => <p>capture key</p> }))
 vi.mock('./PushSetting', () => ({ PushSetting: () => <p>notifications</p> }))
 vi.mock('./CaptureCardsSetting', () => ({ CaptureCardsSetting: () => <p>linked cards</p> }))
 vi.mock('./CaptureMutedSetting', () => ({ CaptureMutedSetting: () => <p>muted pushes</p> }))
@@ -18,7 +17,6 @@ describe('the Capture view', () => {
 
     expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
       'setup steps',
-      'capture key',
       'notifications',
       'linked cards',
       'muted pushes',

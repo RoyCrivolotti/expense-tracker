@@ -12,6 +12,8 @@
  * `FIT_SCREENS=<id> node scripts/verify-fit.mjs`, and fix what it finds rather than recording it.
  */
 
+import { leaving } from '../stayLocal.mjs'
+
 /**
  * @typedef {ReturnType<typeof import('../verify-fit.mjs').helpers>} H
  * @typedef {{
@@ -584,6 +586,127 @@ export const SCREENS = [
         .click()
       await h.page.getByRole('alertdialog').waitFor()
     },
+  },
+  {
+    id: 'settings-capture-disconnect',
+    scope: 'dialog',
+    covers: ['src/ui/settings/ConnectedPhones.tsx'],
+    open: async (h) => {
+      // The list stands in for the key card only where a shared shortcut is linked.
+      await h.page.route('**/api/capture-status', (route) =>
+        route.fulfill({
+          json: {
+            sources: [],
+            malformed: 0,
+            endpoint: null,
+            shortcutUrl: null,
+            connectShortcutUrl: 'https://www.icloud.com/shortcuts/example',
+          },
+        }),
+      )
+      // The longest name a key may have, with nowhere to break, and one to measure: a word split for want of room is a
+      // fault by rule, so that the title holds the first is asked here.
+      await h.page.route('**/api/capture-keys', (route) =>
+        route.fulfill({
+          json: {
+            keys: ['m'.repeat(40), 'An iPhone with a name of forty letters'].map((label, i) => ({
+              keyId: `k${i}`,
+              label,
+              createdAt: '2026-10-01T09:00:00Z',
+              lastUsedAt: null,
+            })),
+          },
+        }),
+      )
+      await h.nav('Settings')
+      await h.tab('Capture').click()
+      const sheet = h.page.getByRole('alertdialog')
+      await h.btn(/^Disconnect m+$/).click()
+      const past = await sheet.getByRole('heading').evaluate((title) => title.scrollWidth - title.clientWidth)
+      if (past > 0) throw new Error(`a long name runs ${past}px past the title`)
+      await sheet.getByRole('button', { name: 'Cancel' }).click()
+      await sheet.waitFor({ state: 'detached' })
+      await h.btn('Disconnect An iPhone with a name of forty letters').click()
+      await sheet.waitFor()
+      await h.page.unroute('**/api/capture-status')
+      await h.page.unroute('**/api/capture-keys')
+    },
+  },
+  {
+    // With no address from the server, the steps ask for it, in a field of their own.
+    id: 'settings-capture-by-hand',
+    scope: 'page',
+    root: (h) => h.page.locator('section', { hasText: 'Set up capture' }).last(),
+    covers: ['src/ui/settings/CaptureSetupSetting.tsx'],
+    open: async (h) => {
+      await h.page.route('**/api/capture-status', (route) =>
+        route.fulfill({
+          json: { sources: [], malformed: 0, endpoint: null, shortcutUrl: null, connectShortcutUrl: null },
+        }),
+      )
+      await h.page.evaluate(() =>
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'iPhone' }),
+      )
+      await h.nav('Settings')
+      await h.tab('Capture').click()
+      await h.page.getByText('Paste it here').waitFor()
+      await h.page.evaluate(() => delete navigator.userAgent)
+      await h.page.unroute('**/api/capture-status')
+    },
+    reloadAfter: true,
+  },
+  {
+    // The card's three ways out of the app, each pressed: the links are stopped in the page and have to be these.
+    id: 'settings-capture-connect',
+    scope: 'page',
+    root: (h) => h.page.locator('section', { hasText: 'Bank payments, filled in for you' }).last(),
+    covers: ['src/ui/settings/ConnectCard.tsx'],
+    open: async (h) => {
+      const shared = 'https://www.icloud.com/shortcuts/example'
+      const key = { keyId: 'k2', label: 'iPhone, 15 Oct', createdAt: '2026-10-15T09:00:00Z', lastUsedAt: null }
+      let keys = []
+      await h.page.route('**/api/capture-status', (route) =>
+        route.fulfill({
+          json: { sources: [], malformed: 0, endpoint: null, shortcutUrl: null, connectShortcutUrl: shared },
+        }),
+      )
+      await h.page.route('**/api/capture-keys', (route) => {
+        if (route.request().method() === 'GET') return route.fulfill({ json: { keys } })
+        keys = [key]
+        return route.fulfill({ status: 201, json: { ...key, key: 'made up' } })
+      })
+      // The card is for a phone, and a browser on a computer says it is one.
+      await h.page.evaluate(() =>
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'iPhone' }),
+      )
+      await h.nav('Settings')
+      await h.tab('Capture').click()
+      const before = h.page.url()
+      // Throws where the page has no guard, so nothing is pressed that could open an app on this computer.
+      await leaving(h.page)
+      await h.page.getByRole('link', { name: 'Add to Shortcuts' }).click()
+      await h.btn('Connect this iPhone').click()
+      await h.page.getByText('Waiting for the shortcut').waitFor()
+      keys = [{ ...key, lastUsedAt: '2026-10-15T09:01:00Z' }]
+      await h.btn('Check again').click()
+      await h.page.getByText('Connected, waiting for the first payment').waitFor()
+      await h.page.getByRole('link', { name: 'Add a bank' }).click()
+      const { stopped, left } = await leaving(h.page)
+      const wanted = [
+        shared,
+        'shortcuts://run-shortcut?name=Keel%20Capture&input=text&text=made%20up',
+        'shortcuts://open-shortcut?name=Keel%20Capture',
+      ]
+      if (left.length || stopped.join(' ') !== wanted.join(' '))
+        throw new Error(
+          `the links stopped were ${stopped.join(' ')}, and what got past them ${left.join(' ') || 'nothing'}`,
+        )
+      if (h.page.url() !== before) throw new Error(`the page moved to ${h.page.url()}`)
+      await h.page.evaluate(() => delete navigator.userAgent)
+      await h.page.unroute('**/api/capture-status')
+      await h.page.unroute('**/api/capture-keys')
+    },
+    reloadAfter: true,
   },
   {
     id: 'settings-capture-remove-card',

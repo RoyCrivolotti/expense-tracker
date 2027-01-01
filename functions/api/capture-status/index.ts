@@ -15,7 +15,7 @@ export const onRequestGet: PagesFunction<Env, string, ExpensesData> = async (con
         createD1CaptureRepository(context.env),
         context.data.owner,
         context.env.CAPTURE_ENDPOINT,
-        context.env.CAPTURE_SHORTCUT_URL,
+        { shortcut: context.env.CAPTURE_SHORTCUT_URL, connectShortcut: context.env.CAPTURE_CONNECT_SHORTCUT_URL },
         new Date(),
       ),
     )

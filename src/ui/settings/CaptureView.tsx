@@ -9,10 +9,6 @@ const captureSetupSetting = chunked(
   () => import('./CaptureSetupSetting'),
   (m) => m.CaptureSetupSetting,
 )
-const captureKeySetting = chunked(
-  () => import('./CaptureKeySetting'),
-  (m) => m.CaptureKeySetting,
-)
 const captureCardsSetting = chunked(
   () => import('./CaptureCardsSetting'),
   (m) => m.CaptureCardsSetting,
@@ -36,13 +32,12 @@ const pushSetting = chunked(
 
 /**
  * Everything about capturing payments from a bank app's notifications, in the order a person meets it: what to do
- * once (the steps, then the key they ask for), what to choose (notifications), and what is only looked at later.
+ * once (setting a phone up, then the phones or keys that may send), what to choose (notifications), and what is only looked at later.
  */
 export function CaptureView({ model }: { model: ExpenseModel }) {
   return (
     <ChunkBoundary fallback={(retry) => <ScreenUnavailable retry={retry} />}>
       <captureSetupSetting.Component />
-      <captureKeySetting.Component />
       <pushSetting.Component />
       <captureCardsSetting.Component model={model} />
       <captureMutedSetting.Component />

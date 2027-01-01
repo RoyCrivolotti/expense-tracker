@@ -186,12 +186,13 @@ describe('the Capture card', () => {
 
   it.each(['android', 'mac', 'windows', 'linux'] as const)(
     'is not drawn on %s, which says in its own words that capture is not there',
-    (platform) => {
+    async (platform) => {
       vi.mocked(device.devicePlatform).mockReturnValue(platform)
       show()
       expect(screen.getByText(/It does not exist on Android or on a computer\./)).toBeInTheDocument()
+      // Said once the keys are known, so "no key yet" cannot be what keeps it away.
+      await screen.findByText('Capture key')
       expect(region()).toBeNull()
-      expect(keysApi.fetchCaptureKeys).not.toHaveBeenCalled()
     },
   )
 })

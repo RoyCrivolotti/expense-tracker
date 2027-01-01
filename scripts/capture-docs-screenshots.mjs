@@ -66,7 +66,8 @@ const CAPTURE_ROUTES = {
     ],
     malformed: 0,
     endpoint: 'https://capture.example.com/push',
-    shortcutUrl: 'https://www.icloud.com/shortcuts/example',
+    shortcutUrl: null,
+    connectShortcutUrl: 'https://www.icloud.com/shortcuts/example',
   },
 }
 

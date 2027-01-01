@@ -53,6 +53,8 @@ export interface CaptureStatus {
   endpoint: string | null
   /** The public iCloud share link of the generic Shortcut, or null when none is set or the setting is not a share link. */
   shortcutUrl: string | null
+  /** The same for the shortcut that Connect hands a key to, which is another one: an older link has no way to take it. */
+  connectShortcutUrl: string | null
 }
 
 const SHORTCUT_LINK = /^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9]+$/
@@ -125,7 +127,7 @@ export async function captureStatus(
   captures: CaptureRepository,
   owner: string,
   setting: string | undefined,
-  shortcutSetting: string | undefined,
+  links: { shortcut?: string | undefined; connectShortcut?: string | undefined },
   now: Date,
 ): Promise<CaptureStatus> {
   const today = now.toISOString().slice(0, 10)
@@ -163,6 +165,7 @@ export async function captureStatus(
     malformed,
     samePayment: { asked: yes + no, yes, no },
     endpoint: captureEndpointOf(setting),
-    shortcutUrl: captureShortcutUrlOf(shortcutSetting),
+    shortcutUrl: captureShortcutUrlOf(links.shortcut),
+    connectShortcutUrl: captureShortcutUrlOf(links.connectShortcut),
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchCaptureKeys, onCaptureKeysChanged, type CaptureKeyInfo } from '#src/data/captureKeysApi.ts'
 import { fetchCaptureStatus, type CaptureStatus } from '#src/data/captureStatusApi.ts'
 import { useAccountOwner } from '../hooks/accountOwner'
@@ -10,6 +10,7 @@ import {
   writeSetupMemory,
   type SetupMemory,
 } from './captureSetup'
+import type { Handed } from './captureConnect'
 
 function browserStorage(): Storage | null {
   try {
@@ -19,21 +20,39 @@ function browserStorage(): Storage | null {
   }
 }
 
+/** What the person ticked, chose and handed over, kept in this browser under their name. */
+function useSetupMemory() {
+  const owner = useAccountOwner()
+  const [memory, setMemory] = useState<SetupMemory>(() => {
+    adoptUnownedSetup(browserStorage(), owner)
+    return readSetupMemory(browserStorage(), owner)
+  })
+  // The newest memory, and not the one of the last render: a change that follows an answer from the server must not put
+  // back what was ticked when it was asked for.
+  const latest = useRef(memory)
+  const remember = useCallback(
+    (change: (now: SetupMemory) => Partial<SetupMemory>) => {
+      const next = { ...latest.current, ...change(latest.current) }
+      latest.current = next
+      setMemory(next)
+      writeSetupMemory(browserStorage(), next, owner)
+    },
+    [owner],
+  )
+  return { memory, remember }
+}
+
 /**
  * What the setup screen shows: whether anything has reached the app, whether a key exists, and what the person has
  * ticked or pasted. Read again when the screen comes back into view, since the person leaves it to build the shortcut,
- * and when a key is made or revoked in the card below.
+ * and when a key is made or switched off on it.
  */
 export function useCaptureSetup() {
   const [status, setStatus] = useState<CaptureStatus | null>(null)
   const [keys, setKeys] = useState<CaptureKeyInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
-  const owner = useAccountOwner()
-  const [memory, setMemory] = useState<SetupMemory>(() => {
-    adoptUnownedSetup(browserStorage(), owner)
-    return readSetupMemory(browserStorage(), owner)
-  })
+  const { memory, remember } = useSetupMemory()
 
   useEffect(() => {
     let current = true
@@ -62,13 +81,15 @@ export function useCaptureSetup() {
     }
   }, [])
 
-  const remember = useCallback(
-    (next: SetupMemory) => {
-      setMemory(next)
-      writeSetupMemory(browserStorage(), next, owner)
-    },
-    [owner],
+  const setHanded = useCallback(
+    (change: (now: Handed | undefined) => Handed) => remember((m) => ({ handed: change(m.handed) })),
+    [remember],
   )
+
+  /** The keys alone, for a wait that asks often. One that fails says nothing: the next one, or the full read, will. */
+  const recheckKeys = useCallback(() => {
+    fetchCaptureKeys().then(setKeys, () => undefined)
+  }, [])
 
   return {
     status,
@@ -82,14 +103,17 @@ export function useCaptureSetup() {
     tick: (
       id: string,
       on: boolean,
-    ) =>
-      remember({ ...memory, ticks: on ? [...new Set([...memory.ticks, id])] : memory.ticks.filter((t) => t !== id) }),
-    paste: (text: string) => remember({ ...memory, endpoint: text }),
+    ) => remember((m) => ({ ticks: on ? [...new Set([...m.ticks, id])] : m.ticks.filter((t) => t !== id) })),
+    paste: (text: string) => remember(() => ({ endpoint: text })),
     recheck: () => setVersion((v) => v + 1),
+    recheckKeys,
+    /** What Connect has handed to this phone's shortcut, by public ids (`captureConnect.ts`). */
+    handed: memory.handed,
+    setHanded,
     stepsOpen: stepsOpen(memory, status?.sources),
     byHand: memory.byHand === true,
     /** Leaves the shared shortcut for the manual steps, or goes back. The ticks stay: the steps the two share keep theirs. */
-    setByHand: (on: boolean) => remember({ ...memory, byHand: on }),
-    showSteps: (open: boolean) => remember({ ...memory, steps: open ? 'open' : 'closed' }),
+    setByHand: (on: boolean) => remember(() => ({ byHand: on })),
+    showSteps: (open: boolean) => remember(() => ({ steps: open ? 'open' : 'closed' })),
   }
 }
