@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
-import { visibleBand } from './useTooltipSide'
+import { visibleBand } from './screenBand'
 
 /** Slack for an intersection ratio that should read 1 and comes back as 0.9999. */
 const RATIO_SLACK = 0.01

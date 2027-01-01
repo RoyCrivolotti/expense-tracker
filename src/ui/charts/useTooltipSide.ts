@@ -1,92 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { reachUnder, samePlacement } from './dockedPanel'
+import { RING_REACH } from './extremes'
+import { bandOfCard, measureBars, PANEL_GAP, roomAround, visibleBand, type Bars } from './screenBand'
 
 export type TooltipSide = 'above' | 'below'
 
-// The app's own bars cover the ends of the screen: the header, and on a phone the tab bar. A
-// chart sitting against one of them has no room on that side, however far the page goes.
-const HEADER_HEIGHT = 'calc(3.8rem + env(safe-area-inset-top, 0px))'
-const TAB_BAR_HEIGHT = 'calc(var(--exp-bottom-bar, 4rem) + env(safe-area-inset-bottom, 0px))'
-/** The status bar and the notch above the page, which nothing of the app's may cover. */
-const SAFE_TOP = 'env(safe-area-inset-top, 0px)'
-
-/** The least a panel is ever shrunk to: enough for its title and a couple of rows. Below this, a
- *  sliver that scrolls is worse than a slightly bigger box that clips into a bar. */
-const MIN_PANEL_HEIGHT = '6.5rem'
-
 /**
- * The gap the panel keeps from the chart (`.tooltipAbove` / `.tooltipBelow`), which its height does not include: 6px at
- * the usual text size, and measured, since it grows with the text and a cap that took 6px off left a larger card 3px
- * under the header.
- */
-const PANEL_GAP_CSS = '0.375rem'
-const PANEL_GAP = 6
-
-/**
- * How much more room above a panel kept below must find before it goes back above: so a chart near the top, where the
- * room above is about what the panel needs, does not send it from one side to the other as the page moves.
+ * How much more room the other side must have than staying takes before a panel changes side: so a chart near the top,
+ * where the room above is about what the panel needs, does not send it from one side to the other as the page moves.
  */
 const SIDE_MARGIN = 8
 
 /** How much less the other side must cut off, in pixels, before a panel that no longer fits swaps to it. */
 const FLIP_MARGIN = 24
-
-/** A CSS length in pixels, by laying it out: env() read back from a custom property is unreliable. */
-function lengthPx(css: string): number {
-  const probe = document.createElement('div')
-  probe.style.cssText = `position:fixed;top:0;visibility:hidden;pointer-events:none;height:${css}`
-  // What it measures, for a test that lays nothing out to answer for it.
-  probe.dataset.length = css
-  document.body.appendChild(probe)
-  const px = probe.getBoundingClientRect().height
-  probe.remove()
-  return px
-}
-
-/** How much of the screen each bar covers, and the floor a panel is never shrunk past. Laid out to
- *  measure, so kept while nothing resizes. */
-export interface Bars {
-  header: number
-  tabBar: number
-  minPanel: number
-  gap: number
-  safeTop: number
-}
-
-export function measureBars(): Bars {
-  return {
-    header: lengthPx(HEADER_HEIGHT),
-    tabBar: lengthPx(TAB_BAR_HEIGHT),
-    minPanel: lengthPx(MIN_PANEL_HEIGHT),
-    gap: lengthPx(PANEL_GAP_CSS),
-    safeTop: lengthPx(SAFE_TOP),
-  }
-}
-
-/**
- * The part of the screen the app's bars leave free, in client coordinates. `overHeader` counts the header's room too,
- * down from the status bar, for a panel drawn over the header (`.tooltipOverHeader`).
- */
-export function visibleBand(
-  bars: Bars = measureBars(),
-  overHeader = false,
-): { top: number; bottom: number } {
-  // The visual viewport moves with the toolbar and a pinch, so it is read fresh every time.
-  const vv = window.visualViewport
-  const offsetTop = vv?.offsetTop ?? 0
-  return {
-    top: offsetTop + (overHeader ? bars.safeTop : bars.header),
-    bottom: offsetTop + (vv?.height ?? window.innerHeight) - bars.tabBar,
-  }
-}
-
-/** The room above and below a box, inside the free band. */
-export function roomAround(
-  box: { top: number; bottom: number },
-  band = visibleBand(),
-): { above: number; below: number } {
-  return { above: box.top - band.top, below: band.bottom - box.bottom }
-}
 
 /** The side with more room; above when they are equal, which keeps a thumb off the panel. */
 export function pickSide(room: { above: number; below: number }): TooltipSide {
@@ -183,12 +109,17 @@ export interface TooltipPlacement {
   maxHeight: number | null
   /** Capped under half the least a panel is shrunk to: too small to hold its title and a row, so not shown. */
   squeezed: boolean
-  /** How far below the chart what the panel goes under reaches: 0 where there is nothing of the kind. */
+  /**
+   * How far below the chart what the panel goes under reaches: 0 where there is nothing of the kind. Under zero for a
+   * panel kept inside its card, which is moved that far back over the chart.
+   */
   past: number
+  /** May lie over the app's header, and so is drawn over it. */
+  overHeader: boolean
 }
 
 /** Where a panel is until it has been measured. */
-const UNMEASURED: TooltipPlacement = { side: 'above', maxHeight: null, squeezed: false, past: 0 }
+const UNMEASURED: TooltipPlacement = { side: 'above', maxHeight: null, squeezed: false, past: 0, overHeader: false }
 
 /**
  * The least a panel is shrunk to. One that keeps above its chart may cover the header, so above it is the screen's
@@ -205,6 +136,51 @@ function floorFor(
 }
 
 /**
+ * Where a panel kept inside its chart's card goes: as far back over the chart as what does not fit beside it, with the
+ * same gap to the card's edge as to the chart. It goes where it hides the fewest of the points it is about (`points`, as
+ * heights in the drawing): to either side, the one with the room where that is the same, and up over the header where
+ * neither side is clear of them. Where even that hides one it still keeps to its card: the panel states the figures of
+ * the points under it, and nothing states a control under it. While the page is `moving`, going somewhere else takes the
+ * margin more than staying does.
+ */
+function placeInside(
+  chart: HTMLElement,
+  panel: HTMLElement,
+  bars: Bars,
+  held: TooltipPlacement | null,
+  points: readonly number[],
+  moving: boolean,
+): TooltipPlacement {
+  const box = chart.getBoundingClientRect()
+  const tall = panel.offsetHeight
+  // The drawing starts under the chart's own padding, and the panel is placed from its edge.
+  const padding = parseFloat(getComputedStyle(chart).paddingTop) || 0
+  const marks = points.map((y) => y + padding)
+  const need = tall + 2 * bars.gap
+  const bandOf = (overHeader: boolean) => bandOfCard(chart, visibleBand(bars, overHeader))
+  const band = bandOf(false)
+  const at = (
+    side: TooltipSide,
+    raised = false,
+  ) => {
+    const past = Math.min(0, Math.floor(roomAround(box, raised ? bandOf(true) : band)[side] - need))
+    const top = side === 'above' ? -bars.gap - past - tall : box.height + bars.gap + past
+    const overHeader = raised || box.top + top < band.top
+    const stays = held?.side === side && held.overHeader === overHeader
+    const reach = RING_REACH + (moving && !stays ? SIDE_MARGIN : 0)
+    // Taller than what shows of its card, it would reach out of the card's foot from above.
+    const leaves = side === 'above' && box.top + top + tall > band.bottom
+    const hides = leaves ? Infinity : marks.filter((y) => y > top - reach && y < top + tall + reach).length
+    return { side, maxHeight: null, squeezed: false, past, overHeader, hides }
+  }
+  const sides = { above: at('above'), below: at('below') }
+  const roomy = sides[chooseSide(held?.side ?? null, roomAround(box, band), need)]
+  const places = [roomy, sides.above, sides.below, at('above', true)]
+  const fewest = Math.min(...places.map(({ hides }) => hides))
+  return places.find(({ hides }) => hides === fewest) ?? roomy
+}
+
+/**
  * Works the placement out from where the chart is now, and reports it only when it changes.
  * `scrollHeight`, not `offsetHeight`, measures how tall the panel wants to be: it reports the full
  * content height regardless of any `max-height` already applied from a previous settle, so a
@@ -218,25 +194,30 @@ function settleSide(
   setPlacement: (placement: TooltipPlacement) => void,
   keepAbove: boolean,
   under: RefObject<HTMLElement | null> | undefined,
+  inside: readonly number[] | undefined,
+  moving: boolean,
 ) {
   const box = chart?.current
   const el = panel.current
   if (!box || !el) return
   bars.current ??= measureBars()
+  const report = (next: TooltipPlacement) => {
+    if (held.current && samePlacement(held.current, next)) return
+    held.current = next
+    setPlacement(next)
+  }
+  const current = held.current?.side ?? null
+  if (inside) return report(placeInside(box, el, bars.current, held.current, inside, moving))
   // A panel that keeps above its chart may cover the header while it shows, so it has the room down from the status bar.
   const chartBox = box.getBoundingClientRect()
   const past = reachUnder(chartBox, under?.current)
   const room = roomAround({ top: chartBox.top, bottom: chartBox.bottom + past }, visibleBand(bars.current, keepAbove))
   const rawHeight = el.scrollHeight
   const { minPanel, gap } = bars.current
-  const current = held.current?.side ?? null
   const kept = () => (under ? sideGoingPast : sideKeepingAbove)(room, rawHeight, minPanel, gap, current)
   const side = keepAbove ? kept() : chooseSide(current, room, rawHeight + gap)
   const maxHeight = capHeight(room[side], rawHeight, floorFor(keepAbove, room[side], minPanel, gap), gap)
-  const next: TooltipPlacement = { side, maxHeight, squeezed: maxHeight !== null && maxHeight < minPanel / 2, past }
-  if (held.current && samePlacement(held.current, next)) return
-  held.current = next
-  setPlacement(next)
+  report({ side, maxHeight, squeezed: maxHeight !== null && maxHeight < minPanel / 2, past, overHeader: keepAbove })
 }
 
 /**
@@ -253,6 +234,7 @@ export function useTooltipSide(
   content: string,
   keepAbove = false,
   under?: RefObject<HTMLElement | null>,
+  inside?: readonly number[],
 ): TooltipPlacement {
   const [placement, setPlacement] = useState<TooltipPlacement>(UNMEASURED)
   const held = useRef<TooltipPlacement | null>(null)
@@ -261,8 +243,8 @@ export function useTooltipSide(
   // shows changes, since that changes its height.
   useLayoutEffect(() => {
     void content
-    settleSide(chart, panel, held, bars, setPlacement, keepAbove, under)
-  }, [chart, panel, content, keepAbove, under])
+    settleSide(chart, panel, held, bars, setPlacement, keepAbove, under, inside, false)
+  }, [chart, panel, content, keepAbove, under, inside])
   useEffect(() => {
     // A frame at most: the room changes as the page moves, and reading it once per frame is
     // cheap, where a state update per scroll event would not be.
@@ -271,7 +253,7 @@ export function useTooltipSide(
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        settleSide(chart, panel, held, bars, setPlacement, keepAbove, under)
+        settleSide(chart, panel, held, bars, setPlacement, keepAbove, under, inside, true)
       })
     }
     // A rotation or the browser's toolbar can change the bars, so they are measured again.
@@ -291,6 +273,6 @@ export function useTooltipSide(
       vv?.removeEventListener('resize', resized)
       vv?.removeEventListener('scroll', schedule)
     }
-  }, [chart, panel, keepAbove, under])
+  }, [chart, panel, keepAbove, under, inside])
   return placement
 }

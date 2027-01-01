@@ -109,6 +109,8 @@ export interface LinearChartProps {
   dockBelow?: boolean | 'never' | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   dockPast?: RefObject<HTMLElement | null> | undefined
+  /** A docked card stays inside the card its chart is in, clear of the readings it is about where that can be. */
+  dockInside?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   oneLine?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
@@ -230,9 +232,15 @@ function cardStandsOn(
   return solidCard ? 0 : padTop
 }
 
-/** What a chart asks of its card. */
-function cardOf({ dockBelow, dockPast, oneLine, lineKeys, solidCard }: LinearChartProps) {
-  return { dockBelow, dockPast, oneLine, lineKeys, solid: solidCard }
+/** What a chart asks of its card, with the focus at `place`. */
+function cardOf(
+  { series, dockBelow, dockPast, dockInside, oneLine, lineKeys, solidCard }: LinearChartProps,
+  { scaleY }: ChartGeometry,
+  place: number | null,
+) {
+  const read = series.flatMap((s) => s.points?.filter((p) => p.xIndex === place) ?? [])
+  const inside = dockInside ? read.map((p) => scaleY(p.value)) : undefined
+  return { dockBelow, dockPast, dockInside: inside, oneLine, lineKeys, solid: solidCard }
 }
 
 export function LinearChart(props: LinearChartProps) {
@@ -289,7 +297,9 @@ export function LinearChart(props: LinearChartProps) {
         />
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
-      {tip && showsTooltip ? <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props)} /> : null}
+      {tip && showsTooltip ? (
+        <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props, geo, place)} />
+      ) : null}
     </div>
   )
 }

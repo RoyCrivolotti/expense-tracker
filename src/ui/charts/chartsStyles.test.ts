@@ -33,6 +33,13 @@ describe('a chart tooltip row', () => {
   })
 })
 
+describe('a docked tooltip', () => {
+  it('is moved back over the chart by what its card has no room for, from either side', () => {
+    expect(rule('.tooltipAbove')).toMatch(/bottom:\s*calc\(100% \+ min\(0px, var\(--dock-past, 0px\)\)\)\s*;/)
+    expect(rule('.tooltipBelow')).toMatch(/var\(--dock-past, 0px\)/)
+  })
+})
+
 describe('a chart figure', () => {
   it('draws no box of its own inside the card that holds it', () => {
     const body = rule('.figure')

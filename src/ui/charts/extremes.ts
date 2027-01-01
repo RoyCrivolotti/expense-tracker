@@ -27,7 +27,7 @@ export function extremesOf(
 /** The ring round a marked reading, a little clear of its dot. */
 export const RING_RADIUS = 7.5
 /** What a ring takes round its reading with its stroke, and a check-in's dot with its own. */
-const RING_REACH = RING_RADIUS + 0.75
+export const RING_REACH = RING_RADIUS + 0.75
 const DOT_REACH = 5.5
 /** Roughly what a character of the 11px label takes, on the wide side, so a label is never placed as if it were shorter. */
 const CHAR_PX = 6.8
