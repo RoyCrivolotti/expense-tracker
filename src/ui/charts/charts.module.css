@@ -493,6 +493,15 @@
 .tooltipOneLine .tooltipStatus {
   white-space: normal;
 }
+/* A figure that says when its line ended ("2,90M € (ended 2056)") has the year beside it while that leaves the name
+   about four letters, and under it where it does not, as at large text on a narrow phone. The figure and the year each
+   stay whole. 2.125rem is what the row holds besides the name and the figure: the gap, and the key with its own. */
+.tooltipOneLine .tooltipNoted {
+  grid-template-columns: minmax(0, 1fr) fit-content(calc(100% - 4em - 2.125rem));
+}
+.tooltipOneLine .tooltipNoted .tooltipValue {
+  white-space: normal;
+}
 
 .tooltipName {
   display: flex;

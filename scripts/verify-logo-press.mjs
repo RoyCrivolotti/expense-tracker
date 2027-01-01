@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
+import { launchOnDay } from './checkDay.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
@@ -481,7 +482,7 @@ async function main() {
   try {
     await waitForServer()
     for (const engine of ENGINES) {
-      const browser = await LAUNCH[engine].launch()
+      const browser = await launchOnDay(LAUNCH[engine])
       try {
         for (const viewport of VIEWPORTS) await checkPress(browser, engine, viewport)
         await checkPressDuringOpening(browser, engine)

@@ -31,9 +31,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
 // START last raised for sending an add again until it is answered, with the key that saves it once, measured at 172,377.
 const START_MAX_GZIP = 172_700
-// TOTAL last raised for a phone's sheet of every line of the Goals chart in one year, measured at 456,150. It keeps some
-// 250 bytes over that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 456_400
+// TOTAL last raised for the year a line ended in going under its figure on the chart's card, measured at 456,391. It keeps
+// some 500 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 456_900
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

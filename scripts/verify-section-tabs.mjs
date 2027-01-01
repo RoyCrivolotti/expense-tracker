@@ -13,6 +13,7 @@
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { launchOnDay } from './checkDay.mjs'
 import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -504,7 +505,7 @@ async function main() {
   try {
     await waitForServer()
     const { chromium } = await import('playwright')
-    const browser = await chromium.launch()
+    const browser = await launchOnDay(chromium)
     try {
       console.log('\nSection bars')
       await checkBar(browser, 'Analytics', 'Overview', 'Spending')

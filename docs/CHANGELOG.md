@@ -2,6 +2,14 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (The chart's card when lines end in different years)
+
+- **On a small phone with large text, the card over the Goals chart no longer draws a figure over its name.** Where the lines end in different years, each row says its own, as in "2,90M € (ended 2056)". With no room for that beside the name, the year now goes under the figure. At the usual text size nothing changes.
+
+## January 2027 (A tap on the Dashboard chart's card)
+
+- **In Safari, a tap on the card of a day no longer changes what the month is compared with.** In the month in progress, on a small phone, a thin strip of "Last month" showed past the card's top edge, and a tap well inside the card could press it and close the card.
+
 ## December 2026 (Titles inside their cards)
 
 - **In Settings, Analytics and Goals each title now sits inside its card, small and grey, as on the Dashboard.** Settings is shorter for it, so more fits on a phone's screen at once.

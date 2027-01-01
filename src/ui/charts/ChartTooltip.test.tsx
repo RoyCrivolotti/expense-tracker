@@ -293,6 +293,26 @@ describe('a line that has ended', () => {
     expect(row('Third')).toHaveTextContent(/^Third80k €$/)
   })
 
+  // Where there is no room for both, the year goes under the figure (`.tooltipNoted`), so it is a part of its own with a
+  // space before it to break at, and only the rows that say a year may take a second line.
+  it('lets only a one-line row that says its own year put it under the figure', () => {
+    const noted = () =>
+      screen.getAllByRole('listitem').flatMap((li) => (li.matches(`.${chartStyles.tooltipNoted}`) ? [li] : []))
+    const card = (
+      oneLine: boolean,
+      a: string,
+    ) => <ChartTooltip title="2060" lines={lines(a, '2056')} anchor={{ x: 10, y: 10 }} oneLine={oneLine} />
+    const { rerender } = render(card(true, '2040'))
+    expect(noted()).toEqual([row('First'), row('Second')])
+    const year = row('First').querySelector(`.${chartStyles.tooltipEnded}`)!
+    expect(year.textContent).toBe('(ended 2040)')
+    expect(year.previousSibling?.textContent).toBe(' ')
+    rerender(card(true, '2056'))
+    expect(noted()).toEqual([])
+    rerender(card(false, '2040'))
+    expect(noted()).toEqual([])
+  })
+
   it('leaves a card with no ended line as it was', () => {
     render(<ChartTooltip title="2060" lines={lines(undefined, undefined)} anchor={{ x: 10, y: 10 }} />)
     expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
@@ -417,6 +437,15 @@ describe('a solid card', () => {
     draw(true)
     expect(screen.getByRole('tooltip')).toHaveClass(chartStyles.tooltipSolid!)
     expect(holdsFocus()).toBe(true)
+  })
+
+  it('answers a click itself, so that Safari does not give a finger on it to an option that shows past its edge', () => {
+    // React puts a listener on the element for an `onClick`, where every other one is on the root, out of Safari's sight.
+    const { unmount } = draw(true)
+    expect(screen.getByRole('tooltip').onclick).not.toBeNull()
+    unmount()
+    draw(false)
+    expect(screen.getByRole('tooltip').onclick).toBeNull()
   })
 
   it('takes them where it floats over the page, but not where it lies over its own chart', () => {

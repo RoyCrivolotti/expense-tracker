@@ -78,6 +78,13 @@ interface Props {
 const keepFocus = (e: MouseEvent) => e.preventDefault()
 
 /**
+ * What makes a solid card take the press on it. Safari gives a finger to the nearest thing that answers a click, from as
+ * far as 10px inside the card, and a strip of an option can show past the card's edge. With an `onClick`, which React puts
+ * on the element itself and not only on the page's root, the card is such a thing.
+ */
+const TAKES_THE_PRESS = { onMouseDown: keepFocus, onClick: () => {} }
+
+/**
  * The one year every ended line ended in, said once in the title rather than on every row. Null where no line has ended,
  * or where they ended in different years, which each of those rows then says beside its figure.
  */
@@ -139,6 +146,17 @@ function CutName({ parts }: { parts: NameParts }) {
   )
 }
 
+/** `noted`: a one-line card's row that says beside its figure when its line ended, and may say it under it. */
+function rowClass(
+  line: TooltipLine,
+  noted: boolean,
+): string {
+  const classes = [styles[`tooltip_${line.tone ?? 'neutral'}`]]
+  if (line.variant === 'detail') classes.push(styles.tooltipDetail)
+  if (noted) classes.push(styles.tooltipNoted)
+  return classes.join(' ')
+}
+
 function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 'lines' | 'oneLine' | 'lineKeys'>) {
   const end = sharedEnd(lines)
   const names = oneLine ? nameParts(lines.map((line) => line.label)) : null
@@ -156,10 +174,7 @@ function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 
       </p>
       <ul className={oneLine ? `${styles.tooltipList} ${styles.tooltipOneLine}` : styles.tooltipList}>
         {lines.map((line, i) => (
-          <li
-            key={line.label}
-            className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
-          >
+          <li key={line.label} className={rowClass(line, oneLine === true && line.endedIn !== undefined && !end)}>
             <span className={styles.tooltipLabel}>
               <Swatch line={line} keyed={oneLine === true || lineKeys === true} />
               {names ? <CutName parts={names[i]!} /> : line.label}
@@ -167,7 +182,12 @@ function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 
             <span className={line.status ? `${styles.tooltipValue} ${styles.tooltipStatus}` : styles.tooltipValue}>
               {line.endedIn ? <span className={styles.tooltipEndedRing} /> : null}
               {line.value}
-              {line.endedIn && !end ? <span className={styles.tooltipEnded}> (ended {line.endedIn})</span> : null}
+              {line.endedIn && !end ? (
+                <>
+                  {' '}
+                  <span className={styles.tooltipEnded}>(ended {line.endedIn})</span>
+                </>
+              ) : null}
             </span>
           </li>
         ))}
@@ -209,7 +229,7 @@ function FloatingTooltip({ title, lines, anchor, oneLine, lineKeys, solid, cardR
       className={holds ? `${styles.tooltipFixed} ${styles.tooltipSolid}` : styles.tooltipFixed}
       style={floatingStyle(pos)}
       role="tooltip"
-      onMouseDown={holds ? keepFocus : undefined}
+      {...(holds && TAKES_THE_PRESS)}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>,
@@ -249,7 +269,7 @@ function DockedPanel({ title, lines, chart, dockBelow, dockPast, oneLine, lineKe
       style={dockedStyle(maxHeight, past)}
       role="tooltip"
       aria-hidden={heldBack || undefined}
-      onMouseDown={solid ? keepFocus : undefined}
+      {...(solid && TAKES_THE_PRESS)}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GoalScenario } from '#src/types.ts'
-import { startLater, suggestedStart } from '#src/engine/index.ts'
+import { planFromToday, startLater, suggestedStart, type PlanFromToday } from '#src/engine/index.ts'
 import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import { SAMPLE_MILESTONES, samplePlan } from '#src/testing/samplePlan.ts'
 import chartStyles from '#src/ui/charts/charts.module.css'
@@ -76,14 +76,15 @@ const CASES: Case[] = [
   },
 ]
 
-function Chart({ c, nominalMode }: { c: Case; nominalMode: boolean }) {
+function Chart({ c, nominalMode, fromToday }: { c: Case; nominalMode: boolean; fromToday?: PlanFromToday | null }) {
   return (
     <AssumedInflationContext.Provider value={RATE}>
       <NetWorthChart
         milestones={SAMPLE_MILESTONES}
         scenarios={c.scenarios}
-        draft={plan}
-        activeId={plan.id}
+        draft={c.scenarios[0]!}
+        activeId={c.scenarios[0]!.id}
+        fromToday={fromToday}
         variant="hero"
         nominalMode={nominalMode}
         hiddenIds={c.hiddenIds}
@@ -188,5 +189,40 @@ describe('the plan chart’s card on a phone', () => {
     expect(end.find(([n]) => n === rich.name)?.[1]).toMatch(/^\d+,\d+M €/)
     expect(end).toHaveLength(6)
     expect(screen.getByRole('tooltip').querySelector('ul')).toHaveClass(chartStyles.tooltipOneLine!)
+  })
+
+  // The plan from today ends as many years after its check-in as the plan runs, so which year that is turns on the day of
+  // the check-in: on 31 December it is the other lines' own and on 1 January the next.
+  const half = { ...plan, planStartDate: '2026-07-01' }
+  const longer = samplePlan({
+    id: 8,
+    name: 'Longest',
+    sortOrder: 7,
+    isActive: false,
+    planStartDate: '2025-03-01',
+    horizonYears: 34,
+  })
+  it.each([
+    { day: '2026-07-31', ends: '2056' },
+    { day: '2026-12-31', ends: '2056' },
+    { day: '2027-01-01', ends: '2057' },
+    { day: '2027-01-31', ends: '2057' },
+    { day: '2028-02-29', ends: '2058' },
+    { day: '2028-12-31', ends: '2058' },
+    { day: '2029-01-01', ends: '2059' },
+  ])('says which year each line ended in with a check-in on $day', ({ day, ends }) => {
+    installFakeMatchMedia((q) => q === NARROW_MQ || q === DOCK_MQ)
+    const fromToday = planFromToday(half, { investedCents: 9_000_000, date: day }, RATE)
+    const { container } = render(
+      <Chart c={{ name: day, scenarios: [half, longer] }} nominalMode={false} fromToday={fromToday} />,
+    )
+    const svg = container.querySelector('svg[role="img"]')!
+    svg.parentElement!.getBoundingClientRect = () => ({ top: 600, bottom: 700, height: 100 }) as DOMRect
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    expect(compareEveryYear(svg, container, day)).toBeGreaterThan(30)
+    const figureOf = (name: RegExp) => cardRows().find(([label]) => name.test(label!))?.[1]
+    expect(figureOf(/, from today$/)).toMatch(new RegExp(`\\(ended ${ends}\\)$`))
+    expect(figureOf(/^Plan( \(editing\))?$/)).toMatch(/\(ended 2056\)$/)
+    expect(cardTitle()).toBe(ends === '2056' ? '2059 · ended 2056' : '2059')
   })
 })

@@ -21,7 +21,9 @@
  * - lie on screen above the tab bar, over the app's header only where it needs that room and then drawn on top of it,
  *   and off the chart, so the point pressed stays in sight;
  * - keep each name to one line, apart from its figure, and the figure whole and on one line too (words in its place,
- *   such as "starts Jul 2027", take half the row at most and wrap beyond it);
+ *   such as "starts Jul 2027", take half the row at most and wrap beyond it). Where the lines ended in different years
+ *   each ended row says its own, and that alone may go under the figure, where beside it the name would have less room
+ *   than five letters;
  * - cut a name that does not fit, never draw it over the figure, keep its first word whole and, in two names that start
  *   alike, the letters up to where they differ;
  * - scroll its own rows where they do not all fit;
@@ -46,6 +48,7 @@ import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
+import { launchOnDay } from './checkDay.mjs'
 import { openingGone } from './openingGone.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -108,6 +111,11 @@ function scenarios(
     annualSpendCents: 4_000_000,
     safeWithdrawalRate: 0.04,
   }))
+}
+
+/** The same plans with one that ends two years before the rest, so no one year is every ended line's. */
+function endingApart() {
+  return scenarios(NAMES.length).map((plan, i) => (i === 1 ? { ...plan, horizonYears: 28 } : plan))
 }
 
 /**
@@ -209,6 +217,7 @@ function measurePress(docked) {
     side: '-',
     overHeader: false,
     ended: 0,
+    under: 0,
     wrapped: 0,
   }
   if (!year) wrong.push('the list names no year')
@@ -322,14 +331,30 @@ function measurePress(docked) {
     const label = li.querySelector('[class*="tooltipLabel"]').textContent.trim()
     const ended = value.querySelector('[class*="tooltipEndedRing"]') !== null
     // The note beside the figure, not the ring before it, whose name starts the same.
-    const own = value.querySelector('[class*="_tooltipEnded_"]') !== null
+    const note = value.querySelector('[class*="_tooltipEnded_"]')
+    const own = note !== null
     const figure = value.textContent.trim()
     if (!name) wrong.push(`"${label.slice(0, 24)}" is not drawn on one line`)
     else {
       // Words in place of a figure may wrap under themselves; a name and a figure never do.
       const status = value.matches('[class*="tooltipStatus"]')
-      if (box(name).height > lineHeight * 1.5 || (!status && box(li).height > lineHeight * 1.5))
-        wrong.push(`"${label.slice(0, 24)}" takes ${box(li).height}px, more than one line (${lineHeight}px)`)
+      const amount = document.createRange()
+      amount.selectNodeContents(value)
+      if (note) amount.setEndBefore(note)
+      const beside = amount.getBoundingClientRect()
+      const noteUnder = own && box(note).top > beside.top + lineHeight * 0.5
+      if (noteUnder) {
+        result.under += 1
+        // What the name would have with the year back beside the figure.
+        const onOneLine = box(name).width + box(value).width - beside.width - box(note).width
+        if (onOneLine > parseFloat(getComputedStyle(li).fontSize) * 5)
+          wrong.push(`"${label.slice(0, 24)}": its year is under its figure with ${onOneLine}px for the name beside it`)
+      }
+      const lines = noteUnder ? 2 : 1
+      if (!status && beside.height > lineHeight * 1.5)
+        wrong.push(`"${label.slice(0, 24)}": its figure takes ${beside.height}px, more than one line (${lineHeight}px)`)
+      if (box(name).height > lineHeight * 1.5 || (!status && box(li).height > lineHeight * (lines + 0.5)))
+        wrong.push(`"${label.slice(0, 24)}" takes ${box(li).height}px, more than ${lines} of ${lineHeight}px`)
       if (status && box(value).width > box(li).width * 0.5 + 0.5)
         wrong.push(`"${label.slice(0, 24)}": "${figure}" takes ${box(value).width}px, over half its row`)
       if (box(name).right > text(value).left + 0.5)
@@ -659,10 +684,17 @@ async function checkPhone(
   engine,
   browser,
   textSize,
-  { count = NAMES.length, widths = WIDTHS, places = Object.keys(PLACES) } = {},
+  { count = NAMES.length, widths = WIDTHS, places = Object.keys(PLACES), plans, kind = '' } = {},
 ) {
-  const { context, page, chart } = await openGoals(browser, { width: 375, height: 812 }, textSize, count)
-  const seen = { cut: 0, wrapped: 0, card: 0, none: 0 }
+  const { context, page, chart } = await openGoals(
+    browser,
+    { width: 375, height: 812 },
+    textSize,
+    count,
+    NAMES,
+    plans ?? scenarios(count),
+  )
+  const seen = { cut: 0, wrapped: 0, card: 0, none: 0, under: 0, beside: 0 }
   for (const width of widths) {
     const height = 812
     await page.setViewportSize({ width, height })
@@ -691,9 +723,10 @@ async function checkPhone(
         if (measured.list === 'whole' && flashed)
           measured.wrong.push(`the card was drawn over a whole list for ${flashed} frames as the press began`)
         seen.cut += measured.cut
+        if (measured.rows && end === 'last') seen[measured.under ? 'under' : 'beside'] += 1
         seen.wrapped += measured.wrapped
         seen[measured.rows ? 'card' : 'none'] += 1
-        const where = `${engine} ${width}px, ${textSize}px text, ${count} plans, chart ${place}, ${end} year`
+        const where = `${engine} ${width}px, ${textSize}px text, ${count} plans${kind}, chart ${place}, ${end} year`
         if (measured.rows && width !== LIST_WIDTH) {
           measured.wrong.push(...(await againstSheet(page, measured)))
           // The focus goes back to the row, which brings it on screen where it was not.
@@ -713,6 +746,30 @@ async function checkPhone(
   console.log(`       ${what}: ${seen.card} presses with a card, ${seen.none} with none`)
   await context.close()
   return seen
+}
+
+/**
+ * Lines that ended in different years: each row then says its own beside its figure, or under it, and at the largest text
+ * on the narrowest phone that once left the name nothing and ran the figure out of the card. Both places must be seen.
+ */
+async function checkEndingApart(
+  engine,
+  browser,
+) {
+  const seen = { under: 0, beside: 0 }
+  for (const textSize of TEXT_SIZES) {
+    const { under, beside } = await checkPhone(engine, browser, textSize, {
+      places: ['low'],
+      plans: endingApart(),
+      kind: ' ending apart',
+    })
+    seen.under += under
+    seen.beside += beside
+  }
+  if (!seen.under || !seen.beside)
+    failures.push(
+      `${engine} lines ending apart: the year was under a figure ${seen.under} times, beside ${seen.beside}`,
+    )
 }
 
 /**
@@ -985,7 +1042,7 @@ async function checkWide(
 }
 
 async function checkEngine(engine) {
-  const browser = await LAUNCH[engine].launch()
+  const browser = await launchOnDay(LAUNCH[engine])
   try {
     let none = 0
     for (const textSize of TEXT_SIZES) await checkPhone(engine, browser, textSize, { places: ['top', 'low', 'high'] })
@@ -1001,6 +1058,7 @@ async function checkEngine(engine) {
     if (engine === 'chromium') for (const width of [320, 393]) await checkSlide(browser, width, 6, NAMES, true)
     // Long names whose rows take a line more at some years, which grows the list over the edge as the finger moves.
     if (engine === 'chromium') await checkSlide(browser, LIST_WIDTH, 4, NAMES)
+    await checkEndingApart(engine, browser)
     await checkBelowZero(engine, browser)
     await checkShort(engine, browser)
     await checkTablet(engine, browser)
