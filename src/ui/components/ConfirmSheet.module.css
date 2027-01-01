@@ -72,8 +72,9 @@
 .sheetClosing {
   animation: sheet-out var(--exit-ms, 170ms) var(--motion-ease-in) forwards;
 }
+/* It still takes the taps meant for the sheet, but not a finger scrolling what the sheet was over. */
 .overlayClosing {
-  pointer-events: none;
+  touch-action: auto;
 }
 .overlayClosing::before {
   animation: scrim-out var(--exit-ms, 170ms) ease-in forwards;

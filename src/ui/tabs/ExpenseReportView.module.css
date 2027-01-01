@@ -2,7 +2,7 @@
  * The deliverable is a printed PDF, so the print rules are the point and the
  * screen rules are the preview.
  */
-.overlay {
+.layer {
   position: fixed;
   inset: 0;
   /*
@@ -14,6 +14,11 @@
    * than portalling, so the only thing that decides which wins is this number.
    */
   z-index: 45;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   background: var(--exp-page);
   animation: reportIn var(--motion-enter-fade) var(--motion-ease-out);
@@ -22,7 +27,6 @@
 /* Leaving is the arrival played backwards, over the time `Presence` keeps it mounted. */
 .overlayLeaving {
   animation: reportOut var(--exit-ms, 130ms) var(--motion-ease-in) forwards;
-  pointer-events: none;
 }
 @keyframes reportIn {
   from {
@@ -521,8 +525,12 @@
    * pages of solid ink that most printers render as grey mush — and this
    * document exists to be handed to somebody.
    */
+  .layer,
   .overlay {
     position: static;
+  }
+
+  .overlay {
     overflow: visible;
     background: #fff;
     color-scheme: light;

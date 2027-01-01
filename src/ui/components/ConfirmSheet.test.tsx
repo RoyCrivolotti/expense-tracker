@@ -137,22 +137,29 @@ describe('ConfirmSheet leaving', () => {
     expect(screen.getByRole('alertdialog').closest('body')).toBe(document.body)
   })
 
-  it('leaves over the time its owner holds it for, and takes no more taps meanwhile', () => {
+  it('leaves over the time its owner holds it for, answering no more taps and letting none through', () => {
+    const onCancel = vi.fn()
     const { rerender } = render(
       <Presence show exitMs={EXIT_MS.sheet}>
-        {sheet()}
+        {sheet({ onCancel })}
       </Presence>,
     )
     const overlay = screen.getByRole('alertdialog').parentElement!
-    expect(overlay.hasAttribute('inert')).toBe(false)
+    expect(screen.getByRole('alertdialog')).not.toHaveAttribute('inert')
 
     rerender(
       <Presence show={false} exitMs={EXIT_MS.sheet}>
-        {sheet()}
+        {sheet({ onCancel })}
       </Presence>,
     )
 
-    expect(overlay.hasAttribute('inert')).toBe(true)
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('inert')
+    // A browser passes a tap on an inert element, or on one with no pointer events, to what is under it.
+    expect(overlay).not.toHaveAttribute('inert')
+    expect(getComputedStyle(overlay).pointerEvents).not.toBe('none')
+    expect(fireEvent.touchEnd(overlay)).toBe(false)
+    fireEvent.click(overlay)
+    expect(onCancel).not.toHaveBeenCalled()
     expect(overlay.className).toContain('overlayClosing')
     expect(screen.getByRole('alertdialog').className).toContain('sheetClosing')
     expect(overlay.style.getPropertyValue('--exit-ms')).toBe(`${EXIT_MS.sheet}ms`)

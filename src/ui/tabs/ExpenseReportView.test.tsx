@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExpenseDataset, Transaction } from '#src/types.ts'
@@ -776,6 +776,11 @@ describe('ExpenseReportView leaving', () => {
 
     expect(overlay.className).toContain('overlayLeaving')
     expect(overlay.hasAttribute('inert')).toBe(true)
+    // The layer round it is not, or a second tap on Back would fall on the page.
+    const layer = overlay.parentElement!
+    expect(layer).not.toHaveAttribute('inert')
+    expect(getComputedStyle(layer)).toMatchObject({ position: 'fixed', pointerEvents: 'auto' })
+    expect(fireEvent.touchEnd(layer)).toBe(false)
     expect(overlay.style.getPropertyValue('--exit-ms')).toBe(`${EXIT_MS.fade}ms`)
 
     void act(() => vi.advanceTimersByTime(EXIT_MS.fade))

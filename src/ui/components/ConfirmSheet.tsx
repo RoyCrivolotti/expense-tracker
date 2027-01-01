@@ -4,6 +4,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { exitVars } from '../hooks/motion'
 import { useExit } from '../hooks/usePresence'
+import { useSolidLayer } from '../hooks/useSolidLayer'
 import styles from './ConfirmSheet.module.css'
 
 interface ConfirmFrameProps {
@@ -46,17 +47,17 @@ export function ConfirmFrame({
   // is reference-counted, so a confirm leaving over a modal that stays put changes nothing.
   useBodyScrollLock(!leaving)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const layerRef = useSolidLayer<HTMLDivElement>(leaving)
   useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, onCancel, leaving)
 
   const overlay = [styles.overlay, long ? styles.long : '', long && split ? styles.split : ''].filter(Boolean).join(' ')
   return createPortal(
     <div
+      ref={layerRef}
       className={leaving ? `${overlay} ${styles.overlayClosing}` : overlay}
       style={exitVars(leaving, exitMs)}
-      // Answered already. A second tap on the same button should not answer it twice.
-      inert={leaving}
-      onClick={onCancel}
+      onClick={leaving ? undefined : onCancel}
       role="presentation"
     >
       <div
@@ -66,6 +67,8 @@ export function ConfirmFrame({
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
+        // Answered already. A second tap on the same button should not answer it twice.
+        inert={leaving}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

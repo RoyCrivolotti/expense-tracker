@@ -29,8 +29,9 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for sending an add again until it is answered, with the key that saves it once, measured at 172,377.
-const START_MAX_GZIP = 172_700
+// START last raised for dropping a second tap after any sheet has closed, which the Dashboard's sheets need at once,
+// measured at 173,009.
+const START_MAX_GZIP = 173_100
 // TOTAL last raised for a phone's sheet of every line of the Goals chart in one year, measured at 456,150. It keeps some
 // 250 bytes over that and not the usual 3 KB.
 const TOTAL_MAX_GZIP = 456_400

@@ -298,23 +298,21 @@ async function save(page) {
 }
 
 /**
- * Watches every frame for the next three seconds: whether each sheet has started leaving (a leaving sheet is `inert`), and whether
- * the list says "All caught up". Read it back with `framesOf`.
+ * Watches every frame for the next three seconds: whether each sheet has started leaving (what a leaving sheet holds is `inert`),
+ * and whether the list says "All caught up". Read it back with `framesOf`.
  */
 const watchFrames = (page) =>
   page.evaluate(() => {
     const frames = []
     window.__frames = frames
-    const overlay = (name) =>
-      [...document.querySelectorAll('[role="dialog"]')]
-        .find((d) => d.getAttribute('aria-label')?.startsWith(name))
-        ?.closest('[role="presentation"]')
+    const sheet = (name) =>
+      [...document.querySelectorAll('[role="dialog"]')].find((d) => d.getAttribute('aria-label')?.startsWith(name))
+    const stateOf = (el) => (el ? (el.closest('[inert]') ? 'leaving' : 'open') : 'gone')
     const sample = () => {
-      const payment = overlay('Review payment')
-      const list = overlay('To review')
+      const list = sheet('To review')
       const frame = {
-        payment: payment ? (payment.hasAttribute('inert') ? 'leaving' : 'open') : 'gone',
-        list: list ? (list.hasAttribute('inert') ? 'leaving' : 'open') : 'gone',
+        payment: stateOf(sheet('Review payment')),
+        list: stateOf(list),
         caughtUp: Boolean(list?.textContent?.includes('All caught up')),
       }
       // Only the frames where something changed: a headless browser can draw far more than 60 a second.

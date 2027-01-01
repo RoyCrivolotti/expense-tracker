@@ -5,6 +5,7 @@ import { pastReportDrifted } from '#src/domain/engine/pastReports.ts'
 import { exitVars } from '../hooks/motion'
 import { useMoneyFormat } from '../hooks/moneyFormatContext'
 import { useExit, useHeldWhileLeaving } from '../hooks/usePresence'
+import { useSolidLayer } from '../hooks/useSolidLayer'
 import type { Lookup } from '../format'
 import { ReportBody } from './ReportBody'
 import { ReportToolbar } from './ReportToolbar'
@@ -57,6 +58,7 @@ export function ExpenseReportView({
 }: Props) {
   const format = useMoneyFormat()
   const { leaving, exitMs } = useExit()
+  const layer = useSolidLayer<HTMLDivElement>(leaving)
   // Frozen for the exit, the same way ConfigModal holds its model — otherwise a claim
   // changing underneath a fading report (its last transaction edited or removed from a
   // stacked editor, a sync landing) can reword it mid-fade or return null and cut the
@@ -91,36 +93,38 @@ export function ExpenseReportView({
   const drifted = settledByPaymentId != null && pastReportDrifted(settledByPaymentId, dataset.transactions)
 
   return createPortal(
-    <div
-      className={leaving ? `${styles.overlay} ${styles.overlayLeaving}` : styles.overlay}
-      style={exitVars(leaving, exitMs)}
-      inert={leaving}
-    >
-      <ReportToolbar
-        onClose={onClose}
-        report={report}
-        receiptsLoading={receiptsLoading}
-        lookup={lookup}
-        format={format}
-        claimantName={dataset.settings.claimantName}
-        edits={edits}
-      />
+    <div ref={layer} className={styles.layer}>
+      <div
+        className={leaving ? `${styles.overlay} ${styles.overlayLeaving}` : styles.overlay}
+        style={exitVars(leaving, exitMs)}
+        inert={leaving}
+      >
+        <ReportToolbar
+          onClose={onClose}
+          report={report}
+          receiptsLoading={receiptsLoading}
+          lookup={lookup}
+          format={format}
+          claimantName={dataset.settings.claimantName}
+          edits={edits}
+        />
 
-      <ReportBody
-        baseReport={baseReport}
-        report={report}
-        receiptsOnly={receiptsOnly}
-        onReceiptsOnlyChange={setReceiptsOnly}
-        drifted={drifted}
-        receiptsLoading={receiptsLoading}
-        lookup={lookup}
-        format={format}
-        claimantName={dataset.settings.claimantName}
-        currencyCode={dataset.settings.currencyCode}
-        issuedOn={issuedOn}
-        edits={edits}
-        onOpenTransaction={onOpenTransaction}
-      />
+        <ReportBody
+          baseReport={baseReport}
+          report={report}
+          receiptsOnly={receiptsOnly}
+          onReceiptsOnlyChange={setReceiptsOnly}
+          drifted={drifted}
+          receiptsLoading={receiptsLoading}
+          lookup={lookup}
+          format={format}
+          claimantName={dataset.settings.claimantName}
+          currencyCode={dataset.settings.currencyCode}
+          issuedOn={issuedOn}
+          edits={edits}
+          onOpenTransaction={onOpenTransaction}
+        />
+      </div>
     </div>,
     document.body,
   )

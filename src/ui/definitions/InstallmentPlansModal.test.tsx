@@ -283,7 +283,7 @@ describe('InstallmentPlansModal — deleting a plan, with motion on', () => {
     const confirm = within(sheet).getByRole('button', { name: 'Delete' })
     fireEvent.click(confirm)
     // The leaving question is inert, so neither a second tap nor Enter can answer it again.
-    expect(sheet.parentElement).toHaveAttribute('inert')
+    expect(sheet).toHaveAttribute('inert')
     fireEvent.click(confirm)
     fireEvent.keyDown(confirm, { key: 'Enter' })
     await act(async () => {

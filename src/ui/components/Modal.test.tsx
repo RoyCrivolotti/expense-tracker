@@ -230,7 +230,8 @@ describe('Modal leaving', () => {
     )
   }
 
-  const overlayOf = (sheet: HTMLElement) => sheet.parentElement!.parentElement!
+  const bandOf = (sheet: HTMLElement) => sheet.parentElement!
+  const overlayOf = (sheet: HTMLElement) => bandOf(sheet).parentElement!
 
   it('plays its exit when the owner lets go by a route of its own, such as Save', () => {
     render(<Owner onClose={vi.fn()} />)
@@ -249,11 +250,29 @@ describe('Modal leaving', () => {
   it('takes no more taps or keystrokes once it is leaving, so a second Enter cannot save twice', () => {
     render(<Owner onClose={vi.fn()} />)
     const sheet = screen.getByRole('dialog')
-    expect(overlayOf(sheet).hasAttribute('inert')).toBe(false)
+    expect(bandOf(sheet).hasAttribute('inert')).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(overlayOf(sheet).hasAttribute('inert')).toBe(true)
+    expect(bandOf(sheet).hasAttribute('inert')).toBe(true)
+  })
+
+  it('keeps the page under it out of reach of a second tap until it has gone, and does nothing with that tap', () => {
+    const onClose = vi.fn()
+    render(<Owner onClose={onClose} />)
+    const overlay = overlayOf(screen.getByRole('dialog'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    // What a browser gives a tap to: an inert element, or one with no pointer events, passes it to the page below.
+    expect(overlay.closest('[inert]')).toBeNull()
+    expect(getComputedStyle(overlay).pointerEvents).not.toBe('none')
+    expect(fireEvent.touchEnd(overlay)).toBe(false)
+    fireEvent.click(overlay)
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    void act(() => vi.advanceTimersByTime(EXIT_MS.sheet))
+    expect(overlay.isConnected).toBe(false)
   })
 
   it('leaves over the time its owner keeps it mounted for, and from rest when nothing swiped it', () => {

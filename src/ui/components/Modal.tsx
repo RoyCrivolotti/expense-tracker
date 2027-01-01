@@ -5,6 +5,7 @@ import { useVisualViewportRect } from '../hooks/useVisualViewportRect'
 import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { useExit } from '../hooks/usePresence'
 import { EASE_THROWN, useSheetExit, type SheetRelease } from '../hooks/useSheetExit'
+import { useSolidLayer } from '../hooks/useSolidLayer'
 import { sheetGrabProps, useSwipeDismiss } from '../hooks/useSwipeDismiss'
 import { useFieldReveal } from '../hooks/useFieldReveal'
 import styles from './Modal.module.css'
@@ -129,6 +130,28 @@ function SheetHeader({
   )
 }
 
+/** Sends the focus to the heading when the title changes, unless the sheet is `steady`. */
+function useFocusOnNewTitle(
+  title: string,
+  steady: boolean | undefined,
+): RefObject<HTMLHeadingElement | null> {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Skip the first run: useFocusTrap already sends initial focus to the first
+  // focusable control on open, which is a better landing spot than the heading.
+  // A later `title` change (e.g. a multi-step wizard advancing) has no other
+  // focus-moving mechanism though, so screen reader users get no indication a
+  // new step/screen loaded — move focus to the (now-updated) heading then.
+  const skipNextTitleFocus = useRef(true)
+  useEffect(() => {
+    if (skipNextTitleFocus.current) {
+      skipNextTitleFocus.current = false
+      return
+    }
+    if (!steady) headingRef.current?.focus()
+  }, [title, steady])
+  return headingRef
+}
+
 export function Modal({
   title,
   subtitle,
@@ -155,6 +178,7 @@ export function Modal({
   // viewport change (the keyboard going, say) must not re-position it mid-exit.
   const viewport = useVisualViewportRect(leaving)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const layerRef = useSolidLayer<HTMLDivElement>(leaving)
   const { release, requestClose } = useSheetExit(sheetRef, onClose, leaving)
   useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, requestClose, trapPaused || leaving, holdsReload)
@@ -163,34 +187,25 @@ export function Modal({
   useHeaderHeight(sheetRef)
   useFieldReveal(sheetRef, !leaving)
 
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  // Skip the first run: useFocusTrap already sends initial focus to the first
-  // focusable control on open, which is a better landing spot than the heading.
-  // A later `title` change (e.g. a multi-step wizard advancing) has no other
-  // focus-moving mechanism though, so screen reader users get no indication a
-  // new step/screen loaded — move focus to the (now-updated) heading then.
-  const skipNextTitleFocus = useRef(true)
-  useEffect(() => {
-    if (skipNextTitleFocus.current) {
-      skipNextTitleFocus.current = false
-      return
-    }
-    if (!steady) headingRef.current?.focus()
-  }, [title, steady])
+  const headingRef = useFocusOnNewTitle(title, steady)
 
   return (
     <div
+      ref={layerRef}
       className={leaving ? `${styles.overlay} ${styles.overlayClosing}` : styles.overlay}
       style={overlayVars(progress, leaving ? { release, ms: exitMs } : null)}
-      // Nothing inside a sheet that is on its way out should still take a tap or a
-      // keystroke: a second Enter in a form that just saved would save it again.
-      inert={leaving}
-      onClick={() => requestClose()}
+      onClick={leaving ? undefined : () => requestClose()}
       role="presentation"
     >
       {/* The scrim covers the whole screen; only this band tracks the visible
           slice, so nothing behind the modal can show through above the sheet. */}
-      <div className={styles.band} style={bandPosition(viewport)}>
+      <div
+        className={styles.band}
+        style={bandPosition(viewport)}
+        // Nothing inside a sheet that is on its way out should still take a tap or a
+        // keystroke: a second Enter in a form that just saved would save it again.
+        inert={leaving}
+      >
         <div
           ref={sheetRef}
           className={sheetClassName(isDragging, leaving, keepsTitle)}

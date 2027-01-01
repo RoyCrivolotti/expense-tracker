@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Sheets that close cleanly)
+
+- **Tapping Close twice no longer presses the page under the sheet.** The second tap of a quick double tap could hide a line of the Goals chart or open a payment. It does nothing now, also with Reduce Motion on, whether the first tap was on Close, on Save or another button, or beside the sheet.
+
 ## December 2026 (Titles inside their cards)
 
 - **In Settings, Analytics and Goals each title now sits inside its card, small and grey, as on the Dashboard.** Settings is shorter for it, so more fits on a phone's screen at once.
