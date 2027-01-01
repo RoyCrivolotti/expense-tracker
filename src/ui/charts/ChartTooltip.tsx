@@ -139,6 +139,17 @@ function CutName({ parts }: { parts: NameParts }) {
   )
 }
 
+/** `noted`: a one-line card's row that says beside its figure when its line ended, and may say it under it. */
+function rowClass(
+  line: TooltipLine,
+  noted: boolean,
+): string {
+  const classes = [styles[`tooltip_${line.tone ?? 'neutral'}`]]
+  if (line.variant === 'detail') classes.push(styles.tooltipDetail)
+  if (noted) classes.push(styles.tooltipNoted)
+  return classes.join(' ')
+}
+
 function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 'lines' | 'oneLine' | 'lineKeys'>) {
   const end = sharedEnd(lines)
   const names = oneLine ? nameParts(lines.map((line) => line.label)) : null
@@ -156,10 +167,7 @@ function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 
       </p>
       <ul className={oneLine ? `${styles.tooltipList} ${styles.tooltipOneLine}` : styles.tooltipList}>
         {lines.map((line, i) => (
-          <li
-            key={line.label}
-            className={`${styles[`tooltip_${line.tone ?? 'neutral'}`]}${line.variant === 'detail' ? ` ${styles.tooltipDetail}` : ''}`}
-          >
+          <li key={line.label} className={rowClass(line, oneLine === true && line.endedIn !== undefined && !end)}>
             <span className={styles.tooltipLabel}>
               <Swatch line={line} keyed={oneLine === true || lineKeys === true} />
               {names ? <CutName parts={names[i]!} /> : line.label}
@@ -167,7 +175,12 @@ function TooltipBody({ title, lines, oneLine, lineKeys }: Pick<Props, 'title' | 
             <span className={line.status ? `${styles.tooltipValue} ${styles.tooltipStatus}` : styles.tooltipValue}>
               {line.endedIn ? <span className={styles.tooltipEndedRing} /> : null}
               {line.value}
-              {line.endedIn && !end ? <span className={styles.tooltipEnded}> (ended {line.endedIn})</span> : null}
+              {line.endedIn && !end ? (
+                <>
+                  {' '}
+                  <span className={styles.tooltipEnded}>(ended {line.endedIn})</span>
+                </>
+              ) : null}
             </span>
           </li>
         ))}

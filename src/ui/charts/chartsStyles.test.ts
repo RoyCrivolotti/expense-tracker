@@ -26,6 +26,11 @@ describe('a chart tooltip row', () => {
   it('breaks a name with no spaces anywhere, so it cannot run over its figure', () => {
     expect(rule('.tooltipLabel')).toMatch(/overflow-wrap:\s*anywhere\s*;/)
   })
+
+  it('puts the year a line ended in under its figure rather than run out of the card', () => {
+    expect(rule('.tooltipOneLine .tooltipNoted')).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) fit-content\(/)
+    expect(rule('.tooltipOneLine .tooltipNoted .tooltipValue')).toMatch(/white-space:\s*normal\s*;/)
+  })
 })
 
 describe('a chart figure', () => {

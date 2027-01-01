@@ -293,6 +293,26 @@ describe('a line that has ended', () => {
     expect(row('Third')).toHaveTextContent(/^Third80k €$/)
   })
 
+  // Where there is no room for both, the year goes under the figure (`.tooltipNoted`), so it is a part of its own with a
+  // space before it to break at, and only the rows that say a year may take a second line.
+  it('lets only a one-line row that says its own year put it under the figure', () => {
+    const noted = () =>
+      screen.getAllByRole('listitem').flatMap((li) => (li.matches(`.${chartStyles.tooltipNoted}`) ? [li] : []))
+    const card = (
+      oneLine: boolean,
+      a: string,
+    ) => <ChartTooltip title="2060" lines={lines(a, '2056')} anchor={{ x: 10, y: 10 }} oneLine={oneLine} />
+    const { rerender } = render(card(true, '2040'))
+    expect(noted()).toEqual([row('First'), row('Second')])
+    const year = row('First').querySelector(`.${chartStyles.tooltipEnded}`)!
+    expect(year.textContent).toBe('(ended 2040)')
+    expect(year.previousSibling?.textContent).toBe(' ')
+    rerender(card(true, '2056'))
+    expect(noted()).toEqual([])
+    rerender(card(false, '2040'))
+    expect(noted()).toEqual([])
+  })
+
   it('leaves a card with no ended line as it was', () => {
     render(<ChartTooltip title="2060" lines={lines(undefined, undefined)} anchor={{ x: 10, y: 10 }} />)
     expect(screen.getByRole('tooltip').querySelector('p')).toHaveTextContent(/^2060$/)
