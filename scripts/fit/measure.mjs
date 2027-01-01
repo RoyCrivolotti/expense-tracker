@@ -16,15 +16,21 @@
  * - `overlap`: two texts drawn over each other, compared only within one layer (the page, or one fixed or sticky
  *   surface), since a pinned bar passes over the page by design.
  * - `word-break`: a word split across two lines anywhere but after a hyphen or a slash.
- * - `target`: a control under 44px tall, counting a tap area drawn by `::before` or `::after`. A link inside running
- *   text is exempt, as WCAG exempts it; a checkbox or radio is judged by the label round it, which takes its tap,
- *   and by its own size where it is drawn too faint to see.
+ * - `target`: a control under 44px tall, counting a tap area drawn by `::before` or `::after` as far as no `overflow`
+ *   clips it. Something drawn over the control is not seen (`verify-tap-strips.mjs` presses the pairs it lists). A link inside
+ *   running text is exempt, as WCAG exempts it; a checkbox or radio is judged by the label round it, which takes its
+ *   tap, and by its own size where it is drawn too faint to see.
+ * - `no-press`: a control that is drawn and neither disabled nor hidden from screen readers (a decoration), but lets a
+ *   press through (`pointer-events: none`).
  * - `scroll-x`: a strip that scrolls sideways because its content is wider than it.
  * - `fade`: a strip showing the fade the app draws where there is more to scroll (it marks the strip with
  *   `data-more-before` or `data-more-after`). Any overflow counts, however small, since the fade then covers the end of
  *   what the strip holds.
  * - `keyboard` (from `measureKeyboard`): with a phone keyboard up, a sheet that cannot keep its title, the focused field
  *   and its main button within reach.
+ * - `walk`: nothing was measured, or no control was, which is a fault of the check: every screen has one.
+ *
+ * `knownFaults.mjs` has one of each; a new rule gets its fault there.
  */
 
 /** @typedef {{ rule: string, element: string, px: number, detail?: string }} Fault */
@@ -349,6 +355,32 @@ export function measureFit(options) {
   // target
   const CONTROLS =
     'button, a[href], select, textarea, summary, input:not([type="hidden"]), [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="option"], [role="link"]'
+  /**
+   * How far up and down something positioned in `holder` reaches before an `overflow` clips it. A box that scrolls cuts
+   * it at the ends of what it holds, and nothing above that box counts, as in `clippedAway`: what is past a clip further
+   * up is a scroll away. One that holds no more than it shows cannot bring anything back, so it is a clip like another.
+   */
+  const unclipped = (holder) => {
+    let top = -Infinity
+    let bottom = Infinity
+    let pastStatic = false
+    for (let e = holder; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const s = css(e)
+      // An absolutely placed box is not clipped by what lies between it and the box it is placed in.
+      if (pastStatic && s.position === 'static') continue
+      pastStatic = s.position === 'absolute'
+      if (s.overflowY !== 'visible') {
+        const box = paddingBox(e)
+        const scrolls = /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1
+        const start = scrolls ? box.top - e.scrollTop : box.top
+        top = Math.max(top, start)
+        bottom = Math.min(bottom, scrolls ? start + e.scrollHeight : box.bottom)
+        if (scrolls) break
+      }
+      if (s.position === 'fixed') break
+    }
+    return { top, bottom }
+  }
   const pseudoReach = (
     el,
     base,
@@ -357,7 +389,7 @@ export function measureFit(options) {
     let bottom = base.bottom
     for (const which of ['::before', '::after']) {
       const p = getComputedStyle(el, which)
-      if (p.content === 'none' || p.position !== 'absolute') continue
+      if (p.content === 'none' || p.position !== 'absolute' || p.pointerEvents === 'none') continue
       let cb = el
       while (cb && cb !== document.body && css(cb).position === 'static') cb = cb.parentElement
       if (!cb) continue
@@ -372,8 +404,9 @@ export function measureFit(options) {
           : null
       const pBottom = Number.isFinite(b) ? box.bottom - b : pTop !== null && Number.isFinite(h) ? pTop + h : null
       if (pTop !== null && pBottom !== null) {
-        top = Math.min(top, pTop)
-        bottom = Math.max(bottom, pBottom)
+        const within = unclipped(cb)
+        top = Math.min(top, Math.max(pTop, within.top))
+        bottom = Math.max(bottom, Math.min(pBottom, within.bottom))
       }
     }
     return bottom - top
@@ -384,6 +417,7 @@ export function measureFit(options) {
     }
     return false
   }
+  let controls = 0
   for (const control of root.querySelectorAll(CONTROLS)) {
     if (control.closest('svg')) continue
     let target = control
@@ -405,11 +439,18 @@ export function measureFit(options) {
     const past = Math.max(r.right - vw, -r.left)
     if (past > 1 && !inSideScroller(target)) note({ rule: 'screen-edge', element: describe(control), px: round(past) })
     if (clippedAway(target)) continue
-    // One that takes no tap has no area to judge: the hidden colour input that a swatch opens, an option that is off.
-    if (s.pointerEvents === 'none') continue
+    controls++
+    // One that takes no tap has no area to judge. That is right for one that is off or not drawn (the hidden colour input
+    // that a swatch opens); any other looks like a control and does nothing.
+    if (css(target).pointerEvents === 'none') {
+      const off = control.matches(':disabled') || control.closest('[aria-disabled="true"], [aria-hidden="true"]')
+      if (!off && shown(target)) note({ rule: 'no-press', element: describe(target), px: 0 })
+      continue
+    }
     const reach = pseudoReach(target, r)
     if (reach < 43.5) note({ rule: 'target', element: describe(control), px: round(44 - reach) })
   }
+  if (!controls) note({ rule: 'walk', element: 'controls', px: 0, detail: 'no control was measured' })
 
   // scroll-x
   for (const el of root.querySelectorAll('*')) {
