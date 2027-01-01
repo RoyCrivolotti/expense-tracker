@@ -6,8 +6,9 @@ import { toAccount, toStatement, toStoredTxn, type AccountRow, type StatementRow
 import { descriptionNorm } from './descriptionNorm'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
-import { deleteEmptiedPlanStatements, maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
+import { deleteEmptiedPlanStatements, idSql, maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
 import type { TxnPatch } from './dbTransactionPatch'
+import type { Sql } from './transactionQuerySql'
 import { patchableKeys, updateRow, whyNotUpdated } from './dbTransactionRowUpdate'
 import { assertAmountSignAgainstRow, assertPatchOwnership } from './dbWriteGuards'
 import { monthFull, roomForOneSql } from './monthRoom'
@@ -60,15 +61,16 @@ export async function deriveOne(
 export function maybeApplyAutoLabelStatement(
   env: Env,
   owner: string,
-  transactionId: number,
+  transactionId: number | Sql,
   flagId: number,
 ) {
+  const row = idSql(transactionId)
   return env.DB.prepare(
     `INSERT OR IGNORE INTO transaction_labels (transaction_id, label_id)
      SELECT t.id, f.auto_label_id
      FROM transactions t, flags f
-     WHERE t.id = ? AND t.owner = ? AND f.id = ? AND f.owner = ? AND f.auto_label_id IS NOT NULL`,
-  ).bind(transactionId, owner, flagId, owner)
+     WHERE t.id = ${row.sql} AND t.owner = ? AND f.id = ? AND f.owner = ? AND f.auto_label_id IS NOT NULL`,
+  ).bind(...row.params, owner, flagId, owner)
 }
 
 /**
@@ -79,16 +81,17 @@ export function insertRowStatement(
   env: Env,
   owner: string,
   input: NewTransaction,
-  planLink: { planId: number; installmentIndex: number } | null,
+  planLink: { planId: number | Sql; installmentIndex: number } | null,
   requestKey?: string,
 ): D1PreparedStatement {
   // The month's room is read by the insert itself, so two inserts into a month with room for one cannot both land.
   const room = roomForOneSql(owner, input.budgetMonth)
+  const plan = idSql(planLink?.planId ?? null)
   const [column, mark, key] = requestKey === undefined ? ['', '', []] : [', request_key', ', ?', [requestKey]]
   return env.DB.prepare(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, notes, plan_id, installment_index, flag_id${column})
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${mark} WHERE ${room.sql} RETURNING *`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${plan.sql}, ?, ?${mark} WHERE ${room.sql} RETURNING *`,
   ).bind(
     owner,
     input.date,
@@ -101,7 +104,7 @@ export function insertRowStatement(
     input.amountCents,
     input.cancelled ? 1 : 0,
     input.notes ?? null,
-    planLink?.planId ?? null,
+    ...plan.params,
     planLink?.installmentIndex ?? null,
     input.flagId ?? null,
     ...key,

@@ -96,4 +96,26 @@ describe('the in-memory repository saves a request with a key once, as the D1 ad
     await repo.deleteTransaction(OWNER, id)
     await expect(repo.addPlanToTransaction(OWNER, id, input, 'a-key')).rejects.toThrow('not found')
   })
+
+  it('a new payment and its plan are there once per key, and neither when it is refused', async () => {
+    const { repo, row, plan } = repository()
+    const counts = async () => {
+      const { installmentPlans, transactions } = await repo.loadDataset(OWNER)
+      return [installmentPlans.length, transactions.length]
+    }
+    const [plans, rows] = (await counts()) as [number, number]
+    const input = { payment: row(1), plan }
+    const first = await repo.createTransactionWithPlan(OWNER, input, 'a-key')
+    expect(first.transaction).toMatchObject({ planId: first.plan!.id, installmentIndex: 1 })
+    expect(await repo.createTransactionWithPlan(OWNER, input, 'a-key')).toEqual(first)
+    const other = { ...input, payment: row(2) }
+    await expect(repo.createTransactionWithPlan(OWNER, other, 'a-key')).rejects.toThrow(SavedDifferentlyError)
+    const wrong = { ...input, payment: { ...row(1), flagId: 987_654 } }
+    await expect(repo.createTransactionWithPlan(OWNER, wrong, 'another-key')).rejects.toThrow('flagId')
+    expect(await counts()).toEqual([plans + 1, rows + 1])
+    await repo.createTransactionWithPlan(OWNER, input)
+    expect(await counts()).toEqual([plans + 2, rows + 2])
+    await repo.deleteInstallmentPlan(OWNER, first.plan!.id)
+    expect(await repo.createTransactionWithPlan(OWNER, input, 'a-key')).toMatchObject({ plan: null })
+  })
 })

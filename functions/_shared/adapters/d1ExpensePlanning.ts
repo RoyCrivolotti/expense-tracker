@@ -1,5 +1,6 @@
 import type { ExpenseRepository } from '#src/domain/ports/expenseRepository.ts'
 import type { Env } from '../env'
+import { createTransactionWithPlan } from '../dbPaymentWithPlan'
 import { addPlanToTransaction } from '../dbPlanForPayment'
 import { activateScenario, createScenario, deleteScenario, updateScenario } from '../dbScenarios'
 import {
@@ -18,6 +19,7 @@ type Planning = Pick<
   | 'activateScenario'
   | 'deleteScenario'
   | 'createInstallmentPlan'
+  | 'createTransactionWithPlan'
   | 'addPlanToTransaction'
   | 'updateInstallmentPlan'
   | 'deleteInstallmentPlan'
@@ -51,6 +53,11 @@ export function planning(env: Env): Planning {
       requestKey === undefined
         ? createInstallmentPlan(env, owner, input)
         : createInstallmentPlanOnce(env, owner, input, requestKey),
+    createTransactionWithPlan: (
+      owner,
+      input,
+      requestKey,
+    ) => createTransactionWithPlan(env, owner, input, requestKey),
     addPlanToTransaction: (
       owner,
       id,

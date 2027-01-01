@@ -6,7 +6,7 @@ import type {
   NewWealthAccount,
   NewWealthCheckin,
 } from '../data/dataSource'
-import type { PlanForPayment, PlannedPayment } from '../data/planForPayment'
+import type { PaymentWithPlan, PlanForPayment, PlannedPayment, SavedWithPlan } from '../data/planForPayment'
 
 /** Goal scenarios and installment plans. */
 export interface ExpensePlanning {
@@ -34,6 +34,15 @@ export interface ExpensePlanning {
     input: NewInstallmentPlan,
     requestKey?: string,
   ): Promise<InstallmentPlan>
+  /**
+   * Makes a payment and the plan it is the first instalment of: both or neither. With a `requestKey` it is done once, as
+   * `insertTransaction` saves a row.
+   */
+  createTransactionWithPlan(
+    owner: string,
+    input: PaymentWithPlan,
+    requestKey?: string,
+  ): Promise<SavedWithPlan>
   /**
    * Makes a plan and its first instalment of the payment `id`, with the payment's edit: all of it or nothing. Refused
    * with a 409 when the payment is no longer on `seenPlanId`. A plan this leaves with no payment is deleted. With a

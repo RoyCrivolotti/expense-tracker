@@ -3,6 +3,7 @@ import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedPlan } from './ownership'
 import { IN_ID_LIST, idList } from './sqlIdList'
+import type { Sql } from './transactionQuerySql'
 
 interface PlanLinkInput {
   planId?: number | null
@@ -79,6 +80,33 @@ export async function maybeCompletePlan(
   )
     .bind(planId, owner)
     .run()
+}
+
+/** The plan a batch has just made: ids only grow, and nothing else writes while the batch runs. */
+export const newPlan = (owner: string): Sql => ({
+  sql: '(SELECT MAX(id) FROM installment_plans WHERE owner = ?)',
+  params: [owner],
+})
+
+/** An id as SQL: one that is known, or one the batch will have made by then. */
+export function idSql(id: number | null | Sql): Sql {
+  if (id === null) return { sql: 'NULL', params: [] }
+  return typeof id === 'number' ? { sql: '?', params: [id] } : id
+}
+
+/** `maybeCompletePlan` as one statement, for the batch that puts the payment on the plan. */
+export function completePlanStatement(
+  env: Env,
+  owner: string,
+  planId: number | Sql,
+): D1PreparedStatement {
+  const plan = idSql(planId)
+  return env.DB.prepare(
+    `UPDATE installment_plans SET active = 0, updated_at = datetime('now')
+     WHERE id = ${plan.sql} AND owner = ? AND active = 1 AND total_count <= (
+       SELECT MAX(installment_index) FROM transactions t
+       WHERE t.owner = installment_plans.owner AND t.plan_id = installment_plans.id AND t.cancelled = 0)`,
+  ).bind(...plan.params, owner)
 }
 
 /**

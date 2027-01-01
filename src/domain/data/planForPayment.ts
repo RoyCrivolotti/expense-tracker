@@ -17,3 +17,18 @@ export interface PlannedPayment {
   transaction: Transaction
   plan: InstallmentPlan
 }
+
+/**
+ * A new payment and the new instalment plan it is the first payment of, asked for in one request. The payment takes its
+ * place from the plan (`startInstallmentIndex`), so it names none.
+ */
+export interface PaymentWithPlan {
+  payment: Omit<NewTransaction, 'planId' | 'installmentIndex'>
+  plan: NewInstallmentPlan
+}
+
+/** What that saved, as it is now: a repeat may come after the payment was taken off its plan, and then `plan` is null. */
+export interface SavedWithPlan {
+  transaction: Transaction
+  plan: InstallmentPlan | null
+}

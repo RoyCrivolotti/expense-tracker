@@ -1,8 +1,9 @@
-import type { NewInstallmentPlan } from '../data/dataSource'
-import type { PlannedPayment } from '../data/planForPayment'
+import type { NewInstallmentPlan, NewTransaction } from '../data/dataSource'
+import type { PlannedPayment, SavedWithPlan } from '../data/planForPayment'
 import type { ExpenseRepository } from '../ports/expenseRepository'
 import type { InstallmentPlan } from '../types'
 import { validateTransactionPatch } from './transactionPatchValidation'
+import { validateNewTransaction } from './transactionValidation'
 import { ValidationError } from './validationError'
 
 const YEAR_MONTH = /^\d{4}-\d{2}$/
@@ -96,6 +97,39 @@ export async function createPlan(
   return repo.createInstallmentPlan(owner, validatePlanInput(input), requestKey)
 }
 
+function requirePlan(plan: unknown): NewInstallmentPlan {
+  if (plan == null || typeof plan !== 'object') throw new ValidationError('plan is required')
+  return plan as NewInstallmentPlan
+}
+
+/** The payment without its place in a plan, which it may not name: it comes from the new plan. */
+function unplaced<T extends { planId?: unknown; installmentIndex?: unknown }>({
+  planId,
+  installmentIndex,
+  ...payment
+}: T): Omit<T, 'planId' | 'installmentIndex'> {
+  if (planId !== undefined || installmentIndex !== undefined) {
+    throw new ValidationError('The payment takes its place from the new plan, so it cannot name one')
+  }
+  return payment
+}
+
+/** A new payment and its new plan: `raw` is a `PaymentWithPlan`, unchecked. */
+export async function createTransactionWithPlan(
+  repo: ExpenseRepository,
+  owner: string,
+  raw: unknown,
+  requestKey?: string,
+): Promise<SavedWithPlan> {
+  const { payment, plan } = (raw ?? {}) as { payment?: unknown; plan?: unknown }
+  if (payment == null || typeof payment !== 'object') throw new ValidationError('payment is required')
+  const input = {
+    payment: unplaced(validateNewTransaction(payment as NewTransaction)),
+    plan: validatePlanInput(requirePlan(plan)),
+  }
+  return repo.createTransactionWithPlan(owner, input, requestKey)
+}
+
 /** A new plan for a saved payment: `raw` is a `PlanForPayment`, unchecked. */
 export async function addPlanToTransaction(
   repo: ExpenseRepository,
@@ -105,17 +139,14 @@ export async function addPlanToTransaction(
   requestKey?: string,
 ): Promise<PlannedPayment> {
   const { payment, plan, seenPlanId } = (raw ?? {}) as { payment?: unknown; plan?: unknown; seenPlanId?: unknown }
-  if (plan == null || typeof plan !== 'object') throw new ValidationError('plan is required')
+  const asked = requirePlan(plan)
   if (seenPlanId !== null && !Number.isInteger(seenPlanId))
     throw new ValidationError('seenPlanId must be a plan or null')
-  const { planId, installmentIndex, ...edit } = validateTransactionPatch(payment)
-  if (planId !== undefined || installmentIndex !== undefined) {
-    throw new ValidationError('The payment takes its place from the new plan, so it cannot name one')
-  }
+  const edit = unplaced(validateTransactionPatch(payment))
   return repo.addPlanToTransaction(
     owner,
     id,
-    { payment: edit, plan: validatePlanInput(plan as NewInstallmentPlan), seenPlanId: seenPlanId as number | null },
+    { payment: edit, plan: validatePlanInput(asked), seenPlanId: seenPlanId as number | null },
     requestKey,
   )
 }

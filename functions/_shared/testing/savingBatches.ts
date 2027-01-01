@@ -69,13 +69,16 @@ export function stopSavingAfter(
   return () => had
 }
 
-/** Runs `act` once, right before the next statement that `sql` matches reads or writes its first row. */
+/** Runs `act` once, right before the next statement that `sql` matches reads or writes. */
 export function beforeStatement(
   d1: D1Database,
   sql: RegExp,
   act: () => Promise<unknown>,
 ): void {
   const acts = [act]
+  const first = async () => {
+    for (const now of acts.splice(0)) await now()
+  }
   const prepare = d1.prepare.bind(d1)
   vi.spyOn(d1, 'prepare').mockImplementation((text) => {
     const statement = prepare(text)
@@ -83,11 +86,10 @@ export function beforeStatement(
     const bind = statement.bind.bind(statement)
     statement.bind = (...values) => {
       const bound = bind(...values)
-      const first = bound.first.bind(bound) as () => Promise<never>
-      bound.first = async () => {
-        for (const now of acts.splice(0)) await now()
-        return first()
-      }
+      const one = bound.first.bind(bound) as () => Promise<never>
+      const all = bound.all.bind(bound) as () => Promise<never>
+      bound.first = () => first().then(one)
+      bound.all = () => first().then(all)
       return bound
     }
     return statement

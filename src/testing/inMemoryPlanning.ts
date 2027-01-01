@@ -1,14 +1,12 @@
-import { validateDueDay, validatePlanInput } from '../domain/application/installmentPlanService'
-import { BULK_REVISION_MESSAGE } from '../domain/data/bulkEdit'
-import { SavedDifferentlyError, askedForPlan, askedForPlanOfPayment } from '../domain/data/savedRequest'
+import { validateDueDay } from '../domain/application/installmentPlanService'
 import type { NewGoalScenario, NewInstallmentPlan } from '../domain/data/dataSource'
 import type { ExpensePlanning } from '../domain/ports/expensePlanning'
 import { offPlan } from '../domain/engine/installments'
 import type { GoalScenario, InstallmentPlan } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { assertOwnedAccount, assertOwnedCategory } from './inMemoryGuards'
-import { derivedTransactions, nextId, type InMemoryState, type Op, using } from './inMemoryStore'
-import { updateTransaction } from './inMemoryTransactionWrites'
+import { addPlanToTransaction, createInstallmentPlan, createTransactionWithPlan } from './inMemoryPlanCreates'
+import { nextId, type InMemoryState, type Op, using } from './inMemoryStore'
 
 export const createScenario: Op<'createScenario'> = (
   state,
@@ -67,68 +65,6 @@ export const deleteScenario: Op<'deleteScenario'> = (
   return Promise.resolve()
 }
 
-export const createInstallmentPlan: Op<'createInstallmentPlan'> = (
-  state,
-  owner,
-  input,
-  requestKey,
-) => {
-  const store = state.storeFor(owner)
-  const validated = validatePlanInput(input)
-  const request = requestKey === undefined ? undefined : store.savedUnder.get(`plan:${requestKey}`)
-  const before = store.installmentPlans.find((p) => request?.ids.includes(p.id))
-  if (request && before) {
-    if (request.asked !== askedForPlan(validated)) return Promise.reject(new SavedDifferentlyError(before))
-    return Promise.resolve({ ...before })
-  }
-  assertOwnedAccount(store, validated.accountId)
-  assertOwnedCategory(store, validated.categoryId)
-  const { dueDayOfMonth, ...rest } = validated
-  const plan: InstallmentPlan = {
-    id: nextId(store.installmentPlans),
-    ...rest,
-    ...(dueDayOfMonth != null ? { dueDayOfMonth } : {}),
-  }
-  store.installmentPlans.push(plan)
-  if (requestKey !== undefined)
-    store.savedUnder.set(`plan:${requestKey}`, { ids: [plan.id], asked: askedForPlan(validated) })
-  return Promise.resolve({ ...plan })
-}
-
-export const addPlanToTransaction: Op<'addPlanToTransaction'> = async (
-  state,
-  owner,
-  id,
-  input,
-  requestKey,
-) => {
-  const store = state.storeFor(owner)
-  const asked = askedForPlanOfPayment(id, input)
-  const request = requestKey === undefined ? undefined : store.savedUnder.get(`plan:${requestKey}`)
-  const before = store.installmentPlans.find((p) => request?.ids.includes(p.id))
-  if (request && before) {
-    const transaction = derivedTransactions(store).find((row) => row.id === id)
-    if (!transaction) throw new RepoHttpError(404, 'Transaction not found')
-    const saved = { transaction, plan: { ...before } }
-    if (request.asked !== asked) throw new SavedDifferentlyError(saved)
-    return saved
-  }
-  const { seenPlanId } = input
-  const row = store.transactions.find((t) => t.id === id)
-  if (row && (row.planId ?? null) !== seenPlanId) throw new RepoHttpError(409, BULK_REVISION_MESSAGE)
-  const plan = await createInstallmentPlan(state, owner, input.plan)
-  const link = { planId: plan.id, installmentIndex: plan.startInstallmentIndex }
-  try {
-    const transaction = await updateTransaction(state, owner, id, { ...input.payment, ...link })
-    if (requestKey !== undefined) store.savedUnder.set(`plan:${requestKey}`, { ids: [plan.id], asked })
-    return { transaction, plan }
-  } catch (error) {
-    // Mirrors the D1 adapter, whose batch saves all of it or nothing.
-    store.installmentPlans = store.installmentPlans.filter((p) => p.id !== plan.id)
-    throw error
-  }
-}
-
 export const updateInstallmentPlan: Op<'updateInstallmentPlan'> = (
   state,
   owner,
@@ -175,6 +111,7 @@ export function planning(state: InMemoryState): ExpensePlanning {
     activateScenario: using(state, activateScenario),
     deleteScenario: using(state, deleteScenario),
     createInstallmentPlan: using(state, createInstallmentPlan),
+    createTransactionWithPlan: using(state, createTransactionWithPlan),
     addPlanToTransaction: using(state, addPlanToTransaction),
     updateInstallmentPlan: using(state, updateInstallmentPlan),
     deleteInstallmentPlan: using(state, deleteInstallmentPlan),

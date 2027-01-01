@@ -9,7 +9,7 @@ import { askedForPlanOfPayment } from '#src/domain/data/savedRequest.ts'
 import { asReturned, withUnteaching } from './adapters/d1CaptureCorrections'
 import { guardSql, isGuardFailure } from './batchGuard'
 import { insertPlanStatement } from './dbInstallments'
-import { deleteEmptiedPlanStatements } from './dbPlanLink'
+import { completePlanStatement, deleteEmptiedPlanStatements, newPlan } from './dbPlanLink'
 import { getTransactionsByIds } from './dbTransactionQuery'
 import { updateRowStatement, whyNotUpdated } from './dbTransactionRowUpdate'
 import { maybeApplyAutoLabelStatement } from './dbTransactionWrite'
@@ -19,9 +19,6 @@ import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory } from './ownership'
 import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
 import { findSaved, keyUnusedGuard, saveOnce, storedKeyOf } from './requestKeys'
-
-/** The plan the batch has just made: ids only grow, and nothing else writes while the batch runs. */
-const NEW_PLAN = '(SELECT MAX(id) FROM installment_plans WHERE owner = ?)'
 
 async function read(
   env: Env,
@@ -51,9 +48,10 @@ async function save(
   await assertOwnedCategory(env, owner, plan.categoryId)
   await assertPatchOwnership(env, owner, payment)
   await assertAmountSignAgainstRow(env, owner, id, payment)
+  const made = newPlan(owner)
   const link = {
-    sets: [`plan_id = ${NEW_PLAN}`, 'installment_index = ?'],
-    values: [owner, plan.startInstallmentIndex],
+    sets: [`plan_id = ${made.sql}`, 'installment_index = ?'],
+    values: [...made.params, plan.startInstallmentIndex],
   }
   const before = [
     ...(saving ? [keyUnusedGuard(env.DB, 'installment_plans', owner, saving.key)] : []),
@@ -71,14 +69,9 @@ async function save(
     updateRowStatement(env, owner, id, payment, link),
     // The edit takes no row when the payment is gone or its new month is full, and then there is no plan either.
     env.DB.prepare(
-      guardSql(`EXISTS (SELECT 1 FROM transactions WHERE id = ? AND owner = ? AND plan_id = ${NEW_PLAN})`),
-    ).bind(id, owner, owner),
-    // The payment is the plan's last one, which completes it (`maybeCompletePlan`).
-    env.DB.prepare(
-      `UPDATE installment_plans SET active = 0
-       WHERE id = ${NEW_PLAN} AND active = 1 AND start_installment_index >= total_count
-         AND EXISTS (SELECT 1 FROM transactions WHERE id = ? AND owner = ? AND cancelled = 0)`,
-    ).bind(owner, id, owner),
+      guardSql(`EXISTS (SELECT 1 FROM transactions WHERE id = ? AND owner = ? AND plan_id = ${made.sql})`),
+    ).bind(id, owner, ...made.params),
+    completePlanStatement(env, owner, made),
     ...(payment.flagId != null ? [maybeApplyAutoLabelStatement(env, owner, id, payment.flagId)] : []),
   ])
   return read(env, owner, id, results[before.length]!.results[0]!.id)

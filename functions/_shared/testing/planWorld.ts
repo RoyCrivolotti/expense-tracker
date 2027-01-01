@@ -3,22 +3,16 @@
  * the real middleware, routes and SQL. It takes the database, as `expenseWorld` does, so that this file needs no Node
  * types. "Now" is 20 May 2026 (`PLAN_DAY`), so a card's plan has the payments up to May filled in by the next read.
  */
-import type { PlanForPayment } from '#src/domain/data/planForPayment.ts'
-import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
+import type { PaymentWithPlan, PlanForPayment } from '#src/domain/data/planForPayment.ts'
 import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
 import { shiftBudgetMonth } from '#src/domain/engine/dates.ts'
 import { onRequestGet as getCube } from '#functions/api/expenses/cube.ts'
-import { onRequestDelete as deletePlan } from '#functions/api/expenses/installment-plans/[id].ts'
-import { onRequestPost as postPlan } from '#functions/api/expenses/installment-plans/index.ts'
-import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from '#functions/api/expenses/transactions/[id].ts'
-import { onRequestDelete as deleteMany } from '#functions/api/expenses/transactions/bulk.ts'
-import { onRequestPost as postPlanOfPayment } from '#functions/api/expenses/transactions/[id]/plan.ts'
-import { onRequestPost as postOne } from '#functions/api/expenses/transactions/index.ts'
 import { onRequestGet as getList } from '#functions/api/expenses/transactions/list.ts'
 import { onRequestGet as getMonths } from '#functions/api/expenses/transactions/months.ts'
 import { onRequestGet as getSummary } from '#functions/api/expenses/transactions/summary.ts'
 import type { SqliteDb } from './correctionWorld'
 import { OTHER, OWNER, createExpenseWorld, type Handler, type World } from './expenseWorld'
+import { requestsOf } from './planRequests'
 
 export const PLAN_DAY = '2026-05-20'
 
@@ -87,50 +81,12 @@ function formOf(mine: Ids) {
     },
     seenPlanId: seen,
   })
-  return { sofa, planned }
-}
-
-function requestsOf(world: World) {
-  const ask = (
-    id: number,
-    body: unknown,
-    headers: Record<string, string>,
-    email = OWNER,
-  ) => world.call(postPlanOfPayment, { method: 'POST', params: { id: `${id}` }, body, email, headers })
-
-  return {
-    save: async (row: object) => (await world.call(postOne, { method: 'POST', body: row })).json<Transaction>(),
-    send: (
-      id: number,
-      body: unknown,
-      key: string,
-      email?: string,
-    ) => ask(id, body, { [REQUEST_KEY_HEADER]: key }, email),
-    sendWithoutKey: (
-      id: number,
-      body: unknown,
-    ) => ask(id, body, {}),
-    /** The plan alone, as a page that is older than the one request sends it before its edit. */
-    makePlan: (
-      body: PlanForPayment,
-      key: string,
-      email = OWNER,
-    ) => world.call(postPlan, { method: 'POST', body: body.plan, email, headers: { [REQUEST_KEY_HEADER]: key } }),
-    edit: (
-      id: number,
-      body: object,
-      email = OWNER,
-    ) => world.call(patchOne, { method: 'PATCH', params: { id: `${id}` }, body, email }),
-    drop: (
-      id: number,
-      email = OWNER,
-    ) => world.call(deleteOne, { method: 'DELETE', params: { id: `${id}` }, email }),
-    dropMany: (
-      ids: number[],
-      email = OWNER,
-    ) => world.call(deleteMany, { method: 'DELETE', body: { ids }, email }),
-    dropPlan: (id: number) => world.call(deletePlan, { method: 'DELETE', params: { id: `${id}` } }),
-  }
+  /** The same for a payment that is not saved yet, as the form adds it with its plan. */
+  const bought = (
+    row: ReturnType<typeof sofa>,
+    asked?: Asked,
+  ): PaymentWithPlan => ({ payment: { ...row, amountCents: asked?.now ?? 3_334 }, plan: planned(row, asked).plan })
+  return { sofa, planned, bought }
 }
 
 /** What the screens and the database show. Times are the real clock's, so a reading leaves them out. */

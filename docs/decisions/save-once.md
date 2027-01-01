@@ -25,8 +25,14 @@ the row. Another sending finds the rows by that key and is answered with them.
 - **The same key with other content is a 409** (`saved-differently`) that carries what was saved, so a page can say
   so. No page sends it now; it stands behind the rule above. The hash is of what was asked, so an edit of the row since does not make it look new.
 - **A row deleted since is not remembered**, so adding it again adds it.
-- **A payment made together with its plan** carries the plan's key. A read of the ledger may have filled in the plan's due
-  payments before it arrives, so it takes over the row with its number instead of being refused as a second one.
+- **A new payment and its plan are one request**, `POST /transactions/with-plan` with `{ payment, plan }`, saved in one
+  batch with the key on both. As two, a read in between filled the payment in from the plan, and when the payment was
+  then refused (its flag deleted on another device, say) that copy stayed and the next press added another. The payment's
+  key is what says it was saved, since its plan can be deleted or changed by then. When the payment was deleted and the
+  plan kept, a repeat puts the payment back on that plan.
+- **An app opened before that** sends the plan and then the payment, with the plan's key on both, until it is loaded
+  again. A read may have filled in the plan's due payments before the payment arrives, so it takes over the row with its
+  number instead of being refused as a second one.
 - **A plan for a payment that is already saved is one request**, `POST /transactions/:id/plan` with
   `{ payment, plan, seenPlanId }`, which makes the plan and puts the payment on it in one batch, with the plan's key. As
   a plan and then an edit, any read in between, the page's own included, found a plan with no payment and filled in what
