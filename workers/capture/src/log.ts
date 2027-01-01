@@ -18,6 +18,8 @@ export type CaptureReason =
   | 'not-configured'
   | 'key-rejected'
   | 'bad-body'
+  /** A shortcut that was just given its key said so. Nothing is stored but that the key was used. */
+  | 'hello'
   | 'too-many-sources'
   | 'daily-cap'
   /** The push's Date cannot be read, is more than a week old, or is dated more than two days ahead of the server's clock: counted as unread. */
@@ -39,7 +41,7 @@ export type CaptureReason =
 export interface CaptureLogLine {
   event: 'capture'
   /** What became of the request. */
-  outcome: 'stored' | 'replay' | 'dropped' | 'refused' | 'limited' | 'error'
+  outcome: 'stored' | 'hello' | 'replay' | 'dropped' | 'refused' | 'limited' | 'error'
   /** Why, in a fixed vocabulary of short words, so a search for one finds every case. */
   reason: CaptureReason
   /** The status the phone was given. */

@@ -277,7 +277,7 @@ lately": the newest stored push (`capture_events`) is more than 3 days old (`STA
 with the time, otherwise, and with "N of M unread in the last 7 days" when some pushes were unread. In any state, when
 requests from the person's keys over the last week could not be read (`malformed`), it says how many and to check the
 shortcut's fields, in place of "nothing has reached the app", and that a bank app whose name has no Latin letters or
-digits needs a typed `source` field. While the read is out the card says only "Checking", and when it fails it shows the error alone, never a claim about the phone. It is information only: there is no banner, reconciliation or notification, so a stopped
+digits can be given a typed `source` field (none is needed when the shortcut sends the app's identifier as `bundle`). While the read is out the card says only "Checking", and when it fails it shows the error alone, never a claim about the phone. It is information only: there is no banner, reconciliation or notification, so a stopped
 automation is noticed only by the person.
 
 The address is the `CAPTURE_ENDPOINT` Pages variable of the environment, a plain variable holding the Worker's address.

@@ -116,8 +116,11 @@ A **source word** is the label of one bank app's pushes: lowercase `a-z`, digits
 starting with a letter or digit (`isSourceWord` in [`source.ts`](../src/domain/capture/source.ts), used by the Worker
 and by the card-link route). The shortcut sends the notification's App name as `app`, and the Worker folds it into the
 word (`sourceWordOf`): lowercased, accents dropped, every run of other characters a hyphen, trimmed, so "SampleCards"
-is `samplecards` and "Bank 24 Online" is `bank-24-online`. A name with nothing left is a 400, so a bank app whose name has no Latin letter or digit (one written in another
-script) needs a typed `source` word. An older shortcut sends a typed
+is `samplecards` and "Bank 24 Online" is `bank-24-online`. When nothing of the name is left, because iOS gave none or it is
+written in another script, the word is made from the app's identifier if the shortcut sends one as `bundle`
+(`com.example.cards` is `com-example-cards`; a word over 32 characters keeps its first 24 and ends in seven that stand
+for the whole identifier, so two long ones are not taken for each other). With neither it is a 400, and the shortcut needs
+a typed `source` word. An older shortcut sends a typed
 `source` word instead, and a valid one wins over `app`, so its templates and card links keep their word. Every word is
 read the same way, and nothing in the app depends on which word it is: it keeps one bank's templates and card links
 apart from another's, and the Settings screens show it as it is. The word `-` is never a source: it is where
