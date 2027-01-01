@@ -6,6 +6,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **"Not saved" no longer covers "Save changes".** On a small phone the button could be the last thing in sight, just where the line comes up. The form now moves up by as much as the line needs.
 - **The amounts beside a chart are each written once.** With a payment of 1,50 € Trend could say "1 €" twice, and Net worth over time said the same amount on every line when a balance had moved by cents.
+- **The amounts beside a Goals chart are whole in every currency.** In Swiss francs, for one, every amount from 100 to 500 lost its first digit and read as the same one. The plot now starts as far in as the longest amount needs.
 
 ## January 2027 (Connect an iPhone with one button)
 

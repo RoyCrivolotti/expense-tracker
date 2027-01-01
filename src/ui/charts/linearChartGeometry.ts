@@ -13,6 +13,8 @@ const QUIET_TICKS = 3
 /** The height an axis label needs clear between it and the next, in px (they are 11px, charts.module.css). */
 const LABEL_GAP_PX = 16
 export const PAD = { top: 16, right: 16, bottom: 28, left: 56 }
+/** From an amount beside the chart to the plot. */
+export const AMOUNT_GAP = 8
 /** How far in from the borders the words of a chart drawn edge to edge stay, which is where the page's own text starts. */
 export const EDGE_INSET = 16
 /** How far in from the borders the focused place is marked at least, so its dots are whole at the first and the last. */
@@ -40,17 +42,20 @@ export interface AxisOptions {
   grid: 'quiet' | undefined
   topAtGridline: boolean | undefined
   edgeToEdge: boolean | undefined
+  /** The room left of the plot for the amounts beside it, which a chart drawn edge to edge has inside. */
+  left: number
 }
 
 /** The plot's sides, and where its words may be: inside them, or clear of the screen's borders where they reach those. */
 function plotSides(
   width: number,
   edgeToEdge: boolean,
+  left: number,
 ) {
   if (edgeToEdge)
     return { left: 0, right: width, innerW: width, textLeft: EDGE_INSET, textRight: width - EDGE_INSET, edgeToEdge }
   const right = width - PAD.right
-  return { left: PAD.left, right, innerW: right - PAD.left, textLeft: PAD.left, textRight: right, edgeToEdge }
+  return { left, right, innerW: right - left, textLeft: left, textRight: right, edgeToEdge }
 }
 
 export function useGeometry(
@@ -59,15 +64,15 @@ export function useGeometry(
   height: number,
   axis: AxisOptions,
 ) {
-  const { refLines, yDomainMax, fitDomain, padTop: padTopProp, places = 0, grid, topAtGridline = false } = axis
+  const { refLines, yDomainMax, fitDomain, padTop: padTopProp, places = 0, grid, topAtGridline = false, left } = axis
   const edgeToEdge = axis.edgeToEdge ?? false
+  const sides = useMemo(() => plotSides(width, edgeToEdge, left), [width, edgeToEdge, left])
   return useMemo(() => {
     // Kept inside the box: a padTop at or past the plot's bottom edge would give the clip
     // path a negative height and draw nothing, and a negative one pushes the plot off the top.
     const padTop = Math.max(0, Math.min(padTopProp ?? PAD.top, height - PAD.bottom - 1))
     const n = Math.max(places, ...series.filter((s) => s.kind !== 'scatter' && s.kind !== 'band').map(placesOf))
     const innerH = height - padTop - PAD.bottom
-    const sides = plotSides(width, edgeToEdge)
     const areaSeries = series.filter((s) => s.kind === 'area')
     const stackedBands = stackAreas(areaSeries.map((a) => a.values))
     const stackedValues = stackedBands.flatMap((b) => [...b.lo, ...b.hi])
@@ -115,7 +120,7 @@ export function useGeometry(
       scaleY,
       xForIndex,
     }
-  }, [series, width, height, refLines, yDomainMax, fitDomain, padTopProp, places, grid, topAtGridline, edgeToEdge])
+  }, [series, sides, height, refLines, yDomainMax, fitDomain, padTopProp, places, grid, topAtGridline])
 }
 
 /**

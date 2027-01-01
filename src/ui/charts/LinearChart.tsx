@@ -10,7 +10,8 @@ import { useChartFocus, type ChartFocusOptions } from './useChartFocus'
 import { useSvgAnchor } from './useSvgAnchor'
 import type { ScatterPoint } from './linearScale'
 import type { ValueTagSpec } from './valueTags'
-import { useChartBox, useGeometry, type AxisOptions, type ChartGeometry } from './linearChartGeometry'
+import { useChartBox, type ChartGeometry } from './linearChartGeometry'
+import { useRoomyGeometry } from './useRoomyGeometry'
 import { ChartFocusLayers, ChartLineLayers, ChartPlotLayers } from './linearChartLayers'
 import { ChartEdgeValueLabels } from './chartAxisLabels'
 import { ChartMarkLayers } from './linearChartMarkLayers'
@@ -157,12 +158,6 @@ export interface LinearChartProps {
   extremes?: ChartExtremeMarks | undefined
 }
 
-/** What sets the chart's value axis, read off its props. */
-function axisOf(props: LinearChartProps): AxisOptions {
-  const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge } = props
-  return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge }
-}
-
 /** The readings drawn as dots, one list a series, in the order they are joined. */
 function readingsOf(series: ChartSeries[]): ScatterPoint[][] {
   return series
@@ -252,7 +247,7 @@ export function LinearChart(props: LinearChartProps) {
   // The viewBox is the wrapper's width in CSS pixels, so text, strokes and hit areas
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
-  const geo = useGeometry(series, width, drawnHeight, axisOf(props))
+  const geo = useRoomyGeometry(svgRef, props, width, drawnHeight)
   const { place, handlers, focusX, tip, showsTooltip, ...floats } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.
