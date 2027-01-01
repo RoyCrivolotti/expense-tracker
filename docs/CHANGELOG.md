@@ -26,7 +26,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 ## January 2027 (A tap on the Dashboard chart's card)
 
-- **In Safari, a tap on the card of a day no longer changes what the month is compared with.** In the month in progress, on a small phone, a thin strip of "Last month" showed past the card's top edge, and a tap well inside the card could press it and close the card.
+- **In Safari, a tap on the card of a day no longer changes what the month is compared with.** In the month in progress, on a phone, a thin strip of "Last month" showed past the card's top edge, and a tap well inside the card could press it and close the card.
 
 ## January 2027 (A bank app with no name)
 
