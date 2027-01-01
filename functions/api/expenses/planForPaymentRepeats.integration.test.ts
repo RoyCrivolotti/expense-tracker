@@ -115,14 +115,29 @@ describe('the same request again', () => {
     expect(await w.ledger()).toEqual(change.ledger)
   })
 
-  it.each([
-    ['the same press', PRESS],
-    ['a later one', LATER],
-  ])('makes a plan again that was deleted since, with the edit it came with, for %s', async (_what, key) => {
+  interface Ended {
+    ends: (
+      id: number,
+      planId: number,
+    ) => Promise<Response>
+    key: string
+  }
+  const deleted: Ended['ends'] = (
+    _id,
+    planId,
+  ) => w.dropPlan(planId)
+  const emptied: Ended['ends'] = (id) => w.edit(id, { planId: null })
+  it.each<[string, Ended]>([
+    ['deleted since, for the same press', { ends: deleted, key: PRESS }],
+    ['deleted since, for a later one', { ends: deleted, key: LATER }],
+    ['emptied since, for the same press', { ends: emptied, key: PRESS }],
+    ['emptied since, for a later one', { ends: emptied, key: LATER }],
+  ])('makes a plan again that was %s, with the edit it came with', async (_what, { ends, key }) => {
     const { id } = await w.save()
     const { plan } = await planIt(id)
-    await w.dropPlan(plan.id)
+    await ends(id, plan.id)
     await w.edit(id, { amountCents: 1, description: 'Chair' })
+    expect(await w.ledger()).toEqual([['2026-05', 1, null]])
     expect(await planIt(id, key)).toMatchObject({ transaction: { id, amountCents: 3_334, description: 'Sofa' } })
     expect(await w.ledger()).toEqual(SAVED)
     expect(w.plans()).toHaveLength(1)
@@ -199,10 +214,6 @@ describe('asked for again in another way', () => {
   }
   const oldPageEdits: Act = (id) => w.edit(id, { ...w.planned(w.sofa()).payment, planId: oldPlan, installmentIndex: 1 })
   const oldPageTakesItBack: Act = () => w.dropPlan(oldPlan)
-  const TWICE: Shown[] = [
-    ['2026-05', 3_334, 1],
-    ['2026-05', 3_333, 1],
-  ]
 
   interface Order {
     acts: Act[]
@@ -224,6 +235,10 @@ describe('asked for again in another way', () => {
       { acts: [now, later, shown, now], answers: [201, 409, 201, 409], ledger: SAVED, plans: 1 },
     ],
     [
+      'on an old page after a new one',
+      { acts: [now, oldPagePlans, oldPageEdits], answers: [201, 201, 200], ledger: SAVED, plans: 1 },
+    ],
+    [
       'on a new page after an old one',
       { acts: [oldPagePlans, oldPageEdits, now], answers: [201, 200, 409], ledger: SAVED, plans: 1 },
     ],
@@ -239,10 +254,6 @@ describe('asked for again in another way', () => {
   // A page opened before this request existed sends a plan and then an edit until it is loaded again.
   it.each<[string, Order]>([
     ['nothing reads in between', { acts: [oldPagePlans, oldPageEdits], answers: [201, 200], ledger: SAVED, plans: 1 }],
-    [
-      'the payment is put on a plan by a new page first',
-      { acts: [now, oldPagePlans, oldPageEdits], answers: [201, 201, 200], ledger: TWICE, plans: 2 },
-    ],
   ])('ends for an old page as it did before, where %s', async (_what, { acts, answers, ledger, plans }) => {
     const { id } = await w.save()
     const statuses: number[] = []

@@ -27,7 +27,12 @@ import {
   patchAfterInstallmentPlanDelete,
   patchAfterPlanForPayment,
 } from '#src/ui/planningPatches.ts'
-import { patchAfterStatementPaid } from '#src/ui/datasetPatches.ts'
+import {
+  patchAfterBulkDelete,
+  patchAfterStatementPaid,
+  patchAfterTransactionDelete,
+  patchAfterTransactionUpdate,
+} from '#src/ui/datasetPatches.ts'
 import {
   OWNER,
   createExpenseWorld,
@@ -43,9 +48,11 @@ import { onRequestDelete as deleteCategory } from './categories/[id]'
 import { onRequestDelete as deleteLabel } from './labels/[id]'
 import { onRequestGet as getReference } from './reference'
 import { onRequestPut as putStatement } from './statements/index'
+import { onRequestDelete as deleteMany } from './transactions/bulk'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
+import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from './transactions/[id]'
 import { onRequestPost as postPlanOfPayment } from './transactions/[id]/plan'
 
 const SLOW = 120_000
@@ -62,6 +69,9 @@ function routeFetch(world: World) {
     [/^\/api\/expenses\/installment-plans$/, 'POST', postPlan],
     [/^\/api\/expenses\/installment-plans\/(\d+)$/, 'DELETE', deletePlan],
     [/^\/api\/expenses\/transactions\/(\d+)\/plan$/, 'POST', postPlanOfPayment],
+    [/^\/api\/expenses\/transactions\/bulk$/, 'DELETE', deleteMany],
+    [/^\/api\/expenses\/transactions\/(\d+)$/, 'PATCH', patchOne],
+    [/^\/api\/expenses\/transactions\/(\d+)$/, 'DELETE', deleteOne],
     [/^\/api\/expenses\/flags\/(\d+)$/, 'PATCH', patchFlag],
     [/^\/api\/expenses\/labels\/(\d+)$/, 'DELETE', deleteLabel],
     [/^\/api\/expenses\/categories\/(\d+)$/, 'DELETE', deleteCategory],
@@ -258,22 +268,27 @@ async function freshList(filter: TxnFilter) {
   return listOf(pager)
 }
 
+/** A page opened on the seeded ledger, after `first` has added to it: what it holds, and its list. */
+async function openPage(first = () => Promise.resolve()) {
+  pinClock('2026-08-20')
+  const sqlite = migratedDatabase()
+  sqlite.exec('PRAGMA foreign_keys = OFF')
+  seedDataset(sqlite, OWNER, source)
+  world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
+  vi.stubGlobal('fetch', routeFetch(world))
+  await first()
+  const session = new LedgerSession(apiLedgerParts, { policy: WINDOWED })
+  await session.open()
+  const pager = new TransactionPager(apiLedgerParts)
+  pager.attach()
+  return { session, pager }
+}
+
 describe('a write the server cascades, in a window', () => {
-  const policy = WINDOWED
   it.each([1, 2, 3, 4])(
     'refreshes the list only when patch() says so, and the list then equals a fresh read (order %i)',
     async (seed) => {
-      pinClock('2026-08-20')
-      const sqlite = migratedDatabase()
-      sqlite.exec('PRAGMA foreign_keys = OFF')
-      seedDataset(sqlite, OWNER, source)
-      world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-      vi.stubGlobal('fetch', routeFetch(world))
-      const session = new LedgerSession(apiLedgerParts, { policy })
-      await session.open()
-      const pager = new TransactionPager(apiLedgerParts)
-      pager.attach()
-
+      const { session, pager } = await openPage()
       for (const step of shuffled(STEPS, seed)) {
         const filter = step.filter(months)
         pager.setFilter(filter)
@@ -293,3 +308,72 @@ describe('a write the server cascades, in a window', () => {
     SLOW,
   )
 })
+
+type Taken = (id: number) => Promise<(d: ExpenseDataset) => ExpenseDataset>
+const TAKEN: [string, Taken, number][] = [
+  [
+    'taken off it',
+    async (id) => {
+      const row = await apiDataSource.updateTransaction(id, { planId: null })
+      return (d) => patchAfterTransactionUpdate(d, row)
+    },
+    1,
+  ],
+  [
+    'deleted',
+    async (id) => {
+      await apiDataSource.deleteTransaction(id)
+      return (d) => patchAfterTransactionDelete(d, id)
+    },
+    0,
+  ],
+  [
+    'deleted in a selection',
+    async (id) => {
+      await apiDataSource.deleteTransactions([id])
+      return (d) => patchAfterBulkDelete(d, [id])
+    },
+    0,
+  ],
+]
+
+it.each(TAKEN)(
+  "a card plan's only payment %s: the page has no plan, and its list the payment no second time",
+  async (_how, take, left) => {
+    const month = months[months.length - 1]!
+    const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+    let planId = 0
+    const { session, pager } = await openPage(async () => {
+      const plan = {
+        description: row.description,
+        totalCount: 8,
+        amountCents: row.amountCents,
+        accountId: VISA,
+        categoryId: CAT.groceries,
+        type: 'expense' as const,
+        anchorBudgetMonth: month,
+        startInstallmentIndex: 2,
+        active: true,
+      }
+      planId = (await apiDataSource.addPlanToTransaction(row.id, { payment: {}, plan, seenPlanId: null })).plan.id
+    })
+    const plans = () => session.getState().held!.reference.installmentPlans.map((p) => p.id)
+    expect(plans()).toContain(planId)
+    pager.setFilter(recent(months))
+    const before = await listOf(pager)
+    const same = (rows: typeof before.rows) =>
+      rows.filter(
+        (t) => t.budgetMonth === month && t.description === row.description && t.amountCents === row.amountCents,
+      )
+    expect(same(before.rows).map((t) => t.id)).toEqual([row.id])
+
+    applyWrite(session, pager, await take(row.id))
+    expect(plans()).not.toContain(planId)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    const shown = await listOf(pager)
+    expect(plans()).not.toContain(planId)
+    expect(same(shown.rows)).toHaveLength(left)
+    expect(comparable(shown.rows)).toEqual(comparable((await freshList(recent(months))).rows))
+  },
+  SLOW,
+)

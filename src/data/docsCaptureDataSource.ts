@@ -18,6 +18,8 @@ import type {
 } from '../types'
 import type { LedgerSource, NewAccount, NewCategory, NewGoalScenario, NewTransaction } from './dataSource'
 import { defaultExpenseSettings } from '../domain/engine/defaults'
+import { withoutSettlement } from '../domain/engine/flagGroups'
+import { withoutEmptiedPlans } from '../domain/engine/installments'
 import { parseDemoFixture } from './csvDataSource'
 import { byApiOrder } from '../domain/ledger'
 import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
@@ -32,7 +34,7 @@ let nextFlagId = 970_100
 let nextLabelId = 990_100
 let nextAttachmentId = 960_100
 
-const planState = () => ({ plans: loadedPlans, rows: loaded, accounts: baseline?.accounts ?? [] })
+const planState = () => ({ plans: loadedPlans, rows: loaded })
 
 function stubTxn(input: NewTransaction): Transaction {
   nextId += 1
@@ -120,6 +122,13 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
   })
 }
 
+/** The rows after a write, and the plans with them: a card's plan goes with its last payment, as the API has it. */
+function replaceRows(rows: Transaction[]): void {
+  const left = withoutEmptiedPlans(loadedPlans, baseline?.accounts ?? [], loaded, rows)
+  loadedPlans = left.plans
+  loaded = left.transactions
+}
+
 /**
  * What the API's delete does to the ledger: the rows go with their receipts, and anything a deleted reimbursement
  * covered is owed again. Answers how many of `ids` were there to delete, as the bulk route does.
@@ -127,14 +136,8 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
 function removeTransactions(ids: number[]): number {
   const gone = new Set(ids.filter((id) => loaded.some((t) => t.id === id)))
   if (gone.size === 0) return 0
-  loaded = loaded
-    .filter((t) => !gone.has(t.id))
-    .map((t) => {
-      if (t.settledBy === undefined || !gone.has(t.settledBy)) return t
-      const released = { ...t }
-      delete released.settledBy
-      return released
-    })
+  const released = (t: Transaction) => (t.settledBy !== undefined && gone.has(t.settledBy) ? withoutSettlement(t) : t)
+  replaceRows(loaded.filter((t) => !gone.has(t.id)).map(released))
   loadedAttachments = loadedAttachments.filter((a) => !gone.has(a.transactionId))
   return gone.size
 }
@@ -169,10 +172,10 @@ export const docsCaptureDataSource: LedgerSource = {
       ? ({ ...existing, ...patch } as Transaction)
       : stubTxn({ ...patch, id } as NewTransaction & { id: number })
     const withLabel = withAutoLabel(merged, loadedFlags)
-    loaded = loaded.map((t) => (t.id === id ? withLabel : t))
+    replaceRows(loaded.map((t) => (t.id === id ? withLabel : t)))
     return Promise.resolve(withLabel)
   },
-  addPlanToTransaction: docsCapturePlanForPayment(() => docsCaptureDataSource, planState),
+  addPlanToTransaction: docsCapturePlanForPayment(() => docsCaptureDataSource),
   // Was missing entirely, so anything routed through the bulk path — the
   // bulk-edit sheet, and recording a reimbursement — threw
   // "not a function" against the capture source.

@@ -6,9 +6,9 @@ import { toAccount, toStatement, toStoredTxn, type AccountRow, type StatementRow
 import { descriptionNorm } from './descriptionNorm'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
-import { maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
+import { deleteEmptiedPlanStatements, maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
 import type { TxnPatch } from './dbTransactionPatch'
-import { patchableKeys, updateRowStatement, whyNotUpdated } from './dbTransactionRowUpdate'
+import { patchableKeys, updateRow, whyNotUpdated } from './dbTransactionRowUpdate'
 import { assertAmountSignAgainstRow, assertPatchOwnership } from './dbWriteGuards'
 import { monthFull, roomForOneSql } from './monthRoom'
 import { asReturned, gone, withUnteaching } from './adapters/d1CaptureCorrections'
@@ -178,7 +178,7 @@ async function writePatch(
   if (patchableKeys(patch).length === 0 && link.sets.length === 0) throw new HttpError(400, 'Empty patch')
   await assertPatchOwnership(env, owner, patch)
   await assertAmountSignAgainstRow(env, owner, id, patch)
-  const row = await updateRowStatement(env, owner, id, patch, link).first<TxnRow>()
+  const row = await updateRow(env, owner, id, patch, link)
   if (!row) throw await whyNotUpdated(env, owner, id, patch)
   if (patch.settledBy != null) await reportSnapshotStatement(env, owner, patch.settledBy).run()
   if (patch.flagId != null) await maybeApplyAutoLabelStatement(env, owner, row.id, patch.flagId).run()
@@ -196,7 +196,7 @@ async function writePatch(
  * without its attachment rows leaves metadata whose byte_size keeps counting
  * against the owner's storage quota, reachable from no UI, forever. Deleting the
  * R2 bytes is the caller's job afterwards (see deleteWithReceipts);
- * an R2 delete cannot join a D1 batch.
+ * an R2 delete cannot join a D1 batch. A card plan goes with its last payment, for the reason in `dbPlanLink.ts`.
  *
  * A row that is missing or not the owner's is not an error: the two cannot be told apart, and a delete whose answer was
  * lost is repeated by the browser, so the repeat has to end the way the first one did. What the row's saved payment
@@ -216,6 +216,7 @@ async function removeOne(
   id: number,
 ): Promise<void> {
   await env.DB.batch([
+    ...deleteEmptiedPlanStatements(env, owner, [id]),
     env.DB.prepare('DELETE FROM transaction_attachments WHERE transaction_id = ? AND owner = ?').bind(id, owner),
     // Belt-and-suspenders alongside transaction_labels' own ON DELETE CASCADE
     // (migration 0028) — see that migration's comment on why the cascade alone

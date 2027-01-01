@@ -3,7 +3,7 @@ import { BULK_REVISION_MESSAGE } from '../domain/data/bulkEdit'
 import { SavedDifferentlyError, askedForPlan, askedForPlanOfPayment } from '../domain/data/savedRequest'
 import type { NewGoalScenario, NewInstallmentPlan } from '../domain/data/dataSource'
 import type { ExpensePlanning } from '../domain/ports/expensePlanning'
-import { offPlan, withoutEmptiedPlans } from '../domain/engine/installments'
+import { offPlan } from '../domain/engine/installments'
 import type { GoalScenario, InstallmentPlan } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { assertOwnedAccount, assertOwnedCategory } from './inMemoryGuards'
@@ -114,16 +114,12 @@ export const addPlanToTransaction: Op<'addPlanToTransaction'> = async (
     return saved
   }
   const { seenPlanId } = input
-  const rows = [...store.transactions]
-  const row = rows.find((t) => t.id === id)
+  const row = store.transactions.find((t) => t.id === id)
   if (row && (row.planId ?? null) !== seenPlanId) throw new RepoHttpError(409, BULK_REVISION_MESSAGE)
   const plan = await createInstallmentPlan(state, owner, input.plan)
   const link = { planId: plan.id, installmentIndex: plan.startInstallmentIndex }
   try {
     const transaction = await updateTransaction(state, owner, id, { ...input.payment, ...link })
-    const left = withoutEmptiedPlans(store.installmentPlans, store.accounts, rows, store.transactions)
-    store.installmentPlans = left.plans
-    store.transactions = left.transactions
     if (requestKey !== undefined) store.savedUnder.set(`plan:${requestKey}`, { ids: [plan.id], asked })
     return { transaction, plan }
   } catch (error) {

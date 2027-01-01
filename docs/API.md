@@ -255,7 +255,7 @@ single-row routes beside them. `POST /transactions`, `/transactions/bulk`, `/tra
   table and in three indexes against the written-row allowance (100,000 a day on the Free plan).
 - **`DELETE /transactions/bulk`** with `{ ids }` answers `{ deleted, requested }`. The ids are checked before anything is
   read or removed. The rows, their receipt rows and label links then go in one batch, and `settled_by` is cleared on any
-  row a deleted payment had settled. The receipt files are removed after that, best effort, so a refused or failed
+  row a deleted payment had settled. A plan on a deferred account goes with its last payment, also when `PATCH /transactions/:id` takes that one off it. The receipt files are removed after that, best effort, so a refused or failed
   delete never costs a file (receipts are in no backup), and a file the bucket then fails to delete is left behind and
   costs only space. `DELETE /transactions/:id` does the same. It answers `{ ok: true }` for a row that is already gone or
   is not the caller's (the two look alike), because the browser repeats a delete whose answer it never saw. There is no

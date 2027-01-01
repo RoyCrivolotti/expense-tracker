@@ -6,10 +6,12 @@
 import type { PlanForPayment } from '#src/domain/data/planForPayment.ts'
 import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
 import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
+import { shiftBudgetMonth } from '#src/domain/engine/dates.ts'
 import { onRequestGet as getCube } from '#functions/api/expenses/cube.ts'
 import { onRequestDelete as deletePlan } from '#functions/api/expenses/installment-plans/[id].ts'
 import { onRequestPost as postPlan } from '#functions/api/expenses/installment-plans/index.ts'
 import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from '#functions/api/expenses/transactions/[id].ts'
+import { onRequestDelete as deleteMany } from '#functions/api/expenses/transactions/bulk.ts'
 import { onRequestPost as postPlanOfPayment } from '#functions/api/expenses/transactions/[id]/plan.ts'
 import { onRequestPost as postOne } from '#functions/api/expenses/transactions/index.ts'
 import { onRequestGet as getList } from '#functions/api/expenses/transactions/list.ts'
@@ -114,8 +116,16 @@ function requestsOf(world: World) {
     edit: (
       id: number,
       body: object,
-    ) => world.call(patchOne, { method: 'PATCH', params: { id: `${id}` }, body }),
-    drop: (id: number) => world.call(deleteOne, { method: 'DELETE', params: { id: `${id}` } }),
+      email = OWNER,
+    ) => world.call(patchOne, { method: 'PATCH', params: { id: `${id}` }, body, email }),
+    drop: (
+      id: number,
+      email = OWNER,
+    ) => world.call(deleteOne, { method: 'DELETE', params: { id: `${id}` }, email }),
+    dropMany: (
+      ids: number[],
+      email = OWNER,
+    ) => world.call(deleteMany, { method: 'DELETE', body: { ids }, email }),
     dropPlan: (id: number) => world.call(deletePlan, { method: 'DELETE', params: { id: `${id}` } }),
   }
 }
@@ -168,21 +178,26 @@ export function createPlanWorld(
   const form = formOf(mine)
   const requests = requestsOf(world)
   const save = (row: object = form.sofa()) => requests.save(row)
+  let made = 0
 
   /**
-   * A plan of five from March with the payments `numbers` on it, none of them by a read. Returns the plan's id and each
-   * payment's row and id by its number.
+   * A plan with the payments `numbers` on it, none of them by a read: five of 20,00 € from March unless `over` and
+   * `count` say otherwise. Returns the plan's id and each payment's row and id by its number.
    */
   async function onPlan(
     over: Partial<Transaction>,
     numbers: number[],
+    count = 5,
   ) {
-    const row = form.sofa({ ...over, budgetMonth: '2026-03', date: '2026-03-04', amountCents: 2_000 })
-    const asked = form.planned(row, { count: 5, now: 2_000, each: 2_000 })
-    const plan = await (await requests.makePlan(asked, 'the-press-of-its-plan')).json<InstallmentPlan>()
+    const at = numbers[0]!
+    const first = form.sofa({ budgetMonth: '2026-03', amountCents: 2_000, ...over })
+    const row = { ...first, date: `${first.budgetMonth}-04` }
+    const asked = form.planned(row, { count, at, now: first.amountCents, each: Math.abs(first.amountCents) })
+    made += 1
+    const plan = await (await requests.makePlan(asked, `the-press-of-plan-${made}`)).json<InstallmentPlan>()
     const of: Record<number, { row: typeof row; id: number }> = {}
     for (const number of numbers) {
-      const budgetMonth = `2026-0${number + 2}`
+      const budgetMonth = shiftBudgetMonth(row.budgetMonth, number - at)
       const paid = { ...row, budgetMonth, date: `${budgetMonth}-04` }
       const { id } = await save({ ...paid, planId: plan.id, installmentIndex: number })
       of[number] = { row: paid, id }

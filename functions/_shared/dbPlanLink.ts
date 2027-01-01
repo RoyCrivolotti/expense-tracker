@@ -87,22 +87,24 @@ export async function maybeCompletePlan(
  * on a debit account each payment is logged by hand and a plan with none yet is a plan like any other, and a cancelled
  * payment is none, so one that is left behind comes off the plan. `withoutEmptiedPlans` is the same rule for the page.
  *
- * First in the batch that takes the payments off, so what each is on is read in that batch.
+ * First in the batch that takes the payments off, so what each is on is read in that batch. `stayOn` is the plan that
+ * they are on afterwards, if any.
  */
 export function deleteEmptiedPlanStatements(
   env: Env,
   owner: string,
   ids: number[],
+  stayOn: number | null = null,
 ): D1PreparedStatement[] {
   const list = idList(ids)
   const emptied = `SELECT p.id FROM installment_plans p
      JOIN accounts a ON a.id = p.account_id AND a.owner = p.owner AND a.settlement = 'deferred'
-     WHERE p.owner = ? AND p.id IN (SELECT plan_id FROM transactions WHERE owner = ? AND id ${IN_ID_LIST})
+     WHERE p.owner = ? AND p.id IS NOT ? AND p.id IN (SELECT plan_id FROM transactions WHERE owner = ? AND id ${IN_ID_LIST})
        AND NOT EXISTS (
          SELECT 1 FROM transactions t
          WHERE t.owner = p.owner AND t.plan_id = p.id AND t.cancelled = 0 AND NOT (t.id ${IN_ID_LIST})
        )`
-  const which = [owner, owner, list, list]
+  const which = [owner, stayOn, owner, list, list]
   return [
     env.DB.prepare(
       `UPDATE transactions SET plan_id = NULL, installment_index = NULL

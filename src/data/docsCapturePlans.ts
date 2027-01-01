@@ -1,5 +1,5 @@
-import { offPlan, withoutEmptiedPlans } from '../domain/engine/installments'
-import type { Account, InstallmentPlan, Transaction } from '../types'
+import { offPlan } from '../domain/engine/installments'
+import type { InstallmentPlan, Transaction } from '../types'
 import type { LedgerSource, NewInstallmentPlan } from './dataSource'
 
 type PlanWrites = Pick<LedgerSource, 'createInstallmentPlan' | 'updateInstallmentPlan' | 'deleteInstallmentPlan'>
@@ -64,23 +64,16 @@ export function docsCapturePlanWrites(
 
 /**
  * The plan and then the payment's edit. Nothing reads this source between the two, so they need not be one write, and
- * one page uses it, so what that page saw is never out of date. A card plan left with no payment goes, as the API has it.
+ * one page uses it, so what that page saw is never out of date.
  */
 export const docsCapturePlanForPayment =
-  (
-    source: () => LedgerSource,
-    state: () => PlanState & { accounts: readonly Account[] },
-  ): NonNullable<LedgerSource['addPlanToTransaction']> =>
+  (source: () => LedgerSource): NonNullable<LedgerSource['addPlanToTransaction']> =>
   async (
     id,
-    { payment, plan: input, seenPlanId },
+    { payment, plan: input },
   ) => {
     const plan = await source().createInstallmentPlan!(input)
     const patch = { ...payment, planId: plan.id, installmentIndex: plan.startInstallmentIndex }
-    const before = state().rows
     const transaction = await source().updateTransaction!(id, patch)
-    const { plans, accounts, rows } = state()
-    const left = withoutEmptiedPlans(plans, accounts, before, rows).plans
-    if (seenPlanId !== null && !left.some((p) => p.id === seenPlanId)) await source().deleteInstallmentPlan!(seenPlanId)
     return { plan, transaction }
   }
