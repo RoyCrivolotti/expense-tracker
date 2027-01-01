@@ -167,6 +167,9 @@ describe('what deleting means, and the trip', () => {
     await waitFor(() => expect(title).toHaveFocus())
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(title).toHaveFocus()
+    // It is above what scrolls, and sticks where the whole sheet has to.
+    expect(title.parentElement).toBe(sheet())
+    expect(getComputedStyle(title).position).toBe('sticky')
     for (const point of words.POINTS) expect(within(sheet()).getByText(point)).toBeInTheDocument()
     expect(within(sheet()).queryByText(words.SHORTCUT_POINT)).toBeNull()
     expect(within(sheet()).getByText(words.confirmWith('google', 'name@example.com'))).toBeInTheDocument()

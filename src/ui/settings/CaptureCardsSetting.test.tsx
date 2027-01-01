@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '#src/data/captureCardsApi.ts'
 import * as recs from '#src/data/recommendationsApi.ts'
 import { makeReviewModel } from '#src/testing/reviewKit.ts'
+import { setMotionDisabledForTests } from '../hooks/motion'
 import { CaptureCardsSetting } from './CaptureCardsSetting'
 
 vi.mock('#src/data/captureCardsApi.ts', async (original) => ({
@@ -14,7 +15,10 @@ vi.mock('#src/data/recommendationsApi.ts', async (original) => ({
   ...(await original<typeof recs>()),
   announceRecommendationsChanged: vi.fn(),
 }))
-afterEach(() => vi.resetAllMocks())
+afterEach(() => {
+  vi.resetAllMocks()
+  setMotionDisabledForTests(true)
+})
 
 const model = makeReviewModel()
 const link = (over: Partial<api.CardLink> = {}): api.CardLink => ({
@@ -109,6 +113,18 @@ describe('the linked numbers list', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(api.unlinkCard).not.toHaveBeenCalled()
+  })
+
+  it('holds the question for its way out, so a second tap on Cancel does not fall on the page', async () => {
+    setMotionDisabledForTests(false)
+    read([link()])
+    render(<CaptureCardsSetting model={model} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove iberia ****4821' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('alertdialog', { name: 'Remove iberia ****4821?' })).toHaveAttribute('inert')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(api.unlinkCard).not.toHaveBeenCalled()
   })
 

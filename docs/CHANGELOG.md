@@ -14,6 +14,12 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **A payment from a bank app whose name does not reach Keel can still be captured**, if the shortcut on the phone also sends the app's identifier. Until now such a payment was refused. Shortcuts already set up work as they did.
 
+## January 2027 (Sheets that close cleanly)
+
+- **Tapping Close twice no longer presses the page under the sheet.** The second tap of a quick double tap could hide a line of the Goals chart or open a payment. It does nothing now, also with Reduce Motion on, whether the first tap was on Close, on Save or another button, or beside the sheet.
+- **Every sheet keeps its title and its Close button at the top while you scroll it**, also with large text, on a small phone, sideways or with the keyboard up. Until now only the card statement and the year list did. A sheet's title longer than three lines ends in "…", so there is room left for the rest.
+- **A question taller than the screen can be scrolled, with its title in view.** With large text on a small screen, "Delete category?" began above the top edge, where nothing could reach it.
+
 ## December 2026 (Titles inside their cards)
 
 - **In Settings, Analytics and Goals each title now sits inside its card, small and grey, as on the Dashboard.** Settings is shorter for it, so more fits on a phone's screen at once.

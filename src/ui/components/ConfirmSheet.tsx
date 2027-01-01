@@ -4,6 +4,8 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { useFocusTrap, useTrapOverAll } from '../hooks/useFocusTrap'
 import { exitVars } from '../hooks/motion'
 import { useExit } from '../hooks/usePresence'
+import { useSolidLayer } from '../hooks/useSolidLayer'
+import { bandPosition, useVisualViewportRect } from '../hooks/useVisualViewportRect'
 import styles from './ConfirmSheet.module.css'
 
 interface ConfirmFrameProps {
@@ -12,11 +14,11 @@ interface ConfirmFrameProps {
   describedBy: string
   /** Opened by something that does not own the sheets that may be under it (see `useTrapOverAll`). */
   overAll?: boolean
-  /** For a question of several lines: it scrolls where larger text makes it taller than the screen. */
+  /** For a question of several lines: its buttons go one under the other where larger text leaves them no room. */
   long?: boolean
   /**
-   * With `long`: only the first child scrolls, and the last stays under it at the foot of the sheet, so its buttons are
-   * never over what scrolls.
+   * With `long`: only what is between the first child, the title, and the last scrolls. The last stays at the foot of the
+   * sheet, so its buttons are never over what scrolls.
    */
   split?: boolean
   children: ReactNode
@@ -46,29 +48,34 @@ export function ConfirmFrame({
   // is reference-counted, so a confirm leaving over a modal that stays put changes nothing.
   useBodyScrollLock(!leaving)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const layerRef = useSolidLayer<HTMLDivElement>(leaving)
+  const viewport = useVisualViewportRect(leaving)
   useTrapOverAll(sheetRef, overAll && !leaving)
   useFocusTrap(sheetRef, onCancel, leaving)
 
   const overlay = [styles.overlay, long ? styles.long : '', long && split ? styles.split : ''].filter(Boolean).join(' ')
   return createPortal(
     <div
+      ref={layerRef}
       className={leaving ? `${overlay} ${styles.overlayClosing}` : overlay}
       style={exitVars(leaving, exitMs)}
-      // Answered already. A second tap on the same button should not answer it twice.
-      inert={leaving}
-      onClick={onCancel}
+      onClick={leaving ? undefined : onCancel}
       role="presentation"
     >
-      <div
-        ref={sheetRef}
-        className={leaving ? `${styles.sheet} ${styles.sheetClosing}` : styles.sheet}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
+      <div className={styles.band} style={bandPosition(viewport)}>
+        <div
+          ref={sheetRef}
+          className={leaving ? `${styles.sheet} ${styles.sheetClosing}` : styles.sheet}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          // Answered already. A second tap on the same button should not answer it twice.
+          inert={leaving}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

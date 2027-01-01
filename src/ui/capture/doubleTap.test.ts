@@ -46,4 +46,11 @@ describe('endDoubleTap', () => {
     tap(HERE)
     expect(pressed).toHaveBeenCalledTimes(2)
   })
+
+  it('leaves a click that says no place alone, such as one made by a program', () => {
+    const nowhere = { detail: 1, clientX: 0, clientY: 0 }
+    endDoubleTap(nowhere)
+    tap(nowhere)
+    expect(pressed).toHaveBeenCalledOnce()
+  })
 })

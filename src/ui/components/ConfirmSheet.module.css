@@ -2,11 +2,22 @@
   position: fixed;
   inset: 0;
   z-index: 60;
+  overscroll-behavior: none;
+  /* What every element up to the overlay allows is what a finger may do in the sheet, which scrolls. */
+  touch-action: pan-y;
+}
+
+/* The slice of the screen that can be seen, over which the sheet is placed: see .band in Modal.module.css. */
+.band {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  overscroll-behavior: none;
-  touch-action: none;
 }
 
 /* The dim layer, on its own element so fading it does not fade the sheet too. See
@@ -20,9 +31,16 @@
   animation: scrim-in var(--motion-enter-fade) ease-out;
 }
 
+/* Taller than the screen, as with larger text, it scrolls under its title. */
 .sheet {
   width: 100%;
   max-width: 22rem;
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* What takes focus further up is brought clear of the title, except under a keyboard (see Modal.module.css). */
+  scroll-padding-top: 3.5rem;
   --exp-field: var(--exp-field-on-card);
   --exp-ground: var(--color-bg);
   --exp-line: var(--color-border);
@@ -37,22 +55,16 @@
   position: relative;
 }
 
-/* `touch-action` is what every element up to the overlay allows, so both have to let a finger scroll the sheet. */
-.long {
-  touch-action: pan-y;
+:global(html[data-keyboard-open]) .sheet {
+  scroll-padding-top: 0;
 }
-.long .sheet {
-  box-sizing: border-box;
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* What scrolls is the first child, which must be able to shrink (`min-height`) and scroll itself. The sheet scrolls too
-   only where what stays is taller than the screen, as with the largest text. */
+/* What scrolls is between the title and the last child, and must be able to shrink (`min-height`) and scroll itself. The
+   sheet scrolls too only where what stays is taller than the screen, as with the largest text. */
 .split .sheet {
   display: flex;
   flex-direction: column;
 }
+.split .sheet > :first-child,
 .split .sheet > :last-child {
   flex: none;
 }
@@ -72,17 +84,22 @@
 .sheetClosing {
   animation: sheet-out var(--exit-ms, 170ms) var(--motion-ease-in) forwards;
 }
-.overlayClosing {
-  pointer-events: none;
-}
 .overlayClosing::before {
   animation: scrim-out var(--exit-ms, 170ms) ease-in forwards;
 }
 
+/* Stays at the top while a question taller than the screen scrolls under it, as the header in Modal.module.css does:
+   `top` takes the sheet's padding back, and part of it is given to the title. */
 .title {
   font-size: var(--text-lg);
   font-weight: var(--weight-title);
-  margin: 0 0 0.45rem;
+  position: sticky;
+  top: -1.1rem;
+  z-index: 2;
+  margin: -0.5rem -1.1rem 0;
+  padding: 0.5rem 1.1rem 0.45rem;
+  background: var(--exp-sheet);
+  overflow-wrap: anywhere;
 }
 
 .message {
@@ -153,8 +170,9 @@
 }
 
 @media (min-width: 560px) {
-  .overlay {
+  .band {
     align-items: center;
+    padding-bottom: 1rem;
   }
   .sheet {
     border-radius: var(--radius-lg);

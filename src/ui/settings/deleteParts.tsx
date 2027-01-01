@@ -12,7 +12,7 @@ export type Heading = RefObject<HTMLHeadingElement | null>
 
 export function Title({ heading, children }: { heading: Heading; children: string }) {
   return (
-    <h2 id="delete-title" ref={heading} tabIndex={-1} className={styles.title}>
+    <h2 id="delete-title" ref={heading} tabIndex={-1} className={`${confirm.title} ${styles.title}`}>
       {children}
     </h2>
   )
@@ -40,8 +40,8 @@ export function Problems({
 }
 
 /**
- * The part of a sheet that scrolls when the screen is too short, above the part that stays (`ConfirmFrame`'s `split`):
- * nothing goes under the buttons. A line at an edge says something is out of sight there.
+ * The part of a sheet that scrolls when the screen is too short, between its title and the part that stays
+ * (`ConfirmFrame`'s `split`): nothing goes under the buttons. A line at an edge says something is out of sight there.
  */
 export function Scrolling({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
