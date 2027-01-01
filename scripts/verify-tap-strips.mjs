@@ -4,11 +4,12 @@
  * from an unseen area round them (`.reach` in `buttons.module.css`), and the fit check only asks that it is tall enough:
  * one that reaches too far takes taps meant for its neighbour, which matters most where a press acts at once.
  *
- * Each pair in `PAIRS` is one control over another. The strip between what is drawn of them is pressed from top to
- * bottom, a pixel at a time, and what each press lands on is written down without letting it act. No press may land on the
- * control that is further away. Where one of the two acts at once (`atOnce`), the presses that land on neither count too: a
- * phone's browser gives those to the control whose area is nearer, halfway between the two areas, so that point must also be
- * halfway between what is drawn.
+ * Each pair in `PAIRS` is one control over another (`above`, `below`) or beside it (`left`, `right`). The strip between
+ * what is drawn of them, and the edge of each, is pressed from one to the other, a pixel at a time, and what each press
+ * lands on is written down without letting it act. No press may land on the control that is further away. Where one of
+ * the two acts at once (`atOnce`), the presses that land on neither count too: a phone's browser gives those to the
+ * control whose area is nearer, halfway between the two areas, so that point must also be halfway between what is
+ * drawn.
  *
  * Starts its own dev server on CAPTURE_PORT (5173 unless set), with DOCS_CAPTURE=1 so it has the seeded demo data and
  * nothing real; the devices are invented here. ENGINES picks the browsers (chromium and webkit unless set). Exits 1 and says
@@ -23,7 +24,7 @@ import { helpers, prepareWalk } from './verify-fit.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = process.env.CAPTURE_PORT ?? '5173'
 const BASE = `http://127.0.0.1:${PORT}`
-const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',')
+const ENGINES = (process.env.ENGINES ?? 'chromium,webkit').split(',').filter(Boolean)
 
 const SMALL = { width: 320, height: 640 }
 const PHONE = { width: 393, height: 852 }
@@ -31,6 +32,10 @@ const DESKTOP = { width: 1280, height: 900 }
 
 /** How far from the middle a press may land on the wrong side, in px: boxes sit on fractions of one and WebKit rounds them. */
 const SLACK = 1
+
+/** How far inside each control's edge it is pressed too, in px: between two that nearly touch, an area that reaches too far
+ * lies over the other one and not in the strip. */
+const INSIDE = [1, 4]
 
 const DEVICES = ['Phone', 'Tablet', 'Laptop'].map((label, i) => ({
   id: `d${i + 1}`,
@@ -108,6 +113,15 @@ const PAIRS = [
     below: (h) => h.topDialog().locator('label', { has: h.page.getByRole('checkbox', { name: /Split it evenly/ }) }),
     sizes: [PHONE, DESKTOP],
   },
+  {
+    name: 'List, then Grid beside it',
+    open: async (h) => {
+      await h.nav('Analytics')
+      await h.tab('Spending').click()
+    },
+    left: (h) => h.page.getByRole('radio', { name: 'List', exact: true }),
+    right: (h) => h.page.getByRole('radio', { name: 'Grid', exact: true }),
+  },
 ]
 
 const failures = []
@@ -166,22 +180,22 @@ async function waitForServer() {
 /** Writes down what each press lands on, and stops it there. */
 async function holdPresses(
   page,
-  above,
-  below,
+  first,
+  second,
 ) {
   await page.evaluate(
-    ([over, under]) => {
+    ([a, b]) => {
       const landed = (event) => {
         event.preventDefault()
         event.stopImmediatePropagation()
         if (event.type !== 'click') return
         const on = event.target
-        window.pressedOn = over.contains(on) ? 'above' : under.contains(on) ? 'below' : 'neither'
+        window.pressedOn = a.contains(on) ? 'first' : b.contains(on) ? 'second' : 'neither'
       }
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'])
         window.addEventListener(type, landed, { capture: true })
     },
-    [await above.elementHandle(), await below.elementHandle()],
+    [await first.elementHandle(), await second.elementHandle()],
   )
 }
 
@@ -204,51 +218,69 @@ async function checkPair(
 ) {
   const h = helpers(page)
   await pair.open(h)
-  const above = pair.above(h)
-  const below = pair.below(h)
-  await below.waitFor()
-  await below.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const beside = Boolean(pair.left)
+  const first = (pair.above ?? pair.left)(h)
+  const second = (pair.below ?? pair.right)(h)
+  await second.waitFor()
+  await second.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await page.waitForTimeout(400)
-  const over = await above.boundingBox()
-  const under = await below.boundingBox()
-  const top = over.y + over.height
-  const height = under.y - top
-  const left = Math.max(over.x, under.x)
-  const right = Math.min(over.x + over.width, under.x + under.width)
-  if (height < 2 || right - left < 2) {
-    check(where, 'one is over the other, with a strip between', false, `${height}px apart, ${right - left}px shared`)
+  const a = await first.boundingBox()
+  const b = await second.boundingBox()
+  // Along the way from one to the other, and across it.
+  const [along, length, across, breadth] = beside ? ['x', 'width', 'y', 'height'] : ['y', 'height', 'x', 'width']
+  const start = a[along] + a[length]
+  const gap = b[along] - start
+  const from = Math.max(a[across], b[across])
+  const to = Math.min(a[across] + a[breadth], b[across] + b[breadth])
+  if (gap < 2 || to - from < 2) {
+    check(where, 'one is next to the other, with a strip between', false, `${gap}px apart, ${to - from}px shared`)
     return
   }
-  await holdPresses(page, above, below)
-  const x = (left + right) / 2
-  const middle = height / 2
+  await holdPresses(page, first, second)
+  // A label that lets presses through leaves the strip to its neighbour, so no press would land on the wrong one.
+  const own = {
+    first: await press(page, a.x + a.width / 2, a.y + a.height / 2),
+    second: await press(page, b.x + b.width / 2, b.y + b.height / 2),
+  }
+  check(
+    where,
+    'a press on either lands on it',
+    own.first === 'first' && own.second === 'second',
+    `on the first one it lands on ${own.first}, on the second on ${own.second}`,
+  )
+  const line = (from + to) / 2
+  const middle = gap / 2
   // Every pixel, and just past the slack on each side of the middle, where an area that reaches too far shows first.
-  const depths = [...Array(Math.ceil(height)).keys()]
+  const depths = [...Array(Math.ceil(gap)).keys()]
     .map((n) => n + 0.25)
     .concat(middle - SLACK - 0.1, middle + SLACK + 0.1)
-    .filter((d) => d < height)
-    .sort((a, b) => a - b)
+    .filter((d) => d < gap)
+    .concat(INSIDE.flatMap((px) => [-px, gap + px]))
+    .sort((m, n) => m - n)
   const presses = []
-  for (const depth of depths) presses.push({ depth, on: await press(page, x, top + depth) })
+  for (const depth of depths) {
+    const at = start + depth
+    presses.push({ depth, on: await (beside ? press(page, at, line) : press(page, line, at)) })
+  }
 
   const wrong = presses.filter(
-    ({ depth, on }) => (on === 'below' && depth < middle - SLACK) || (on === 'above' && depth > middle + SLACK),
+    ({ depth, on }) => (on === 'second' && depth < middle - SLACK) || (on === 'first' && depth > middle + SLACK),
   )
   check(
     where,
     'no press lands on the one that is further away',
     wrong.length === 0,
-    `middle at ${middle.toFixed(1)}px; ${wrong.map(({ depth, on }) => `${depth.toFixed(1)}px on the one ${on}`).join(', ')}`,
+    `middle at ${middle.toFixed(1)}px; ${wrong.map(({ depth, on }) => `${depth.toFixed(1)}px on the ${on} one`).join(', ')}`,
   )
   if (!pair.atOnce) return
-  const lastAbove = Math.max(0, ...presses.filter((p) => p.on === 'above').map((p) => p.depth))
-  const firstBelow = Math.min(height, ...presses.filter((p) => p.on === 'below').map((p) => p.depth))
-  const split = (lastAbove + firstBelow) / 2
+  const lastOnFirst = Math.max(0, ...presses.filter((p) => p.on === 'first').map((p) => p.depth))
+  const firstOnSecond = Math.min(gap, ...presses.filter((p) => p.on === 'second').map((p) => p.depth))
+  const split = (lastOnFirst + firstOnSecond) / 2
   check(
     where,
     'a phone splits what is left between them where they are equally near',
     Math.abs(split - middle) <= SLACK,
-    `it splits at ${split.toFixed(1)}px of ${height.toFixed(1)}px`,
+    `it splits at ${split.toFixed(1)}px of ${gap.toFixed(1)}px`,
   )
 }
 
@@ -284,6 +316,10 @@ async function run(engineName) {
   }
 }
 
+if (!ENGINES.length) {
+  console.error('ENGINES names no engine, so nothing would be pressed')
+  process.exit(1)
+}
 const dev = (await answers()) ? null : startDev()
 try {
   if (!dev) throw new Error(`Something already answers on ${BASE}; set CAPTURE_PORT to a free port.`)
@@ -296,6 +332,10 @@ try {
   stopDev(dev)
 }
 
+if (!measured) {
+  console.error('\nNo pair was pressed, so this says nothing about any of them')
+  process.exit(1)
+}
 if (failures.length) {
   console.error(`\n${failures.length} of ${measured} checks failed:`)
   for (const failure of failures) console.error(`  ${failure}`)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 
 export interface ViewportRect {
   /** Distance from the layout viewport's top to the visible area's top. */
@@ -68,4 +68,9 @@ export function useVisualViewportRect(frozen = false): ViewportRect | null {
   }, [frozen])
 
   return rect
+}
+
+/** Where the band a sheet is placed over goes: inline over its stylesheet's own, which is the fallback. */
+export function bandPosition(viewport: ViewportRect | null): CSSProperties | undefined {
+  return viewport ? { top: viewport.top, height: viewport.height } : undefined
 }

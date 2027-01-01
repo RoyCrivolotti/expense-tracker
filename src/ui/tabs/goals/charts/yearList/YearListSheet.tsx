@@ -137,7 +137,6 @@ export function YearListSheet({
       <Modal
         title={year}
         steady
-        keepsTitle
         holdsReload={false}
         onClose={onClose}
         headerExtra={

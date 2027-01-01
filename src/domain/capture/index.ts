@@ -38,7 +38,15 @@ export type {
   SuggestionInput,
   SuggestionReason,
 } from './suggestion'
-export { MALFORMED_SOURCE, MAX_APP_NAME_LENGTH, MAX_SOURCES_PER_OWNER, isSourceWord, sourceWordOf } from './source'
+export {
+  MALFORMED_SOURCE,
+  MAX_APP_NAME_LENGTH,
+  MAX_BUNDLE_LENGTH,
+  MAX_SOURCES_PER_OWNER,
+  isSourceWord,
+  sourceWordOf,
+  sourceWordOfBundle,
+} from './source'
 export { readPush, spanText } from './readPush'
 export { comparedKey } from './merchantKey'
 export type { PushReading } from './readPush'

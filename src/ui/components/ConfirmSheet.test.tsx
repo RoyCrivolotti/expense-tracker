@@ -137,22 +137,42 @@ describe('ConfirmSheet leaving', () => {
     expect(screen.getByRole('alertdialog').closest('body')).toBe(document.body)
   })
 
-  it('leaves over the time its owner holds it for, and takes no more taps meanwhile', () => {
+  it('is no taller than what can be seen, and keeps its title at the top while the rest scrolls', () => {
+    const real = window.visualViewport
+    const seen = { offsetTop: 120, height: 400, addEventListener: () => {}, removeEventListener: () => {} }
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: seen })
+    render(sheet())
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: real })
+
+    const question = screen.getByRole('alertdialog')
+    expect(question.parentElement).toHaveStyle({ top: '120px', height: '400px' })
+    expect(getComputedStyle(question)).toMatchObject({ maxHeight: '100%', overflowY: 'auto' })
+    expect(getComputedStyle(screen.getByRole('heading', { name: 'Delete?' })).position).toBe('sticky')
+  })
+
+  it('leaves over the time its owner holds it for, answering no more taps and letting none through', () => {
+    const onCancel = vi.fn()
     const { rerender } = render(
       <Presence show exitMs={EXIT_MS.sheet}>
-        {sheet()}
+        {sheet({ onCancel })}
       </Presence>,
     )
-    const overlay = screen.getByRole('alertdialog').parentElement!
-    expect(overlay.hasAttribute('inert')).toBe(false)
+    const overlay = screen.getByRole('alertdialog').closest<HTMLElement>('[role="presentation"]')!
+    expect(screen.getByRole('alertdialog')).not.toHaveAttribute('inert')
 
     rerender(
       <Presence show={false} exitMs={EXIT_MS.sheet}>
-        {sheet()}
+        {sheet({ onCancel })}
       </Presence>,
     )
 
-    expect(overlay.hasAttribute('inert')).toBe(true)
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('inert')
+    // A browser passes a tap on an inert element, or on one with no pointer events, to what is under it.
+    expect(overlay).not.toHaveAttribute('inert')
+    expect(getComputedStyle(overlay).pointerEvents).not.toBe('none')
+    expect(fireEvent.touchEnd(overlay)).toBe(false)
+    fireEvent.click(overlay)
+    expect(onCancel).not.toHaveBeenCalled()
     expect(overlay.className).toContain('overlayClosing')
     expect(screen.getByRole('alertdialog').className).toContain('sheetClosing')
     expect(overlay.style.getPropertyValue('--exit-ms')).toBe(`${EXIT_MS.sheet}ms`)

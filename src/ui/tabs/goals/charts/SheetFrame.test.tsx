@@ -51,7 +51,7 @@ describe('SheetFrame', () => {
     render(<Card />)
     await userEvent.click(screen.getByRole('button', { name: 'Open' }))
 
-    expect(dialog().parentElement).toBe(document.body)
+    expect(dialog().parentElement?.parentElement).toBe(document.body)
     expect(dialog()).toHaveAttribute('aria-modal', 'true')
     expect(within(dialog()).getByRole('heading', { name: 'A sheet' })).toBeInTheDocument()
     expect(within(dialog()).getByRole('button', { name: 'Tool' })).toBeInTheDocument()
@@ -117,6 +117,11 @@ describe('SheetFrame', () => {
     // Still there, playing its exit, but the page behind it is already free and it takes no input.
     expect(dialog()).toBeInTheDocument()
     expect(dialog()).toHaveAttribute('inert')
+    // The layer round it is not, or a second tap on Close would fall on the page.
+    const layer = dialog().parentElement!
+    expect(layer).not.toHaveAttribute('inert')
+    expect(getComputedStyle(layer)).toMatchObject({ position: 'fixed', pointerEvents: 'auto' })
+    expect(fireEvent.touchEnd(layer)).toBe(false)
     expect(dialog().style.getPropertyValue('--exit-ms')).toBe('130ms')
     expect(isBodyScrollLocked()).toBe(false)
 

@@ -10,7 +10,7 @@ import type { CreatedPayment } from './notify'
 import { consoleLogger } from './log'
 import type { CaptureLogLine, CaptureLogger, CaptureReason } from './log'
 import { DAILY_CAPS, MAX_BODY_BYTES, captureCaps } from './limits'
-import { parsePush } from './parsePush'
+import { isHello, parsePush } from './parsePush'
 import * as reply from './responses'
 import { storePush } from './store'
 import type { StoreResult } from './store'
@@ -105,6 +105,13 @@ async function run(
     return reply.tooLarge()
   }
   const push = parsePush(text)
+  if (!push && isHello(text)) {
+    // Not best effort, as it is for a push: marking the key used is all a hello is for, so a failure is the 500.
+    await deps.captures.touchKey(key.keyId, deps.now().toISOString())
+    line.outcome = 'hello'
+    line.reason = 'hello'
+    return reply.ok()
+  }
   if (!push) {
     line.reason = 'bad-body'
     // Counted for the key's owner so the setup screen can say the shortcut sends something unreadable; best effort,

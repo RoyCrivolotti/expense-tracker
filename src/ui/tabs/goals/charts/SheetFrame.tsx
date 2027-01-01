@@ -5,6 +5,7 @@ import { exitVars } from '#src/ui/hooks/motion.ts'
 import { useBodyScrollLock } from '#src/ui/hooks/useBodyScrollLock.ts'
 import { useFocusTrap } from '#src/ui/hooks/useFocusTrap.ts'
 import { useExit } from '#src/ui/hooks/usePresence.ts'
+import { useSolidLayer } from '#src/ui/hooks/useSolidLayer.ts'
 import { useSideways } from './sheetOrientation'
 import styles from '../goals.module.css'
 
@@ -38,6 +39,7 @@ export function SheetFrame({
   const { leaving, exitMs } = useExit()
   useBodyScrollLock(!leaving)
   const root = useRef<HTMLDivElement>(null)
+  const layer = useSolidLayer<HTMLDivElement>(leaving)
   useFocusTrap(root, onClose, leaving)
   // Turned a quarter turn, so that it is read with the phone turned the other way.
   const sideways = useSideways()
@@ -46,24 +48,26 @@ export function SheetFrame({
   // On the body, not in the card: the card sits in a page whose ancestors may clip or transform,
   // and a fixed surface inside one is placed against that instead of the screen.
   return createPortal(
-    <div
-      ref={root}
-      className={classes.filter(Boolean).join(' ')}
-      style={exitVars(leaving, exitMs)}
-      inert={leaving}
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-    >
-      <div className={styles.sheetBar}>
-        <h2 className={styles.sheetTitle}>{title}</h2>
-        {toolbar}
-        <button type="button" className={styles.sheetClose} aria-label="Close" onClick={onClose}>
-          <CloseIcon aria-hidden="true" />
-        </button>
+    <div ref={layer} className={styles.sheetLayer}>
+      <div
+        ref={root}
+        className={classes.filter(Boolean).join(' ')}
+        style={exitVars(leaving, exitMs)}
+        inert={leaving}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+      >
+        <div className={styles.sheetBar}>
+          <h2 className={styles.sheetTitle}>{title}</h2>
+          {toolbar}
+          <button type="button" className={styles.sheetClose} aria-label="Close" onClick={onClose}>
+            <CloseIcon aria-hidden="true" />
+          </button>
+        </div>
+        {sideways ? <p className={styles.sheetHint}>Turn your phone to the left to read this.</p> : null}
+        {children}
       </div>
-      {sideways ? <p className={styles.sheetHint}>Turn your phone to the left to read this.</p> : null}
-      {children}
     </div>,
     document.body,
   )

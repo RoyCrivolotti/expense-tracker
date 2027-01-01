@@ -9,7 +9,9 @@ import {
 import { announceRecommendationsChanged } from '#src/data/recommendationsApi.ts'
 import { maskedDigits } from '../capture/cardLinks'
 import { ConfirmSheet } from '../components/ConfirmSheet'
+import { PresenceValue } from '../components/Presence'
 import { Card } from '../components/primitives'
+import { EXIT_MS } from '../hooks/motion'
 import tabStyles from '../tabs/tabs.module.css'
 import type { ExpenseModel } from '../expenseModel'
 import styles from './CaptureKeySetting.module.css'
@@ -111,20 +113,21 @@ export function CaptureCardsSetting({ model }: { model: ExpenseModel }) {
           </ul>
         </div>
       </Card>
-      {removing ? (
-        <ConfirmSheet
-          title={`Remove ${numberName(removing)}?`}
-          message="Its payments that are waiting will need an account again. The number is linked again the next time you answer for it."
-          confirmLabel="Remove"
-          destructive
-          onCancel={() => setRemoving(null)}
-          onConfirm={() => {
-            const target = removing
-            setRemoving(null)
-            void remove(target)
-          }}
-        />
-      ) : null}
+      <PresenceValue value={removing} exitMs={EXIT_MS.sheet}>
+        {(shown) => (
+          <ConfirmSheet
+            title={`Remove ${numberName(shown)}?`}
+            message="Its payments that are waiting will need an account again. The number is linked again the next time you answer for it."
+            confirmLabel="Remove"
+            destructive
+            onCancel={() => setRemoving(null)}
+            onConfirm={() => {
+              setRemoving(null)
+              void remove(shown)
+            }}
+          />
+        )}
+      </PresenceValue>
     </>
   )
 }

@@ -10,6 +10,9 @@ import { installFakeMatchMedia } from '../testing/fakeMatchMedia'
 import { ExpensesApp } from './ExpensesApp'
 import { setMotionDisabledForTests } from './hooks/motion'
 import { ToastProvider } from './hooks/ToastProvider'
+// The app loads Goals when it is first opened. Loaded here too, or the first test to open it spends most of its time limit
+// reading the tab's code.
+import './tabs/goals/GoalsTab'
 import { NARROW_MQ } from './tabs/goals/useGoalsNarrow'
 
 beforeAll(() => {
@@ -245,10 +248,9 @@ describe('ExpensesApp tab wiring', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Log check-in' }))
 
-    // The Goals tab is a lazy chunk, and CI can take longer than the default 5 s to load it.
-    expect(await screen.findByRole('button', { name: 'Save check-in' }, { timeout: 15_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Save check-in' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Progress' })).toHaveAttribute('aria-selected', 'true')
-  }, 20_000)
+  })
 
   it('asks before the rail or the bottom bar takes the user off Goals with an unsaved edit, and goes where they pressed on Leave', async () => {
     const dataset = datasetWith({

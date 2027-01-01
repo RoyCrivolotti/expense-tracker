@@ -106,8 +106,8 @@ export function MainSheet({
   ]
   return (
     <>
+      <Title heading={heading}>{MAIN_TITLE}</Title>
       <Scrolling>
-        <Title heading={heading}>{MAIN_TITLE}</Title>
         <ul id="delete-text" className={confirm.messageList}>
           {points.map((point) => (
             <li key={point}>{point}</li>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#src/data/apiClient.ts'
 import * as api from '#src/data/captureKeysApi.ts'
 import { NOVEMBER_ZONES, inTimeZone, novemberLocal } from '#src/testing/timeZone.ts'
+import { setMotionDisabledForTests } from '../hooks/motion'
 import { CaptureKeySetting } from './CaptureKeySetting'
 
 vi.mock('#src/data/captureKeysApi.ts')
@@ -28,7 +29,10 @@ const listed = (...keys: api.CaptureKeyInfo[]) => vi.mocked(api.fetchCaptureKeys
 beforeEach(() => {
   vi.mocked(api.revokeCaptureKey).mockResolvedValue(undefined)
 })
-afterEach(() => vi.resetAllMocks())
+afterEach(() => {
+  vi.resetAllMocks()
+  setMotionDisabledForTests(true)
+})
 
 describe('the key list', () => {
   it('says when there are none', async () => {
@@ -168,6 +172,18 @@ describe('revoking a key', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(api.revokeCaptureKey).not.toHaveBeenCalled()
+  })
+
+  it('holds the question for its way out, so a second tap on Cancel does not fall on the page', async () => {
+    setMotionDisabledForTests(false)
+    listed(phone)
+    render(<CaptureKeySetting />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke My iPhone' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('alertdialog', { name: 'Revoke My iPhone?' })).toHaveAttribute('inert')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(api.revokeCaptureKey).not.toHaveBeenCalled()
   })
 

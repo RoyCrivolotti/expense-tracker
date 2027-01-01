@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Card } from '../components/primitives'
 import { ConfirmSheet } from '../components/ConfirmSheet'
+import { PresenceValue } from '../components/Presence'
+import { EXIT_MS } from '../hooks/motion'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
 import { shortDayLabel } from '../format'
 import tabStyles from '../tabs/tabs.module.css'
@@ -139,20 +141,21 @@ export function CaptureKeySetting() {
           {keys ? <KeyList keys={keys} busy={busy} onRevoke={setRevoking} /> : null}
         </div>
       </Card>
-      {revoking ? (
-        <ConfirmSheet
-          title={`Revoke ${revoking.label}?`}
-          message="The Shortcut using this key stops working at once. Make a new key and paste it in to carry on."
-          confirmLabel="Revoke"
-          destructive
-          onCancel={() => setRevoking(null)}
-          onConfirm={() => {
-            const target = revoking
-            setRevoking(null)
-            void revoke(target.keyId)
-          }}
-        />
-      ) : null}
+      <PresenceValue value={revoking} exitMs={EXIT_MS.sheet}>
+        {(shown) => (
+          <ConfirmSheet
+            title={`Revoke ${shown.label}?`}
+            message="The Shortcut using this key stops working at once. Make a new key and paste it in to carry on."
+            confirmLabel="Revoke"
+            destructive
+            onCancel={() => setRevoking(null)}
+            onConfirm={() => {
+              setRevoking(null)
+              void revoke(shown.keyId)
+            }}
+          />
+        )}
+      </PresenceValue>
     </>
   )
 }
