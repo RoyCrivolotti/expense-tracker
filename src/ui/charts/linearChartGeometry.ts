@@ -2,7 +2,7 @@ import { useMemo, type RefObject } from 'react'
 import { useElementSize } from '../hooks/useElementSize'
 import type { ChartSeries } from './LinearChart'
 import { drawnValuesOf, placesOf } from './steppedPoints'
-import { collectDomain, makeScale, niceScale, stackAreas } from './linearScale'
+import { collectDomain, finestShortStep, makeScale, niceScale, stackAreas } from './linearScale'
 import { topAtGridlineScale } from './axisTop'
 
 const FALLBACK_W = 360
@@ -98,7 +98,7 @@ export function useGeometry(
     const lines = quietTop ? Math.min(quietLines, Math.max(QUIET_TICKS, maxTicksFor(innerH))) : maxTicksFor(innerH)
     const nice = topAtGridline
       ? topAtGridlineScale(domain.min, effectiveMax, lines, LABEL_GAP_PX / Math.max(1, innerH))
-      : niceScale(...domainTuple({ min: domain.min, max: effectiveMax }), 5, lines)
+      : niceScale(domain.min, effectiveMax, 5, lines, finestShortStep(domain.min, effectiveMax))
     const scaleY = makeScale(nice.min, nice.max, padTop + innerH, padTop)
     const xForIndex = (i: number) =>
       n <= 1 ? sides.left + sides.innerW / 2 : sides.left + (i / (n - 1)) * sides.innerW
@@ -146,10 +146,6 @@ export function quietTicks(ticks: number[]): number[] {
   const every = Math.max(1, Math.ceil((ticks.length - 1) / (QUIET_TICKS - 1)))
   const from = Math.max(0, ticks.indexOf(0))
   return ticks.filter((_, i) => (i - from) % every === 0)
-}
-
-function domainTuple(d: { min: number; max: number }): [number, number] {
-  return [d.min, d.max]
 }
 
 export type ChartGeometry = ReturnType<typeof useGeometry>

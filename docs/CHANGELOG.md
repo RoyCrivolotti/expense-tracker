@@ -5,6 +5,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## January 2027 (Five small display faults)
 
 - **"Not saved" no longer covers "Save changes".** On a small phone the button could be the last thing in sight, just where the line comes up. The form now moves up by as much as the line needs.
+- **The amounts beside a chart are each written once.** With a payment of 1,50 € Trend could say "1 €" twice, and Net worth over time said the same amount on every line when a balance had moved by cents.
 
 ## January 2027 (Connect an iPhone with one button)
 
