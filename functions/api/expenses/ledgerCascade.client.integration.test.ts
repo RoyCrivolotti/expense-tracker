@@ -22,7 +22,11 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { CAT, VISA } from '#src/testing/syntheticReference.ts'
 import { patchAfterCategoryDelete, patchAfterFlag, patchAfterLabelDelete } from '#src/ui/referencePatches.ts'
-import { patchAfterInstallmentPlanCreate, patchAfterInstallmentPlanDelete } from '#src/ui/planningPatches.ts'
+import {
+  patchAfterInstallmentPlanCreate,
+  patchAfterInstallmentPlanDelete,
+  patchAfterPlanForPayment,
+} from '#src/ui/planningPatches.ts'
 import { patchAfterStatementPaid } from '#src/ui/datasetPatches.ts'
 import {
   OWNER,
@@ -42,6 +46,7 @@ import { onRequestPut as putStatement } from './statements/index'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
+import { onRequestPost as postPlanOfPayment } from './transactions/[id]/plan'
 
 const SLOW = 120_000
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
@@ -56,6 +61,7 @@ function routeFetch(world: World) {
     [/^\/api\/expenses\/cube$/, 'GET', getCube],
     [/^\/api\/expenses\/installment-plans$/, 'POST', postPlan],
     [/^\/api\/expenses\/installment-plans\/(\d+)$/, 'DELETE', deletePlan],
+    [/^\/api\/expenses\/transactions\/(\d+)\/plan$/, 'POST', postPlanOfPayment],
     [/^\/api\/expenses\/flags\/(\d+)$/, 'PATCH', patchFlag],
     [/^\/api\/expenses\/labels\/(\d+)$/, 'DELETE', deleteLabel],
     [/^\/api\/expenses\/categories\/(\d+)$/, 'DELETE', deleteCategory],
@@ -120,6 +126,56 @@ const STEPS: Step[] = [
         active: true,
       })
       return (d) => patchAfterInstallmentPlanCreate(d, plan)
+    },
+  },
+  {
+    name: 'a plan given to a payment that was saved',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 3]!
+      const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+      const made = await apiDataSource.addPlanToTransaction(row.id, {
+        payment: { amountCents: 3_334 },
+        plan: {
+          description: row.description,
+          totalCount: 3,
+          amountCents: 3_333,
+          accountId: VISA,
+          categoryId: CAT.groceries,
+          type: 'expense',
+          anchorBudgetMonth: month,
+          startInstallmentIndex: 1,
+          active: true,
+        },
+        seenPlanId: null,
+      })
+      return (d) => patchAfterPlanForPayment(d, made)
+    },
+  },
+  {
+    name: 'a payment moved to a new plan, which empties the one it was on',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 2]!
+      const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+      const plan = {
+        description: row.description,
+        totalCount: 4,
+        amountCents: 2_500,
+        accountId: VISA,
+        categoryId: CAT.groceries,
+        type: 'expense' as const,
+        anchorBudgetMonth: month,
+        startInstallmentIndex: 4,
+        active: true,
+      }
+      const first = await apiDataSource.addPlanToTransaction(row.id, { payment: {}, plan, seenPlanId: null })
+      const made = await apiDataSource.addPlanToTransaction(row.id, {
+        payment: { amountCents: 2_000 },
+        plan: { ...plan, totalCount: 5, amountCents: 2_000, startInstallmentIndex: 1 },
+        seenPlanId: first.plan.id,
+      })
+      return (d) => patchAfterPlanForPayment(d, made)
     },
   },
   {

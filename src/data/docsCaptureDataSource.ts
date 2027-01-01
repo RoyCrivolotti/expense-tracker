@@ -24,13 +24,15 @@ import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
 import { enrichDocsCaptureDataset } from './docsCaptureDemo'
 import { applyAutoLabelToFlagged, withAutoLabel } from './docsCaptureLabels'
 import { docsCaptureGoalScenarios } from './docsCaptureGoalScenarios'
-import { docsCapturePlanWrites } from './docsCapturePlans'
+import { docsCapturePlanForPayment, docsCapturePlanWrites } from './docsCapturePlans'
 import { docsCaptureWealthAccounts, docsCaptureWealthCheckins, docsCaptureWealthWrites } from './docsCaptureWealth'
 
 let nextId = 900_000
 let nextFlagId = 970_100
 let nextLabelId = 990_100
 let nextAttachmentId = 960_100
+
+const planState = () => ({ plans: loadedPlans, rows: loaded, accounts: baseline?.accounts ?? [] })
 
 function stubTxn(input: NewTransaction): Transaction {
   nextId += 1
@@ -170,6 +172,7 @@ export const docsCaptureDataSource: LedgerSource = {
     loaded = loaded.map((t) => (t.id === id ? withLabel : t))
     return Promise.resolve(withLabel)
   },
+  addPlanToTransaction: docsCapturePlanForPayment(() => docsCaptureDataSource, planState),
   // Was missing entirely, so anything routed through the bulk path — the
   // bulk-edit sheet, and recording a reimbursement — threw
   // "not a function" against the capture source.
@@ -418,7 +421,7 @@ export const docsCaptureDataSource: LedgerSource = {
     return Promise.resolve()
   },
   ...docsCapturePlanWrites(
-    () => ({ plans: loadedPlans, rows: loaded }),
+    planState,
     ({ plans, rows }) => {
       if (plans) loadedPlans = plans
       if (rows) loaded = rows

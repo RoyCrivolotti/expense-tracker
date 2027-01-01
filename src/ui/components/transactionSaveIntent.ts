@@ -45,33 +45,31 @@ function planFromInput(
   }
 }
 
+type NewPlanIntent = Extract<InstallmentIntent, { kind: 'new' }>
+
+const planOfIntent = (
+  input: NewTransaction,
+  intent: NewPlanIntent,
+) => planFromInput(input, intent.totalCount, intent.installmentIndex, intent.splitTotal ?? false)
+
 /**
- * Create a plan and link a transaction to it in one step. If linking is refused
+ * Create a plan and then a transaction on it. If the transaction is refused
  * after the plan is created, delete the plan so we don't leave an orphan with
  * no payments (best-effort: a cleanup failure is logged, not thrown, so the
  * caller still surfaces the original error). When either got no answer the plan
  * stays: the form sends `input` again as it was, and that finds both.
  */
-function createPlanAndLink<T>(
+function createPlanAndTransaction(
   actions: ExpenseActions,
   input: NewTransaction,
-  intent: Extract<InstallmentIntent, { kind: 'new' }>,
-  link: (
-    planId: number,
-    amountCents: number,
-    key: string,
-  ) => Promise<T>,
-): Promise<T> {
-  const { plan, amountCents } = planFromInput(
-    input,
-    intent.totalCount,
-    intent.installmentIndex,
-    intent.splitTotal ?? false,
-  )
+  intent: NewPlanIntent,
+): Promise<Transaction> {
+  const { plan, amountCents } = planOfIntent(input, intent)
   return pressed(input, async (press) => {
     const { id: planId } = await press.step('plan', (key) => actions.createInstallmentPlan(plan, key))
+    const row = { ...input, amountCents, planId, installmentIndex: intent.installmentIndex }
     try {
-      return await press.step('payment', (key) => link(planId, amountCents, key))
+      return await press.step('payment', (key) => actions.createTransaction(row, key))
     } catch (error) {
       if (error instanceof MaybeSavedError) throw error
       try {
@@ -95,11 +93,7 @@ export async function createTransactionWithIntent(
   input: NewTransaction,
   intent: InstallmentIntent | undefined,
 ): Promise<Transaction> {
-  if (intent?.kind === 'new') {
-    return createPlanAndLink(actions, input, intent, (planId, amountCents, key) =>
-      actions.createTransaction({ ...input, amountCents, planId, installmentIndex: intent.installmentIndex }, key),
-    )
-  }
+  if (intent?.kind === 'new') return createPlanAndTransaction(actions, input, intent)
   const row =
     intent?.kind === 'link' ? { ...input, planId: intent.planId, installmentIndex: intent.installmentIndex } : input
   return pressed(input, (press) => press.step('payment', (key) => actions.createTransaction(row, key)))
@@ -113,14 +107,11 @@ export async function updateTransactionWithIntent(
   intent: InstallmentIntent | undefined,
 ): Promise<void> {
   if (intent?.kind === 'new') {
-    await createPlanAndLink(actions, input, intent, (planId, amountCents) =>
-      actions.updateTransaction(id, {
-        ...input,
-        amountCents,
-        planId,
-        installmentIndex: intent.installmentIndex,
-      }),
-    )
+    // One request, not a plan and then an edit: between the two, any device's read of the ledger finds a plan with no
+    // payment, and the server adds the payment that is due, which is this one a second time.
+    const { plan, amountCents } = planOfIntent(input, intent)
+    const asked = { payment: { ...input, amountCents }, plan, seenPlanId: intent.seenPlanId ?? null }
+    await pressed(input, (press) => press.step('plan', (key) => actions.addPlanToTransaction(id, asked, key)))
     return
   }
   if (intent?.kind === 'link') {

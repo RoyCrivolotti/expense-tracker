@@ -1,19 +1,21 @@
-import { wasRefused } from '../data/apiClient'
+import { ApiError, wasRefused } from '../data/apiClient'
 import type { ExpenseDataSource, NewTransaction } from '../data/dataSource'
 import { announceRecommendationsChanged, submitRecommendation } from '../data/recommendationsApi'
 import type { ExpenseActions } from './actions'
 import type { ApplyPatch } from './bulkWrite'
+import type { PlanForPayment } from '../domain/data/planForPayment'
 import { patchAfterBulkCreate, patchAfterTransactionCreate } from './datasetPatches'
+import { patchAfterPlanForPayment } from './planningPatches'
 
 /**
- * The actions that add rows. A captured payment is added by its own route, which creates the row and settles the
- * recommendation in one write, so it is told to any open list as soon as the row is in.
+ * The actions that add rows, and the one that adds a plan to a row. A captured payment is added by its own route, which
+ * creates the row and settles the recommendation in one write, so it is told to any open list as soon as the row is in.
  */
 export function createWrites(
   source: ExpenseDataSource,
   applyPatch: ApplyPatch,
   readAgain: (() => void) | undefined,
-): Pick<ExpenseActions, 'createTransaction' | 'createTransactions' | 'submitRecommendation'> {
+): Pick<ExpenseActions, 'createTransaction' | 'createTransactions' | 'submitRecommendation' | 'addPlanToTransaction'> {
   /** What an add that got no answer may have saved is shown by a new read. */
   const showSaved = (error: unknown): never => {
     if (!wasRefused(error)) readAgain?.()
@@ -43,6 +45,20 @@ export function createWrites(
     ) => {
       const txns = await source.createTransactions!(inputs, key).catch(showSaved)
       applyPatch((d) => patchAfterBulkCreate(d, txns))
+    },
+    addPlanToTransaction: async (
+      id: number,
+      input: PlanForPayment,
+      key?: string,
+    ) => {
+      const made = await source.addPlanToTransaction!(id, input, key).catch((error: unknown) => {
+        // The payment is on another plan than the screen shows, which only a new read can put right.
+        if (error instanceof ApiError && error.status === 409) readAgain?.()
+        return showSaved(error)
+      })
+      const patch = { ...input.payment, planId: made.plan.id }
+      applyPatch((d) => patchAfterPlanForPayment(d, made), { ids: [id], patch })
+      return made
     },
   }
 }

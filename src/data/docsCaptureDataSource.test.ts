@@ -637,6 +637,30 @@ describe('docsCaptureDataSource installment plans', () => {
     expect((await plansNow()).find((p) => p.id === created.id)).toEqual(edited)
   })
 
+  it('keeps a plan made for a payment, and the payment edited and on it', async () => {
+    const dataset = await loadDocsCaptureDataset()
+    const row = dataset.transactions.find((t) => t.planId === undefined)!
+    const { transaction, plan } = await source.addPlanToTransaction(row.id, {
+      payment: { amountCents: 501 },
+      plan: {
+        description: row.description,
+        totalCount: 4,
+        amountCents: 500,
+        accountId: row.accountId,
+        categoryId: row.categoryId,
+        type: row.type,
+        anchorBudgetMonth: row.budgetMonth,
+        startInstallmentIndex: 2,
+        active: true,
+      },
+      seenPlanId: null,
+    })
+    expect(transaction).toEqual({ ...row, amountCents: 501, planId: plan.id, installmentIndex: 2 })
+    expect(await plansNow()).toContainEqual(plan)
+    const month = await source.readMonthsPart({ from: row.budgetMonth, to: row.budgetMonth })
+    expect(month.transactions.filter((t) => t.id === row.id)).toMatchObject([transaction])
+  })
+
   it('reads the due day as the API does: a day sets it, null clears it, absent leaves it', async () => {
     const dataset = await loadDocsCaptureDataset()
     const plan = dataset.installmentPlans[0]!

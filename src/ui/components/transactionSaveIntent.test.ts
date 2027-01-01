@@ -173,21 +173,107 @@ describe('createTransactionWithIntent', () => {
 })
 
 describe('updateTransactionWithIntent', () => {
-  it('rolls back the created plan when updating the transaction fails', async () => {
-    const createInstallmentPlan = vi.fn().mockResolvedValue({ id: 11 })
-    const updateTransaction = vi.fn().mockRejectedValue(new ApiError('conflict', 409))
-    const deleteInstallmentPlan = vi.fn().mockResolvedValue(undefined)
-    const actions = makeActions({ createInstallmentPlan, updateTransaction, deleteInstallmentPlan })
+  interface NewPlan {
+    amountCents: number
+    asked: { totalCount: number; installmentIndex: number; splitTotal?: boolean; seenPlanId?: number }
+    now: number
+    each: number
+    seenPlanId: number | null
+  }
+  it.each<[string, NewPlan]>([
+    [
+      'split over 1',
+      {
+        amountCents: 10_000,
+        asked: { totalCount: 1, installmentIndex: 1, splitTotal: true },
+        now: 10_000,
+        each: 10_000,
+        seenPlanId: null,
+      },
+    ],
+    [
+      'split over 2, evenly',
+      {
+        amountCents: 10_000,
+        asked: { totalCount: 2, installmentIndex: 2, splitTotal: true },
+        now: 5_000,
+        each: 5_000,
+        seenPlanId: null,
+      },
+    ],
+    [
+      'split over 3, with a cent over, from a plan it is on',
+      {
+        amountCents: 10_000,
+        asked: { totalCount: 3, installmentIndex: 1, splitTotal: true, seenPlanId: 31 },
+        now: 3_334,
+        each: 3_333,
+        seenPlanId: 31,
+      },
+    ],
+    [
+      'split over 12, with cents over',
+      {
+        amountCents: 9_999,
+        asked: { totalCount: 12, installmentIndex: 4, splitTotal: true },
+        now: 836,
+        each: 833,
+        seenPlanId: null,
+      },
+    ],
+    [
+      'money back, split over 7',
+      {
+        amountCents: -10_000,
+        asked: { totalCount: 7, installmentIndex: 1, splitTotal: true },
+        now: -1_432,
+        each: 1_428,
+        seenPlanId: null,
+      },
+    ],
+    [
+      'the whole amount each time, from a plan it is on',
+      {
+        amountCents: 5_000,
+        asked: { totalCount: 6, installmentIndex: 2, splitTotal: false, seenPlanId: 32 },
+        now: 5_000,
+        each: 5_000,
+        seenPlanId: 32,
+      },
+    ],
+    [
+      'the whole amount when nothing says to split it',
+      {
+        amountCents: 5_000,
+        asked: { totalCount: 6, installmentIndex: 2 },
+        now: 5_000,
+        each: 5_000,
+        seenPlanId: null,
+      },
+    ],
+  ])('sends the edit and its new plan as one request and nothing else: %s', async (_of, row) => {
+    const actions = makeActions()
+    const sofa = { ...input, amountCents: row.amountCents }
+    await updateTransactionWithIntent(actions, 42, sofa, { kind: 'new', ...row.asked })
+    const plan = expect.objectContaining({
+      amountCents: row.each,
+      totalCount: row.asked.totalCount,
+      startInstallmentIndex: row.asked.installmentIndex,
+      anchorBudgetMonth: '2026-01',
+      dueDayOfMonth: 15,
+    }) as unknown
+    const asked = { payment: { ...sofa, amountCents: row.now }, plan, seenPlanId: row.seenPlanId }
+    expect(vi.mocked(actions.addPlanToTransaction).mock.calls).toEqual([[42, asked, KEY]])
+    expect(actions.createInstallmentPlan).not.toHaveBeenCalled()
+    expect(actions.updateTransaction).not.toHaveBeenCalled()
+  })
 
-    await expect(
-      updateTransactionWithIntent(actions, 42, input, {
-        kind: 'new',
-        totalCount: 12,
-        installmentIndex: 1,
-      }),
-    ).rejects.toThrow('conflict')
-
-    expect(deleteInstallmentPlan).toHaveBeenCalledWith(11)
+  it('passes a refusal on and takes nothing back, since nothing was saved', async () => {
+    const addPlanToTransaction = vi.fn().mockRejectedValue(new ApiError('conflict', 409))
+    const actions = makeActions({ addPlanToTransaction })
+    const intent = { kind: 'new', totalCount: 12, installmentIndex: 1 } as const
+    await expect(updateTransactionWithIntent(actions, 42, input, intent)).rejects.toThrow('conflict')
+    expect(actions.deleteInstallmentPlan).not.toHaveBeenCalled()
   })
 
   it('unlinks a transaction from its plan', async () => {
@@ -308,10 +394,13 @@ describe('a new plan whose answers are lost', () => {
     expect(actions.deleteInstallmentPlan).toHaveBeenCalledWith(9)
   })
 
-  it('keeps the plan when linking an existing payment to it got no answer', async () => {
-    const lost = new TypeError('Failed to fetch')
-    const actions = makeActions({ updateTransaction: vi.fn().mockRejectedValue(lost) })
-    await expect(updateTransactionWithIntent(actions, 42, { ...input }, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+  it('sends a plan for a saved payment again as it was, with its key', async () => {
+    const sofa = { ...input }
+    const addPlanToTransaction = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({})
+    const actions = makeActions({ addPlanToTransaction })
+    await expect(updateTransactionWithIntent(actions, 42, sofa, intent)).rejects.toBeInstanceOf(MaybeSavedError)
+    await updateTransactionWithIntent(actions, 42, sofa, intent)
+    expect(addPlanToTransaction.mock.calls[1]).toEqual(addPlanToTransaction.mock.calls[0])
     expect(actions.deleteInstallmentPlan).not.toHaveBeenCalled()
   })
 

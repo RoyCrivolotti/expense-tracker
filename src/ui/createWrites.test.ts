@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { MaybeSavedError } from '../data/addOnce'
 import { ApiError } from '../data/apiClient'
 import type { ExpenseDataSource, NewTransaction } from '../data/dataSource'
+import type { InstallmentPlan } from '../types'
 import { makeTransaction } from '../testing/factories'
 import { syntheticLedger } from '../testing/syntheticLedger'
-import type { ExpenseDataset } from '../types'
+import type { ApplyPatch } from './bulkWrite'
 import { createWrites } from './createWrites'
 
 const input: NewTransaction = {
@@ -21,10 +22,17 @@ const input: NewTransaction = {
 function writes(source: Partial<ExpenseDataSource>) {
   const shown = { dataset: syntheticLedger({ months: 2, perMonth: 3, seed: 1 }) }
   const readAgain = vi.fn()
-  const apply = (patch: (d: ExpenseDataset) => ExpenseDataset) => (shown.dataset = patch(shown.dataset))
+  const reached: unknown[] = []
+  const apply: ApplyPatch = (
+    patch,
+    reach,
+  ) => {
+    shown.dataset = patch(shown.dataset)
+    reached.push(reach)
+  }
   const actions = createWrites({ canWrite: true, ...source }, apply, readAgain)
   const listed = (id: number) => shown.dataset.transactions.filter((t) => t.id === id)
-  return { actions, readAgain, listed }
+  return { actions, readAgain, listed, shown, reached }
 }
 
 describe('adding rows', () => {
@@ -51,5 +59,43 @@ describe('adding rows', () => {
     expect(readAgain).toHaveBeenCalledTimes(reads)
     await expect(actions.createTransactions([input])).rejects.toBe(error)
     expect(readAgain).toHaveBeenCalledTimes(reads * 2)
+  })
+  describe('a plan for a saved payment', () => {
+    const plan: InstallmentPlan = {
+      id: 901,
+      description: 'Coffee',
+      totalCount: 6,
+      amountCents: 500,
+      accountId: 3,
+      categoryId: 4,
+      type: 'expense',
+      anchorBudgetMonth: '2026-03',
+      startInstallmentIndex: 1,
+      active: true,
+    }
+    const asked = { payment: { amountCents: 501 }, plan, seenPlanId: null }
+
+    it('shows both, each once, however often it is answered, and names the row it changed', async () => {
+      const addPlanToTransaction = vi.fn()
+      const { actions, listed, shown, reached } = writes({ addPlanToTransaction })
+      const row = shown.dataset.transactions[0]!
+      const transaction = { ...row, amountCents: 501, planId: 901, installmentIndex: 1 }
+      addPlanToTransaction.mockResolvedValue({ plan, transaction })
+      for (let i = 0; i < 2; i += 1) await actions.addPlanToTransaction(row.id, asked, 'key-of-this-press')
+      expect(addPlanToTransaction).toHaveBeenLastCalledWith(row.id, asked, 'key-of-this-press')
+      expect(listed(row.id)).toEqual([transaction])
+      expect(shown.dataset.installmentPlans.filter((p) => p.id === 901)).toEqual([plan])
+      expect(reached.at(-1)).toEqual({ ids: [row.id], patch: { amountCents: 501, planId: 901 } })
+    })
+
+    it.each([
+      ['may have been saved', new MaybeSavedError(new TypeError('Failed to fetch')), 1],
+      ['is on another plan by now', new ApiError('The ledger changed', 409), 1],
+      ['was refused', new ApiError('Invalid', 400), 0],
+    ])('is read again when it %s, or not', async (_, error, reads) => {
+      const { actions, readAgain } = writes({ addPlanToTransaction: () => Promise.reject(error) })
+      await expect(actions.addPlanToTransaction(1, asked)).rejects.toBe(error)
+      expect(readAgain).toHaveBeenCalledTimes(reads)
+    })
   })
 })

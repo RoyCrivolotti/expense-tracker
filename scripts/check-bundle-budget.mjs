@@ -29,13 +29,10 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // it, which overlap TOTAL.
 // The commit id is compiled into the main chunk, so identical code gzips to a few bytes more or less on each commit;
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
-// START last raised for dropping a second tap after any sheet has closed, which the Dashboard's sheets need at once,
-// measured at 173,009.
-const START_MAX_GZIP = 173_100
-// TOTAL last raised for sheets that take a second tap while they leave and keep their title in view, together with the
-// year a line ended in going under its figure on the chart's card, measured at 456,860. It keeps some 350 bytes over
-// that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 457_200
+// START last raised for a saved payment and its new plan going in one request, measured at 173,153.
+const START_MAX_GZIP = 173_400
+// TOTAL last raised for that too, measured at 457,170. It keeps some 300 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 457_500
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

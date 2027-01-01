@@ -140,7 +140,7 @@ export interface SeedNotice {
  * hides add/edit/import affordances. Config savers re-load the dataset so derived
  * status / budgets refresh everywhere.
  */
-export interface ExpenseActions extends Pick<MoneyCreates, 'createTransaction' | 'createInstallmentPlan'> {
+export interface ExpenseActions extends Omit<MoneyCreates, 'createTransactions'> {
   onEdit: (txn: Transaction) => void
   onAdd: (seed?: TransactionSeed) => void
   onDuplicate: (txn: Transaction) => void

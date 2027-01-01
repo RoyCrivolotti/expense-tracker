@@ -4,6 +4,7 @@
  */
 import { newRequestKey } from '../domain/data/requestKey'
 import type { GoalScenario, InstallmentPlan, WealthAccount, WealthCheckin } from '../types'
+import type { PlanForPayment, PlannedPayment } from '../domain/data/planForPayment'
 import type { NewGoalScenario, NewInstallmentPlan, NewWealthAccount, NewWealthCheckin } from './dataSource'
 import { untilAnswered } from './addOnce'
 import { keyed, req } from './apiClient'
@@ -16,6 +17,7 @@ export const planningRoutes: Routes<
   | 'activateScenario'
   | 'deleteScenario'
   | 'createInstallmentPlan'
+  | 'addPlanToTransaction'
   | 'updateInstallmentPlan'
   | 'deleteInstallmentPlan'
 > = {
@@ -47,6 +49,11 @@ export const planningRoutes: Routes<
     input: NewInstallmentPlan,
     key = newRequestKey(),
   ) => untilAnswered(key, () => req<InstallmentPlan>(`${BASE}/installment-plans`, keyed(key, input))),
+  addPlanToTransaction: (
+    id: number,
+    input: PlanForPayment,
+    key = newRequestKey(),
+  ) => untilAnswered(key, () => req<PlannedPayment>(`${BASE}/transactions/${id}/plan`, keyed(key, input))),
   updateInstallmentPlan: (
     id: number,
     patch: Partial<NewInstallmentPlan>,

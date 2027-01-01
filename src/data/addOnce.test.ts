@@ -156,6 +156,12 @@ describe('the requests that add money', () => {
       (key?: string): Promise<unknown> => transactionRoutes.createTransactions([row, row], key),
     ],
     ['a plan', { id: 1 }, (key?: string): Promise<unknown> => planningRoutes.createInstallmentPlan(plan, key)],
+    [
+      'a plan for a saved payment',
+      { transaction: { id: 1 }, plan: { id: 1 } },
+      (key?: string): Promise<unknown> =>
+        planningRoutes.addPlanToTransaction(1, { payment: row, plan, seenPlanId: null }, key),
+    ],
   ])('send %s again with the key it had, the form\u2019s own or one for this call', async (_, body, add) => {
     const keys = network(body)
     await outcome(add('key-of-this-press'))

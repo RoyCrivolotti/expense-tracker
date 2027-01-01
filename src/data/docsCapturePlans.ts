@@ -1,4 +1,5 @@
-import type { InstallmentPlan, Transaction } from '../types'
+import { offPlan, withoutEmptiedPlans } from '../domain/engine/installments'
+import type { Account, InstallmentPlan, Transaction } from '../types'
 import type { LedgerSource, NewInstallmentPlan } from './dataSource'
 
 type PlanWrites = Pick<LedgerSource, 'createInstallmentPlan' | 'updateInstallmentPlan' | 'deleteInstallmentPlan'>
@@ -54,15 +55,32 @@ export function docsCapturePlanWrites(
       if (!plans.some((p) => p.id === id)) return Promise.reject(new Error('Installment plan not found'))
       update({
         plans: plans.filter((p) => p.id !== id),
-        rows: rows.map((t) => {
-          if (t.planId !== id) return t
-          const unlinked = { ...t }
-          delete unlinked.planId
-          delete unlinked.installmentIndex
-          return unlinked
-        }),
+        rows: rows.map((t) => (t.planId === id ? offPlan(t) : t)),
       })
       return Promise.resolve()
     },
   }
 }
+
+/**
+ * The plan and then the payment's edit. Nothing reads this source between the two, so they need not be one write, and
+ * one page uses it, so what that page saw is never out of date. A card plan left with no payment goes, as the API has it.
+ */
+export const docsCapturePlanForPayment =
+  (
+    source: () => LedgerSource,
+    state: () => PlanState & { accounts: readonly Account[] },
+  ): NonNullable<LedgerSource['addPlanToTransaction']> =>
+  async (
+    id,
+    { payment, plan: input, seenPlanId },
+  ) => {
+    const plan = await source().createInstallmentPlan!(input)
+    const patch = { ...payment, planId: plan.id, installmentIndex: plan.startInstallmentIndex }
+    const before = state().rows
+    const transaction = await source().updateTransaction!(id, patch)
+    const { plans, accounts, rows } = state()
+    const left = withoutEmptiedPlans(plans, accounts, before, rows).plans
+    if (seenPlanId !== null && !left.some((p) => p.id === seenPlanId)) await source().deleteInstallmentPlan!(seenPlanId)
+    return { plan, transaction }
+  }

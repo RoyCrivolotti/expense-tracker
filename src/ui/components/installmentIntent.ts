@@ -5,7 +5,8 @@
 
 export type InstallmentIntent =
   | { kind: 'none' }
-  | { kind: 'new'; totalCount: number; installmentIndex: number; splitTotal?: boolean }
+  // `seenPlanId` is the plan the form shows a saved payment on, absent for none (`PlanForPayment`).
+  | { kind: 'new'; totalCount: number; installmentIndex: number; splitTotal?: boolean; seenPlanId?: number }
   // `link` also covers moving a row to a different plan (a new planId).
   | { kind: 'link'; planId: number; installmentIndex: number }
   | { kind: 'unlink' }

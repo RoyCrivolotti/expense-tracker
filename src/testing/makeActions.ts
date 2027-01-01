@@ -54,6 +54,7 @@ export function makeActions(overrides: Partial<ExpenseActions> = {}): ExpenseAct
     activateScenario: vi.fn().mockResolvedValue(undefined),
     deleteScenario: vi.fn().mockResolvedValue(undefined),
     createInstallmentPlan: vi.fn().mockResolvedValue({ id: 1 }),
+    addPlanToTransaction: vi.fn().mockResolvedValue({ plan: { id: 1 }, transaction: makeTransaction() }),
     updateInstallmentPlan: vi.fn().mockResolvedValue(undefined),
     deleteInstallmentPlan: vi.fn().mockResolvedValue(undefined),
     createWealthAccount: vi.fn().mockResolvedValue(makeWealthAccount()),

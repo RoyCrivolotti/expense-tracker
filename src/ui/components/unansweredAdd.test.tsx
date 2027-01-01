@@ -8,6 +8,7 @@ import { makeActions } from '#src/testing/makeActions.ts'
 import { makeReviewModel } from '#src/testing/reviewKit.ts'
 import type { TransactionSeed } from '../actions'
 import { MoneyFormatProvider } from '../hooks/MoneyFormatProvider'
+import { buildExpenseModel } from '../buildExpenseModel'
 import { TransactionModal } from './TransactionModal'
 
 // The card question is a lazy chunk; nothing here has a card to ask about.
@@ -38,13 +39,15 @@ function open(
     createInstallmentPlan: vi.fn(answer),
     submitRecommendation: vi.fn(answer),
     updateTransaction: vi.fn(answer),
+    addPlanToTransaction: vi.fn(answer),
   })
   const onClose = vi.fn()
-  const { container } = render(
+  const sheetOver = (model = makeReviewModel()) => (
     <MoneyFormatProvider currencyCode="EUR" numberLocale="de-DE">
-      <TransactionModal model={makeReviewModel()} actions={actions} editing={editing} seed={seed} onClose={onClose} />
-    </MoneyFormatProvider>,
+      <TransactionModal model={model} actions={actions} editing={editing} seed={seed} onClose={onClose} />
+    </MoneyFormatProvider>
   )
+  const { container, rerender } = render(sheetOver())
   const form = within(container.querySelector('form')!)
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   return {
@@ -57,6 +60,9 @@ function open(
       label: RegExp,
       value: string,
     ) => fireEvent.change(form.getByLabelText(label), { target: { value } }),
+    /** The page has read the ledger again, and these are its payments. */
+    read: (transactions: Transaction[]) =>
+      rerender(sheetOver(buildExpenseModel({ ...makeReviewModel().dataset, transactions }))),
     /** The next answer: an error is a refusal, or no answer at all. */
     reply: async (end: unknown) => {
       await waitFor(() => expect(waiting).not.toHaveLength(0))
@@ -78,8 +84,9 @@ function fill(sheet: Sheet) {
 function choosePlan(
   sheet: Sheet,
   total: string,
+  now = /no plan/i,
 ) {
-  sheet.press(/no plan/i)
+  sheet.press(now)
   sheet.press('New plan')
   fireEvent.change(screen.getByLabelText('Total installments'), { target: { value: total } })
   sheet.press('Back')
@@ -209,6 +216,83 @@ describe('an add that got no answer', () => {
     expect(payments(sheet)[0]![0]).toMatchObject({ planId: 9, amountCents: 10_000 })
     expect(sheet.actions.updateInstallmentPlan).not.toHaveBeenCalled()
     expect(sheet.actions.deleteInstallmentPlan).not.toHaveBeenCalled()
+  })
+
+  it('sends a plan for a saved payment again as it was, whatever was typed since', async () => {
+    const sofa = makeTransaction({ id: 7, accountId: 1, categoryId: 1, description: 'Sofa', amountCents: 10_000 })
+    const sheet = open(undefined, sofa)
+    choosePlan(sheet, '3')
+    sheet.press(/^save/i)
+    sheet.type(/amount/i, '200')
+    await sheet.reply(lost())
+    expect(await screen.findByText(/may already be saved/)).toBeInTheDocument()
+    expect(sheet.off(/amount/i)).toBe(true)
+    sheet.press('Try again')
+    await sheet.reply({})
+    expect(sheet.onClose).toHaveBeenCalledTimes(1)
+    const [first, second] = vi.mocked(sheet.actions.addPlanToTransaction).mock.calls
+    expect(second).toEqual(first)
+    const asked = { payment: { amountCents: 10_000 }, plan: { totalCount: 3 }, seenPlanId: null }
+    expect(first).toMatchObject([7, asked, expect.any(String)])
+    expect(sheet.actions.createInstallmentPlan).not.toHaveBeenCalled()
+    expect(sheet.actions.updateTransaction).not.toHaveBeenCalled()
+  })
+
+  const sofa = makeTransaction({ id: 7, accountId: 1, categoryId: 1, description: 'Sofa' })
+  const sofaOn = (planId: number) => ({ ...sofa, planId, installmentIndex: 2 })
+  it.each<[string, Transaction, Transaction[], [number | null, number | null], 'Remove' | 'No plan']>([
+    ['it is on another by now', sofaOn(31), [sofaOn(40)], [31, 40], 'Remove'],
+    ['it is on one by now, and was on none', sofa, [sofaOn(40)], [null, 40], 'Remove'],
+    ['it is on none by now', sofaOn(31), [sofa], [31, null], 'No plan'],
+    ['the page does not list it any more, as one on no plan', sofaOn(31), [], [31, null], 'No plan'],
+    ['the page has not read again yet', sofaOn(31), [sofaOn(31)], [31, 31], 'Remove'],
+  ])('says why a new plan was refused, and the form goes by what was read since: %s', async (...row) => {
+    const [, shown, read, seen, wayOut] = row
+    const sheet = open(undefined, shown)
+    choosePlan(sheet, '5', /installment|no plan/i)
+    sheet.press(/^save/i)
+    await sheet.reply(new ApiError('The ledger changed', 409))
+    expect(await screen.findByText('The ledger changed')).toBeInTheDocument()
+    expect(sheet.off(/amount/i)).toBe(false)
+    sheet.read(read)
+    // A payment on a plan can be taken off it, and one on none can stay on none.
+    sheet.press(/5/)
+    expect(sheet.button(wayOut)).toBeInTheDocument()
+    sheet.press('Back')
+    sheet.press(/^save/i)
+    await sheet.reply({})
+    const asked = vi.mocked(sheet.actions.addPlanToTransaction).mock.calls.map(([, input]) => input.seenPlanId)
+    expect(asked).toEqual(seen)
+    expect(sheet.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  const addsPlan = (sheet: Sheet) => choosePlan(sheet, '5', /installment/i)
+  it.each<[string, (sheet: Sheet) => Promise<void>]>([
+    ['nothing was sent', (sheet) => Promise.resolve(addsPlan(sheet))],
+    [
+      'the new plan was refused for another reason',
+      async (sheet) => {
+        addsPlan(sheet)
+        sheet.press(/^save/i)
+        await sheet.reply(new ApiError('Invalid category', 400))
+      },
+    ],
+    [
+      'an edit with no new plan was refused, as for a full month',
+      async (sheet) => {
+        sheet.type(/amount/i, '200')
+        sheet.press(/^save/i)
+        await sheet.reply(new ApiError('This month is full', 409))
+        addsPlan(sheet)
+      },
+    ],
+  ])('goes on saying which plan it was shown on when the page reads another and %s', async (_what, before) => {
+    const sheet = open(undefined, sofaOn(31))
+    await before(sheet)
+    sheet.read([sofaOn(40)])
+    sheet.press(/^save/i)
+    await sheet.reply(new ApiError('The ledger changed', 409))
+    expect(vi.mocked(sheet.actions.addPlanToTransaction).mock.calls.at(-1)![1]).toMatchObject({ seenPlanId: 31 })
   })
 
   it('goes back to the fields from the step that sets up a plan, where what happened is said', async () => {

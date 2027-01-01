@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (A plan added to a payment keeps it one payment)
+
+- **Adding an installment plan to a payment you had already saved no longer leaves that payment twice.** On a card paid once a month, Keel fills in the payments of a plan that are due. It looked as soon as the plan was saved, before the payment was on it, and added the same payment again, and then the plan could be gone too. The plan and its payment are now saved together or not at all. Moving a payment to a new plan removes the old one if that was its only payment and the card is paid once a month; on a debit account the old plan stays. If the payment was put on another plan in the meantime, nothing is saved, the list shows that plan, and you can save again from there. An app that was already open needs to be opened again for this.
+
 ## January 2027 (The chart's card when lines end in different years)
 
 - **On a small phone with large text, the card over the Goals chart no longer draws a figure over its name.** Where the lines end in different years, each row says its own, as in "2,90M € (ended 2056)". With no room for that beside the name, the year now goes under the figure. At the usual text size nothing changes.

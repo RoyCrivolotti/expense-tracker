@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Transaction } from '#src/types.ts'
+import { ApiError } from '#src/data/apiClient.ts'
 import type { NewTransaction } from '#src/data/dataSource.ts'
 import type { MoneyFormat } from '#src/engine/money.ts'
 import { revokeStaged, type PendingReceipt } from '#src/data/pendingReceipts.ts'
@@ -21,6 +22,8 @@ import { useSent, type Sent } from './useSent'
 
 export interface SaveArgs {
   editing: Transaction | null
+  /** `editing`, or what it is by now, and how to ask for that (`useSavedPayment`). */
+  saved: { payment: Transaction | null; outOfDate: () => void }
   seed?: TransactionSeed | undefined
   form: FormFields
   draft: InstallmentDraft
@@ -58,9 +61,22 @@ export interface SaveFlow {
   submit: (confirmed?: boolean) => Promise<void>
 }
 
+/** A new plan for a saved payment says which plan the form showed it on, so that one put there since is not lost. */
+const withSeenPlan = (
+  intent: InstallmentIntent | undefined,
+  payment: Transaction | null,
+): InstallmentIntent | undefined =>
+  intent?.kind === 'new' && payment?.planId != null ? { ...intent, seenPlanId: payment.planId } : intent
+
+/** Whether a new plan may have been refused because the payment is on another plan than the form showed. */
+const onAnotherPlan = (
+  error: unknown,
+  { intent }: Sent,
+) => intent?.kind === 'new' && error instanceof ApiError && error.status === 409
+
 /** What the form asks for now, or null while it is not valid or a question is open. */
 function askedOf(
-  { editing, form, draft, format, onViewChange, askFirst }: SaveArgs,
+  { editing, saved, form, draft, format, onViewChange, askFirst }: SaveArgs,
   savedId: number | null,
   setErr: (message: string) => void,
   confirmed: boolean | undefined,
@@ -78,7 +94,7 @@ function askedOf(
     id: savedId ?? editing?.id,
     // The plan intent was already applied on the first press; re-sending it
     // would create a second installment plan alongside the first.
-    intent: savedId != null ? undefined : valid.intent,
+    intent: savedId != null ? undefined : withSeenPlan(valid.intent, saved.payment),
     form,
     draft,
   }
@@ -151,6 +167,7 @@ export function useTransactionSave(args: SaveArgs): SaveFlow {
       if (labelsError) showToast(`Transaction saved, but labels were not: ${labelsError}`, 'error')
     } catch (e) {
       setBusy(false)
+      if (onAnotherPlan(e, asked)) args.saved.outOfDate()
       if (sent.failed(e, asked)) args.showSent(asked)
       else setErr(saveProblem(e, 'Could not save'))
     }
