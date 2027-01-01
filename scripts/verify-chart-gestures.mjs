@@ -19,7 +19,8 @@
  * longest name and a large amount too.
  *
  * A press on that card stays on it: the choice under it is not made and the card stays, by finger and by mouse, on days
- * across the chart, at widths from 320 to 899px. From 900px to 1280px there is no such chart and no choice.
+ * across the chart, at widths from 320 to 899px. From 900px to 1280px there is no such chart and no choice. On two phones
+ * it is checked on the first and the last day of the month too, as the card stands lower over a month in progress.
  *
  * What a finger does, at each size: swipes up from the middle and by each border, slides across, diagonals at 30, 45 and
  * 60 degrees, a flick up and one sideways, a press held 600ms, swipes that start 5 and 15px from each border, and a tap.
@@ -976,6 +977,16 @@ const PRESS_SIZES = [
 ]
 
 /**
+ * Days beside the check's own on which a press on the card is tried, on PRESS_PHONES. Of the month that the demo data ends
+ * in: after it the Dashboard shows that month as a finished one.
+ */
+const PRESS_DAYS = ['2026-10-01', '2026-10-31']
+const PRESS_PHONES = [
+  [320, 568],
+  [393, 852],
+]
+
+/**
  * How far inside the card a press is. A browser gives a finger that comes down by an edge to the control beside it: WebKit
  * from 3px inside the card, Chromium from 6px, to the part of an option that shows past the card. That is the browser's
  * own reading of a finger, and the option it presses is one that can be seen.
@@ -1020,6 +1031,7 @@ async function checkCardPresses(
   engine,
   browser,
   sizes,
+  onDay = '',
 ) {
   const { context, page } = await openScreen(screen, browser, { width: 393, height: 852 }, screen.plans[0])
   const chart = page.locator(screen.chart).first()
@@ -1034,8 +1046,8 @@ async function checkCardPresses(
     ok,
     detail,
   ) => {
-    count(`${screen.title}, ${engine}, ${what}`, ok)
-    if (!ok) failures.push(`${screen.title}, ${engine}, ${what}: ${JSON.stringify(detail)}`)
+    count(`${screen.title}, ${engine}, ${what}${onDay}`, ok)
+    if (!ok) failures.push(`${screen.title}, ${engine}, ${what}${onDay}: ${JSON.stringify(detail)}`)
   }
   /** Presses each option the card is over, twice, and says how many there were. */
   const pressCovered = async (
@@ -1121,8 +1133,11 @@ try {
   await waitForServer()
   for (const engine of ENGINES) {
     const browser = await launchOnDay(LAUNCH[engine])
-    await pool(
-      NAMES.map((name) => SCREENS[name]).flatMap((screen) => [
+    const otherDays = NAMES.includes('dashboard')
+      ? await Promise.all(PRESS_DAYS.map((day) => launchOnDay(LAUNCH[engine], undefined, day)))
+      : []
+    await pool([
+      ...NAMES.map((name) => SCREENS[name]).flatMap((screen) => [
         ...screen.plans.map((n) => () => checkDrawing(screen, engine, browser, n)),
         ...DEVICES.filter(({ width }) => width < WIDE || screen.keepsChartWide).map(
           (device) => () => checkGestures(screen, engine, browser, device),
@@ -1135,8 +1150,11 @@ try {
             ]
           : []),
       ]),
-    )
-    await browser.close()
+      ...otherDays.map(
+        (on, i) => () => checkCardPresses(SCREENS.dashboard, engine, on, PRESS_PHONES, `, on ${PRESS_DAYS[i]}`),
+      ),
+    ])
+    await Promise.all([browser, ...otherDays].map((b) => b.close()))
   }
 } finally {
   try {

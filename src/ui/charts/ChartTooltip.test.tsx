@@ -439,6 +439,15 @@ describe('a solid card', () => {
     expect(holdsFocus()).toBe(true)
   })
 
+  it('answers a click itself, so that Safari does not give a finger on it to an option that shows past its edge', () => {
+    // React puts a listener on the element for an `onClick`, where every other one is on the root, out of Safari's sight.
+    const { unmount } = draw(true)
+    expect(screen.getByRole('tooltip').onclick).not.toBeNull()
+    unmount()
+    draw(false)
+    expect(screen.getByRole('tooltip').onclick).toBeNull()
+  })
+
   it('takes them where it floats over the page, but not where it lies over its own chart', () => {
     docked = false
     const card = (y: number) => <ChartTooltip title="Day 5" lines={[]} anchor={{ x: 100, y }} solid />

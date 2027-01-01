@@ -76,6 +76,14 @@ describe('the day of a browser check', () => {
     expect(inPage(script, 'new Date() instanceof Date')).toBe(true)
   })
 
+  it('has a browser on another day than the check’s, when it is asked for one', async () => {
+    const { launchOnDay } = await load('2028-02-29')
+    const { type, scripts } = fakeBrowser()
+    await (await launchOnDay(type, undefined, '2026-10-31')).newContext()
+    expect(inPage(scripts[0], 'new Date().toDateString()')).toBe('Sat Oct 31 2026')
+    await expect(launchOnDay(type, undefined, '31/10/2026')).rejects.toThrow('not a day such as 2026-10-15')
+  })
+
   it('names the months as the app writes them in a date', async () => {
     const { LABEL_MONTHS, SHORT_MONTHS } = await load()
     expect(SHORT_MONTHS).toHaveLength(12)

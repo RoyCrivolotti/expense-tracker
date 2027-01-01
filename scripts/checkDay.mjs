@@ -7,9 +7,14 @@
  * time zone of the machine (`TZ=UTC` for GitHub's).
  */
 const asked = process.env.CHECK_DAY ?? '2026-10-15'
-const start = new Date(asked.includes('T') ? asked : `${asked}T12:00:00`)
-if (Number.isNaN(start.getTime())) throw new Error(`CHECK_DAY is "${asked}", which is not a day such as 2026-10-15`)
-const offset = start.getTime() - Date.now()
+
+/** How far the clock has to move to read `day`, in ms. */
+function offsetTo(day) {
+  const start = new Date(day.includes('T') ? day : `${day}T12:00:00`)
+  if (Number.isNaN(start.getTime())) throw new Error(`CHECK_DAY is "${day}", which is not a day such as 2026-10-15`)
+  return start.getTime() - Date.now()
+}
+const offset = offsetTo(asked)
 
 /** Now, as the page reads it: for a script that works out what the page should say. */
 export const checkNow = () => new Date(Date.now() + offset)
@@ -48,17 +53,20 @@ function moveDate(ms) {
  * Starts a browser (`chromium` or `webkit` of Playwright) in which every page is on the day of the check.
  * @param {import('playwright').BrowserType} browserType
  * @param {import('playwright').LaunchOptions} [options]
+ * @param {string} [day] another day than the check's, for what has to hold on that one too
  */
 export async function launchOnDay(
   browserType,
   options,
+  day,
 ) {
+  const ms = day ? offsetTo(day) : offset
   const browser = await browserType.launch(options)
   const newContext = browser.newContext.bind(browser)
   // `browser.newPage` makes its context through this too.
   browser.newContext = async (...args) => {
     const context = await newContext(...args)
-    await context.addInitScript(moveDate, offset)
+    await context.addInitScript(moveDate, ms)
     return context
   }
   return browser

@@ -78,6 +78,13 @@ interface Props {
 const keepFocus = (e: MouseEvent) => e.preventDefault()
 
 /**
+ * What makes a solid card take the press on it. Safari gives a finger to the nearest thing that answers a click, from as
+ * far as 10px inside the card, and a strip of an option can show past the card's edge. With an `onClick`, which React puts
+ * on the element itself and not only on the page's root, the card is such a thing.
+ */
+const TAKES_THE_PRESS = { onMouseDown: keepFocus, onClick: () => {} }
+
+/**
  * The one year every ended line ended in, said once in the title rather than on every row. Null where no line has ended,
  * or where they ended in different years, which each of those rows then says beside its figure.
  */
@@ -222,7 +229,7 @@ function FloatingTooltip({ title, lines, anchor, oneLine, lineKeys, solid, cardR
       className={holds ? `${styles.tooltipFixed} ${styles.tooltipSolid}` : styles.tooltipFixed}
       style={floatingStyle(pos)}
       role="tooltip"
-      onMouseDown={holds ? keepFocus : undefined}
+      {...(holds && TAKES_THE_PRESS)}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>,
@@ -262,7 +269,7 @@ function DockedPanel({ title, lines, chart, dockBelow, dockPast, oneLine, lineKe
       style={dockedStyle(maxHeight, past)}
       role="tooltip"
       aria-hidden={heldBack || undefined}
-      onMouseDown={solid ? keepFocus : undefined}
+      {...(solid && TAKES_THE_PRESS)}
     >
       <TooltipBody title={title} lines={lines} oneLine={oneLine} lineKeys={lineKeys} />
     </div>
