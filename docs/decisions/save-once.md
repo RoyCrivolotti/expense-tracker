@@ -43,7 +43,7 @@ the row. Another sending finds the rows by that key and is answered with them.
   on another plan by then, it is a 409 and the page reads again. The form then names the plan that read shows, so the
   next press can save.
 - **A card plan that the move leaves with no payment is deleted in the same batch**, or the next read would fill its first
-  payment in again. That read does not count a cancelled payment, so one left behind comes off the plan. A plan on a
+  payment in again. A cancelled payment does not keep a plan, so one left behind comes off it. A plan on a
   debit account stays: nothing is filled in there.
 - **A request with no key is saved every time**, as before: an older page sends none.
 - **A payment added from To review** is saved and then marked, in two writes. A repeat goes on from wherever the first

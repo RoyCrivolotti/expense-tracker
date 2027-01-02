@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { offPlan } from '#src/domain/engine/installments.ts'
+import { offPlan } from '#src/domain/engine/paymentsOffPlans.ts'
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../expenseModel'
 

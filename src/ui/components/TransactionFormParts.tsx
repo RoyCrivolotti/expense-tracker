@@ -139,6 +139,7 @@ export function FormBody(p: FormBodyProps) {
         set={p.setDraftField}
         error={p.err}
         amountCents={p.amountCents}
+        budgetMonth={p.form.budgetMonth}
       />
     )
   }

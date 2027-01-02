@@ -78,7 +78,7 @@ describe("the only payment of a card's plan", () => {
   })
 })
 
-describe('a plan with cancelled payments, which a read fills in as if they were not there', () => {
+describe('a plan with cancelled payments, which do not keep it', () => {
   interface Cancelled {
     account: 'card' | 'debit'
     paid: number[]
@@ -199,6 +199,8 @@ describe('a plan that stays', () => {
     number: number
     take: Take
     ledger: Shown[]
+    /** The number the plan keeps, so that the payment is not created again. None on a debit account. */
+    through?: number
   }
   it.each<[string, Stays]>([
     [
@@ -208,6 +210,7 @@ describe('a plan that stays', () => {
         paid: [1, 2],
         number: 1,
         take: drop,
+        through: 1,
         ledger: [
           ['2026-04', 2_000, 2],
           ['2026-05', 2_000, 3],
@@ -221,6 +224,7 @@ describe('a plan that stays', () => {
         paid: [1, 2, 3],
         number: 1,
         take: remove,
+        through: 1,
         ledger: [
           ['2026-03', 2_000, null],
           ['2026-04', 2_000, 2],
@@ -235,6 +239,7 @@ describe('a plan that stays', () => {
         paid: [1, 2, 3],
         number: 2,
         take: dropSelected,
+        through: 2,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-05', 2_000, 3],
@@ -248,6 +253,7 @@ describe('a plan that stays', () => {
         paid: [1, 2, 3],
         number: 2,
         take: remove,
+        through: 2,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, null],
@@ -255,32 +261,31 @@ describe('a plan that stays', () => {
         ],
       },
     ],
-    // The plan still runs and counts from the highest number it has, so its May payment is due again.
     [
-      'the newest of three, deleted, on a card, which is filled in again',
+      'the newest of three, deleted, on a card',
       {
         account: 'card',
         paid: [1, 2, 3],
         number: 3,
         take: drop,
+        through: 3,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, 2],
-          ['2026-05', 2_000, 3],
         ],
       },
     ],
     [
-      'the newest of three, taken off, on a card, which is filled in again',
+      'the newest of three, taken off, on a card',
       {
         account: 'card',
         paid: [1, 2, 3],
         number: 3,
         take: remove,
+        through: 3,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, 2],
-          ['2026-05', 2_000, 3],
           ['2026-05', 2_000, null],
         ],
       },
@@ -308,13 +313,12 @@ describe('a plan that stays', () => {
       'the only one, taken off, on a debit account',
       { account: 'debit', paid: [1], number: 1, take: remove, ledger: [['2026-03', 2_000, null]] },
     ],
-  ])('is there after this payment: %s', async (_of, { account, paid, number, take, ledger }) => {
+  ])('is there after this payment: %s', async (_of, { account, paid, number, take, ledger, through = null }) => {
     const { planId, of } = await w.onPlan({ accountId: w.mine[account] }, paid)
-    const before = w.plans()
+    const [before] = w.plans()
     expect((await take(of[number]!.id)).status).toBe(200)
     expect(await w.ledger()).toEqual(ledger)
-    expect(w.plans()).toEqual(before)
-    expect(before).toMatchObject([{ id: planId }])
+    expect(w.plans()).toEqual([{ ...before, id: planId, created_through: through }])
   })
 
   it.each(WAYS)("%s leaves everyone else's, and the owner's others", async (_way, take) => {

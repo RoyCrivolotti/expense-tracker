@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BULK_REVISION_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 import type { PlanForPayment, PlannedPayment } from '#src/domain/data/planForPayment.ts'
-import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { applyMigration, migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { pinClock } from '#functions/_shared/testing/expenseWorld.ts'
 import { PLAN_DAY, createPlanWorld, type PlanWorld, type Shown } from '#functions/_shared/testing/planWorld.ts'
 import {
@@ -330,6 +330,7 @@ describe('stopped on the way', () => {
     'the plan seen',
     'the cancelled ones left behind',
     'the plan left',
+    'the number it keeps',
     'the plan',
     'the payment',
     'its place',
@@ -398,8 +399,9 @@ it('with no key is saved, and told that the ledger changed when it is sent again
   expect(await w.ledger()).toEqual(SAVED)
 })
 
-it('works on a database without the migration, as if no key had been sent', async () => {
+it('works on a database without the keys, as if none had been sent', async () => {
   start('0055')
+  applyMigration(sqlite, '0057_created_through.sql')
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   const { id } = await w.save()
   expect((await w.send(id, w.planned(w.sofa()), PRESS)).status).toBe(201)

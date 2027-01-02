@@ -14,7 +14,7 @@ import { assertOwnerKey } from './backupSystem'
 import { descriptionNorm } from './descriptionNorm'
 import { attachmentStatements } from './restoreAttachments'
 import { KEPT, renumbering, type References } from './restoreReferences'
-import { insert, type Value } from './sqlText'
+import { bit, insert, json, orNull } from './sqlText'
 
 export { literal } from './sqlText'
 
@@ -34,10 +34,6 @@ export function tablesOfDataset(dataset: ExpenseDataset): BackupTables {
   }
   return tables
 }
-
-const bit = (flag: unknown): number => (flag ? 1 : 0)
-const orNull = (value: unknown): Value => (value === undefined || value === null ? null : (value as Value))
-const json = (value: unknown): string => JSON.stringify(value ?? [])
 
 type Mapper = (
   owner: string,
@@ -202,6 +198,7 @@ const MAPPERS: Record<ExportTable, Mapper> = {
       anchor_budget_month: r.anchorBudgetMonth as string,
       start_installment_index: r.startInstallmentIndex as number,
       due_day_of_month: orNull(r.dueDayOfMonth),
+      created_through: orNull(r.createdThrough),
       active: bit(r.active),
     }),
   ],

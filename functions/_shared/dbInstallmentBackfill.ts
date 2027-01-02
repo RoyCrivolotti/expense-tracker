@@ -8,11 +8,13 @@
  * plans are deliberately left untouched here and stay manual.
  *
  * Runs lazily from loadDataset on every load, so it self-heals if the app isn't
- * opened for months — every missing month is created in one pass, oldest first.
+ * opened for months — every missing month is created in one pass, oldest first. A
+ * payment that was deleted or cancelled is not missing: the plan keeps the number of the
+ * one (`createdThrough`), and the other is still on it.
  */
 import type { Env } from './env'
 import type { InstallmentPlan, StoredTransaction } from '#src/domain/types.ts'
-import { nextInstallmentSuggestion, type InstallmentSuggestion } from '#src/domain/engine/installments.ts'
+import { nextToCreate, type InstallmentSuggestion } from '#src/domain/engine/installments.ts'
 import { monthsBetweenBudget } from '#src/domain/engine/dates.ts'
 import { maybeCompletePlan } from './dbPlanLink'
 import { bumpRevision, serverBudgetMonth } from './dbRevision'
@@ -35,8 +37,8 @@ import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
  * Nor does it insert into a month already at the row bound (`monthRoom.ts`). It is never refused for that: it
  * returns null as for a row that exists, so the read that ran it still succeeds.
  *
- * Nor for a plan that was deleted or completed since this read looked: deleting a card plan's only payment deletes the
- * plan, and a read under way at that moment would otherwise put the payment back with no plan behind it.
+ * Nor for a plan that was deleted or completed since this read looked, or that had this payment deleted: a read under way
+ * at that moment would otherwise put the payment back, with no plan behind it when it was the only one.
  *
  * Skips re-validating account/category ownership: an installment plan's
  * account_id/category_id can never dangle or belong to another owner —
@@ -54,7 +56,8 @@ async function insertBackfillRow(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, plan_id, installment_index)
      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ? WHERE ${room.sql}
-       AND EXISTS (SELECT 1 FROM installment_plans WHERE id = ? AND owner = ? AND active = 1)
+       AND EXISTS (SELECT 1 FROM installment_plans
+                   WHERE id = ? AND owner = ? AND active = 1 AND COALESCE(created_through, 0) < ?)
      ON CONFLICT(owner, plan_id, installment_index)
        WHERE plan_id IS NOT NULL AND installment_index IS NOT NULL
      DO NOTHING
@@ -75,6 +78,7 @@ async function insertBackfillRow(
       ...room.params,
       suggestion.planId,
       owner,
+      suggestion.installmentIndex,
     )
     .first<TxnRow>()
 }
@@ -89,7 +93,7 @@ async function backfillPlan(
 ): Promise<void> {
   let txns = initialTxns
   let inserted = false
-  let suggestion = nextInstallmentSuggestion(plan, txns)
+  let suggestion = nextToCreate(plan, txns)
   while (suggestion && monthsBetweenBudget(suggestion.budgetMonth, currentBudgetMonth) >= 0) {
     const row = await insertBackfillRow(env, owner, suggestion)
     // Another request already backfilled this index or ended the plan, or the month is full: that month cannot take the
@@ -98,7 +102,7 @@ async function backfillPlan(
     txns = [...txns, toStoredTxn(row)]
     inserted = true
     wrote.any = true
-    suggestion = nextInstallmentSuggestion(plan, txns)
+    suggestion = nextToCreate(plan, txns)
   }
   if (inserted) await maybeCompletePlan(env, owner, plan.id)
 }

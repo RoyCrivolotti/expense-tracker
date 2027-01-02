@@ -6,6 +6,11 @@ export interface Expression {
   sql: string
 }
 
+/** What the dataset holds as true or false, null or nothing, or a list, as its column stores it. */
+export const bit = (flag: unknown): number => (flag ? 1 : 0)
+export const orNull = (value: unknown): Value => (value === undefined || value === null ? null : (value as Value))
+export const json = (value: unknown): string => JSON.stringify(value ?? [])
+
 /** SQL text for a value. Strings are quoted with their quotes doubled; nothing is ever spliced in unquoted. */
 export function literal(value: Value): string {
   if (value === null) return 'NULL'

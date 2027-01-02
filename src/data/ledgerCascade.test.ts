@@ -88,6 +88,7 @@ describe('cascadeOf, a write the server answers with more than the patch shows',
     expect(after((d) => patchAfterInstallmentPlanCreate(d, { ...plan, id: 8 }))).toBe('plan')
     expect(after((d) => patchAfterInstallmentPlanUpdate(d, { ...plan, totalCount: 24 }))).toBe('plan')
     expect(after((d) => patchAfterInstallmentPlanUpdate(d, { ...plan, active: false }))).toBeNull()
+    expect(after((d) => patchAfterInstallmentPlanUpdate(d, { ...plan, createdThrough: 3 }))).toBeNull()
   })
 
   it('sees rows settled, and the payment that settled rows deleted', () => {

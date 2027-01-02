@@ -1,7 +1,7 @@
 /** The UPDATE of one transaction, for an edit alone and for one that is a part of a larger batch. */
 import type { Env } from './env'
 import { guardSql, isGuardFailure } from './batchGuard'
-import { deleteEmptiedPlanStatements } from './dbPlanLink'
+import { deleteEmptiedPlanStatements, keepTakenOffStatement } from './dbPlanLink'
 import type { TxnRow } from './rows'
 import { descriptionNormSets } from './descriptionNorm'
 import { HttpError } from './http'
@@ -67,8 +67,8 @@ export function updateRowStatement(
 }
 
 /**
- * `updateRowStatement`, run. One that sets the plan also deletes a plan it takes the last payment off, in one batch:
- * the guard undoes that when the edit took no row.
+ * `updateRowStatement`, run. One that sets the plan also deletes a plan it takes the last payment off, or has it keep the
+ * payment's number, in one batch: the guard undoes that when the edit took no row.
  */
 export async function updateRow(
   env: Env,
@@ -82,7 +82,10 @@ export async function updateRow(
   const planId = link.values[0] as number | null
   const linked = 'EXISTS (SELECT 1 FROM transactions WHERE id = ? AND owner = ? AND plan_id IS ?)'
   try {
-    const before = deleteEmptiedPlanStatements(env, owner, [id], planId)
+    const before = [
+      ...deleteEmptiedPlanStatements(env, owner, [id], planId),
+      keepTakenOffStatement(env, owner, [id], planId),
+    ]
     const results = await env.DB.batch<TxnRow>([
       ...before,
       update,

@@ -1,6 +1,7 @@
 /**
- * A card's plan goes with its last payment. The server does it in SQL; here are the three places that copy it: what the
- * page shows before it has read again, the in-memory repository and the docs capture source.
+ * A card's plan goes with its last payment, and until then keeps the number of each one that leaves it. The server does it
+ * in SQL; here are the three places that copy it: what the page shows before it has read again, the in-memory repository
+ * and the docs capture source.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { NewInstallmentPlan, NewTransaction } from '../domain/data/dataSource'
@@ -54,9 +55,11 @@ interface Case {
   plan: string
   settlement: Account['settlement']
   payments: number
-  /** The numbers of those that are cancelled. The server fills a plan in as if they were not there. */
+  /** The numbers of those that are cancelled, which do not keep a plan. */
   cancelled?: number[]
   stays: boolean
+  /** The number that the plan keeps, of its first payment, which is the one that leaves it. */
+  through?: number
   /** What the page then does: it reads the ledger again when a plan has gone, in case the server kept it. */
   cascade: 'deleted' | null
 }
@@ -73,6 +76,7 @@ const CASES: Case[] = [
     settlement: 'deferred',
     payments: 2,
     stays: true,
+    through: 1,
     cascade: null,
   },
   {
@@ -89,6 +93,7 @@ const CASES: Case[] = [
     payments: 3,
     cancelled: [2],
     stays: true,
+    through: 1,
     cascade: null,
   },
   {
@@ -241,13 +246,17 @@ describe.each<[string, () => Saving | Promise<Saving>]>([
 
   it.each(TAKING.flatMap(([how, take]) => CASES.map((c) => ({ how, take, ...c }))))(
     '$plan, one $how: stays $stays',
-    async ({ take, settlement, payments, cancelled = [], stays }) => {
+    async ({ take, settlement, payments, cancelled = [], stays, through }) => {
       const other = await on.createPlan(planOn(settling(on.accounts, 'deferred'), on.categoryId, 6))
       const plan = await on.createPlan(planOn(settling(on.accounts, settlement), on.categoryId, 3))
       const rows: Transaction[] = []
       for (let i = 1; i <= payments; i += 1) rows.push(await on.add(paymentOn(plan, i, cancelled.includes(i))))
       await take(on, rows[0]!.id, plan)
-      const left = (await on.plans()).map((p) => p.id)
+      const plans = await on.plans()
+      expect(plans.filter((p) => p.createdThrough !== undefined).map((p) => [p.id, p.createdThrough])).toEqual(
+        [through].filter((n) => n !== undefined).map((n) => [plan.id, n]),
+      )
+      const left = plans.map((p) => p.id)
       expect(left.includes(plan.id)).toBe(stays)
       // One that had no payment before the write is no business of it.
       expect(left).toContain(other.id)
@@ -320,7 +329,7 @@ describe('what the page shows before it has read again', () => {
 
   it.each(WRITES.flatMap(([how, write]) => CASES.map((c) => ({ how, write, ...c }))))(
     '$plan, one $how: stays $stays',
-    ({ write, settlement, payments, cancelled = [], stays, cascade }) => {
+    ({ write, settlement, payments, cancelled = [], stays, through, cascade }) => {
       const plan = { ...planOn(settling(accounts, settlement), 1, 3), id: 7 }
       const other = { ...planOn(accounts[1], 1, 6), id: 8 }
       const rows = Array.from({ length: payments }, (_, i) =>
@@ -338,6 +347,8 @@ describe('what the page shows before it has read again', () => {
       const left = after.installmentPlans.map((p) => p.id)
       expect(left.includes(plan.id)).toBe(stays)
       expect(left).toContain(other.id)
+      expect(after.installmentPlans.find((p) => p.id === plan.id)?.createdThrough).toBe(through)
+      expect(after.installmentPlans.find((p) => p.id === other.id)).toEqual(other)
       const behind = after.transactions.filter((row) => row.id > 100)
       expect(behind.map((row) => row.planId === plan.id)).toEqual(rows.slice(1).map(() => stays))
       expect(cascadeOf(before, after)).toBe(cascade)

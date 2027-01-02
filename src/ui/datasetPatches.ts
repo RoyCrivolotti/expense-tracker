@@ -1,4 +1,5 @@
-import { planProgress, withoutEmptiedPlans } from '../domain/engine/installments'
+import { planProgress } from '../domain/engine/installments'
+import { withPaymentsOff } from '../domain/engine/paymentsOffPlans'
 import type { AccountStatement, CashActual, ExpenseDataset, Transaction, TransactionAttachment } from '../types'
 import { cloneDataset, redriveTransactions, upsertById } from './datasetPatchHelpers'
 
@@ -24,12 +25,12 @@ function reconcileInstallmentPlanCompletion(d: ExpenseDataset): void {
   )
 }
 
-/** Mirrors the server, which deletes a card's plan with its last payment (`withoutEmptiedPlans`). */
-function dropEmptiedPlans(
+/** Mirrors what the server does to a card's plan when a payment leaves it (`withPaymentsOff`). */
+function takeOffPlans(
   d: ExpenseDataset,
   before: ExpenseDataset,
 ): void {
-  const left = withoutEmptiedPlans(d.installmentPlans, d.accounts, before.transactions, d.transactions)
+  const left = withPaymentsOff(d.installmentPlans, d.accounts, before.transactions, d.transactions)
   d.installmentPlans = left.plans
   d.transactions = left.transactions
 }
@@ -59,7 +60,7 @@ export function patchAfterTransactionUpdate(
 ): ExpenseDataset {
   const d = cloneDataset(dataset)
   d.transactions = d.transactions.map((t) => (t.id === txn.id ? txn : t))
-  dropEmptiedPlans(d, dataset)
+  takeOffPlans(d, dataset)
   reconcileInstallmentPlanCompletion(d)
   return d
 }
@@ -73,7 +74,7 @@ export function patchAfterTransactionDelete(
   // Mirrors the server's cascade. Without it lookup.attachments() keeps
   // returning receipts for a transaction that no longer exists.
   d.attachments = d.attachments.filter((a) => a.transactionId !== id)
-  dropEmptiedPlans(d, dataset)
+  takeOffPlans(d, dataset)
   return d
 }
 
@@ -95,7 +96,7 @@ export function patchAfterBulkDelete(
   const d = cloneDataset(dataset)
   d.transactions = d.transactions.filter((t) => !drop.has(t.id))
   d.attachments = d.attachments.filter((a) => !drop.has(a.transactionId))
-  dropEmptiedPlans(d, dataset)
+  takeOffPlans(d, dataset)
   return d
 }
 

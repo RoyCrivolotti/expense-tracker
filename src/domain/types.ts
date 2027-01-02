@@ -201,6 +201,11 @@ export interface InstallmentPlan {
   startInstallmentIndex: number
   /** Day of month (1-31) the payment is due; undefined for legacy/unknown. */
   dueDayOfMonth?: number
+  /**
+   * The highest number among the payments that were deleted or taken off a plan on a card; absent when none was. The
+   * server creates only later ones.
+   */
+  createdThrough?: number
   active: boolean
 }
 

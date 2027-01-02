@@ -4,7 +4,7 @@
  * `startInstallmentIndex` payment); every other installment's budget month is
  * that anchor shifted by the index offset.
  */
-import type { Account, InstallmentPlan, StoredTransaction, Transaction, TxnType } from '../types'
+import type { InstallmentPlan, StoredTransaction, Transaction, TxnType } from '../types'
 import { monthsBetweenBudget, shiftBudgetMonth } from './dates'
 
 export interface PlanProgress {
@@ -130,57 +130,6 @@ export function planProgress(
   }
 }
 
-interface PlansAndPayments<T extends StoredTransaction> {
-  plans: InstallmentPlan[]
-  transactions: T[]
-}
-
-/** The payment as it is once it is on no plan. */
-export function offPlan<T extends StoredTransaction>(txn: T): T {
-  const copy = { ...txn }
-  delete copy.planId
-  delete copy.installmentIndex
-  return copy
-}
-
-/**
- * `plans` and `after` once a write has taken payments off their plans, `before` being the payments until then. A plan on
- * a deferred card goes with its last payment: the server fills its due payments in by itself (`dbInstallmentBackfill.ts`)
- * and would bring that one back. A cancelled payment is not one there, so one that is left comes off the plan. On any
- * other account a plan with no payment is waiting for its first to be logged, and stays.
- */
-export function withoutEmptiedPlans<T extends StoredTransaction>(
-  plans: InstallmentPlan[],
-  accounts: readonly Account[],
-  before: readonly StoredTransaction[],
-  after: T[],
-): PlansAndPayments<T> {
-  const planNow = new Map(after.map((t) => [t.id, t.planId]))
-  const lostOne = new Set(before.filter((t) => t.planId !== planNow.get(t.id)).map((t) => t.planId))
-  const paid = new Set(after.filter((t) => !t.cancelled).map((t) => t.planId))
-  const deferred = new Set(accounts.filter((a) => a.settlement === 'deferred').map((a) => a.id))
-  const emptied = (id: number | undefined) =>
-    lostOne.has(id) && !paid.has(id) && plans.some((p) => p.id === id && deferred.has(p.accountId))
-  const left = plans.filter((plan) => !emptied(plan.id))
-  if (left.length === plans.length) return { plans, transactions: after }
-  return { plans: left, transactions: after.map((t) => (emptied(t.planId) ? offPlan(t) : t)) }
-}
-
-/** How many of `plans` go with the payments `ids` when those are deleted, or taken off them. */
-export function plansEmptiedBy(
-  held: {
-    installmentPlans: InstallmentPlan[]
-    accounts: readonly Account[]
-    transactions: readonly StoredTransaction[]
-  },
-  ids: Iterable<number>,
-): number {
-  const { installmentPlans: plans, accounts, transactions } = held
-  const taken = new Set(ids)
-  const left = transactions.filter((t) => !taken.has(t.id))
-  return plans.length - withoutEmptiedPlans(plans, accounts, transactions, left).plans.length
-}
-
 export interface PaidInstallment {
   transaction: Transaction
   installmentIndex: number
@@ -214,22 +163,14 @@ export function paidInstallmentInMonth(
   return transaction ? { transaction, installmentIndex } : null
 }
 
-/**
- * The next unpaid installment for a plan, or null when the plan is inactive,
- * complete, or (with `forBudgetMonth`) not the month being viewed.
- */
-export function nextInstallmentSuggestion(
+/** The payment `installmentIndex` as the plan has it, or null past its last one. */
+function suggestionFor(
   plan: InstallmentPlan,
   transactions: StoredTransaction[],
-  forBudgetMonth?: string,
+  installmentIndex: number,
 ): InstallmentSuggestion | null {
-  if (!plan.active) return null
-  const progress = planProgress(plan, transactions)
-  if (progress.complete) return null
-  const installmentIndex = progress.nextIndex
-  if (installmentIndex > plan.totalCount) return null
+  if (!plan.active || installmentIndex > plan.totalCount) return null
   const budgetMonth = budgetMonthForIndex(plan, installmentIndex)
-  if (forBudgetMonth && budgetMonth !== forBudgetMonth) return null
   const dueDateKnown = plan.dueDayOfMonth != null
   const predictedDate = dueDateKnown
     ? dueDateInMonth(
@@ -250,6 +191,57 @@ export function nextInstallmentSuggestion(
     predictedDate,
     dueDateKnown,
   }
+}
+
+/**
+ * The next unpaid installment for a plan, or null when the plan is inactive,
+ * complete, or (with `forBudgetMonth`) not the month being viewed.
+ */
+export function nextInstallmentSuggestion(
+  plan: InstallmentPlan,
+  transactions: StoredTransaction[],
+  forBudgetMonth?: string,
+): InstallmentSuggestion | null {
+  const next = suggestionFor(plan, transactions, planProgress(plan, transactions).nextIndex)
+  return forBudgetMonth && next?.budgetMonth !== forBudgetMonth ? null : next
+}
+
+/**
+ * The number after every payment the plan has had: those on it, cancelled ones too, and those deleted or taken off. A
+ * cancelled one keeps its number, so the number is taken though the payment does not count.
+ */
+function firstNotMade(
+  plan: InstallmentPlan,
+  transactions: StoredTransaction[],
+): number {
+  const numbers = transactions.filter((t) => t.planId === plan.id).map((t) => t.installmentIndex ?? 0)
+  return Math.max(plan.startInstallmentIndex - 1, plan.createdThrough ?? 0, ...numbers) + 1
+}
+
+/**
+ * The payment that the server creates next on a card's plan, or null when there is none left. One that was deleted stays
+ * the next to log by hand (`nextInstallmentSuggestion`), but it is not created again.
+ */
+export function nextToCreate(
+  plan: InstallmentPlan,
+  transactions: StoredTransaction[],
+): InstallmentSuggestion | null {
+  return suggestionFor(plan, transactions, firstNotMade(plan, transactions))
+}
+
+/**
+ * The number for a payment of `budgetMonth` that a person puts on the plan: the next one, or the month's own when payments
+ * before it were deleted or cancelled, since the server goes on after those and would create that month's a second time.
+ */
+export function nextIndexIn(
+  plan: InstallmentPlan,
+  transactions: StoredTransaction[],
+  budgetMonth: string,
+): number {
+  const { nextIndex } = planProgress(plan, transactions)
+  // NaN for a month field that was emptied.
+  const due = expectedIndexForMonth(plan, budgetMonth) || nextIndex
+  return Math.min(Math.max(due, nextIndex), firstNotMade(plan, transactions))
 }
 
 export interface InstallmentSplit {
