@@ -1,4 +1,5 @@
-import { purchaseYearBreakdown, type PurchaseYearBreakdown } from '#src/engine/index.ts'
+import { purchaseYearBreakdown } from '#src/engine/index.ts'
+import { yearLabel } from '../yearLabel'
 import type { ScenarioLine } from './heroLegendState'
 import type { ScenarioLegendBreakdown } from './purchaseBreakdown'
 
@@ -16,29 +17,31 @@ function ownYearAt(
   return ownYear != null && Math.round(line.offsetYears + ownYear) === year ? ownYear : null
 }
 
-function breakdownAt(
+/**
+ * The purchase year of a line that is in a year of the axis. On a calendar a year is read on the day of the axis' start,
+ * so a purchase in October can be nearest the reading of the year after: it is in the year it is made in as well.
+ */
+function purchaseYearAt(
   line: ScenarioLine,
   year: number,
-  calendarYear: string | null,
-): PurchaseYearBreakdown | null {
+  calendarOrigin: string | null,
+): number | null {
   const { housePurchaseYear } = line.params
-  const named = line.bought !== null && String(line.bought.year) === calendarYear
-  const own = named ? housePurchaseYear : ownYearAt(line, year, housePurchaseYear)
-  return own === null ? null : purchaseYearBreakdown(line.params, own)
+  const made =
+    calendarOrigin !== null && line.bought !== null && String(line.bought.year) === yearLabel(year, calendarOrigin)
+  return made ? housePurchaseYear : ownYearAt(line, year, housePurchaseYear)
 }
 
-/**
- * What buying a home does to each line that buys in a year of the axis. On a calendar a year is read on the day of the
- * axis' start, so a purchase in October can be nearest the reading of the year after: each says its month. With
- * `calendarYear`, for a list headed with that year, one that is made in it is there too.
- */
+/** What buying a home does to each line that buys in a year of the axis; on a calendar each says its month. */
 export function purchasesAt(
   lines: readonly ScenarioLine[],
   year: number,
-  calendarYear: string | null = null,
+  /** The axis' first day where it is a calendar; null where it counts plan years. */
+  calendarOrigin: string | null,
 ): ScenarioLegendBreakdown[] {
   return lines.flatMap((line) => {
-    const breakdown = breakdownAt(line, year, calendarYear)
+    const own = purchaseYearAt(line, year, calendarOrigin)
+    const breakdown = own === null ? null : purchaseYearBreakdown(line.params, own)
     if (!breakdown) return []
     return [
       {
@@ -52,6 +55,19 @@ export function purchasesAt(
       },
     ]
   })
+}
+
+/** Whether a line has its purchase in one of the years drawn, a home it starts with included. */
+export function buysWithin(
+  lines: readonly ScenarioLine[],
+  years: readonly number[],
+  calendarOrigin: string | null,
+): boolean {
+  return lines.some(
+    (line) =>
+      line.params.housePurchaseYear !== null &&
+      years.some((year) => purchaseYearAt(line, year, calendarOrigin) === line.params.housePurchaseYear),
+  )
 }
 
 /** Whether a line starts in a year of the axis with its home already bought. */

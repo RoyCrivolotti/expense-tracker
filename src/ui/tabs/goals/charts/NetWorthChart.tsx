@@ -6,6 +6,7 @@ import { ChartHint, ChartHowToRead } from './ChartHint'
 import { ChartKeys } from './ChartKeys'
 import { HeroTools } from './HeroTools'
 import { LineChips } from './LineChips'
+import { buysWithin } from './linePurchases'
 import { MilestonePicker } from './MilestonePicker'
 import { HeroReadoutAnnouncer } from './heroSheet/HeroReadoutParts'
 import { ChartFooter, ChartHeader, HeroFootnote, PortfolioLegend } from './NetWorthChartParts'
@@ -63,7 +64,7 @@ function ChartPlot({ m, headerAside }: { m: NetWorthChartModel; headerAside: Net
 
 /** Under the chart: the legend, the key to its marks, the milestone picker and the note. */
 function ChartUnder({ m }: { m: NetWorthChartModel }) {
-  const { env, activeIndex, drawn, marks, readings, lifeEventMarkers, listRef } = m
+  const { env, activeIndex, placed, drawn, marks, readings, lifeEventMarkers, listRef } = m
   const { isHero, narrow, draft, nominalMode, onToggleVisible, legendStore, format } = env
   const { activeYear, legendWithFromToday, breakdowns, yearZeroHint, calendar } = readings
   const { pick } = marks
@@ -106,7 +107,7 @@ function ChartUnder({ m }: { m: NetWorthChartModel }) {
         breakdowns={breakdowns}
         yearZeroHint={yearZeroHint}
         breakdownInTodaysMoney={nominalMode}
-        reserve={drawn.markerYears.length > 0}
+        reserve={buysWithin(placed.lines, drawn.years, placed.calendarOrigin)}
       />
       {m.announcement !== null ? <HeroReadoutAnnouncer sentence={m.announcement} /> : null}
     </>

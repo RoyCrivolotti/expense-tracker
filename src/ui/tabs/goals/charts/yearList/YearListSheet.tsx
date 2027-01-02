@@ -78,7 +78,7 @@ function Purchases({
   const drawn = input.lines.filter((line) => !hiddenIds.has(line.scenarioId ?? openKey))
   // The line being edited goes by the name its row has above.
   const named = drawn.map((line) => (line.scenarioId === null ? { ...line, name: openName } : line))
-  const breakdowns = purchasesAt(named, year, calendarOrigin && axisYearName(year, calendarOrigin))
+  const breakdowns = purchasesAt(named, year, calendarOrigin)
   return (
     <BreakdownExtras
       breakdowns={breakdowns}
