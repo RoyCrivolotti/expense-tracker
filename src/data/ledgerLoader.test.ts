@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { LedgerChangedError, PartTooLargeError } from '../domain/data/ledgerPartsErrors'
 import {
   HYDRATED_DATA_MONTHS,
@@ -287,6 +287,20 @@ describe('loadLedger, when the ledger moves while it is read', () => {
     const loaded = await loadLedger(source)
     expect(loaded.rowCount).toBe(dataset.transactions.length + 1)
     expect(loaded.ledger.hydrated.map((row) => row.id)).toContain(99_999)
+  })
+})
+
+describe('loadLedger, when the rows and the sums both fail', () => {
+  it('fails once, with neither failure left unheard', async () => {
+    const unheard = vi.fn()
+    process.on('unhandledRejection', unheard)
+    onTestFinished(() => void process.off('unhandledRejection', unheard))
+    const source = memorySource(syntheticLedger({ months: 24, perMonth: 2, seed: 1 }))
+    source.readMonthsPart = () => Promise.reject(new Error('rows'))
+    source.readCubePart = () => Promise.reject(new Error('sums'))
+    await expect(loadLedger(source)).rejects.toThrow('rows')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(unheard).not.toHaveBeenCalled()
   })
 })
 

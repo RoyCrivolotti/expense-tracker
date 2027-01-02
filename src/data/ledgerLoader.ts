@@ -103,7 +103,9 @@ async function readPlanned(
     held.cube.set(keyOf(range), fresh)
     return fresh
   })
-  return { rows: await Promise.all(rows), cube: (await Promise.all(cube)).flat() }
+  // Waited for together, so that when both fail neither failure is left with nobody to hear it.
+  const [rowParts, cubeParts] = await Promise.all([Promise.all(rows), Promise.all(cube)])
+  return { rows: rowParts, cube: cubeParts.flat() }
 }
 
 /**
