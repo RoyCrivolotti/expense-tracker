@@ -106,7 +106,8 @@ back finishes the trip on the finish route, never the redeem, and opens Settings
 (`noteProof`). Its red button waits until the sheet stands still. The deletion goes to `fetch` itself rather than through
 `send`, so that the answer that the person is gone does not close the app before the screen that says so is up; that
 screen then takes the place of everything the gate shows (`showDeleted`) until Done, and the browser drops everything it
-keeps of them as for an ended session. A reload loses it, and the sign-in screen says the account was deleted.
+keeps of them as for an ended session. A reload loses it, and the sign-in screen says the account was deleted. So does the
+next start when the tab was closed before it heard ([how](./SIGN-IN-BROWSER.md#when-nobody-heard-the-answer)).
 
 ## Removing a person
 

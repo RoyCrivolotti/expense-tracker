@@ -14,8 +14,9 @@ import type { RecurringSeries } from '../domain/engine/recurringSeries'
 import type { MonthCell } from '../domain/ledger'
 import type { Transaction, TransactionAttachment } from '../domain/types'
 import { mayHoldCopyOf } from './accountHere'
+import { isJustLeaving, leftNote, mayHaveLeft } from './leftBeside'
 import type { HeldLedger } from './ledgerHold'
-import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
+import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, asked, withStore } from './offlineCache'
 import { UNUSED_DAYS, countsDays } from './unusedDays'
 
 /** Moves whenever the shape of `StoredLedger` does. */
@@ -121,12 +122,6 @@ function heldOf({ series: _series, ...stored }: StoredLedger): HeldLedger {
   }
 }
 
-const done = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
-  })
-
 /**
  * Keeps `held`, with the series read under its revision if there are any, as `owner`'s snapshot and removes every other
  * record: another owner's snapshot, and the copy of the whole dataset that builds before this one kept under `latest`,
@@ -154,11 +149,13 @@ export async function saveLedgerSnapshot(
     await withStore('readwrite', async (store) => {
       // Asked once the store is open and not before, since opening it can take long enough for that to change.
       if (!mayHoldCopyOf(owner)) throw new Error('No longer signed in')
-      const keys = await done(store.getAllKeys())
+      // Once the server has had its time and still sends rows, they stayed: the note goes with the other records.
+      if (isJustLeaving(owner, await leftNote(store))) throw new Error('May be signing out')
+      const keys = await asked(store.getAllKeys())
       for (const key of keys) {
-        if (key !== record.key) await done(store.delete(key))
+        if (key !== record.key) await asked(store.delete(key))
       }
-      await done(store.put(record))
+      await asked(store.put(record))
     })
     return true
   } catch {
@@ -176,14 +173,14 @@ export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot 
   try {
     return await withStore('readwrite', async (store) => {
       // Nor is anyone else's removed for an account that is no longer the one signed in: it would be theirs.
-      if (!mayHoldCopyOf(owner)) return null
-      for (const key of await done(store.getAllKeys())) {
-        if (key !== keyFor(owner)) await done(store.delete(key))
+      if (!mayHoldCopyOf(owner) || mayHaveLeft(owner, await leftNote(store))) return null
+      for (const key of await asked(store.getAllKeys())) {
+        if (key !== keyFor(owner)) await asked(store.delete(key))
       }
-      const record: unknown = await done(store.get(keyFor(owner)))
+      const record: unknown = await asked(store.get(keyFor(owner)))
       if (record === undefined) return null
       if (!isUsableLedgerSnapshot(record, owner)) {
-        await done(store.delete(keyFor(owner)))
+        await asked(store.delete(keyFor(owner)))
         return null
       }
       return {
@@ -202,7 +199,7 @@ export async function loadLedgerSnapshot(owner: string): Promise<LedgerSnapshot 
 export async function forgetLedgerSnapshot(owner: string): Promise<void> {
   if (typeof indexedDB === 'undefined') return
   try {
-    await withStore('readwrite', (store) => done(store.delete(keyFor(owner))))
+    await withStore('readwrite', (store) => asked(store.delete(keyFor(owner))))
   } catch {
     /* a store that cannot be written cannot be cleared either */
   }

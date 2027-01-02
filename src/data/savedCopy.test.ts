@@ -4,6 +4,7 @@ import { type FakeIndexedDb, installFakeIndexedDb } from '../testing/fakeIndexed
 import type { ExpenseDataset } from '../types'
 import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
 import { noteAccountHere, noteSigningIn } from './accountHere'
+import { noteLeaving } from './noteLeaving'
 import { forgetSavedCopies, forgetUnusedCopy, savedCopyHere } from './savedCopy'
 import { noteNamed } from './unusedDays'
 
@@ -190,6 +191,16 @@ describe('a computer’s copy after 7 unused days', () => {
     expect(keys()).toHaveLength(1)
     await forgetUnusedCopy()
     expect(keys()).toHaveLength(unused ? 0 : 1)
+  })
+
+  it('is no one’s, and stays in the store, for an account that may have left from this browser', async () => {
+    await putLedgerCopy(ALICE)
+    const stayed = await noteLeaving(ALICE, 'removed')
+    expect(await savedCopyOwner()).toBeNull()
+    expect(keys()).toContain(`${LEDGER_KEY_PREFIX}${ALICE}`)
+    stayed()
+    await fake.settled()
+    expect(await savedCopyOwner()).toBe(ALICE)
   })
 
   it('a phone’s is never removed for being unused', async () => {

@@ -1,7 +1,7 @@
 /**
  * Just enough of IndexedDB for code that opens one database, creates a store in `onupgradeneeded` and reads
- * and writes it in transactions: `get`, `put`, `delete` and `getAllKeys`, with values copied the way the real
- * one copies them. Requests answer on a later tick and a transaction completes once its requests have, so code
+ * and writes it in transactions, one after another in the order they were made: `get`, `put`, `delete` and
+ * `getAllKeys`, with values copied the way the real one copies them. Requests answer on a later tick and a transaction completes once its requests have, so code
  * that depends on the order of events behaves as it does in a browser. `failNext` makes the next call to a
  * method fail, for the paths that must survive a full disk or a blocked store, and `hangOpen` makes opening the
  * database never answer, for the ones that must survive a store that is stuck; `openAfter` makes it answer late, as a
@@ -31,6 +31,8 @@ interface Shared {
   stores: Map<string, Entries>
   failures: Map<string, Error>
   inFlight: { n: number }
+  /** The transactions that have not ended, the oldest first: the others wait for it. */
+  open: { n: number }[]
 }
 
 function request<T>(
@@ -47,7 +49,8 @@ function request<T>(
   }
   pending.n += 1
   shared.inFlight.n += 1
-  setTimeout(() => {
+  const answer = () => {
+    if (shared.open[0] !== pending) return void setTimeout(answer, 0)
     const failure = shared.failures.get(method)
     shared.failures.delete(method)
     try {
@@ -60,7 +63,8 @@ function request<T>(
     }
     pending.n -= 1
     shared.inFlight.n -= 1
-  }, 0)
+  }
+  setTimeout(answer, 0)
   return req as unknown as IDBRequest<T>
 }
 
@@ -79,17 +83,14 @@ function storeApi(
   } as unknown as IDBObjectStore
 }
 
-export function installFakeIndexedDb(): FakeIndexedDb {
-  const shared: Shared = { stores: new Map(), failures: new Map(), inFlight: { n: 0 } }
-  let hanging = false
-  let late = 0
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
-
-  const db = {
+/** The one database there is. */
+function databaseOf(shared: Shared) {
+  return {
     createObjectStore: (name: string) => void shared.stores.set(name, new Map()),
     close: () => undefined,
     transaction(name: string) {
       const pending = { n: 0 }
+      shared.open.push(pending)
       const tx = {
         oncomplete: null as null | (() => void),
         onerror: null as null | (() => void),
@@ -98,12 +99,21 @@ export function installFakeIndexedDb(): FakeIndexedDb {
       }
       const settle = () => {
         if (pending.n > 0) return void setTimeout(settle, 0)
+        shared.open.splice(shared.open.indexOf(pending), 1)
         tx.oncomplete?.()
       }
       setTimeout(settle, 1)
       return tx
     },
   }
+}
+
+export function installFakeIndexedDb(): FakeIndexedDb {
+  const shared: Shared = { stores: new Map(), failures: new Map(), inFlight: { n: 0 }, open: [] }
+  let hanging = false
+  let late = 0
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
+  const db = databaseOf(shared)
 
   const factory = {
     open() {

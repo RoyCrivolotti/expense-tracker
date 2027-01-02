@@ -4,6 +4,7 @@
  */
 import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { forgetLeaving } from '#src/data/leaving.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
 import { appHere } from '#src/native/keelChannel.ts'
 import type { Redeemed } from './signInFlow'
@@ -47,6 +48,7 @@ export async function signInWithCode(
   }
   noteAccountHere(answer.account)
   noteSignedIn(answer.account)
+  forgetLeaving()
   noteSignInOver(true)
   forgetEndedWhy()
   go()

@@ -12,6 +12,7 @@
  * names, comma-separated> to run those alone (`ONLY=silent,slow`). EARLIER_DIST=<build directory of an earlier commit>
  * also checks that what that build saved on the device opens with this one; without it that scenario is skipped.
  */
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -3428,13 +3429,16 @@ async function signInWithGoogle(
 }
 
 /** A context whose pages remember whether Ana's row was ever on them, even for a frame, since they were loaded. */
-async function watchedContext(browser) {
-  const context = await browser.newContext()
-  await context.addInitScript((row) => {
+const watchRows = (context) =>
+  context.addInitScript((row) => {
     window.rowSeen = false
     const look = () => (window.rowSeen ||= document.body?.innerText.includes(row) ?? false)
     new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
   }, rowOf(ANA))
+
+async function watchedContext(browser) {
+  const context = await browser.newContext()
+  await watchRows(context)
   return context
 }
 
@@ -3836,6 +3840,270 @@ async function toAccount(page) {
   await openingGone(page)
   await page.getByRole('button', { name: 'Settings' }).first().click()
   await page.getByRole('tab', { name: 'Account' }).click()
+}
+
+const pressSignOut = (page) => page.getByRole('button', { name: 'Sign out', exact: true }).click()
+const toSignOutEverywhere = (page) => page.getByRole('button', { name: 'Sign out everywhere' }).click()
+const pressSignOutEverywhere = (page) =>
+  page.getByRole('alertdialog').getByRole('button', { name: 'Sign out everywhere' }).click()
+/** Through the trip to the provider, as far as the last question. */
+async function toLastQuestion(page) {
+  await page.getByRole('button', { name: 'Delete account', exact: true }).first().click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Continue with Google' }).click()
+  await page.locator('#agree').click()
+  await page.getByRole('heading', { name: 'Delete your account now?', exact: true }).waitFor({ timeout: 15_000 })
+  await openingGone(page)
+}
+const pressDelete = (page) =>
+  page.getByRole('alertdialog').getByRole('button', { name: 'Delete account', exact: true }).click()
+
+/** The ways to leave: how far the page goes before the last press, the press, what it sends, and what the next start says. */
+const WAYS_OUT = [
+  {
+    what: 'signing out',
+    prepare: () => Promise.resolve(),
+    press: pressSignOut,
+    path: '/api/auth/sign-out',
+    line: 'You’re signed out.',
+  },
+  {
+    what: 'signing out everywhere',
+    prepare: toSignOutEverywhere,
+    press: pressSignOutEverywhere,
+    path: '/api/auth/sign-out-everywhere',
+    line: 'You’re signed out.',
+  },
+  {
+    what: 'deleting the account',
+    prepare: toLastQuestion,
+    press: pressDelete,
+    path: '/api/account',
+    line: 'This Keel account was deleted.',
+  },
+]
+
+/** The browser takes the answer and its cookie, and the page never hears of it, unless its tab is told to (`hears`). */
+const unheard = () => {
+  const ask = window.fetch
+  window.fetch = (
+    url,
+    init,
+  ) => {
+    const sent = ask(url, init)
+    if (!/^\/api\/(account|auth\/sign-out(-everywhere)?)$/.test(String(url)) || (init?.method ?? 'GET') === 'GET')
+      return sent
+    if (sessionStorage.getItem('hears')) return sent
+    return sent.then((answer) => {
+      sessionStorage.setItem('answered', String(answer.status))
+      return new Promise(() => undefined)
+    })
+  }
+}
+/** The processes of the browser that was started on `profile`, a folder only this run knows. */
+const processesOf = (profile) =>
+  execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1 << 26 })
+    .split('\n')
+    .filter((line) => line.includes(`--user-data-dir=${profile}`))
+    .map((line) => Number.parseInt(line, 10))
+const answeredOk = (page) =>
+  until(async () => (await page.evaluate(() => sessionStorage.getItem('answered')).catch(() => null)) === '200', 15_000)
+
+/** Ana's ledger open in `context`, on the Account tab with everything done before the last press of `way`. */
+async function aboutToLeave(
+  own,
+  context,
+  way,
+) {
+  const page = await context.newPage()
+  await openAs(own, context, page, ANA)
+  own.signIn.person = ANA
+  await toAccount(page)
+  await way.prepare(page)
+  return page
+}
+
+/** The next start with no network, and then with one: neither ever draws a row of Ana's, and nothing of it is kept. */
+async function staysShut(
+  where,
+  { site },
+  context,
+  engine,
+  line,
+) {
+  await goOffline(site, context, engine)
+  const next = await context.newPage()
+  await visit(next, site.origin, '/')
+  const screen = await until(() => says(next, /You’re offline|Can’t reach Keel/), 15_000)
+  const text = () => next.locator('body').innerText()
+  check(where, 'the next start with no network says that, and opens nothing', screen, await text())
+  check(where, 'and never draws a row of theirs', !(await next.evaluate(() => window.rowSeen)), await text())
+
+  await comeBack(site, context, engine)
+  await visit(next, site.origin, '/')
+  check(where, 'with a network it says what was done', await until(() => says(next, line), 10_000), await text())
+  check(where, 'without drawing a row either', !(await next.evaluate(() => window.rowSeen)), await text())
+  const gone = async () => !(await savedKeys(next)).some((key) => key.startsWith('ledger:'))
+  check(where, 'and nothing of the ledger is kept', await until(gone, 10_000), (await savedKeys(next)).join())
+}
+
+/** Runs `attempt` for each way to leave, each in a browser of its own against a site of its own. */
+async function eachWayOut(
+  browser,
+  attempt,
+) {
+  for (const way of WAYS_OUT) {
+    const own = await startOwnSignIn()
+    const context = await watchedContext(browser)
+    try {
+      await attempt(way, own, context)
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+}
+
+/**
+ * Signing out or deleting the account, with the tab closed after the server has done it and before the page has heard. The
+ * answer takes the cookie, so the next start is told what it is told of a session that ran out, which opens the saved
+ * copy. Ana's rows must not be drawn again at any time, and nothing of hers stays once the server has been asked.
+ */
+const ownSignInLeftUnheard = (
+  browser,
+  engine,
+) =>
+  eachWayOut(browser, async (way, own, context) => {
+    const where = `${engine}, ${way.what}, the tab closed before it heard`
+    await context.addInitScript(unheard)
+    const page = await aboutToLeave(own, context, way)
+    await way.press(page)
+    check(where, 'the server did it', await answeredOk(page))
+    await page.close()
+    await staysShut(where, own, context, engine, way.line)
+  })
+
+/**
+ * As above with two more windows open on the ledger. One of them leaves too, and is told that nobody is signed in, which
+ * must not pass for a session that ran out: that would open the copy.
+ */
+const ownSignInLeftSecondWindow = (
+  browser,
+  engine,
+) =>
+  eachWayOut(browser, async (way, own, context) => {
+    const where = `${engine}, ${way.what} in a second window, after the first had signed out unheard`
+    await context.addInitScript(unheard)
+    const second = await aboutToLeave(own, context, way)
+    await second.evaluate(() => {
+      sessionStorage.setItem('hears', '1')
+      // It is not to ask the server by itself when it is looked at again: its press is what it learns by.
+      document.addEventListener('visibilitychange', (event) => event.stopImmediatePropagation(), true)
+    })
+    const [first, third] = [await context.newPage(), await context.newPage()]
+    for (const page of [first, third]) {
+      await page.goto(`${own.site.origin}/`)
+      await until(() => says(page, rowOf(ANA)), 10_000)
+    }
+    await toAccount(first)
+    await pressSignOut(first)
+    check(where, 'the server did it', await answeredOk(first))
+    await first.close()
+
+    await way.press(second)
+    const said = await until(() => says(second, /You’re signed out|You’ve been signed out/), 10_000)
+    const text = await second.locator('body').innerText()
+    check(where, 'the second says that they are signed out, and shows no ledger', said, text)
+    check(where, 'and claims nothing more', !/on all your devices|was deleted/.test(text), text)
+    const closed = await until(async () => !(await says(third, rowOf(ANA))), 10_000)
+    check(where, 'a third window closes with it', closed, await third.locator('body').innerText())
+    await second.close()
+    await third.close()
+    await staysShut(where, own, context, engine, /You’re signed out|You’ve been signed out/)
+  })
+
+/** As `ownSignInLeftUnheard`, in a browser that takes no more in the storage the note is written to. */
+const ownSignInLeftStorageFull = (
+  browser,
+  engine,
+) =>
+  eachWayOut(browser, async (way, own, context) => {
+    const where = `${engine}, ${way.what} with the storage full, the tab closed before it heard`
+    await context.addInitScript(unheard)
+    const page = await aboutToLeave(own, context, way)
+    await page.evaluate(() => {
+      for (let filler = 'x'.repeat(1 << 20), i = 0; filler; i++) {
+        try {
+          localStorage.setItem(`filler${i}`, filler)
+        } catch {
+          filler = filler.slice(0, filler.length >> 1)
+        }
+      }
+    })
+    await way.press(page)
+    check(where, 'the server did it', await answeredOk(page))
+    await page.close()
+    // The note is not there to say why, so the screen says what it says of anyone who has to sign in.
+    await staysShut(where, own, context, engine, 'Sign in to Keel')
+  })
+
+/** The tab closed while the request is on its way: the server gets it all the same, and the session ends. */
+const ownSignInLeftCutOff = (
+  browser,
+  engine,
+) =>
+  eachWayOut(browser, async (way, own, context) => {
+    const where = `${engine}, ${way.what}, the tab closed on the request`
+    const { site, signIn } = own
+    const live = () => signIn.db.prepare('SELECT count(*) AS n FROM sessions WHERE ended_at IS NULL').get().n
+    const page = await aboutToLeave(own, context, way)
+    const release = site.hold(way.path)
+    const asked = () => site.state.requests.some((request) => request.path === way.path && request.method !== 'GET')
+    await way.press(page)
+    check(where, 'the request had left', await until(asked, 10_000))
+    await page.close()
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    check(where, 'and the server had done nothing yet', live() > 0)
+    release()
+    check(where, 'the session ends with the tab gone', await until(() => live() === 0, 5_000))
+    await staysShut(where, own, context, engine, way.line)
+  })
+
+/**
+ * The whole browser killed as soon as the server has done it. Chromium writes the storage the note is in to the disk up
+ * to a minute late, so the next start finds only the note beside the copy. Chromium alone: a WebKit that was killed does
+ * not open its profile again in Playwright.
+ */
+async function ownSignInLeftKilled(
+  _browser,
+  engine,
+  tmp,
+) {
+  if (engine !== 'chromium') return
+  for (const way of WAYS_OUT) {
+    const where = `${engine}, ${way.what}, the browser killed before it heard`
+    const own = await startOwnSignIn()
+    const profile = mkdtempSync(join(tmp, 'profile-'))
+    const open = async () => {
+      const context = await chromium.launchPersistentContext(profile)
+      await watchRows(context)
+      await context.addInitScript(unheard)
+      return context
+    }
+    const before = await open()
+    let after = null
+    try {
+      const page = await aboutToLeave(own, before, way)
+      await way.press(page)
+      check(where, 'the server did it', await answeredOk(page))
+      for (const pid of processesOf(profile)) process.kill(pid, 'SIGKILL')
+      await before.close().catch(() => undefined)
+      after = await open()
+      await staysShut(where, own, after, engine, /Sign in to Keel/)
+    } finally {
+      await after?.close()
+      await own.close()
+    }
+  }
 }
 
 /**
@@ -4916,6 +5184,11 @@ const SCENARIOS = [
   ownSignInCutOff,
   ownSignInAgainCancelled,
   ownSignInSignOut,
+  ownSignInLeftUnheard,
+  ownSignInLeftSecondWindow,
+  ownSignInLeftStorageFull,
+  ownSignInLeftCutOff,
+  ownSignInLeftKilled,
   ownSignInAgainNarrow,
   ownSignInTwoPeople,
   ownSignInLateAnswer,

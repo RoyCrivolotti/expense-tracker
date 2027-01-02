@@ -66,6 +66,8 @@ function useSignOut({ account: who, ask, signedOut }: Session) {
     await within(review?.flush() ?? Promise.resolve(), ACCESS_ANSWER_MS, undefined)
     const outcome = await end(who)
     if (outcome === 'ended') signedOut(why)
+    // Nothing was ended on the other devices, and no more is said than that the person is out here.
+    else if (outcome === 'nobody') signedOut('unsaid')
     else if (outcome === 'over') ask()
     setFailed(outcome === 'failed')
     setWorking(false)

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { isAccountHere } from '#src/data/accountHere.ts'
 import { checkDeleted, deleteAccount, fetchLeftToThem, type Deleted, type LeftToThem } from '#src/data/accountApi.ts'
+import { noteLeaving } from '#src/data/noteLeaving.ts'
 import { showDeleted, type ProofOutcome } from '../access/accountDeleting'
 import { dropEverything } from '../access/dropKept'
 import type { Session } from '../access/sessionContext'
@@ -81,12 +82,16 @@ function useDeleting(
     if (!isAccountHere(session.account)) return session.ask()
     setWorking(true)
     setProblem(null)
+    const stayed = await noteLeaving(session.account, 'removed')
     const done = await deleteAccount()
     if (done.outcome === 'deleted') return finished(done)
     if (done.outcome === 'gone') return finished(null)
-    // Whoever checks access asks the server, which says the session is over, and the app closes.
-    if (done.outcome === 'signed-out') return session.ask()
+    // Nobody is signed in any more: perhaps they left from another tab. Nothing was deleted by this.
+    if (done.outcome === 'signed-out')
+      return isAccountHere(session.account) ? session.signedOut(done.why) : session.ask()
+    // With no answer the server may have deleted them all the same, and the note stays.
     if (done.outcome === 'refused') {
+      stayed()
       const { problem: line, step } = refusalOf(done)
       if (step) setStep(step)
       setProblem(line)

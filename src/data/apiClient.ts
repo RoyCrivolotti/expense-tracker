@@ -1,6 +1,7 @@
 import { REQUEST_KEY_HEADER } from '../domain/data/requestKey'
 import { accountHere, hasChangedHands } from './accountHere'
 import { noteEndedWhy } from './endedWhy'
+import { leftAs } from './leaving'
 import { noteWriteResponse } from './writeReceipts'
 
 /** Thrown by `req` on a non-2xx response; `status` lets callers branch on e.g. 409 vs 404. */
@@ -146,16 +147,27 @@ export const onSaveTaken = saveTaken.listen
 
 const markOf = (res: Response): string | null => (res.status === 401 ? res.headers.get('www-authenticate') : null)
 
+/** The question of who is signed in, whose answer settles a sign-out or a deletion that nobody heard the end of. */
+const isStatus = (url: string): boolean => /^\/api\/access\/status(\?|$)/.test(url)
+
 /**
  * Passes on what a response that failed says of more than its own request. That the session was ended counts only while
  * the session is the one the request was sent on (`asked`): an answer that took so long that someone else has signed in
  * since is about the person before them. And what the browser keeps is dropped only where it knows whose it is: one that
  * has lost its note is told nothing here, and the refusal itself leads to the sign-in screen (`SessionEndedError`).
+ *
+ * A session that is not there counts as ended too when this browser had asked for that (`leaving.ts`).
  */
 function noteRefusal(
+  url: string,
   res: Response,
   asked: string | null,
 ): void {
+  const left = markOf(res) === RAN_OUT && isStatus(url) && accountHere() === asked ? leftAs() : null
+  if (left) {
+    sessionEnded.tell()
+    noteEndedWhy(left)
+  }
   if (markOf(res) === ENDED && accountHere() === asked) {
     // Told first and at once; the word of why follows from the body, for the screen that is shown next.
     const body = res.clone().json() as Promise<{ code?: unknown } | null>
@@ -195,7 +207,7 @@ export async function send(
     if (isSave(url, init[0])) saveTaken.tell()
     return res
   }
-  noteRefusal(res, asked)
+  noteRefusal(url, res, asked)
   if (markOf(res) === RAN_OUT && isSave(url, init[0])) {
     unsaved.add(res)
     saveUnsigned.tell(keyInDoubt(new Headers(init[0]?.headers).get(REQUEST_KEY_HEADER)) ? STILL_UNSURE : NOT_SAVED)

@@ -7,7 +7,6 @@ const DB_NAME = 'expense-tracker-offline'
 const STORE = 'snapshots'
 /** What a ledger's copy is keyed by, followed by its owner (`ledgerSnapshot.ts`). */
 export const LEDGER_KEY_PREFIX = 'ledger:'
-
 /**
  * Bump whenever `ExpenseDataset` gains a required field. A snapshot written by
  * an older build is missing that field, and the code reading it back — e.g.
@@ -34,16 +33,33 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
+/** What a request to the store answers. */
+export const asked = <T>(request: IDBRequest<T>): Promise<T> =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
+  })
+
+/**
+ * Resolves with what `fn` does, as soon as it is done. With `on disk`, only once the browser says that what it wrote is
+ * there, so that it outlives the browser being killed and the power going.
+ */
 export async function withStore<T>(
   mode: IDBTransactionMode,
   fn: (store: IDBObjectStore) => Promise<T>,
+  until: 'done' | 'on disk' = 'done',
 ): Promise<T> {
   const db = await openDb()
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode)
+    const tx = db.transaction(STORE, mode, until === 'on disk' ? { durability: 'strict' } : undefined)
     const store = tx.objectStore(STORE)
-    fn(store).then(resolve, reject)
-    tx.oncomplete = () => db.close()
+    const work = fn(store)
+    work.then((value) => until === 'done' && resolve(value), reject)
+    tx.oncomplete = () => {
+      db.close()
+      work.then(resolve, reject)
+    }
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'))
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
   })
 }
