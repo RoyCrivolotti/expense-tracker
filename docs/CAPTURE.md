@@ -236,7 +236,7 @@ by `GET /api/capture-shortcut` but not linked from the card. Publish it once per
    from a copy that already holds a real key. Import it into Shortcuts, then Share, **Copy iCloud Link**.
 3. Set `CAPTURE_SHORTCUT_URL` to the link on the project that serves the app, not on the capture Worker, and redeploy:
    [CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md#part-6-share-it), step 75, has the clicks for a variable set the same way.
-4. When you replace a link, **Stop Sharing** the old one in Shortcuts (Share).
+4. When you replace a link, stop the old one: open that link on your iPhone, then **Stop Sharing** at the top right.
 
 The link is public: it holds only the placeholders and the baked Worker address (not a secret), never a key, and is never
 committed. Unset or invalid, the status route says `shortcutUrl: null` and the card shows the manual steps.

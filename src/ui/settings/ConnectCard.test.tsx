@@ -133,7 +133,9 @@ describe('adding the shared shortcut', () => {
     expect(link).toHaveAttribute('href', LINK)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(screen.getByText(/choose your bank’s app and switch the shortcut on/)).toBeInTheDocument()
+    expect(
+      screen.getByText('When Shortcuts asks, choose your bank’s app, then turn on Automation.'),
+    ).toBeInTheDocument()
     expect(screen.getByText('If Shortcuts says it can’t be opened, try once more.')).toBeInTheDocument()
     expect(screen.getByText('Not connected yet')).toBeInTheDocument()
   })

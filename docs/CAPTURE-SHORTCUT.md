@@ -11,7 +11,7 @@ With `CAPTURE_CONNECT_SHORTCUT_URL` set, Settings, Capture shows two taps in pla
 it the card is the one described there, `CAPTURE_SHORTCUT_URL` included. The iPhone app always shows those steps, since it
 opens no `shortcuts:` address: 7 with `CAPTURE_SHORTCUT_URL` set, 16 without.
 
-- **Add to Shortcuts** is a plain link to the iCloud page. Shortcuts asks which app to listen to and whether to switch it on.
+- **Add to Shortcuts** is a plain link to the iCloud page. Shortcuts asks for the bank's app and for Automation to be turned on.
 - **Connect this iPhone** makes a key named after the device and the day, then opens
   `shortcuts://run-shortcut?name=Keel%20Capture&input=text&text=<key>`. The shortcut asks the person to confirm, says hello
   to the Worker with the key ([CAPTURE-WORKER.md](CAPTURE-WORKER.md)) and keeps it only if the Worker accepts it.
@@ -186,10 +186,12 @@ the very bottom edge until the list moves. Let the list come to rest before you 
 63. Press and hold the **Keel Capture** tile and tap **Details**.
 64. Tap **Import Questions**, then **Add New Question…**.
 65. Under "Notification", tap **App**.
-66. Tap the question field and type `Which bank app should this listen to?`
+66. Tap the question field and type `Choose your bank's app. You can add more later.`
 67. Tap the back arrow at the top left, then **Add New Question…** again.
 68. Under "Notification", tap **Automation**.
-69. Type `Switch this on?` Leave the switch under "Default Answer" off.
+69. Type `Turn on Automation so Keel fills in your payments.` Leave the switch under "Default Answer" **off**. With it on, the
+    new person sees Automation already on, yet it is off once they tap Done, and no payment ever arrives. Only a switch they
+    turn on themselves stays on (seen in the iOS 27.0 simulator with "Customise Shortcut…", not with a shared link).
 70. Tap the back arrow. Both questions are listed. Do not tap "Customise Shortcut…": that answers them for your own copy.
 71. Tap the back arrow, then **Done**.
 
@@ -231,7 +233,7 @@ If the card is still called **Set up capture**:
 77. On that card, tap **Add to Shortcuts**. If Shortcuts says it can't be opened, wait a minute and try once more: a link
     made seconds ago can fail the first time. If **Add Shortcut** does nothing, a fault of Apple's, tap **Skip Setup**, then
     choose the app and switch **Automation** on inside the shortcut.
-78. Answer the two questions: choose your bank's app and switch **Automation** on.
+78. Do what the two screens say: choose your bank's app, then turn on **Automation**.
 79. Back in the app, tap **Connect this iPhone**. Shortcuts opens and asks "Connect this phone to Keel?". Tap **OK**.
 80. The first time, iOS asks whether Keel Capture may connect to your Worker's address. Tap **Allow**.
 81. Go back to the app. Within a few seconds it says **Connected, waiting for the first payment**.
@@ -243,6 +245,25 @@ is off.
 
 ## Changing it later
 
-The link is a picture of the shortcut as it was. After a change to **Keel Capture original**, rename it back to
-`Keel Capture`, do steps 72 to 76 again, and then stop the old link: **Share**, **Stop Sharing**. People who have a copy
-keep the one they have until they add it again. A copy added again has no key, so they tap **Connect again** after it.
+The link is a picture of the shortcut as it was, so a change reaches new people only through a new link. Do all of this on
+the phone that has **Keel Capture original**:
+
+1. If you added your own copy, rename it first: press and hold **Keel Capture**, tap **Rename** and type `Keel Capture mine`.
+   Two shortcuts cannot share a name. Shortcuts refuses the second one without saying so and keeps the old name.
+2. Make the change in **Keel Capture original**. To change one of the two questions, press and hold the tile, tap **Details**,
+   **Import Questions**, then the question. Delete the old words, type the ones in step 66 or 69, tap the back arrow twice and
+   then **Done**.
+3. Rename **Keel Capture original** to `Keel Capture`. Look at the tile: it has to say exactly that before you go on.
+4. Press and hold it, tap **Share**, then **Copy iCloud Link**. This is a new link. The old one still gives the old shortcut.
+   Paste both into a note, so you can tell them apart.
+5. Rename it back to `Keel Capture original`, and then your own copy back to `Keel Capture`. If payments stop after that, tap
+   **Connect again** in the app.
+6. In Cloudflare, open the same place as in step 75 and replace the value of `CAPTURE_CONNECT_SHORTCUT_URL` with the new link,
+   under **Production** and under **Preview**. Then deploy the app again (step 76).
+7. In the app, reload Settings, Capture and open **Add to Shortcuts** (or **Add it again**). It should show the changed
+   shortcut. Close it without adding it if you want to keep your own copy.
+8. Only now stop the old link. Open **the old link itself** in Safari on the phone and let it open in Shortcuts, then tap the
+   button at the top right and **Stop Sharing**. Check that the new link still opens.
+
+People who have a copy keep the one they have until they add it again. A copy added again has no key, so they tap **Connect
+again** after it.
