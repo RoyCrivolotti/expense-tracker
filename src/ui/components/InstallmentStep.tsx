@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Transaction } from '#src/types.ts'
 import type { ExpenseModel } from '../expenseModel'
 import type { InstallmentDraft, InstallmentMode } from './installmentIntent'
-import { planProgress } from '#src/engine/index.ts'
+import { nextIndexIn } from '#src/engine/index.ts'
 import { ExistingFields, NewFields, type SetDraft } from './InstallmentFields'
 import { modeOptions } from './installmentModes'
 import formStyles from './TransactionForm.module.css'
@@ -16,6 +16,8 @@ interface Props {
   error?: string | null | undefined
   /** The amount currently entered on the Details step (always positive). */
   amountCents: number
+  /** The budget month the payment has on the Details step. */
+  budgetMonth: string
 }
 
 /** What the choice does to the plan the payment is on: Remove always says it, the others when that plan goes. */
@@ -28,7 +30,7 @@ function LeavingNote({ model, editing, draft }: Pick<Props, 'model' | 'editing' 
   return <p className={styles.summary}>This payment will be removed from its plan{plan}.</p>
 }
 
-export function InstallmentStep({ model, editing, draft, set, error, amountCents }: Props) {
+export function InstallmentStep({ model, editing, draft, set, error, amountCents, budgetMonth }: Props) {
   const plans = model.dataset.installmentPlans
   const linked = editing?.planId != null
   /*
@@ -48,7 +50,7 @@ export function InstallmentStep({ model, editing, draft, set, error, amountCents
     const nextIndex =
       editing?.planId === planId && editing.installmentIndex != null
         ? editing.installmentIndex
-        : planProgress(plan, model.dataset.transactions).nextIndex
+        : nextIndexIn(plan, model.dataset.transactions, budgetMonth)
     set('installmentIndex', String(nextIndex))
   }
 

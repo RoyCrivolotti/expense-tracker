@@ -6,7 +6,7 @@
  * what the patch did to the dataset and answered by reading the ledger again, which is the only source
  * that knows.
  */
-import type { ExpenseDataset, Transaction } from '../domain/types'
+import type { ExpenseDataset, InstallmentPlan, Transaction } from '../domain/types'
 import { settlementPaymentIds } from '../domain/ledger'
 
 export type Cascade = 'deleted' | 'autoLabel' | 'plan' | 'settled'
@@ -32,6 +32,9 @@ function autoLabelSet(
   })
 }
 
+/** What of a plan decides its instalments when it is edited. Completing it adds none, nor does deleting a payment. */
+const edited = (plan: InstallmentPlan) => JSON.stringify({ ...plan, active: 0, createdThrough: undefined })
+
 /** A plan was added or changed, which the server answers by inserting the instalments that are due. */
 function planWritten(
   before: ExpenseDataset,
@@ -39,7 +42,7 @@ function planWritten(
 ): boolean {
   return after.installmentPlans.some((plan) => {
     const was = before.installmentPlans.find((p) => p.id === plan.id)
-    return !was || JSON.stringify({ ...was, active: 0 }) !== JSON.stringify({ ...plan, active: 0 })
+    return !was || edited(was) !== edited(plan)
   })
 }
 

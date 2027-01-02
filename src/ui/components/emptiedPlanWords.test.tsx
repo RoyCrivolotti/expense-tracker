@@ -57,6 +57,7 @@ const step = (
         draft={{ mode: 'none', totalCount: '', installmentIndex: '', planId: null, ...draft }}
         set={vi.fn()}
         amountCents={3_333}
+        budgetMonth="2026-05"
       />
     </MoneyFormatProvider>,
   )

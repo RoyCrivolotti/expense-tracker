@@ -19,7 +19,7 @@ import type {
 import type { LedgerSource, NewAccount, NewCategory, NewGoalScenario, NewTransaction } from './dataSource'
 import { defaultExpenseSettings } from '../domain/engine/defaults'
 import { withoutSettlement } from '../domain/engine/flagGroups'
-import { withoutEmptiedPlans } from '../domain/engine/installments'
+import { withPaymentsOff } from '../domain/engine/paymentsOffPlans'
 import { parseDemoFixture } from './csvDataSource'
 import { byApiOrder } from '../domain/ledger'
 import { type HeldDataset, inMemoryLedgerParts } from './inMemoryLedgerParts'
@@ -122,9 +122,9 @@ export function loadDocsCaptureDataset(): Promise<ExpenseDataset> {
   })
 }
 
-/** The rows after a write, and the plans with them: a card's plan goes with its last payment, as the API has it. */
+/** The rows after a write, and the plans with what the API does to a card's plan when a payment leaves it. */
 function replaceRows(rows: Transaction[]): void {
-  const left = withoutEmptiedPlans(loadedPlans, baseline?.accounts ?? [], loaded, rows)
+  const left = withPaymentsOff(loadedPlans, baseline?.accounts ?? [], loaded, rows)
   loadedPlans = left.plans
   loaded = left.transactions
 }

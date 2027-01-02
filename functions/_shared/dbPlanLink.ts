@@ -113,7 +113,7 @@ export function completePlanStatement(
  * Deletes each card plan that is left with no payment once `ids` are taken off theirs: the next read of the ledger would
  * fill it in again from its first payment (`dbInstallmentBackfill.ts`). As there, only a card paid monthly counts, since
  * on a debit account each payment is logged by hand and a plan with none yet is a plan like any other, and a cancelled
- * payment is none, so one that is left behind comes off the plan. `withoutEmptiedPlans` is the same rule for the page.
+ * payment is none, so one that is left behind comes off the plan. `withPaymentsOff` is the same rule for the page.
  *
  * First in the batch that takes the payments off, so what each is on is read in that batch. `stayOn` is the plan that
  * they are on afterwards, if any.
@@ -140,6 +140,30 @@ export function deleteEmptiedPlanStatements(
     ).bind(owner, list, ...which),
     env.DB.prepare(`DELETE FROM installment_plans WHERE id IN (${emptied})`).bind(...which),
   ]
+}
+
+/**
+ * Has each card plan keep the highest number among the payments `ids` that are taken off it, so that the next read of the
+ * ledger does not create them again (`dbInstallmentBackfill.ts`). On a debit account nothing is created, and a payment
+ * that is gone is one to log.
+ *
+ * Before the statement that takes the payments off and after `deleteEmptiedPlanStatements`, in the same batch. `stayOn`
+ * is as there.
+ */
+export function keepTakenOffStatement(
+  env: Env,
+  owner: string,
+  ids: number[],
+  stayOn: number | null = null,
+): D1PreparedStatement {
+  return env.DB.prepare(
+    `UPDATE installment_plans SET created_through = taken.last
+     FROM (SELECT plan_id, MAX(installment_index) AS last FROM transactions
+           WHERE owner = ? AND id ${IN_ID_LIST} AND plan_id IS NOT NULL GROUP BY plan_id) AS taken
+     WHERE installment_plans.id = taken.plan_id AND installment_plans.owner = ? AND installment_plans.id IS NOT ?
+       AND account_id IN (SELECT id FROM accounts WHERE owner = ? AND settlement = 'deferred')
+       AND COALESCE(created_through, 0) < taken.last`,
+  ).bind(owner, idList(ids), owner, stayOn, owner)
 }
 
 /**

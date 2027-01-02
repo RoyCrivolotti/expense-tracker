@@ -190,8 +190,12 @@ that reaches the last installment; migration `0022` closed out plans that had al
 payment off a credit-card plan, or deleting it, deletes the plan in the same write (`deleteEmptiedPlanStatements`),
 since the next load would create the payment again, and a cancelled payment does not count; a debit plan stays. The
 question before a delete says so when the plan goes too, and so does the note under Remove, New plan and Change plan
-(`plansEmptiedBy`). Taking off or deleting the newest of several still gets it re-created while the plan is active and
-its month has come due; to stop the schedule, complete or delete the plan.
+(`plansEmptiedBy`).
+
+One of several payments deleted from a credit-card plan stays deleted: the plan keeps its number in the same write
+(`created_through`, `keepTakenOffStatement`; the page's copy is `withPaymentsOff`) and only later ones are created. Until
+one is, its month shows it as due with a `+`. A payment put on the plan by hand for a later month gets that month's number
+(`nextIndexIn`). Taking the newest off still gets it re-created. To stop the schedule, complete or delete the plan.
 
 Linking pre-existing rows: open the row, use the installment step, and attach it to the plan (index defaults to the
 plan's next open slot, overridable).

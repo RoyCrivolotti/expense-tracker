@@ -4,7 +4,7 @@ import type { Env } from './env'
 import { descriptionNormSets } from './descriptionNorm'
 import { BULK_CHANGED_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 import { isGuardFailure } from './batchGuard'
-import { deleteEmptiedPlanStatements } from './dbPlanLink'
+import { deleteEmptiedPlanStatements, keepTakenOffStatement } from './dbPlanLink'
 import { getTransactionsByIds } from './dbTransactionQuery'
 import { HttpError } from './http'
 import { moveIntoMonthGuard, monthOverflow } from './monthRoom'
@@ -126,11 +126,8 @@ export async function bulkInsertTransactions(
     // row partway, so the rows of this request already in go again first. If that fails, its error is a 500, which the
     // client reports as possibly saved.
     if (saved.length > 0 && error instanceof HttpError && error.status < 500) {
-      await deleteTransactions(
-        env,
-        owner,
-        saved.map((t) => t.id),
-      )
+      const ids = saved.map((t) => t.id)
+      await withUnteaching(env.DB, owner, ids, () => removeMany(env, owner, ids, 'neverSaved'), gone)
     }
     throw error
   }
@@ -144,22 +141,26 @@ export async function deleteTransactions(
   ids: number[],
 ): Promise<number> {
   if (ids.length === 0) return 0
-  return withUnteaching(env.DB, owner, ids, () => removeMany(env, owner, ids), gone)
+  return withUnteaching(env.DB, owner, ids, () => removeMany(env, owner, ids, 'deleted'), gone)
 }
 
+/** Payments of an import that is refused were `neverSaved`, so their plans stay as they were before it. */
 async function removeMany(
   env: Env,
   owner: string,
   ids: number[],
+  why: 'deleted' | 'neverSaved',
 ): Promise<number> {
   const list = idList(ids)
+  const offPlans =
+    why === 'deleted' ? [...deleteEmptiedPlanStatements(env, owner, ids), keepTakenOffStatement(env, owner, ids)] : []
   // Same cascade as the single delete, same reasons.
   //
   // The count is read first, in the same batch, and not taken from the delete's `meta.changes`: on D1 that
   // number includes the rows the rollup triggers write (docs/decisions/ledger-rollup.md), about three per row.
   const [counted] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS n FROM transactions WHERE owner = ? AND id ${IN_ID_LIST}`).bind(owner, list),
-    ...deleteEmptiedPlanStatements(env, owner, ids),
+    ...offPlans,
     env.DB.prepare(`DELETE FROM transaction_attachments WHERE owner = ? AND transaction_id ${IN_ID_LIST}`).bind(
       owner,
       list,

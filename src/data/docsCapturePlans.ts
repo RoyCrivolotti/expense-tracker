@@ -1,4 +1,4 @@
-import { offPlan } from '../domain/engine/installments'
+import { offPlan } from '../domain/engine/paymentsOffPlans'
 import type { InstallmentPlan, Transaction } from '../types'
 import type { LedgerSource, NewInstallmentPlan } from './dataSource'
 

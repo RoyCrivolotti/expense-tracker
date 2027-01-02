@@ -1,7 +1,7 @@
 import { validateDueDay } from '../domain/application/installmentPlanService'
 import type { NewGoalScenario, NewInstallmentPlan } from '../domain/data/dataSource'
 import type { ExpensePlanning } from '../domain/ports/expensePlanning'
-import { offPlan } from '../domain/engine/installments'
+import { offPlan } from '../domain/engine/paymentsOffPlans'
 import type { GoalScenario, InstallmentPlan } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { assertOwnedAccount, assertOwnedCategory } from './inMemoryGuards'

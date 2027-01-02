@@ -6,7 +6,9 @@ import {
   expectedIndexForMonth,
   finalBudgetMonth,
   forecastPaidCount,
+  nextIndexIn,
   nextInstallmentSuggestion,
+  nextToCreate,
   planProgress,
 } from './installments'
 import type { InstallmentPlan, StoredTransaction, Transaction } from '../types'
@@ -143,6 +145,52 @@ describe('nextInstallmentSuggestion', () => {
   it('filters to the viewed budget month when requested', () => {
     expect(nextInstallmentSuggestion(plan, [linked(14)], '2026-03')).toBeNull()
     expect(nextInstallmentSuggestion(plan, [linked(14)], '2026-02')?.installmentIndex).toBe(15)
+  })
+})
+
+describe('a plan whose payments were deleted', () => {
+  interface Case {
+    on: number[]
+    createdThrough?: number
+    /** The number that is next to log by hand, and the one that the server creates. */
+    next: number | undefined
+    created: number | undefined
+  }
+  it.each<[string, Case]>([
+    ['none yet, and none deleted', { on: [], next: 14, created: 14 }],
+    ['none deleted', { on: [14, 15], next: 16, created: 16 }],
+    ['the first', { on: [15, 16], createdThrough: 14, next: 17, created: 17 }],
+    ['the newest', { on: [14, 15], createdThrough: 16, next: 16, created: 17 }],
+    ['the two newest', { on: [14], createdThrough: 16, next: 15, created: 17 }],
+    ['the newest, and it was put back', { on: [14, 15, 16], createdThrough: 16, next: 17, created: 17 }],
+    ['the one before the last of all', { on: [14], createdThrough: 23, next: 15, created: 24 }],
+    ['the last of all', { on: [14, 23], createdThrough: 24, next: 24, created: undefined }],
+    ['one past the last, as the plan was made shorter', { on: [14], createdThrough: 30, next: 15, created: undefined }],
+  ])('creates only later ones: %s', (_which, { on, createdThrough, next, created }) => {
+    const mine = { ...plan, ...(createdThrough === undefined ? {} : { createdThrough }) }
+    const rows = on.map((n) => linked(n))
+    expect(nextInstallmentSuggestion(mine, rows)?.installmentIndex).toBe(next)
+    expect(nextToCreate(mine, rows)?.installmentIndex).toBe(created)
+    expect(nextToCreate({ ...mine, active: false }, rows)).toBeNull()
+  })
+
+  it.each<[string, number[], number | undefined, string, number]>([
+    ['the next month, none deleted', [14, 15], undefined, '2026-03', 16],
+    ['a later month, none deleted', [14, 15], undefined, '2026-08', 16],
+    ['an earlier month, none deleted', [14, 15], undefined, '2026-01', 16],
+    ['the month of the deleted one', [14, 15], 16, '2026-03', 16],
+    ['the month after it', [14, 15], 16, '2026-04', 17],
+    ['a month later still', [14, 15], 16, '2026-09', 17],
+    ['a month before it', [14, 15], 16, '2026-02', 16],
+    ['no month, as the field was emptied', [14, 15], 16, '', 16],
+    ['the first month of two deleted', [14], 16, '2026-02', 15],
+    ['the second month of two deleted', [14], 16, '2026-03', 16],
+    ['the month after two deleted', [14], 16, '2026-04', 17],
+    ['the next month, only the first deleted', [15, 16], 14, '2026-04', 17],
+  ])('numbers a payment added by hand in %s', (_month, on, createdThrough, month, number) => {
+    const mine = { ...plan, ...(createdThrough === undefined ? {} : { createdThrough }) }
+    const rows = on.map((n) => linked(n))
+    expect(nextIndexIn(mine, rows, month)).toBe(number)
   })
 })
 

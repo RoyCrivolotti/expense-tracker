@@ -6,7 +6,14 @@ import { toAccount, toStatement, toStoredTxn, type AccountRow, type StatementRow
 import { descriptionNorm } from './descriptionNorm'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
-import { deleteEmptiedPlanStatements, idSql, maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
+import {
+  deleteEmptiedPlanStatements,
+  idSql,
+  keepTakenOffStatement,
+  maybeCompletePlan,
+  planLinkColumns,
+  resolvePlanLink,
+} from './dbPlanLink'
 import type { TxnPatch } from './dbTransactionPatch'
 import type { Sql } from './transactionQuerySql'
 import { patchableKeys, updateRow, whyNotUpdated } from './dbTransactionRowUpdate'
@@ -220,6 +227,7 @@ async function removeOne(
 ): Promise<void> {
   await env.DB.batch([
     ...deleteEmptiedPlanStatements(env, owner, [id]),
+    keepTakenOffStatement(env, owner, [id]),
     env.DB.prepare('DELETE FROM transaction_attachments WHERE transaction_id = ? AND owner = ?').bind(id, owner),
     // Belt-and-suspenders alongside transaction_labels' own ON DELETE CASCADE
     // (migration 0028) — see that migration's comment on why the cascade alone
