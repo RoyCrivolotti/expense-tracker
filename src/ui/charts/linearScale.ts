@@ -80,24 +80,44 @@ function axisAt(
  * goes up the ladder until the ticks fit, so a short chart is not left with labels on top of
  * each other. `step` is the distance between ticks, which says how precisely they have to be written.
  *
- * Where every value is the same there is one tick, at that value: a second could only be a cent above it, and an axis
- * with nothing entered would name an amount nobody has ("0,01 €").
+ * `finest` is the smallest step the labels can tell apart: lines closer than that would print one figure twice. Values
+ * that lie between two such steps get one tick, at the lowest, as do values that are all the same: a second could only be
+ * a cent above it, and an axis with nothing entered would name an amount nobody has ("0,01 €").
  */
 export function niceScale(
   min: number,
   max: number,
   count = 5,
   maxTicks = 7,
+  finest = 1,
 ): { min: number; max: number; ticks: number[]; step: number } {
-  if (min === max) return { min, max: min + 1, ticks: [min], step: precisionOf([min]) }
-  let step = niceNum((max - min) / Math.max(1, count - 1), true) || 1
+  if (min === max) return { min, max: min + 1, ticks: [min], step: Math.max(finest, precisionOf([min])) }
+  let step = Math.max(finest, niceNum((max - min) / Math.max(1, count - 1), true))
   let scale = axisAt(min, max, step)
   // Each rung at least doubles the step, so a few rungs always get down to two ticks.
   for (let rung = 0; rung < 24 && scale.ticks.length > Math.max(2, maxTicks); rung++) {
     step = coarser(step)
     scale = axisAt(min, max, step)
   }
-  return scale
+  return scale.ticks.length > 0 ? scale : { ...scale, ticks: [Math.round(min)] }
+}
+
+/** The largest amount an axis may reach, in cents, for lines as close as `step` to be told apart beside it. */
+const SHORT_STEPS = [
+  { under: 1_000_00, step: 1 }, // 999,95 €
+  { under: 100_000_00, step: 10_00 }, // 99,99k €
+  { under: 1_000_000_00, step: 100_00 }, // 100,1k €: a second decimal would not fit beside the chart
+]
+/** From a million: 1,061M €. */
+const MILLIONS_STEP = 1_000_00
+
+/** The smallest step an axis over [min,max] can label in the short form of `formatMoneyAxis`, in the room it has. */
+export function finestShortStep(
+  min: number,
+  max: number,
+): number {
+  const largest = Math.max(Math.abs(min), Math.abs(max))
+  return SHORT_STEPS.find(({ under }) => largest < under)?.step ?? MILLIONS_STEP
 }
 
 /**

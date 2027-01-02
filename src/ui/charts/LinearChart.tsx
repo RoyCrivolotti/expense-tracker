@@ -10,7 +10,8 @@ import { useChartFocus, type ChartFocusOptions } from './useChartFocus'
 import { useSvgAnchor } from './useSvgAnchor'
 import type { ScatterPoint } from './linearScale'
 import type { ValueTagSpec } from './valueTags'
-import { useChartBox, useGeometry, type AxisOptions, type ChartGeometry } from './linearChartGeometry'
+import { useChartBox, type ChartGeometry } from './linearChartGeometry'
+import { useRoomyGeometry } from './useRoomyGeometry'
 import { ChartFocusLayers, ChartLineLayers, ChartPlotLayers } from './linearChartLayers'
 import { ChartEdgeValueLabels } from './chartAxisLabels'
 import { ChartMarkLayers } from './linearChartMarkLayers'
@@ -108,6 +109,8 @@ export interface LinearChartProps {
   dockBelow?: boolean | 'never' | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   dockPast?: RefObject<HTMLElement | null> | undefined
+  /** A docked card stays inside the card its chart is in, clear of the readings it is about where that can be. */
+  dockInside?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
   oneLine?: boolean | undefined
   /** Passed straight through to `ChartTooltip`; see its own doc comment. */
@@ -155,12 +158,6 @@ export interface LinearChartProps {
   edgeToEdge?: boolean | undefined
   /** The highest and the lowest reading of one line, ringed and named; see `ChartExtremes`. */
   extremes?: ChartExtremeMarks | undefined
-}
-
-/** What sets the chart's value axis, read off its props. */
-function axisOf(props: LinearChartProps): AxisOptions {
-  const { refLines = [], yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge } = props
-  return { refLines, yDomainMax, fitDomain, padTop, places, grid, topAtGridline, edgeToEdge }
 }
 
 /** The readings drawn as dots, one list a series, in the order they are joined. */
@@ -235,9 +232,15 @@ function cardStandsOn(
   return solidCard ? 0 : padTop
 }
 
-/** What a chart asks of its card. */
-function cardOf({ dockBelow, dockPast, oneLine, lineKeys, solidCard }: LinearChartProps) {
-  return { dockBelow, dockPast, oneLine, lineKeys, solid: solidCard }
+/** What a chart asks of its card, with the focus at `place`. */
+function cardOf(
+  { series, dockBelow, dockPast, dockInside, oneLine, lineKeys, solidCard }: LinearChartProps,
+  { scaleY }: ChartGeometry,
+  place: number | null,
+) {
+  const read = series.flatMap((s) => s.points?.filter((p) => p.xIndex === place) ?? [])
+  const inside = dockInside ? read.map((p) => scaleY(p.value)) : undefined
+  return { dockBelow, dockPast, dockInside: inside, oneLine, lineKeys, solid: solidCard }
 }
 
 export function LinearChart(props: LinearChartProps) {
@@ -252,7 +255,7 @@ export function LinearChart(props: LinearChartProps) {
   // The viewBox is the wrapper's width in CSS pixels, so text, strokes and hit areas
   // render at their own size instead of being scaled up with the chart.
   const { width, height: drawnHeight } = useChartBox(containerRef, height, fillHeight)
-  const geo = useGeometry(series, width, drawnHeight, axisOf(props))
+  const geo = useRoomyGeometry(svgRef, props, width, drawnHeight)
   const { place, handlers, focusX, tip, showsTooltip, ...floats } = useFocusedTooltip(geo, svgRef, containerRef, props)
   const lineSeries = series.filter((s) => s.kind !== 'area' && s.kind !== 'band' && s.kind !== 'scatter')
   // A chart that takes focus can be stepped through with the keyboard, which nothing on it says.
@@ -294,7 +297,9 @@ export function LinearChart(props: LinearChartProps) {
         />
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
-      {tip && showsTooltip ? <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props)} /> : null}
+      {tip && showsTooltip ? (
+        <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props, geo, place)} />
+      ) : null}
     </div>
   )
 }

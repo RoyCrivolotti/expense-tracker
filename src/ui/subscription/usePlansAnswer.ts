@@ -58,9 +58,12 @@ export function useSubscriptionToasts(
     showToast(THANK_YOU, 'info', undefined, { heldAs: THANKS, icon: egg })
     hold(THANKS, THANKS_MS)
   }, [showToast, hold])
-  /** `tried`: a change was refused, so "Not saved"; without it, only what stands in the way, said of an add. */
+  /**
+   * `tried`: a change was refused, so "Not saved"; without it, only what stands in the way, said of an add. `from` is the
+   * button that change was pressed with.
+   */
   const notSaved = useCallback(
-    (tried = true) => {
+    (tried = true, from = lastPressed()) => {
       const { text, act } = tried ? notSavedWords(standing) : (lineWords(standing) ?? notSavedWords(standing))
       const onAction = () => {
         takeDown()
@@ -69,7 +72,7 @@ export function useSubscriptionToasts(
       const options = { heldAs: NOT_SAVED, icon: createElement(LockIcon), roomAs: HELD_NOTICE_ROOM }
       // Said over the open form, which then leaves it room at its foot and keeps its own buttons above it.
       letGo.current?.()
-      letGo.current = keepSheetEndsInView()
+      letGo.current = keepSheetEndsInView(from)
       showToast(text, 'warning', { label: LINE_BUTTON[act], onAction }, options)
       document.documentElement.setAttribute(NOTICE_OVER_SHEETS, '')
       hold(NOT_SAVED, NOT_SAVED_MS)
@@ -98,7 +101,10 @@ export function usePlansAnswer({
 }: {
   buy: (quietly: boolean) => Promise<boolean>
   whereToBuy: (kind?: SheetKind) => Promise<SheetAnswer>
-  notSaved: (tried?: boolean) => void
+  notSaved: (
+    tried?: boolean,
+    from?: HTMLElement | null,
+  ) => void
   standing: Standing
 }): void {
   const latest = useRef({ buy, whereToBuy, notSaved, standing })
@@ -110,8 +116,10 @@ export function usePlansAnswer({
   useEffect(() => {
     answerPlansWith(async (wanted: PlansFor) => {
       const { buy: plans, whereToBuy: sheet, notSaved: refused, standing: now } = latest.current
+      // Read before a sheet of ours asks for a press of its own.
+      const from = lastPressed()
       const finish = (may: boolean) => {
-        if (!may && wanted === 'change') refused()
+        if (!may && wanted === 'change') refused(true, from)
         return may
       }
       // Someone who has a subscription (its payment failed), or whose subscription Keel can't check, is never sent to buy
@@ -120,13 +128,12 @@ export function usePlansAnswer({
         const answer = now.kind === 'cant-check' ? await sheet('cant-check') : false
         // Try again found that she has none: the line says so once the new answer is in, not what was known before.
         if (answer === 'none') refusal.current ||= wanted === 'change'
-        else if (answer !== true) refused(wanted === 'change')
+        else if (answer !== true) refused(wanted === 'change', from)
         return answer === true
       }
       if (!inTheApp()) return finish((await sheet()) === true)
       // Apple's plans have no trap of ours to give the keyboard back: it goes back to what was pressed for them. Asked for
       // by name, what the purchase came to is said where it was pressed, as the card's own button does.
-      const from = lastPressed()
       const bought = await plans(wanted !== 'see')
       giveFocusBack(from)
       return finish(bought)

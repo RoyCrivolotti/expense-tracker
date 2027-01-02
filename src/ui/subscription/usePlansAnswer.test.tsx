@@ -55,6 +55,37 @@ describe('Try again on the sheet for a subscription Keel could not check', () =>
   })
 })
 
+describe('a change that was refused', () => {
+  afterEach(() => {
+    answerPlansWith(null)
+    edge.inTheApp.mockReturnValue(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('is said over the button it was pressed with, not over the one that closed the sheet in between', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { isActive: true } })
+    edge.inTheApp.mockReturnValue(false)
+    const press = (name: string) => {
+      const button = document.body.appendChild(document.createElement('button'))
+      button.textContent = name
+      button.click()
+      return button
+    }
+    const notSaved = vi.fn()
+    const whereToBuy = vi.fn(() => {
+      press('Not now')
+      return Promise.resolve(false)
+    })
+    renderHook(() => usePlansAnswer({ buy: vi.fn(), whereToBuy, notSaved, standing: BARRED }))
+    mayWriteNow(false)
+    const save = press('Save changes')
+
+    await expect(askForPlans('change')).resolves.toBe(false)
+    expect(notSaved).toHaveBeenCalledWith(true, save)
+    document.body.replaceChildren()
+  })
+})
+
 describe('the plans asked for by name', () => {
   afterEach(() => {
     answerPlansWith(null)

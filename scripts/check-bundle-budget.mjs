@@ -31,8 +31,10 @@ const assetsDir = join(import.meta.dirname, '..', 'dist', 'assets')
 // START and TOTAL keep room for that, since a limit with none fails a build for nothing the change did.
 // START last raised for a card's plan going with its last payment and the form saying so first, measured at 173,452.
 const START_MAX_GZIP = 173_700
-// TOTAL last raised for that too, measured at 457,608. It keeps some 300 bytes over that and not the usual 3 KB.
-const TOTAL_MAX_GZIP = 457_900
+// TOTAL last raised for a chart's card kept inside the card around it and off its own points, axis amounts written once
+// and whole in every currency, and a form that moves its button clear of "Not saved", on top of a card's plan going with
+// its last payment, measured at 458,250. It keeps some 350 bytes over that and not the usual 3 KB.
+const TOTAL_MAX_GZIP = 458_600
 // GOALS last raised for the Goals card held back under the list and kept inside a short screen, measured at 102,783.
 const GOALS_MAX_GZIP = 103_800
 // CAPTURE: the Settings capture and notification cards and the Dashboard review card, each loaded only when shown. Kept

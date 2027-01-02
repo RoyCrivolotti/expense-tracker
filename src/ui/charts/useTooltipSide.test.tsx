@@ -1,19 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeBars } from '#src/testing/fakeBars.ts'
-import {
-  capHeight,
-  chooseSide,
-  pickSide,
-  roomAround,
-  sideGoingPast,
-  sideKeepingAbove,
-  useTooltipSide,
-  visibleBand,
-} from './useTooltipSide'
+import { roomAround, visibleBand } from './screenBand'
+import { capHeight, chooseSide, pickSide, sideGoingPast, sideKeepingAbove, useTooltipSide } from './useTooltipSide'
 
 const BAR = 60
 const PANEL = 200
+const NO_POINTS: number[] = []
 const withBars = installFakeBars
 
 /** A chart that can be moved, and a panel of a fixed content height, as refs. */
@@ -229,6 +222,139 @@ describe('useTooltipSide', () => {
     expect(result.current).toMatchObject({ side: 'below', past: 64 })
     expect(alone.current).toMatchObject({ side: 'below', past: 0 })
     expect(alone.current.maxHeight! - result.current.maxHeight!).toBe(64)
+  })
+
+  describe('kept inside the card its chart is in', () => {
+    /** A chart with `over` above it and `under` below it in its own card, and a panel `need` tall about `points` of it. */
+    function inCard(
+      top: number,
+      { over = 130, under = 47, need = 90, height = 200, points = [] as number[], padding = 0 } = {},
+    ) {
+      const s = scene(top, top + height, need)
+      Object.defineProperty(s.panel.current, 'offsetHeight', { value: need })
+      s.chart.current.style.paddingTop = `${padding}px`
+      const card = document.createElement('section')
+      card.append(s.chart.current)
+      const at = { top }
+      card.getBoundingClientRect = () => ({ top: at.top - over, bottom: at.top + height + under }) as DOMRect
+      const move = (to: number) => {
+        at.top = to
+        s.move(to, to + height)
+      }
+      const { result } = renderHook(() => useTooltipSide(s.chart, s.panel, 'x', false, undefined, points))
+      /** Where the panel is drawn, as the style sheet has it. */
+      const drawn = () => {
+        const { side, past, overHeader } = result.current
+        const gap = 6
+        const start = side === 'above' ? at.top - gap - past - need : at.top + height + gap + past
+        return { top: start, bottom: start + need, side, overHeader, cap: result.current.maxHeight }
+      }
+      return { drawn, move, card: () => ({ top: at.top - over, bottom: at.top + height + under }) }
+    }
+
+    it('stands above the chart where its card has the room', () => {
+      withBars()
+      expect(inCard(300).drawn()).toEqual({ top: 204, bottom: 294, side: 'above', overHeader: false, cap: null })
+    })
+
+    it('never leaves the card, whatever the room, the text size or how far the page has gone', () => {
+      withBars()
+      for (const [over, under] of [
+        [60, 47],
+        [87, 70],
+        [133, 47],
+        [261, 101],
+      ])
+        for (const need of [90, 135, 218, 260]) {
+          const one = inCard(500, { over, under, need, points: [79, 118] })
+          for (let top = 500; top > -60; top -= 20) {
+            one.move(top)
+            event('scroll')
+            const { top: from, bottom: to, cap } = one.drawn()
+            const where = `${over}/${under}, ${need}px, at ${top}`
+            expect(to, where).toBeLessThanOrEqual(one.card().bottom)
+            expect(from, where).toBeGreaterThanOrEqual(one.card().top)
+            expect(cap, where).toBeNull()
+          }
+        }
+    })
+
+    it('goes over the chart’s foot, not under it, where the header has taken the room above', () => {
+      withBars()
+      const { side, top, bottom } = inCard(70).drawn()
+      expect(side).toBe('below')
+      expect(bottom).toBe(70 + 200 + 47 - 6)
+      expect(top).toBeLessThan(270)
+    })
+
+    /**
+     * With the chart's top at 85, a panel above lies over its first 71px, or its first 11 from over the header, and one
+     * below over all from 151 down. At 20 those are 136, 76 and 151.
+     */
+    it.each([
+      { about: 'a point low in the chart', top: 85, points: [170], side: 'above', hidden: [] },
+      { about: 'one high in it', top: 85, points: [40], side: 'below', hidden: [] },
+      { about: 'one in the middle', top: 85, points: [110], side: 'below', hidden: [] },
+      { about: 'one whose ring alone would be under it', top: 85, points: [145], side: 'above', hidden: [] },
+      { about: 'points with room over the chart', top: 300, points: [20, 170], side: 'above', hidden: [] },
+      { about: 'one high and one low', top: 85, points: [40, 170], side: 'above', overHeader: true, hidden: [] },
+      { about: 'one just clear of it and one low', top: 85, points: [84, 170], side: 'above', hidden: [] },
+      { about: 'the same with no room over the header', top: 20, points: [50, 170], side: 'below', hidden: [170] },
+      { about: 'more low than high there', top: 20, points: [50, 170, 180], side: 'above', hidden: [50] },
+      {
+        about: 'one clear of it by the chart’s padding and one low',
+        top: 85,
+        points: [76, 170],
+        padding: 6,
+        side: 'above',
+        hidden: [],
+      },
+    ])(
+      'hides as few of its points as it can: $about',
+      ({ top, points, padding = 0, side, overHeader = false, hidden }) => {
+        withBars()
+        const { drawn } = inCard(top, { points, padding })
+        expect(drawn()).toMatchObject({ side, overHeader })
+        expect(points.filter((y) => top + padding + y > drawn().top && top + padding + y < drawn().bottom)).toEqual(
+          hidden,
+        )
+        expect(drawn().bottom).toBeLessThanOrEqual(top + 200 + 47)
+      },
+    )
+
+    it.each([
+      { page: 'up until the point is under it', tops: [143], side: 'below' },
+      { page: 'back by less than the margin', tops: [143, 148], side: 'below' },
+      { page: 'back by more', tops: [143, 155], side: 'above' },
+    ])('changes side once as the page moves $page', ({ tops, side }) => {
+      withBars()
+      const one = inCard(300, { points: [20] })
+      expect(one.drawn().side).toBe('above')
+      tops.forEach((top) => {
+        one.move(top)
+        event('scroll')
+      })
+      expect(one.drawn().side).toBe(side)
+    })
+
+    it.each([
+      { reach: 'under the header’s edge', to: 86, overHeader: false },
+      { reach: 'past it', to: 60, overHeader: true },
+    ])('is drawn over the header where a tall one below reaches up $reach', ({ to, overHeader }) => {
+      withBars()
+      const one = inCard(85, { need: 260 })
+      one.move(to)
+      event('scroll')
+      expect(one.drawn()).toMatchObject({ side: 'below', overHeader })
+    })
+
+    it('has the screen’s room in a chart that is in no card', () => {
+      withBars()
+      const s = scene(300, 500, 90)
+      Object.defineProperty(s.panel.current, 'offsetHeight', { value: 90 })
+      const { result } = renderHook(() => useTooltipSide(s.chart, s.panel, 'x', false, undefined, NO_POINTS))
+      expect(result.current.past).toBe(0)
+    })
   })
 
   it('is above when it has no chart to measure', () => {

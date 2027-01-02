@@ -204,7 +204,6 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             padTop={EXTREME_LABEL_ROOM}
             series={series}
             xLabels={model.axis.labels}
-            refLines={[]}
             markerYears={[]}
             fitDomain
             formatValue={(c, step) => formatMoneyAxis(c, format, step)}
@@ -212,6 +211,7 @@ export function NetWorthHistoryChart({ checkins, accounts }: Props) {
             tooltip={tooltip}
             stops={model.stops}
             extremes={marks}
+            dockInside
           />
           <ChartLegend items={legend} />
         </>

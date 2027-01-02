@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { measureBars, visibleBand, type Bars } from '#src/ui/charts/useTooltipSide.ts'
+import { measureBars, visibleBand, type Bars } from '#src/ui/charts/screenBand.ts'
 
 /**
  * How far inside the band a list the card stands in for must come before the card gives way to it. A list that has
