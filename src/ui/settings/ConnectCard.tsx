@@ -20,7 +20,7 @@ const NOTHING_YET: Record<PhoneState, NothingYet> = {
   },
   connected: {
     title: 'Connected, waiting for the first payment',
-    body: `Pay with your card; a small amount will do. If nothing arrives, open \u201c${SHORTCUT_NAME}\u201d in Shortcuts and check that your bank\u2019s app is chosen and Automation is on.`,
+    body: `Pay with your card; a small amount will do. If nothing arrives, open \u201c${SHORTCUT_NAME}\u201d in Shortcuts and check that your bank\u2019s app is chosen and Automation is on, then tap Connect again.`,
   },
 }
 
@@ -81,7 +81,10 @@ export function ConnectCard({
       <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />
     </div>
   )
-  const check = <Waiting setup={setup} nothingYet={NOTHING_YET[phone.state]} />
+  // After Connect again too, on a phone that was connected already: what to tap in Shortcuts is the same.
+  const check = (
+    <Waiting setup={setup} nothingYet={NOTHING_YET[phone.waiting ? 'asked' : phone.state]} asking={phone.waiting} />
+  )
   const banks = <Banks sources={sources} canAdd={phone.state === 'connected'} />
   return (
     <Card title="Bank payments, filled in for you">

@@ -656,15 +656,22 @@ export const SCREENS = [
     reloadAfter: true,
   },
   {
-    // The card's three ways out of the app, each pressed: the links are stopped in the page and have to be these.
+    // The card's three ways out of the app, each pressed, and Connect again after it: the links are stopped in the page
+    // and have to be these.
     id: 'settings-capture-connect',
     scope: 'page',
     root: (h) => h.page.locator('section', { hasText: 'Bank payments, filled in for you' }).last(),
     covers: ['src/ui/settings/ConnectCard.tsx'],
     open: async (h) => {
       const shared = 'https://www.icloud.com/shortcuts/example'
-      const key = { keyId: 'k2', label: 'iPhone, 15 Oct', createdAt: '2026-10-15T09:00:00Z', lastUsedAt: null }
+      const key = { label: 'iPhone, 15 Oct', createdAt: '2026-10-15T09:00:00Z', lastUsedAt: null }
       let keys = []
+      const answer = async () => {
+        await h.page.getByText('Waiting for the shortcut').waitFor()
+        keys = keys.map((k) => ({ ...k, lastUsedAt: '2026-10-15T09:01:00Z' }))
+        await h.btn('Check again').click()
+        await h.page.getByText('Connected, waiting for the first payment').waitFor()
+      }
       await h.page.route('**/api/capture-status', (route) =>
         route.fulfill({
           json: { sources: [], malformed: 0, endpoint: null, shortcutUrl: null, connectShortcutUrl: shared },
@@ -672,8 +679,9 @@ export const SCREENS = [
       )
       await h.page.route('**/api/capture-keys', (route) => {
         if (route.request().method() === 'GET') return route.fulfill({ json: { keys } })
-        keys = [key]
-        return route.fulfill({ status: 201, json: { ...key, key: 'made up' } })
+        const made = { ...key, keyId: `k${keys.length + 2}` }
+        keys = [made, ...keys]
+        return route.fulfill({ status: 201, json: { ...made, key: 'made up' } })
       })
       // The card is for a phone, and a browser on a computer says it is one.
       await h.page.evaluate(() =>
@@ -686,17 +694,13 @@ export const SCREENS = [
       await leaving(h.page)
       await h.page.getByRole('link', { name: 'Add to Shortcuts' }).click()
       await h.btn('Connect this iPhone').click()
-      await h.page.getByText('Waiting for the shortcut').waitFor()
-      keys = [{ ...key, lastUsedAt: '2026-10-15T09:01:00Z' }]
-      await h.btn('Check again').click()
-      await h.page.getByText('Connected, waiting for the first payment').waitFor()
+      await answer()
+      await h.btn('Connect again').click()
+      await answer()
       await h.page.getByRole('link', { name: 'Add a bank' }).click()
       const { stopped, left } = await leaving(h.page)
-      const wanted = [
-        shared,
-        'shortcuts://run-shortcut?name=Keel%20Capture&input=text&text=made%20up',
-        'shortcuts://open-shortcut?name=Keel%20Capture',
-      ]
+      const connect = 'shortcuts://run-shortcut?name=Keel%20Capture&input=text&text=made%20up'
+      const wanted = [shared, connect, connect, 'shortcuts://open-shortcut?name=Keel%20Capture']
       if (left.length || stopped.join(' ') !== wanted.join(' '))
         throw new Error(
           `the links stopped were ${stopped.join(' ')}, and what got past them ${left.join(' ') || 'nothing'}`,

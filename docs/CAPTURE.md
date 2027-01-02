@@ -234,9 +234,9 @@ by `GET /api/capture-shortcut` but not linked from the card. Publish it once per
    `wrangler r2 object put expense-tracker-app-files/shortcuts/capture.shortcut --remote --file ./Expense\ capture.shortcut --content-type application/octet-stream`
 2. The link must come from a clean import of that keyless file, with `KEY_HERE` untouched, never
    from a copy that already holds a real key. Import it into Shortcuts, then Share, **Copy iCloud Link**.
-3. In the Cloudflare dashboard open the Pages project, Settings, Variables and Secrets, add `CAPTURE_SHORTCUT_URL`
-   as plain text to both Production and Preview, repeat on the separate staging Pages project, then redeploy.
-4. When you replace a link, **Stop Sharing** the old one in Shortcuts (Share).
+3. Set `CAPTURE_SHORTCUT_URL` to the link on the project that serves the app, not on the capture Worker, and redeploy:
+   [CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md#part-6-share-it), step 75, has the clicks for a variable set the same way.
+4. When you replace a link, stop the old one: open that link on your iPhone, then **Stop Sharing** at the top right.
 
 The link is public: it holds only the placeholders and the baked Worker address (not a secret), never a key, and is never
 committed. Unset or invalid, the status route says `shortcutUrl: null` and the card shows the manual steps.
@@ -280,7 +280,7 @@ shortcut's fields, in place of "nothing has reached the app", and that a bank ap
 digits can be given a typed `source` field (none is needed when the shortcut sends the app's identifier as `bundle`). While the read is out the card says only "Checking", and when it fails it shows the error alone, never a claim about the phone. It is information only: there is no banner, reconciliation or notification, so a stopped
 automation is noticed only by the person.
 
-The address is the `CAPTURE_ENDPOINT` Pages variable of the environment, a plain variable holding the Worker's address.
+The address is `CAPTURE_ENDPOINT`, a plain variable on the project that serves the app (not on the Worker), one per environment.
 The hostname is private, so it is never committed; docs and tests use `https://capture.example.workers.dev`. Where the
 variable is unset the screen asks for the address to be pasted and keeps it in that browser only.
 

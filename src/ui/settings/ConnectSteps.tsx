@@ -58,7 +58,7 @@ function AddStep({
       <p>
         {added
           ? `Leave its name as \u201c${SHORTCUT_NAME}\u201d.`
-          : 'When Shortcuts asks, choose your bank\u2019s app and switch the shortcut on.'}
+          : 'When Shortcuts asks, choose your bank\u2019s app, then turn on Automation.'}
       </p>
       {/* One element in both states: the tap that ticks the step is the one that follows the link, and a link taken out
           of the page while it is being followed goes nowhere. */}
@@ -104,7 +104,12 @@ function ConnectStep({ phone, device, added }: Omit<StepProps, 'setup'>) {
           {phone.failed}
         </p>
       ) : null}
-      <p>{connected ? 'Do this if you add the shortcut again.' : 'Shortcuts opens and asks you to tap OK.'}</p>
+      {/* While it waits the box says this too, but it can be above the top of the screen. */}
+      <p>
+        {connected && !phone.waiting
+          ? 'Do this if you add the shortcut again.'
+          : 'Shortcuts opens and asks you to tap OK.'}
+      </p>
     </Step>
   )
 }
