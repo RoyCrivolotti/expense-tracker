@@ -224,6 +224,7 @@ describe('a plan that stays', () => {
         paid: [1, 2, 3],
         number: 1,
         take: remove,
+        through: 1,
         ledger: [
           ['2026-03', 2_000, null],
           ['2026-04', 2_000, 2],
@@ -252,6 +253,7 @@ describe('a plan that stays', () => {
         paid: [1, 2, 3],
         number: 2,
         take: remove,
+        through: 2,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, null],
@@ -274,16 +276,16 @@ describe('a plan that stays', () => {
       },
     ],
     [
-      'the newest of three, taken off, on a card, which is filled in again',
+      'the newest of three, taken off, on a card',
       {
         account: 'card',
         paid: [1, 2, 3],
         number: 3,
         take: remove,
+        through: 3,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, 2],
-          ['2026-05', 2_000, 3],
           ['2026-05', 2_000, null],
         ],
       },

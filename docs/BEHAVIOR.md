@@ -192,10 +192,9 @@ since the next load would create the payment again, and a cancelled payment does
 question before a delete says so when the plan goes too, and so does the note under Remove, New plan and Change plan
 (`plansEmptiedBy`).
 
-One of several payments deleted from a credit-card plan stays deleted: the plan keeps its number in the same write
-(`created_through`, `keepTakenOffStatement`; the page's copy is `withPaymentsOff`) and only later ones are created. Until
-one is, its month shows it as due with a `+`. A payment put on the plan by hand for a later month gets that month's number
-(`nextIndexIn`). Taking the newest off still gets it re-created. To stop the schedule, complete or delete the plan.
+One of several payments that is deleted or taken off a credit-card plan is not created again: the plan keeps its number
+(`created_through`; the page's copy is `withPaymentsOff`) and only later ones are created. Until one is, its month shows
+it as due with a `+`. One put on the plan by hand for a later month gets that month's number (`nextIndexIn`).
 
 Linking pre-existing rows: open the row, use the installment step, and attach it to the plan (index defaults to the
 plan's next open slot, overridable).

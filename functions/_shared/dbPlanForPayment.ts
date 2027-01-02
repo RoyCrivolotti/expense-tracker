@@ -9,7 +9,7 @@ import { askedForPlanOfPayment } from '#src/domain/data/savedRequest.ts'
 import { asReturned, withUnteaching } from './adapters/d1CaptureCorrections'
 import { guardSql, isGuardFailure } from './batchGuard'
 import { insertPlanStatement } from './dbInstallments'
-import { completePlanStatement, deleteEmptiedPlanStatements, newPlan } from './dbPlanLink'
+import { completePlanStatement, deleteEmptiedPlanStatements, keepTakenOffStatement, newPlan } from './dbPlanLink'
 import { getTransactionsByIds } from './dbTransactionQuery'
 import { updateRowStatement, whyNotUpdated } from './dbTransactionRowUpdate'
 import { maybeApplyAutoLabelStatement } from './dbTransactionWrite'
@@ -62,6 +62,7 @@ async function save(
       seenPlanId,
     ),
     ...deleteEmptiedPlanStatements(env, owner, [id]),
+    keepTakenOffStatement(env, owner, [id]),
   ]
   const results = await env.DB.batch<InstallmentPlanRow>([
     ...before,

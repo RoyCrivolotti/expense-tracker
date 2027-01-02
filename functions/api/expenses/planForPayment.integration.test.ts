@@ -158,12 +158,13 @@ describe('a payment that is on a plan', () => {
     },
   )
 
-  it.each<[string, { account: 'card' | 'debit'; number: number; ledger: Shown[] }]>([
+  it.each<[string, { account: 'card' | 'debit'; number: number; through?: number; ledger: Shown[] }]>([
     [
       'the middle of three, on a card',
       {
         account: 'card',
         number: 2,
+        through: 2,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 500, 1],
@@ -185,15 +186,14 @@ describe('a payment that is on a plan', () => {
       },
     ],
     [
-      // The first plan has no May payment any more, so its own is due again: it counts from the highest number it has.
       'the newest of three, on a card',
       {
         account: 'card',
         number: 3,
+        through: 3,
         ledger: [
           ['2026-03', 2_000, 1],
           ['2026-04', 2_000, 2],
-          ['2026-05', 2_000, 3],
           ['2026-05', 500, 1],
         ],
       },
@@ -210,14 +210,17 @@ describe('a payment that is on a plan', () => {
         ],
       },
     ],
-  ])('moves to the new one when it is %s, and the first plan stays', async (_what, { account, number, ledger }) => {
-    const { planId, of } = await w.onPlan({ accountId: w.mine[account] }, [1, 2, 3])
-    const [first] = w.plans()
-    const { id, row } = of[number]!
-    await w.send(id, w.planned(row, { count: 4, now: 500, each: 500, seen: planId }), PRESS)
-    expect(await w.ledger()).toEqual(ledger)
-    expect(w.plans()[0]).toEqual(first)
-  })
+  ])(
+    'moves to the new one when it is %s, and the first plan stays',
+    async (_what, { account, number, ledger, through = null }) => {
+      const { planId, of } = await w.onPlan({ accountId: w.mine[account] }, [1, 2, 3])
+      const [first] = w.plans()
+      const { id, row } = of[number]!
+      await w.send(id, w.planned(row, { count: 4, now: 500, each: 500, seen: planId }), PRESS)
+      expect(await w.ledger()).toEqual(ledger)
+      expect(w.plans()[0]).toEqual({ ...first, created_through: through })
+    },
+  )
 
   // A read fills in a card plan as if its cancelled payments were not there, so a plan with only those left goes too.
   it.each<
