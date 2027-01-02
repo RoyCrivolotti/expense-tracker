@@ -20,9 +20,10 @@ export function chartAxis(values: number[]): { max: number; ticks: number[] } {
   return { max, ticks: [...new Set(ticks)] }
 }
 
-export function innerSize() {
+/** The plot's size, for a chart whose plot starts at `left`. */
+export function innerSize(left: number = PAD.left) {
   return {
-    w: CHART_W - PAD.left - PAD.right,
+    w: CHART_W - left - PAD.right,
     h: CHART_H - PAD.top - PAD.bottom,
   }
 }

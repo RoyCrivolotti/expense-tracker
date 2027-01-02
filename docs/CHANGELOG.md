@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Amounts beside Trend)
+
+- **On Analytics, the amounts beside Trend are whole in every currency.** A long one lost part of its first digit, in Swiss francs or Norwegian kroner from about 1.000 and in euros from 100.000. The bars now start as far in as the longest amount needs, and the highest month's figure is no longer squeezed.
+
 ## January 2027 (Connect an iPhone with one button)
 
 - **Setting up bank payments takes two taps and no typing.** In Settings, Capture, tap Add to Shortcuts, then Connect this iPhone. The app gives the shortcut its key itself, so there is nothing to copy or paste, and it says "Connected, waiting for the first payment" once the phone has answered.
