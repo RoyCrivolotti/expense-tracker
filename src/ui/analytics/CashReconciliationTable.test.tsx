@@ -56,6 +56,7 @@ function modelWith(
       attachments: () => [],
       attachmentCount: () => 0,
       installmentPlan: () => undefined,
+      plansEmptiedBy: () => 0,
       settlementFor: () => undefined,
       settledBy: () => [],
     },

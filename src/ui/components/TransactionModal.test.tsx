@@ -60,6 +60,7 @@ function model(
       attachments: () => [],
       attachmentCount: () => 0,
       installmentPlan: (id) => (plan && plan.id === id ? plan : undefined),
+      plansEmptiedBy: () => 0,
       settlementFor: () => undefined,
       settledBy: () => [],
     },

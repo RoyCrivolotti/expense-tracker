@@ -3,12 +3,14 @@ import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import { deriveStatus } from '#src/domain/engine/status.ts'
 import type { Env } from './env'
 import { toAccount, toStatement, toStoredTxn, type AccountRow, type StatementRow, type TxnRow } from './rows'
-import { descriptionNorm, descriptionNormSets } from './descriptionNorm'
+import { descriptionNorm } from './descriptionNorm'
 import { HttpError } from './http'
 import { assertOwnedAccount, assertOwnedCategory, assertOwnedFlag } from './ownership'
-import { maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
-import { COLUMN, patchValue, type PatchableTxnKey, type TxnPatch } from './dbTransactionPatch'
-import { assertAmountSignAgainstRow, assertPatchOwnership, settleGuard } from './dbWriteGuards'
+import { deleteEmptiedPlanStatements, idSql, maybeCompletePlan, planLinkColumns, resolvePlanLink } from './dbPlanLink'
+import type { TxnPatch } from './dbTransactionPatch'
+import type { Sql } from './transactionQuerySql'
+import { patchableKeys, updateRow, whyNotUpdated } from './dbTransactionRowUpdate'
+import { assertAmountSignAgainstRow, assertPatchOwnership } from './dbWriteGuards'
 import { monthFull, roomForOneSql } from './monthRoom'
 import { asReturned, gone, withUnteaching } from './adapters/d1CaptureCorrections'
 
@@ -56,18 +58,19 @@ export async function deriveOne(
  * `INSERT OR IGNORE` plus the `auto_label_id IS NOT NULL` filter make this a safe
  * no-op both for a flag with no auto-label and for a row that already has it.
  */
-function maybeApplyAutoLabelStatement(
+export function maybeApplyAutoLabelStatement(
   env: Env,
   owner: string,
-  transactionId: number,
+  transactionId: number | Sql,
   flagId: number,
 ) {
+  const row = idSql(transactionId)
   return env.DB.prepare(
     `INSERT OR IGNORE INTO transaction_labels (transaction_id, label_id)
      SELECT t.id, f.auto_label_id
      FROM transactions t, flags f
-     WHERE t.id = ? AND t.owner = ? AND f.id = ? AND f.owner = ? AND f.auto_label_id IS NOT NULL`,
-  ).bind(transactionId, owner, flagId, owner)
+     WHERE t.id = ${row.sql} AND t.owner = ? AND f.id = ? AND f.owner = ? AND f.auto_label_id IS NOT NULL`,
+  ).bind(...row.params, owner, flagId, owner)
 }
 
 /**
@@ -78,16 +81,17 @@ export function insertRowStatement(
   env: Env,
   owner: string,
   input: NewTransaction,
-  planLink: { planId: number; installmentIndex: number } | null,
+  planLink: { planId: number | Sql; installmentIndex: number } | null,
   requestKey?: string,
 ): D1PreparedStatement {
   // The month's room is read by the insert itself, so two inserts into a month with room for one cannot both land.
   const room = roomForOneSql(owner, input.budgetMonth)
+  const plan = idSql(planLink?.planId ?? null)
   const [column, mark, key] = requestKey === undefined ? ['', '', []] : [', request_key', ', ?', [requestKey]]
   return env.DB.prepare(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, notes, plan_id, installment_index, flag_id${column})
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${mark} WHERE ${room.sql} RETURNING *`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${plan.sql}, ?, ?${mark} WHERE ${room.sql} RETURNING *`,
   ).bind(
     owner,
     input.date,
@@ -100,7 +104,7 @@ export function insertRowStatement(
     input.amountCents,
     input.cancelled ? 1 : 0,
     input.notes ?? null,
-    planLink?.planId ?? null,
+    ...plan.params,
     planLink?.installmentIndex ?? null,
     input.flagId ?? null,
     ...key,
@@ -157,41 +161,6 @@ export function reportSnapshotStatement(
   return env.DB.prepare(REPORT_SNAPSHOT_SQL).bind(owner, paymentId)
 }
 
-/**
- * An edit that sets a month moves the row only when it is in another month, and only then needs room there. A row
- * already in the month passes whatever the month holds, so an oversized month can still be edited.
- */
-function moveGuard(
-  owner: string,
-  month: string | undefined,
-): { clause: string; values: (string | number)[] } {
-  if (month == null) return { clause: '', values: [] }
-  const room = roomForOneSql(owner, month)
-  return { clause: ` AND (budget_month = ? OR ${room.sql})`, values: [month, ...room.params] }
-}
-
-/**
- * The guards and a missing row all return zero rows. Tell them apart rather than reporting "not found" for a row the
- * caller can see.
- */
-async function whyNotUpdated(
-  env: Env,
-  owner: string,
-  id: number,
-  patch: TxnPatch,
-): Promise<HttpError> {
-  const current = await env.DB.prepare('SELECT budget_month, settled_by FROM transactions WHERE id = ? AND owner = ?')
-    .bind(id, owner)
-    .first<{ budget_month: string; settled_by: number | null }>()
-  if (!current) return new HttpError(404, 'Transaction not found')
-  const settledElsewhere = new HttpError(409, 'Transaction is already settled by another reimbursement')
-  if (patch.settledBy != null && current.settled_by != null && current.settled_by !== patch.settledBy) {
-    return settledElsewhere
-  }
-  if (patch.budgetMonth != null && current.budget_month !== patch.budgetMonth) return monthFull(patch.budgetMonth)
-  return patch.settledBy != null ? settledElsewhere : new HttpError(404, 'Transaction not found')
-}
-
 /** Writes the patch, and un-teaches capture what the row's saved payment taught (`withUnteaching`). */
 export async function updateTransaction(
   env: Env,
@@ -208,21 +177,11 @@ async function writePatch(
   id: number,
   patch: TxnPatch,
 ): Promise<Transaction> {
-  const keys = (Object.keys(patch) as PatchableTxnKey[]).filter((k) => Object.hasOwn(COLUMN, k))
   const link = await planLinkColumns(env, owner, id, patch)
-  if (keys.length === 0 && link.sets.length === 0) throw new HttpError(400, 'Empty patch')
+  if (patchableKeys(patch).length === 0 && link.sets.length === 0) throw new HttpError(400, 'Empty patch')
   await assertPatchOwnership(env, owner, patch)
   await assertAmountSignAgainstRow(env, owner, id, patch)
-  const norm = descriptionNormSets(keys, patch)
-  const sets = keys.map((k) => `${COLUMN[k]} = ?`).concat(norm.sets, link.sets, "updated_at = datetime('now')")
-  const values = keys.map((k) => patchValue(k, patch[k])).concat(norm.values, link.values)
-  const guard = settleGuard(patch.settledBy)
-  const move = moveGuard(owner, patch.budgetMonth)
-  const row = await env.DB.prepare(
-    `UPDATE transactions SET ${sets.join(', ')} WHERE id = ? AND owner = ?${guard.clause}${move.clause} RETURNING *`,
-  )
-    .bind(...values, id, owner, ...guard.values, ...move.values)
-    .first<TxnRow>()
+  const row = await updateRow(env, owner, id, patch, link)
   if (!row) throw await whyNotUpdated(env, owner, id, patch)
   if (patch.settledBy != null) await reportSnapshotStatement(env, owner, patch.settledBy).run()
   if (patch.flagId != null) await maybeApplyAutoLabelStatement(env, owner, row.id, patch.flagId).run()
@@ -240,7 +199,7 @@ async function writePatch(
  * without its attachment rows leaves metadata whose byte_size keeps counting
  * against the owner's storage quota, reachable from no UI, forever. Deleting the
  * R2 bytes is the caller's job afterwards (see deleteWithReceipts);
- * an R2 delete cannot join a D1 batch.
+ * an R2 delete cannot join a D1 batch. A card plan goes with its last payment, for the reason in `dbPlanLink.ts`.
  *
  * A row that is missing or not the owner's is not an error: the two cannot be told apart, and a delete whose answer was
  * lost is repeated by the browser, so the repeat has to end the way the first one did. What the row's saved payment
@@ -260,6 +219,7 @@ async function removeOne(
   id: number,
 ): Promise<void> {
   await env.DB.batch([
+    ...deleteEmptiedPlanStatements(env, owner, [id]),
     env.DB.prepare('DELETE FROM transaction_attachments WHERE transaction_id = ? AND owner = ?').bind(id, owner),
     // Belt-and-suspenders alongside transaction_labels' own ON DELETE CASCADE
     // (migration 0028) — see that migration's comment on why the cascade alone

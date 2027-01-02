@@ -4,6 +4,7 @@ import type { Env } from './env'
 import { descriptionNormSets } from './descriptionNorm'
 import { BULK_CHANGED_MESSAGE } from '#src/domain/data/bulkEdit.ts'
 import { isGuardFailure } from './batchGuard'
+import { deleteEmptiedPlanStatements } from './dbPlanLink'
 import { getTransactionsByIds } from './dbTransactionQuery'
 import { HttpError } from './http'
 import { moveIntoMonthGuard, monthOverflow } from './monthRoom'
@@ -158,6 +159,7 @@ async function removeMany(
   // number includes the rows the rollup triggers write (docs/decisions/ledger-rollup.md), about three per row.
   const [counted] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS n FROM transactions WHERE owner = ? AND id ${IN_ID_LIST}`).bind(owner, list),
+    ...deleteEmptiedPlanStatements(env, owner, ids),
     env.DB.prepare(`DELETE FROM transaction_attachments WHERE owner = ? AND transaction_id ${IN_ID_LIST}`).bind(
       owner,
       list,

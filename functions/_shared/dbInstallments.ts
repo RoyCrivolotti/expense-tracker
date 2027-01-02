@@ -31,7 +31,7 @@ function coerce(
 }
 
 /** `requestKey` is what the plan keeps of its request's key; the column is named only when there is one. */
-function insertPlanStatement(
+export function insertPlanStatement(
   env: Env,
   owner: string,
   input: NewInstallmentPlan,

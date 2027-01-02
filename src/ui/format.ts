@@ -11,6 +11,7 @@ import type {
   TxnType,
 } from '../types'
 import type { AttachmentCounts } from '../domain/data/ledgerParts'
+import { plansEmptiedBy } from '../domain/engine/installments'
 import { buildReimbursementLinks } from '../domain/engine/reimbursementLinks'
 
 export interface Lookup {
@@ -24,6 +25,8 @@ export interface Lookup {
   categoryName: (id: number) => string
   accountName: (id: number) => string
   installmentPlan: (id: number) => InstallmentPlan | undefined
+  /** How many plans go when these payments are deleted or taken off them (`withoutEmptiedPlans`). */
+  plansEmptiedBy: (ids: Iterable<number>) => number
   /** The reimbursement that settled this transaction, if one has. */
   settlementFor: (transactionId: number) => Transaction | undefined
   /** The transactions this reimbursement settled, oldest first. */
@@ -59,6 +62,7 @@ export function buildLookup(
     categoryName: (id) => cats.get(id)?.name ?? 'Uncategorised',
     accountName: (id) => accs.get(id)?.name ?? 'Unknown',
     installmentPlan: (id) => plans.get(id),
+    plansEmptiedBy: (ids) => plansEmptiedBy(dataset, ids),
     settlementFor: links.settlementFor,
     settledBy: links.settledBy,
   }

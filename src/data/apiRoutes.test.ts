@@ -71,6 +71,21 @@ const ROUTES: Array<[string, Call, string, string, unknown]> = [
     { description: 'p' },
   ],
   [
+    'createTransactionWithPlan',
+    (s) => s.createTransactionWithPlan({ payment: { amountCents: 3 } as never, plan: { description: 'p' } as never }),
+    'POST',
+    '/transactions/with-plan',
+    { payment: { amountCents: 3 }, plan: { description: 'p' } },
+  ],
+  [
+    'addPlanToTransaction',
+    (s) =>
+      s.addPlanToTransaction(2, { payment: { amountCents: 3 }, plan: { description: 'p' } as never, seenPlanId: 4 }),
+    'POST',
+    '/transactions/2/plan',
+    { payment: { amountCents: 3 }, plan: { description: 'p' }, seenPlanId: 4 },
+  ],
+  [
     'updateInstallmentPlan',
     (s) => s.updateInstallmentPlan(2, { active: false }),
     'PATCH',

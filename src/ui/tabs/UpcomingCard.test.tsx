@@ -22,6 +22,7 @@ const lookup: Lookup = {
   categoryName: () => 'Subscriptions',
   accountName: () => 'Santander',
   installmentPlan: () => undefined,
+  plansEmptiedBy: () => 0,
   settlementFor: () => undefined,
   settledBy: () => [],
 }

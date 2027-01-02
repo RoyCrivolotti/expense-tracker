@@ -1,3 +1,4 @@
+import { offPlan } from '../domain/engine/installments'
 import type { InstallmentPlan, Transaction } from '../types'
 import type { LedgerSource, NewInstallmentPlan } from './dataSource'
 
@@ -54,15 +55,34 @@ export function docsCapturePlanWrites(
       if (!plans.some((p) => p.id === id)) return Promise.reject(new Error('Installment plan not found'))
       update({
         plans: plans.filter((p) => p.id !== id),
-        rows: rows.map((t) => {
-          if (t.planId !== id) return t
-          const unlinked = { ...t }
-          delete unlinked.planId
-          delete unlinked.installmentIndex
-          return unlinked
-        }),
+        rows: rows.map((t) => (t.planId === id ? offPlan(t) : t)),
       })
       return Promise.resolve()
     },
   }
 }
+
+/**
+ * The plan and then the payment's edit. Nothing reads this source between the two, so they need not be one write, and
+ * one page uses it, so what that page saw is never out of date.
+ */
+export const docsCapturePlanForPayment =
+  (source: () => LedgerSource): NonNullable<LedgerSource['addPlanToTransaction']> =>
+  async (
+    id,
+    { payment, plan: input },
+  ) => {
+    const plan = await source().createInstallmentPlan!(input)
+    const patch = { ...payment, planId: plan.id, installmentIndex: plan.startInstallmentIndex }
+    const transaction = await source().updateTransaction!(id, patch)
+    return { plan, transaction }
+  }
+
+/** The plan and then its payment, in two writes for the same reason. */
+export const docsCapturePaymentWithPlan =
+  (source: () => LedgerSource): NonNullable<LedgerSource['createTransactionWithPlan']> =>
+  async ({ payment, plan: input }) => {
+    const plan = await source().createInstallmentPlan!(input)
+    const link = { planId: plan.id, installmentIndex: plan.startInstallmentIndex }
+    return { plan, transaction: await source().createTransaction!({ ...payment, ...link }) }
+  }

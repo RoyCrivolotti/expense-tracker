@@ -52,6 +52,8 @@ const KEYS = [
   'activateScenario',
   'deleteScenario',
   'createInstallmentPlan',
+  'createTransactionWithPlan',
+  'addPlanToTransaction',
   'updateInstallmentPlan',
   'deleteInstallmentPlan',
   'createWealthAccount',

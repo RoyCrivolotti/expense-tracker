@@ -35,6 +35,9 @@ import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
  * Nor does it insert into a month already at the row bound (`monthRoom.ts`). It is never refused for that: it
  * returns null as for a row that exists, so the read that ran it still succeeds.
  *
+ * Nor for a plan that was deleted or completed since this read looked: deleting a card plan's only payment deletes the
+ * plan, and a read under way at that moment would otherwise put the payment back with no plan behind it.
+ *
  * Skips re-validating account/category ownership: an installment plan's
  * account_id/category_id can never dangle or belong to another owner —
  * deleteAccount/deleteCategory (dbAccounts.ts, dbCategories.ts) always either
@@ -51,6 +54,7 @@ async function insertBackfillRow(
     `INSERT INTO transactions
        (owner, date, budget_month, description, description_norm, account_id, category_id, type, amount_cents, cancelled, plan_id, installment_index)
      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ? WHERE ${room.sql}
+       AND EXISTS (SELECT 1 FROM installment_plans WHERE id = ? AND owner = ? AND active = 1)
      ON CONFLICT(owner, plan_id, installment_index)
        WHERE plan_id IS NOT NULL AND installment_index IS NOT NULL
      DO NOTHING
@@ -69,6 +73,8 @@ async function insertBackfillRow(
       suggestion.planId,
       suggestion.installmentIndex,
       ...room.params,
+      suggestion.planId,
+      owner,
     )
     .first<TxnRow>()
 }
@@ -86,8 +92,8 @@ async function backfillPlan(
   let suggestion = nextInstallmentSuggestion(plan, txns)
   while (suggestion && monthsBetweenBudget(suggestion.budgetMonth, currentBudgetMonth) >= 0) {
     const row = await insertBackfillRow(env, owner, suggestion)
-    // Another request already backfilled this index, or its month is full: that month cannot take the row without
-    // becoming one the app cannot open. The read goes on, and a later read adds it once the month has room.
+    // Another request already backfilled this index or ended the plan, or the month is full: that month cannot take the
+    // row without becoming one the app cannot open. The read goes on, and a later read adds it once the month has room.
     if (!row) break
     txns = [...txns, toStoredTxn(row)]
     inserted = true

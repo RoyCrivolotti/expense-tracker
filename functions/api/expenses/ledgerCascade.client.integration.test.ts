@@ -22,8 +22,18 @@ import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
 import { CAT, VISA } from '#src/testing/syntheticReference.ts'
 import { patchAfterCategoryDelete, patchAfterFlag, patchAfterLabelDelete } from '#src/ui/referencePatches.ts'
-import { patchAfterInstallmentPlanCreate, patchAfterInstallmentPlanDelete } from '#src/ui/planningPatches.ts'
-import { patchAfterStatementPaid } from '#src/ui/datasetPatches.ts'
+import {
+  patchAfterInstallmentPlanCreate,
+  patchAfterInstallmentPlanDelete,
+  patchAfterCreateWithPlan,
+  patchAfterPlanForPayment,
+} from '#src/ui/planningPatches.ts'
+import {
+  patchAfterBulkDelete,
+  patchAfterStatementPaid,
+  patchAfterTransactionDelete,
+  patchAfterTransactionUpdate,
+} from '#src/ui/datasetPatches.ts'
 import {
   OWNER,
   createExpenseWorld,
@@ -39,9 +49,13 @@ import { onRequestDelete as deleteCategory } from './categories/[id]'
 import { onRequestDelete as deleteLabel } from './labels/[id]'
 import { onRequestGet as getReference } from './reference'
 import { onRequestPut as putStatement } from './statements/index'
+import { onRequestDelete as deleteMany } from './transactions/bulk'
 import { onRequestGet as getList } from './transactions/list'
 import { onRequestGet as getMonths } from './transactions/months'
 import { onRequestGet as getSummary } from './transactions/summary'
+import { onRequestDelete as deleteOne, onRequestPatch as patchOne } from './transactions/[id]'
+import { onRequestPost as postPlanOfPayment } from './transactions/[id]/plan'
+import { onRequestPost as postWithPlan } from './transactions/with-plan'
 
 const SLOW = 120_000
 const WINDOWED: HydrationPolicy = { dataMonths: HYDRATED_DATA_MONTHS }
@@ -56,6 +70,11 @@ function routeFetch(world: World) {
     [/^\/api\/expenses\/cube$/, 'GET', getCube],
     [/^\/api\/expenses\/installment-plans$/, 'POST', postPlan],
     [/^\/api\/expenses\/installment-plans\/(\d+)$/, 'DELETE', deletePlan],
+    [/^\/api\/expenses\/transactions\/(\d+)\/plan$/, 'POST', postPlanOfPayment],
+    [/^\/api\/expenses\/transactions\/with-plan$/, 'POST', postWithPlan],
+    [/^\/api\/expenses\/transactions\/bulk$/, 'DELETE', deleteMany],
+    [/^\/api\/expenses\/transactions\/(\d+)$/, 'PATCH', patchOne],
+    [/^\/api\/expenses\/transactions\/(\d+)$/, 'DELETE', deleteOne],
     [/^\/api\/expenses\/flags\/(\d+)$/, 'PATCH', patchFlag],
     [/^\/api\/expenses\/labels\/(\d+)$/, 'DELETE', deleteLabel],
     [/^\/api\/expenses\/categories\/(\d+)$/, 'DELETE', deleteCategory],
@@ -120,6 +139,76 @@ const STEPS: Step[] = [
         active: true,
       })
       return (d) => patchAfterInstallmentPlanCreate(d, plan)
+    },
+  },
+  {
+    name: 'a payment added with its plan, whose later ones are due',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 3]!
+      const what = { description: 'Sofa', accountId: VISA, categoryId: CAT.groceries, type: 'expense' as const }
+      const made = await apiDataSource.createTransactionWithPlan({
+        payment: { ...what, date: `${month}-04`, budgetMonth: month, amountCents: 3_334, cancelled: false },
+        plan: {
+          ...what,
+          totalCount: 3,
+          amountCents: 3_333,
+          anchorBudgetMonth: month,
+          startInstallmentIndex: 1,
+          active: true,
+        },
+      })
+      return (d) => patchAfterCreateWithPlan(d, made)
+    },
+  },
+  {
+    name: 'a plan given to a payment that was saved',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 3]!
+      const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+      const made = await apiDataSource.addPlanToTransaction(row.id, {
+        payment: { amountCents: 3_334 },
+        plan: {
+          description: row.description,
+          totalCount: 3,
+          amountCents: 3_333,
+          accountId: VISA,
+          categoryId: CAT.groceries,
+          type: 'expense',
+          anchorBudgetMonth: month,
+          startInstallmentIndex: 1,
+          active: true,
+        },
+        seenPlanId: null,
+      })
+      return (d) => patchAfterPlanForPayment(d, made)
+    },
+  },
+  {
+    name: 'a payment moved to a new plan, which empties the one it was on',
+    filter: recent,
+    write: async (months) => {
+      const month = months[months.length - 2]!
+      const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+      const plan = {
+        description: row.description,
+        totalCount: 4,
+        amountCents: 2_500,
+        accountId: VISA,
+        categoryId: CAT.groceries,
+        type: 'expense' as const,
+        anchorBudgetMonth: month,
+        startInstallmentIndex: 4,
+        active: true,
+      }
+      const first = await apiDataSource.addPlanToTransaction(row.id, { payment: {}, plan, seenPlanId: null })
+      const made = await apiDataSource.addPlanToTransaction(row.id, {
+        payment: { amountCents: 2_000 },
+        plan: { ...plan, totalCount: 5, amountCents: 2_000, startInstallmentIndex: 1 },
+        seenPlanId: first.plan.id,
+      })
+      return (d) => patchAfterPlanForPayment(d, made)
     },
   },
   {
@@ -202,22 +291,27 @@ async function freshList(filter: TxnFilter) {
   return listOf(pager)
 }
 
+/** A page opened on the seeded ledger, after `first` has added to it: what it holds, and its list. */
+async function openPage(first = () => Promise.resolve()) {
+  pinClock('2026-08-20')
+  const sqlite = migratedDatabase()
+  sqlite.exec('PRAGMA foreign_keys = OFF')
+  seedDataset(sqlite, OWNER, source)
+  world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
+  vi.stubGlobal('fetch', routeFetch(world))
+  await first()
+  const session = new LedgerSession(apiLedgerParts, { policy: WINDOWED })
+  await session.open()
+  const pager = new TransactionPager(apiLedgerParts)
+  pager.attach()
+  return { session, pager }
+}
+
 describe('a write the server cascades, in a window', () => {
-  const policy = WINDOWED
   it.each([1, 2, 3, 4])(
     'refreshes the list only when patch() says so, and the list then equals a fresh read (order %i)',
     async (seed) => {
-      pinClock('2026-08-20')
-      const sqlite = migratedDatabase()
-      sqlite.exec('PRAGMA foreign_keys = OFF')
-      seedDataset(sqlite, OWNER, source)
-      world = createExpenseWorld(sqlite, sqliteD1(sqlite, newStats()))
-      vi.stubGlobal('fetch', routeFetch(world))
-      const session = new LedgerSession(apiLedgerParts, { policy })
-      await session.open()
-      const pager = new TransactionPager(apiLedgerParts)
-      pager.attach()
-
+      const { session, pager } = await openPage()
       for (const step of shuffled(STEPS, seed)) {
         const filter = step.filter(months)
         pager.setFilter(filter)
@@ -237,3 +331,72 @@ describe('a write the server cascades, in a window', () => {
     SLOW,
   )
 })
+
+type Taken = (id: number) => Promise<(d: ExpenseDataset) => ExpenseDataset>
+const TAKEN: [string, Taken, number][] = [
+  [
+    'taken off it',
+    async (id) => {
+      const row = await apiDataSource.updateTransaction(id, { planId: null })
+      return (d) => patchAfterTransactionUpdate(d, row)
+    },
+    1,
+  ],
+  [
+    'deleted',
+    async (id) => {
+      await apiDataSource.deleteTransaction(id)
+      return (d) => patchAfterTransactionDelete(d, id)
+    },
+    0,
+  ],
+  [
+    'deleted in a selection',
+    async (id) => {
+      await apiDataSource.deleteTransactions([id])
+      return (d) => patchAfterBulkDelete(d, [id])
+    },
+    0,
+  ],
+]
+
+it.each(TAKEN)(
+  "a card plan's only payment %s: the page has no plan, and its list the payment no second time",
+  async (_how, take, left) => {
+    const month = months[months.length - 1]!
+    const row = source.transactions.find((t) => t.budgetMonth === month && t.accountId === VISA && !t.planId)!
+    let planId = 0
+    const { session, pager } = await openPage(async () => {
+      const plan = {
+        description: row.description,
+        totalCount: 8,
+        amountCents: row.amountCents,
+        accountId: VISA,
+        categoryId: CAT.groceries,
+        type: 'expense' as const,
+        anchorBudgetMonth: month,
+        startInstallmentIndex: 2,
+        active: true,
+      }
+      planId = (await apiDataSource.addPlanToTransaction(row.id, { payment: {}, plan, seenPlanId: null })).plan.id
+    })
+    const plans = () => session.getState().held!.reference.installmentPlans.map((p) => p.id)
+    expect(plans()).toContain(planId)
+    pager.setFilter(recent(months))
+    const before = await listOf(pager)
+    const same = (rows: typeof before.rows) =>
+      rows.filter(
+        (t) => t.budgetMonth === month && t.description === row.description && t.amountCents === row.amountCents,
+      )
+    expect(same(before.rows).map((t) => t.id)).toEqual([row.id])
+
+    applyWrite(session, pager, await take(row.id))
+    expect(plans()).not.toContain(planId)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    const shown = await listOf(pager)
+    expect(plans()).not.toContain(planId)
+    expect(same(shown.rows)).toHaveLength(left)
+    expect(comparable(shown.rows)).toEqual(comparable((await freshList(recent(months))).rows))
+  },
+  SLOW,
+)

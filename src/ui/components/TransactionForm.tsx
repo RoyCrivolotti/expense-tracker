@@ -22,6 +22,7 @@ import { FormActions, FormBody, FormError } from './TransactionFormParts'
 import { useBudgetMonthRule } from './budgetMonthRule'
 import { FarMonthConfirm } from './FarMonthConfirm'
 import { useFarMonthAsk } from './useFarMonthAsk'
+import { useSavedPayment } from './useSavedPayment'
 import styles from './TransactionForm.module.css'
 
 interface FormProps {
@@ -100,9 +101,10 @@ export function TransactionForm(props: FormProps) {
   const [draft, setDraft] = useState<InstallmentDraft>(() => initialDraft(editing, model, seed))
   const month = useBudgetMonthRule(model, editing, seed, form, setForm)
   const far = useFarMonthAsk(model, form, editing, seed, props.onTrapPausedChange)
+  const saved = useSavedPayment(model, editing)
   const save = useTransactionSave({
     ...props,
-    ...{ form, draft, format, showToast, askFirst: far.ask },
+    ...{ saved, form, draft, format, showToast, askFirst: far.ask },
     showSent: (sent) => {
       setForm(sent.form)
       setDraft(sent.draft)
@@ -123,7 +125,7 @@ export function TransactionForm(props: FormProps) {
     >
       <AsSent when={save.busy || save.unanswered}>
         <FormBody
-          {...{ view, model, editing, form, setForm, draft }}
+          {...{ view, model, editing: saved.payment, form, setForm, draft }}
           set={setterOf(setForm)}
           setDraftField={setterOf(setDraft)}
           err={save.err}

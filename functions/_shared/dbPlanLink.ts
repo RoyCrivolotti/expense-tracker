@@ -2,6 +2,8 @@ import type { NewTransaction } from '#src/domain/data/dataSource.ts'
 import type { Env } from './env'
 import { HttpError } from './http'
 import { assertOwnedPlan } from './ownership'
+import { IN_ID_LIST, idList } from './sqlIdList'
+import type { Sql } from './transactionQuerySql'
 
 interface PlanLinkInput {
   planId?: number | null
@@ -78,6 +80,66 @@ export async function maybeCompletePlan(
   )
     .bind(planId, owner)
     .run()
+}
+
+/** The plan a batch has just made: ids only grow, and nothing else writes while the batch runs. */
+export const newPlan = (owner: string): Sql => ({
+  sql: '(SELECT MAX(id) FROM installment_plans WHERE owner = ?)',
+  params: [owner],
+})
+
+/** An id as SQL: one that is known, or one the batch will have made by then. */
+export function idSql(id: number | null | Sql): Sql {
+  if (id === null) return { sql: 'NULL', params: [] }
+  return typeof id === 'number' ? { sql: '?', params: [id] } : id
+}
+
+/** `maybeCompletePlan` as one statement, for the batch that puts the payment on the plan. */
+export function completePlanStatement(
+  env: Env,
+  owner: string,
+  planId: number | Sql,
+): D1PreparedStatement {
+  const plan = idSql(planId)
+  return env.DB.prepare(
+    `UPDATE installment_plans SET active = 0, updated_at = datetime('now')
+     WHERE id = ${plan.sql} AND owner = ? AND active = 1 AND total_count <= (
+       SELECT MAX(installment_index) FROM transactions t
+       WHERE t.owner = installment_plans.owner AND t.plan_id = installment_plans.id AND t.cancelled = 0)`,
+  ).bind(...plan.params, owner)
+}
+
+/**
+ * Deletes each card plan that is left with no payment once `ids` are taken off theirs: the next read of the ledger would
+ * fill it in again from its first payment (`dbInstallmentBackfill.ts`). As there, only a card paid monthly counts, since
+ * on a debit account each payment is logged by hand and a plan with none yet is a plan like any other, and a cancelled
+ * payment is none, so one that is left behind comes off the plan. `withoutEmptiedPlans` is the same rule for the page.
+ *
+ * First in the batch that takes the payments off, so what each is on is read in that batch. `stayOn` is the plan that
+ * they are on afterwards, if any.
+ */
+export function deleteEmptiedPlanStatements(
+  env: Env,
+  owner: string,
+  ids: number[],
+  stayOn: number | null = null,
+): D1PreparedStatement[] {
+  const list = idList(ids)
+  const emptied = `SELECT p.id FROM installment_plans p
+     JOIN accounts a ON a.id = p.account_id AND a.owner = p.owner AND a.settlement = 'deferred'
+     WHERE p.owner = ? AND p.id IS NOT ? AND p.id IN (SELECT plan_id FROM transactions WHERE owner = ? AND id ${IN_ID_LIST})
+       AND NOT EXISTS (
+         SELECT 1 FROM transactions t
+         WHERE t.owner = p.owner AND t.plan_id = p.id AND t.cancelled = 0 AND NOT (t.id ${IN_ID_LIST})
+       )`
+  const which = [owner, stayOn, owner, list, list]
+  return [
+    env.DB.prepare(
+      `UPDATE transactions SET plan_id = NULL, installment_index = NULL
+       WHERE owner = ? AND NOT (id ${IN_ID_LIST}) AND plan_id IN (${emptied})`,
+    ).bind(owner, list, ...which),
+    env.DB.prepare(`DELETE FROM installment_plans WHERE id IN (${emptied})`).bind(...which),
+  ]
 }
 
 /**

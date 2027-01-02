@@ -79,9 +79,10 @@ export function cascadeOf(
   before: ExpenseDataset,
   after: ExpenseDataset,
 ): Cascade | null {
+  // Before the others: only this one has a list wait for the read, which is what puts the instalments in.
+  if (planWritten(before, after)) return 'plan'
   if (deletedEntry(before, after)) return 'deleted'
   if (autoLabelSet(before, after) || rowMissingAutoLabel(before, after)) return 'autoLabel'
-  if (planWritten(before, after)) return 'plan'
   if (settlementChanged(before, after)) return 'settled'
   return null
 }

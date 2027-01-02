@@ -8,6 +8,18 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **Connected phones are listed**, each with when it was last heard from and a button to disconnect it. Your banks are there too, with Add a bank.
 - **It appears once whoever runs the app has shared the new shortcut.** Until then set-up is as before, and a shortcut you already have keeps working. The steps by hand are still there, behind Set it up by hand.
 
+## January 2027 (A new payment and its plan are saved together)
+
+- **Adding a payment with an installment plan no longer leaves a loose copy when it cannot be saved.** On a card paid once a month, Keel could fill the payment in from its plan before the payment itself was saved. If the payment was then refused, for example because its flag had been deleted on another device, that copy stayed, and each new try could leave one more. Both are now saved together or not at all. An app that was already open needs to be opened again for this.
+
+## January 2027 (A payment taken off its card plan stays off)
+
+- **Removing a card plan from its only payment, or deleting that payment, no longer brings the payment back.** Keel fills in the payments of a card plan that are due, and it did so again for a plan left with none. The plan now goes with its last payment; one you had cancelled does not count, and stays in the list on no plan. A plan with other payments stays, and so does one on a debit account, where you log each payment yourself.
+
+## January 2027 (A plan added to a payment keeps it one payment)
+
+- **Adding an installment plan to a payment you had already saved no longer leaves that payment twice.** On a card paid once a month, Keel fills in the payments of a plan that are due. It looked as soon as the plan was saved, before the payment was on it, and added the same payment again, and then the plan could be gone too. The plan and its payment are now saved together or not at all. Moving a payment to a new plan removes the old one if that was its only payment and the card is paid once a month; on a debit account the old plan stays. If the payment was put on another plan in the meantime, nothing is saved, the list shows that plan, and you can save again from there. An app that was already open needs to be opened again for this.
+
 ## January 2027 (The chart's card when lines end in different years)
 
 - **On a small phone with large text, the card over the Goals chart no longer draws a figure over its name.** Where the lines end in different years, each row says its own, as in "2,90M € (ended 2056)". With no room for that beside the name, the year now goes under the figure. At the usual text size nothing changes.
