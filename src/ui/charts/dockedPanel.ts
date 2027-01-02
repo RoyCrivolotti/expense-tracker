@@ -2,19 +2,19 @@ import type { CSSProperties } from 'react'
 import styles from './charts.module.css'
 import type { TooltipPlacement } from './useTooltipSide'
 
-interface DockedState {
-  side: 'above' | 'below'
-  overHeader: boolean
+interface DockedState extends Pick<TooltipPlacement, 'side' | 'overHeader' | 'beside'> {
   capped: boolean
   solid: boolean | undefined
   heldBack: boolean
 }
 
-export function dockedClass({ side, overHeader, capped, solid, heldBack }: DockedState): string {
+export function dockedClass({ side, overHeader, beside, capped, solid, heldBack }: DockedState): string {
   return [
     styles.tooltipDocked,
     side === 'above' ? styles.tooltipAbove : styles.tooltipBelow,
     overHeader && styles.tooltipOverHeader,
+    beside && styles.tooltipNarrow,
+    beside === 'right' && styles.tooltipAtRight,
     capped && styles.tooltipScrollable,
     solid && styles.tooltipSolid,
     heldBack && styles.tooltipHeldBack,
@@ -49,5 +49,11 @@ export function samePlacement(
   a: TooltipPlacement,
   b: TooltipPlacement,
 ): boolean {
-  return a.side === b.side && a.maxHeight === b.maxHeight && a.past === b.past && a.overHeader === b.overHeader
+  return (
+    a.side === b.side &&
+    a.maxHeight === b.maxHeight &&
+    a.past === b.past &&
+    a.overHeader === b.overHeader &&
+    a.beside === b.beside
+  )
 }

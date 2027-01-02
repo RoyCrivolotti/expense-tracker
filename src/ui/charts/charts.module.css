@@ -423,6 +423,19 @@
   margin-top: 0.375rem;
 }
 
+/* A panel kept inside its card that would hide its own points: no wider than its rows, at the end of the chart with more
+   room beside them (`beside` in useTooltipSide). It starts a little outside the chart, in its card's own margin, and has
+   less of its own, so that it fits beside a reading near the middle of a small phone. */
+.tooltipNarrow {
+  left: -0.75rem;
+  width: max-content;
+  padding-inline: 0.625rem;
+}
+.tooltipAtRight {
+  right: -0.75rem;
+  left: auto;
+}
+
 /* Only where useTooltipSide has capped the panel's height: it scrolls its own rows instead of
    being drawn over the header or tab bar. pointer-events comes back on here alone, so the
    ordinary case above stays click-through. overscroll-behavior stops a scroll that reaches the
