@@ -183,6 +183,12 @@ its date. A used key may be an older shortcut's unless this browser knows it as 
 Connect or, in the steps below, the last one made here. The card then says to switch that shortcut off before a bank is
 added.
 
+Where a browser knows of no connected phone and the account has exactly one, the card asks whether it is this one. It
+asks only about a key with the name Connect gives on that kind of device, since one made by hand is an older shortcut's.
+With more than one it does not ask, as a wrong yes would name somebody else's phone: it says "Not connected from here".
+A yes makes the card behave as connected, but it is only the person's word, so that key is never revoked when the phone
+is connected again, and stays in the list to be disconnected there.
+
 Only an iPhone or iPad runs Shortcuts automations, so the card reads the platform from the browser (`src/config/device.ts`;
 an iPad that calls itself a Mac is told apart by its touch screen). On an iPhone, an iPad or a device it cannot place it
 shows the steps, the check and a line saying it needs iOS 27. On Android,

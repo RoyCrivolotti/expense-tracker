@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { lastCaptureText, overall, sourceState, type SourceState } from './captureSetup'
 import styles from './CaptureSetupSetting.module.css'
@@ -95,11 +96,14 @@ export function Waiting({
   setup,
   nothingYet,
   asking = false,
+  box,
 }: {
   setup: Pick<ReturnType<typeof useCaptureSetup>, 'status' | 'keys' | 'recheck' | 'error'>
   nothingYet?: NothingYet
   /** The person has to do something in Shortcuts now, which leads over what arrived before. */
   asking?: boolean
+  /** Where a question that has been answered leaves the focus: on what the answer changed. */
+  box?: Ref<HTMLDivElement>
 }) {
   // A read that has not landed, or failed, says nothing about the phone: the card shows the error line, never a claim.
   if (setup.error) return null
@@ -115,7 +119,7 @@ export function Waiting({
   const known = state === 'waiting' ? nothingYet : undefined
   const neverUsed = setup.keys !== null && setup.keys.length > 0 && setup.keys.every((k) => !k.lastUsedAt)
   return (
-    <div className={`${styles.step} ${styles[state]}`} aria-live="polite">
+    <div ref={box} tabIndex={-1} className={`${styles.step} ${styles[state]}`} aria-live="polite">
       <span className={styles.stepTitle}>{known?.title ?? WAITING_TITLE[state]}</span>
       <div className={styles.stepBody}>
         {known ? (

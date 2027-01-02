@@ -39,7 +39,16 @@ function useSetupMemory() {
     },
     [owner],
   )
-  return { memory, remember }
+  const setHanded = useCallback(
+    (change: (now: Handed | undefined) => Handed) => remember((m) => ({ handed: change(m.handed) })),
+    [remember],
+  )
+  /** The person's answer about a phone that another browser connected: it is this one, or it is not. */
+  const answer = (
+    keyId: string,
+    isThis: boolean,
+  ) => remember(() => (isThis ? { handed: { keyId, replaces: [], claimed: keyId } } : { notThis: keyId }))
+  return { memory, remember, setHanded, answer }
 }
 
 /**
@@ -52,7 +61,7 @@ export function useCaptureSetup() {
   const [keys, setKeys] = useState<CaptureKeyInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
-  const { memory, remember } = useSetupMemory()
+  const { memory, remember, setHanded, answer } = useSetupMemory()
 
   useEffect(() => {
     let current = true
@@ -81,11 +90,6 @@ export function useCaptureSetup() {
     }
   }, [])
 
-  const setHanded = useCallback(
-    (change: (now: Handed | undefined) => Handed) => remember((m) => ({ handed: change(m.handed) })),
-    [remember],
-  )
-
   /** The keys alone, for a wait that asks often. One that fails says nothing: the next one, or the full read, will. */
   const recheckKeys = useCallback(() => {
     fetchCaptureKeys().then(setKeys, () => undefined)
@@ -110,6 +114,8 @@ export function useCaptureSetup() {
     /** What Connect has handed to this phone's shortcut, by public ids (`captureConnect.ts`). */
     handed: memory.handed,
     setHanded,
+    notThis: memory.notThis,
+    answer,
     made: memory.made,
     setMade: (keyId: string) => remember(() => ({ made: keyId })),
     stepsOpen: stepsOpen(memory, status?.sources),

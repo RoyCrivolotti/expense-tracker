@@ -93,6 +93,8 @@ export interface SetupMemory {
   /** The newest key made here to paste into a shortcut, so the one the steps are for. */
   made?: string
   handed?: Handed
+  /** The connected phone the person said is not this one, by its key's public id, so it is not asked about again. */
+  notThis?: string
 }
 
 /**
@@ -108,13 +110,17 @@ export function stepsOpen(
 }
 
 /** The parts that may be missing, each left out unless it was stored as one of its values. */
-function choices(raw: Partial<SetupMemory> | null): Pick<SetupMemory, 'steps' | 'byHand' | 'made' | 'handed'> {
+function choices(
+  raw: Partial<SetupMemory> | null,
+): Pick<SetupMemory, 'steps' | 'byHand' | 'made' | 'handed' | 'notThis'> {
+  const { steps, byHand, made, notThis } = raw ?? {}
   const handed = readHanded(raw?.handed)
   return {
     ...(handed ? { handed } : {}),
-    ...(raw?.steps === 'open' || raw?.steps === 'closed' ? { steps: raw.steps } : {}),
-    ...(raw?.byHand === true ? { byHand: true } : {}),
-    ...(typeof raw?.made === 'string' ? { made: raw.made } : {}),
+    ...(steps === 'open' || steps === 'closed' ? { steps } : {}),
+    ...(byHand === true ? { byHand } : {}),
+    ...(typeof made === 'string' ? { made } : {}),
+    ...(typeof notThis === 'string' ? { notThis } : {}),
   }
 }
 

@@ -7,10 +7,12 @@ import { OPEN_SHORTCUT, SHORTCUT_NAME, handedIds, type PhoneState } from './capt
 import { lastCaptureText, overall } from './captureSetup'
 import styles from './ConnectCard.module.css'
 import { ConnectSteps, OlderFirst } from './ConnectSteps'
+import { IsItThisOne } from './IsItThisOne'
 import type { Setup } from './SetupStep'
 import { StepsFold } from './StepsFold'
 import { SwitchButton } from './SwitchButton'
 import { useConnectPhone } from './useConnectPhone'
+import { useElsewhere } from './useElsewhere'
 
 const NOTHING_YET: Record<PhoneState, NothingYet> = {
   none: { title: 'Not connected yet', body: 'Do the two steps above first.' },
@@ -43,7 +45,7 @@ function Banks({ setup, sources, canAdd }: { setup: Setup; sources: readonly Sou
       ) : null}
       {canAdd ? (
         <>
-          <OlderFirst setup={setup} own={handedIds(setup.handed)} />
+          <OlderFirst setup={setup} own={[...handedIds(setup.handed), setup.handed?.claimed ?? '']} />
           <a className={styles.second} href={OPEN_SHORTCUT}>
             Add a bank
           </a>
@@ -54,16 +56,24 @@ function Banks({ setup, sources, canAdd }: { setup: Setup; sources: readonly Sou
   )
 }
 
+function ByHand({ arrived, onByHand }: { arrived: boolean; onByHand: () => void }) {
+  return (
+    <div className={styles.byHand}>
+      <span>Not working?</span>
+      <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />
+    </div>
+  )
+}
+
 /**
  * Setting up this phone with the shared shortcut: add it, connect it, pay. What it waits for leads once a payment has
  * arrived, with the steps folded away under it.
  */
 export function ConnectCard({
   setup,
-  shortcutUrl,
-  start,
   arrived,
   onByHand,
+  ...add
 }: {
   setup: Setup
   shortcutUrl: string
@@ -75,16 +85,16 @@ export function ConnectCard({
   const phone = useConnectPhone(setup)
   const sources = setup.status?.sources ?? []
   const captured = Boolean(overall(sources)?.lastCaptureAt)
-  const steps = <ConnectSteps setup={setup} phone={phone} shortcutUrl={shortcutUrl} start={start} captured={captured} />
-  const byHand = (
-    <div className={styles.byHand}>
-      <span>Not working?</span>
-      <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />
-    </div>
-  )
+  const { ask, several, nothingYet, box, answer } = useElsewhere(setup, phone.state)
+  const steps = <ConnectSteps setup={setup} phone={phone} {...add} captured={captured} elsewhere={several} />
   // After Connect again too, on a phone that was connected already: what to tap in Shortcuts is the same.
   const check = (
-    <Waiting setup={setup} nothingYet={NOTHING_YET[phone.waiting ? 'asked' : phone.state]} asking={phone.waiting} />
+    <Waiting
+      setup={setup}
+      nothingYet={nothingYet ?? NOTHING_YET[phone.waiting ? 'asked' : phone.state]}
+      asking={phone.waiting}
+      box={box}
+    />
   )
   const banks = <Banks setup={setup} sources={sources} canAdd={phone.state === 'connected'} />
   return (
@@ -98,13 +108,14 @@ export function ConnectCard({
             {setup.error}
           </p>
         ) : null}
+        {ask ? <IsItThisOne phone={ask} onAnswer={answer} /> : null}
         {captured ? (
           <>
             {check}
             {banks}
             <StepsFold open={setup.stepsOpen} onToggle={() => setup.showSteps(!setup.stepsOpen)}>
               {steps}
-              {byHand}
+              <ByHand arrived={arrived} onByHand={onByHand} />
             </StepsFold>
           </>
         ) : (
@@ -112,7 +123,7 @@ export function ConnectCard({
             {steps}
             {check}
             {banks}
-            {byHand}
+            <ByHand arrived={arrived} onByHand={onByHand} />
           </>
         )}
       </div>

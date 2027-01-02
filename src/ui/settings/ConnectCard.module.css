@@ -2,6 +2,23 @@
   margin: 0;
 }
 
+/* The question, with its two answers beside it, or under it where larger text leaves them no room. */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.ask p {
+  flex: 1 1 11rem;
+}
+.answers {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .steps {
   display: flex;
   flex-direction: column;

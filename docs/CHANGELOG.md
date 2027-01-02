@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (A phone connected in Safari or the Home Screen app)
+
+- **Settings, Capture no longer treats your iPhone as new when you connected it from the other one.** Safari and the Home Screen app each remember only what was done in them. With one phone connected, Keel now asks whether it is this one: tap Yes and you can add a bank without setting it up again. With several it does not guess, and says to leave a phone you connected already as it is.
+
 ## January 2027 (Signing in from two tabs at once)
 
 - **Two tabs signing in at the same moment both open.** One of them could stop at "Couldn't load expense data" and "Not
