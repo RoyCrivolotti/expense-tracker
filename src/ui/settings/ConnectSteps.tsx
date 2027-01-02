@@ -37,6 +37,20 @@ function Step({
 const othersSend = ({ keys, handed }: Setup): boolean =>
   (keys ?? []).some((k) => k.lastUsedAt && k.keyId !== handed?.keyId && !handed?.replaces.includes(k.keyId))
 
+/**
+ * Said before a shortcut starts to listen to a bank, and only to a person who may have an older one: two that listen to one
+ * bank send each payment twice.
+ */
+export function OlderFirst({ setup, className }: { setup: Setup; className?: string | undefined }) {
+  if (!othersSend(setup)) return null
+  return (
+    <p className={className}>
+      If an older shortcut on this {deviceWord(devicePlatform())} sends the same bank&rsquo;s payments, switch it off
+      first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.
+    </p>
+  )
+}
+
 interface StepProps {
   setup: Setup
   phone: ReturnType<typeof useConnectPhone>
@@ -47,14 +61,14 @@ interface StepProps {
 function AddStep({
   setup,
   phone,
-  device,
   added,
   shortcutUrl,
   start,
-}: StepProps & { shortcutUrl: string; start: Ref<HTMLAnchorElement> }) {
+}: Omit<StepProps, 'device'> & { shortcutUrl: string; start: Ref<HTMLAnchorElement> }) {
   const connected = phone.state === 'connected'
   return (
     <Step n={1} done={added} title={added ? 'Keel shortcut added' : 'Add the Keel shortcut'}>
+      {connected ? null : <OlderFirst setup={setup} />}
       <p>
         {added
           ? `Leave its name as \u201c${SHORTCUT_NAME}\u201d.`
@@ -73,11 +87,6 @@ function AddStep({
         {added ? 'Add it again' : 'Add to Shortcuts'}
       </a>
       {connected ? null : <p>If Shortcuts says it can&rsquo;t be opened, try once more.</p>}
-      {!connected && othersSend(setup) ? (
-        <p>
-          If another shortcut on this {device} listens to the same bank, turn one off, or each payment arrives twice.
-        </p>
-      ) : null}
     </Step>
   )
 }
@@ -121,15 +130,11 @@ export function ConnectSteps({
   captured,
   ...add
 }: Pick<StepProps, 'setup' | 'phone'> & { shortcutUrl: string; start: Ref<HTMLAnchorElement>; captured: boolean }) {
-  const shared = {
-    phone,
-    device: deviceWord(devicePlatform()),
-    added: phone.state === 'connected' || setup.ticks.has(ADDED),
-  }
+  const shared = { phone, added: phone.state === 'connected' || setup.ticks.has(ADDED) }
   return (
     <ol className={styles.steps}>
       <AddStep setup={setup} {...shared} {...add} />
-      <ConnectStep {...shared} />
+      <ConnectStep {...shared} device={deviceWord(devicePlatform())} />
       <Step n={3} done={captured && phone.state === 'connected'} title="Pay for something" />
     </ol>
   )

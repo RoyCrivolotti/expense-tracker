@@ -29,6 +29,8 @@ vi.mock('./captureConnect', async (original) => ({
 const LINK = 'https://www.icloud.com/shortcuts/abc123'
 const MEMORY = 'expenses-capture-setup'
 const MADE = '2026-11-03T08:00:00Z'
+const OLDER =
+  'If an older shortcut on this iPhone sends the same bank’s payments, switch it off first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.'
 const diagnostics = {
   received: 0,
   recommended: 0,
@@ -602,18 +604,27 @@ describe('the connected phones', () => {
     expect(phones()).toHaveLength(1)
   })
 
-  it('warns that an older shortcut on the same bank doubles its payments, until this phone is connected', async () => {
+  it('says to switch an older shortcut off, and where, before the button that adds the new one', async () => {
     keys = [key('b', 'My phone', MADE)]
     await show()
-    expect(
-      screen.getByText(/If another shortcut on this iPhone listens to the same bank, turn one off/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add to Shortcuts' }))
   })
 
-  it('warns of nothing when no other key was ever used', async () => {
-    keys = [key('b', 'My phone')]
+  it('says it again before another bank is added', async () => {
+    keys = [key('k', 'iPhone, 3 Nov', MADE), key('b', 'My phone', MADE)]
+    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'k', replaces: [] } }))
     await show()
-    expect(screen.queryByText(/arrives twice/)).not.toBeInTheDocument()
+    expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add a bank' }))
+  })
+
+  it.each([
+    ['the other key was never used', [key('b', 'My phone')], {}],
+    ['this phone is the only one', [key('k', 'iPhone, 3 Nov', MADE)], { handed: { keyId: 'k', replaces: [] } }],
+  ])('says nothing of an older shortcut when %s', async (_, made, memory) => {
+    keys = made
+    localStorage.setItem(MEMORY, JSON.stringify(memory))
+    await show()
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
   })
 })
 

@@ -178,7 +178,7 @@ from steps like these worked on one phone, and the shortcut installed from a sha
 phone has not been tried.** We have not seen the iOS 27 screens beyond the trigger, so names below may differ from
 yours; report any that do. The steps are the same for every bank app. **With a valid `CAPTURE_CONNECT_SHORTCUT_URL` the
 card connects the phone with a button instead** ([CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md), "What Connect does"), except
-in the iPhone app, which opens no `shortcuts:` address. Without it everything is as below. Each browser knows only the keys it handed out, so Disconnect on "This iPhone" in Safari does not stop a phone last connected from the Home Screen app: that key stays in the list under its date.
+in the iPhone app, which opens no `shortcuts:` address. Without it everything is as below. Each browser knows only the keys it handed out, so Disconnect on "This iPhone" in Safari does not stop a phone last connected from the Home Screen app: that key stays in the list under its date. A key it did not hand out that has been used may be an older shortcut's, so the card, and the steps below, then say to switch that one off before a bank is added.
 
 Only an iPhone or iPad runs Shortcuts automations, so the card reads the platform from the browser (`src/config/device.ts`;
 an iPad that calls itself a Mac is told apart by its touch screen). On an iPhone, an iPad or a device it cannot place it

@@ -491,6 +491,33 @@ describe('without the shortcut link', () => {
   })
 })
 
+describe('a shortcut from before', () => {
+  const OLDER =
+    'If an older shortcut on this iPhone sends the same bank’s payments, switch it off first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.'
+  const used = { ...phone, lastUsedAt: '2026-11-04T09:00:00.000Z' }
+
+  it.each([
+    ['by hand', null],
+    ['with the shared link', LINK],
+  ])('is to be switched off before the steps %s, once a key has sent something', async (_, link) => {
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([used])
+    status(none, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    expect(await screen.findByText(OLDER)).toAppearBefore(screen.getByText(/^1\. Make a key and copy it/))
+  })
+
+  it.each([
+    ['by hand', null],
+    ['with the shared link', LINK],
+  ])('is not mentioned in the steps %s to a person whose key was never used', async (_, link) => {
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([phone])
+    status(none, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    await screen.findByText(/\(a key already exists\)/)
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
+  })
+})
+
 describe('opening and closing the steps', () => {
   const captured = { ...none, lastCaptureAt: new Date().toISOString(), received: 1 }
   const toggle = () => screen.getByRole('button', { name: /the steps/ })

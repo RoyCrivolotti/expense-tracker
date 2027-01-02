@@ -6,7 +6,7 @@ import { Waiting, type NothingYet } from './CaptureSetupCheck'
 import { OPEN_SHORTCUT, SHORTCUT_NAME, type PhoneState } from './captureConnect'
 import { lastCaptureText, overall } from './captureSetup'
 import styles from './ConnectCard.module.css'
-import { ConnectSteps } from './ConnectSteps'
+import { ConnectSteps, OlderFirst } from './ConnectSteps'
 import type { Setup } from './SetupStep'
 import { StepsFold } from './StepsFold'
 import { SwitchButton } from './SwitchButton'
@@ -24,7 +24,7 @@ const NOTHING_YET: Record<PhoneState, NothingYet> = {
   },
 }
 
-function Banks({ sources, canAdd }: { sources: readonly SourceStatus[]; canAdd: boolean }) {
+function Banks({ setup, sources, canAdd }: { setup: Setup; sources: readonly SourceStatus[]; canAdd: boolean }) {
   if (sources.length === 0 && !canAdd) return null
   return (
     <div className={styles.banks}>
@@ -43,6 +43,7 @@ function Banks({ sources, canAdd }: { sources: readonly SourceStatus[]; canAdd: 
       ) : null}
       {canAdd ? (
         <>
+          <OlderFirst setup={setup} />
           <a className={styles.second} href={OPEN_SHORTCUT}>
             Add a bank
           </a>
@@ -85,7 +86,7 @@ export function ConnectCard({
   const check = (
     <Waiting setup={setup} nothingYet={NOTHING_YET[phone.waiting ? 'asked' : phone.state]} asking={phone.waiting} />
   )
-  const banks = <Banks sources={sources} canAdd={phone.state === 'connected'} />
+  const banks = <Banks setup={setup} sources={sources} canAdd={phone.state === 'connected'} />
   return (
     <Card title="Bank payments, filled in for you">
       <div className={`${tabStyles.settingGroup} ${styles.card}`}>

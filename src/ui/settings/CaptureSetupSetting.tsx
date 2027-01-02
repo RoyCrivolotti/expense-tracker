@@ -10,6 +10,7 @@ import { Waiting } from './CaptureSetupCheck'
 import styles from './CaptureSetupSetting.module.css'
 import { ConnectCard } from './ConnectCard'
 import { ConnectedPhones } from './ConnectedPhones'
+import { OlderFirst } from './ConnectSteps'
 import { Step, type Setup } from './SetupStep'
 import { fileSteps, manualSteps } from './setupSteps'
 import { StepsFold } from './StepsFold'
@@ -164,6 +165,7 @@ function StepsCard({
         >
           <p className={tabStyles.settingHint}>{REQUIREMENT}</p>
           <p className={tabStyles.settingHint}>{shortcutUrl === null ? BY_HAND : FROM_LINK}</p>
+          <OlderFirst setup={setup} className={tabStyles.settingHint} />
           {onBack ? (
             <div className={styles.switch}>
               <p className={tabStyles.settingHint}>
