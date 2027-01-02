@@ -60,6 +60,7 @@ without a key.
 
 1. In the app, open Settings, Capture. On a phone, tap **Set it up by hand** if you see it. Tap **Copy** beside the address
    that ends in `/capture`. It looks like `https://capture.example.workers.dev/capture`.
+   Then tap **Back to the shared shortcut**, if you came by that button: the app remembers which way you chose.
 2. Open **Shortcuts** and go to **All Shortcuts**.
 3. Tap **+**.
 4. If a page about describing a shortcut opens, tap **Edit** at the top right.
@@ -201,16 +202,35 @@ pass one on.
 73. Paste the link into a note. It looks like `https://www.icloud.com/shortcuts/` and a row of letters and digits.
 74. Press and hold the tile, tap **Rename** and type `Keel Capture original`. Your own phone can then add a copy that is
     called Keel Capture, and the app will not find two. The link keeps the old name.
-75. In the Cloudflare dashboard, open the Pages project, **Settings**, **Variables and Secrets**, and add
-    `CAPTURE_CONNECT_SHORTCUT_URL` as plain text with the link as its value, for Production and for Preview. If staging is a
-    project of its own, do the same there. It is set the same way as `CAPTURE_ENDPOINT`.
-76. Deploy again: a variable reaches the app with its next deployment.
+75. Give the link to the app. In the Cloudflare dashboard, **Workers & Pages** lists the app and the capture Worker side by
+    side. Open **the project that serves the app**, not the Worker that receives the payments: on the Worker this
+    variable does nothing.
+    1. Open **Settings**, then **Variables and Secrets**. `CAPTURE_ENDPOINT` is in the list. If it is not, you are in the
+       wrong project.
+    2. Choose **Production** and tap **Add**.
+    3. Leave the type as **Text**. The name is `CAPTURE_CONNECT_SHORTCUT_URL` and the value is the link. Tap **Save**.
+    4. Choose **Preview** and add the same.
+    5. If staging is a project of its own, do the same there.
+
+    It worked if `CAPTURE_CONNECT_SHORTCUT_URL` is now listed beside `CAPTURE_ENDPOINT`, under Production and under Preview.
+76. Deploy the app again: a variable reaches it with its next deployment.
 
 ## Part 7. Try it as a new person would
 
-77. In the app on your iPhone, open Settings, Capture and tap **Add to Shortcuts**. If Shortcuts says it can't be opened,
-    wait a minute and try once more: a link made seconds ago can fail the first time. If **Add Shortcut** does nothing, a
-    fault of Apple's, tap **Skip Setup**, then choose the app and switch **Automation** on inside the shortcut.
+First check that the setting has arrived. On your iPhone, open the app in Safari or from the Home Screen, not the iPhone
+app. Reload it and go to Settings, Capture. The card there is now called **Bank payments, filled in for you**, and its steps
+begin with **Add the Keel shortcut**. If they are folded away, tap **Show the steps**.
+
+If the card is still called **Set up capture**:
+
+- You may have tapped **Set it up by hand** in step 1, which this browser remembers. Tap **Show the steps** if they are
+  folded away, then **Back to the shared shortcut** if it is there.
+- If the name stays, stop here. Either the variable is not on the project that serves the app (step 75), or the app has not
+  been deployed since (step 76).
+
+77. On that card, tap **Add to Shortcuts**. If Shortcuts says it can't be opened, wait a minute and try once more: a link
+    made seconds ago can fail the first time. If **Add Shortcut** does nothing, a fault of Apple's, tap **Skip Setup**, then
+    choose the app and switch **Automation** on inside the shortcut.
 78. Answer the two questions: choose your bank's app and switch **Automation** on.
 79. Back in the app, tap **Connect this iPhone**. Shortcuts opens and asks "Connect this phone to Keel?". Tap **OK**.
 80. The first time, iOS asks whether Keel Capture may connect to your Worker's address. Tap **Allow**.
