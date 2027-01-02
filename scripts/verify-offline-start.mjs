@@ -12,7 +12,7 @@
  * names, comma-separated> to run those alone (`ONLY=silent,slow`). EARLIER_DIST=<build directory of an earlier commit>
  * also checks that what that build saved on the device opens with this one; without it that scenario is skipped.
  */
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -2481,6 +2481,154 @@ async function ownSignInScreen(
   }
 }
 
+const pagesAsked = (site) => site.state.requests.filter(({ path, mode }) => path === '/' && mode === 'navigate').length
+
+/**
+ * Ana's first sign-in on a device, held so that the worker becomes active while the page that comes back is on its way:
+ * too late to answer for it, and too early to find it open. Returns whether it was active by then. `meanwhile` runs
+ * before the page is answered.
+ */
+async function comesBackAsTheWorkerStarts(
+  own,
+  context,
+  page,
+  provider,
+  meanwhile = () => undefined,
+) {
+  const { site, signIn } = own
+  signIn.person = ANA
+  serveLedgerParts(site, ledgerOf(ANA), ANA.sub)
+  const part = `/assets/${readdirSync(join(DIST, 'assets')).find((file) => /^GoalsTab-.*\.js$/.test(file))}`
+  const finishInstall = site.hold(part)
+  // A public page starts no worker of its own, and can tell when the app's is active. Open from the start: WebKit ends a
+  // worker that is still installing when no page of the site has been open for a while, as when the only one is at the
+  // provider.
+  const other = await context.newPage()
+  await other.goto(`${site.origin}/privacy`)
+  await page.goto(`${site.origin}/`)
+  await page.locator(`[data-provider="${provider}"][aria-disabled="false"]`).waitFor({ timeout: 10_000 })
+  await until(() => site.state.requests.some(({ path }) => path === part))
+  await page.locator(`[data-provider="${provider}"]`).click()
+  await atProvider(page, provider)
+
+  const answerPage = site.hold('navigate /')
+  const before = pagesAsked(site)
+  await page.locator('#agree').click({ noWaitAfter: true })
+  await until(() => pagesAsked(site) > before)
+  finishInstall()
+  const active = await until(() =>
+    other.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'),
+  )
+  await other.close()
+  meanwhile()
+  answerPage()
+  return active
+}
+
+const opensGoals = async (page) => {
+  await page.getByRole('button', { name: 'Goals', exact: true }).first().click()
+  return until(() => says(page, 'Assumptions'), 5_000)
+}
+
+/**
+ * The page a first sign-in comes back to misses the worker that became active meanwhile. It is loaded again, once, and
+ * then every part of the app opens with no network and no second opening, also when a new version came during the trip.
+ */
+async function ownSignInAsTheWorkerStarts(
+  browser,
+  engine,
+  tmp,
+) {
+  const next = buildNextSite(DIST, join(tmp, `next-sign-in-${engine}`))
+  const trips = [
+    { provider: 'google', during: '', root: DIST, isNew: false },
+    { provider: 'apple', during: '', root: DIST, isNew: false },
+    { provider: 'google', during: ' and a new version comes', root: next, isNew: true },
+  ]
+  for (const { provider, during, root, isNew } of trips) {
+    const where = `${engine}, a first sign-in with ${provider} as the worker starts${during}`
+    const own = await startOwnSignIn()
+    const { site, signIn } = own
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    try {
+      const active = await comesBackAsTheWorkerStarts(own, context, page, provider, () => (site.state.root = root))
+      check(where, 'the worker is active before the page has come', active)
+      const opened = await until(async () => (await canAdd(page)) && (await isNext(page)) === isNew, 15_000)
+      check(where, 'the app opens, signed in', opened, await page.locator('body').innerText())
+      const sessions = signIn.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n
+      check(where, 'once', sessions === 1, `${sessions} sessions`)
+      const taken = () => page.evaluate(() => Boolean(navigator.serviceWorker.controller)).catch(() => false)
+      check(where, 'the page has its worker', await until(taken, 5_000))
+      await until(async () => (await savedKeys(page)).length === 1, 5_000)
+      await goOffline(site, context, engine)
+      check(
+        where,
+        'offline, a part that was not loaded yet opens',
+        await opensGoals(page),
+        await page.locator('body').innerText(),
+      )
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+}
+
+/**
+ * A page is loaded again for its worker once in a tab and no more, and not at all where there is no worker to have: the
+ * app then starts as it is.
+ */
+async function startsWithoutItsWorker(
+  browser,
+  engine,
+) {
+  const browsers = [
+    { which: 'that still has no worker after it', options: {}, never: true, failing: null, pages: 2 },
+    {
+      which: 'in a browser that refuses workers',
+      options: { serviceWorkers: 'block' },
+      never: false,
+      failing: null,
+      pages: 1,
+    },
+    { which: 'whose worker does not install', options: {}, never: false, failing: 500, pages: 1 },
+  ]
+  for (const { which, options, never, failing, pages } of browsers) {
+    const where = `${engine}, a page ${which}`
+    const site = await startSite({ root: DIST })
+    serveApi(site)
+    if (failing) site.state.failing.set('/sw.js', failing)
+    const context = await browser.newContext(options)
+    const page = await context.newPage()
+    try {
+      await page.goto(`${site.origin}/`)
+      const first = await until(() => canAdd(page), 15_000)
+      check(where, 'a first visit opens the app with one load', first && pagesAsked(site) === 1, `${pagesAsked(site)}`)
+      if (never) {
+        await controlled(page)
+        await context.addInitScript(() =>
+          Object.defineProperty(ServiceWorkerContainer.prototype, 'controller', { get: () => null }),
+        )
+      }
+      const before = pagesAsked(site)
+      await page.goto(`${site.origin}/`)
+      const again = await until(() => canAdd(page), 15_000)
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      const loads = pagesAsked(site) - before
+      check(where, `the next opens it with ${pages}`, again && loads === pages, `opened ${again}, ${loads} loads`)
+      await page.goto(`${site.origin}/`)
+      const third = await until(() => canAdd(page), 15_000)
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      const more = pagesAsked(site) - before - loads
+      check(where, 'and the one after that with 1', third && more === 1, `opened ${third}, ${more} loads`)
+    } finally {
+      await context.close()
+      await site.close()
+    }
+  }
+}
+
 /**
  * The iPhone app's sign-in, with the app stood in for by its message handler: the provider's page opens in a sheet that
  * shares nothing with the web view, and the app hands the page what the address the sheet ended at carries
@@ -4646,6 +4794,8 @@ const SCENARIOS = [
   ownSignInRanOut,
   ownSignInEnded,
   ownSignInScreen,
+  ownSignInAsTheWorkerStarts,
+  startsWithoutItsWorker,
   ownSignInInTheIPhoneApp,
   ownSignInOneAfterAnother,
   ownSignInMarkAndBox,

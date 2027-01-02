@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Offline right after a first sign-in)
+
+- **Keel opens in full offline right after you first sign in on a device.** On a slow connection, Goals, Analytics or
+  another screen not opened yet could fail to open offline until you had closed and reopened Keel.
+
 ## January 2027 (Clearer steps for bank payments)
 
 - **If you already have a shortcut for your bank, Settings, Capture says to switch it off before you add the new one**, and where its switch is. With both on, each payment arrives twice. It says so again when you add a bank, and above the steps by hand.

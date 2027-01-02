@@ -2,6 +2,7 @@ import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { StagingFrame } from 'folio-shell'
 import { watchPageLeaving } from './boot/pageLeaving'
+import { startUnderWorker } from './boot/underWorker'
 import 'folio-shell/theme/tokens.css'
 import './ui/theme.css'
 import { initExpenseTheme } from './ui/hooks/expenseThemeInit'
@@ -31,19 +32,8 @@ if (!container) throw new Error('Root element #root not found')
 const root = createRoot(container)
 
 initExpenseTheme()
-// Before anything reads the address: a sign-in came back here with its mark still on it.
+// Before anything reads the address or loads the page again: a sign-in came back here with its mark still on it.
 forgetSignInMark()
-// A sign-in's hand-over leaves the address before anything is asked of the server.
-takeSignInArrival()
-// Only a production build has a worker. Listening from the first line of the app, not from a component, so a worker that
-// takes over while the page is still starting is not missed.
-if (import.meta.env.PROD) {
-  reloadWhenWorkerReplaced(navigator.serviceWorker, reloadPageWhenNothingOpen)
-  lookForNewVersion(navigator.serviceWorker)
-  trackTypingFocus()
-  trackUse()
-  watchPageLeaving(window, window.navigation)
-}
 
 function renderApp(node: ReactNode) {
   // The opening screen is drawn after the app, so the header's opening is told before either renders to wait for it.
@@ -64,17 +54,35 @@ function renderApp(node: ReactNode) {
   )
 }
 
-void resolveSource().then((source) => {
-  if (import.meta.env.DEV && window.location.pathname.startsWith('/access/admin')) {
-    renderApp(<OwnerAccessAdminScreen />)
-    return
+function start() {
+  // A sign-in's hand-over leaves the address before anything is asked of the server.
+  takeSignInArrival()
+  // Only a production build has a worker. Listening from the first line of the app, not from a component, so a worker that
+  // takes over while the page is still starting is not missed.
+  if (import.meta.env.PROD) {
+    reloadWhenWorkerReplaced(navigator.serviceWorker, reloadPageWhenNothingOpen)
+    lookForNewVersion(navigator.serviceWorker)
+    trackTypingFocus()
+    trackUse()
+    watchPageLeaving(window, window.navigation)
   }
 
-  const ownerAccess = import.meta.env.VITE_DOCS_CAPTURE ? { pendingCount: 1 } : undefined
-  if (import.meta.env.DEV) {
-    renderApp(<ExpensesApp source={source} hubGrants={allGroupsGranted()} {...(ownerAccess ? { ownerAccess } : {})} />)
-    return
-  }
+  void resolveSource().then((source) => {
+    if (import.meta.env.DEV && window.location.pathname.startsWith('/access/admin')) {
+      renderApp(<OwnerAccessAdminScreen />)
+      return
+    }
 
-  renderApp(<AccessGate source={source} />)
-})
+    const ownerAccess = import.meta.env.VITE_DOCS_CAPTURE ? { pendingCount: 1 } : undefined
+    if (import.meta.env.DEV) {
+      renderApp(
+        <ExpensesApp source={source} hubGrants={allGroupsGranted()} {...(ownerAccess ? { ownerAccess } : {})} />,
+      )
+      return
+    }
+
+    renderApp(<AccessGate source={source} />)
+  })
+}
+
+startUnderWorker(import.meta.env.PROD ? navigator.serviceWorker : undefined, start)
