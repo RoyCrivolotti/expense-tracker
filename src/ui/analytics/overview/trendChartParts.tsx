@@ -10,6 +10,22 @@ import type { TrendRule } from './trendExtremes'
 import chartStyles from '#src/ui/charts/charts.module.css'
 import styles from './overview.module.css'
 
+/**
+ * How far apart the months have to be for each to have its name, in the drawing's units: the widest two side by side take
+ * 20.6, and the rest keeps them from reading as one word. Twelve of them have less where the amounts beside the plot are
+ * long.
+ */
+const NAME_ROOM = 22.5
+
+/** What is written under a month's bar: its name, or its initial where the names would run together. */
+function monthMark(
+  month: string,
+  named: boolean,
+): string {
+  const name = monthLabel(month)
+  return named ? name : name.slice(0, 1)
+}
+
 export function Bars({
   points,
   maxVal,
@@ -27,6 +43,7 @@ export function Bars({
   active: number | null
   selectedMonth: string
 }) {
+  const roomy = xForIndex(1) - xForIndex(0) >= NAME_ROOM
   return (
     <>
       {points.map((p, i) => {
@@ -58,7 +75,7 @@ export function Bars({
               textAnchor="middle"
               className={p.month === selectedMonth ? styles.trendMonthSelected : chartStyles.axisLabel}
             >
-              {monthLabel(p.month)}
+              {monthMark(p.month, roomy || p.month === selectedMonth)}
             </text>
           </g>
         )

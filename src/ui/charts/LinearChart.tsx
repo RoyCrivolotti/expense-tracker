@@ -237,9 +237,10 @@ function cardOf(
   { series, dockBelow, dockPast, dockInside, oneLine, lineKeys, solidCard }: LinearChartProps,
   { scaleY }: ChartGeometry,
   place: number | null,
+  x: number,
 ) {
   const read = series.flatMap((s) => s.points?.filter((p) => p.xIndex === place) ?? [])
-  const inside = dockInside ? read.map((p) => scaleY(p.value)) : undefined
+  const inside = dockInside ? { x, heights: read.map((p) => scaleY(p.value)) } : undefined
   return { dockBelow, dockPast, dockInside: inside, oneLine, lineKeys, solid: solidCard }
 }
 
@@ -298,7 +299,7 @@ export function LinearChart(props: LinearChartProps) {
       </svg>
       <StepKeysHint id={keysId} show={steppable} />
       {tip && showsTooltip ? (
-        <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props, geo, place)} />
+        <ChartTooltip {...floats} chart={containerRef} {...tip} {...cardOf(props, geo, place, focusX)} />
       ) : null}
     </div>
   )

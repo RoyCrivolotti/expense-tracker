@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './charts.module.css'
+import type { ReadingPoints } from './besidePoints'
 import { dockedClass, dockedStyle } from './dockedPanel'
 import { useDockedTooltip } from './useDockedTooltip'
 import { useInBand } from './useInBand'
@@ -60,9 +61,9 @@ interface Props {
   /**
    * A docked panel stays inside the card (`Card`) its chart is in, for a chart with another card's controls just under it:
    * where there is no room for it beside the chart, it lies over the chart's own edge, or up over the app's header, where
-   * it hides the fewest of the points it is about. Those are given here, as heights in the drawing.
+   * it hides the fewest of the points it is about, or beside them. Those are given here.
    */
-  dockInside?: readonly number[] | undefined
+  dockInside?: ReadingPoints | undefined
   /**
    * One row a line: each name on one line, cut where it does not fit (see `nameParts`), and its figure beside it, so a
    * card of many lines stays short. A cut name is still whole in the page, so a screen reader reads all of it.
@@ -267,14 +268,14 @@ function DockedPanel(props: DockedProps) {
   const keepAbove = dockBelow === false || dockBelow === 'never'
   const content = contentKey(title, lines)
   const placement = useTooltipSide(chart, ref, content, keepAbove, dockPast, dockInside)
-  const { side, maxHeight, squeezed, past, overHeader } = placement
+  const { side, maxHeight, squeezed, past, overHeader, beside } = placement
   // Below a chart whose list is in sight there, or kept to a room too small for a row on a short screen: laid out all
   // the same, since its height decides the side, but not shown.
   const heldBack = (dockBelow === 'never' && side === 'below') || (keepAbove && squeezed)
   return (
     <div
       ref={ref}
-      className={dockedClass({ side, overHeader, capped: maxHeight !== null, solid, heldBack })}
+      className={dockedClass({ side, overHeader, beside, capped: maxHeight !== null, solid, heldBack })}
       style={dockedStyle(maxHeight, past)}
       role="tooltip"
       aria-hidden={heldBack || undefined}

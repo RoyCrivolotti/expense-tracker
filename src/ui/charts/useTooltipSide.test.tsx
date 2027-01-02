@@ -2,11 +2,17 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeBars } from '#src/testing/fakeBars.ts'
 import { roomAround, visibleBand } from './screenBand'
-import { capHeight, chooseSide, pickSide, sideGoingPast, sideKeepingAbove, useTooltipSide } from './useTooltipSide'
+import styles from './charts.module.css'
+import { capHeight, chooseSide, pickSide, sideGoingPast, sideKeepingAbove } from './tooltipSides'
+import { useTooltipSide } from './useTooltipSide'
 
 const BAR = 60
 const PANEL = 200
-const NO_POINTS: number[] = []
+/** How wide a chart kept in its card is, and a panel at full width with it. */
+const WIDTH = 340
+/** A panel already drawn beside a reading, at the right. */
+const AT_RIGHT = `${styles.tooltipNarrow} ${styles.tooltipAtRight}`
+const NO_POINTS = { x: 0, heights: [] }
 const withBars = installFakeBars
 
 /** A chart that can be moved, and a panel of a fixed content height, as refs. */
@@ -228,12 +234,38 @@ describe('useTooltipSide', () => {
     /** A chart with `over` above it and `under` below it in its own card, and a panel `need` tall about `points` of it. */
     function inCard(
       top: number,
-      { over = 130, under = 47, need = 90, height = 200, points = [] as number[], padding = 0 } = {},
+      {
+        over = 130,
+        under = 47,
+        need = 90,
+        slim = 90,
+        height = 200,
+        points = [] as number[],
+        padding = 0,
+        x = 0,
+        natural = WIDTH + 24,
+        was = styles.tooltipDocked!,
+      } = {},
     ) {
       const s = scene(top, top + height, need)
-      Object.defineProperty(s.panel.current, 'offsetHeight', { value: need })
       s.chart.current.style.paddingTop = `${padding}px`
+      Object.defineProperty(s.chart.current, 'clientWidth', { value: WIDTH })
+      // The style sheet's part: no wider than its rows and 12 outside the chart, at the left unless it is put at the right.
+      const layouts: Record<string, { left: number; width: number; tall: number }> = {
+        [styles.tooltipNarrow!]: { left: -12, width: natural, tall: slim },
+        [AT_RIGHT]: { left: WIDTH + 12 - natural, width: natural, tall: slim },
+      }
+      const layout = () =>
+        layouts[s.panel.current.className.replace(styles.tooltipDocked!, '').trim()] ?? {
+          left: 0,
+          width: WIDTH,
+          tall: need,
+        }
+      Object.defineProperty(s.panel.current, 'offsetLeft', { get: () => layout().left })
+      Object.defineProperty(s.panel.current, 'offsetHeight', { get: () => layout().tall })
+      Object.defineProperty(s.panel.current, 'offsetWidth', { get: () => layout().width })
       const card = document.createElement('section')
+      s.panel.current.className = was
       card.append(s.chart.current)
       const at = { top }
       card.getBoundingClientRect = () => ({ top: at.top - over, bottom: at.top + height + under }) as DOMRect
@@ -241,15 +273,28 @@ describe('useTooltipSide', () => {
         at.top = to
         s.move(to, to + height)
       }
-      const { result } = renderHook(() => useTooltipSide(s.chart, s.panel, 'x', false, undefined, points))
+      const { result, rerender } = renderHook(
+        (about) => useTooltipSide(s.chart, s.panel, 'x', false, undefined, about),
+        { initialProps: { x, heights: points } },
+      )
+      const readAt = (to: number) => rerender({ x: to, heights: points })
+      const beside = () => result.current.beside
       /** Where the panel is drawn, as the style sheet has it. */
       const drawn = () => {
         const { side, past, overHeader } = result.current
         const gap = 6
-        const start = side === 'above' ? at.top - gap - past - need : at.top + height + gap + past
-        return { top: start, bottom: start + need, side, overHeader, cap: result.current.maxHeight }
+        const tall = { left: slim, right: slim, full: need }[beside() ?? 'full']
+        const start = side === 'above' ? at.top - gap - past - tall : at.top + height + gap + past
+        return { top: start, bottom: start + tall, side, overHeader, cap: result.current.maxHeight }
       }
-      return { drawn, move, card: () => ({ top: at.top - over, bottom: at.top + height + under }) }
+      return {
+        drawn,
+        move,
+        readAt,
+        beside,
+        classes: () => s.panel.current.className,
+        card: () => ({ top: at.top - over, bottom: at.top + height + under }),
+      }
     }
 
     it('stands above the chart where its card has the room', () => {
@@ -321,6 +366,82 @@ describe('useTooltipSide', () => {
         expect(drawn().bottom).toBeLessThanOrEqual(top + 200 + 47)
       },
     )
+
+    /** At 20 the panel hides the point at 170 from below and the one at 50 from above: 190 wide, it goes beside them. */
+    it.each([
+      { points: 'near the right end', x: 300, beside: 'left' },
+      { points: 'near the left end', x: 60, beside: 'right' },
+      { points: 'near the right end, from beside one near the left', x: 300, was: AT_RIGHT, beside: 'left' },
+      { points: 'with just the room on the left', x: 186.25, beside: 'left' },
+      { points: 'with a little less on the left', x: 186, beside: null },
+      { points: 'with just the room on the right', x: 153.75, beside: 'right' },
+      { points: 'with a little less on the right', x: 154, beside: null },
+      { points: 'in the middle, under a narrower panel', x: 170, natural: 150, beside: 'right' },
+      { points: 'near the end, under one as wide as the chart', x: 300, natural: 320, beside: null },
+      { points: 'it hides none of at full width', x: 300, heights: [50], beside: null },
+      { points: 'with room over the chart', x: 300, top: 300, beside: null, side: 'above' },
+      {
+        points: 'of a chart whose card shows less than the panel is tall',
+        x: 300,
+        top: 640,
+        over: 30,
+        need: 100,
+        slim: 100,
+        heights: [10, 50],
+        beside: 'left',
+      },
+    ])(
+      'is drawn beside points $points',
+      ({
+        x,
+        natural = 190,
+        heights = [50, 170],
+        top = 20,
+        over = 130,
+        need = 90,
+        slim = 90,
+        was = styles.tooltipDocked!,
+        beside,
+        side = 'below',
+      }) => {
+        withBars()
+        const one = inCard(top, { points: heights, x, natural, over, need, slim, was })
+        expect({ beside: one.beside(), side: one.drawn().side }).toEqual({ beside, side })
+        // Measured at its rows' own width at the left, and left as it was.
+        expect(one.classes()).toBe(was)
+      },
+    )
+
+    /** Its names wrap at full width: 90 tall there and 70 beside the points, where it would just clear the one at 155. */
+    it.each([
+      { drawn: 'full width', was: styles.tooltipDocked! },
+      { drawn: 'beside them', was: AT_RIGHT },
+    ])('is placed by its height where it goes, not by the one it is drawn at, from $drawn', ({ was }) => {
+      withBars()
+      const one = inCard(20, { points: [50, 155], x: 300, natural: 190, slim: 70, was })
+      expect(one.beside()).toBe('left')
+      expect(one.drawn().bottom).toBe(one.card().bottom - 6)
+    })
+
+    it.each([
+      { reading: 'at the other end', to: 60, beside: 'right' },
+      { reading: 'in the middle, with no room beside it', to: 170, beside: null },
+    ])('moves with the reading, to one $reading', ({ to, beside }) => {
+      withBars()
+      const one = inCard(20, { points: [50, 170], x: 300, natural: 190 })
+      expect(one.beside()).toBe('left')
+      one.readAt(to)
+      expect(one.beside()).toBe(beside)
+    })
+
+    it('is as wide as its chart again once the page has given it room', () => {
+      withBars()
+      const one = inCard(20, { points: [50, 170], x: 300, natural: 190 })
+      expect(one.beside()).toBe('left')
+      one.move(300)
+      event('scroll')
+      expect(one.beside()).toBeNull()
+    })
 
     it.each([
       { page: 'up until the point is under it', tops: [143], side: 'below' },

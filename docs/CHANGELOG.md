@@ -2,6 +2,14 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (The card over the Net worth chart)
+
+- **On a phone, the card over the Net worth chart no longer hides the points it is about when you have a debt.** With no room over or under them it is now drawn narrower, beside them. It can still cover one with very large text, or on the narrowest phones.
+
+## January 2027 (Trend's months)
+
+- **On Analytics, the months under Trend no longer run together.** With amounts in the millions beside the chart, twelve names had no room between them. They are now initials there, with the month you picked still written out.
+
 ## January 2027 (Signing in from two tabs at once)
 
 - **Two tabs signing in at the same moment both open.** One of them could stop at "Couldn't load expense data" and "Not

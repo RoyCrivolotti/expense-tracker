@@ -1,107 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { sideOfPoints, sizeAs, type ReadingPoints } from './besidePoints'
 import { reachUnder, samePlacement } from './dockedPanel'
 import { RING_REACH } from './extremes'
-import { bandOfCard, measureBars, PANEL_GAP, roomAround, visibleBand, type Bars } from './screenBand'
-
-export type TooltipSide = 'above' | 'below'
-
-/**
- * How much more room the other side must have than staying takes before a panel changes side: so a chart near the top,
- * where the room above is about what the panel needs, does not send it from one side to the other as the page moves.
- */
-const SIDE_MARGIN = 8
-
-/** How much less the other side must cut off, in pixels, before a panel that no longer fits swaps to it. */
-const FLIP_MARGIN = 24
-
-/** The side with more room; above when they are equal, which keeps a thumb off the panel. */
-export function pickSide(room: { above: number; below: number }): TooltipSide {
-  return room.above >= room.below ? 'above' : 'below'
-}
-
-/** How much of a panel of height `need` a side would cut off. */
-function clipped(
-  room: number,
-  need: number,
-): number {
-  return Math.max(0, need - room)
-}
-
-/**
- * How tall the panel should be drawn on the side it settled on: `null` while it already fits (the
- * ordinary case, drawn at its natural height), or a cap when it does not, so it scrolls its own
- * rows instead of being drawn over the header or tab bar. The cap never goes below `floor`, even
- * where that still clips a little: a title-only sliver is worse than a small scrollable box.
- */
-export function capHeight(
-  roomForSide: number,
-  need: number,
-  floor: number,
-  gap = PANEL_GAP,
-): number | null {
-  const available = roomForSide - gap
-  if (need <= available) return null
-  return Math.min(need, Math.max(floor, available))
-}
-
-/**
- * The side a panel of height `need` should be on, given the side it is on now. A panel that
- * still fits stays where it is. One that no longer fits moves to the other side, but only if
- * that is clearly better, so it does not swap back and forth as the page moves through the
- * middle. When neither side has room the panel is cut off somewhere: the top counts double,
- * since that is where the title is, so a chart in the middle of a short screen gets its panel
- * below it with its last rows under the tab bar, not its title under the header. With no side
- * yet, the one that cuts less, and the one with more room when they cut the same.
- */
-export function chooseSide(
-  current: TooltipSide | null,
-  room: { above: number; below: number },
-  need: number,
-): TooltipSide {
-  const cost = { above: clipped(room.above, need) * 2, below: clipped(room.below, need) }
-  if (current === null) {
-    if (cost.above === cost.below) return pickSide(room)
-    return cost.above < cost.below ? 'above' : 'below'
-  }
-  const other: TooltipSide = current === 'above' ? 'below' : 'above'
-  return cost[other] + FLIP_MARGIN < cost[current] ? other : current
-}
-
-/**
- * The side for a panel that keeps above its chart, for a chart whose own list is below it, under the hand: above, capped
- * to scroll its rows where it does not fit (`capHeight`), for as long as above has room for the least a panel is shrunk
- * to. Below only where not even that fits above and below has more room, since a panel cut to a sliver under the header
- * says nothing. It is never hidden.
- */
-export function sideKeepingAbove(
-  room: { above: number; below: number },
-  need: number,
-  floor: number,
-  gap = PANEL_GAP,
-  current: TooltipSide | null = null,
-): TooltipSide {
-  // Once below, above has to find the margin more before the panel goes back to it.
-  const margin = current === 'below' ? SIDE_MARGIN : 0
-  return room.above - gap >= Math.min(need, floor) + margin || room.above >= room.below + margin ? 'above' : 'below'
-}
-
-/**
- * The side for a panel that goes under something of its own below the chart: above while it fits there whole, else below
- * if it does there, and where it must be cut either way, as `sideKeepingAbove` has it. Changing side takes the margin
- * more room than staying does.
- */
-export function sideGoingPast(
-  room: { above: number; below: number },
-  need: number,
-  floor: number,
-  gap = PANEL_GAP,
-  current: TooltipSide | null = null,
-): TooltipSide {
-  const whole = (side: TooltipSide) =>
-    room[side] - gap >= need + (current !== null && current !== side ? SIDE_MARGIN : 0)
-  if (whole('above')) return 'above'
-  return whole('below') ? 'below' : sideKeepingAbove(room, need, floor, gap, current)
-}
+import { bandOfCard, measureBars, roomAround, visibleBand, type Bars } from './screenBand'
+import { capHeight, chooseSide, SIDE_MARGIN, sideGoingPast, sideKeepingAbove, type TooltipSide } from './tooltipSides'
 
 /** Which side a panel is on, and how tall to draw it there. */
 export interface TooltipPlacement {
@@ -116,10 +18,19 @@ export interface TooltipPlacement {
   past: number
   /** May lie over the app's header, and so is drawn over it. */
   overHeader: boolean
+  /** Drawn no wider than its rows, at this end of the chart, beside the points it would hide at full width. */
+  beside: 'left' | 'right' | null
 }
 
 /** Where a panel is until it has been measured. */
-const UNMEASURED: TooltipPlacement = { side: 'above', maxHeight: null, squeezed: false, past: 0, overHeader: false }
+const UNMEASURED: TooltipPlacement = {
+  side: 'above',
+  maxHeight: null,
+  squeezed: false,
+  past: 0,
+  overHeader: false,
+  beside: null,
+}
 
 /**
  * The least a panel is shrunk to. One that keeps above its chart may cover the header, so above it is the screen's
@@ -137,33 +48,33 @@ function floorFor(
 
 /**
  * Where a panel kept inside its chart's card goes: as far back over the chart as what does not fit beside it, with the
- * same gap to the card's edge as to the chart. It goes where it hides the fewest of the points it is about (`points`, as
- * heights in the drawing): to either side, the one with the room where that is the same, and up over the header where
- * neither side is clear of them. Where even that hides one it still keeps to its card: the panel states the figures of
- * the points under it, and nothing states a control under it. While the page is `moving`, going somewhere else takes the
- * margin more than staying does.
+ * same gap to the card's edge as to the chart. It goes where it hides the fewest of the points it is about: to either
+ * side, the one with the room where that is the same, and up over the header where neither side is clear of them. Where
+ * even that hides one, it is drawn beside them, no wider than its rows. With no room for that either it still keeps to its
+ * card: the panel states the figures of the points under it, and nothing states a control under it. While the page is
+ * `moving`, going somewhere else takes the margin more than staying does.
  */
 function placeInside(
   chart: HTMLElement,
   panel: HTMLElement,
   bars: Bars,
   held: TooltipPlacement | null,
-  points: readonly number[],
+  points: ReadingPoints,
   moving: boolean,
 ): TooltipPlacement {
   const box = chart.getBoundingClientRect()
-  const tall = panel.offsetHeight
   // The drawing starts under the chart's own padding, and the panel is placed from its edge.
   const padding = parseFloat(getComputedStyle(chart).paddingTop) || 0
-  const marks = points.map((y) => y + padding)
-  const need = tall + 2 * bars.gap
+  const marks = points.heights.map((y) => y + padding)
   const bandOf = (overHeader: boolean) => bandOfCard(chart, visibleBand(bars, overHeader))
   const band = bandOf(false)
   const at = (
+    tall: number,
     side: TooltipSide,
     raised = false,
   ) => {
-    const past = Math.min(0, Math.floor(roomAround(box, raised ? bandOf(true) : band)[side] - need))
+    const room = roomAround(box, raised ? bandOf(true) : band)[side]
+    const past = Math.min(0, Math.floor(room - tall - 2 * bars.gap))
     const top = side === 'above' ? -bars.gap - past - tall : box.height + bars.gap + past
     const overHeader = raised || box.top + top < band.top
     const stays = held?.side === side && held.overHeader === overHeader
@@ -171,13 +82,22 @@ function placeInside(
     // Taller than what shows of its card, it would reach out of the card's foot from above.
     const leaves = side === 'above' && box.top + top + tall > band.bottom
     const hides = leaves ? Infinity : marks.filter((y) => y > top - reach && y < top + tall + reach).length
-    return { side, maxHeight: null, squeezed: false, past, overHeader, hides }
+    return { side, maxHeight: null, squeezed: false, past, overHeader, beside: null, hides }
   }
-  const sides = { above: at('above'), below: at('below') }
-  const roomy = sides[chooseSide(held?.side ?? null, roomAround(box, band), need)]
-  const places = [roomy, sides.above, sides.below, at('above', true)]
-  const fewest = Math.min(...places.map(({ hides }) => hides))
-  return places.find(({ hides }) => hides === fewest) ?? roomy
+  /** Where a panel this tall can go, the side with the room first. */
+  const placesFor = (tall: number) => {
+    const roomy = chooseSide(held?.side ?? null, roomAround(box, band), tall + 2 * bars.gap)
+    return [at(tall, roomy), at(tall, 'above'), at(tall, 'below'), at(tall, 'above', true)] as const
+  }
+  const wide = placesFor(sizeAs(panel, false).tall)
+  const fewest = Math.min(...wide.map(({ hides }) => hides))
+  const best = wide.find(({ hides }) => hides === fewest) ?? wide[0]
+  if (fewest === 0) return best
+  const { tall, reach } = sizeAs(panel, true)
+  const beside = sideOfPoints(chart.clientWidth, reach, points.x)
+  if (!beside) return best
+  const narrow = placesFor(tall)
+  return { ...(narrow.find(({ hides }) => hides < Infinity) ?? narrow[0]), beside }
 }
 
 /**
@@ -194,7 +114,7 @@ function settleSide(
   setPlacement: (placement: TooltipPlacement) => void,
   keepAbove: boolean,
   under: RefObject<HTMLElement | null> | undefined,
-  inside: readonly number[] | undefined,
+  inside: ReadingPoints | undefined,
   moving: boolean,
 ) {
   const box = chart?.current
@@ -217,7 +137,8 @@ function settleSide(
   const kept = () => (under ? sideGoingPast : sideKeepingAbove)(room, rawHeight, minPanel, gap, current)
   const side = keepAbove ? kept() : chooseSide(current, room, rawHeight + gap)
   const maxHeight = capHeight(room[side], rawHeight, floorFor(keepAbove, room[side], minPanel, gap), gap)
-  report({ side, maxHeight, squeezed: maxHeight !== null && maxHeight < minPanel / 2, past, overHeader: keepAbove })
+  const squeezed = maxHeight !== null && maxHeight < minPanel / 2
+  report({ side, maxHeight, squeezed, past, overHeader: keepAbove, beside: null })
 }
 
 /**
@@ -234,7 +155,7 @@ export function useTooltipSide(
   content: string,
   keepAbove = false,
   under?: RefObject<HTMLElement | null>,
-  inside?: readonly number[],
+  inside?: ReadingPoints,
 ): TooltipPlacement {
   const [placement, setPlacement] = useState<TooltipPlacement>(UNMEASURED)
   const held = useRef<TooltipPlacement | null>(null)
