@@ -18,6 +18,8 @@ name: Verify the offline start in a browser
 # `scripts/verify-delete-account.mjs`: deleting an account is told truly, whatever the server does, and leaves nothing of the
 # person on the device. And so does `scripts/verify-subscription.mjs`: the subscription's card and line say each state the
 # server stores, and nothing at the old address. All eight are served with the policy on and fail when it stops something they did not expect.
+# `scripts/verify-stay-local.mjs` needs no build: the guard that keeps these browsers on the local server stops every way
+# out of a frame or a window.
 # A worker that fails while it loads does not fail the build or the app, only the next launch with no network, so
 # nothing else would notice.
 #
@@ -93,6 +95,8 @@ on:
       - 'src/ui/capture/ReviewCardSlot.tsx'
       - 'src/ui/guide/GuideHost.tsx'
       - 'scripts/verify-load-failures.mjs'
+      - 'scripts/stayLocal.mjs'
+      - 'scripts/verify-stay-local.mjs'
       - 'scripts/verify-content-policy.mjs'
       - 'src/ui/tabs/TransactionsTab*'
       - 'src/ui/pagedTransactionList.tsx'
@@ -125,6 +129,8 @@ on:
       - 'scripts/offlineStart/**'
       - 'scripts/verify-offline-start.mjs'
       - 'scripts/verify-load-failures.mjs'
+      - 'scripts/stayLocal.mjs'
+      - 'scripts/verify-stay-local.mjs'
       - 'scripts/verify-content-policy.mjs'
       - 'src/ui/tabs/TransactionsTab*'
       - 'src/ui/pagedTransactionList.tsx'
@@ -237,6 +243,12 @@ jobs:
         env:
           ENGINES: ${{ matrix.engine }}
         run: node scripts/verify-subscription.mjs
+
+      - name: Try to leave the local server in ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+        env:
+          ENGINES: ${{ matrix.engine }}
+        run: node scripts/verify-stay-local.mjs
 
   # The one job to require once this workflow is trusted. A job that failed or was cut off part-way is not `success`, and
   # a job skipped for its `needs` reads as passing, so this runs whatever came before it. The exceptions are not results:

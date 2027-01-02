@@ -36,6 +36,7 @@ on:
       - 'scripts/verifyReviewCardData.mjs'
       - 'scripts/fit/**'
       - 'scripts/openingGone.mjs'
+      - 'scripts/stayLocal.mjs'
       - 'scripts/shardUnits.mjs'
       - 'index.html'
       - 'package-lock.json'
@@ -64,6 +65,7 @@ on:
       - 'scripts/verifyReviewCardData.mjs'
       - 'scripts/fit/**'
       - 'scripts/openingGone.mjs'
+      - 'scripts/stayLocal.mjs'
       - 'scripts/shardUnits.mjs'
       - 'package-lock.json'
   workflow_dispatch:

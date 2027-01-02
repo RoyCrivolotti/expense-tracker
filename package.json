@@ -79,6 +79,7 @@
     "verify:tap-strips": "node scripts/verify-tap-strips.mjs",
     "verify:offline-start": "node scripts/verify-offline-start.mjs",
     "verify:load-failures": "node scripts/verify-load-failures.mjs",
+    "verify:stay-local": "node scripts/verify-stay-local.mjs",
     "verify:content-policy": "node scripts/verify-content-policy.mjs",
     "verify:public-pages": "node scripts/verify-public-pages.mjs",
     "verify:new-ledger": "node scripts/verify-new-ledger.mjs",
