@@ -1,6 +1,7 @@
 import { areaPath, type ScatterPoint } from './linearScale'
 import { steppedPoints, valueAtPlace } from './steppedPoints'
-import { AMOUNT_GAP, type ChartGeometry } from './linearChartGeometry'
+import type { ChartGeometry } from './linearChartGeometry'
+import { AMOUNT_GAP } from './useAmountRoom'
 import styles from './charts.module.css'
 
 export function ChartFocusIndicator({

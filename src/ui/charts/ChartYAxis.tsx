@@ -28,14 +28,7 @@ export function ChartYAxis({ maxVal, ticks, innerH, left, unlabelled }: Props) {
           <g key={t}>
             <line x1={left} x2={x1} y1={y} y2={y} className={styles.gridLine} />
             {unlabelled?.has(t) ? null : (
-              <text
-                x={left - AMOUNT_GAP}
-                y={y}
-                textAnchor="end"
-                dominantBaseline="middle"
-                className={styles.yLabel}
-                data-amount
-              >
+              <text x={left - AMOUNT_GAP} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
                 {formatCentsCompact(t, format)}
               </text>
             )}
