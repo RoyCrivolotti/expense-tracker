@@ -116,6 +116,7 @@ jobs:
 
       - name: Run part ${{ matrix.shard }} of ${{ matrix.shards }} of the Goals page checks in ${{ matrix.engine }}
         env:
+          # The weekly run on the real day uses this port too. They cannot meet: GitHub gives every job its own machine.
           CAPTURE_PORT: '5173'
           ENGINES: ${{ matrix.engine }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
