@@ -71,7 +71,7 @@ function AddStep({
       {connected ? null : <OlderFirst setup={setup} />}
       <p>
         {added
-          ? `Leave its name as \u201c${SHORTCUT_NAME}\u201d.`
+          ? `Leave its name as \u201c${SHORTCUT_NAME}\u201d. To add it again, delete it first.`
           : 'When Shortcuts asks, choose your bank\u2019s app, then turn on Automation.'}
       </p>
       {/* One element in both states: the tap that ticks the step is the one that follows the link, and a link taken out

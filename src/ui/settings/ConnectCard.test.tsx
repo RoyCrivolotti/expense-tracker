@@ -149,7 +149,7 @@ describe('adding the shared shortcut', () => {
     expect(screen.getByRole('link', { name: 'Add it again' })).toBe(link)
     expect(link).toBeInTheDocument()
     expect(screen.getByText('Keel shortcut added')).toBeInTheDocument()
-    expect(screen.getByText('Leave its name as “Keel Capture”.')).toBeInTheDocument()
+    expect(screen.getByText('Leave its name as “Keel Capture”. To add it again, delete it first.')).toBeInTheDocument()
   })
 
   it('does not take the tick of an earlier shortcut for this one', async () => {
