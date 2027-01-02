@@ -188,12 +188,15 @@ export function useChartLegendState(
   activeIndex: number | null,
   restIndex: number | null = null,
 ) {
-  const { lines, years } = input
+  const { lines, years, calendarOrigin } = input
   const activeYear = activeIndex != null ? (years[activeIndex] ?? null) : null
   const readIndex = activeIndex ?? restIndex
   const readYear = readIndex != null ? (years[readIndex] ?? null) : null
   const legendItems: ScenarioLegendItem[] = useMemo(() => legendRows(input, readIndex), [input, readIndex])
-  const breakdowns = useMemo(() => (activeYear == null ? [] : purchasesAt(lines, activeYear)), [activeYear, lines])
+  const breakdowns = useMemo(
+    () => (activeYear == null ? [] : purchasesAt(lines, activeYear, calendarOrigin)),
+    [activeYear, lines, calendarOrigin],
+  )
   const yearZeroHint = useMemo(
     () => activeYear != null && breakdowns.length === 0 && ownsHomeFrom(lines, activeYear),
     [activeYear, breakdowns.length, lines],

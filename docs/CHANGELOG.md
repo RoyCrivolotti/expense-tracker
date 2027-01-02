@@ -14,6 +14,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **On Analytics, the amounts beside Trend are whole in every currency.** A long one lost part of its first digit, in Swiss francs or Norwegian kroner from about 1.000 and in euros from 100.000. The bars now start as far in as the longest amount needs, and the highest month's figure is no longer squeezed.
 
+## January 2027 (A home is listed in the year you buy it)
+
+- **Every Goals chart lists a home's purchase in the year it is made**, as the phone's list of a year does. Where scenarios start on different days, a home bought in October 2036 was under 2037 only on a tablet, a computer and the full-screen chart. Now it is under 2036 too, with its month. No amount changes.
+
 ## January 2027 (Connect an iPhone with one button)
 
 - **Setting up bank payments takes two taps and no typing.** In Settings, Capture, tap Add to Shortcuts, then Connect this iPhone. The app gives the shortcut its key itself, so there is nothing to copy or paste, and it says "Connected, waiting for the first payment" once the phone has answered.
