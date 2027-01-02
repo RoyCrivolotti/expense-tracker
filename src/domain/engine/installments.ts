@@ -207,6 +207,18 @@ export function nextInstallmentSuggestion(
 }
 
 /**
+ * The number after every payment the plan has had: those on it, cancelled ones too, and those deleted or taken off. A
+ * cancelled one keeps its number, so the number is taken though the payment does not count.
+ */
+function firstNotMade(
+  plan: InstallmentPlan,
+  transactions: StoredTransaction[],
+): number {
+  const numbers = transactions.filter((t) => t.planId === plan.id).map((t) => t.installmentIndex ?? 0)
+  return Math.max(plan.startInstallmentIndex - 1, plan.createdThrough ?? 0, ...numbers) + 1
+}
+
+/**
  * The payment that the server creates next on a card's plan, or null when there is none left. One that was deleted stays
  * the next to log by hand (`nextInstallmentSuggestion`), but it is not created again.
  */
@@ -214,13 +226,12 @@ export function nextToCreate(
   plan: InstallmentPlan,
   transactions: StoredTransaction[],
 ): InstallmentSuggestion | null {
-  const { nextIndex } = planProgress(plan, transactions)
-  return suggestionFor(plan, transactions, Math.max(nextIndex, (plan.createdThrough ?? 0) + 1))
+  return suggestionFor(plan, transactions, firstNotMade(plan, transactions))
 }
 
 /**
  * The number for a payment of `budgetMonth` that a person puts on the plan: the next one, or the month's own when payments
- * before it were deleted, since the server goes on after those and would create that month's a second time.
+ * before it were deleted or cancelled, since the server goes on after those and would create that month's a second time.
  */
 export function nextIndexIn(
   plan: InstallmentPlan,
@@ -228,10 +239,9 @@ export function nextIndexIn(
   budgetMonth: string,
 ): number {
   const { nextIndex } = planProgress(plan, transactions)
-  const afterDeleted = Math.max(nextIndex, (plan.createdThrough ?? 0) + 1)
   // NaN for a month field that was emptied.
   const due = expectedIndexForMonth(plan, budgetMonth) || nextIndex
-  return Math.min(Math.max(due, nextIndex), afterDeleted)
+  return Math.min(Math.max(due, nextIndex), firstNotMade(plan, transactions))
 }
 
 export interface InstallmentSplit {

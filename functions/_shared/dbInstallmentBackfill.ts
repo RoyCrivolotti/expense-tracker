@@ -9,7 +9,8 @@
  *
  * Runs lazily from loadDataset on every load, so it self-heals if the app isn't
  * opened for months — every missing month is created in one pass, oldest first. A
- * payment that was deleted is not missing: the plan keeps its number (`createdThrough`).
+ * payment that was deleted or cancelled is not missing: the plan keeps the number of the
+ * one (`createdThrough`), and the other is still on it.
  */
 import type { Env } from './env'
 import type { InstallmentPlan, StoredTransaction } from '#src/domain/types.ts'

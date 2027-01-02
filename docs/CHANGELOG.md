@@ -6,6 +6,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 - **Deleting the newest payment of a card's installment plan now lasts.** It came back the next time Keel was opened. The plan goes on with the next month's payment, and Plans shows the deleted one as due, with a + to put it back.
 - **Taking the newest payment off a card's installment plan no longer makes a second one.** It was there twice, once on its own and once on the plan.
+- **Cancelling the newest payment of a card's installment plan no longer stops the plan.** The next month's payment is added as usual.
 
 ## January 2027 (The card over the Net worth chart)
 

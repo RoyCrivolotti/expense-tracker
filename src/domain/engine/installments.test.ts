@@ -174,6 +174,33 @@ describe('a plan whose payments were deleted', () => {
     expect(nextToCreate({ ...mine, active: false }, rows)).toBeNull()
   })
 
+  it.each<[string, { on: number[]; cancelled: number[]; createdThrough?: number; created: number | undefined }]>([
+    ['the first', { on: [15, 16], cancelled: [14], created: 17 }],
+    ['the newest', { on: [14, 15], cancelled: [16], created: 17 }],
+    ['all of them', { on: [], cancelled: [14, 15], created: 16 }],
+    ['one, with a later one deleted', { on: [14], cancelled: [15], createdThrough: 16, created: 17 }],
+    ['one, with an earlier one deleted', { on: [14], cancelled: [16], createdThrough: 15, created: 17 }],
+    ['the last of all', { on: [14], cancelled: [24], created: undefined }],
+  ])('goes on after a cancelled payment: %s', (_which, { on, cancelled, createdThrough, created }) => {
+    const mine = { ...plan, ...(createdThrough === undefined ? {} : { createdThrough }) }
+    const rows = [...on.map((n) => linked(n)), ...cancelled.map((n) => ({ ...linked(n), cancelled: true }))]
+    expect(nextToCreate(mine, rows)?.installmentIndex).toBe(created)
+  })
+
+  it('is not moved on by the payments of another plan', () => {
+    const others = [{ ...linked(20), planId: plan.id + 1 }]
+    expect(nextToCreate(plan, others)?.installmentIndex).toBe(14)
+    expect(nextIndexIn(plan, others, '2026-06')).toBe(14)
+  })
+
+  it.each([
+    ['its own month', '2026-03', 16],
+    ['the month after it', '2026-04', 17],
+  ])('numbers a payment added by hand after a cancelled one in %s', (_month, month, number) => {
+    const rows = [linked(14), linked(15), { ...linked(16), cancelled: true }]
+    expect(nextIndexIn(plan, rows, month)).toBe(number)
+  })
+
   it.each<[string, number[], number | undefined, string, number]>([
     ['the next month, none deleted', [14, 15], undefined, '2026-03', 16],
     ['a later month, none deleted', [14, 15], undefined, '2026-08', 16],

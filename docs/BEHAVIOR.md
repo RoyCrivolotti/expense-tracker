@@ -193,8 +193,8 @@ question before a delete says so when the plan goes too, and so does the note un
 (`plansEmptiedBy`).
 
 One of several payments that is deleted or taken off a credit-card plan is not created again: the plan keeps its number
-(`created_through`; the page's copy is `withPaymentsOff`) and only later ones are created. Until one is, its month shows
-it as due with a `+`. One put on the plan by hand for a later month gets that month's number (`nextIndexIn`).
+(`created_through`; the page's copy is `withPaymentsOff`) and only later ones are created, as after one that is cancelled.
+Until one is, its month shows it as due with a `+`. One put on by hand later gets its month's number (`nextIndexIn`).
 
 Linking pre-existing rows: open the row, use the installment step, and attach it to the plan (index defaults to the
 plan's next open slot, overridable).

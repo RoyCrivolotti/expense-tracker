@@ -222,7 +222,7 @@ describe('a payment that is on a plan', () => {
     },
   )
 
-  // A read fills in a card plan as if its cancelled payments were not there, so a plan with only those left goes too.
+  // A cancelled payment is not one that keeps a card's plan, so a plan with only those left goes too.
   it.each<
     [
       string,

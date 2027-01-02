@@ -78,7 +78,7 @@ describe("the only payment of a card's plan", () => {
   })
 })
 
-describe('a plan with cancelled payments, which a read fills in as if they were not there', () => {
+describe('a plan with cancelled payments, which do not keep it', () => {
   interface Cancelled {
     account: 'card' | 'debit'
     paid: number[]

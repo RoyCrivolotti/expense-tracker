@@ -55,7 +55,7 @@ interface Case {
   plan: string
   settlement: Account['settlement']
   payments: number
-  /** The numbers of those that are cancelled. The server fills a plan in as if they were not there. */
+  /** The numbers of those that are cancelled, which do not keep a plan. */
   cancelled?: number[]
   stays: boolean
   /** The number that the plan keeps, of its first payment, which is the one that leaves it. */
