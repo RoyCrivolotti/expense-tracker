@@ -15,6 +15,7 @@ export interface Ask {
 
 /** What a copy adds, by the keys of its rows: enough to write it, and to take exactly those rows out again. */
 export interface Copy extends Ask {
+  kind: 'copy'
   cards: Array<{ kind: string; digits: string }>
   /** The id of each wording under the old word, and the one its copy has. */
   wordings: Array<{ from: string; to: string }>
@@ -115,7 +116,7 @@ async function assertColumns(
 }
 
 /** What the new word holds already, so the person who runs this can see what is in the way. */
-async function inTheWay(
+export async function inTheWay(
   db: D1Database,
   { person, to }: Ask,
   counts: Counts,
@@ -137,19 +138,25 @@ export const describe = (c: Counts) =>
 export const wordingLine = (w: WordingLine) =>
   `  wording ${w.template_id}: seen ${w.seen}, added ${w.accepts}, type ${w.type ?? 'none'}, ${w.muted ? 'muted' : 'not muted'}`
 
+export const holdsAnything = (counts: Counts) => Object.values(counts).some((n) => n > 0)
+
+export function assertWords({ from, to }: Ask): void {
+  if (!isSourceWord(from) || !isSourceWord(to))
+    throw new Refused('Both words must be source words: a-z, 0-9 and hyphens')
+  if (from === to) throw new Refused('The two words are the same, so there is nothing to do')
+}
+
 /** Reads what a copy would add, or refuses. Writes nothing. */
 export async function planCopy(
   db: D1Database,
   ask: Ask,
 ): Promise<Copy> {
   const { person, from, to } = ask
-  if (!isSourceWord(from) || !isSourceWord(to))
-    throw new Refused('Both words must be source words: a-z, 0-9 and hyphens')
-  if (from === to) throw new Refused('The two words are the same, so there is nothing to copy')
+  assertWords(ask)
   await assertColumns(db, 'capture_cards')
   await assertColumns(db, 'capture_templates')
   const there = await countsOf(db, person, to)
-  if (Object.values(there).some((n) => n > 0)) throw new Refused(...(await inTheWay(db, ask, there)))
+  if (holdsAnything(there)) throw new Refused(...(await inTheWay(db, ask, there)))
   const { results: cards } = await db
     .prepare('SELECT digits_kind AS kind, digits FROM capture_cards WHERE owner = ? AND source = ? ORDER BY 1, 2')
     .bind(person, from)
@@ -159,7 +166,7 @@ export async function planCopy(
     to: copiedId(ask, id),
   }))
   if (cards.length + wordings.length === 0) throw new Refused(`This person has nothing to copy under "${from}"`)
-  return { ...ask, cards, wordings }
+  return { kind: 'copy', ...ask, cards, wordings }
 }
 
 const CARD_KEPT = KEPT.capture_cards.join(', ')

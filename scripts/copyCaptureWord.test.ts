@@ -353,8 +353,8 @@ describe('the command', () => {
 
   it.each<[string, (r: ReturnType<typeof run>) => Promise<number>, string | null, RegExp]>([
     ['an undo with no record', undoWord, null, /no record/],
-    ['an undo with the record of another copy', undoWord, '{"person":"sam@example.com"}', /another copy/],
-    ['a copy over the record of another', copyWord, '{"person":"sam@example.com"}', /another copy/],
+    ['an undo with the record of another copy', undoWord, '{"person":"sam@example.com"}', /another run/],
+    ['a copy over the record of another', copyWord, '{"person":"sam@example.com"}', /another run/],
   ])('refuses %s', async (_name, act, text, said) => {
     const files = [text].filter((t) => t !== null)
     files.forEach((t) => writeFileSync(run(true).record, t))

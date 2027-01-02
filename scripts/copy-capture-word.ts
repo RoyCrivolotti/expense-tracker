@@ -1,14 +1,15 @@
 /**
- * A correction to run once, from this branch, which is not merged. It copies the card links and learned wordings a
- * person has under one capture source word to another word, for a bank whose notifications start to arrive under a new
- * one.
+ * A correction to run once, from this branch, which is not merged, for a bank whose notifications start to arrive under
+ * a new source word. With `--move` everything a person has under the old word goes to the new one: card links, wordings,
+ * messages and daily counts. Without it the card links and wordings are copied, and nothing stored is changed.
  *
- *   npx tsx scripts/copy-capture-word.ts <database> <person> <old word> <new word> --record <file>
+ *   npx tsx scripts/copy-capture-word.ts <database> <person> <old word> <new word> --record <file> [--move]
  *
- * As above it prints what it would add and writes nothing. `--apply` adds it. `--undo` prints what it would take out
- * again, and `--undo --apply` takes it out. `--record` names a file outside the repository that keeps the keys of the
- * rows added, written before the rows are, which the undo reads. `--local <folder>` uses a local D1 instead: the folder
- * holds its `wrangler.toml` and its data.
+ * As above it prints what it would do and writes nothing. `--apply` does it. `--undo` prints what it would put back, and
+ * `--undo --apply` puts it back; pass `--move` again to undo a move. The new word may be given as the phone shows the
+ * bank app's name ("SampleCards"): the word the Worker files it under is used, and printed. `--record` names a file
+ * outside the repository that keeps the keys of the rows, written before the rows are, which the undo reads.
+ * `--local <folder>` uses a local D1 instead: the folder holds its `wrangler.toml` and its data.
  *
  * Exit codes: 0 done, 1 printed only, 2 refused or failed.
  */
@@ -18,6 +19,7 @@ import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { isGuardFailure } from '#functions/_shared/batchGuard.ts'
+import { sourceWordOf } from '#src/domain/capture/source.ts'
 import { wranglerSaid } from './check-schema-drift.mjs'
 import {
   Refused,
@@ -31,11 +33,12 @@ import {
   type Ask,
   type Copy,
 } from './copyCaptureWord/copy'
+import { applyMove, assertUndoable, moveSizes, planMove, undoMove, type Move } from './copyCaptureWord/move'
 import { remoteD1, type Exec } from './freeMark/remoteD1'
 
 const ROOT = join(import.meta.dirname, '..')
 const USAGE =
-  'npx tsx scripts/copy-capture-word.ts <database> <person> <old word> <new word> --record <file> [--undo] [--apply] [--local <folder>]'
+  'npx tsx scripts/copy-capture-word.ts <database> <person> <old word> <new word> --record <file> [--move] [--undo] [--apply] [--local <folder>]'
 
 interface Run {
   db: D1Database
@@ -45,7 +48,7 @@ interface Run {
   log: (line: string) => void
 }
 
-const asText = (copy: Copy) => `${JSON.stringify(copy, null, 2)}\n`
+const asText = (done: Copy | Move) => `${JSON.stringify(done, null, 2)}\n`
 
 async function printCounts(
   { db, ask, log }: Run,
@@ -57,20 +60,23 @@ async function printCounts(
 /** Keeps the keys before the rows are written. One left by a run that failed is the same text, or this stops. */
 function keepRecord(
   path: string,
-  copy: Copy,
+  done: Copy | Move,
 ): void {
-  if (!existsSync(path)) writeFileSync(path, asText(copy), { flag: 'wx', mode: 0o600 })
-  else if (readFileSync(path, 'utf8') !== asText(copy))
-    throw new Refused(`${path} is the record of another copy. Name another file.`)
+  if (!existsSync(path)) writeFileSync(path, asText(done), { flag: 'wx', mode: 0o600 })
+  else if (readFileSync(path, 'utf8') !== asText(done))
+    throw new Refused(`${path} is the record of another run. Name another file.`)
 }
 
-/** The copy a record describes, when it is the one asked about. */
-function readRecord({ record, ask }: Run): Copy {
+/** What a record describes, when it is the run asked about. */
+function readRecord<T extends Copy | Move>(
+  { record, ask }: Run,
+  kind: T['kind'],
+): T {
   if (!existsSync(record)) throw new Refused(`There is no record at ${record}, so there is nothing to undo`)
-  const copy = JSON.parse(readFileSync(record, 'utf8')) as Copy
-  const same = copy.person === ask.person && copy.from === ask.from && copy.to === ask.to
-  if (!same) throw new Refused(`${record} is the record of another copy`)
-  return copy
+  const done = JSON.parse(readFileSync(record, 'utf8')) as T
+  const same = done.kind === kind && done.person === ask.person && done.from === ask.from && done.to === ask.to
+  if (!same) throw new Refused(`${record} is the record of another run`)
+  return done
 }
 
 const sizes = ({ cards, wordings }: Copy) => `${cards.length} card links and ${wordings.length} wordings`
@@ -94,7 +100,7 @@ export async function copyWord(run: Run): Promise<number> {
 
 export async function undoWord(run: Run): Promise<number> {
   const { db, ask, apply, log } = run
-  const copy = readRecord(run)
+  const copy = readRecord<Copy>(run, 'copy')
   await printCounts(run, 'Now')
   log(`To take out of "${ask.to}": ${sizes(copy)}, the ones the copy added`)
   if (!apply) {
@@ -104,6 +110,42 @@ export async function undoWord(run: Run): Promise<number> {
   await undoCopy(db, copy)
   await printCounts(run, 'After')
   log('Taken out.')
+  return 0
+}
+
+export async function moveWord(run: Run): Promise<number> {
+  const { db, ask, record, apply, log } = run
+  await printCounts(run, 'Now')
+  const { move, left } = await planMove(db, ask)
+  log(`To move from "${ask.from}" to "${ask.to}": ${moveSizes(move)}`)
+  for (const wording of await wordingsOf(db, ask.person, ask.from)) log(wordingLine(wording))
+  log(
+    `Marks to work out again: ${Object.keys(move.marks).length}. Messages that keep their old mark: ${left.messages}, of which ${left.noWording} have no wording`,
+  )
+  if (!apply) {
+    log('Nothing written. Add --apply to move them.')
+    return 1
+  }
+  keepRecord(record, move)
+  await applyMove(db, move)
+  await printCounts(run, 'After')
+  log('Moved.')
+  return 0
+}
+
+export async function unmoveWord(run: Run): Promise<number> {
+  const { db, ask, apply, log } = run
+  const move = readRecord<Move>(run, 'move')
+  await printCounts(run, 'Now')
+  await assertUndoable(db, move)
+  log(`To move back from "${ask.to}" to "${ask.from}": ${moveSizes(move)}`)
+  if (!apply) {
+    log('Nothing written. Add --apply to move them back.')
+    return 1
+  }
+  await undoMove(db, move)
+  await printCounts(run, 'After')
+  log('Moved back.')
   return 0
 }
 
@@ -154,19 +196,24 @@ async function main(argv: string[]): Promise<number> {
     options: {
       record: { type: 'string' },
       local: { type: 'string' },
+      move: { type: 'boolean', default: false },
       undo: { type: 'boolean', default: false },
       apply: { type: 'boolean', default: false },
     },
   })
-  const [database, person, from, to, ...rest] = positionals
-  if (!database || !person || !from || !to || rest.length > 0 || !values.record) throw new Refused(USAGE)
+  const [database, person, from, name, ...rest] = positionals
+  if (!database || !person || !from || !name || rest.length > 0 || !values.record) throw new Refused(USAGE)
   const record = resolve(values.record)
   if (record.startsWith(ROOT + sep)) throw new Refused('The record names a person. Keep it outside the repository.')
   const { exec, answers } = wrangler(values.local)
   const log = (line: string) => process.stdout.write(`${line}\n`)
+  const to = sourceWordOf(name)
+  if (to === null) throw new Refused(`"${name}" gives no source word`)
+  log(`"${name}" is filed as "${to}"`)
   const ask = { person: person.trim().toLowerCase(), from, to }
   const run = { db: remoteD1(exec, database), ask, record, apply: values.apply, log }
-  const code = await (values.undo ? undoWord(run) : copyWord(run))
+  const [go, back] = values.move ? [moveWord, unmoveWord] : [copyWord, undoWord]
+  const code = await (values.undo ? back(run) : go(run))
   log(rowsWritten(answers))
   return code
 }
