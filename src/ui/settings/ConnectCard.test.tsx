@@ -612,9 +612,19 @@ describe('the connected phones', () => {
     expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add to Shortcuts' }))
   })
 
-  it('says it again before another bank is added', async () => {
+  it('counts a shortcut that was built by hand here as an older one', async () => {
+    keys = [key('b', 'My phone', MADE)]
+    localStorage.setItem(MEMORY, JSON.stringify({ made: 'b' }))
+    await show()
+    expect(screen.getByText(OLDER)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['one this browser does not know', {}],
+    ['the one built by hand here', { made: 'b' }],
+  ])('says it again before another bank is added, of %s', async (_, memory) => {
     keys = [key('k', 'iPhone, 3 Nov', MADE), key('b', 'My phone', MADE)]
-    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'k', replaces: [] } }))
+    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'k', replaces: [] }, ...memory }))
     await show()
     expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add a bank' }))
   })

@@ -119,8 +119,8 @@ function KeyList({
  * The keys a phone's Shortcut sends with each bank push. A key is made here, shown once, and kept only as a hash,
  * so one that is lost is replaced and not recovered.
  */
-export function CaptureKeySetting() {
-  const { keys, fresh, error, busy, create, revoke, dismissFresh } = useCaptureKeys()
+export function CaptureKeySetting({ onMade }: { onMade?: (keyId: string) => void }) {
+  const { keys, fresh, error, busy, create, revoke, dismissFresh } = useCaptureKeys(onMade)
   const [revoking, setRevoking] = useState<CaptureKeyInfo | null>(null)
 
   return (

@@ -110,6 +110,8 @@ export function useCaptureSetup() {
     /** What Connect has handed to this phone's shortcut, by public ids (`captureConnect.ts`). */
     handed: memory.handed,
     setHanded,
+    made: memory.made,
+    setMade: (keyId: string) => remember(() => ({ made: keyId })),
     stepsOpen: stepsOpen(memory, status?.sources),
     byHand: memory.byHand === true,
     /** Leaves the shared shortcut for the manual steps, or goes back. The ticks stay: the steps the two share keep theirs. */

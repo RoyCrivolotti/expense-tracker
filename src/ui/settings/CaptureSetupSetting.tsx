@@ -109,7 +109,7 @@ function SetupOnThisDevice() {
         onByHand={() => switchTo(true)}
         onBack={byHand && (connectUrl ?? shortcutUrl) !== null ? () => switchTo(false) : null}
       />
-      <CaptureKeySetting />
+      <CaptureKeySetting onMade={setup.setMade} />
     </>
   )
 }
@@ -162,7 +162,7 @@ function StepsCard({
         >
           <p className={tabStyles.settingHint}>{REQUIREMENT}</p>
           <p className={tabStyles.settingHint}>{shortcutUrl === null ? BY_HAND : FROM_LINK}</p>
-          <OlderFirst setup={setup} className={tabStyles.settingHint} />
+          <OlderFirst setup={setup} own={setup.made ? [setup.made] : []} className={tabStyles.settingHint} />
           {onBack ? (
             <div className={styles.switch}>
               <p className={tabStyles.settingHint}>

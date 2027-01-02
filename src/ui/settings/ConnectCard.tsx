@@ -3,7 +3,7 @@ import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { Card } from '../components/primitives'
 import tabStyles from '../tabs/tabs.module.css'
 import { Waiting, type NothingYet } from './CaptureSetupCheck'
-import { OPEN_SHORTCUT, SHORTCUT_NAME, type PhoneState } from './captureConnect'
+import { OPEN_SHORTCUT, SHORTCUT_NAME, handedIds, type PhoneState } from './captureConnect'
 import { lastCaptureText, overall } from './captureSetup'
 import styles from './ConnectCard.module.css'
 import { ConnectSteps, OlderFirst } from './ConnectSteps'
@@ -43,7 +43,7 @@ function Banks({ setup, sources, canAdd }: { setup: Setup; sources: readonly Sou
       ) : null}
       {canAdd ? (
         <>
-          <OlderFirst setup={setup} />
+          <OlderFirst setup={setup} own={handedIds(setup.handed)} />
           <a className={styles.second} href={OPEN_SHORTCUT}>
             Add a bank
           </a>

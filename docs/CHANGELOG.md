@@ -15,6 +15,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 ## January 2027 (Clearer steps for bank payments)
 
 - **If you already have a shortcut for your bank, Settings, Capture says to switch it off before you add the new one**, and where its switch is. With both on, each payment arrives twice. It says so again when you add a bank, and above the steps by hand.
+- **The steps by hand no longer take the shortcut you just made for an older one**, as they did if your bank's first notification was not a payment. That holds where you made its key in the same browser; elsewhere Keel cannot tell the two apart. The step about the switches now says to leave only one on for each bank.
 - **The steps by hand name what iOS 27 shows.** They are two fewer, and each one says what to tap. The notes about older iOS versions and untried screens are gone.
 
 ## January 2027 (Five small display faults)
