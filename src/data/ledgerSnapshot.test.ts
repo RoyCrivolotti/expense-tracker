@@ -13,6 +13,8 @@ import {
   loadLedgerSnapshot,
   saveLedgerSnapshot,
 } from './ledgerSnapshot'
+import { LEAVING_KEY, STILL_LEAVING_MS } from './leaving'
+import { noteLeaving } from './noteLeaving'
 import { SNAPSHOT_VERSION } from './offlineCache'
 import { noteNamed } from './unusedDays'
 
@@ -234,6 +236,7 @@ describe('an account that is no longer the one signed in, once the store has ope
         key: string,
         value: string,
       ) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
     })
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -257,5 +260,24 @@ describe('an account that is no longer the one signed in, once the store has ope
     noteAccountHere('u1042')
     expect(await late).toBeNull()
     expect(records().map((record) => record.owner)).toEqual(['u1042'])
+  })
+  it.each([
+    ['a moment after they asked to leave are not saved over the note', 0, false, null],
+    ['once the server has had its time are, and the note goes', STILL_LEAVING_MS, true, '2026-03'],
+  ])('rows that are read %s', async (_, ago, saved, opens) => {
+    noteAccountHere('u1041')
+    await noteLeaving('u1041', 'signed-out', Date.now() - ago)
+    localStorage.removeItem(LEAVING_KEY)
+    expect(await saveLedgerSnapshot('u1041', await held(), '2026-03')).toBe(saved)
+    expect((await loadLedgerSnapshot('u1041'))?.viewed ?? null).toBe(opens)
+  })
+  it('is not opened while they may have left, and stays where it is until the server has said', async () => {
+    noteAccountHere('u1041')
+    await saveLedgerSnapshot('u1041', await held(), '2026-03')
+    const stayed = await noteLeaving('u1041', 'signed-out')
+    expect(await loadLedgerSnapshot('u1041')).toBeNull()
+    stayed()
+    await fake.settled()
+    expect(await loadLedgerSnapshot('u1041')).not.toBeNull()
   })
 })

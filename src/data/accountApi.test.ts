@@ -15,6 +15,7 @@ const json = (
 ): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
 const removed = () => json({ error: 'gone', code: 'removed' }, 401, { 'www-authenticate': 'Keel-Session-Ended' })
+const noSession = () => json({ error: 'Not signed in' }, 401, { 'www-authenticate': 'Keel-Session' })
 
 let answer: () => Promise<Response>
 let fetchMock: ReturnType<typeof vi.fn>
@@ -97,7 +98,12 @@ describe('deleting', () => {
 
   it('a session ended for another reason meanwhile deleted nothing', async () => {
     answer = () => Promise.resolve(json({ code: 'everywhere' }, 401, { 'www-authenticate': 'Keel-Session-Ended' }))
-    expect(await deleteAccount()).toEqual({ outcome: 'signed-out' })
+    expect(await deleteAccount()).toEqual({ outcome: 'signed-out', why: 'everywhere' })
+  })
+
+  it('a session that ran out meanwhile deleted nothing either', async () => {
+    answer = () => Promise.resolve(noSession())
+    expect(await deleteAccount()).toEqual({ outcome: 'signed-out', why: 'unsaid' })
   })
 
   it.each([
@@ -123,6 +129,7 @@ describe('the check after an answer that said nothing', () => {
   it.each([
     ['the status answers', () => json({ status: 'allowed' }), 'there'],
     ['it says the account is gone', removed, 'gone'],
+    ['it knows no session any more, since the lost answer took the cookie', noSession, 'gone'],
     ['it says something else', () => json({ error: 'x' }, 500), 'unknown'],
   ])('when %s, it is %s', async (_, given, found) => {
     answer = () => Promise.resolve(given())

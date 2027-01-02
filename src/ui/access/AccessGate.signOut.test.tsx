@@ -96,16 +96,16 @@ const serverEnds = (code: string) => () => {
 
 describe('Sign out', () => {
   it.each([
-    ['is not reached', down],
-    ['fails', refused(500)],
-  ])('when the server %s, says that the person is still signed in, and changes nothing', async (_, answer) => {
+    ['is not reached', down, [`ledger:${ANA}`, 'left']],
+    ['fails', refused(500), [`ledger:${ANA}`]],
+  ])('when the server %s, says that the person is still signed in, and removes nothing', async (_, answer, kept) => {
     await openAccount()
     server.auth['sign-out'] = answer
     fireEvent.click(button(SIGN_OUT))
     await pass()
     expect(shows(STILL_SIGNED_IN)).toBe(true)
     expect(accountHere()).toBe(ANA)
-    expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
+    expect(savedKeys(server)).toEqual(kept)
     expect(isOff(button(SIGN_OUT))).toBe(false)
   })
 
@@ -154,7 +154,7 @@ describe('Sign out', () => {
     server.auth['sign-out'] = held.ask
     fireEvent.click(button(SIGN_OUT))
     await pass()
-    expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
+    expect(savedKeys(server)).toEqual([`ledger:${ANA}`, 'left'])
     expect(shows(SIGN_IN_HEADING)).toBe(false)
     held.answer(serverEnds('signed-out'))
     await pass()
@@ -335,8 +335,8 @@ describe('Sign out everywhere', () => {
     server.status = ranOut
     await confirm()
     expect(shows(reasonLine('everywhere'))).toBe(false)
-    expect(shows(/Your sign-in has ended/)).toBe(true)
-    expect(savedKeys(server)).toEqual([`ledger:${ANA}`])
+    expect(shows(reasonLine('unsaid'))).toBe(true)
+    expect(savedKeys(server)).toEqual([])
   })
 })
 

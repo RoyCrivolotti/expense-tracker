@@ -15,8 +15,11 @@ export type EndedWhy = 'signed-out' | 'everywhere' | 'removed' | 'connected' | '
 const WORDS: readonly string[] = ['signed-out', 'everywhere', 'removed', 'connected'] satisfies EndedWhy[]
 
 /** The word as the server sent it; anything this page does not know reads as no word. */
+export const whyOf = (code: unknown): EndedWhy =>
+  typeof code === 'string' && WORDS.includes(code) ? (code as EndedWhy) : 'unsaid'
+
 export function noteEndedWhy(code: unknown): void {
-  const why = typeof code === 'string' && WORDS.includes(code) ? (code as EndedWhy) : 'unsaid'
+  const why = whyOf(code)
   try {
     localStorage.setItem(KEY, why)
     unkept = null

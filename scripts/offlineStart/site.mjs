@@ -118,7 +118,7 @@ export async function startSite({ root, access = null, port = 0, signIn = null }
       return res.end()
     }
     const mode = req.headers['sec-fetch-mode'] ?? ''
-    state.requests.push({ path: url.pathname, mode })
+    state.requests.push({ path: url.pathname, mode, method: req.method })
     await (state.holding.get(url.pathname) ?? state.holding.get(`${mode} ${url.pathname}`) ?? state.holding.get('*'))
     const takes = state.slow.get(url.pathname)
     if (takes) await new Promise((resolve) => setTimeout(resolve, takes))

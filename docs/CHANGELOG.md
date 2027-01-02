@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Signing out with the tab closed at once)
+
+- **Signing out or deleting your account now holds even if you close Keel straight away.** If the tab went before Keel had heard back, the next person to open it on that device could still see your saved transactions. Now it opens on the sign-in screen and nothing of yours is kept.
+
 ## January 2027 (Signing in from two tabs at once)
 
 - **Two tabs signing in at the same moment both open.** One of them could stop at "Couldn't load expense data" and "Not

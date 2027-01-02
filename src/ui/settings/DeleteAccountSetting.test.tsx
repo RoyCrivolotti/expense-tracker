@@ -456,8 +456,18 @@ describe('the last question', () => {
     }
   })
 
-  it('a session ended meanwhile is left to the gate, which asks', async () => {
-    api.remove.mockResolvedValue({ outcome: 'signed-out' })
+  it('when nobody is signed in any more, closes the app without saying that the account was deleted', async () => {
+    api.remove.mockResolvedValue({ outcome: 'signed-out', why: 'unsaid' })
+    await backWithProof()
+    press('Delete account', sheet())
+    await waitFor(() => expect(signedOut).toHaveBeenCalledExactlyOnceWith('unsaid'))
+  })
+
+  it('leaves what is kept to the gate when somebody else has signed in meanwhile', async () => {
+    api.remove.mockImplementation(() => {
+      noteAccountHere('u8')
+      return Promise.resolve({ outcome: 'signed-out', why: 'unsaid' })
+    })
     await backWithProof()
     press('Delete account', sheet())
     await waitFor(() => expect(ask).toHaveBeenCalled())

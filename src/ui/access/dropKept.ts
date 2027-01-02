@@ -2,6 +2,7 @@ import { loadPart } from '#src/boot/loadPart.ts'
 import type { AccessStatusResponse } from '#src/data/accessApi.ts'
 import { accountHere, noteAccountHere, settleSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
+import { forgetLeaving, settleLeaving } from '#src/data/leaving.ts'
 import { noteProviderOf } from '#src/data/lastProvider.ts'
 import { countsDays, forgetDays, noteNamed } from '#src/data/unusedDays.ts'
 import { lacksExpenseAccess } from '#src/hubNavItems.ts'
@@ -53,6 +54,7 @@ export function dropEverything(): Promise<void> {
   forgetDays()
   forgetEveryonesSettings()
   noteUnfinished(true)
+  forgetLeaving()
   return forgetTheRest()
 }
 
@@ -87,6 +89,11 @@ export function heard(
   if (status.via === 'session' && !(unattended && countsDays(status.account)))
     noteNamed(status.account, status.idleDays)
   settleSigningIn(true)
+  if (settleLeaving(status.via === 'session' ? status.account : null))
+    void loadPart(() => import('#src/data/leftBeside.ts')).then(
+      (beside) => beside.forgetLeft(),
+      () => undefined,
+    )
   forgetEndedWhy()
   if (status.via === 'session') noteProviderOf(status)
   const opens = mayOpen(status)

@@ -10,7 +10,7 @@ when `entitlement.entitled` is `true`. `account` keys what the browser keeps; `e
 
 | The server says | The page |
 | --- | --- |
-| 401 `Keel-Session` to the status, or to a read of the ledger | keeps the saved copy and opens it read-only, with the notice that the sign-in has ended |
+| 401 `Keel-Session` to the status, or to a read of the ledger | keeps the saved copy and opens it read-only, with the notice that the sign-in has ended. Not when this browser had asked to sign out or to delete the account: [see below](#when-nobody-heard-the-answer) |
 | 401 `Keel-Session-Ended`, to any request | closes the app at once and drops every saved copy, the icon's number and the per-person settings, but not the [note of an import that stopped](./BEHAVIOR.md#csv-import-format), which says nothing of the rows. A browser that has lost its note of the account only drops the copies, when it was the status that said so, and gets the sign-in screen. The old address never sends it |
 | Any other 401, or a 403, to the status or a read of the ledger | refused: drops the saved copies, as at the old address |
 | The status, with `isNew` | shows [the screen that starts a ledger](./SIGN-IN-NEW-LEDGER.md) and nothing of the app |
@@ -182,3 +182,37 @@ browser's push subscription goes too, since the server cannot be asked to forget
 session counts as signed out here, but it cannot end the person's others, so "Sign out everywhere" then goes to the
 saved copy with its notice instead. With no network both are off. Every other device hears
 `Keel-Session-Ended` the next time it reaches the server, and drops its copy then.
+
+### When nobody heard the answer
+
+The server's answer to a sign-out or a deletion takes the session's cookie with it, and the tab can be gone before the
+page has read it: closed, loaded again, or ended by the phone. The next start then has no cookie, so the server can only
+say `Keel-Session`, as of a session that ran out, and that opens the saved copy. So the page writes `keel:leaving`
+before it sends the request: when, the account, and which of the two it was (`src/data/noteLeaving.ts` writes it,
+`src/data/leaving.ts` reads it). The request is sent with `keepalive`, so the browser finishes it when the tab is closed on
+it. While the note is there:
+
+- **no copy of that account is opened**, with a network or without. It is not removed either, since with no word from the
+  server nothing may have been ended;
+- **`Keel-Session` to the status counts as `Keel-Session-Ended`**: everything goes, and the sign-in screen says that the
+  person is signed out, or that the account was deleted. After a day it says only the first, since the session may have
+  run out by then and nothing have been deleted.
+
+Another window may be open on the ledger still. When it asks to leave too, the server answers that nobody is signed in, and
+it drops everything as well, without saying that anything was ended elsewhere or deleted. The same goes for a session that
+had run out by itself: whoever presses one of the three does not want the ledger left on the device.
+
+The note goes with everything else, when someone signs in, and when the status names
+the person a minute or more after it was written. When the server refuses the request, what was there before is put back:
+nothing, or the note of a window that was closed. Any sooner the server may still be at it. So a sign-out that failed for
+want of a network, which the page says, also keeps the copy shut until the server has next been reached.
+
+`localStorage` is not enough for it by itself:
+
+- **Chromium writes it to the disk up to a minute late**, and a browser that is killed before then forgets it. So the note
+  is kept beside the copy as well, in the IndexedDB store, in a transaction the browser says is on the disk. A start that
+  finds only that one opens no copy, and writes the first one again for the next answer of the server. It goes
+  when the first is settled, or with rows the server sends a minute or more after it, which are then saved.
+- **The browser may refuse it**, its storage for the site being full or blocked. Then the request waits until the copy has
+  been removed, 2 seconds at most, so that there is none left to open. When the server then refuses, the copy comes back
+  with the next read of the ledger.

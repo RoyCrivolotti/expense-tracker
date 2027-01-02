@@ -7,6 +7,7 @@
 import { noteAccountHere, noteSignInOver, noteSigningIn } from '#src/data/accountHere.ts'
 import { forgetEndedWhy } from '#src/data/endedWhy.ts'
 import { noteLastProvider } from '#src/data/lastProvider.ts'
+import { forgetLeaving } from '#src/data/leaving.ts'
 import { noteSignedIn } from '#src/data/unusedDays.ts'
 import { appHere, signInThroughApp } from '#src/native/keelChannel.ts'
 import { noteProof } from './accountDeleting'
@@ -215,6 +216,7 @@ export async function finishTrip(
   }
   noteAccountHere(answer.account)
   noteSignedIn(answer.account)
+  forgetLeaving()
   noteSignInOver(true)
   forgetEndedWhy()
   if (!answer.isNew) noteLastProvider(trip.provider, stores.shared)

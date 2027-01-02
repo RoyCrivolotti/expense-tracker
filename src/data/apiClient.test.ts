@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAccessStatus } from './accessApi'
 import { noteAccountHere, openPageFor } from './accountHere'
+import { noteLeaving } from './noteLeaving'
 import {
   ApiError,
   NOT_SAVED_UNSUBSCRIBED,
@@ -200,6 +201,25 @@ describe('a 401 that says what became of the session', () => {
     expect(told).not.toHaveBeenCalled()
     // Whoever it is about, it came from the app's own sign-in, which has a screen to sign in at.
     expect(isOwnSignInWanted(error)).toBe(true)
+  })
+
+  it.each([
+    ['the person who asked to leave is told', 'u1041', '/api/access/status', 1],
+    ['and so when asked with nobody there', 'u1041', '/api/access/status?unattended', 1],
+    ['an answer to another request settles nothing', 'u1041', '/api/expenses/months', 0],
+    ['nor one sent before they had signed in', '', '/api/access/status', 0],
+  ])('that nobody is signed in is the end of a session that was left: %s', async (_, before, url, times) => {
+    noteAccountHere(before)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        noteAccountHere('u1041')
+        void noteLeaving('u1041', 'removed')
+        return Promise.resolve(response({}, { status: 401, headers: { 'WWW-Authenticate': 'Keel-Session' } }))
+      }),
+    )
+    expect(isSignInWanted(await failureOf(() => req(url)))).toBe(true)
+    expect(told).toHaveBeenCalledTimes(times)
   })
 
   it('is told no more to whoever stopped listening', async () => {

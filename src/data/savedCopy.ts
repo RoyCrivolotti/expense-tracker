@@ -4,14 +4,9 @@
  */
 import { mayHoldCopyOf } from './accountHere'
 import { COPY_LOOK_UP_MS } from './answerLimits'
-import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, withStore } from './offlineCache'
+import { leftNote, mayHaveLeft, recallLeaving } from './leftBeside'
+import { LEDGER_KEY_PREFIX, SNAPSHOT_VERSION, asked as ask, withStore } from './offlineCache'
 import { isCopyUnused } from './unusedDays'
-
-const ask = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
-  })
 
 interface Named {
   version?: number
@@ -30,8 +25,8 @@ export interface SavedCopy {
  * The person the saved copy is for, or null when there is none this build can open. Only a ledger's copy counts: the
  * copy an older build kept of the whole dataset (`latest`) is one the app can no longer open. Copies that name more
  * than one person name no one: nothing here can say which of them is holding the phone. Nor does one for an account that
- * is not the one this browser last signed in to, left by a clean-up that failed. A store that does not answer within a
- * few seconds counts as holding nothing.
+ * is not the one this browser last signed in to, left by a clean-up that failed, or for one that may have signed out or
+ * been deleted (`leaving.ts`). A store that does not answer within a few seconds counts as holding nothing.
  */
 export async function savedCopyHere(): Promise<SavedCopy | null> {
   if (typeof indexedDB === 'undefined') return null
@@ -48,7 +43,7 @@ export async function savedCopyHere(): Promise<SavedCopy | null> {
 
 async function lookUp(): Promise<SavedCopy | null> {
   try {
-    const copies = await withStore('readonly', async (store) => {
+    const { copies, left } = await withStore('readonly', async (store) => {
       const found = new Map<string, SavedCopy>()
       for (const key of await ask(store.getAllKeys())) {
         if (typeof key !== 'string' || !key.startsWith(LEDGER_KEY_PREFIX)) continue
@@ -56,10 +51,11 @@ async function lookUp(): Promise<SavedCopy | null> {
         if (record?.version !== SNAPSHOT_VERSION || !record.owner) continue
         found.set(record.owner, { owner: record.owner, unused: isCopyUnused({ ...record, owner: record.owner }) })
       }
-      return [...found.values()]
+      return { copies: [...found.values()], left: await leftNote(store) }
     })
+    recallLeaving(left)
     const [copy, another] = copies
-    return copy && !another && mayHoldCopyOf(copy.owner) ? copy : null
+    return copy && !another && mayHoldCopyOf(copy.owner) && !mayHaveLeft(copy.owner, left) ? copy : null
   } catch {
     return null
   }
@@ -85,7 +81,10 @@ export async function forgetUnusedCopy(): Promise<void> {
   }
 }
 
-/** Removes every copy, for a server that has said the person may not read it. The store holds nothing else. Never throws. */
+/**
+ * Removes every copy, for a server that has said the person may not read it, and the note that somebody asked to leave,
+ * which is all else the store holds. Never throws.
+ */
 export async function forgetSavedCopies(): Promise<void> {
   if (typeof indexedDB === 'undefined') return
   try {
