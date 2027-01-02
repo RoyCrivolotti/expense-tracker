@@ -709,7 +709,7 @@ describe('setting it up by hand instead', () => {
     await show()
     await press('Set it up by hand')
     expect(screen.getByText('1. Make a key and copy it')).toBeInTheDocument()
-    expect(screen.getByText('5. Add the action')).toBeInTheDocument()
+    expect(screen.getByText('4. Add the action')).toBeInTheDocument()
     expect(button('Make a key')).toBeInTheDocument()
     expect(screen.queryByText('Connected phones')).not.toBeInTheDocument()
     expect(button('Back to the shared shortcut')).toHaveFocus()
@@ -723,7 +723,7 @@ describe('setting it up by hand instead', () => {
     await press('Set it up by hand')
     first.unmount()
     render(<CaptureSetupSetting />)
-    expect(await screen.findByText('5. Add the action')).toBeInTheDocument()
+    expect(await screen.findByText('4. Add the action')).toBeInTheDocument()
     expect(button('Back to the shared shortcut')).not.toHaveFocus()
   })
 
@@ -731,7 +731,7 @@ describe('setting it up by hand instead', () => {
     status({ connectShortcutUrl: null })
     localStorage.setItem(MEMORY, JSON.stringify({ byHand: true }))
     render(<CaptureSetupSetting />)
-    await screen.findByText('5. Add the action')
+    await screen.findByText('4. Add the action')
     expect(screen.queryByRole('button', { name: 'Back to the shared shortcut' })).not.toBeInTheDocument()
   })
 })
@@ -768,7 +768,7 @@ describe('on each kind of device', () => {
 
   it.each([
     ['the steps of the older shared shortcut when there is one', LINK, '4. Paste your key'],
-    ['the steps by hand', null, '5. Add the action'],
+    ['the steps by hand', null, '4. Add the action'],
   ])('shows %s in the iPhone app, which cannot open Shortcuts from the page', async (_name, shortcutUrl, step) => {
     vi.stubGlobal('webkit', { messageHandlers: { keel: { postMessage: vi.fn() } } })
     status({ shortcutUrl })
