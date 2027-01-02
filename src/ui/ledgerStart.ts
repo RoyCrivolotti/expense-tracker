@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { COPY_LOOK_UP_MS, LEDGER_ANSWER_MS, NO_ANSWER, within } from '../data/answerLimits'
-import { isAccessDenied, isSignInWanted } from '../data/apiClient'
+import { isAccessDenied, isOwnSignInWanted, isSignInWanted } from '../data/apiClient'
 import type { LedgerSession } from '../data/ledgerSession'
 import { forgetLedgerSnapshot, loadLedgerSnapshot } from '../data/ledgerSnapshot'
 import { reason } from '../data/reason'
@@ -22,6 +22,11 @@ const COPY_WAIT_MS = 1000
  * there is nothing: as long as the sign-in screen looks for one, which is likely to have found it.
  */
 const LATE_COPY_MS = COPY_LOOK_UP_MS
+/**
+ * The pauses before the server is asked again who is signed in, for a read that was not sent, and so how often: one tab
+ * signing in needs one and a third needs another. A browser that cannot write down who is signed in would never send it.
+ */
+const ASK_AGAIN_MS = [0, 250, 500, 1000]
 const LATE = Symbol('late')
 type Copy = Awaited<ReturnType<typeof loadLedgerSnapshot>>
 
@@ -32,6 +37,11 @@ export interface StartOptions {
    * shown and the server is not read, since what it answered would be kept under a name nobody has confirmed.
    */
   standIn: boolean
+  /**
+   * Asks the server who is signed in, and resolves true when it names the owner: while another tab is finishing a
+   * sign-in, only once that is over. Undefined where no tab can sign someone in, at the old address.
+   */
+  confirm: () => (() => Promise<boolean>) | undefined
   /**
    * The server refused the person (a 401 or 403), whose copy is already forgotten and nothing of it shown, or said their
    * session has run out, which leaves both: whoever checks access asks it again.
@@ -75,16 +85,18 @@ export class LedgerStart {
   private quiet = false
   private readonly session: LedgerSession
   private readonly owner: string | undefined
+  private readonly confirm: StartOptions['confirm']
   private readonly onRefused: () => void
   private readonly state: StartState
 
   constructor(
     session: LedgerSession,
-    { owner, standIn, onRefused }: StartOptions,
+    { owner, standIn, confirm, onRefused }: StartOptions,
     state: StartState,
   ) {
     this.session = session
     this.owner = owner
+    this.confirm = confirm
     this.onRefused = onRefused
     this.state = state
     this.waitingForServer = standIn
@@ -195,7 +207,7 @@ export class LedgerStart {
     this.quiet = false
     this.arm(copy)
     try {
-      await (copy ? session.refresh() : session.open())
+      await this.ledger(copy)
     } catch (error) {
       if (this.live) this.failed(error, copy)
       return false
@@ -212,6 +224,30 @@ export class LedgerStart {
     state.setPhase('ready')
     if (copy) this.landedBehindCopy(before)
     return true
+  }
+
+  /**
+   * The ledger, read again after a read that was not sent because another tab was signing someone in
+   * (`hasChangedHands`): that is no word on this person. The wait for it is part of the read, so the limit runs on.
+   * When every read is refused though the server names them each time, the last refusal stands as any other does.
+   */
+  private async ledger(copy: boolean): Promise<void> {
+    const read = () => (copy ? this.session.refresh() : this.session.open())
+    for (const pause of ASK_AGAIN_MS) {
+      try {
+        return await read()
+      } catch (error) {
+        if (!isSignInWanted(error) || isOwnSignInWanted(error)) throw error
+        if (pause) await new Promise((resolve) => setTimeout(resolve, pause))
+        const confirm = this.confirm()
+        if (!confirm || !this.live) throw error
+        // Whatever else the server says of the person is the gate's to show, which has heard it too.
+        if (!(await confirm())) throw new Error(NO_ANSWER, { cause: error })
+        if (!this.live) throw error
+        this.arm(copy)
+      }
+    }
+    return read()
   }
 
   /** The limit passed. The copy says the server could not be reached; with none, the screen that offers to try again does. */
