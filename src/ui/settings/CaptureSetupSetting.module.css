@@ -173,10 +173,11 @@
 }
 
 /* The steps fold away as the rows of the Upcoming card do: the row track runs between 1fr and 0fr, and they leave
-   sight (and the find-in-page) only once folded. */
+   sight (and the find-in-page) only once folded. The row names its minimum because Safari otherwise keeps the old height
+   when the screen gets narrower, which hides the last step. */
 .fold {
   display: grid;
-  grid-template-rows: 1fr;
+  grid-template-rows: minmax(0, 1fr);
   visibility: visible;
   transition:
     grid-template-rows var(--motion-fold) var(--motion-ease-out),
@@ -184,7 +185,7 @@
 }
 
 .folded {
-  grid-template-rows: 0fr;
+  grid-template-rows: minmax(0, 0fr);
   visibility: hidden;
   transition:
     grid-template-rows var(--motion-fold) var(--motion-ease-in),
