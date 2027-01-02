@@ -125,6 +125,20 @@ function BulkEditSurface({
   )
 }
 
+/** What the question before a delete says, or null while nothing asks it. */
+function useDeleting(
+  actionsEnabled: boolean,
+  { pendingBatchDelete, hiddenCount, selected, selectedCount }: SelectionState,
+  { lookup }: ExpenseModel,
+) {
+  const count = selectedCount ?? selected.size
+  return useMemo(
+    () =>
+      actionsEnabled && pendingBatchDelete ? { count, hiddenCount, planCount: lookup.plansEmptiedBy(selected) } : null,
+    [actionsEnabled, pendingBatchDelete, count, hiddenCount, lookup, selected],
+  )
+}
+
 export function TransactionsSelectFooter({
   actionsEnabled,
   actions,
@@ -134,7 +148,7 @@ export function TransactionsSelectFooter({
   model,
   partial,
 }: TransactionsSelectFooterProps) {
-  const { selectMode, pendingBatchDelete, pendingBulkEdit, hiddenCount } = selection
+  const { selectMode, pendingBulkEdit, hiddenCount } = selection
   const count = selection.selectedCount ?? selection.selected.size
   const total = visibleIds.length
   const overrides = selection.bar
@@ -144,10 +158,7 @@ export function TransactionsSelectFooter({
     () => (selectMode ? { count, total, hiddenCount, partial: partial ?? false, overrides } : null),
     [selectMode, count, total, hiddenCount, partial, overrides],
   )
-  const deleting = useMemo(
-    () => (actionsEnabled && pendingBatchDelete ? { count, hiddenCount } : null),
-    [actionsEnabled, pendingBatchDelete, count, hiddenCount],
-  )
+  const deleting = useDeleting(actionsEnabled, selection, model)
   const describable = selection.describable !== false
   const editing = useMemo(
     () =>
@@ -176,6 +187,7 @@ export function TransactionsSelectFooter({
           <BatchDeleteConfirm
             count={shown.count}
             hiddenCount={shown.hiddenCount}
+            planCount={shown.planCount}
             onConfirm={() => void selection.confirmBatchDelete()}
             onCancel={selection.cancelBatchDelete}
           />

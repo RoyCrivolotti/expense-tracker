@@ -4,8 +4,7 @@
  * learns of or touches another person's, and the hash tells another sending of the request from another request.
  */
 import { SAVED_DIFFERENTLY, REQUEST_KEY_HEADER, readRequestKey } from '#src/domain/data/requestKey.ts'
-import { SavedDifferentlyError } from '#src/domain/data/savedRequest.ts'
-import type { InstallmentPlan, Transaction } from '#src/domain/types.ts'
+import { SavedDifferentlyError, type Saved } from '#src/domain/data/savedRequest.ts'
 import { guardSql } from './batchGuard'
 import { HttpError, json } from './http'
 import { mapAppError } from './mapAppError'
@@ -79,7 +78,7 @@ export function keyUnusedGuard(
  * (a month they filled), which would tell the page that nothing was saved. It is also the answer when the save was made
  * and the database's own answer was lost.
  */
-export async function saveOnce<T extends Transaction[] | InstallmentPlan>(steps: {
+export async function saveOnce<T extends Saved>(steps: {
   find: () => Promise<SavedRows | null | 'unsupported'>
   read: (ids: number[]) => Promise<T>
   save: () => Promise<T>
@@ -98,7 +97,7 @@ export async function saveOnce<T extends Transaction[] | InstallmentPlan>(steps:
 }
 
 /** What the key saved, or a refusal that carries it when this request asked for something else. */
-export async function answerSaved<T extends Transaction[] | InstallmentPlan>(
+export async function answerSaved<T extends Saved>(
   found: SavedRows,
   read: (ids: number[]) => Promise<T>,
 ): Promise<T> {

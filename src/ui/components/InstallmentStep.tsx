@@ -18,6 +18,16 @@ interface Props {
   amountCents: number
 }
 
+/** What the choice does to the plan the payment is on: Remove always says it, the others when that plan goes. */
+function LeavingNote({ model, editing, draft }: Pick<Props, 'model' | 'editing' | 'draft'>) {
+  if (!editing) return null
+  const goes = model.lookup.plansEmptiedBy([editing.id]) > 0
+  const moves = draft.mode === 'new' || (draft.mode === 'existing' && draft.planId !== editing.planId)
+  if (draft.mode !== 'unlink' && !(moves && goes)) return null
+  const plan = goes ? ', and the plan will be deleted' : ''
+  return <p className={styles.summary}>This payment will be removed from its plan{plan}.</p>
+}
+
 export function InstallmentStep({ model, editing, draft, set, error, amountCents }: Props) {
   const plans = model.dataset.installmentPlans
   const linked = editing?.planId != null
@@ -97,7 +107,7 @@ export function InstallmentStep({ model, editing, draft, set, error, amountCents
       {selected === 'existing' ? (
         <ExistingFields model={model} draft={draft} set={set} onSelectPlan={selectPlan} />
       ) : null}
-      {selected === 'unlink' ? <p className={styles.summary}>This payment will be removed from its plan.</p> : null}
+      <LeavingNote model={model} editing={editing} draft={draft} />
       {error ? <p className={formStyles.error}>{error}</p> : null}
     </div>
   )

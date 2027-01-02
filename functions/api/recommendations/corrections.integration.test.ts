@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANY_AMOUNT, MAX_CAPTURE_MERCHANTS } from '#src/domain/capture/merchants.ts'
 import { OTHER, OWNER } from '#functions/_shared/testing/expenseWorld.ts'
 import { migratedDatabase, newStats, sqliteD1 } from '#src/testing/sqliteD1.ts'
+import { REQUEST_KEY_HEADER } from '#src/domain/data/requestKey.ts'
+import { onRequestPost as postPlanOfPayment } from '#functions/api/expenses/transactions/[id]/plan.ts'
 import { correctionWorld, type CorrectionWorld } from '#functions/_shared/testing/correctionWorld.ts'
 
 let w: CorrectionWorld
@@ -80,6 +82,49 @@ describe('a single edit', () => {
     await ok(w.edit(id, { amountCents: 430 }))
 
     expect(votes('corner bakery')).toEqual({ 'Bread@any': 1, 'Bread@430': 1 })
+  })
+
+  it('moves the votes when the payment is put on a plan, as the same edit without one does', async () => {
+    const save = (
+      day: string,
+      amountCents: number,
+    ) => w.save('Corner Sofas', { description: 'Sofa', amountCents, categoryId: food }, `2026-10-${day}T10:00:00Z`)
+    await save('01', 340)
+    const [planned, edited] = [await save('02', 9_000), await save('03', 9_000)]
+    const change = { description: 'Blue sofa', amountCents: 3_000, categoryId: gifts }
+    const plan = {
+      description: 'Blue sofa',
+      totalCount: 3,
+      amountCents: 3_000,
+      accountId: w.accountIds[0],
+      categoryId: gifts,
+      type: 'expense',
+      anchorBudgetMonth: '2026-11',
+      startInstallmentIndex: 1,
+      active: true,
+    }
+
+    const params = { id: String(planned) }
+    const body = { payment: change, plan, seenPlanId: null }
+    const headers = { [REQUEST_KEY_HEADER]: 'one-press-of-save' }
+    for (let i = 0; i < 3; i += 1) {
+      expect((await w.world.call(postPlanOfPayment, { method: 'POST', params, body, headers })).status).toBe(201)
+    }
+    expect(votes('corner sofas')).toEqual({
+      'Sofa@any': 2,
+      'Sofa@340': 1,
+      'Sofa@9000': 1,
+      'Blue sofa@any': 1,
+      'Blue sofa@3000': 1,
+    })
+    await ok(w.edit(edited, change))
+    expect(votes('corner sofas')).toEqual({
+      'Sofa@any': 1,
+      'Sofa@340': 1,
+      'Blue sofa@any': 2,
+      'Blue sofa@3000': 2,
+    })
+    expect(categoryOf('corner sofas', 'Blue sofa')).toBe(gifts)
   })
 
   it('gives the corrected category to the name when no later payment was saved under it', async () => {

@@ -157,8 +157,8 @@ text, the `+` seed, and the rows created automatically for credit-card plans.
 The Transactions tab is the single home for installments. Creating, attaching, moving, or unlinking a plan happens
 inside the transaction modal (add or edit): the "Installment plan" button swaps the modal body to an installment step
 where you pick None / New plan / Existing plan (plus Change plan / Remove on an already-linked row). A new plan is
-derived from the transaction's own fields, anchored to its budget month. Save applies the intent (create-plan-then-link,
-link, move, or unlink) via the standard create/update endpoints.
+derived from the transaction's own fields, anchored to its budget month. A new plan is saved together with its payment,
+new or already saved, in one request; link, move and unlink go through the standard create/update endpoints.
 
 Managing plans (progress, edit details, complete/reactivate, delete) lives behind the "Manage plans" button on the
 Installments card, which the Plans button above the transaction list opens as a sheet; "Manage plans" closes that sheet
@@ -186,9 +186,12 @@ confirm by hand; a debit-card installment is the only signal the app gets that m
 stay manual by design. Rows are inserted with `ON CONFLICT DO NOTHING` against the unique index, so concurrent loads
 never create a duplicate; one plan failing doesn't stop the others, and a failure never fails the load itself. When the
 final installment exists the plan is marked complete (`maybeCompletePlan`, which also runs after any transaction write
-that reaches the last installment; migration `0022` closed out plans that had already finished). Deleting an
-auto-created row gets it re-created on the next load while the plan is active and its month has come due; to stop the
-schedule, complete or delete the plan.
+that reaches the last installment; migration `0022` closed out plans that had already finished). Taking the only
+payment off a credit-card plan, or deleting it, deletes the plan in the same write (`deleteEmptiedPlanStatements`),
+since the next load would create the payment again, and a cancelled payment does not count; a debit plan stays. The
+question before a delete says so when the plan goes too, and so does the note under Remove, New plan and Change plan
+(`plansEmptiedBy`). Taking off or deleting the newest of several still gets it re-created while the plan is active and
+its month has come due; to stop the schedule, complete or delete the plan.
 
 Linking pre-existing rows: open the row, use the installment step, and attach it to the plan (index defaults to the
 plan's next open slot, overridable).

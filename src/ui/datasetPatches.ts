@@ -1,4 +1,4 @@
-import { planProgress } from '../domain/engine/installments'
+import { planProgress, withoutEmptiedPlans } from '../domain/engine/installments'
 import type { AccountStatement, CashActual, ExpenseDataset, Transaction, TransactionAttachment } from '../types'
 import { cloneDataset, redriveTransactions, upsertById } from './datasetPatchHelpers'
 
@@ -22,6 +22,16 @@ function reconcileInstallmentPlanCompletion(d: ExpenseDataset): void {
   d.installmentPlans = d.installmentPlans.map((plan) =>
     plan.active && planProgress(plan, d.transactions).complete ? { ...plan, active: false } : plan,
   )
+}
+
+/** Mirrors the server, which deletes a card's plan with its last payment (`withoutEmptiedPlans`). */
+function dropEmptiedPlans(
+  d: ExpenseDataset,
+  before: ExpenseDataset,
+): void {
+  const left = withoutEmptiedPlans(d.installmentPlans, d.accounts, before.transactions, d.transactions)
+  d.installmentPlans = left.plans
+  d.transactions = left.transactions
 }
 
 /** The rows with the added ones, newest first. One whose answer was lost may have been read since, and is there once. */
@@ -49,6 +59,7 @@ export function patchAfterTransactionUpdate(
 ): ExpenseDataset {
   const d = cloneDataset(dataset)
   d.transactions = d.transactions.map((t) => (t.id === txn.id ? txn : t))
+  dropEmptiedPlans(d, dataset)
   reconcileInstallmentPlanCompletion(d)
   return d
 }
@@ -62,6 +73,7 @@ export function patchAfterTransactionDelete(
   // Mirrors the server's cascade. Without it lookup.attachments() keeps
   // returning receipts for a transaction that no longer exists.
   d.attachments = d.attachments.filter((a) => a.transactionId !== id)
+  dropEmptiedPlans(d, dataset)
   return d
 }
 
@@ -83,6 +95,7 @@ export function patchAfterBulkDelete(
   const d = cloneDataset(dataset)
   d.transactions = d.transactions.filter((t) => !drop.has(t.id))
   d.attachments = d.attachments.filter((a) => !drop.has(a.transactionId))
+  dropEmptiedPlans(d, dataset)
   return d
 }
 

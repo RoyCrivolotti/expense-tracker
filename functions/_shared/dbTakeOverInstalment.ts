@@ -7,7 +7,8 @@ import { OF_KEY, ofKey } from './requestKeys'
  * Gives the person's payment the row the server filled in for it. A plan on a deferred card gets its due payments from
  * the next read of the ledger (`dbInstallmentBackfill.ts`), and the page reads as soon as the plan is made, so the
  * payment the plan was made with may be there, from the plan's own figures, before the person's own arrives. That row
- * and theirs are one payment.
+ * and theirs are one payment. Only an app opened before the two were one request sends them so
+ * (`dbPaymentWithPlan.ts`).
  *
  * Only under the key that made the plan, which is the same press of Add. In any other plan the payment is a second one
  * with a number already taken, and is refused. `label` is what gives the key's rows their flag's label, in the same

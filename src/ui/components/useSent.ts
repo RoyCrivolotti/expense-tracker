@@ -33,7 +33,7 @@ export function useSent({
   const [state, setState] = useState<{ sent: Sent; lost: boolean } | null>(() =>
     seed?.sent ? { sent: { input: seed.sent, id: undefined, intent: undefined, form, draft }, lost: true } : null,
   )
-  // The plan goes first, so it can be saved when the payment is not.
+  // A new plan goes in one request with its payment, so when one of them may be saved, so may the other.
   const plan = state?.sent.intent?.kind === 'new' ? ' and its installment plan' : ''
   const what = state && adds(state.sent) ? sentAs([state.sent.input], format) + plan : null
   const unanswered = state?.lost ? state.sent : null

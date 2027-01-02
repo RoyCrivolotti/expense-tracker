@@ -1,6 +1,7 @@
 import { AMOUNT_SIGN_MESSAGE, amountSignAllowed } from '../domain/data/amountSign'
 import type { NewTransaction } from '../domain/data/dataSource'
 import { withoutSettlement } from '../domain/engine/flagGroups'
+import { withoutEmptiedPlans } from '../domain/engine/installments'
 import type { StoredTransaction, Transaction } from '../domain/types'
 import { RepoHttpError } from './repoHttpError'
 import { dropAttachmentsFor } from './inMemoryAttachments'
@@ -31,6 +32,16 @@ export function releaseSettledBy(
   store.transactions = store.transactions.map((row) =>
     row.settledBy != null && gone.has(row.settledBy) ? withoutSettlement(row) : row,
   )
+}
+
+/** Mirrors the D1 adapter: a card's plan goes with its last payment. */
+function dropEmptiedPlans(
+  store: OwnerStore,
+  before: readonly StoredTransaction[],
+): void {
+  const left = withoutEmptiedPlans(store.installmentPlans, store.accounts, before, store.transactions)
+  store.installmentPlans = left.plans
+  store.transactions = left.transactions
 }
 
 /**
@@ -139,8 +150,9 @@ export const updateTransaction: Op<'updateTransaction'> = (
       updated = { ...updated, planId: link.planId, installmentIndex: link.installmentIndex }
     }
   }
-  const index = store.transactions.findIndex((row) => row.id === id)
-  store.transactions[index] = updated
+  const before = store.transactions
+  store.transactions = before.map((row) => (row.id === id ? updated : row))
+  dropEmptiedPlans(store, before)
   return Promise.resolve(deriveOne(updated, store.accounts, store.statements, store.transactionLabels))
 }
 
@@ -150,9 +162,10 @@ export const deleteTransaction: Op<'deleteTransaction'> = (
   id,
 ) => {
   const store = state.storeFor(owner)
-  const index = store.transactions.findIndex((row) => row.id === id)
-  if (index < 0) return Promise.resolve()
-  store.transactions.splice(index, 1)
+  const before = store.transactions
+  if (!before.some((row) => row.id === id)) return Promise.resolve()
+  store.transactions = before.filter((row) => row.id !== id)
+  dropEmptiedPlans(store, before)
   store.transactionLabels = store.transactionLabels.filter((tl) => tl.transactionId !== id)
   // Mirrors the D1 cascade; without it the double would let a transaction
   // go while leaving attachment rows the real backend removes.
@@ -168,10 +181,11 @@ export const deleteTransactions: Op<'deleteTransactions'> = (
 ) => {
   const store = state.storeFor(owner)
   const idSet = new Set(ids)
-  const before = store.transactions.length
-  store.transactions = store.transactions.filter((row) => !idSet.has(row.id))
+  const before = store.transactions
+  store.transactions = before.filter((row) => !idSet.has(row.id))
+  dropEmptiedPlans(store, before)
   store.transactionLabels = store.transactionLabels.filter((tl) => !idSet.has(tl.transactionId))
   dropAttachmentsFor(state, owner, store, ids)
   releaseSettledBy(store, ids)
-  return Promise.resolve(before - store.transactions.length)
+  return Promise.resolve(before.length - store.transactions.length)
 }

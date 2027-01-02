@@ -76,6 +76,8 @@ const PORT_METHODS = {
   activateScenario: true,
   deleteScenario: true,
   createInstallmentPlan: true,
+  createTransactionWithPlan: true,
+  addPlanToTransaction: true,
   updateInstallmentPlan: true,
   deleteInstallmentPlan: true,
   createWealthAccount: true,
