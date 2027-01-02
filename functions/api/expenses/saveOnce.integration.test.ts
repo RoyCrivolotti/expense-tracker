@@ -184,6 +184,8 @@ describe('payments sent more than once with one key', () => {
   })
 
   it('saves and answers just as with no key, labels and stored columns included', async () => {
+    // The database stamps each row by its own clock, to the second, which can tick over between the two savings.
+    sqlite.function('datetime', (_now) => '2026-03-02 09:00:00')
     const plain = (rows: Transaction[]) => rows.map(({ id: _id, ...row }) => row)
     const rows = rowsFor(OWNER, 20)
     const keyed = await rowsIn(await sendAll(rows, newKey()))

@@ -1,0 +1,85 @@
+name: Verify Goals on the real day
+
+# The Goals checks run on one fixed day, so a fault that only some days show (a month with a longer short name, two lines
+# that start to end in different years) does not turn every branch red, and nobody sees it either. Once a week this runs
+# the same checks on the day it really is. It belongs to no pull request and no release waits for it: a failure shows as a
+# failed run in the Actions list, and GitHub emails whoever last changed the schedule below.
+#
+# WebKit alone: it is the engine of the iPhone. Chromium would add half an hour for days that go wrong in both.
+on:
+  schedule:
+    - cron: '23 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  goals-real-day:
+    # A schedule only ever starts on the default branch, so the name is asked of a run by hand alone: a renamed branch
+    # would otherwise skip every weekly run with no sign of it.
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ENGINES: webkit
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-node-deps
+
+      - name: Cache the browser
+        id: browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('package-lock.json') }}
+
+      - name: Install the browser
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps webkit
+
+      - name: Install what the browser needs from the system
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps webkit
+
+      # Read once, so a run that passes midnight stays on one day.
+      - name: Read today's date
+        id: today
+        run: |
+          day=$(date +%F)
+          echo "CHECK_DAY=$day" >> "$GITHUB_ENV"
+          echo "::notice::The checks run on $day. To repeat one: TZ=UTC CHECK_DAY=$day ENGINES=webkit npm run verify:..."
+
+      # Each runs whatever the one before it found, so one failed run names every check that failed.
+      - name: The Goals page
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:goals-desktop
+
+      - name: The app's header
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:app-header
+
+      - name: The app's mark
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:logo-press
+
+      - name: The plan chart's card
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:chart-tooltip
+
+      - name: The chips above the plan chart
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:line-chips
+
+      - name: The list of a year under the plan chart
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:year-list
+
+      - name: The plan chart by touch
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:chart-gestures
+
+      - name: The tables with a fixed first column
+        if: ${{ !cancelled() && steps.today.outcome == 'success' }}
+        run: npm run verify:fixed-column

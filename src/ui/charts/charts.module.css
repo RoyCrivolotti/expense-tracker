@@ -405,9 +405,11 @@
   visibility: hidden;
   pointer-events: none;
 }
-/* A panel over a control: a press on it stops there, and a hold on it selects none of its words. */
+/* A panel over a control: a press on it stops there, and a hold on it selects none of its words. It answers a click, so
+   Safari would flash grey over it at every tap. */
 .tooltipSolid {
   pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
 }

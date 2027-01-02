@@ -108,7 +108,11 @@ const previousArrow = () => reachableButton(document.body, 'Previous payment')
 const nextArrow = () => reachableButton(document.body, 'Next payment')
 const amount = () => shown().getByLabelText<HTMLInputElement>(/amount/i).value
 
-beforeEach(() => setMotionDisabledForTests(true))
+beforeEach(() => {
+  setMotionDisabledForTests(true)
+  // Just after the payments came in: the form asks before it saves in a month far from today's.
+  vi.setSystemTime('2026-11-15T12:00:00.000Z')
+})
 afterEach(() => vi.useRealTimers())
 
 describe('the review sheet’s pager', () => {

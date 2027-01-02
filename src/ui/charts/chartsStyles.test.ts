@@ -40,6 +40,13 @@ describe('a docked tooltip', () => {
   })
 })
 
+describe('a chart tooltip over a control', () => {
+  // No browser the checks run in draws the highlight, so only the rule can be tested.
+  it('does not flash grey in Safari when it is tapped', () => {
+    expect(rule('.tooltipSolid')).toMatch(/-webkit-tap-highlight-color:\s*transparent\s*;/)
+  })
+})
+
 describe('a chart figure', () => {
   it('draws no box of its own inside the card that holds it', () => {
     const body = rule('.figure')
