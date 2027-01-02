@@ -87,6 +87,17 @@ const onScreen = (page) =>
     })
     .catch((error) => String(error).split('\n')[0])
 
+/** Waits until `site` has been asked for nothing for a second: what a page fetches as it opens can come late. */
+async function quiet(site) {
+  let asked = site.state.requests.length
+  let since = Date.now()
+  return until(() => {
+    const now = site.state.requests.length
+    if (now !== asked) [asked, since] = [now, Date.now()]
+    return Promise.resolve(Date.now() - since >= 1_000)
+  })
+}
+
 const built = readdirSync(join(DIST, 'assets')).filter((name) => /\.(js|css)$/.test(name))
 const fileOf = (name) => {
   const found = built.filter((file) => file.startsWith(`${name}-`) && file.endsWith('.js'))
@@ -598,13 +609,19 @@ async function lateStylesheet(
     for (const gone of ['/', ...built.map((file) => `/assets/${file}`)]) site.state.failing.set(gone, 'cut')
     goOffline()
     const still = await until(() => covered(offline.page))
+    const pressedAt = site.state.requests.length
     await retryButton(offline.page).last().click()
-    await offline.page.waitForTimeout(1_500)
+    // The message's own button is off until the press has come to nothing, however long that takes. `told` would be content
+    // with the one of the app underneath.
+    const back = startMessage(offline.page).locator('button:not([aria-disabled=true])')
+    const over = await until(async () => (await back.count()) > 0)
+    // One that was asked for and came to nothing leaves the same page on the screen, so the server is asked too.
+    const reloads = site.state.requests.slice(pressedAt).filter(({ path, mode }) => path === '/' && mode === 'navigate')
     check(
       where,
       'with the network gone says so, and a press keeps the page',
-      still && (await told(offline.page)) === UNREACHABLE && offline.loads.count === 1,
-      `${offline.loads.count} loads; ${await onScreen(offline.page)}`,
+      still && over && (await told(offline.page)) === UNREACHABLE && reloads.length === 0 && offline.loads.count === 1,
+      `${reloads.length} reloads asked for, ${offline.loads.count} loads; ${await onScreen(offline.page)}`,
     )
     await offline.context.close()
   } finally {
@@ -866,7 +883,10 @@ async function filesThatNeverCome(
         check(
           where,
           'and opens by itself when it comes after all',
-          (await until(() => stop.there(page).isVisible())) && (await told(page)) === null,
+          // Together: the app is under the message before its styles have come, and the message goes when they have.
+          await until(
+            async () => (await stop.there(page).isVisible()) && (await told(page)) === null && !(await covered(page)),
+          ),
           await onScreen(page),
         )
       } finally {
@@ -1147,7 +1167,7 @@ async function twoBuildsInTurn(
   page.on('domcontentloaded', () => (site.state.root = site.state.root === DIST ? other : DIST))
   try {
     await page.goto(site.origin)
-    const said = await until(async () => (await told(page)) === UNREACHABLE)
+    const said = await until(async () => (await told(page)) === UNREACHABLE && loads.count === 3)
     await page.waitForTimeout(1_500)
     check(where, 'reload once each, and then say so', said && loads.count === 3, `${loads.count} loads`)
   } finally {
@@ -1268,11 +1288,13 @@ async function dashboardChartOnAPhone(
       drawn && figures.every((f) => /\d/.test(f)),
       `${figures}`,
     )
+    // At rest first: what the page asks for as it opens is not the choice's doing, and the months that are still to come
+    // are in the average once they have.
+    await settled(healthy.page)
+    await until(() => Promise.resolve(site.state.requests.some(({ path }) => path === fileOf('TransactionModalReady'))))
+    await quiet(site)
     const typical = await dashedLine(healthy.page)
     check(engine, 'the chart is set against a typical month', /^\d+-month average/.test(typical), typical)
-    // At rest first, so what the page asks for as it opens is not taken for the choice's doing.
-    await settled(healthy.page)
-    await healthy.page.waitForTimeout(1_000)
     const mark = site.state.requests.length
     await choice(healthy.page).getByRole('radio', { name: 'Last month' }).click()
     const before = await until(async () => !/average/.test(await dashedLine(healthy.page)))
@@ -1941,6 +1963,10 @@ async function signInLeftElsewhere(
       try {
         await page.goto(own.site.origin)
         await sees(page, rowOf(ANA))
+        // The open app goes on to fetch the files of its other screens. On Linux, WebKit's network process can crash when
+        // a page whose requests go through Playwright (`stayLocal`) is left with some on their way: the next load then
+        // never comes, or comes twice.
+        await quiet(own.site)
         if (!isIn) {
           own.signIn.loseSessions()
           own.site.state.failing.set(fileOf('SignInScreen'), 'page')
@@ -1968,7 +1994,12 @@ async function signInLeftElsewhere(
           )
           return
         }
-        check(where, 'says so, with a button', saidAt !== null && loads.count === from, await onScreen(page))
+        check(
+          where,
+          'says so, with a button',
+          saidAt !== null && loads.count === from,
+          `said at ${saidAt}, ${loads.count - from} more loads; ${await onScreen(page)}`,
+        )
         own.site.state.failing.clear()
         await retryButton(page).click()
         check(where, 'and the screen comes when asked again', await sees(page, 'Sign in to Keel'), await onScreen(page))

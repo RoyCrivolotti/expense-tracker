@@ -72,6 +72,28 @@ async function until(
   return false
 }
 
+/**
+ * Waits until `read` gives the same answer for `ms`, and returns that answer, or the last one when it never stays. For a
+ * page that is still moving: how long it takes to stop is the machine's doing, so no fixed wait is long enough.
+ */
+async function atRest(
+  read,
+  ms,
+) {
+  let last = await read()
+  let since = Date.now()
+  await until(async () => {
+    const now = await read()
+    if (JSON.stringify(now) !== JSON.stringify(last)) [last, since] = [now, Date.now()]
+    return Date.now() - since >= ms
+  })
+  return last
+}
+
+/** Waits until nothing on the page is being animated: a notice that is coming in is not yet where it will be. */
+const nothingMoves = (page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+
 /** Waits until the worker is installed, active and controlling the page. */
 async function controlled(page) {
   await page.evaluate(() => navigator.serviceWorker.ready)
@@ -745,8 +767,7 @@ async function readerKeepsPlaceIn(
     await page.mouse.move(180, 400)
     await page.mouse.wheel(0, 150)
     // On a busy machine the wheel moves the page some time after it was turned, and the place is not to be read before.
-    await until(async () => (await scrolled()) !== from, 5_000)
-    await page.waitForTimeout(500)
+    await until(async () => (await scrolled()) >= from + 150, 5_000)
     // A row that is no longer on the page has no place, and is not waited for. Read in one step inside the page: the
     // list is drawn again as the server's rows come, and a row found in one step from here can be gone by the next.
     const place = () =>
@@ -758,7 +779,7 @@ async function readerKeepsPlaceIn(
         }
         return { top, scrolled: window.scrollY }
       }, deepDescription(down))
-    const before = await place()
+    const before = await atRest(place, 500)
     check(
       where,
       'the reader is down the list, on the copy',
@@ -766,8 +787,12 @@ async function readerKeepsPlaceIn(
       JSON.stringify(before),
     )
 
-    const stays = async (what) => {
-      const after = await place()
+    /** The place is read once it has been the same for `ms`. */
+    const stays = async (
+      what,
+      ms,
+    ) => {
+      const after = await atRest(place, ms)
       check(
         where,
         what,
@@ -779,8 +804,7 @@ async function readerKeepsPlaceIn(
       const told = await until(() => says(page, 'Showing saved data'), LEDGER_ANSWER_MS + SLACK_MS)
       check(where, 'the banner comes', told)
       // Longer than it takes to fold in, and than the moment the place is held for.
-      await page.waitForTimeout(1_000)
-      await stays('the row being read has not moved for the banner')
+      await stays('the row being read has not moved for the banner', 1_000)
     }
 
     if (busyMs) await busyAfterGoingLive(page, busyMs)
@@ -794,8 +818,7 @@ async function readerKeepsPlaceIn(
     const asked = () => site.state.requests.slice(askedBefore).filter((request) => request.path === LIST).length
     check(where, 'the list reads its pages', await until(() => asked() >= pages, 15_000), `${asked()} of ${pages}`)
     // The last page is on its way: longer than it takes to come, and than the moment the place is held for.
-    await page.waitForTimeout(1_500 + pageMs)
-    await stays('the row being read is where it was, to within a few pixels')
+    await stays('the row being read is where it was, to within a few pixels', 1_500 + pageMs)
     check(where, 'and what was typed in the search box is still there', (await search.inputValue()) === 'corner')
   } finally {
     await context.close()
@@ -1527,7 +1550,9 @@ async function newVersionInTwoTabs(
   try {
     site.state.root = next
     await Promise.all(tabs.map((tab) => comeBackTo(tab)))
-    const landed = await until(async () => (await Promise.all(tabs.map(isNext))).every(Boolean))
+    const landed = await until(
+      async () => (await Promise.all(tabs.map(isNext))).every(Boolean) && loads.every(({ count }) => count > 0),
+    )
     for (let i = 0; i < 3; i++) {
       await new Promise((resolve) => setTimeout(resolve, 1_500))
       await Promise.all(tabs.map((tab) => comeBackTo(tab)))
@@ -1582,6 +1607,8 @@ async function newVersionOverDecisions(
     check(where, 'they can still be undone', replaced && early === 0 && !(await isNext(page)), `${early} sent`)
     await leave(page)
     const landed = await until(() => isNext(page))
+    await until(() => sent().length >= 2)
+    // And a moment in which one of them would be sent again.
     await new Promise((resolve) => setTimeout(resolve, 2_000))
     check(
       where,
@@ -1697,8 +1724,7 @@ async function sessionEndedOverCopy(
       (await savedKeys(page)).join(', '),
     )
 
-    // Long enough for the notice to have come in and stopped moving.
-    await page.waitForTimeout(600)
+    await nothingMoves(page)
     const [box, tabs] = [
       await notice.boundingBox(),
       await page.getByRole('button', { name: 'Transactions' }).boundingBox(),
@@ -1826,8 +1852,10 @@ async function signInEndedNarrowLargeText(
     )
     release()
     await page.getByRole('button', { name: 'Transactions' }).click()
-    // Long enough for the notice to have come in and stopped moving, and the list to have drawn.
-    await page.waitForTimeout(800)
+    // The list is there too, for the end of the page to be its end.
+    await page.getByPlaceholder(/Description, notes or amount/).waitFor()
+    await page.getByText(deepDescription(1), { exact: true }).first().waitFor()
+    await nothingMoves(page)
     const cut = await notice.evaluate((el) =>
       [...el.querySelectorAll('div')]
         .filter((part) => part.scrollWidth > part.clientWidth + 1)
@@ -1853,16 +1881,19 @@ async function signInEndedNarrowLargeText(
         button.y + button.height <= box.y + box.height,
       JSON.stringify({ box, button, tabs }),
     )
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await page.waitForTimeout(400)
-    const top = (await notice.boundingBox())?.y ?? 0
-    const last = await page.evaluate(() =>
-      Math.max(
-        ...[...document.querySelectorAll('main *')]
-          .filter((el) => el.children.length === 0 && el.getBoundingClientRect().height > 0)
-          .map((el) => el.getBoundingClientRect().bottom),
-      ),
-    )
+    /** Scrolls to the end, which goes further down when more of the list is drawn, and reads what is there. */
+    const atTheEnd = async () => {
+      const last = await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight)
+        return Math.max(
+          ...[...document.querySelectorAll('main *')]
+            .filter((el) => el.children.length === 0 && el.getBoundingClientRect().height > 0)
+            .map((el) => el.getBoundingClientRect().bottom),
+        )
+      })
+      return { last, top: (await notice.boundingBox())?.y ?? 0 }
+    }
+    const { last, top } = await atRest(atTheEnd, 400)
     check(where, 'and the last line of the page, scrolled to the end, is above it', last <= top, `${last} > ${top}`)
   } finally {
     await context.close().catch(() => undefined)
@@ -2780,7 +2811,7 @@ async function ownSignInMarkAndBox(
       await setOnline(page, false)
       const words = page.getByText(OFFLINE)
       await words.waitFor({ timeout: 5_000 })
-      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      await nothingMoves(page)
       const box = await boxOf(words)
       check(
         where,
@@ -2808,7 +2839,7 @@ async function ownSignInMarkAndBox(
       const why = page.getByText('You were signed out on all your devices.')
       await why.waitFor({ timeout: 10_000 })
       await openingGone(page)
-      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      await nothingMoves(page)
       const other = await boxOf(why)
       check(
         where,
@@ -3295,7 +3326,12 @@ async function ownSignInOverSomeonesCopy(
       await signInWithGoogle(own, page, BEN)
       await page.waitForTimeout(ACCESS_ANSWER_MS + 1_000)
       check(where, 'while the answer is held her row is not shown', !(await rowSeen(page)))
-      check(where, 'and the tab left open on her copy has taken it down', !(await says(left, rowOf(ANA))))
+      check(
+        where,
+        'and the tab left open on her copy has taken it down',
+        await until(async () => !(await says(left, rowOf(ANA))), 5_000),
+        await left.locator('body').innerText(),
+      )
       release()
       check(
         where,
@@ -3388,7 +3424,7 @@ async function ownSignInAgainInAnotherTab(
     check(where, 'once', (await form.getByText(NOT_SAVED).count()) === 1, `${await form.getByText(NOT_SAVED).count()}`)
     check(where, 'and keeps what was typed', (await amount.inputValue()) === '12')
     await save.scrollIntoViewIfNeeded()
-    await form.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+    await nothingMoves(form)
     const reached = await save.evaluate((button) => {
       const { x, y, width, height } = button.getBoundingClientRect()
       return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
@@ -3737,7 +3773,7 @@ async function ownSignInAgainNarrow(
       await card.getByRole('button', { name: 'Sign out everywhere' }).click()
       const question = page.getByRole('alertdialog')
       await question.waitFor()
-      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      await nothingMoves(page)
       await whole('the question', question)
       await reachable('the question', question)
       signIn.loseSessions()
