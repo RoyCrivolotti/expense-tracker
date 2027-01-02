@@ -81,7 +81,10 @@ export function ConnectCard({
       <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />
     </div>
   )
-  const check = <Waiting setup={setup} nothingYet={NOTHING_YET[phone.state]} />
+  // After Connect again too, on a phone that was connected already: what to tap in Shortcuts is the same.
+  const check = (
+    <Waiting setup={setup} nothingYet={NOTHING_YET[phone.waiting ? 'asked' : phone.state]} asking={phone.waiting} />
+  )
   const banks = <Banks sources={sources} canAdd={phone.state === 'connected'} />
   return (
     <Card title="Bank payments, filled in for you">

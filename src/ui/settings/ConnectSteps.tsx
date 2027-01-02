@@ -104,7 +104,12 @@ function ConnectStep({ phone, device, added }: Omit<StepProps, 'setup'>) {
           {phone.failed}
         </p>
       ) : null}
-      <p>{connected ? 'Do this if you add the shortcut again.' : 'Shortcuts opens and asks you to tap OK.'}</p>
+      {/* While it waits the box says this too, but it can be above the top of the screen. */}
+      <p>
+        {connected && !phone.waiting
+          ? 'Do this if you add the shortcut again.'
+          : 'Shortcuts opens and asks you to tap OK.'}
+      </p>
     </Step>
   )
 }

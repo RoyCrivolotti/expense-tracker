@@ -391,6 +391,29 @@ describe('connecting again', () => {
     expect(ticked()).toBeInTheDocument()
   })
 
+  it.each([
+    ['no payment yet', [], 'Connected, waiting for the first payment'],
+    ['payments arriving', [source('mybank', new Date().toISOString())], 'Last payment captured'],
+    ['payments that stopped', [source('mybank', MADE)], 'Nothing captured lately'],
+  ])('says what to tap in Shortcuts until the phone answers, with %s', async (_name, sources, otherwise) => {
+    connected()
+    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'first', replaces: [] }, steps: 'open' }))
+    status({ sources })
+    await show()
+    const underTheButton = () => screen.getByRole('button', { name: 'Connect again' }).nextElementSibling
+    expect(screen.getByText(otherwise)).toBeInTheDocument()
+    expect(underTheButton()).toHaveTextContent('Do this if you add the shortcut again.')
+    await press('Connect again')
+    expect(await screen.findByText('Waiting for the shortcut')).toBeInTheDocument()
+    expect(underTheButton()).toHaveTextContent('Shortcuts opens and asks you to tap OK.')
+    expect(screen.getByText(/In Shortcuts, tap OK, then Allow if it asks/)).toBeInTheDocument()
+    expect(screen.queryByText(otherwise)).not.toBeInTheDocument()
+    await sends('made-1')
+    expect(await screen.findByText(otherwise)).toBeInTheDocument()
+    expect(screen.queryByText('Waiting for the shortcut')).not.toBeInTheDocument()
+    expect(underTheButton()).toHaveTextContent('Do this if you add the shortcut again.')
+  })
+
   // A first hello whose answer is lost looks connected here while the phone has no key: only connecting again helps.
   it.each([
     ['has not answered yet', null],
@@ -471,7 +494,6 @@ describe('connecting again', () => {
     await back()
     const unchanged = async () => {
       expect(await screen.findByText('This iPhone is connected')).toBeInTheDocument()
-      expect(screen.queryByText('Waiting for the shortcut')).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Add a bank' })).toBeInTheDocument()
       expect(phones()).toEqual([
         expect.stringMatching(/^iPhone, .*not connected yet/),
@@ -484,6 +506,7 @@ describe('connecting again', () => {
     touch('first')
     await show()
     await unchanged()
+    expect(screen.queryByText('Waiting for the shortcut')).not.toBeInTheDocument()
     expect(ticked()).toBeInTheDocument()
     expect(asked.filter((a) => a.startsWith('revoke'))).toEqual([])
   })

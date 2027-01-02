@@ -94,9 +94,12 @@ export interface NothingYet {
 export function Waiting({
   setup,
   nothingYet,
+  asking = false,
 }: {
   setup: Pick<ReturnType<typeof useCaptureSetup>, 'status' | 'keys' | 'recheck' | 'error'>
   nothingYet?: NothingYet
+  /** The person has to do something in Shortcuts now, which leads over what arrived before. */
+  asking?: boolean
 }) {
   // A read that has not landed, or failed, says nothing about the phone: the card shows the error line, never a claim.
   if (setup.error) return null
@@ -108,7 +111,7 @@ export function Waiting({
     )
   }
   const status = overall(setup.status.sources)
-  const state = sourceState(status, new Date())
+  const state = asking ? 'waiting' : sourceState(status, new Date())
   const known = state === 'waiting' ? nothingYet : undefined
   const neverUsed = setup.keys !== null && setup.keys.length > 0 && setup.keys.every((k) => !k.lastUsedAt)
   return (
