@@ -391,6 +391,17 @@ describe('connecting again', () => {
     expect(ticked()).toBeInTheDocument()
   })
 
+  // A first hello whose answer is lost looks connected here while the phone has no key: only connecting again helps.
+  it.each([
+    ['has not answered yet', null],
+    ['has answered, and no payment came', MADE],
+  ])('ends on connecting again when the phone %s', async (_name, lastUsedAt) => {
+    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'first', replaces: [] } }))
+    keys = [key('first', 'iPhone, 1 Nov', lastUsedAt)]
+    await show()
+    expect(screen.getByText(/, then tap Connect again\.$/)).toBeInTheDocument()
+  })
+
   it('remembers every key a refused question left behind, and clears them together', async () => {
     connected()
     keys = keys.slice(0, 1)
