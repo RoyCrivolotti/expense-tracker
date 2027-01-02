@@ -16,7 +16,7 @@ const NOTHING_YET: Record<PhoneState, NothingYet> = {
   none: { title: 'Not connected yet', body: 'Do the two steps above first.' },
   asked: {
     title: 'Waiting for the shortcut',
-    body: `In Shortcuts, tap OK, then Allow if it asks. If it can\u2019t find the shortcut, check that its name is still \u201c${SHORTCUT_NAME}\u201d, then tap Connect again.`,
+    body: `In Shortcuts, tap OK, then Allow if it asks. If you tapped Don\u2019t Allow, tap Connect again. If it can\u2019t find the shortcut, check that its name is still \u201c${SHORTCUT_NAME}\u201d, then tap Connect again.`,
   },
   connected: {
     title: 'Connected, waiting for the first payment',

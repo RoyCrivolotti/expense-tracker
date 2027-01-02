@@ -410,7 +410,9 @@ describe('connecting again', () => {
     await press('Connect again')
     expect(await screen.findByText('Waiting for the shortcut')).toBeInTheDocument()
     expect(underTheButton()).toHaveTextContent('Shortcuts opens and asks you to tap OK.')
-    expect(screen.getByText(/In Shortcuts, tap OK, then Allow if it asks/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/In Shortcuts, tap OK, then Allow if it asks\. If you tapped Don’t Allow, tap Connect again\./),
+    ).toBeInTheDocument()
     expect(screen.queryByText(otherwise)).not.toBeInTheDocument()
     await sends('made-1')
     expect(await screen.findByText(otherwise)).toBeInTheDocument()
