@@ -25,6 +25,7 @@ beforeAll(() => {
 function chart(
   spent: number[],
   openMonth = '2027-01',
+  selectedMonth = `2026-${String(spent.length).padStart(2, '0')}`,
 ) {
   const series = spent.map((s, i) => ({
     month: `2026-${String(i + 1).padStart(2, '0')}`,
@@ -33,7 +34,7 @@ function chart(
   return (
     <TrendChart
       model={buildTrendModel(series, new Map())}
-      selectedMonth={series.at(-1)!.month}
+      selectedMonth={selectedMonth}
       openMonth={openMonth}
       onSelectMonth={() => {}}
     />
@@ -142,7 +143,12 @@ describe('the room for the amounts beside the Trend chart', () => {
   const inCurrency = (
     currency: string,
     spent: number[],
-  ) => <MoneyFormatContext value={resolveMoneyFormat(currency, 'de-DE')}>{chart(spent)}</MoneyFormatContext>
+    selectedMonth?: string,
+  ) => (
+    <MoneyFormatContext value={resolveMoneyFormat(currency, 'de-DE')}>
+      {chart(spent, undefined, selectedMonth)}
+    </MoneyFormatContext>
+  )
   const attributes = (
     root: HTMLElement,
     selector: string,
@@ -188,6 +194,42 @@ describe('the room for the amounts beside the Trend chart', () => {
     expect(container.querySelector(`rect.${styles.trendSpend}`)).toHaveAttribute('x', '130')
     expect(screen.getByText('Jan')).toHaveAttribute('x', '139')
     expect(container.querySelector(`path.${styles.trendIncome}`)!.getAttribute('d')).toMatch(/^M139,/)
+  })
+
+  /** A month of 1.480.000 and the rest less: "1.000.000 €" is the longest amount, 11 letters. */
+  const months = (count: number) => Array.from({ length: count }, (_, i) => 1_480_000 - i * 90_000)
+  it.each([
+    { amounts: 'short', count: 12, px: 5, names: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec' },
+    {
+      amounts: 'as long as the names allow',
+      count: 12,
+      px: 6,
+      names: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec',
+    },
+    { amounts: 'a little longer', count: 12, px: 6.1, names: 'J F M A M J J A S O N Dec' },
+    {
+      amounts: 'longer, another month picked',
+      count: 12,
+      px: 8,
+      selected: '2026-05',
+      names: 'J F M A May J J A S O N D',
+    },
+    {
+      amounts: 'longer, the picked month not drawn',
+      count: 12,
+      px: 8,
+      selected: '2025-05',
+      names: 'J F M A M J J A S O N D',
+    },
+    { amounts: 'as long, over fewer months', count: 10, px: 8, names: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct' },
+    { amounts: 'as long, over one month', count: 1, px: 8, names: 'Jan' },
+  ])('keeps the months apart where the amounts are $amounts', ({ count, px, selected, names }) => {
+    layOutText({ current: px })
+    const { container } = render(inCurrency('EUR', months(count), selected))
+
+    expect([...container.querySelectorAll('text[text-anchor="middle"]')].map((t) => t.textContent)).toEqual(
+      names.split(' '),
+    )
   })
 
   it('is measured again when the amounts are others', () => {
