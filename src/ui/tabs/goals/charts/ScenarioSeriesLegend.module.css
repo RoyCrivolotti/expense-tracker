@@ -219,25 +219,41 @@
   color: var(--exp-expense);
 }
 
-/* The rows and the purchase breakdown side by side, each at a width of its own, for a card that is
-   drawn whole in a box that is short: the breakdown makes it wider, not taller. With nothing to
-   break down there is no second column. */
+/* The rows and what is said about the year side by side, each at a width of its own, for a card that is
+   drawn whole in a box that is short. With nothing to say there is no second column. */
 .beside {
   display: flex;
   align-items: flex-start;
   gap: 1.25rem;
 }
 
+/* The least width too, since Safari leaves a flex basis out of how wide the card's content is: with short names the card
+   was narrower than this column, and every amount was cut off. */
 .besideMain {
   flex: 0 0 15rem;
-  min-width: 0;
+  min-width: 15rem;
 }
 
-/* At least 14rem, and as wide as its rows need: a font that is wider than the one this was set for
-   would otherwise run its amounts out of the column and be clipped by the card. */
 .besideExtras {
   flex: 0 0 auto;
   min-width: 14rem;
+}
+
+/* With a purchase the card scrolls, in the width it has: the two columns share that, and the breakdown
+   goes under the rows where it is too little for both. */
+.beside:has(.breakdownStack) {
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+}
+
+.beside:has(.breakdownStack) > .besideMain {
+  flex: 1 1 10.5rem;
+  min-width: 0;
+}
+
+.beside:has(.breakdownStack) > .besideExtras {
+  flex: 2 1 12.5rem;
+  min-width: 0;
 }
 
 .besideExtras:empty {

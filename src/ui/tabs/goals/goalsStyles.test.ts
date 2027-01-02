@@ -57,6 +57,14 @@ describe('goals styles', () => {
     expect(row?.body).toMatch(/flex-wrap:\s*wrap/)
   })
 
+  it('draws a shadow at either end of the card over the chart, which says there is more to scroll to', () => {
+    const view = rules('tabs/goals/charts/heroSheet/HeroChartSheet.module.css').find(
+      (r) => r.selector === '.floatPos[data-scrolls] .floatViewport',
+    )
+
+    expect(view?.body.match(/radial-gradient\([^;]*?var\(--scroll-edge\)/g)).toHaveLength(2)
+  })
+
   it('lets a segment of the tall bar reach across the bar, which its own overflow would clip', () => {
     const tall = rules('components/SegmentedControl.module.css')
     const segment = tall.find((r) => r.selector === '.tall .seg')

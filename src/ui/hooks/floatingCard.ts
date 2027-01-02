@@ -1,6 +1,6 @@
 import { arrowDelta, dragPosition, toLocalDelta, type DragSession, type Placement, type Turn } from './cardPlacement'
 import { scaleFromDrag, stepScale } from './cardScale'
-import { createLayout, type CardElements, type CardLayout } from './floatingCardLayout'
+import { createLayout, type CardElements, type CardLayout, type ScaleChoice } from './floatingCardLayout'
 import { attachGesture, type Gesture } from './pointerGesture'
 import type { Size } from './useElementSize'
 
@@ -98,11 +98,8 @@ function sizeKeys(layout: CardLayout) {
 export interface FloatingCardParts extends CardElements {
   /** What a pointer takes to move the card. */
   grip: HTMLElement
-  /** What a pointer takes to resize it. */
-  corner: HTMLElement
   placement: { current: Placement }
-  /** The scale asked for, or null until it has been. */
-  choice: { current: number | null }
+  choice: { current: ScaleChoice }
   turn: () => Turn
 }
 

@@ -128,10 +128,15 @@
  * screen that changes size keeps it inside, and its cross puts the rail back with the focus on the control that
  * floats it.
  *
- * The card is shown whole: at a purchase year it is wider for the breakdown beside the rows and no taller, it is
- * exactly as large as its content at the scale it is drawn at, its corner makes it smaller and then larger but never
+ * The card is shown whole in a year without a purchase: it is exactly as large as its content at the scale it is
+ * drawn at, its corner makes it smaller and then larger but never
  * past 90% of the chart (dragged in the chart's own frame, so also when it is turned), and a card holding seven
  * scenarios' rows is still held under two thirds of the chart's height and moves on both axes.
+ *
+ * In a year with one to four homes bought (`ONLY=hero-sheet-homes`) it scrolls instead, on the smallest phone and a
+ * large one, either way up, at 100 and 150% text: every word and amount is at its normal size, can be scrolled to, and
+ * is never cut or under the corner, also once the card has been made as small and as large as it goes, and a finger
+ * scrolls it.
  *
  * The scenario chips above the chart are one width and as tall as their row, show each line's value at the year
  * pointed at, hide a line from their eye, put Plan inside the open chip, under its value and clear of its name, and
@@ -6039,7 +6044,6 @@ async function checkHeroSheetFloat(
       await page.evaluate(() => document.activeElement?.getAttribute('aria-label')?.startsWith('Move the values')),
     )
 
-    // A purchase year's breakdown is a column beside the rows: the card is wider there, and no taller.
     const local = (r) => (turned ? { w: r.height, h: r.width } : { w: r.width, h: r.height })
     const tapYear = async (year) => {
       const b = await page.locator(stage).boundingBox()
@@ -6050,15 +6054,6 @@ async function checkHeroSheetFloat(
       await page.waitForTimeout(300)
     }
     await tapYear(14)
-    const plain = local(await rect(page, cardBox))
-    await tapYear(5)
-    const buys = local(await rect(page, cardBox))
-    check(
-      where,
-      '(h2) at a purchase year the card is wider for the breakdown beside the rows, and no taller',
-      buys.w > plain.w + 40 && buys.h <= plain.h + 4,
-      JSON.stringify({ plain, buys }),
-    )
     const whole = await page.evaluate((sel) => {
       const c = document.querySelector(sel)
       const content = c.querySelector('[class*="floatContent"]')
@@ -6080,6 +6075,33 @@ async function checkHeroSheetFloat(
       '(h2) the card is exactly as large as its content at the scale it is drawn at, with nothing running out of it, so all of it is shown',
       Math.abs(boxW - whole.wide) <= 1.5 && Math.abs(boxH - whole.high) <= 1.5 && whole.overflow <= 1,
       JSON.stringify(whole),
+    )
+
+    // Short names, which are what left the card narrower than its column of values in Safari's engine.
+    const narrow = await page.evaluate(async (sel) => {
+      const c = document.querySelector(sel)
+      const names = [...c.querySelectorAll('li > :nth-child(2), li > button > :nth-child(2)')].map((el) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        return walker.nextNode()
+      })
+      const were = names.map((node) => node.nodeValue)
+      for (const node of names) node.nodeValue = 'Flat'
+      const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      await painted()
+      const column = c.querySelector('[class*="besideMain"]').getBoundingClientRect()
+      const card = c.getBoundingClientRect()
+      const over = [column.right - card.right, column.bottom - card.bottom].map(Math.round)
+      names.forEach((node, i) => {
+        node.nodeValue = were[i]
+      })
+      await painted()
+      return { rows: names.length, over }
+    }, cardBox)
+    check(
+      where,
+      '(h2) with short names the column of values is inside the card, so no amount is cut off',
+      narrow.rows > 0 && narrow.over.every((by) => by <= 0),
+      JSON.stringify(narrow),
     )
 
     // Seven scenarios' worth of rows in the card: it must be held under the chart's height, since a card
@@ -6130,7 +6152,7 @@ async function checkHeroSheetFloat(
     check(
       where,
       '(h2) the corner makes the card smaller, all of it, and adds and removes no nodes',
-      smaller.w < sizeBefore.w - 20 && smaller.h < sizeBefore.h - 10 && small.structural === 0,
+      smaller.w < sizeBefore.w * 0.85 && smaller.h < sizeBefore.h - 10 && small.structural === 0,
       JSON.stringify({ sizeBefore, smaller, structural: small.structural }),
     )
     const cn2 = await rect(page, cornerSel)
@@ -6293,6 +6315,198 @@ async function checkHeroSheetFloat(
     await page.waitForTimeout(300)
     check(where, '(h2) Escape closes the sheet', (await dialog(page).count()) === 0)
     await context.close()
+  }
+}
+
+/**
+ * What a card that scrolls shows, scrolled from its top to its end: the words and amounts that are never whole in it and
+ * clear of the corner, those the corner lies over at some point, and how large its smallest amount is drawn against the
+ * size it has in the style sheet.
+ */
+function readScrollingCard(
+  page,
+  cardBox,
+) {
+  return page.evaluate(async (sel) => {
+    const card = document.querySelector(sel)
+    const view = card.querySelector('[class*="floatViewport"]')
+    const content = card.querySelector('[class*="floatContent"]')
+    const corner = card.querySelector('button[aria-label^="Resize the values"]')
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+    const words = []
+    const lines = (node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return [...range.getClientRects()]
+    }
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      // A line at a time: where the card shows only one, a name on two is read by scrolling.
+      if (node.textContent.trim()) lines(node).forEach((_, line) => words.push({ node, line }))
+    }
+    const apart = (
+      a,
+      b,
+    ) => a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1
+    // A line's box is taller than its letters, so a little of it may be past the edge with nothing cut.
+    const within = (
+      a,
+      b,
+    ) => a.left >= b.left - 3 && a.right <= b.right + 3 && a.top >= b.top - 3 && a.bottom <= b.bottom + 3
+    const read = new Set()
+    const covered = new Set()
+    const end = view.scrollHeight - view.clientHeight
+    for (let top = 0; top < end + 6; top += 6) {
+      view.scrollTop = Math.min(top, end)
+      await new Promise((done) => requestAnimationFrame(done))
+      const box = view.getBoundingClientRect()
+      const handle = corner.getBoundingClientRect()
+      for (const word of words) {
+        const r = lines(word.node)[word.line]
+        if (!apart(r, handle) && !apart(r, box)) covered.add(word.node.textContent)
+        else if (within(r, box)) read.add(word)
+      }
+    }
+    view.scrollTop = 0
+    return {
+      never: words.filter((word) => !read.has(word)).map((word) => word.node.textContent),
+      covered: [...covered],
+      scale: Number(content.style.transform.slice(6, -1)),
+      sideways: view.scrollWidth - view.clientWidth,
+      homes: content.querySelectorAll('[class*="breakdownHeader"]').length,
+    }
+  }, cardBox)
+}
+
+/** How many of 25 points over the card's cross are the cross itself, and not the corner that resizes the card. */
+function crossPoints(page) {
+  return page.evaluate(() => {
+    const cross = document.querySelector('[role="dialog"] button[aria-label^="Put the values back"]')
+    const r = cross.getBoundingClientRect()
+    const along = [0.1, 0.3, 0.5, 0.7, 0.9]
+    const points = along.flatMap((x) => along.map((y) => [r.left + r.width * x, r.top + r.height * y]))
+    return points.filter(([x, y]) => cross.contains(document.elementFromPoint(x, y))).length
+  })
+}
+
+/** The floated readout in a year in which one to four homes are bought (check group h3), as it is described at the top. */
+async function checkHeroSheetHomes(
+  browser,
+  engine,
+) {
+  const cardBox = '[role="dialog"] [role="group"][aria-label="Values for the year"]'
+  const corner = '[role="dialog"] button[aria-label^="Resize the values"]'
+  for (const [name, size] of [
+    ['on its side 667x375', { width: 667, height: 375 }],
+    ['upright 375x667', { width: 375, height: 667 }],
+    ['on its side 896x414', { width: 896, height: 414 }],
+    ['upright 430x932', { width: 430, height: 932 }],
+    ['upright 320x568', { width: 320, height: 568 }],
+  ]) {
+    for (const text of [100, 150]) {
+      const { page, context } = await openChartTab(browser, size)
+      await page.evaluate((percent) => {
+        document.documentElement.style.fontSize = `${percent}%`
+      }, text)
+      await page.getByRole('button', { name: 'Open the chart full screen' }).tap()
+      const dialog = page.getByRole('dialog', { name: /full screen/ })
+      await dialog.getByRole('button', { name: 'Float the values over the chart' }).tap()
+      await page.waitForTimeout(400)
+      await page.locator('[role="dialog"] svg[role="img"]').focus()
+      // Let the chart take the tap that floated the card as a pointer over it, or it does between two presses.
+      await page.waitForTimeout(200)
+      await page.keyboard.press('Home')
+      const home = page.locator(`${cardBox} [class*="breakdownHeader"]`)
+      for (let i = 0; i < 31 && (await home.count()) === 0; i++) {
+        await page.keyboard.press('ArrowRight')
+        await page.waitForTimeout(60)
+      }
+      for (const homes of [1, 2, 3, 4]) {
+        await page.evaluate(
+          ([sel, wanted]) => {
+            const stack = document.querySelector(sel).querySelector('[class*="breakdownStack"]')
+            while (stack.children.length < wanted) stack.appendChild(stack.firstElementChild.cloneNode(true))
+          },
+          [cardBox, homes],
+        )
+        await page.waitForTimeout(150)
+        const where = `${engine} phone ${name}, ${text}% text, ${homes} bought`
+        const now = await readScrollingCard(page, cardBox)
+        check(
+          where,
+          '(h3) every word and amount is at its normal size and can be read whole, clear of the corner',
+          now.homes === homes &&
+            now.scale === 1 &&
+            now.never.length === 0 &&
+            now.covered.length === 0 &&
+            now.sideways === 0,
+          JSON.stringify(now),
+        )
+      }
+      const points = await crossPoints(page)
+      check(
+        `${engine} phone ${name}, ${text}% text`,
+        '(h3) nothing lies over the cross',
+        points === 25,
+        `${points} of 25 points`,
+      )
+      if (engine === 'chromium') {
+        // Only Chromium can be given a real finger. It goes up the card, which in a sheet drawn turned is to the right, and
+        // a step at a time: a swipe the browser makes up itself scrolled nothing on GitHub's machines.
+        const view = page.locator(`${cardBox} [class*="floatViewport"]`)
+        const box = await view.boundingBox()
+        const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+        const [alongX, alongY] = size.width < size.height ? [1, 0] : [0, -1]
+        const finger = await context.newCDPSession(page)
+        await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+        for (let gone = 6; gone <= 60; gone += 6) {
+          const at = { x: from.x + alongX * gone, y: from.y + alongY * gone }
+          await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] })
+          await page.waitForTimeout(16)
+        }
+        await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(200)
+        const scrolled = await view.evaluate((el) => el.scrollTop)
+        check(
+          `${engine} phone ${name}, ${text}% text`,
+          '(h3) a finger scrolls the card',
+          scrolled >= 20,
+          `${scrolled}px`,
+        )
+      }
+      for (const [way, by] of [
+        ['large', 900],
+        ['small', -900],
+      ]) {
+        const box = await page.locator(corner).boundingBox()
+        const from = [box.x + box.width / 2, box.y + box.height / 2]
+        const turned = size.width < size.height
+        await dragInPage(page, corner, cardBox, [from, [from[0] + (turned ? -by : by), from[1] + by]])
+        await page.waitForTimeout(80)
+        const now = await readScrollingCard(page, cardBox)
+        check(
+          `${engine} phone ${name}, ${text}% text`,
+          `(h3) made as ${way} as it goes, all of it can still be scrolled to and nothing is under the corner`,
+          now.never.length === 0 && now.covered.length === 0 && now.sideways === 0,
+          JSON.stringify(now),
+        )
+        const points = await crossPoints(page)
+        check(
+          `${engine} phone ${name}, ${text}% text`,
+          `(h3) made as ${way} as it goes, nothing lies over the cross`,
+          points === 25,
+          `${points} of 25 points`,
+        )
+      }
+      await dialog.getByRole('button', { name: 'Put the values back beside the chart' }).tap()
+      await page.waitForTimeout(400)
+      check(
+        `${engine} phone ${name}, ${text}% text`,
+        '(h3) the cross of the smallest card puts the values back',
+        (await dialog.locator('aside').count()) === 1,
+      )
+      await context.close()
+    }
   }
 }
 
@@ -7489,6 +7703,7 @@ const SECTIONS = [
   { name: 'SettingsNumbers', weight: 5, run: checkSettingsNumbers },
   { name: 'HeroSheet', weight: 20, run: checkHeroSheet },
   { name: 'HeroSheetFloat', weight: 26, run: checkHeroSheetFloat },
+  { name: 'HeroSheetHomes', weight: 60, run: checkHeroSheetHomes },
   { name: 'SpreadCard', weight: 13, run: checkSpreadCard },
   { name: 'LayoutFaults', weight: 32, run: checkLayoutFaults },
   { name: 'MonthLabels', weight: 8, run: checkMonthLabels },
@@ -7568,6 +7783,10 @@ async function main() {
         }
         if (process.env.ONLY === 'hero-sheet-float') {
           await checkHeroSheetFloat(browser, engine)
+          continue
+        }
+        if (process.env.ONLY === 'hero-sheet-homes') {
+          await checkHeroSheetHomes(browser, engine)
           continue
         }
         if (process.env.ONLY === 'settings-numbers') {

@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Placement, Turn } from './cardPlacement'
 import { attachFloatingCard } from './floatingCard'
+import type { ScaleChoice } from './floatingCardLayout'
 
 /**
  * Lets a card be moved about a box by its grip or the arrow keys, and made larger or smaller by its
- * corner, always whole: the card is as big as its content scaled (so everything on it is shown, with
- * no scrolling), and the box is never left. It is kept where it was, by its share of the room it
+ * corner: the card is as big as its content scaled (so everything on it is shown, with no scrolling),
+ * or, with `data-scrolls` on it, as big as a comfortable share of the box with its content scrolling
+ * at the size it is laid out at, and the box is never left. It is kept where it was, by its share of the room it
  * has, when the box or what the card says changes size.
  *
  * The caller keeps `placement` (which this updates as the card is moved) and `choice` (the scale
@@ -32,7 +34,7 @@ export function useFloatingCard({
   grip: RefObject<HTMLElement | null>
   corner: RefObject<HTMLElement | null>
   placement: RefObject<Placement>
-  choice: RefObject<number | null>
+  choice: RefObject<ScaleChoice>
   turn: Turn
   frozen: boolean
 }): void {
