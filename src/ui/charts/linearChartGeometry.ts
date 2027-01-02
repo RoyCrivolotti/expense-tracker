@@ -13,8 +13,6 @@ const QUIET_TICKS = 3
 /** The height an axis label needs clear between it and the next, in px (they are 11px, charts.module.css). */
 const LABEL_GAP_PX = 16
 export const PAD = { top: 16, right: 16, bottom: 28, left: 56 }
-/** From an amount beside the chart to the plot. */
-export const AMOUNT_GAP = 8
 /** How far in from the borders the words of a chart drawn edge to edge stay, which is where the page's own text starts. */
 export const EDGE_INSET = 16
 /** How far in from the borders the focused place is marked at least, so its dots are whole at the first and the last. */
