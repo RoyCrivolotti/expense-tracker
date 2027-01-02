@@ -701,6 +701,10 @@ async function slowLedgerWithCopy(
  *
  * In the last the server does not answer until the app has said that it shows saved data. That banner folds in above the
  * list with the reader already down it.
+ *
+ * Only that banner moves the reader in Chromium, which does not scroll to the focused field, and Chromium puts them back
+ * by itself (scroll anchoring). So with the app's care taken out every run above still passes there, and one more is made
+ * with the anchoring off.
  */
 async function readerKeepsPlace(
   browser,
@@ -712,6 +716,8 @@ async function readerKeepsPlace(
   await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203, busyMs: 600 })
   await readerKeepsPlaceIn(browser, engine, { rows: 260, down: 203, pageMs: 400 })
   await readerKeepsPlaceIn(browser, engine, { rows: 60, down: 30, untilTold: true })
+  if (engine === 'chromium')
+    await readerKeepsPlaceIn(browser, engine, { rows: 60, down: 30, untilTold: true, anchoring: false })
 }
 
 /**
@@ -738,12 +744,13 @@ const busyAfterGoingLive = (
 async function readerKeepsPlaceIn(
   browser,
   engine,
-  { rows, down, busyMs = 0, pageMs = 0, untilTold = false },
+  { rows, down, busyMs = 0, pageMs = 0, untilTold = false, anchoring = true },
 ) {
   const device =
     (busyMs ? `, on a device busy for ${busyMs} ms as they do` : '') +
     (pageMs ? `, each page of them taking ${pageMs} ms` : '') +
-    (untilTold ? ', after the banner has said so' : '')
+    (untilTold ? ', after the banner has said so' : '') +
+    (anchoring ? '' : ', with no help from the browser')
   const where = `${engine}, a reader ${down} rows down a list of ${rows} when the server's rows replace the copy${device}`
   const site = await startSite({ root: DIST })
   serveApi(site, rows)
@@ -757,6 +764,7 @@ async function readerKeepsPlaceIn(
 
     const release = site.hold('/api/expenses/reference')
     await page.reload()
+    if (!anchoring) await page.evaluate(() => document.documentElement.style.setProperty('overflow-anchor', 'none'))
     await page.getByRole('button', { name: 'Transactions' }).first().click()
     const search = page.getByPlaceholder(/Description, notes or amount/)
     await search.fill('corner')
