@@ -124,6 +124,10 @@ any other after the 10 seconds a redeem may take. Every tab asks for that word b
 (`useAskWhenSignInLeft`), so a sign-in whose tab was closed still lets the person in. An answer that comes sooner opens
 nothing and is asked for again. A form that is open meanwhile stays, even when nobody turns out to be signed in.
 
+A tab that was still opening then has reads that were not sent. Its start waits for that word and reads the ledger again
+when it names the same person (`LedgerStart.ledger`), so two tabs that sign in at the same moment both open. It asks four
+times at most, with a longer pause before each, and then says the person is not signed in.
+
 **The redeem also names the push devices this browser remembers** (`pushDevicesHere`), so their notifications go on in the
 new session. The cookie cannot say it: Safari gives the app it adds to the Dock a copy of its cookies, and the server
 would take the Dock app's device for Safari's. All that the browser remembers are sent, whoever's, since nobody knows yet

@@ -2042,6 +2042,7 @@ async function startOwnSignIn(options) {
   return {
     signIn,
     site,
+    accountOf,
     async as(
       context,
       who,
@@ -3510,6 +3511,76 @@ async function ownSignInOverSomeonesCopy(
 }
 
 /**
+ * Two tabs come back from a sign-in together. One has begun to read its ledger when the other starts to finish its own,
+ * and until that is over it may not read: whose session it is can change. It goes on by itself once it is known, whoever
+ * the other tab signed in and however that went.
+ */
+async function ownSignInTwoTabsAtOnce(
+  browser,
+  engine,
+) {
+  const redeem = '/api/auth/redeem'
+  const finishes = async ({ release }) => release()
+  const ends = [
+    { how: 'the other finishes', who: ANA, end: finishes },
+    { how: 'the other signs in someone else', who: BEN, end: finishes },
+    {
+      how: 'the other fails',
+      who: ANA,
+      end: async ({ site, release }) => {
+        site.state.failing.set(redeem, 500)
+        release()
+      },
+    },
+    { how: 'the other is closed', who: ANA, end: async ({ other }) => other.close() },
+  ]
+  for (const { how, who, end } of ends) {
+    const where = `${engine}, two tabs signing in at once, ${how}`
+    const own = await startOwnSignIn()
+    const { site } = own
+    const context = await browser.newContext()
+    try {
+      const [first, other] = [await context.newPage(), await context.newPage()]
+      // Who a tab signs in is settled as it reaches the provider.
+      for (const [page, person] of [
+        [first, ANA],
+        [other, who],
+      ]) {
+        own.signIn.person = person
+        await page.goto(`${site.origin}/`)
+        await page.locator('[data-provider="google"][aria-disabled="false"]').click({ timeout: 10_000 })
+        await atProvider(page, 'google')
+      }
+      serveLedgerParts(site, ledgerOf(ANA), ANA.sub)
+      const reads = () => site.state.requests.filter(({ path }) => path === '/api/expenses/reference').length
+      const answerRead = site.hold('/api/expenses/reference')
+      await first.locator('#agree').click()
+      check(where, 'the first has begun to read its ledger', await until(() => reads() > 0, 10_000))
+      const release = site.hold(redeem)
+      await other.locator('#agree').click()
+      const begun = () => first.evaluate(() => localStorage.getItem('keel:signing-in') !== null)
+      check(where, 'and the other to finish its sign-in', await until(begun, 10_000))
+      answerRead()
+      const refused = await until(() => says(first, 'Not authenticated'), 1_000)
+      check(where, 'the first does not say that it is not signed in', !refused)
+      serveLedgerParts(site, ledgerOf(who), who.sub)
+      await end({ site, other, release })
+      check(
+        where,
+        'the first opens, with nothing pressed',
+        await until(async () => (await canAdd(first)) && (await says(first, rowOf(who))), 25_000),
+        await first.locator('body').innerText(),
+      )
+      const account = await first.evaluate(() => localStorage.getItem('keel:account'))
+      check(where, 'for the person signed in last', account === own.accountOf(who), account)
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  }
+}
+
+/**
  * The same person signs in again in another tab. One left open on the copy comes back to life by itself, and one with a
  * half-typed form that could not be saved keeps it: the notice goes, and the same press on Save goes through.
  */
@@ -4804,6 +4875,7 @@ const SCENARIOS = [
   ownSignInSheetButtonsHoldStill,
   ownSignInScreenNarrow,
   ownSignInOverSomeonesCopy,
+  ownSignInTwoTabsAtOnce,
   ownSignInAgainInAnotherTab,
   ownSignInCutOff,
   ownSignInAgainCancelled,

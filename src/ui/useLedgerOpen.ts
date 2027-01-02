@@ -91,7 +91,7 @@ export function useLedgerOpen(
     const state = { alive, setPhase, setFailure, setSnapshotAt, setCatchingUp, setRefreshOutcome }
     start.current = new LedgerStart(
       session,
-      { owner, standIn: latest.current?.standIn !== undefined, onRefused },
+      { owner, standIn: latest.current?.standIn !== undefined, confirm: () => latest.current?.confirm, onRefused },
       state,
     )
     return start.current.stop
