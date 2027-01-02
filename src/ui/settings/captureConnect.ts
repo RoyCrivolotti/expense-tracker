@@ -38,6 +38,11 @@ export interface Handed {
   replaces: string[]
   /** When the newest was last used, as first read here: its hello, unless a payment came before this page looked. */
   firstUse?: string
+  /**
+   * The one the person said is this phone's, which another browser handed over. A wrong answer makes it another phone's,
+   * so it is never switched off on the strength of that answer: only when the person disconnects it.
+   */
+  claimed?: string
 }
 
 /** Every key Connect gave this phone that may still be in use. */
@@ -93,10 +98,28 @@ export const keyLabel = (
   now: Date,
 ): string => `${deviceWord(platform)}, ${shortDayLabel(localDay(now))}`
 
+/**
+ * What the keys say of a phone this browser has no memory of: Safari and the Home Screen app each keep their own. The one
+ * key that may be this phone's, to ask about, or `several` when a wrong answer could name another phone. Only a key with
+ * the name Connect gives on this kind of device counts: one made by hand is an older shortcut's.
+ */
+export function connectedElsewhere(
+  platform: DevicePlatform,
+  keys: readonly CaptureKeyInfo[] | null,
+): CaptureKeyInfo | 'several' | undefined {
+  const used = (keys ?? []).filter((k) => k.lastUsedAt)
+  const maybe = used.find((k) => k.label === keyLabel(platform, new Date(k.createdAt)))
+  return maybe && used.length > 1 ? 'several' : maybe
+}
+
 /** What was kept from an earlier visit, or nothing when it is not in the shape it was written in. */
 export function readHanded(raw: unknown): Handed | undefined {
-  const { keyId, replaces, firstUse } = (raw ?? {}) as Partial<Record<keyof Handed, unknown>>
+  const { keyId, replaces, firstUse, claimed } = (raw ?? {}) as Partial<Record<keyof Handed, unknown>>
   if (typeof keyId !== 'string' || !Array.isArray(replaces)) return undefined
-  const ids = replaces.filter((id): id is string => typeof id === 'string')
-  return typeof firstUse === 'string' ? { keyId, replaces: ids, firstUse } : { keyId, replaces: ids }
+  return {
+    keyId,
+    replaces: replaces.filter((id): id is string => typeof id === 'string'),
+    ...(typeof firstUse === 'string' ? { firstUse } : {}),
+    ...(typeof claimed === 'string' ? { claimed } : {}),
+  }
 }

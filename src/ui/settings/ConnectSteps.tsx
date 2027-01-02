@@ -136,14 +136,29 @@ export function ConnectSteps({
   setup,
   phone,
   captured,
+  elsewhere,
   ...add
-}: Pick<StepProps, 'setup' | 'phone'> & { shortcutUrl: string; start: Ref<HTMLAnchorElement>; captured: boolean }) {
+}: Pick<StepProps, 'setup' | 'phone'> & {
+  shortcutUrl: string
+  start: Ref<HTMLAnchorElement>
+  captured: boolean
+  /** More than one phone is connected and this may be one of them, so said before the person does it all again. */
+  elsewhere: boolean
+}) {
   const shared = { phone, added: phone.state === 'connected' || setup.ticks.has(ADDED) }
+  const device = deviceWord(devicePlatform())
   return (
-    <ol className={styles.steps}>
-      <AddStep setup={setup} {...shared} {...add} />
-      <ConnectStep {...shared} device={deviceWord(devicePlatform())} />
-      <Step n={3} done={captured && phone.state === 'connected'} title="Pay for something" />
-    </ol>
+    <>
+      {elsewhere ? (
+        <p className={tabStyles.settingHint}>
+          Not connected from here. If you connected this {device} in Safari or the Home Screen app, leave it as it is.
+        </p>
+      ) : null}
+      <ol className={styles.steps}>
+        <AddStep setup={setup} {...shared} {...add} />
+        <ConnectStep {...shared} device={device} />
+        <Step n={3} done={captured && phone.state === 'connected'} title="Pay for something" />
+      </ol>
+    </>
   )
 }

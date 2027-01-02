@@ -9,7 +9,7 @@ import {
 } from '#src/data/captureKeysApi.ts'
 import { MAX_ACTIVE_CAPTURE_KEYS } from '#src/domain/ports/captureKeys.ts'
 import { useHoldUpdateReload } from '../hooks/updateReloadHold'
-import { keyLabel, openShortcutsWith, phoneState, sendsWithNewest, unanswered } from './captureConnect'
+import { handedIds, keyLabel, openShortcutsWith, phoneState, sendsWithNewest, unanswered } from './captureConnect'
 import { failureText } from './failureText'
 import type { Setup } from './SetupStep'
 
@@ -41,7 +41,7 @@ function useWaitForPhone(
 /**
  * Once a payment has come in with the phone's new key, the ones Connect gave it before are switched off, and not a moment
  * earlier: until then it may still be sending with the old one. One that could not be switched off is tried at the next
- * read.
+ * read, and one the person only said is this phone's stays.
  */
 function useRetireReplaced({ handed, keys, setHanded }: Setup) {
   const busy = useRef(false)
@@ -52,7 +52,7 @@ function useRetireReplaced({ handed, keys, setHanded }: Setup) {
   }, [used, handed, setHanded])
   useEffect(() => {
     if (!handed?.replaces.length || !sendsWithNewest(handed, keys) || busy.current) return
-    const live = handed.replaces.filter((id) => keys?.some((k) => k.keyId === id))
+    const live = handed.replaces.filter((id) => id !== handed.claimed && keys?.some((k) => k.keyId === id))
     busy.current = true
     void Promise.all(live.map((id) => revokeCaptureKey(id)))
       .then(
@@ -95,7 +95,7 @@ export function useConnectPhone(setup: Setup) {
    */
   const makeRoom = async () => {
     if (!handed || !keys || keys.length < MAX_ACTIVE_CAPTURE_KEYS) return
-    const mine = [handed.keyId, ...handed.replaces]
+    const mine = handedIds(handed)
     const unused = (await fetchCaptureKeys()).filter((k) => mine.includes(k.keyId) && !k.lastUsedAt)
     await Promise.all(unused.map((k) => revokeCaptureKey(k.keyId)))
   }
@@ -113,7 +113,11 @@ export function useConnectPhone(setup: Setup) {
       // The person has gone to another screen, and Shortcuts must not open over that one.
       if (!here.current) return void (await revokeCaptureKey(made.keyId))
       // Kept before the jump: iOS may end the page while Shortcuts is in front.
-      setHanded((now) => ({ keyId: made.keyId, replaces: now ? [now.keyId, ...now.replaces] : [] }))
+      setHanded((now) => ({
+        keyId: made.keyId,
+        replaces: handedIds(now),
+        ...(now?.claimed ? { claimed: now.claimed } : {}),
+      }))
       openShortcutsWith(made.key)
       setTried(true)
       announceCaptureKeysChanged()

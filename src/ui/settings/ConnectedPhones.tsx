@@ -7,7 +7,7 @@ import { Card } from '../components/primitives'
 import { shortDayLabel } from '../format'
 import { EXIT_MS } from '../hooks/motion'
 import tabStyles from '../tabs/tabs.module.css'
-import { deviceWord, sendingKey } from './captureConnect'
+import { deviceWord, handedIds, sendingKey } from './captureConnect'
 import keyStyles from './CaptureKeySetting.module.css'
 import { lastCaptureText } from './captureSetup'
 import styles from './ConnectCard.module.css'
@@ -81,10 +81,11 @@ export function ConnectedPhones({ setup }: { setup: Pick<Setup, 'keys' | 'handed
   const { handed } = setup
   const phones = setup.keys ?? []
   const here = sendingKey(handed, setup.keys)?.keyId ?? handed?.keyId
-  // This phone may hold any of the keys Connect gave it, so all of them go with it.
+  // This phone may hold any of the keys Connect gave it, so all of them go with it. One the person only said is this
+  // phone's goes when it is the one in the row, and may be another phone's when it is not.
   const { asking, ask, busy, failed, disconnect } = useDisconnect((phone) =>
     phone.keyId === here
-      ? phones.filter((k) => k.keyId === handed?.keyId || handed?.replaces.includes(k.keyId))
+      ? phones.filter((k) => k.keyId === here || (handedIds(handed).includes(k.keyId) && k.keyId !== handed?.claimed))
       : [phone],
   )
   const nameOf = (key: CaptureKeyInfo) => (key.keyId === here ? `This ${deviceWord(devicePlatform())}` : key.label)

@@ -114,6 +114,8 @@ describe('what was kept from an earlier visit', () => {
       firstUse: '2026-11-03T09:00:00Z',
     })
     expect(readHanded({ ...handed, firstUse: 5 })).toEqual(handed)
+    expect(readHanded({ ...handed, claimed: 'old' })).toEqual({ ...handed, claimed: 'old' })
+    expect(readHanded({ ...handed, claimed: 5 })).toEqual(handed)
   })
 
   it.each([undefined, null, 'new', {}, { keyId: 5, replaces: [] }, { keyId: 'new' }, { replaces: [] }])(

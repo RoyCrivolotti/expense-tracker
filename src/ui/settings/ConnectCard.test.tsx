@@ -4,6 +4,7 @@ import * as device from '#src/config/device.ts'
 import { ApiError } from '#src/data/apiClient.ts'
 import * as keysApi from '#src/data/captureKeysApi.ts'
 import * as statusApi from '#src/data/captureStatusApi.ts'
+import { AccountOwnerContext } from '../hooks/accountOwner'
 import { setMotionDisabledForTests } from '../hooks/motion'
 import { isReloadHeld } from '../hooks/updateReloadHold'
 import { TipsProvider } from '../tips/TipsProvider'
@@ -637,6 +638,221 @@ describe('the connected phones', () => {
     localStorage.setItem(MEMORY, JSON.stringify(memory))
     await show()
     expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
+  })
+})
+
+describe('a phone connected from another browser', () => {
+  const CONNECTED = key('k', 'iPhone, 3 Nov', MADE)
+  const ELSEWHERE =
+    'Not connected from here. If you connected this iPhone in Safari or the Home Screen app, leave it as it is.'
+  const question = () => screen.queryByRole('group', { name: 'iPhone, 3 Nov is connected. Is it this one?' })
+  const memory = () => JSON.parse(localStorage.getItem(MEMORY) ?? '{}') as Record<string, unknown>
+  const revoked = () => asked.filter((a) => a.startsWith('revoke'))
+  /** The phone sends with a key, and the person looks at the card. */
+  const sends = async (keyId: string) => {
+    touch(keyId)
+    await back()
+    await back()
+  }
+
+  it('asks whether the one there is is this one, before anything to do, and reads nothing more for it', async () => {
+    keys = [CONNECTED, key('unused', 'iPhone, 3 Nov')]
+    await show()
+    expect(question()).toAppearBefore(screen.getByRole('link', { name: 'Add to Shortcuts' }))
+    expect(screen.getByText('Not connected from here')).toBeInTheDocument()
+    expect(screen.getByText('Answer the question above first.')).toBeInTheDocument()
+    expect(keysApi.fetchCaptureKeys).toHaveBeenCalledTimes(1)
+    expect(statusApi.fetchCaptureStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks above the check once payments arrive, with the steps still folded', async () => {
+    keys = [CONNECTED]
+    status({ sources: [source('northbank', new Date().toISOString())] })
+    await show()
+    expect(question()).toAppearBefore(screen.getByText('Last payment captured'))
+    await press('Yes')
+    expect(question()).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add a bank' })).toBeInTheDocument()
+    expect(button('Show the steps')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['nobody connected one', [], {}, 'Not connected yet'],
+    ['it never answered', [key('k', 'iPhone, 3 Nov')], {}, 'Not connected yet'],
+    ['its key was made by hand', [key('k', 'My iPhone', MADE)], {}, 'Not connected yet'],
+    ['its key has the name of another day', [key('k', 'iPhone, 5 Nov', MADE)], {}, 'Not connected yet'],
+    ['it is an iPad', [key('k', 'iPad, 3 Nov', MADE)], {}, 'Not connected yet'],
+    ['the person said it is another', [CONNECTED], { notThis: 'k' }, 'Not connected yet'],
+    [
+      'this one is connected already',
+      [CONNECTED],
+      { handed: { keyId: 'k', replaces: [] } },
+      'Connected, waiting for the first payment',
+    ],
+    [
+      'this one has yet to answer',
+      [CONNECTED, key('new', 'iPhone, 3 Nov')],
+      { handed: { keyId: 'new', replaces: [] } },
+      'Waiting for the shortcut',
+    ],
+    ['there are two', [CONNECTED, key('b', 'iPhone, 3 Nov', MADE)], {}, 'Waiting for your first payment'],
+    ['there is one made by hand too', [CONNECTED, key('b', 'My phone', MADE)], {}, 'Waiting for your first payment'],
+  ])('does not ask when %s', async (_name, there, kept, title) => {
+    keys = there
+    localStorage.setItem(MEMORY, JSON.stringify(kept))
+    await show()
+    expect(screen.queryByRole('button', { name: 'Yes' })).not.toBeInTheDocument()
+    expect(screen.getByText(title)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['before the first payment', []],
+    ['in the folded steps once payments arrive', [source('northbank', new Date().toISOString())]],
+  ])('with two connected says above the steps to leave a connected phone as it is, %s', async (_name, sources) => {
+    keys = [CONNECTED, key('b', 'iPhone, 3 Nov', MADE)]
+    status({ sources })
+    await show()
+    expect(screen.getByText(ELSEWHERE)).toAppearBefore(screen.getByText('Add the Keel shortcut'))
+    expect(screen.getByText(ELSEWHERE).closest('[inert]') !== null).toBe(sources.length > 0)
+  })
+
+  it('takes a yes as connected, now and next time, and leaves the focus on what it changed', async () => {
+    keys = [CONNECTED]
+    const view = await show()
+    await press('Yes')
+    const isConnected = () => {
+      expect(question()).not.toBeInTheDocument()
+      expect(screen.getByText('This iPhone is connected')).toBeInTheDocument()
+      expect(screen.getByText('Connected, waiting for the first payment')).toBeInTheDocument()
+      expect(phones()).toEqual([expect.stringMatching(/^This iPhoneConnected 3 Nov/)])
+    }
+    isConnected()
+    expect(document.activeElement).toHaveTextContent(/^Connected, waiting for the first payment/)
+    view.unmount()
+    await show()
+    isConnected()
+    expect(asked).toEqual([])
+  })
+
+  it('takes a no as not connected, now and next time, and asks again only about another phone', async () => {
+    keys = [CONNECTED]
+    const view = await show()
+    await press('No')
+    expect(question()).not.toBeInTheDocument()
+    expect(screen.getByText('Not connected yet')).toBeInTheDocument()
+    expect(document.activeElement).toHaveTextContent(/^Not connected yet/)
+    expect(button('Connect this iPhone')).toBeInTheDocument()
+    expect(phones()).toEqual([expect.stringMatching(/^iPhone, 3 Nov/)])
+    view.unmount()
+    const again = await show()
+    expect(question()).not.toBeInTheDocument()
+    again.unmount()
+    keys = [{ ...CONNECTED, keyId: 'later' }]
+    await show()
+    expect(question()).toBeInTheDocument()
+    expect(asked).toEqual([])
+  })
+
+  it.each([
+    ['none is left', [], 0],
+    ['another took its place', [{ ...CONNECTED, keyId: 'later' }], 1],
+  ])('starts over when the phone is disconnected elsewhere after a yes, and %s', async (_name, left, questions) => {
+    keys = [CONNECTED]
+    await show()
+    await press('Yes')
+    keys = left
+    await back()
+    expect(button('Connect this iPhone')).toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { name: 'Yes' })).toHaveLength(questions)
+  })
+
+  it('keeps the answer for the visit when the browser refuses to store it, and asks the next time', async () => {
+    keys = [CONNECTED]
+    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    const view = await show()
+    await press('Yes')
+    await back()
+    expect(screen.getByText('This iPhone is connected')).toBeInTheDocument()
+    view.unmount()
+    refuse.mockRestore()
+    await show()
+    expect(question()).toBeInTheDocument()
+  })
+
+  it.each(['Yes', 'No'])('keeps a %s to the person who gave it', async (answer) => {
+    keys = [CONNECTED]
+    const as = (owner: string) => (
+      <AccountOwnerContext value={owner}>
+        <CaptureSetupSetting />
+      </AccountOwnerContext>
+    )
+    const view = render(as('a@example.com'))
+    await screen.findByText('Add to Shortcuts')
+    await press(answer)
+    view.rerender(as('b@example.com'))
+    await waitFor(() => expect(question()).toBeInTheDocument())
+  })
+
+  // The answer may have been wrong, and then the key is what another phone sends with.
+  it('never switches that key off by itself, however often the phone is connected again', async () => {
+    keys = [CONNECTED]
+    await show()
+    await press('Yes')
+    await press('Connect again')
+    await sends('made-1')
+    await sends('made-1')
+    await waitFor(() => expect(memory()).toMatchObject({ handed: { keyId: 'made-1', replaces: [], claimed: 'k' } }))
+    expect(phones()).toEqual([expect.stringMatching(/^This iPhone/), expect.stringMatching(/^iPhone, 3 Nov/)])
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
+    await press('Connect again')
+    await sends('made-2')
+    await sends('made-2')
+    await waitFor(() => expect(revoked()).toEqual(['revoke made-1']))
+    expect(keys.map((k) => k.keyId)).toEqual(['made-2', 'k'])
+  })
+
+  it('makes no room with it either', async () => {
+    keys = [CONNECTED]
+    await show()
+    await press('Yes')
+    keys = [CONNECTED, key('b', 'My phone', MADE), key('c', 'My iPad', MADE)]
+    await back()
+    await press('Connect again')
+    expect(screen.getByRole('alert')).toHaveTextContent('There is room for three phones.')
+    expect(asked).toEqual([])
+  })
+
+  it.each([
+    ['that key and the new one it never used', [], ['revoke made-1', 'revoke k']],
+    ['its new key alone, once it sends with that', ['made-1'], ['revoke made-1']],
+    ['both, when it still sends with the one before', ['made-1', 'k'], ['revoke made-1', 'revoke k']],
+  ])('disconnects this phone with %s', async (_name, sent, gone) => {
+    keys = [CONNECTED]
+    await show()
+    await press('Yes')
+    await press('Connect again')
+    for (const keyId of sent) await sends(keyId)
+    await press('Disconnect This iPhone')
+    await press('Disconnect')
+    expect(revoked()).toEqual(gone)
+  })
+
+  it.each(['android', 'mac', 'windows', 'linux'] as const)('asks nothing on %s, which has no Connect', async (os) => {
+    vi.mocked(device.devicePlatform).mockReturnValue(os)
+    keys = [CONNECTED]
+    render(<CaptureSetupSetting />)
+    await screen.findByText('Connected phones')
+    expect(question()).not.toBeInTheDocument()
+  })
+
+  it('asks nothing above the steps by hand', async () => {
+    keys = [CONNECTED]
+    localStorage.setItem(MEMORY, JSON.stringify({ byHand: true }))
+    render(<CaptureSetupSetting />)
+    await screen.findByText('4. Add the action')
+    expect(question()).not.toBeInTheDocument()
   })
 })
 
