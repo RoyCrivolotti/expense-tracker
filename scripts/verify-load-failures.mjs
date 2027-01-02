@@ -21,6 +21,7 @@ import { OWNER, demoDataset } from './offlineStart/dataset.mjs'
 import { serveLedgerParts } from './offlineStart/ledgerApi.mjs'
 import { startSignIn } from './offlineStart/signIn.mjs'
 import { startSite } from './offlineStart/site.mjs'
+import { stayLocal } from './stayLocal.mjs'
 import { SETS } from './verifyReviewCardData.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -134,6 +135,8 @@ async function newPage(
     storageState,
     bypassCSP,
   })
+  // It opens Settings, Capture, whose links lead to an app on this computer.
+  await stayLocal(context)
   if (!reloads) await context.addInitScript((build) => sessionStorage.setItem('chunk-reload-build', build), BUILD)
   const page = await context.newPage()
   page.setDefaultTimeout(CLICK_MS)

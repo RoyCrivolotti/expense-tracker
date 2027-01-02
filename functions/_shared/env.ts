@@ -53,6 +53,12 @@ export interface Env {
    */
   CAPTURE_SHORTCUT_URL?: string
   /**
+   * The share link of the shortcut that takes its key from the "Connect this iPhone" button (docs/CAPTURE-SHORTCUT.md). A
+   * name of its own, so the link of an older shortcut, which would take no key, is never offered for it. Same form and
+   * same rules as `CAPTURE_SHORTCUT_URL`; unset, the setup card is as it was before Connect.
+   */
+  CAPTURE_CONNECT_SHORTCUT_URL?: string
+  /**
    * The VAPID public key the app subscribes to web push with, base64url, the pair of the capture Worker's private key.
    * A plain variable, not a secret: the browser is given it. Unset, the Settings card says notifications are not set up.
    */

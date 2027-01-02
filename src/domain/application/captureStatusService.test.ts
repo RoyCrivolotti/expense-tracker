@@ -31,7 +31,7 @@ function repo(over: Partial<Record<'countedSources' | 'readCounters', ReturnType
 describe('captureStatus', () => {
   it('reads the 30 days of diagnostics, then gives the setup check only the last 7 of them', async () => {
     const { fns, captures } = repo()
-    const status = await captureStatus(captures, 'me@example.com', undefined, undefined, NOW)
+    const status = await captureStatus(captures, 'me@example.com', undefined, {}, NOW)
 
     expect(STATUS_DAYS).toBe(7)
     expect(DIAGNOSTICS_DAYS).toBe(30)
@@ -82,7 +82,7 @@ describe('captureStatus', () => {
       countedSources: vi.fn().mockResolvedValue([]),
       readCounters: vi.fn().mockResolvedValue([]),
     })
-    expect((await captureStatus(captures, 'me@example.com', undefined, undefined, NOW)).sources).toEqual([])
+    expect((await captureStatus(captures, 'me@example.com', undefined, {}, NOW)).sources).toEqual([])
     expect(fns.lastCaptureAt).not.toHaveBeenCalled()
   })
 })

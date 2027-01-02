@@ -2,6 +2,12 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Connect an iPhone with one button)
+
+- **Setting up bank payments takes two taps and no typing.** In Settings, Capture, tap Add to Shortcuts, then Connect this iPhone. The app gives the shortcut its key itself, so there is nothing to copy or paste, and it says "Connected, waiting for the first payment" once the phone has answered.
+- **Connected phones are listed**, each with when it was last heard from and a button to disconnect it. Your banks are there too, with Add a bank.
+- **It appears once whoever runs the app has shared the new shortcut.** Until then set-up is as before, and a shortcut you already have keeps working. The steps by hand are still there, behind Set it up by hand.
+
 ## January 2027 (The chart's card when lines end in different years)
 
 - **On a small phone with large text, the card over the Goals chart no longer draws a figure over its name.** Where the lines end in different years, each row says its own, as in "2,90M € (ended 2056)". With no room for that beside the name, the year now goes under the figure. At the usual text size nothing changes.

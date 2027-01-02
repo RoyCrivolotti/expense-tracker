@@ -1,6 +1,7 @@
 import type { SourceStatus } from '#src/data/captureStatusApi.ts'
 import { shortDayLabel } from '../format'
 import { CAPTURE_SETUP_KEY as STORAGE_KEY, ownerKey } from '../hooks/accountOwner'
+import { readHanded, type Handed } from './captureConnect'
 import { localDay } from './localDay'
 
 /**
@@ -80,7 +81,8 @@ export function adoptUnownedSetup(
 
 /**
  * What the person ticked off, an address they pasted, whether they opened or closed the steps themselves (absent
- * until they do, so the card can choose for them) and whether they build the shortcut by hand, kept in this browser only.
+ * until they do, so the card can choose for them), whether they build the shortcut by hand and which keys Connect has
+ * handed over, by their public ids and never the keys, kept in this browser only.
  */
 export interface SetupMemory {
   ticks: string[]
@@ -88,6 +90,7 @@ export interface SetupMemory {
   steps?: 'open' | 'closed'
   /** The person chose to build the shortcut by hand although a shared one is offered. */
   byHand?: boolean
+  handed?: Handed
 }
 
 /**
@@ -102,9 +105,11 @@ export function stepsOpen(
   return !overall(sources ?? [])?.lastCaptureAt
 }
 
-/** The two choices, each left out unless it was stored as one of its values. */
-function choices(raw: Partial<SetupMemory> | null): Pick<SetupMemory, 'steps' | 'byHand'> {
+/** The parts that may be missing, each left out unless it was stored as one of its values. */
+function choices(raw: Partial<SetupMemory> | null): Pick<SetupMemory, 'steps' | 'byHand' | 'handed'> {
+  const handed = readHanded(raw?.handed)
   return {
+    ...(handed ? { handed } : {}),
     ...(raw?.steps === 'open' || raw?.steps === 'closed' ? { steps: raw.steps } : {}),
     ...(raw?.byHand === true ? { byHand: true } : {}),
   }

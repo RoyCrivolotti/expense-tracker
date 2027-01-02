@@ -19,6 +19,7 @@ For anyone looking for a doc: each is written for one audience, named in its fir
 | [CAPTURE-CARD-BILLS.md](./CAPTURE-CARD-BILLS.md) | Contributor | A payment that may be a deferred card's monthly bill: the rules, the screens, marking the statement paid |
 | [CAPTURE-CORRECTIONS.md](./CAPTURE-CORRECTIONS.md) | Contributor | What a saved payment taught capture, when its row is edited or deleted afterwards |
 | [CAPTURE-WORKER.md](./CAPTURE-WORKER.md) | Contributor | The capture Worker: refusals, what it stores, deploying it, reading its log |
+| [CAPTURE-SHORTCUT.md](./CAPTURE-SHORTCUT.md) | Operator | The iPhone shortcut behind "Connect this iPhone": what the button does, building the shortcut tap by tap, publishing its link |
 | [CAPTURE-SHAPES.md](./CAPTURE-SHAPES.md) | Contributor | How any push is read into a template and its numbers, without a bank or language word, source words, and what to do when a bank is read wrong |
 | [PUSH.md](./PUSH.md) | Contributor | Web push for captured payments: a device's subscription, the person's choice of a push per payment or a summary, and the routes |
 | [SUBSCRIPTIONS.md](./SUBSCRIPTIONS.md) | Contributor | Who is entitled to write: the subscription states, the one function that decides, and why an error never entitles |

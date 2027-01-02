@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as device from '#src/config/device.ts'
 import * as keysApi from '#src/data/captureKeysApi.ts'
@@ -55,7 +55,11 @@ beforeEach(() => {
   vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([])
   status()
 })
-afterEach(() => vi.resetAllMocks())
+afterEach(() => {
+  // Before the mocks are emptied: the key card mounts after the status is read, and may still be about to ask for its keys.
+  cleanup()
+  vi.resetAllMocks()
+})
 
 describe('the first-payment check', () => {
   it('waits, and mentions an unused key', async () => {
@@ -268,7 +272,7 @@ describe('the steps', () => {
   it('asks for the address when the server has none, keeps a pasted https one, and refuses another', async () => {
     status(none, null)
     render(<CaptureSetupSetting />)
-    const input = await screen.findByPlaceholderText('https://capture.example.workers.dev')
+    const input = await screen.findByPlaceholderText('https://…')
 
     fireEvent.change(input, { target: { value: 'http://capture.example.workers.dev' } })
     expect(screen.getByText('That is not an https address.')).toBeInTheDocument()
@@ -306,7 +310,7 @@ describe('on each kind of device', () => {
   )
 
   it.each(['android', 'mac', 'windows', 'linux'] as const)(
-    'points to the iPhone instead on %s, and reads nothing',
+    'points to the iPhone instead on %s, with no steps and no check',
     (platform) => {
       vi.mocked(device.devicePlatform).mockReturnValue(platform)
       render(<CaptureSetupSetting />)
@@ -320,7 +324,6 @@ describe('on each kind of device', () => {
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
       expect(screen.queryByText(/Needs an iPhone or iPad/)).not.toBeInTheDocument()
       expect(screen.queryByText('Checking')).not.toBeInTheDocument()
-      expect(statusApi.fetchCaptureStatus).not.toHaveBeenCalled()
     },
   )
 })

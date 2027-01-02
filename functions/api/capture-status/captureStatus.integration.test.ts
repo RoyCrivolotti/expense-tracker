@@ -142,6 +142,7 @@ describe('GET /api/capture-status', () => {
       samePayment: { asked: 0, yes: 0, no: 0 },
       endpoint: null,
       shortcutUrl: null,
+      connectShortcutUrl: null,
     })
   })
 
@@ -323,6 +324,21 @@ describe('GET /api/capture-status', () => {
 
     it('is reported as set when the variable holds an iCloud Shortcuts link', async () => {
       expect(await link(LINK)).toBe(LINK)
+    })
+
+    it('is told apart from the one Connect needs, which has a variable of its own', async () => {
+      const links = async (env: Record<string, string>) => {
+        world.env = { ...world.env, ...env }
+        const { shortcutUrl, connectShortcutUrl } = await (await get()).json<Record<string, unknown>>()
+        return [shortcutUrl, connectShortcutUrl]
+      }
+      const other = `${LINK}4`
+      expect(await links({ CAPTURE_SHORTCUT_URL: LINK })).toEqual([LINK, null])
+      expect(await links({ CAPTURE_CONNECT_SHORTCUT_URL: other })).toEqual([LINK, other])
+      expect(await links({ CAPTURE_CONNECT_SHORTCUT_URL: 'https://example.com/shortcuts/abc123' })).toEqual([
+        LINK,
+        null,
+      ])
     })
 
     it('is null when the variable is unset', async () => {

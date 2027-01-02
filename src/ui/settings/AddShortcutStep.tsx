@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import styles from './CaptureSetupSetting.module.css'
+import { SwitchButton } from './SwitchButton'
 
 /**
  * Opens the Shortcut's iCloud share link, which Shortcuts shows as its Add Shortcut page. A plain link in a new window:
@@ -9,7 +10,7 @@ import styles from './CaptureSetupSetting.module.css'
  *
  * The way to the manual steps sits here, where an install that failed leaves the person.
  */
-export function AddShortcutLink({ href, onByHand }: { href: string; onByHand: () => void }) {
+export function AddShortcutLink({ href, arrived, onByHand }: { href: string; arrived: boolean; onByHand: () => void }) {
   const hint = useId()
   return (
     <>
@@ -21,9 +22,7 @@ export function AddShortcutLink({ href, onByHand }: { href: string; onByHand: ()
         steps are edits you make inside it. The address it posts to is already in it.
       </p>
       <p>The shortcut did not install, or the page did not open?</p>
-      <button type="button" className={styles.copy} data-setup-switch onClick={onByHand}>
-        Set it up by hand
-      </button>
+      <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />
     </>
   )
 }

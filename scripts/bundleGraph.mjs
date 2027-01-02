@@ -90,7 +90,6 @@ export function goalsOnlyChunks(build) {
 export function captureOnlyChunks(build) {
   const { allEdges, eager, named } = graphOf(build)
   const roots = named(
-    'CaptureKeySetting',
     'CaptureCardsSetting',
     'CaptureMutedSetting',
     'CaptureCardBillsSetting',

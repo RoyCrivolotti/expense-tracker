@@ -70,6 +70,15 @@ change that must be all-or-nothing.
 
 jsdom lays nothing out, so the unit tests for the Goals phone navigation and the section tabs write down every position they depend on. Playwright scripts measure the real thing in headless Chromium, and most in WebKit too, with demo or invented data and nothing real. Each starts its own server and stops it again. They need the browsers (`npx playwright install chromium webkit`) and take a minute or more, so none is part of `npm run verify`. `verify:goals-nav`, `verify:section-tabs` and `verify:opening` are run by hand only; the others run in CI too, in the browser workflows, which start when a PR touches what they measure.
 
+**A check's browser never leaves the local server.** WebKit on a Mac hands a link an app has claimed to that app before
+it makes a request, so blocking requests does not stop it: a check that pressed "Add to Shortcuts" would open the Mac's
+own Shortcuts, and "Connect this iPhone" could run a real shortcut with a made-up key. `scripts/stayLocal.mjs` stops such
+a link at its click and notes it. It does not see what happens inside a frame. `prepareWalk` in `verify-fit.mjs`, the
+gallery's capture script and `verify-load-failures.mjs` use it, and a new script that can press a link out calls it before
+its first page. The fit walk `settings-capture-connect` presses all
+three of the card's links and fails if one is not the link expected, or if anything else tries to leave; so does every
+other fit screen.
+
 | Command | What it checks |
 | --- | --- |
 | `npm run verify:goals-tabs` | The secondary chart picker on Goals' Chart view does not overlap at 390px, and shows every name whole. |

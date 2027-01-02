@@ -16,10 +16,20 @@ function lastText(status: SourceStatus | undefined): string {
     : ''
 }
 
-/** Requests the shortcut sent that the app could not read. Counts only: the request itself is never kept. */
-function Unreadable({ count }: { count: number }) {
+/**
+ * Requests the shortcut sent that the app could not read. Counts only: the request itself is never kept. Nobody typed the
+ * fields of the `shared` shortcut, so there is nothing in it for the person to put right.
+ */
+function Unreadable({ count, shared }: { count: number; shared: boolean }) {
   if (count === 0) return null
   const requests = count === 1 ? '1 request' : `${count} requests`
+  if (shared) {
+    return (
+      <p className={styles.warn}>
+        {requests} from your shortcut in the last 7 days could not be read. Add the shortcut again, then connect it.
+      </p>
+    )
+  }
   return (
     <p className={styles.warn}>
       {requests} from your shortcut in the last 7 days could not be read: check its fields. If your bank app&rsquo;s
@@ -75,10 +85,18 @@ function WaitingText({
   )
 }
 
+/** What the box says while nothing has arrived, where the card knows more than that (`ConnectCard.tsx`). */
+export interface NothingYet {
+  title: string
+  body: string
+}
+
 export function Waiting({
   setup,
+  nothingYet,
 }: {
   setup: Pick<ReturnType<typeof useCaptureSetup>, 'status' | 'keys' | 'recheck' | 'error'>
+  nothingYet?: NothingYet
 }) {
   // A read that has not landed, or failed, says nothing about the phone: the card shows the error line, never a claim.
   if (setup.error) return null
@@ -91,13 +109,18 @@ export function Waiting({
   }
   const status = overall(setup.status.sources)
   const state = sourceState(status, new Date())
+  const known = state === 'waiting' ? nothingYet : undefined
   const neverUsed = setup.keys !== null && setup.keys.length > 0 && setup.keys.every((k) => !k.lastUsedAt)
   return (
     <div className={`${styles.step} ${styles[state]}`} aria-live="polite">
-      <span className={styles.stepTitle}>{WAITING_TITLE[state]}</span>
+      <span className={styles.stepTitle}>{known?.title ?? WAITING_TITLE[state]}</span>
       <div className={styles.stepBody}>
-        <WaitingText state={state} status={status} neverUsed={neverUsed} unreadable={setup.status.malformed} />
-        <Unreadable count={setup.status.malformed} />
+        {known ? (
+          <p>{known.body}</p>
+        ) : (
+          <WaitingText state={state} status={status} neverUsed={neverUsed} unreadable={setup.status.malformed} />
+        )}
+        <Unreadable count={setup.status.malformed} shared={nothingYet !== undefined} />
         <button type="button" className={styles.copy} onClick={setup.recheck}>
           Check again
         </button>

@@ -61,11 +61,16 @@ const purchaseStep = (): SetupStepSpec => ({
 export function fileSteps(
   setup: Setup,
   shortcutUrl: string,
+  arrived: boolean,
   onByHand: () => void,
 ): SetupStepSpec[] {
   return [
     keyStep(setup),
-    { id: 'add', title: 'Add the shortcut', body: <AddShortcutLink href={shortcutUrl} onByHand={onByHand} /> },
+    {
+      id: 'add',
+      title: 'Add the shortcut',
+      body: <AddShortcutLink href={shortcutUrl} arrived={arrived} onByHand={onByHand} />,
+    },
     {
       id: 'app',
       title: 'Choose your bank’s app',
