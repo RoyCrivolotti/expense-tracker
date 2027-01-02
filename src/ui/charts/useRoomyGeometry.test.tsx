@@ -14,25 +14,52 @@ function layOutText(px: { current: number }) {
   Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', { value: lengthOf, configurable: true })
 }
 
+const SERIES = [{ id: 'a', color: '#000', values: [0, 500_00] }]
+
+/** A box whose width can change, which jsdom has none of: `resize` tells whoever watches it. */
+function boxOf(width: number) {
+  const box = { width }
+  const watching = new Set<() => void>()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      changed: () => void
+      constructor(changed: () => void) {
+        this.changed = changed
+      }
+      observe = () => watching.add(this.changed)
+      disconnect = () => watching.delete(this.changed)
+    },
+  )
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width)
+  const resize = (to: number) =>
+    act(() => {
+      box.width = to
+      watching.forEach((changed) => changed())
+    })
+  return { resize }
+}
+
 /** A chart of 0 to 500 in `currency`: its amounts run to "500,00" and the currency's own sign. */
 function drawn(
   currency: string,
   props: Partial<LinearChartProps> = {},
 ) {
   installFakeMatchMedia()
-  const format = resolveMoneyFormat(currency, 'de-DE')
-  const { container } = render(
+  const chartIn = (drawnIn: string) => (
     <LinearChart
       height={200}
-      series={[{ id: 'a', color: '#000', values: [0, 500_00] }]}
+      series={SERIES}
       xLabels={['', '']}
-      formatValue={(cents, step) => formatMoneyAxis(cents, format, step)}
+      formatValue={(cents, step) => formatMoneyAxis(cents, resolveMoneyFormat(drawnIn, 'de-DE'), step)}
       ariaLabel="A chart"
       tooltip={() => ({ title: '', lines: [] })}
       {...props}
-    />,
+    />
   )
+  const { container, rerender } = render(chartIn(currency))
   return {
+    redrawIn: (other: string) => rerender(chartIn(other)),
     /** Where the plot starts: its gridlines' left end. */
     plot: () => Number(container.querySelector(`line.${styles.gridLine}`)!.getAttribute('x1')),
     /** Where the amounts end. */
@@ -44,6 +71,7 @@ afterEach(() => {
   Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
   Reflect.deleteProperty(document, 'fonts')
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('the room for the amounts beside a chart', () => {
@@ -62,6 +90,34 @@ describe('the room for the amounts beside a chart', () => {
   it('is none in a chart drawn edge to edge, which has them inside', () => {
     layOutText({ current: 6 })
     expect(drawn('CHF', { edgeToEdge: true }).plot()).toBe(0)
+  })
+
+  it.each([
+    {
+      redrawn: 'with longer amounts',
+      from: { currency: 'EUR', width: 340, px: 6, plot: 56 },
+      to: { currency: 'CHF', width: 340, px: 6, plot: 68 },
+    },
+    {
+      redrawn: 'with shorter ones',
+      from: { currency: 'CHF', width: 340, px: 6, plot: 68 },
+      to: { currency: 'EUR', width: 340, px: 6, plot: 56 },
+    },
+    {
+      redrawn: 'at a new width, the amounts laid out at last',
+      from: { currency: 'CHF', width: 340, px: 0, plot: 56 },
+      to: { currency: 'CHF', width: 300, px: 6, plot: 68 },
+    },
+  ])('is measured again when the chart is redrawn $redrawn', ({ from, to }) => {
+    const px = { current: from.px }
+    layOutText(px)
+    const box = boxOf(from.width)
+    const chart = drawn(from.currency)
+    expect(chart.plot()).toBe(from.plot)
+    px.current = to.px
+    box.resize(to.width)
+    chart.redrawIn(to.currency)
+    expect(chart.plot()).toBe(to.plot)
   })
 
   it('is measured again once the app’s own font is here', async () => {
