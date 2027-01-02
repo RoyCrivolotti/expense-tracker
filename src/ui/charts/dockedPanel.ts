@@ -4,17 +4,17 @@ import type { TooltipPlacement } from './useTooltipSide'
 
 interface DockedState {
   side: 'above' | 'below'
-  keepAbove: boolean
+  overHeader: boolean
   capped: boolean
   solid: boolean | undefined
   heldBack: boolean
 }
 
-export function dockedClass({ side, keepAbove, capped, solid, heldBack }: DockedState): string {
+export function dockedClass({ side, overHeader, capped, solid, heldBack }: DockedState): string {
   return [
     styles.tooltipDocked,
     side === 'above' ? styles.tooltipAbove : styles.tooltipBelow,
-    keepAbove && styles.tooltipOverHeader,
+    overHeader && styles.tooltipOverHeader,
     capped && styles.tooltipScrollable,
     solid && styles.tooltipSolid,
     heldBack && styles.tooltipHeldBack,
@@ -23,14 +23,14 @@ export function dockedClass({ side, keepAbove, capped, solid, heldBack }: Docked
     .join(' ')
 }
 
-/** The cap on a docked panel's height, and how far under the chart it starts, where it goes past something. */
+/** The cap on a docked panel's height, and how far under the chart it starts, or back over it (`TooltipPlacement.past`). */
 export function dockedStyle(
   maxHeight: number | null,
   past: number,
 ): CSSProperties {
   return {
     ...(maxHeight === null ? {} : { maxHeight }),
-    ...(past > 0 ? { '--dock-past': `${past}px` } : {}),
+    ...(past !== 0 ? { '--dock-past': `${past}px` } : {}),
   }
 }
 
@@ -49,5 +49,5 @@ export function samePlacement(
   a: TooltipPlacement,
   b: TooltipPlacement,
 ): boolean {
-  return a.side === b.side && a.maxHeight === b.maxHeight && a.past === b.past
+  return a.side === b.side && a.maxHeight === b.maxHeight && a.past === b.past && a.overHeader === b.overHeader
 }

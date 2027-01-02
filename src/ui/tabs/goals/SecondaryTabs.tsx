@@ -54,8 +54,8 @@ function SecondaryTabPicker({ view, onViewChange }: { view: SecondaryView; onVie
       if (next && next.value !== view) onViewChange(next.value)
     },
   })
-  // The arrow and the thick of the fade over the strip's end (.tabScroller).
-  useStripPadding(ref, VIEW_LABELS, 1)
+  // The arrow and the thick of the fade over the strip's end (.tabScroller), under which half of "FI" is a smudge.
+  useStripPadding(ref, VIEW_LABELS, 1, 1.5)
   const scrollStep = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 140, behavior: 'smooth' })
   const cls = [styles.tabScroller, atStart ? '' : styles.canScrollLeft, atEnd ? '' : styles.canScrollRight]
     .filter(Boolean)

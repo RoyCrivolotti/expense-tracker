@@ -18,6 +18,7 @@ const strip = (
   veil: 0,
   leastWidth: 44,
   rem,
+  leastCut: 0,
 })
 
 /** How much of its words the option crossing the edge shows, or null where every option is whole. */
@@ -71,6 +72,65 @@ describe('stripPadding', () => {
   it('counts an option held to its least width at that width', () => {
     // Three options of 44px fit 150px; at their words' width alone there would be room for more padding than there is.
     expect(drawn(strip([10, 10, 10], 150), stripPadding(strip([10, 10, 10], 150)))).toBeNull()
+  })
+})
+
+describe('stripPadding, where a word is too short to look cut', () => {
+  /** The words of the Goals chart picker, as the app's font draws them: the fourth is "FI". */
+  const PICKER = [59, 83, 71, 10.6, 74, 60, 46]
+  const picker = (
+    room: number,
+    rem: number,
+    leastCut: number,
+  ) => ({
+    ...strip(PICKER, room, rem),
+    gap: 0.15 * rem,
+    borders: 2,
+    veil: rem,
+    leastCut,
+  })
+  const SIZES = [16, 20, 24].flatMap((rem) => Array.from({ length: 400 }, (_, i) => ({ rem, room: 210 + i })))
+
+  /** Which option is cut at the strip's edge, and how much of it shows. */
+  function cutAt(
+    given: ReturnType<typeof picker>,
+    padding: number,
+  ) {
+    let left = given.inset
+    for (const [index, label] of given.labels.entries()) {
+      const width = Math.max(given.leastWidth, label + 2 * padding * given.rem + given.borders)
+      const edge = given.room - given.veil
+      if (left + width > edge) return { index, shown: (edge - left - (width - label) / 2) / label }
+      left += width + given.gap
+    }
+    return null
+  }
+
+  it('ends on another word, plainly cut, at every width and text size', () => {
+    for (const { rem, room } of SIZES) {
+      const given = picker(room, rem, 1.5)
+      const padding = stripPadding(given)
+      if (drawn({ ...given, borders: 0, veil: 0 }, padding + given.borders / 2 / rem) === null) continue
+      const cut = cutAt(given, padding)
+      expect(cut?.index, `${room}px at ${rem}px a rem`).not.toBe(3)
+      expect(cut?.shown, `${room}px at ${rem}px a rem`).toBeGreaterThan(0.25)
+      expect(cut?.shown, `${room}px at ${rem}px a rem`).toBeLessThan(0.75)
+    }
+  })
+
+  it('changes nothing where the word at the edge was long enough, nor for a strip that does not ask', () => {
+    let short = 0
+    for (const { rem, room } of SIZES) {
+      const before = stripPadding(picker(room, rem, 0))
+      if (cutAt(picker(room, rem, 0), before)?.index === 3) short++
+      else expect(stripPadding(picker(room, rem, 1.5)), `${room}px at ${rem}px a rem`).toBe(before)
+    }
+    expect(short).toBeGreaterThan(0)
+  })
+
+  it('keeps what it had where every word is short', () => {
+    const all = { ...strip([10, 10, 10, 10, 10, 10], 200), leastCut: 1.5 }
+    expect(stripPadding(all)).toBe(stripPadding({ ...all, leastCut: 0 }))
   })
 })
 

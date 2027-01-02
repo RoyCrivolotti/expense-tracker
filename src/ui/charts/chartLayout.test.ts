@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatCentsCompact } from '#src/engine/index.ts'
 import { chartAxis } from './chartLayout'
 
 describe('chartAxis', () => {
@@ -15,5 +16,19 @@ describe('chartAxis', () => {
     // A gridline over it could only be a cent up, which the axis writes as a second "0 €".
     expect(chartAxis([0, 0])).toEqual({ max: 1, ticks: [0] })
     expect(chartAxis([])).toEqual({ max: 1, ticks: [0] })
+  })
+
+  it.each([
+    ['a payment of 1,50 €', [150], ['0 €', '1 €']],
+    ['a cent', [1], ['0 €']],
+    ['under a euro', [0, 80], ['0 €']],
+    ['a few euros', [420, 90], ['0 €', '1 €', '2 €', '3 €', '4 €']],
+    ['months that barely differ', [150, 151, 149], ['0 €', '1 €']],
+    ['an ordinary month', [210_000, 90_000], ['0 €', '500 €', '1.000 €', '1.500 €', '2.000 €']],
+  ])('writes each amount once, at its own line: %s', (_, values, labels) => {
+    const { max, ticks } = chartAxis(values)
+    expect(ticks.map((t) => formatCentsCompact(t))).toEqual(labels)
+    expect(ticks.every((t) => t % 100 === 0)).toBe(true)
+    expect(max).toBeGreaterThanOrEqual(Math.max(...values))
   })
 })

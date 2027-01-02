@@ -393,8 +393,8 @@
   box-shadow: 0 6px 20px color-mix(in srgb, var(--color-text) 14%, transparent);
   pointer-events: none;
 }
-/* A panel that keeps above its chart may take the header's room while it shows (useTooltipSide), so it is drawn over
-   the header (z-index 20) and still under the tab bar (30). */
+/* A panel that keeps above its chart, or that would hide its own points anywhere else, may take the header's room while it
+   shows (useTooltipSide), so it is drawn over the header (z-index 20) and still under the tab bar (30). */
 .tooltipOverHeader {
   z-index: 25;
 }
@@ -411,8 +411,9 @@
   -webkit-user-select: none;
   user-select: none;
 }
+/* --dock-past under zero moves a panel kept inside its card back over the chart, from either side. */
 .tooltipAbove {
-  bottom: 100%;
+  bottom: calc(100% + min(0px, var(--dock-past, 0px)));
   margin-bottom: 0.375rem;
 }
 .tooltipBelow {

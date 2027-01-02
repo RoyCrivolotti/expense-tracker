@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { installFakeMatchMedia } from '#src/testing/fakeMatchMedia.ts'
 import chartStyles from '#src/ui/charts/charts.module.css'
 import { NetWorthHistoryChart } from './NetWorthHistoryChart'
 import type { WealthAccount, WealthCheckin } from '#src/types.ts'
@@ -337,5 +338,35 @@ describe('NetWorthHistoryChart', () => {
       // 220 less the usual 16 over the plot and 28 under it, and the clip's extra pixel.
       expect(plot?.getAttribute('height')).toBe('177')
     })
+  })
+
+  it.each([
+    { reading: 'the first, which is low', key: 'Home', side: 'tooltipAbove' as const },
+    { reading: 'the last, which is high', key: 'End', side: 'tooltipBelow' as const },
+  ])('keeps its tooltip inside its own card on a phone, off the points of $reading', ({ key, side }) => {
+    installFakeMatchMedia(() => true)
+    const box = (
+      top: number,
+      bottom: number,
+    ) => ({ top, bottom, height: bottom - top, width: 300 }) as DOMRect
+    // The chart has 40px of its card on either side.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      // The bars are measured by laying their lengths out, and here there are none.
+      if (this.dataset.length) return box(0, 0)
+      return this.matches('section') ? box(0, 260) : box(40, 220)
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(90)
+    const { container } = render(
+      <NetWorthHistoryChart
+        checkins={[checkin(1, monthsAgo(2), 100, 50), checkin(2, monthsAgo(1), 200, 80)]}
+        accounts={accounts}
+      />,
+    )
+    fireEvent.keyDown(container.querySelector('svg[role="img"]')!, { key })
+    const tooltip = screen.getByRole('tooltip')
+    vi.restoreAllMocks()
+
+    expect(tooltip).toHaveClass(chartStyles[side]!)
+    expect(Number.parseFloat(tooltip.style.getPropertyValue('--dock-past'))).toBeLessThanOrEqual(-50)
   })
 })

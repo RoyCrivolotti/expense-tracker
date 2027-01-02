@@ -1,6 +1,6 @@
 import { areaPath, type ScatterPoint } from './linearScale'
 import { steppedPoints, valueAtPlace } from './steppedPoints'
-import type { ChartGeometry } from './linearChartGeometry'
+import { AMOUNT_GAP, type ChartGeometry } from './linearChartGeometry'
 import styles from './charts.module.css'
 
 export function ChartFocusIndicator({
@@ -72,7 +72,7 @@ export function ChartGrid({
           <g key={t}>
             <line x1={x0} x2={x1} y1={y} y2={y} className={t === 0 ? styles.axisLine : line} />
             {geo.edgeToEdge ? null : (
-              <text x={x0 - 8} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
+              <text x={x0 - AMOUNT_GAP} y={y} textAnchor="end" dominantBaseline="middle" className={styles.yLabel}>
                 {formatValue(t, geo.tickStep)}
               </text>
             )}

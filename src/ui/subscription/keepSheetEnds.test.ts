@@ -100,6 +100,69 @@ describe('a sheet that showed its end while a line is held over its foot', () =>
     stop()
   })
 
+  describe('with more under the button she pressed', () => {
+    /** A Save whose foot is `bottom` down the sheet's content, in a sheet whose top is the screen's. */
+    function saveIn(
+      one: HTMLElement,
+      bottom: number,
+      inPinnedBar = false,
+    ) {
+      const save = document.createElement('button')
+      const bar = document.createElement('div')
+      if (inPinnedBar) bar.setAttribute('data-pinned-foot', '')
+      bar.append(save)
+      one.append(bar)
+      one.getBoundingClientRect = () => new DOMRect(0, 0, 320, 400)
+      save.getBoundingClientRect = () => new DOMRect(0, bottom - 44 - one.scrollTop, 200, 44)
+      return save
+    }
+    const arrives = (
+      px: number,
+      one: HTMLElement,
+    ) => {
+      one.style.paddingBottom = `${px}px`
+      return roomOf(px, one)
+    }
+
+    it('scrolls only as far as brings that button clear of the line, and again as the line grows', async () => {
+      const one = sheet(0, 600)
+      const stop = keepSheetEndsInView(saveIn(one, 399))
+      await arrives(100, one)
+      expect(one.scrollTop).toBe(99)
+      await arrives(120, one)
+      expect(one.scrollTop).toBe(119)
+      stop()
+    })
+
+    it.each([
+      ['it is clear of the line already', 250, false],
+      ['it is out of sight, scrolled away from', 480, false],
+      ['it is in the bar pinned to the foot, which the line stands on', 399, true],
+    ])('leaves the sheet where it is when %s', async (_, bottom, pinned) => {
+      const one = sheet(0, 600)
+      const stop = keepSheetEndsInView(saveIn(one, bottom, pinned))
+      await arrives(100, one)
+      expect(one.scrollTop).toBe(0)
+      stop()
+    })
+
+    it('lets go on her own touch, and for a button that has gone', async () => {
+      const touched = sheet(0, 600)
+      const save = saveIn(touched, 399)
+      const stop = keepSheetEndsInView(save)
+      touched.dispatchEvent(new Event('touchstart'))
+      await arrives(100, touched)
+      expect(touched.scrollTop).toBe(0)
+      stop()
+
+      const again = keepSheetEndsInView(save)
+      save.remove()
+      await arrives(110, touched)
+      expect(touched.scrollTop).toBe(0)
+      again()
+    })
+  })
+
   it('does nothing more once stopped', async () => {
     const one = sheet(200, 600)
     const stop = keepSheetEndsInView()
