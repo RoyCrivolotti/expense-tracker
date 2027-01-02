@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { resolveMoneyFormat } from '#src/engine/index.ts'
+import { MoneyFormatContext } from '#src/ui/hooks/moneyFormatContext.ts'
 import chartStyles from '#src/ui/charts/charts.module.css'
 import { TrendChart } from './TrendChart'
 import { buildTrendModel } from './trendChartModel'
@@ -114,24 +116,103 @@ describe('TrendChart', () => {
     expect(screen.getByRole('img', { name: 'Spending bars and income line by month' })).toBeInTheDocument()
   })
 
-  it('holds a figure of six digits or more to the margin, and leaves a shorter one its own width', () => {
-    const { container } = render(chart([16_102, 161_020, 95_000]))
-    const widths = [...container.querySelectorAll(`text.${styles.trendExtremeLabel}`)].map((t) => [
-      t.textContent,
-      t.getAttribute('textLength'),
-    ])
-
-    expect(widths).toEqual([
-      ['161.020 €', '50'],
-      ['16.102 €', null],
-    ])
-  })
-
   it('keeps the rules while a month is read', () => {
     const { container } = render(chart([1480, 1120, 1940]))
     fireEvent.keyDown(screen.getByRole('img'), { key: 'End' })
 
     expect(screen.getByRole('tooltip')).toHaveTextContent('Spent1.940,00 €')
     expect(figures(container)).toEqual(['1.940 €', '1.120 €'])
+  })
+})
+
+describe('the room for the amounts beside the Trend chart', () => {
+  /** Lays out the amounts, which jsdom does not: each is as wide as its letters, `px` apiece. */
+  function layOutText(px: { current: number }) {
+    const lengthOf = function (this: SVGElement) {
+      return (this.textContent ?? '').length * px.current
+    }
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', { value: lengthOf, configurable: true })
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  const inCurrency = (
+    currency: string,
+    spent: number[],
+  ) => <MoneyFormatContext value={resolveMoneyFormat(currency, 'de-DE')}>{chart(spent)}</MoneyFormatContext>
+  const attributes = (
+    root: HTMLElement,
+    selector: string,
+    name: string,
+  ) => new Set([...root.querySelectorAll(selector)].map((e) => Number(e.getAttribute(name))))
+  const plotStart = (root: HTMLElement) => attributes(root, 'svg > line, svg > g > line', 'x1')
+  const amountsEnd = (root: HTMLElement) => attributes(root, 'text[text-anchor="end"]', 'x')
+
+  it.each([
+    { longest: '3.000 €', currency: 'EUR', spent: [1480, 1120, 1940], px: 6, plot: 60 },
+    { longest: '3.000 CHF, an amount of the axis', currency: 'CHF', spent: [480, 120, 940], px: 6, plot: 62 },
+    {
+      longest: '3.000 CHF, where a letter is no whole number of units',
+      currency: 'CHF',
+      spent: [1480, 1120, 1940],
+      px: 6.1,
+      plot: 63,
+    },
+    { longest: '1.000.000 €', currency: 'EUR', spent: [1_480_000, 380_000, 790_000], px: 6, plot: 74 },
+    {
+      longest: '10.050 CHF, a rule’s figure over an axis to 6.000',
+      currency: 'CHF',
+      spent: [10_050, 8_010, 8_500],
+      px: 6,
+      plot: 68,
+    },
+    { longest: 'an amount that is not laid out', currency: 'CHF', spent: [1480, 1120, 1940], px: 0, plot: 60 },
+  ])('holds the longest of them: $longest', ({ currency, spent, px, plot }) => {
+    layOutText({ current: px })
+    const { container } = render(inCurrency(currency, spent))
+
+    // The axis, the gridlines, the rules and the average all start together, and every amount ends short of them.
+    expect(plotStart(container)).toEqual(new Set([plot]))
+    expect(amountsEnd(container)).toEqual(new Set([plot - 8]))
+  })
+
+  it('moves the bars, the months and the income line along with the plot', () => {
+    layOutText({ current: 10 })
+    const { container } = render(inCurrency('CHF', [1480, 1120, 1940]))
+
+    // 98 to 344 for three months: the first is 41 in.
+    expect(plotStart(container)).toEqual(new Set([98]))
+    expect(container.querySelector(`rect.${styles.trendSpend}`)).toHaveAttribute('x', '130')
+    expect(screen.getByText('Jan')).toHaveAttribute('x', '139')
+    expect(container.querySelector(`path.${styles.trendIncome}`)!.getAttribute('d')).toMatch(/^M139,/)
+  })
+
+  it('is measured again when the amounts are others', () => {
+    layOutText({ current: 6 })
+    const { container, rerender } = render(inCurrency('EUR', [1_480_000, 380_000, 790_000]))
+    rerender(inCurrency('EUR', [1480, 1120, 1940]))
+
+    expect(plotStart(container)).toEqual(new Set([60]))
+  })
+
+  it('is measured again once the app’s own font is here', async () => {
+    const px = { current: 6 }
+    layOutText(px)
+    let arrive = () => {}
+    const ready = new Promise<void>((resolve) => {
+      arrive = resolve
+    })
+    Object.defineProperty(document, 'fonts', { value: { ready }, configurable: true })
+    const { container } = render(inCurrency('CHF', [1480, 1120, 1940]))
+    px.current = 7
+    await act(async () => {
+      arrive()
+      await ready
+    })
+
+    expect(plotStart(container)).toEqual(new Set([71]))
   })
 })

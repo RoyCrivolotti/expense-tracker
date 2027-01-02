@@ -10,6 +10,10 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 - **On a phone, the card over the Net worth chart stays inside its own card.** It could lie over "Time window" in the one below. Where there is no room beside the chart it now lies over the edge of it, on the side away from the points you pressed, or up over the header for as long as it shows. With very large text or a debt on the chart it can still cover one of them, and its figure is in the card.
 - **The chart picker on Goals no longer ends on half of "FI"**, which looked like a smudge at the edge on phones 376 to 439px wide. A longer word is cut there instead, so that you can tell there is more.
 
+## January 2027 (Amounts beside Trend)
+
+- **On Analytics, the amounts beside Trend are whole in every currency.** A long one lost part of its first digit, in Swiss francs or Norwegian kroner from about 1.000 and in euros from 100.000. The bars now start as far in as the longest amount needs, and the highest month's figure is no longer squeezed.
+
 ## January 2027 (Connect an iPhone with one button)
 
 - **Setting up bank payments takes two taps and no typing.** In Settings, Capture, tap Add to Shortcuts, then Connect this iPhone. The app gives the shortcut its key itself, so there is nothing to copy or paste, and it says "Connected, waiting for the first payment" once the phone has answered.
