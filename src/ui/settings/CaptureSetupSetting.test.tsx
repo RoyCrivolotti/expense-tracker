@@ -50,6 +50,8 @@ const status = (
     .mockResolvedValue({ sources: [iberia, { ...none, source: 'santander' }], malformed, endpoint, shortcutUrl })
 
 beforeEach(() => {
+  // "Yesterday" below is 24 hours ago, which just after midnight is two days ago when the day between had 23 hours.
+  vi.setSystemTime('2026-11-15T12:00:00.000Z')
   localStorage.clear()
   vi.mocked(device.devicePlatform).mockReturnValue('iphone')
   vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([])
@@ -58,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   // Before the mocks are emptied: the key card mounts after the status is read, and may still be about to ask for its keys.
   cleanup()
+  vi.useRealTimers()
   vi.resetAllMocks()
 })
 

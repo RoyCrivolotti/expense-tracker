@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useMoneyFormat } from '#src/ui/hooks/moneyFormatContext.ts'
 import { ChartYAxis } from '#src/ui/charts/ChartYAxis.tsx'
 import { CHART_H, CHART_W, PAD, innerSize, yAt } from '#src/ui/charts/chartLayout.ts'
+import { useAmountRoom } from '#src/ui/charts/useAmountRoom.ts'
 import { useChartFocus } from '#src/ui/charts/useChartFocus.ts'
 import { useSvgAnchor } from '#src/ui/charts/useSvgAnchor.ts'
 import { ChartHatchDefs } from '../shared/ChartHatchDefs'
@@ -28,20 +29,20 @@ interface Props {
 export function TrendChart({ model, selectedMonth, openMonth, onSelectMonth }: Props) {
   const format = useMoneyFormat()
   const { points, avgSpendCents, maxVal, ticks } = model
-  const { w: innerW, h: innerH } = innerSize()
+  const svgRef = useRef<SVGSVGElement>(null)
+  const marks = useMemo(() => trendMarks(model, openMonth, format), [model, openMonth, format])
+  const left = useAmountRoom(svgRef, marks, PAD.left)
+  const { w: innerW, h: innerH } = innerSize(left)
   const groupW = innerW / Math.max(1, points.length)
   const barW = Math.min(18, groupW * 0.6)
-  const xForIndex = useCallback((i: number) => PAD.left + i * groupW + groupW / 2, [groupW])
+  const xForIndex = useCallback((i: number) => left + i * groupW + groupW / 2, [left, groupW])
   const containerRef = useRef<HTMLElement>(null)
   const { active, onKeyDown: focusKeyDown, ...pointerHandlers } = useChartFocus(points.length, xForIndex, containerRef)
-  const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const focus = active != null ? points[active] : null
   const anchor = useSvgAnchor(svgRef, focus ? xForIndex(active!) : null, focus ? PAD.top : null)
 
   const { onClick, onKeyDown } = trendHandlers(points, active, xForIndex, onSelectMonth, focusKeyDown)
-
-  const marks = useMemo(() => trendMarks(model, openMonth, format), [model, openMonth, format])
 
   if (points.length === 0) return null
 
@@ -61,10 +62,10 @@ export function TrendChart({ model, selectedMonth, openMonth, onSelectMonth }: P
           onClick={onClick}
         >
           <ChartHatchDefs stroke="var(--exp-expense)" />
-          <ChartYAxis maxVal={maxVal} ticks={ticks} innerH={innerH} unlabelled={marks.covered} />
+          <ChartYAxis maxVal={maxVal} ticks={ticks} innerH={innerH} left={left} unlabelled={marks.covered} />
           <line
-            x1={PAD.left}
-            x2={PAD.left + innerW}
+            x1={left}
+            x2={left + innerW}
             y1={yAt(avgSpendCents, maxVal, innerH)}
             y2={yAt(avgSpendCents, maxVal, innerH)}
             className={styles.trendAvg}
@@ -78,7 +79,7 @@ export function TrendChart({ model, selectedMonth, openMonth, onSelectMonth }: P
             active={active}
             selectedMonth={selectedMonth}
           />
-          <TrendRules rules={marks.rules} format={format} />
+          <TrendRules rules={marks.rules} left={left} format={format} />
           <TrendIncome points={points} xForIndex={xForIndex} maxVal={maxVal} innerH={innerH} />
           {focus && <TrendCrosshair x={xForIndex(active!)} innerH={innerH} />}
         </svg>

@@ -4,7 +4,7 @@
  * out of order, is read back by `GET /transactions/recent`. The Dashboard's "Recently added" used to sort by the
  * time each row was saved; the highest ids have to be the same rows, with back-dated ones among them.
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { latestTransactions, recentlyAdded } from '#src/domain/engine/index.ts'
 import type { Transaction } from '#src/domain/types.ts'
 import { seedDataset } from '#src/testing/seedSqlite.ts'
@@ -60,13 +60,17 @@ const get = async (
   search = '',
 ) => world.call(getRecent, { path: `/transactions/recent${search}` })
 
+// Reading the dataset adds the instalments due by today, and they are rows saved last too: later on there are enough of
+// them to push the back-dated rows out of the eight.
+beforeEach(() => void vi.setSystemTime('2026-10-15T12:00:00.000Z'))
+afterEach(() => void vi.useRealTimers())
+
 describe('GET /transactions/recent', () => {
   it('answers the eight rows saved last, whatever their date, as the dataset carries them', async () => {
     const world = await ledger()
     const dataset = await world.dataset()
     const { items } = await (await get(world)).json<{ items: Transaction[] }>()
     expect(items).toHaveLength(8)
-    // Reading the dataset creates the instalments that have fallen due, which are rows saved last too.
     const backDated = items.filter((t) => t.date < '2024-01-01')
     expect(backDated.map((t) => t.description).sort()).toEqual(['Saved 11', 'Saved 8'])
     expect(items.map((t) => t.id)).toEqual(recentlyAdded(dataset.transactions).map((t) => t.id))

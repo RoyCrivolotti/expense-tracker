@@ -1,6 +1,7 @@
 import { useMemo, type RefObject } from 'react'
 import { formatCents, type MoneyFormat } from '#src/engine/index.ts'
 import { formatCentsCompact } from '#src/engine/money.ts'
+import { AMOUNT_GAP } from '#src/ui/charts/useAmountRoom.ts'
 import { ChartTooltip } from '#src/ui/charts/ChartTooltip.tsx'
 import { CHART_H, CHART_W, PAD, monthLabel, yAt } from '#src/ui/charts/chartLayout.ts'
 import { UNPAID_FILL } from '../shared/ChartHatchDefs'
@@ -66,30 +67,29 @@ export function Bars({
   )
 }
 
-/** The most characters of a rule's figure the axis' margin holds at its own size, and the width longer ones are held to. */
-const FIGURE_CHARS = 8
-const FIGURE_WIDTH = PAD.left - 10
-
-/** A longer figure (six digits and up) is drawn a little narrower, so its first digit is not cut off. */
-function fitted(figure: string) {
-  return figure.length > FIGURE_CHARS ? ({ textLength: FIGURE_WIDTH, lengthAdjust: 'spacingAndGlyphs' } as const) : {}
-}
-
 /** A rule across the plot at the highest and at the lowest month's spending, with its figure among the axis' amounts where it fits. */
-export function TrendRules({ rules, format }: { rules: readonly TrendRule[]; format: MoneyFormat }) {
+export function TrendRules({
+  rules,
+  left,
+  format,
+}: {
+  rules: readonly TrendRule[]
+  left: number
+  format: MoneyFormat
+}) {
   return (
     <>
       {rules.map((r) => (
         <g key={r.which} data-trend-extreme={r.which}>
-          <line x1={PAD.left} x2={CHART_W - PAD.right} y1={r.y} y2={r.y} className={styles.trendExtreme} />
+          <line x1={left} x2={CHART_W - PAD.right} y1={r.y} y2={r.y} className={styles.trendExtreme} />
           {r.labelY != null && (
             <text
-              x={PAD.left - 8}
+              x={left - AMOUNT_GAP}
               y={r.labelY}
               textAnchor="end"
               dominantBaseline="middle"
               className={styles.trendExtremeLabel}
-              {...fitted(formatCentsCompact(r.cents, format))}
+              data-amount
             >
               {formatCentsCompact(r.cents, format)}
             </text>
