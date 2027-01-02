@@ -1963,6 +1963,10 @@ async function signInLeftElsewhere(
       try {
         await page.goto(own.site.origin)
         await sees(page, rowOf(ANA))
+        // The open app goes on to fetch the files of its other screens. On Linux, WebKit's network process can crash when
+        // a page whose requests go through Playwright (`stayLocal`) is left with some on their way: the next load then
+        // never comes, or comes twice.
+        await quiet(own.site)
         if (!isIn) {
           own.signIn.loseSessions()
           own.site.state.failing.set(fileOf('SignInScreen'), 'page')
@@ -1990,7 +1994,12 @@ async function signInLeftElsewhere(
           )
           return
         }
-        check(where, 'says so, with a button', saidAt !== null && loads.count === from, await onScreen(page))
+        check(
+          where,
+          'says so, with a button',
+          saidAt !== null && loads.count === from,
+          `said at ${saidAt}, ${loads.count - from} more loads; ${await onScreen(page)}`,
+        )
         own.site.state.failing.clear()
         await retryButton(page).click()
         check(where, 'and the screen comes when asked again', await sees(page, 'Sign in to Keel'), await onScreen(page))
