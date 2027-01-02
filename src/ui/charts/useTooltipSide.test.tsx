@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeBars } from '#src/testing/fakeBars.ts'
 import { roomAround, visibleBand } from './screenBand'
-import { capHeight, chooseSide, pickSide, sideGoingPast, sideKeepingAbove, useTooltipSide } from './useTooltipSide'
+import { capHeight, chooseSide, pickSide, sideGoingPast, sideKeepingAbove } from './tooltipSides'
+import { useTooltipSide } from './useTooltipSide'
 
 const BAR = 60
 const PANEL = 200
