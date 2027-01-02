@@ -2,6 +2,10 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Homes in the full-screen chart's card)
+
+- **In Safari, that card shows its amounts again when your plans have short names.** With names like "Rent" and "Flat" it was too narrow, and only the names could be seen.
+
 ## January 2027 (The card over the Net worth chart)
 
 - **On a phone, the card over the Net worth chart no longer hides the points it is about when you have a debt.** With no room over or under them it is now drawn narrower, beside them. It can still cover one with very large text, or on the narrowest phones.

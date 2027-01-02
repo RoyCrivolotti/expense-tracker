@@ -228,9 +228,11 @@
   gap: 1.25rem;
 }
 
+/* The least width too, since Safari leaves a flex basis out of how wide the card's content is: with short names the card
+   was narrower than this column, and every amount was cut off. */
 .besideMain {
   flex: 0 0 15rem;
-  min-width: 0;
+  min-width: 15rem;
 }
 
 /* At least 14rem, and as wide as its rows need: a font that is wider than the one this was set for

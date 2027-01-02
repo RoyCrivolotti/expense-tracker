@@ -6082,6 +6082,33 @@ async function checkHeroSheetFloat(
       JSON.stringify(whole),
     )
 
+    // Short names, which are what left the card narrower than its column of values in Safari's engine.
+    const narrow = await page.evaluate(async (sel) => {
+      const c = document.querySelector(sel)
+      const names = [...c.querySelectorAll('li > :nth-child(2), li > button > :nth-child(2)')].map((el) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        return walker.nextNode()
+      })
+      const were = names.map((node) => node.nodeValue)
+      for (const node of names) node.nodeValue = 'Flat'
+      const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      await painted()
+      const column = c.querySelector('[class*="besideMain"]').getBoundingClientRect()
+      const card = c.getBoundingClientRect()
+      const over = [column.right - card.right, column.bottom - card.bottom].map(Math.round)
+      names.forEach((node, i) => {
+        node.nodeValue = were[i]
+      })
+      await painted()
+      return { rows: names.length, over }
+    }, cardBox)
+    check(
+      where,
+      '(h2) with short names the column of values is inside the card, so no amount is cut off',
+      narrow.rows > 0 && narrow.over.every((by) => by <= 0),
+      JSON.stringify(narrow),
+    )
+
     // Seven scenarios' worth of rows in the card: it must be held under the chart's height, since a card
     // as tall as its box has no room to move up or down in (which is what seven scenarios did).
     await page.evaluate((sel) => {
