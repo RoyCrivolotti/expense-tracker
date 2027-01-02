@@ -3,6 +3,7 @@ import { LinearChart } from '#src/ui/charts/LinearChart.tsx'
 import { Presence } from '#src/ui/components/Presence.tsx'
 import { PopOutIcon } from '#src/ui/icons.tsx'
 import { LOWER_RIGHT, type Placement } from '#src/ui/hooks/cardPlacement.ts'
+import type { ScaleChoice } from '#src/ui/hooks/floatingCardLayout.ts'
 import { EXIT_MS } from '#src/ui/hooks/motion.ts'
 import goalsStyles from '#src/ui/tabs/goals/goals.module.css'
 import { SheetFrame } from '../SheetFrame'
@@ -49,7 +50,7 @@ export const HeroChartSheet = memo(function HeroChartSheet({
   const stage = useRef<HTMLDivElement>(null)
   const placement = useRef<Placement>(LOWER_RIGHT)
   // The size asked for with the card's corner, kept as long as the sheet is open and not just the card.
-  const choice = useRef<number | null>(null)
+  const choice = useRef<ScaleChoice>({ whole: null, scrolls: null })
   const readout = useReadout(model, active)
   const focus = useMemo(
     () => ({ sticky: true, initial: initialIndex, turn: sideways ? (1 as const) : (0 as const) }),

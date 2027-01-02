@@ -4,6 +4,7 @@ For users: high-signal UX and reliability changes on `main`. Internal refactors 
 
 ## January 2027 (Homes in the full-screen chart's card)
 
+- **The card over the full-screen chart stays readable in a year you buy a home.** Its text shrank until everything fit, and the resize handle covered the last amounts. Now the text keeps its normal size, the card scrolls, and the handle has its own space.
 - **In Safari, that card shows its amounts again when your plans have short names.** With names like "Rent" and "Flat" it was too narrow, and only the names could be seen.
 
 ## January 2027 (The card over the Net worth chart)

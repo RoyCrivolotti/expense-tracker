@@ -384,7 +384,7 @@ describe('the readout floated over the chart', () => {
     expect(scaleOf()).toBe('scale(1.1)')
   })
 
-  it("shows a purchase year's breakdown in a column beside the rows, so the card is wider and not taller", async () => {
+  it("shows a purchase year's breakdown in a column beside the rows", async () => {
     phone()
     render(<Hero draft={{ ...draft, housePurchaseYear: 5 }} />)
     await userEvent.click(screen.getByRole('button', OPEN))
@@ -394,6 +394,39 @@ describe('the readout floated over the chart', () => {
     const breakdown = within(card()!).getByText('Down payment + fees')
     expect(breakdown.closest('[class*="besideExtras"]')).not.toBeNull()
     expect(within(card()!).getByText('Year 5').closest('[class*="besideMain"]')).not.toBeNull()
+  })
+
+  it.each([
+    { name: 'the year before a purchase', presses: 5, year: 'Year 4', scrolls: false },
+    { name: 'the year of a purchase', presses: 6, year: 'Year 5', scrolls: true },
+    { name: 'the year after a purchase', presses: 7, year: 'Year 6', scrolls: false },
+  ])('scrolls and can take the focus only in a year with a purchase: $name', async ({ presses, year, scrolls }) => {
+    phone()
+    render(<Hero draft={{ ...draft, housePurchaseYear: 5 }} />)
+    await userEvent.click(screen.getByRole('button', OPEN))
+    await userEvent.click(within(dialog()).getByRole('button', FLOAT))
+    for (let i = 0; i < presses; i++) fireEvent.keyDown(chartIn(dialog()), { key: 'ArrowRight' })
+
+    expect(within(card()!).getByText(year)).toBeInTheDocument()
+    expect(card()!.parentElement!.hasAttribute('data-scrolls')).toBe(scrolls)
+    expect(card()!.querySelector('[class*="floatViewport"]')!.hasAttribute('tabindex')).toBe(scrolls)
+    expect(within(card()!).queryAllByRole('region', { name: 'Values and purchases' })).toHaveLength(Number(scrolls))
+  })
+
+  it('reads a new year from its first line, and stays where it is in the same one', async () => {
+    phone()
+    const plan = { ...draft, housePurchaseYear: 5 }
+    const { rerender } = render(<Hero draft={plan} />)
+    await userEvent.click(screen.getByRole('button', OPEN))
+    await userEvent.click(within(dialog()).getByRole('button', FLOAT))
+    for (let i = 0; i < 6; i++) fireEvent.keyDown(chartIn(dialog()), { key: 'ArrowRight' })
+    const view = card()!.querySelector('[class*="floatViewport"]')!
+    view.scrollTop = 60
+
+    rerender(<Hero draft={{ ...plan }} />)
+    expect(view.scrollTop).toBe(60)
+    fireEvent.keyDown(chartIn(dialog()), { key: 'ArrowRight' })
+    expect(view.scrollTop).toBe(0)
   })
 })
 

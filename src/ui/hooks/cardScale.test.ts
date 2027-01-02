@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SCALE, effectiveScale, scaleFromDrag, scaledSize, stepScale } from './cardScale'
+import { MIN_SCALE, effectiveScale, scaleFromDrag, scaledSize, scrollFrame, stepScale } from './cardScale'
 
 const box = { width: 800, height: 300 }
-const chrome = 40
+const chrome = { width: 0, height: 40 }
 
 describe('effectiveScale', () => {
   it('is the size it is laid out at where that fits comfortably', () => {
@@ -49,7 +49,55 @@ describe('effectiveScale', () => {
 
 describe('scaledSize', () => {
   it('scales the content and leaves the controls alone', () => {
-    expect(scaledSize({ width: 240, height: 100 }, 40, 0.5)).toEqual({ width: 120, height: 90 })
+    expect(scaledSize({ width: 240, height: 100 }, chrome, 0.5)).toEqual({ width: 120, height: 90 })
+  })
+
+  it('leaves a strip at the side as it is too', () => {
+    const strip = { width: 42, height: 40 }
+    expect(scaledSize({ width: 240, height: 100 }, strip, 0.5)).toEqual({ width: 162, height: 90 })
+  })
+
+  it.each([
+    { name: 'the least it may be where that is more', least: 95, height: 95 },
+    { name: 'its own height where that is more', least: 80, height: 90 },
+  ])('is as tall as $name', ({ least, height }) => {
+    expect(scaledSize({ width: 240, height: 100 }, chrome, 0.5, least).height).toBe(height)
+  })
+})
+
+describe('scrollFrame', () => {
+  it.each([
+    { name: 'a comfortable share of a large phone', box: [900, 360], side: 40, bar: 40, frame: [590, 194] },
+    { name: 'the same of the smallest phone', box: [640, 260], side: 40, bar: 40, frame: [408, 129] },
+    { name: 'three times the bar where the share is less', box: [630, 280], side: 60, bar: 60, frame: [381, 180] },
+    { name: 'as much of that as nine tenths of the box allow', box: [630, 140], side: 60, bar: 60, frame: [381, 66] },
+    { name: 'nothing of a box with no room, and not less', box: [0, 0], side: 40, bar: 40, frame: [0, 0] },
+  ])('is $name', ({ box: [width, height], side, bar, frame }) => {
+    const size = scrollFrame({ width: width!, height: height! }, { width: side, height: bar })
+    expect(size.width).toBeCloseTo(frame[0]!, 5)
+    expect(size.height).toBeCloseTo(frame[1]!, 5)
+  })
+})
+
+describe('effectiveScale of a card that scrolls', () => {
+  const strip = { width: 40, height: 40 }
+  // 70% of 800 less the strip, and 65% of 300 less the bar.
+  const frame = { width: 520, height: 155 }
+
+  it.each([
+    { name: 'the size it is laid out at', choice: null, scale: 1 },
+    { name: 'smaller when asked', choice: 0.6, scale: 0.6 },
+    { name: 'not under the least that is worth reading', choice: 0.01, scale: MIN_SCALE },
+    { name: 'larger when asked', choice: 1.1, scale: 1.1 },
+    { name: 'no larger than most of the box', choice: 9, scale: (800 * 0.9 - 40) / 520 },
+  ])('is $name', ({ choice, scale }) => {
+    expect(effectiveScale(choice, box, frame, strip, true)).toBeCloseTo(scale, 5)
+  })
+
+  it('is its own size too where its frame is more than a comfortable share of the box', () => {
+    const small = { width: 630, height: 140 }
+    const controls = { width: 60, height: 60 }
+    expect(effectiveScale(null, small, scrollFrame(small, controls), controls, true)).toBe(1)
   })
 })
 

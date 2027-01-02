@@ -3,6 +3,7 @@ import { Profiler, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resizeObservers } from '#src/test/setup.ts'
 import { LOWER_RIGHT, type Placement, type Turn } from './cardPlacement'
+import type { ScaleChoice } from './floatingCardLayout'
 import { useFloatingCard } from './useFloatingCard'
 
 /**
@@ -11,13 +12,13 @@ import { useFloatingCard } from './useFloatingCard'
  */
 const sizes = { box: { width: 800, height: 400 }, content: { width: 200, height: 100 } }
 const placement: { current: Placement } = { current: { ...LOWER_RIGHT } }
-const choice: { current: number | null } = { current: null }
+const choice: { current: ScaleChoice } = { current: { whole: null, scrolls: null } }
 
 beforeEach(() => {
   sizes.box = { width: 800, height: 400 }
   sizes.content = { width: 200, height: 100 }
   placement.current = { ...LOWER_RIGHT }
-  choice.current = null
+  choice.current = { whole: null, scrolls: null }
   Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true })
   Object.defineProperty(Element.prototype, 'setPointerCapture', { value: vi.fn(), configurable: true })
   Object.defineProperty(Element.prototype, 'releasePointerCapture', { value: vi.fn(), configurable: true })
@@ -28,7 +29,7 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'releasePointerCapture')
 })
 
-function Harness({ turn = 0, frozen = false }: { turn?: Turn; frozen?: boolean }) {
+function Harness({ turn = 0, frozen = false, scrolls }: { turn?: Turn; frozen?: boolean; scrolls?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -53,7 +54,7 @@ function Harness({ turn = 0, frozen = false }: { turn?: Turn; frozen?: boolean }
         stage.current = el
       }}
     >
-      <div ref={card} data-testid="card">
+      <div ref={card} data-testid="card" data-scrolls={scrolls || undefined}>
         <div
           ref={(el) => {
             if (el) Object.defineProperty(el, 'offsetHeight', { value: 40, configurable: true })
@@ -71,7 +72,13 @@ function Harness({ turn = 0, frozen = false }: { turn?: Turn; frozen?: boolean }
           }}
           data-testid="content"
         />
-        <button ref={corner} type="button">
+        <button
+          ref={(el) => {
+            plant(el, () => ({ width: 40, height: 40 }), ['offsetWidth', 'offsetHeight'])
+            corner.current = el
+          }}
+          type="button"
+        >
           Size
         </button>
       </div>
@@ -338,7 +345,7 @@ describe('useFloatingCard resizing', () => {
     fireEvent.pointerDown(corner(), touch(500, 300))
     fireEvent.pointerMove(corner(), touch(540, 320))
     fireEvent.pointerUp(corner(), touch(540, 320))
-    expect(choice.current).toBeCloseTo(1.2)
+    expect(choice.current.whole).toBeCloseTo(1.2)
     expect(placement.current.x).toBeCloseTo(150 / (800 - 240))
     // And it is drawn at that size again when the box changes, rather than at its own.
     sizes.box = { width: 900, height: 400 }
@@ -413,5 +420,80 @@ describe('useFloatingCard resizing', () => {
     expect(Number(content().style.transform.slice(6, -1))).toBeCloseTo(1)
     expect(fireEvent.keyDown(corner(), { key: 'a' })).toBe(true)
     expect(fireEvent.keyDown(corner(), { key: 'ArrowDown' })).toBe(false)
+  })
+})
+
+/** Nothing but the height of the content decides what such a card does, so it is the one thing varied here. */
+describe('useFloatingCard with data-scrolls', () => {
+  // 70% of 800 less the 40 of strip is 520 of width for the content, and 65% of 400 less the bar 220 of height.
+  beforeEach(() => {
+    sizes.content = { width: 520, height: 300 }
+  })
+
+  it.each([
+    { name: 'shorter than it may be', height: 100, high: '140px', at: 'translate3d(240px, 260px, 0)' },
+    { name: 'just as tall as it may be', height: 220, high: '260px', at: 'translate3d(240px, 140px, 0)' },
+    { name: 'one home too tall', height: 300, high: '260px', at: 'translate3d(240px, 140px, 0)' },
+    { name: 'four homes tall', height: 1300, high: '260px', at: 'translate3d(240px, 140px, 0)' },
+  ])('draws content $name at its own size, with a strip for the corner', ({ height, ...expected }) => {
+    sizes.content.height = height
+    render(<Harness scrolls />)
+    expect(content().style.transform).toBe('scale(1)')
+    expect(card().style.getPropertyValue('--scroll-width')).toBe('560px')
+    expect(wide()).toBe('560px')
+    expect({ high: high(), at: at() }).toEqual({ high: expected.high, at: expected.at })
+  })
+
+  it('is never shorter than its bar and its corner together, which would lie over the cross', () => {
+    render(<Harness scrolls />)
+    sizes.content.height = 100
+    resize()
+    fireEvent.pointerDown(corner(), touch(500, 300))
+    fireEvent.pointerMove(corner(), touch(-9000, -9000))
+    expect(content().style.transform).toBe('scale(0.25)')
+    expect(high()).toBe('80px')
+  })
+
+  it.each([
+    { name: 'a tall box', height: 400, most: '160px' },
+    { name: 'a short one', height: 88, most: '35.2px' },
+  ])('says how tall its controls may be in $name', ({ height, most }) => {
+    sizes.box = { width: 800, height }
+    render(<Harness scrolls />)
+    expect(card().style.getPropertyValue('--control-most')).toBe(most)
+  })
+
+  it('goes back to what it was when it no longer scrolls', () => {
+    const { rerender } = render(<Harness scrolls />)
+    rerender(<Harness />)
+    sizes.content = { width: 200, height: 100 }
+    resize()
+    expect(wide()).toBe('200px')
+    expect(high()).toBe('140px')
+  })
+
+  it.each([
+    { name: 'the least', by: -9000, scale: 0.25, wide: '170px', high: '95px' },
+    { name: 'most of the box', by: 9000, scale: 680 / 520, wide: '720px', high: '327.69px' },
+  ])('is resized by its corner to $name, strip and bar apart', ({ by, scale, wide: width, high: height }) => {
+    render(<Harness scrolls />)
+    fireEvent.pointerDown(corner(), touch(500, 300))
+    fireEvent.pointerMove(corner(), touch(500 + by, 300 + by))
+    expect(Number(content().style.transform.slice(6, -1))).toBeCloseTo(scale, 5)
+    expect([wide(), high()]).toEqual([width, height])
+  })
+
+  it.each([
+    { name: 'a card shown whole', first: false, kept: { whole: 1.1, scrolls: null } },
+    { name: 'a card that scrolls', first: true, kept: { whole: null, scrolls: 1.1 } },
+  ])('keeps the size given to $name for that kind only', ({ first, kept }) => {
+    sizes.content = { width: 200, height: 100 }
+    const { rerender } = render(<Harness scrolls={first} />)
+    fireEvent.keyDown(corner(), { key: 'ArrowUp' })
+    expect(content().style.transform).toBe('scale(1.1)')
+    expect(choice.current).toEqual(kept)
+    rerender(<Harness scrolls={!first} />)
+    resize()
+    expect(content().style.transform).toBe('scale(1)')
   })
 })

@@ -94,13 +94,29 @@
    which writes its width, height and transform as it is resized and moved, so nothing here may
    animate or size it: the card inside arrives and leaves. The bar of controls along its top is the
    same size at every scale, and what the card says is laid out at one size and drawn scaled, so the
-   whole of it is always shown, with nothing to scroll. */
+   whole of it is shown with nothing to scroll, unless it has `data-scrolls`. */
 .floatPos {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 2;
   will-change: transform;
+  --control: 2.5rem;
+}
+
+/* The bar and the corner are one over the other in it, so with large text in a box that is short they are smaller. */
+.floatPos[data-scrolls] {
+  --control: min(2.5rem, var(--control-most));
+}
+
+.floatPos .grip,
+.floatPos .dock {
+  height: var(--control);
+  padding: calc(var(--control) * 0.24);
+}
+
+.floatPos .dock {
+  width: var(--control);
 }
 
 .floatCard {
@@ -167,6 +183,33 @@
   margin-top: 0;
 }
 
+/* A year with a purchase keeps its size and scrolls. The corner has a strip at the right, and the
+   content the width that is left, which the script works out. */
+.floatPos[data-scrolls] .floatViewport {
+  --scroll-edge: color-mix(in srgb, var(--color-text) 24%, transparent);
+  /* Both ways, though nothing in it is wider: with the other hidden, a finger cannot scroll it in a sheet drawn turned. */
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* A shadow at the edge that has more, covered once it is scrolled to, as on the milestone table. */
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) center top / 100% 1.5rem no-repeat local,
+    linear-gradient(var(--color-surface), var(--color-surface)) center bottom / 100% 1.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--scroll-edge), transparent) center top / 100% 0.6rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--scroll-edge), transparent) center bottom 1px / 100% 0.6rem no-repeat
+      scroll;
+}
+
+/* It takes the focus while it scrolls, or Safari's keyboard could not get to the end of it. Drawn inside the clip. */
+.floatViewport:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.floatPos[data-scrolls] .floatContent {
+  width: calc(var(--scroll-width) - var(--control));
+  padding-right: 0;
+}
+
 /* The corner that resizes the card: a fixed size, over the card's corner, whatever the scale. */
 .corner {
   position: absolute;
@@ -175,9 +218,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.4rem;
+  width: var(--control);
+  height: var(--control);
+  padding: calc(var(--control) * 0.16);
   border: 0;
   border-radius: var(--radius-md) 0 var(--radius-md) 0;
   background: transparent;
