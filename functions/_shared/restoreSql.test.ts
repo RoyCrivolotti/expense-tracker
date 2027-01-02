@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXPORT_TABLES } from '#src/domain/data/exportTables.ts'
 import { migratedDatabase } from '#src/testing/sqliteD1.ts'
+import type { InstallmentPlan } from '#src/domain/types.ts'
+import { toInstallmentPlan, type InstallmentPlanRow } from './planningRows'
 import { placeholderKey } from './restoreAttachments'
 import { emptyTables, literal, restoreScript, restoreStatements, tablesOfDataset } from './restoreSql'
 import { syntheticLedger } from '#src/testing/syntheticLedger.ts'
@@ -116,6 +118,31 @@ describe('restoreStatements', () => {
     expect(restoreStatements('a@b.com', tables)).toEqual([
       "INSERT INTO categories (id, owner, name, monthly_budget_cents, sort_order, icon, color, active) VALUES (1, 'a@b.com', 'Food', 0, 0, NULL, NULL, 0)",
     ])
+  })
+
+  it.each<[string, Partial<InstallmentPlan>, number | null]>([
+    ['none was taken off', {}, null],
+    ['the first was', { createdThrough: 1 }, 1],
+    ['a later one was', { createdThrough: 7 }, 7],
+  ])('keeps which payments of a plan were created: %s', (_what, over, stored) => {
+    const plan: InstallmentPlan = {
+      id: 4,
+      description: 'Sofa',
+      totalCount: 12,
+      amountCents: 1_250,
+      accountId: 2,
+      categoryId: 1,
+      type: 'expense',
+      anchorBudgetMonth: '2026-03',
+      startInstallmentIndex: 1,
+      active: true,
+      ...over,
+    }
+    const db = migratedDatabase()
+    restoreStatements('a@b.com', { ...emptyTables(), installmentPlans: [plan] }).forEach((sql) => db.exec(sql))
+    const row = db.prepare('SELECT * FROM installment_plans').get() as unknown as InstallmentPlanRow
+    expect(row.created_through).toBe(stored)
+    expect(toInstallmentPlan(row)).toEqual(plan)
   })
 
   it('writes the settings of the dataset, defaults included, and the check-in entries beside their check-in', () => {

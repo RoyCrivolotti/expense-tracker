@@ -30,7 +30,7 @@ const FIRST_BACKFILL = STATEMENTS.findLastIndex((s) => /^CREATE TRIGGER/i.test(s
 const SETUP = STATEMENTS.slice(0, FIRST_BACKFILL)
 const BACKFILLS = STATEMENTS.slice(FIRST_BACKFILL)
 
-/** Tables after 0039 that removing an owner reads or deletes from. */
+/** What came after 0039 that removing an owner reads or deletes from, or that a restore and a delete write. */
 const LATER_TABLES = [
   '0040_capture.sql',
   '0041_capture_shapes.sql',
@@ -41,6 +41,7 @@ const LATER_TABLES = [
   '0049_users_and_sessions.sql',
   '0050_subscriptions.sql',
   '0054_free_month.sql',
+  '0057_created_through.sql',
 ]
 
 async function kitFor(
@@ -48,7 +49,7 @@ async function kitFor(
   through?: string,
 ) {
   const sqlite = migratedDatabase(through)
-  // The walks purge an owner, which deletes from those tables; 0039 does not depend on them.
+  // The walks purge an owner, which deletes from those tables, and restore and delete; 0039 depends on none of them.
   if (through !== undefined) for (const file of LATER_TABLES) applyMigration(sqlite, file)
   const dropStandIn = through !== undefined ? standInForMonths(sqlite) : () => undefined
   return { sqlite, dropStandIn, k: await newKit(sqlite, sqliteD1(sqlite, newStats()), seed) }

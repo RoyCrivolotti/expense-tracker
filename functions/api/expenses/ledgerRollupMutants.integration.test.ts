@@ -20,7 +20,7 @@ import { seedRows, walk } from '#functions/_shared/testing/rollupWalk.ts'
 
 afterEach(() => vi.useRealTimers())
 
-/** Tables after 0039 that removing an owner reads or deletes from. */
+/** What came after 0039 that removing an owner reads or deletes from, or that a restore and a delete write. */
 const LATER_TABLES = [
   '0040_capture.sql',
   '0041_capture_shapes.sql',
@@ -31,6 +31,7 @@ const LATER_TABLES = [
   '0049_users_and_sessions.sql',
   '0050_subscriptions.sql',
   '0054_free_month.sql',
+  '0057_created_through.sql',
 ]
 const MIGRATION = readFileSync(
   join(import.meta.dirname, '..', '..', '..', 'migrations', '0039_ledger_rollup.sql'),

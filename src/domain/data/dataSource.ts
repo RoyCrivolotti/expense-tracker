@@ -129,7 +129,8 @@ export type NewWealthCheckin = {
   note?: string
   entries: WealthCheckinEntry[]
 }
-export type NewInstallmentPlan = Omit<InstallmentPlan, 'id' | 'dueDayOfMonth'> & {
+/** What a page may write of a plan. `createdThrough` is the server's own. */
+export type NewInstallmentPlan = Omit<InstallmentPlan, 'id' | 'dueDayOfMonth' | 'createdThrough'> & {
   /** A day (1-31) sets the due day, null clears it, absent leaves it unchanged. */
   dueDayOfMonth?: number | null
 }

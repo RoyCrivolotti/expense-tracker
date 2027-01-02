@@ -145,6 +145,8 @@ export interface InstallmentPlanRow {
   anchor_budget_month: string
   start_installment_index: number
   due_day_of_month: number | null
+  /** Absent on a database without migration 0057. */
+  created_through?: number | null
   active: number
 }
 
@@ -160,6 +162,7 @@ export function toInstallmentPlan(r: InstallmentPlanRow): InstallmentPlan {
     anchorBudgetMonth: r.anchor_budget_month,
     startInstallmentIndex: r.start_installment_index,
     ...(r.due_day_of_month != null ? { dueDayOfMonth: r.due_day_of_month } : {}),
+    ...(r.created_through != null ? { createdThrough: r.created_through } : {}),
     active: r.active === 1,
   }
 }
