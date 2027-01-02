@@ -81,8 +81,8 @@ export function adoptUnownedSetup(
 
 /**
  * What the person ticked off, an address they pasted, whether they opened or closed the steps themselves (absent
- * until they do, so the card can choose for them), whether they build the shortcut by hand and which keys Connect has
- * handed over, by their public ids and never the keys, kept in this browser only.
+ * until they do, so the card can choose for them), whether they build the shortcut by hand, which key they made for that
+ * and which ones Connect has handed over, by their public ids and never the keys, kept in this browser only.
  */
 export interface SetupMemory {
   ticks: string[]
@@ -90,6 +90,8 @@ export interface SetupMemory {
   steps?: 'open' | 'closed'
   /** The person chose to build the shortcut by hand although a shared one is offered. */
   byHand?: boolean
+  /** The newest key made here to paste into a shortcut, so the one the steps are for. */
+  made?: string
   handed?: Handed
 }
 
@@ -106,12 +108,13 @@ export function stepsOpen(
 }
 
 /** The parts that may be missing, each left out unless it was stored as one of its values. */
-function choices(raw: Partial<SetupMemory> | null): Pick<SetupMemory, 'steps' | 'byHand' | 'handed'> {
+function choices(raw: Partial<SetupMemory> | null): Pick<SetupMemory, 'steps' | 'byHand' | 'made' | 'handed'> {
   const handed = readHanded(raw?.handed)
   return {
     ...(handed ? { handed } : {}),
     ...(raw?.steps === 'open' || raw?.steps === 'closed' ? { steps: raw.steps } : {}),
     ...(raw?.byHand === true ? { byHand: true } : {}),
+    ...(typeof raw?.made === 'string' ? { made: raw.made } : {}),
   }
 }
 

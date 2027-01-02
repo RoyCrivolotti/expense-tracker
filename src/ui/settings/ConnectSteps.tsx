@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { devicePlatform } from '#src/config/device.ts'
 import tabStyles from '../tabs/tabs.module.css'
-import { SHORTCUT_NAME, deviceWord } from './captureConnect'
+import { SHORTCUT_NAME, deviceWord, handedIds } from './captureConnect'
 import styles from './ConnectCard.module.css'
 import type { Setup } from './SetupStep'
 import type { useConnectPhone } from './useConnectPhone'
@@ -33,20 +33,28 @@ function Step({
   )
 }
 
-/** Whether a key this browser did not hand over has sent something: a shortcut from before Connect, or another phone. */
-const othersSend = ({ keys, handed }: Setup): boolean =>
-  (keys ?? []).some((k) => k.lastUsedAt && k.keyId !== handed?.keyId && !handed?.replaces.includes(k.keyId))
-
 /**
  * Said before a shortcut starts to listen to a bank, and only to a person who may have an older one: two that listen to one
- * bank send each payment twice.
+ * bank send each payment twice. `own` are the keys of the shortcut being set up, which is no older one: another that has
+ * sent something is a shortcut from before, or another phone. The one Connect set up has a name to look for.
  */
-export function OlderFirst({ setup, className }: { setup: Setup; className?: string | undefined }) {
-  if (!othersSend(setup)) return null
+export function OlderFirst({
+  setup,
+  own,
+  className,
+}: {
+  setup: Pick<Setup, 'keys' | 'handed'>
+  own: readonly string[]
+  className?: string | undefined
+}) {
+  const others = (setup.keys ?? []).filter((k) => k.lastUsedAt && !own.includes(k.keyId))
+  if (others.length === 0) return null
+  const connects = others.every((k) => handedIds(setup.handed).includes(k.keyId))
   return (
     <p className={className}>
-      If an older shortcut on this {deviceWord(devicePlatform())} sends the same bank&rsquo;s payments, switch it off
-      first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.
+      If {connects ? `\u201c${SHORTCUT_NAME}\u201d` : 'an older shortcut'} on this {deviceWord(devicePlatform())} sends
+      the same bank&rsquo;s payments, switch it off first, or each one arrives twice. Its switch is in Shortcuts, under
+      Library, then Automation.
     </p>
   )
 }
@@ -68,7 +76,7 @@ function AddStep({
   const connected = phone.state === 'connected'
   return (
     <Step n={1} done={added} title={added ? 'Keel shortcut added' : 'Add the Keel shortcut'}>
-      {connected ? null : <OlderFirst setup={setup} />}
+      {connected ? null : <OlderFirst setup={setup} own={handedIds(setup.handed)} />}
       <p>
         {added
           ? `Leave its name as \u201c${SHORTCUT_NAME}\u201d. To add it again, delete it first.`

@@ -92,6 +92,8 @@ describe('setup memory', () => {
     expect(readSetupMemory({ getItem: () => '{"steps":"ajar"}' })).toEqual({ ticks: [], endpoint: '' })
     expect(readSetupMemory({ getItem: () => '{"byHand":true}' })).toEqual({ ticks: [], endpoint: '', byHand: true })
     expect(readSetupMemory({ getItem: () => '{"byHand":"yes"}' })).toEqual({ ticks: [], endpoint: '' })
+    expect(readSetupMemory({ getItem: () => '{"made":"k"}' })).toEqual({ ticks: [], endpoint: '', made: 'k' })
+    expect(readSetupMemory({ getItem: () => '{"made":5}' })).toEqual({ ticks: [], endpoint: '' })
     expect(() => writeSetupMemory(null, { ticks: [], endpoint: '' })).not.toThrow()
     expect(() =>
       writeSetupMemory(

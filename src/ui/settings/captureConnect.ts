@@ -40,6 +40,9 @@ export interface Handed {
   firstUse?: string
 }
 
+/** Every key Connect gave this phone that may still be in use. */
+export const handedIds = (handed: Handed | undefined): string[] => (handed ? [handed.keyId, ...handed.replaces] : [])
+
 /**
  * The key this phone sends with: of those it was handed, the one used last. Not simply the newest, since a question
  * answered with Cancel leaves the phone sending with the key before it.
@@ -49,7 +52,7 @@ export const sendingKey = (
   keys: readonly CaptureKeyInfo[] | null,
 ): CaptureKeyInfo | undefined =>
   (keys ?? [])
-    .filter((k) => k.lastUsedAt && (k.keyId === handed?.keyId || handed?.replaces.includes(k.keyId)))
+    .filter((k) => k.lastUsedAt && handedIds(handed).includes(k.keyId))
     .reduce<CaptureKeyInfo | undefined>(
       (a, b) => (a && (a.lastUsedAt ?? '') >= (b.lastUsedAt ?? '') ? a : b),
       undefined,

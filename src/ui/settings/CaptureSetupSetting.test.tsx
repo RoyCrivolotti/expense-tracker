@@ -9,6 +9,7 @@ import { CaptureSetupSetting } from './CaptureSetupSetting'
 vi.mock('#src/data/captureKeysApi.ts', async (original) => ({
   ...(await original<typeof keysApi>()),
   fetchCaptureKeys: vi.fn(),
+  createCaptureKey: vi.fn(),
 }))
 vi.mock('#src/data/captureStatusApi.ts')
 vi.mock('#src/config/device.ts', async (original) => ({
@@ -491,6 +492,82 @@ describe('a shortcut from before', () => {
     render(<CaptureSetupSetting />)
     await screen.findByText(/\(a key already exists\)/)
     expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
+  })
+
+  const makeKey = async (made: typeof phone) => {
+    vi.mocked(keysApi.createCaptureKey).mockResolvedValue({ ...made, key: 'SHOWN-ONCE' })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: made.label } })
+    await act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make a key' }))
+      return Promise.resolve()
+    })
+  }
+  const before = { ...used, keyId: 'before', label: 'Old shortcut' }
+  const unread = { ...none, received: 1, unrecognised: 1 }
+  const paid = { ...none, received: 1, lastCaptureAt: '2026-11-15T09:00:00.000Z' }
+
+  // The first thing a bank sends may be no payment: it uses the key all the same.
+  it.each([
+    ['by hand, no payment yet', null, unread, [used], 0],
+    ['by hand, a payment came', null, paid, [used], 0],
+    ['with the shared link, no payment yet', LINK, unread, [used], 0],
+    ['with the shared link, a payment came', LINK, paid, [used], 0],
+    ['by hand, where one sent before', null, unread, [used, before], 1],
+    ['with the shared link, where one sent before', LINK, paid, [used, before], 1],
+  ])('is never the one just set up: %s', async (_, link, source, keys, lines) => {
+    localStorage.setItem('expenses-capture-setup', JSON.stringify({ steps: 'open' }))
+    status(none, ADDRESS, link)
+    const first = render(<CaptureSetupSetting />)
+    await screen.findByText(/^1\. Make a key and copy it/)
+    await makeKey(phone)
+    first.unmount()
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue(keys)
+    status(source, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    await screen.findByText(/\(a key already exists\)/)
+    expect(screen.queryAllByText(OLDER)).toHaveLength(lines)
+  })
+
+  it('may be one that was set up here, once a key is made for the next', async () => {
+    const next = { ...phone, keyId: 'next', label: 'New shortcut' }
+    localStorage.setItem('expenses-capture-setup', JSON.stringify({ made: used.keyId }))
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([used])
+    render(<CaptureSetupSetting />)
+    await screen.findByText(/\(a key already exists\)/)
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
+    await makeKey(next)
+    expect(await screen.findByText(OLDER)).toBeInTheDocument()
+  })
+
+  const KEEL = OLDER.replace('an older shortcut', '“Keel Capture”')
+  const connects = { ...used, keyId: 'connects' }
+  const replaced = { ...used, keyId: 'replaced' }
+
+  it.each([
+    ['the one Connect set up', [connects], [KEEL]],
+    ['the one Connect set up, sending with the key before', [{ ...connects, lastUsedAt: null }, replaced], [KEEL]],
+    ['the one Connect set up, beside the one just built', [connects, used], [KEEL]],
+    ['one this browser does not know', [before], [OLDER]],
+    ['one this browser does not know, beside the one Connect set up', [connects, before], [OLDER]],
+    ['none, when Connect’s was never used', [{ ...connects, lastUsedAt: null }], []],
+  ])('is called by its name when it has one: %s', async (_, keys, lines) => {
+    localStorage.setItem(
+      'expenses-capture-setup',
+      JSON.stringify({ byHand: true, made: used.keyId, handed: { keyId: 'connects', replaces: ['replaced'] } }),
+    )
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue(keys)
+    render(<CaptureSetupSetting />)
+    await screen.findByText(/\(a key already exists\)/)
+    expect(screen.queryAllByText(/switch it off first/).map((line) => line.textContent)).toEqual(lines)
+  })
+
+  it.each([
+    ['by hand', null],
+    ['with the shared link', LINK],
+  ])('is looked for among the switches too, in the steps %s', async (_, link) => {
+    status(none, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    expect(await screen.findByText(/must be on\. Only one that is on may be for that bank\.$/)).toBeInTheDocument()
   })
 })
 

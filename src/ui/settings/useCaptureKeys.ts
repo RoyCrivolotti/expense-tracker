@@ -16,7 +16,7 @@ function messageOf(error: unknown): string {
  * The person's capture keys and the three things they can do with them. A key just made is held here, whole, until
  * the person dismisses it or leaves: the server will not show it again.
  */
-export function useCaptureKeys() {
+export function useCaptureKeys(onMade?: (keyId: string) => void) {
   const [keys, setKeys] = useState<CaptureKeyInfo[] | null>(null)
   const [fresh, setFresh] = useState<CreatedCaptureKey | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +58,12 @@ export function useCaptureKeys() {
     fresh,
     error,
     busy,
-    create: (label: string) => act(async () => setFresh(await createCaptureKey(label))),
+    create: (label: string) =>
+      act(async () => {
+        const made = await createCaptureKey(label)
+        setFresh(made)
+        onMade?.(made.keyId)
+      }),
     revoke: (keyId: string) => act(() => revokeCaptureKey(keyId)),
     dismissFresh: () => setFresh(null),
   }

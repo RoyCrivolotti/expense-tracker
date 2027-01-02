@@ -28,7 +28,7 @@ const automationStep = (): SetupStepSpec => ({
   body: (
     <p>
       In Shortcuts, tap the back arrow until you see <b>Library</b>, then tap <b>Automation</b>. The switch beside your
-      bank&rsquo;s name must be on.
+      bank&rsquo;s name must be on. Only one that is on may be for that bank.
     </p>
   ),
 })
