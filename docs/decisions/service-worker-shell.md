@@ -42,6 +42,13 @@ suspend the page before that reload has loaded anything, so a page that is still
 is left: in between, the old version's files are gone, and opening Goals or Analytics for the first time brings the new
 version at once, on the Dashboard (see [Files that do not load](./files-that-do-not-load.md)).
 
+**A page the worker missed.** A worker takes the pages that are open as it becomes active. One that is still on its way at
+that moment is missed: the page a first sign-in comes back to can be, when the worker's files take about as long to arrive
+as the sign-in does. Left like that, no part of the app it had not loaded yet opened offline until Keel was opened again. The start
+therefore looks, on a page with no worker, whether one is active, and if so loads the page again before the app reads
+anything (`src/boot/underWorker.ts`). That is an ordinary opening under the worker, so it mixes no versions, and a sign-in's
+hand-over is still in the address for it. It is done once in a tab and never offline. A page that has its worker asks nothing.
+
 **Consequences.**
 - A launch with no network opens the app. The access check cannot answer, so the app opens on the saved copy of the data
   for the person it names, read-only, or says the person is offline when there is no copy
@@ -69,5 +76,6 @@ version at once, on the Dashboard (see [Files that do not load](./files-that-do-
 - A wait in the page alone: the page is not running until the navigation has been answered.
 - A shell with an integrity hash: a page that a proxy rewrites on the way would fail every install, and the worker would
   never update.
+- A page the worker missed asking to be taken (`clients.claim()` again): Chromium does it, and WebKit never takes that page.
 - No shell in the precache, as the worker was: `createHandlerBoundToURL` throws while the worker is evaluated, which the
   browser does not report as a failed install, and the worker answers no navigation.

@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LEDGER_ANSWER_MS } from '../data/answerLimits'
-import { ApiError } from '../data/apiClient'
+import { ApiError, SignInWantedError } from '../data/apiClient'
 import { sortedMonths } from '../domain/engine/dates'
 import { HYDRATED_DATA_MONTHS } from '../domain/ledger'
 import { makeAttachment, makeTransaction } from '../testing/factories'
@@ -762,6 +762,215 @@ describe('while the server has not said who is signed in', () => {
     await pass(10)
     expect(result.current.status).toBe('ready')
     expect(result.current.fromCache).toBe(false)
+  })
+})
+
+describe('what a start reads', () => {
+  const sumsRead = (source: TestSource) => source.calls.filter((call) => call.startsWith('cube:'))
+  /** The months a start holds as rows are the newest, so the sums of all months end in the newest and the rest do not. */
+  const endInNewest = (calls: string[]) => calls.some((call) => call.endsWith(`..${newest}`))
+
+  it.each([
+    ['with no copy, no sums of the months it reads as rows', withoutCopy, false],
+    ['with a copy, the sums of every month, as a refresh does', withCopy, true],
+  ])('is, %s', async (_, device, all) => {
+    await device()
+    const source = memorySource(dataset)
+    open(source)
+    await pass(SETTLE_MS)
+    expect(sumsRead(source)).not.toHaveLength(0)
+    expect(endInNewest(sumsRead(source))).toBe(all)
+  })
+})
+
+describe('a read that was not sent, since another tab was signing someone in', () => {
+  /** `part` is not sent the first time it is read, and is after that. */
+  function notSentOnce(
+    source: TestSource,
+    part: Part,
+  ) {
+    const read = source[PARTS[part]].bind(source) as (...args: unknown[]) => Promise<unknown>
+    const once = vi.fn(read).mockRejectedValueOnce(new SignInWantedError())
+    Object.assign(source, { [PARTS[part]]: once })
+  }
+  /** The gate's answer to who is signed in, given when the test says. */
+  function gate() {
+    let say = (_named: boolean) => undefined as void
+    const confirm = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          say = resolve
+        }),
+    )
+    return { confirm, say: (named: boolean) => say(named) }
+  }
+
+  it.each(['reference', 'rows'] as const)(
+    'with no copy and the %s not sent: waits, and opens once the owner is named',
+    async (part) => {
+      await withoutCopy()
+      const source = memorySource(dataset)
+      notSentOnce(source, part)
+      const { confirm, say } = gate()
+      const { result } = open(source, { owner: OWNER, confirm })
+      await pass(10)
+      expect(result.current.status).toBe('loading')
+      say(true)
+      await pass(10)
+      expect(result.current.status).toBe('ready')
+      expect(confirm).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each(EACH_PART)('with a copy and the %s not sent: stays on it, still reading, and then is live', async (part) => {
+    await withCopy()
+    const source = memorySource(dataset)
+    notSentOnce(source, part)
+    const { confirm, say } = gate()
+    const { result } = open(source, { owner: OWNER, confirm })
+    await pass(10)
+    expect(result.current).toMatchObject({ status: 'ready', fromCache: true, catchingUp: true })
+    say(true)
+    await pass(10)
+    expect(result.current.fromCache).toBe(false)
+    expect(result.current.catchingUp).toBeUndefined()
+  })
+
+  it('gives the read that follows a wait of its own', async () => {
+    await withoutCopy()
+    const source = memorySource(dataset)
+    notSentOnce(source, 'reference')
+    const release = stall(source, 'rows')
+    const { confirm, say } = gate()
+    const { result } = open(source, { owner: OWNER, confirm })
+    await pass(LEDGER_ANSWER_MS - 100)
+    say(true)
+    await pass(LEDGER_ANSWER_MS - 100)
+    expect(result.current.status).toBe('loading')
+    release()
+    await pass(10)
+    expect(result.current.status).toBe('ready')
+  })
+
+  it('a refresh meanwhile asks in its place, and reads the ledger', async () => {
+    await withCopy()
+    const source = memorySource(dataset)
+    notSentOnce(source, 'reference')
+    const { confirm, say } = gate()
+    const { result } = open(source, { owner: OWNER, confirm })
+    await pass(10)
+    // The gate answers one question at a time: the refresh's takes the place of the start's.
+    const sayToStart = say
+    sayToStart(false)
+    act(() => result.current.reload())
+    say(true)
+    await pass(1000)
+    expect(result.current).toMatchObject({ fromCache: false, refreshOutcome: 'ok' })
+  })
+
+  describe('each time, though the server names the owner each time', () => {
+    /** After a millisecond, so that a start that never stops asking fails the test and does not hang it. */
+    const named = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 1))
+
+    async function neverSent() {
+      const source = memorySource(dataset)
+      failWith(source, 'reference', new SignInWantedError())
+      const confirm = vi.fn(named)
+      const onRefused = vi.fn()
+      const { result } = open(source, { owner: OWNER, confirm, onRefused })
+      await pass(SETTLE_MS)
+      return { result, confirm, onRefused }
+    }
+
+    it.each([
+      [0, 1],
+      [250, 2],
+      [750, 3],
+      [1750, 4],
+      [60_000, 4],
+    ])('has asked who it is, %i ms after the first refusal, %i times', async (ms, times) => {
+      await withoutCopy()
+      const { confirm } = await neverSent()
+      await pass(ms)
+      expect(confirm).toHaveBeenCalledTimes(times)
+    })
+
+    it.each([
+      ['with no copy', withoutCopy, { status: 'error', error: 'Not authenticated' }],
+      ['with a copy', withCopy, { status: 'ready', fromCache: true, catchingUp: false }],
+    ])('ends as a refusal does, %s', async (_, device, end) => {
+      await device()
+      const { result, onRefused } = await neverSent()
+      await pass(LEDGER_ANSWER_MS / 2)
+      expect(result.current).toMatchObject(end)
+      expect(onRefused).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks nothing more once the app has gone, between two times', async () => {
+      await withoutCopy()
+      const source = memorySource(dataset)
+      failWith(source, 'reference', new SignInWantedError())
+      const confirm = vi.fn(named)
+      const { unmount } = open(source, { owner: OWNER, confirm })
+      await pass(SETTLE_MS)
+      unmount()
+      await pass(LEDGER_ANSWER_MS)
+      expect(confirm).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('reads nothing more once the app has gone', async () => {
+    await withoutCopy()
+    const source = memorySource(dataset)
+    notSentOnce(source, 'reference')
+    const { confirm, say } = gate()
+    const { unmount } = open(source, { owner: OWNER, confirm })
+    await pass(10)
+    unmount()
+    say(true)
+    await pass(10)
+    expect(source.calls).toEqual([])
+  })
+
+  it('asks nothing when the app had gone before: the question of the start that follows would be lost', async () => {
+    await withoutCopy()
+    const source = memorySource(dataset)
+    notSentOnce(source, 'reference')
+    const release = stall(source, 'reference')
+    const { confirm } = gate()
+    const { unmount } = open(source, { owner: OWNER, confirm })
+    await pass(10)
+    unmount()
+    release()
+    await pass(10)
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['that the session ran out', new SignInWantedError(true)],
+    ['that the person may not', new ApiError('Not allowed', 403)],
+  ])('is not one the server answered %s: the gate is told and nothing waits', async (_, error) => {
+    await withoutCopy()
+    const source = memorySource(dataset)
+    failWith(source, 'reference', error)
+    const { confirm } = gate()
+    const onRefused = vi.fn()
+    const { result } = open(source, { owner: OWNER, confirm, onRefused })
+    await pass(10)
+    expect(result.current.error).toBe(error.message)
+    expect(onRefused).toHaveBeenCalledTimes(1)
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('is not one at the old address, where only Access asks for a sign-in', async () => {
+    await withoutCopy()
+    const source = memorySource(dataset)
+    failWith(source, 'reference', new SignInWantedError())
+    const onRefused = vi.fn()
+    const { result } = open(source, { owner: OWNER, onRefused })
+    await pass(10)
+    expect(result.current.error).toBe('Not authenticated')
+    expect(onRefused).toHaveBeenCalledTimes(1)
   })
 })
 
