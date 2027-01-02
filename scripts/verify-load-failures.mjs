@@ -754,6 +754,8 @@ async function updateMissingAFile(
     await page.evaluate(() => navigator.serviceWorker.ready)
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
     await opened(page)
+    // Left while it still fetches, the page can crash WebKit on Linux (`signInLeftElsewhere`).
+    await quiet(site)
     // Only a page opened under a worker is loaded again when another takes its place.
     await page.goto(site.origin)
     await settled(page)
@@ -1080,6 +1082,8 @@ async function updateAfterEdits(
     await page.goto(site.origin)
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
     await opened(page)
+    // Left while it still fetches, the page can crash WebKit on Linux (`signInLeftElsewhere`).
+    await quiet(site)
     // Only a page opened under a worker is loaded again when another takes its place.
     await page.goto(site.origin)
     await opened(page)
