@@ -92,7 +92,8 @@ async function arrived(
   })
 }
 
-async function bank(
+/** One bank of made-up rows, every column of every moved table filled. `n` tells its ids and numbers from another's. */
+export async function bank(
   insert: Insert,
   owner: string,
   source: string,

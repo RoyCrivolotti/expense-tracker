@@ -64,7 +64,7 @@ function keepRecord(
 ): void {
   if (!existsSync(path)) writeFileSync(path, asText(done), { flag: 'wx', mode: 0o600 })
   else if (readFileSync(path, 'utf8') !== asText(done))
-    throw new Refused(`${path} is the record of another run. Name another file.`)
+    throw new Refused(`${path} is the record of another run. Move it away, then run this again.`)
 }
 
 /** What a record describes, when it is the run asked about. */
@@ -174,7 +174,7 @@ export function rowsWritten(answers: Answer[]): string {
 }
 
 /** wrangler, keeping its answers, so a print-only run can show that it wrote nothing. */
-function wrangler(local: string | undefined): { exec: Exec; answers: Answer[] } {
+export function wrangler(local: string | undefined): { exec: Exec; answers: Answer[] } {
   const answers: Answer[] = []
   const where = local ? ['--local', '--config', join(local, 'wrangler.toml'), '--persist-to', local] : ['--remote']
   const exec: Exec = (

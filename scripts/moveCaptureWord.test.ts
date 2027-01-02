@@ -144,7 +144,7 @@ const ARRIVALS: Array<[string, (word: string) => unknown, RegExp]> = [
         ...{ id: 'late', owner: PERSON, key_id: 'k', source, replay_key: 'late', kind: 'push', occurred_at: 'x' },
         ...{ local_date: 'x', offset_minutes: 0, received_at: 'x' },
       }),
-    / 1 messages|new message: late/,
+    / 1 messages|new message .*: late -/,
   ],
   [
     'a count of the day',
@@ -221,6 +221,12 @@ describe('a failure undoes all of it', () => {
   })
 })
 
+/** The same old marks, each with the new mark of the next. */
+function rotated(marks: Move['marks']): Move['marks'] {
+  const made = Object.values(marks)
+  return Object.fromEntries(Object.keys(marks).map((old, i) => [old, made[(i + 1) % made.length]]))
+}
+
 describe('an undo', () => {
   it('leaves the whole database as it was before the move', async () => {
     const before = snapshot()
@@ -263,6 +269,41 @@ describe('an undo', () => {
     const move = await moved()
     sqlite.exec(sql)
     await expect(assertUndoable(db, move)).rejects.toThrow(said)
+  })
+
+  /** Each record names the right rows. What it says of their marks is not what the move did. */
+  it.each<[string, (move: Move) => unknown, RegExp]>([
+    [
+      'is short of a mark',
+      ({ marks }) => ({ marks: Object.fromEntries(Object.entries(marks).slice(1)) }),
+      /gone message/,
+    ],
+    ['has no marks', () => ({ marks: {} }), /gone message/],
+    ['gives two messages each other’s mark', ({ marks }) => ({ marks: rotated(marks) }), /gone message/],
+    [
+      'is short of a message',
+      ({ rows }) => ({ rows: { ...rows, capture_events: rows.capture_events.slice(1) } }),
+      /new message/,
+    ],
+    ['is short of a wording', ({ rows }) => ({ rows: { ...rows, capture_templates: [] } }), /new wording/],
+    ['is short of a table', ({ rows }) => ({ rows: { ...rows, capture_cards: undefined } }), /not whole/],
+    ['has no list of marks', () => ({ marks: undefined }), /not whole/],
+  ])('is refused when the record %s', async (_name, change, said) => {
+    const move = await moved()
+    const record = { ...move, ...(change(move) as Partial<Move>) }
+    const before = snapshot()
+    await expect(assertUndoable(db, record)).rejects.toThrow(said)
+    expect(snapshot()).toBe(before)
+  })
+
+  it.each<[string, (move: Move) => Partial<Move>]>([
+    ['is short of a mark', ({ marks }) => ({ marks: Object.fromEntries(Object.entries(marks).slice(1)) })],
+    ['gives two messages each other’s mark', ({ marks }) => ({ marks: rotated(marks) })],
+  ])('is stopped inside the batch too when the record %s', async (_name, change) => {
+    const move = await moved()
+    const before = snapshot()
+    await expect(undoMove(db, { ...move, ...change(move) })).rejects.toSatisfy(isGuardFailure)
+    expect(snapshot()).toBe(before)
   })
 
   it('can be had by moving the other way when messages came since', async () => {

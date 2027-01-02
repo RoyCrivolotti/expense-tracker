@@ -11,11 +11,14 @@ import { guardSql } from '#functions/_shared/batchGuard.ts'
 import { Refused, assertWords, countsOf, describe, holdsAnything, inTheWay, type Ask } from './copy'
 import { newMarks, type LeftAsIs, type Marks } from './marks'
 
-/** What tells a row apart under one word, in text. A day's key holds its counts, so an arrival changes it. */
+/**
+ * What tells a row apart under one word, in text. A day's key holds its counts, so an arrival changes it. A message's key
+ * holds its mark, so a move and its undo are checked for every mark and not only for every row.
+ */
 const KEYS = {
   capture_cards: "digits_kind || ' ' || digits",
   capture_templates: 'template_id',
-  capture_events: 'id',
+  capture_events: "id || ' ' || COALESCE(shape_id, '-')",
   capture_counters: "day || ' ' || received || ' ' || unrecognised || ' ' || malformed",
 } as const
 type Table = keyof typeof KEYS
@@ -24,11 +27,11 @@ export const MOVED_TABLES = Object.keys(KEYS) as Table[]
 const NAMED: Record<Table, string> = {
   capture_cards: 'card',
   capture_templates: 'wording',
-  capture_events: 'message',
+  capture_events: 'message (id, mark)',
   capture_counters: 'day (received, unread, unreadable)',
 }
 
-/** What a move moves, by the keys of its rows, and each old mark with its new one: enough to do it and to reverse it. */
+/** What a move moves, by the keys its rows have before it, and each old mark with its new one: enough to do it and to reverse it. */
 export interface Move extends Ask {
   kind: 'move'
   rows: Record<Table, string[]>
@@ -72,22 +75,40 @@ export const reversed = (move: Move): Move => ({
   ...move,
   from: move.to,
   to: move.from,
+  rows: keysAfter(move),
   marks: Object.fromEntries(Object.entries(move.marks).map(([old, made]) => [made, old])),
 })
 
-/** Refuses an undo unless the new word holds the moved rows and no others, and the old word is still empty. */
+/** The keys the rows have once moved: a message's has its new mark. */
+const keysAfter = ({ rows, marks }: Move): Move['rows'] => ({
+  ...rows,
+  capture_events: rows.capture_events.map((key) => {
+    const [id, mark] = key.split(' ') as [string, string]
+    return `${id} ${marks[mark] ?? mark}`
+  }),
+})
+
+const isWhole = ({ rows, marks }: Partial<Move>) =>
+  typeof marks === 'object' && MOVED_TABLES.every((table) => Array.isArray(rows?.[table]))
+
+/**
+ * Refuses an undo unless the old word is still empty and the new one holds the rows the record gives and no others, each
+ * message with the mark the record says it was given. A record that is short of a mark is no record of this move.
+ */
 export async function assertUndoable(
   db: D1Database,
   move: Move,
 ): Promise<void> {
+  if (!isWhole(move)) throw new Refused('The record is not whole, so nothing can be undone from it')
   const old = await countsOf(db, move.person, move.from)
   if (holdsAnything(old)) throw new Refused(...(await inTheWay(db, { ...move, to: move.from }, old)))
   const now = await rowsUnder(db, move.person, move.to)
+  const then = keysAfter(move)
   const lines = MOVED_TABLES.flatMap((table) => [
-    ...now[table].filter((key) => !move.rows[table].includes(key)).map((key) => `  new ${NAMED[table]}: ${key}`),
-    ...move.rows[table].filter((key) => !now[table].includes(key)).map((key) => `  gone ${NAMED[table]}: ${key}`),
+    ...now[table].filter((key) => !then[table].includes(key)).map((key) => `  new ${NAMED[table]}: ${key}`),
+    ...then[table].filter((key) => !now[table].includes(key)).map((key) => `  gone ${NAMED[table]}: ${key}`),
   ])
-  if (lines.length > 0) throw new Refused(`"${move.to}" is not as the move left it, so it cannot be undone:`, ...lines)
+  if (lines.length > 0) throw new Refused(`"${move.to}" is not as the record says, so it cannot be undone:`, ...lines)
 }
 
 interface Bound {
@@ -117,8 +138,9 @@ const nothingUnder = (
 
 /** Whether a word holds these rows and no others. */
 const exactlyUnder = (
-  { person, rows }: Move,
+  person: string,
   word: string,
+  rows: Move['rows'],
 ): Bound =>
   all(
     MOVED_TABLES.map((table) => {
@@ -147,7 +169,7 @@ export function moveStatements(
     db.prepare(`UPDATE ${table} SET source = ? WHERE owner = ? AND source = ?`).bind(to, person, from)
   return [
     guard(nothingUnder(person, to)),
-    guard(exactlyUnder(move, from)),
+    guard(exactlyUnder(person, from, move.rows)),
     word('capture_cards'),
     word('capture_templates'),
     word('capture_counters'),
@@ -155,7 +177,7 @@ export function moveStatements(
       .prepare(`UPDATE capture_events SET source = ?, shape_id = ${NEW_MARK} WHERE owner = ? AND source = ?`)
       .bind(to, JSON.stringify(marks), person, from),
     guard(nothingUnder(person, from)),
-    guard(exactlyUnder(move, to)),
+    guard(exactlyUnder(person, to, keysAfter(move))),
     guard({
       sql: `(${under('capture_events', person, to).sql} AND shape_id IN (SELECT value FROM json_each(?))) = 0`,
       values: [person, to, JSON.stringify(Object.keys(marks))],
