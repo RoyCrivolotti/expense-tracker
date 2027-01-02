@@ -2,6 +2,11 @@
 
 For users: high-signal UX and reliability changes on `main`. Internal refactors omitted unless they affect behavior.
 
+## January 2027 (Clearer steps for bank payments)
+
+- **If you already have a shortcut for your bank, Settings, Capture says to switch it off before you add the new one**, and where its switch is. With both on, each payment arrives twice. It says so again when you add a bank, and above the steps by hand.
+- **The steps by hand name what iOS 27 shows.** They are two fewer, and each one says what to tap. The notes about older iOS versions and untried screens are gone.
+
 ## January 2027 (Five small display faults)
 
 - **"Not saved" no longer covers "Save changes".** On a small phone the button could be the last thing in sight, just where the line comes up. The form now moves up by as much as the line needs.

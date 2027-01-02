@@ -237,15 +237,12 @@ describe('the first-payment check', () => {
 })
 
 describe('the steps', () => {
-  it('says plainly what it cannot know about the phone, and what was and was not tried', async () => {
+  it('says what the phone needs and that the work is kept', async () => {
     render(<CaptureSetupSetting />)
     await screen.findByText('Waiting for your first payment')
 
-    expect(screen.getByText(/Your version is in Settings, General, About/)).toBeInTheDocument()
-    expect(screen.getByText(/built by hand from steps like these worked on one phone/)).toBeInTheDocument()
-    expect(screen.getByText(/has not been tried on a second phone/)).toBeInTheDocument()
-    expect(screen.getByText(/not seen the iOS 27 screens beyond the trigger/)).toBeInTheDocument()
-    expect(screen.getByText(/proven on iOS 27, untested on older versions/)).toBeInTheDocument()
+    expect(screen.getByText(/^Needs an iPhone or iPad with iOS 27\. Your version is in Settings/)).toBeInTheDocument()
+    expect(screen.getByText(/It saves as you go, so you can stop after any step\./)).toBeInTheDocument()
   })
 
   it("shows the server's address with a Copy button", async () => {
@@ -304,9 +301,7 @@ describe('on each kind of device', () => {
       render(<CaptureSetupSetting />)
 
       expect(await screen.findByText('Waiting for your first payment')).toBeInTheDocument()
-      expect(
-        screen.getByText(/^Needs an iPhone or iPad with the Shortcuts app and its notification trigger/),
-      ).toBeInTheDocument()
+      expect(screen.getByText(/^Needs an iPhone or iPad with iOS 27/)).toBeInTheDocument()
       expect(screen.getByText('1. Make a key and copy it')).toBeInTheDocument()
       expect(screen.queryByText(/does not exist on Android or on a computer/)).not.toBeInTheDocument()
     },
@@ -337,7 +332,7 @@ const para = (pattern: RegExp) => screen.getByText((_, el) => el?.tagName === 'P
 describe('with the shortcut link available', () => {
   const titles = () => screen.getAllByText(/^\d+\. /).map((e) => e.textContent)
 
-  it('shows an Add the shortcut link to the iCloud share link, in a new window, and says what was tried', async () => {
+  it('shows an Add the shortcut link to the iCloud share link, in a new window, and says what is ahead', async () => {
     status(none, null, LINK)
     render(<CaptureSetupSetting />)
 
@@ -347,9 +342,7 @@ describe('with the shortcut link available', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(link).not.toHaveAttribute('download')
     expect(link.className).toContain('linkButton')
-    expect(screen.getByText(/installed from a shared copy on one phone and worked/)).toBeInTheDocument()
-    expect(screen.getByText(/not been tried on a second phone/)).toBeInTheDocument()
-    expect(screen.getByText(/tell us what differs/)).toBeInTheDocument()
+    expect(screen.getByText('You add a shared shortcut, then make three edits in it.')).toBeInTheDocument()
     expect(screen.queryByText(/Get Contents of URL/)).not.toBeInTheDocument()
     expect(document.querySelector('a[href*="/api/capture-shortcut"]')).toBeNull()
   })
@@ -368,41 +361,35 @@ describe('with the shortcut link available', () => {
       '6. Check the automation is on',
       '7. Make one purchase and watch the line below',
     ])
-    expect(para(/Tap Copy at once: the key is shown once/)).toBeInTheDocument()
-    expect(para(/replace KEY_HERE with your key\. Keep Bearer and the space after it/)).toBeInTheDocument()
+    expect(para(/Tap Copy and paste it into a note at once: the key is shown once/)).toBeInTheDocument()
     expect(
-      para(/Leave no empty row under Headers: an empty header makes the request fail before it reaches the app\./),
+      para(/tap the new shortcut, then Edit\. Beside When I receive a notification from, tap App/),
     ).toBeInTheDocument()
-    expect(para(/the app field holds the notification’s App variable/)).toBeInTheDocument()
-    expect(screen.getByText(/may arrive with its automation switched off; that is not tried yet/)).toBeInTheDocument()
     expect(
-      para(
-        /keep Automation on, set to run without asking you each time \(on iOS 18 that option is called Run Immediately; on your phone it may be worded differently\)\. Turn on/,
-      ),
+      para(/replace KEY_HERE with the key from your note\. Keep Bearer and the space after it\./),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Allow Running When Locked/)).toBeInTheDocument()
+    expect(para(/Leave no empty row under Headers, or nothing arrives\./)).toBeInTheDocument()
+    expect(para(/until you see Library, then tap Automation\. The switch beside your bank’s name/)).toBeInTheDocument()
     expect(screen.getByText('Waiting for your first payment')).toBeInTheDocument()
   })
 
-  it('asks for nothing typed for the bank, says how to swap an old source placeholder, and keeps a typed source', async () => {
+  it('asks for nothing typed for the bank, and says how to swap an old source placeholder', async () => {
     status(none, null, LINK)
     render(<CaptureSetupSetting />)
     await screen.findByRole('link', { name: 'Add the shortcut' })
 
-    const step = para(/the app field holds/).textContent
-    expect(step).toContain('If your copy has a source field with CARD_NAME_HERE instead, delete it')
-    expect(step).toContain('An older shortcut that sends a source name instead keeps working: leave it.')
+    const step = para(/the key app must have App beside it/).textContent
+    expect(step).toContain('If your copy has source and CARD_NAME_HERE instead, delete that row')
     expect(step).not.toMatch(/lowercase|iberia|santander/i)
   })
 
-  it('says the link opens a new window and that the address is in the shortcut, and points the link at that hint', async () => {
+  it('says the link opens a new window and what to tap there, and points the link at that hint', async () => {
     status(none, ADDRESS, LINK)
     render(<CaptureSetupSetting />)
     await screen.findByRole('link', { name: 'Add the shortcut' })
 
-    expect(screen.getByText(/The address it posts to is already in it/)).toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'Add the shortcut' })
-    expect(link).toHaveAccessibleDescription(/opens Shortcuts. Add Shortcut page in a new window/i)
+    expect(link).toHaveAccessibleDescription(/opens Shortcuts in a new window\. Tap Add Shortcut there, then come back/)
   })
 
   it.each(['https://example.com/shortcuts/abc123', 'javascript:alert(1)', 'http://www.icloud.com/shortcuts/abc123'])(
@@ -411,7 +398,7 @@ describe('with the shortcut link available', () => {
       status(none, null, url)
       render(<CaptureSetupSetting />)
 
-      expect(await screen.findByText('5. Add the action')).toBeInTheDocument()
+      expect(await screen.findByText('4. Add the action')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'Add the shortcut' })).not.toBeInTheDocument()
     },
   )
@@ -429,7 +416,7 @@ describe('with the shortcut link available', () => {
     vi.mocked(statusApi.fetchCaptureStatus).mockRejectedValue(new Error('Request failed (500)'))
     render(<CaptureSetupSetting />)
 
-    expect(await screen.findByText('5. Add the action')).toBeInTheDocument()
+    expect(await screen.findByText('4. Add the action')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Add the shortcut' })).not.toBeInTheDocument()
   })
 })
@@ -437,57 +424,73 @@ describe('with the shortcut link available', () => {
 describe('without the shortcut link', () => {
   it('shows the manual steps, one action each, in order, and no Add the shortcut link', async () => {
     render(<CaptureSetupSetting />)
-    await screen.findByText('5. Add the action')
+    await screen.findByText('4. Add the action')
 
     expect(screen.queryByRole('link', { name: 'Add the shortcut' })).not.toBeInTheDocument()
     expect(screen.getAllByText(/^\d+\. /).map((e) => e.textContent)).toEqual([
       '1. Make a key and copy it',
-      '2. Start the automation',
+      '2. Start the shortcut',
       '3. Choose the bank\u2019s app',
-      '4. Let it run without asking',
-      '5. Add the action',
-      '6. Enter the address',
-      '7. Set the method',
-      '8. Add the key',
-      '9. Choose JSON',
-      '10. Add the app field',
-      '11. Add the title field',
-      '12. Add the body field',
-      '13. Add the date field',
-      '14. Save it',
-      '15. Check the automation is on',
-      '16. Make one purchase and watch the line below',
+      '4. Add the action',
+      '5. Enter the address',
+      '6. Set the method',
+      '7. Add the key',
+      '8. Add the app field',
+      '9. Add the title field',
+      '10. Add the body field',
+      '11. Add the date field',
+      '12. Name it',
+      '13. Check the automation is on',
+      '14. Make one purchase and watch the line below',
     ])
   })
 
-  it('says exactly what to tap and type, with the address from the server', async () => {
+  it.each([
+    /tap \+\. If it asks you to describe a shortcut, tap Edit\. Under the Search field, tap Automation, then scroll down/,
+    /Tap the pale word App and choose your bank’s app/,
+    /Tap Search at the bottom and type Get Contents of URL/,
+    /tap the pale word URL, press and hold it, and tap Paste/,
+    /change GET to POST\. If the address looks cut off, go back, open the shortcut again and tap Edit/,
+    /^Copy your key from your note\. In Shortcuts, tap Headers, then Add new header\. Tap Key and type Authorization\./,
+    /Tap Text, type Bearer and a space, then paste the key\. Leave no empty row/,
+    /which says JSON, tap Add new field and choose Text\. Tap Key and type app/,
+    /swipe to the last one, Notification, and tap it\. Tap the blue tick, then the blue word Notification\./,
+    /Under “Get”, choose App, then swipe the sheet down/,
+    /The same again, with title as the key and Title under/,
+    /Before you close the sheet, swipe up, set Date Format to ISO 8601 and switch on ISO 8601 Time/,
+    /type your bank’s name\. Tap the blue tick, then the back arrow: it is saved/,
+  ])('says what to tap and type: %s', async (words) => {
     render(<CaptureSetupSetting />)
-    await screen.findByText('6. Enter the address')
-
-    expect(
-      para(
-        /choose the option that runs the automation without asking you each time; with the other one, every payment waits for you to tap\. On iOS 18 the two are called Run Immediately and Run After Confirmation; on your phone they may be worded differently\. Then tap Next\./,
-      ),
-    ).toBeInTheDocument()
-    expect(
-      para(/choose New Blank Automation\. Tap the Search bar at the bottom and type Get Contents of URL/),
-    ).toBeInTheDocument()
-    expect(
-      para(/Tap Copy here, then in the action tap URL and paste\. The \/capture at the end is part of the address/),
-    ).toBeInTheDocument()
-    const check = para(/keep Automation on, still set to run without asking, as you chose when you made it\. Turn on/)
-    expect(check.textContent).not.toMatch(/Run Immediately|Run After Confirmation/)
+    await screen.findByText('5. Enter the address')
+    expect(para(words)).toBeInTheDocument()
     expect(screen.getByText(ADDRESS)).toBeInTheDocument()
-    expect(para(/Change Method from GET to POST/)).toBeInTheDocument()
-    expect(para(/Set the text to Bearer \(with a space after it\) followed by your key/)).toBeInTheDocument()
-    expect(para(/look for a date format called ISO 8601/)).toBeInTheDocument()
-    expect(para(/followed by your key\. Leave no empty row under Headers/)).toBeInTheDocument()
-    expect(
-      para(
-        /set the key to app\. Tap the value field, choose the notification’s variable, then pick App\. The app files/,
-      ),
-    ).toBeInTheDocument()
-    expect(para(/An older shortcut that sends a source name instead keeps working/)).toBeInTheDocument()
+  })
+})
+
+describe('a shortcut from before', () => {
+  const OLDER =
+    'If an older shortcut on this iPhone sends the same bank’s payments, switch it off first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.'
+  const used = { ...phone, lastUsedAt: '2026-11-04T09:00:00.000Z' }
+
+  it.each([
+    ['by hand', null],
+    ['with the shared link', LINK],
+  ])('is to be switched off before the steps %s, once a key has sent something', async (_, link) => {
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([used])
+    status(none, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    expect(await screen.findByText(OLDER)).toAppearBefore(screen.getByText(/^1\. Make a key and copy it/))
+  })
+
+  it.each([
+    ['by hand', null],
+    ['with the shared link', LINK],
+  ])('is not mentioned in the steps %s to a person whose key was never used', async (_, link) => {
+    vi.mocked(keysApi.fetchCaptureKeys).mockResolvedValue([phone])
+    status(none, ADDRESS, link)
+    render(<CaptureSetupSetting />)
+    await screen.findByText(/\(a key already exists\)/)
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
   })
 })
 
@@ -502,7 +505,7 @@ describe('opening and closing the steps', () => {
 
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
     expect(toggle()).toHaveTextContent('Hide the steps')
-    expect(toggle()).toHaveTextContent('16 steps, none ticked')
+    expect(toggle()).toHaveTextContent('14 steps, none ticked')
     expect(fold()).not.toHaveAttribute('inert')
     expect(fold()).toContainElement(screen.getByText('1. Make a key and copy it'))
     expect(fold()).toContainElement(screen.getByText(/^Needs an iPhone or iPad/))
@@ -558,10 +561,10 @@ describe('opening and closing the steps', () => {
   it('counts the ticks of the steps on show', async () => {
     render(<CaptureSetupSetting />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /1\. Make a key and copy it/ }))
-    expect(toggle()).toHaveTextContent('16 steps, 1 ticked')
+    expect(toggle()).toHaveTextContent('14 steps, 1 ticked')
 
     for (const box of screen.getAllByRole('checkbox')) if (!(box as HTMLInputElement).checked) fireEvent.click(box)
-    expect(toggle()).toHaveTextContent('16 steps, all ticked')
+    expect(toggle()).toHaveTextContent('14 steps, all ticked')
   })
 
   it('still opens and closes in a browser that refuses storage', async () => {
@@ -599,20 +602,19 @@ describe('when adding the shared shortcut did not work', () => {
 
     fireEvent.click(byHand())
 
-    expect(titles()).toHaveLength(16)
-    expect(titles().slice(0, 6)).toEqual([
+    expect(titles()).toHaveLength(14)
+    expect(titles().slice(0, 5)).toEqual([
       '1. Make a key and copy it',
-      '2. Start the automation',
+      '2. Start the shortcut',
       '3. Choose the bank\u2019s app',
-      '4. Let it run without asking',
-      '5. Add the action',
-      '6. Enter the address',
+      '4. Add the action',
+      '5. Enter the address',
     ])
     expect(screen.getByText(ADDRESS)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Add the shortcut' })).not.toBeInTheDocument()
-    expect(screen.getByText(/built by hand from steps like these worked on one phone/)).toBeInTheDocument()
-    expect(screen.queryByText(/installed from a shared copy/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /the steps/ })).toHaveTextContent('16 steps, none ticked')
+    expect(screen.getByText(/^You build one shortcut in the Shortcuts app/)).toBeInTheDocument()
+    expect(screen.queryByText(/^You add a shared shortcut/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /the steps/ })).toHaveTextContent('14 steps, none ticked')
   })
 
   it('goes back to the shared shortcut, moving the focus to the button that undoes each swap', async () => {
@@ -637,7 +639,7 @@ describe('when adding the shared shortcut did not work', () => {
     first.unmount()
     render(<CaptureSetupSetting />)
 
-    expect(await screen.findByText('5. Add the action')).toBeInTheDocument()
+    expect(await screen.findByText('4. Add the action')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /1\. Make a key and copy it/ })).toBeChecked()
     expect(back()).not.toHaveFocus()
   })
@@ -646,7 +648,7 @@ describe('when adding the shared shortcut did not work', () => {
     localStorage.setItem('expenses-capture-setup', JSON.stringify({ byHand: true }))
     render(<CaptureSetupSetting />)
 
-    await screen.findByText('5. Add the action')
+    await screen.findByText('4. Add the action')
     expect(screen.queryByRole('button', { name: 'Back to the shared shortcut' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Set it up by hand' })).not.toBeInTheDocument()
   })

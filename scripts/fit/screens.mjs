@@ -644,14 +644,24 @@ export const SCREENS = [
           json: { sources: [], malformed: 0, endpoint: null, shortcutUrl: null, connectShortcutUrl: null },
         }),
       )
+      // An older shortcut's key, which has the list say to switch it off first.
+      const used = {
+        keyId: 'old',
+        label: 'My phone',
+        createdAt: '2026-10-01T09:00:00Z',
+        lastUsedAt: '2026-10-14T09:00:00Z',
+      }
+      await h.page.route('**/api/capture-keys', (route) => route.fulfill({ json: { keys: [used] } }))
       await h.page.evaluate(() =>
         Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'iPhone' }),
       )
       await h.nav('Settings')
       await h.tab('Capture').click()
       await h.page.getByText('Paste it here').waitFor()
+      await h.page.getByText('If an older shortcut on this iPhone').waitFor()
       await h.page.evaluate(() => delete navigator.userAgent)
       await h.page.unroute('**/api/capture-status')
+      await h.page.unroute('**/api/capture-keys')
     },
     reloadAfter: true,
   },
@@ -665,7 +675,9 @@ export const SCREENS = [
     open: async (h) => {
       const shared = 'https://www.icloud.com/shortcuts/example'
       const key = { label: 'iPhone, 15 Oct', createdAt: '2026-10-15T09:00:00Z', lastUsedAt: null }
-      let keys = []
+      // An older shortcut's, which has the card say to switch it off first: above the first button, then above the last.
+      let keys = [{ ...key, keyId: 'old', lastUsedAt: '2026-10-14T09:00:00Z' }]
+      const older = h.page.getByText('If an older shortcut on this iPhone')
       const answer = async () => {
         await h.page.getByText('Waiting for the shortcut').waitFor()
         keys = keys.map((k) => ({ ...k, lastUsedAt: '2026-10-15T09:01:00Z' }))
@@ -692,11 +704,13 @@ export const SCREENS = [
       const before = h.page.url()
       // Throws where the page has no guard, so nothing is pressed that could open an app on this computer.
       await leaving(h.page)
+      await older.waitFor()
       await h.page.getByRole('link', { name: 'Add to Shortcuts' }).click()
       await h.btn('Connect this iPhone').click()
       await answer()
       await h.btn('Connect again').click()
       await answer()
+      await older.waitFor()
       await h.page.getByRole('link', { name: 'Add a bank' }).click()
       const { stopped, left } = await leaving(h.page)
       const connect = 'shortcuts://run-shortcut?name=Keel%20Capture&input=text&text=made%20up'

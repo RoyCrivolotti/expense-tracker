@@ -7,35 +7,28 @@ import type { SetupStepSpec } from './setupSteps'
  */
 export const NO_EMPTY_HEADER: ReactNode = (
   <>
-    Leave no empty row under <b>Headers</b>: an empty header makes the request fail before it reaches the app.
+    Leave no empty row under <b>Headers</b>, or nothing arrives.
   </>
 )
 
-/** The manual steps that come before the address: the trigger, its app, running unasked and the action. */
+/** The manual steps that come before the address: the trigger, its app and the action. */
 export const BEFORE_ADDRESS: SetupStepSpec[] = [
   {
     id: 'trigger',
-    title: 'Start the automation',
+    title: 'Start the shortcut',
     body: (
       <p>
-        Open the <b>Shortcuts</b> app and start a new automation. Choose the trigger{' '}
-        <b>When I receive a notification from</b>.
+        Open the <b>Shortcuts</b> app and tap <b>+</b>. If it asks you to describe a shortcut, tap <b>Edit</b>. Under
+        the <b>Search</b> field, tap <b>Automation</b>, then scroll down and tap <b>Notification</b>.
       </p>
     ),
   },
   {
     id: 'app',
     title: 'Choose the bank’s app',
-    body: <p>Tap the app name and choose your bank&rsquo;s app. Leave the filters empty.</p>,
-  },
-  {
-    id: 'run',
-    title: 'Let it run without asking',
     body: (
       <p>
-        On the same screen, choose the option that runs the automation without asking you each time; with the other one,
-        every payment waits for you to tap. On iOS 18 the two are called <b>Run Immediately</b> and{' '}
-        <b>Run After Confirmation</b>; on your phone they may be worded differently. Then tap <b>Next</b>.
+        Tap the pale word <b>App</b> and choose your bank&rsquo;s app. Leave <b>Add Filter</b> alone.
       </p>
     ),
   },
@@ -44,8 +37,7 @@ export const BEFORE_ADDRESS: SetupStepSpec[] = [
     title: 'Add the action',
     body: (
       <p>
-        If Shortcuts offers a list of shortcuts, choose <b>New Blank Automation</b>. Tap the <b>Search</b> bar at the
-        bottom and type <b>Get Contents of URL</b>. Tap that action to add it.
+        Tap <b>Search</b> at the bottom and type <b>Get Contents of URL</b>. Tap it in the results.
       </p>
     ),
   },
@@ -57,7 +49,8 @@ const SETTINGS: SetupStepSpec[] = [
     title: 'Set the method',
     body: (
       <p>
-        Tap the small arrow on the action to show more. Change <b>Method</b> from GET to <b>POST</b>.
+        Tap the round arrow after the address, then change <b>GET</b> to <b>POST</b>. If the address looks cut off, go
+        back, open the shortcut again and tap <b>Edit</b>.
       </p>
     ),
   },
@@ -66,23 +59,15 @@ const SETTINGS: SetupStepSpec[] = [
     title: 'Add the key',
     body: (
       <p>
-        Under <b>Headers</b>, tap <b>Add new header</b>. Set the key to <b>Authorization</b>. Set the text to{' '}
-        <b>Bearer</b> (with a space after it) followed by your key. {NO_EMPTY_HEADER}
-      </p>
-    ),
-  },
-  {
-    id: 'json',
-    title: 'Choose JSON',
-    body: (
-      <p>
-        Under <b>Request Body</b>, choose <b>JSON</b>.
+        Copy your key from your note. In Shortcuts, tap <b>Headers</b>, then <b>Add new header</b>. Tap <b>Key</b> and
+        type <b>Authorization</b>. Tap <b>Text</b>, type <b>Bearer</b> and a space, then paste the key.{' '}
+        {NO_EMPTY_HEADER}
       </p>
     ),
   },
 ]
 
-/** One JSON field taken from the notification: add it as Text, name it, and pick the notification's variable. */
+/** One more JSON field taken from the notification, filled in as the first one was. */
 function field(
   key: string,
   variable: string,
@@ -93,40 +78,50 @@ function field(
     title: `Add the ${key} field`,
     body: (
       <p>
-        Tap <b>Add new field</b>, choose <b>Text</b>, set the key to <b>{key}</b>. Tap the value field, choose the
-        notification&rsquo;s variable, then pick <b>{variable}</b>.{more ? <> {more}</> : null}
+        The same again, with <b>{key}</b> as the key and <b>{variable}</b> under &ldquo;Get&rdquo;.
+        {more ? <> {more}</> : null}
       </p>
     ),
   }
 }
 
-/** Said where the source would once have been typed, so a person with an older shortcut leaves it alone. */
-export const OLDER_SOURCE: ReactNode = (
-  <>
-    An older shortcut that sends a <b>source</b> name instead keeps working: leave it.
-  </>
-)
-
 const FIELDS: SetupStepSpec[] = [
-  field(
-    'app',
-    'App',
-    <>
-      The app files your payments and cards under the bank app&rsquo;s name, so there is nothing to type. {OLDER_SOURCE}
-    </>,
-  ),
+  {
+    id: 'field-app',
+    title: 'Add the app field',
+    body: (
+      <>
+        <p>
+          Under <b>Request Body</b>, which says JSON, tap <b>Add new field</b> and choose <b>Text</b>. Tap <b>Key</b>{' '}
+          and type <b>app</b>.
+        </p>
+        <p>
+          Tap <b>Text</b>. In the row of names above the keyboard, swipe to the last one, <b>Notification</b>, and tap
+          it. Tap the blue tick, then the blue word <b>Notification</b>. Under &ldquo;Get&rdquo;, choose <b>App</b>,
+          then swipe the sheet down.
+        </p>
+      </>
+    ),
+  },
   field('title', 'Title'),
   field('body', 'Body'),
-  field('date', 'Date', 'Tap the variable once more and look for a date format called ISO 8601.'),
+  field(
+    'date',
+    'Date',
+    <>
+      Before you close the sheet, swipe up, set <b>Date Format</b> to <b>ISO 8601</b> and switch on <b>ISO 8601 Time</b>
+      .
+    </>,
+  ),
 ]
 
 const SAVE: SetupStepSpec = {
   id: 'save',
-  title: 'Save it',
+  title: 'Name it',
   body: (
     <p>
-      Save the automation. Optional: add an If that checks the answer contains ok, and otherwise shows a notification,
-      Capture failed.
+      Tap the name at the top, then <b>Rename</b>, and type your bank&rsquo;s name. Tap the blue tick, then the back
+      arrow: it is saved.
     </p>
   ),
 }

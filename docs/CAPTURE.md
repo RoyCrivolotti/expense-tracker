@@ -173,16 +173,18 @@ these facts to suggest what each payment becomes ([CAPTURE-REVIEW.md](CAPTURE-RE
 
 Settings, Capture, "Set up capture" lists the steps and checks that the first payment arrived. On `npm run dev` the
 demo data has no capture routes behind it, so the review list read fails silently and these cards say "Request failed";
-that is expected, and production and the staging previews have the routes. **A shortcut built by hand
-from steps like these worked on one phone, and the shortcut installed from a shared copy worked on one phone. A second
-phone has not been tried.** We have not seen the iOS 27 screens beyond the trigger, so names below may differ from
-yours; report any that do. The steps are the same for every bank app. **With a valid `CAPTURE_CONNECT_SHORTCUT_URL` the
-card connects the phone with a button instead** ([CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md), "What Connect does"), except
-in the iPhone app, which opens no `shortcuts:` address. Without it everything is as below. Each browser knows only the keys it handed out, so Disconnect on "This iPhone" in Safari does not stop a phone last connected from the Home Screen app: that key stays in the list under its date.
+that is expected, and production and the staging previews have the routes. The steps by hand were followed on iOS 27.0
+in the simulator, where a made-up notification arrived; those with the shared link were not tried there. They are the
+same for every bank app. **With a valid `CAPTURE_CONNECT_SHORTCUT_URL` the card connects the phone with a button
+instead** ([CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md), "What Connect does"), except in the iPhone app, which opens no
+`shortcuts:` address. Without it everything is as below. Each browser knows only the keys it handed out, so Disconnect on
+"This iPhone" in Safari does not stop a phone last connected from the Home Screen app: that key stays in the list under
+its date. A key it did not hand out that has been used may be an older shortcut's, so the card, and the steps below, then
+say to switch that one off before a bank is added.
 
 Only an iPhone or iPad runs Shortcuts automations, so the card reads the platform from the browser (`src/config/device.ts`;
 an iPad that calls itself a Mac is told apart by its touch screen). On an iPhone, an iPad or a device it cannot place it
-shows the steps, the check and a line saying the trigger is proven on iOS 27 and untested on older versions. On Android,
+shows the steps, the check and a line saying it needs iOS 27. On Android,
 a Mac, Windows or Linux it shows only a note to set capture up from Settings on the iPhone or iPad; the key card, the
 linked numbers, muted pushes and diagnostics show everywhere, since a person often reviews on a laptop. The OS version is
 never read from the browser (Safari freezes it), so the requirement line points to Settings, General, About instead.
@@ -198,25 +200,15 @@ steps. "Add the shortcut" is a plain link (`target="_blank"`) that opens Shortcu
 iPhone from Safari and the installed Home Screen app. A link to the file traps the installed app in iOS's file preview;
 `shortcuts://import-shortcut` and the Web Share API do not work there.
 
-1. **Make a key and copy it.** In **Capture key**, type a name and tap **Make a key**. Tap **Copy** at once: it is shown once.
-2. **Add the shortcut.** Tap **Add the shortcut**. Shortcuts opens its Add Shortcut page in a new window. Tap **Add
-   Shortcut**, then come back to the app.
-3. **Choose your bank's app.** In the trigger **When I receive a notification from**, tap the app name and choose the app.
-4. **Paste your key.** In the header **Authorization**, replace `KEY_HERE` with the key. Keep `Bearer` and its space in
-   front. Leave no empty row under **Headers**: an empty header makes Cloudflare refuse the request with its own 400
-   before the Worker sees it, so the app can neither count nor log it.
-5. **Check the app field.** The JSON's `app` field holds the notification's **App** variable, which the Worker folds into
-   the source word ([CAPTURE-SHAPES.md](CAPTURE-SHAPES.md)), so nothing is typed. A copy published before that has a
-   `source` field holding `CARD_NAME_HERE` instead: delete it and add `app`. A shortcut that sends a real `source`
-   word keeps working, and that word wins over `app`, so its payments and cards stay filed where they were.
-6. **Check the automation is on.** A shared shortcut can arrive with its automation off (untried). Keep **Automation** on,
-   set to run without asking each time (**Run Immediately** on iOS 18; not seen on iOS 27, where the words may differ), and turn on
-   **Allow Running When Locked** (info button, Privacy). Notify was off on the automations tried; whether it matters is
-   untried. The editor has said "Automation is turned off" while it ran, so trust the automation list and the first payment.
-7. **Make one purchase** and watch the check below. If iOS asks whether the shortcut may send data, allow it and choose
-   the option that remembers the answer. If it asks again on every payment an unattended run cannot work yet (untested).
+The seven steps are in [`setupSteps.tsx`](../src/ui/settings/setupSteps.tsx). What they do not say:
 
-The Worker's address, with `/capture`, is already inside the file (checked), so none is typed.
+- **The header.** The shared copy holds `Bearer KEY_HERE`. An empty row under **Headers** makes Cloudflare refuse the
+  request with its own 400 before the Worker sees it, so the app can neither count nor log it.
+- **The app field** holds the notification's **App** variable, which the Worker folds into the source word
+  ([CAPTURE-SHAPES.md](CAPTURE-SHAPES.md)). A copy published before that has a `source` field holding `CARD_NAME_HERE`
+  instead. A shortcut that sends a real `source` word keeps working, and that word wins over `app`, so its payments and
+  cards stay filed where they were.
+- **The address** of the Worker, with `/capture`, is already in the shared copy, so none is typed.
 
 Step 2 also asks "The shortcut did not install, or the page did not open?" with a **Set it up by hand** button. It swaps
 the list for the steps under "By hand" below, with **Back to the shared shortcut** above them. The choice is kept in the
@@ -228,14 +220,15 @@ The shortcut is signed by Apple, so it cannot be edited per person, and the file
 app-files bucket (`shortcuts/capture.shortcut`, [APP-FILES.md](APP-FILES.md)) is the keyless master copy, still served
 by `GET /api/capture-shortcut` but not linked from the card. Publish it once per environment:
 
-1. Build the shortcut as in "By hand", trigger app unchosen, header `Bearer KEY_HERE`, JSON `app` set to the App variable
-   and no `source` field.
+1. Build the shortcut with the card's **Set it up by hand** steps, trigger app unchosen, header `Bearer KEY_HERE`, JSON
+   `app` set to the App variable and no `source` field.
    Export it as a file and upload it to the bucket as the master copy:
    `wrangler r2 object put expense-tracker-app-files/shortcuts/capture.shortcut --remote --file ./Expense\ capture.shortcut --content-type application/octet-stream`
 2. The link must come from a clean import of that keyless file, with `KEY_HERE` untouched, never
    from a copy that already holds a real key. Import it into Shortcuts, then Share, **Copy iCloud Link**.
 3. Set `CAPTURE_SHORTCUT_URL` to the link on the project that serves the app, not on the capture Worker, and redeploy:
-   [CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md#part-6-share-it), step 75, has the clicks for a variable set the same way.
+   [CAPTURE-SHORTCUT.md](CAPTURE-SHORTCUT.md#part-7-give-the-link-to-the-app) has the clicks for a variable set the same
+   way.
 4. When you replace a link, stop the old one: open that link on your iPhone, then **Stop Sharing** at the top right.
 
 The link is public: it holds only the placeholders and the baked Worker address (not a secret), never a key, and is never
@@ -243,30 +236,12 @@ committed. Unset or invalid, the status route says `shortcutUrl: null` and the c
 
 ### By hand
 
-With no valid link set, when the status cannot be read, or after **Set it up by hand**, the card shows these steps, one action each. The address is
-`endpoint` from `GET /api/capture-status` with a Copy button, or a field to paste it.
+With no valid link set, when the status cannot be read, or after **Set it up by hand**, the card shows the fourteen steps
+in [`manualSteps.tsx`](../src/ui/settings/manualSteps.tsx), one action each. The address is `endpoint` from
+`GET /api/capture-status` with a Copy button, or a field to paste it.
 
-1. Make a key and copy it, as above.
-2. Open **Shortcuts**, start a new automation and choose the trigger **When I receive a notification from**.
-3. Tap the app name and choose the bank's app. Leave the filters empty.
-4. On the same screen choose the option that runs without asking each time; the other holds every payment for a tap. They are
-   **Run Immediately** and **Run After Confirmation** on iOS 18; not seen on iOS 27, where the words may differ. Tap **Next**.
-5. If Shortcuts offers a list of shortcuts, choose **New Blank Automation**. Tap the **Search** bar at the bottom, type
-   **Get Contents of URL** and tap that action to add it.
-6. Tap **Copy** beside the address in the card, then in the action tap **URL** and paste. The `/capture` is part of it.
-7. Tap the small arrow on the action to show more. Change **Method** from GET to **POST**.
-8. Under **Headers**, tap **Add new header**. Set the key to **Authorization** and the text to `Bearer`, a space, then the
-   key. Leave no empty row there, as in step 4 above.
-9. Under **Request Body**, choose **JSON**.
-10. Tap **Add new field**, choose **Text**, set the key to **app** and, from the value field, the notification's variable
-    **App**. Nothing is typed for the bank.
-11. Add a field the same way with the key **title** and, from the value field, the notification's variable **Title**.
-12. Add a field with the key **body** and the variable **Body**.
-13. Add a field with the key **date** and the variable **Date**. Tap the variable once more and look for a date format called
-    **ISO 8601**. In saved notes the date arrived that way, such as `2026-11-03T09:41:07+01:00`.
-14. Save the automation. Optional: an If that checks the answer contains `ok`, otherwise shows "Capture failed" (untried: the
-    action returns the answer rather than failing, so it can catch a refusal but probably not a missing connection).
-15. Check the automation is on, and make one purchase, as steps 6 and 7 above.
+On iOS 27 the automation switches itself on once the bank's app is chosen, and Shortcuts chooses JSON once the method is
+POST, so neither has a step. The date arrives as `2026-11-03T09:41:07+01:00` only with both of the date choices made.
 
 **The check.** The screen reads `GET /api/capture-status` and shows one of four states for every source together: the
 counts added up, and the newest capture with the source it came from. Grey "Waiting for your first payment": nothing has

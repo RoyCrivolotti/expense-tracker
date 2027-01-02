@@ -29,6 +29,8 @@ vi.mock('./captureConnect', async (original) => ({
 const LINK = 'https://www.icloud.com/shortcuts/abc123'
 const MEMORY = 'expenses-capture-setup'
 const MADE = '2026-11-03T08:00:00Z'
+const OLDER =
+  'If an older shortcut on this iPhone sends the same bank’s payments, switch it off first, or each one arrives twice. Its switch is in Shortcuts, under Library, then Automation.'
 const diagnostics = {
   received: 0,
   recommended: 0,
@@ -147,7 +149,7 @@ describe('adding the shared shortcut', () => {
     expect(screen.getByRole('link', { name: 'Add it again' })).toBe(link)
     expect(link).toBeInTheDocument()
     expect(screen.getByText('Keel shortcut added')).toBeInTheDocument()
-    expect(screen.getByText('Leave its name as “Keel Capture”.')).toBeInTheDocument()
+    expect(screen.getByText('Leave its name as “Keel Capture”. To add it again, delete it first.')).toBeInTheDocument()
   })
 
   it('does not take the tick of an earlier shortcut for this one', async () => {
@@ -408,7 +410,9 @@ describe('connecting again', () => {
     await press('Connect again')
     expect(await screen.findByText('Waiting for the shortcut')).toBeInTheDocument()
     expect(underTheButton()).toHaveTextContent('Shortcuts opens and asks you to tap OK.')
-    expect(screen.getByText(/In Shortcuts, tap OK, then Allow if it asks/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/In Shortcuts, tap OK, then Allow if it asks\. If you tapped Don’t Allow, tap Connect again\./),
+    ).toBeInTheDocument()
     expect(screen.queryByText(otherwise)).not.toBeInTheDocument()
     await sends('made-1')
     expect(await screen.findByText(otherwise)).toBeInTheDocument()
@@ -602,18 +606,27 @@ describe('the connected phones', () => {
     expect(phones()).toHaveLength(1)
   })
 
-  it('warns that an older shortcut on the same bank doubles its payments, until this phone is connected', async () => {
+  it('says to switch an older shortcut off, and where, before the button that adds the new one', async () => {
     keys = [key('b', 'My phone', MADE)]
     await show()
-    expect(
-      screen.getByText(/If another shortcut on this iPhone listens to the same bank, turn one off/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add to Shortcuts' }))
   })
 
-  it('warns of nothing when no other key was ever used', async () => {
-    keys = [key('b', 'My phone')]
+  it('says it again before another bank is added', async () => {
+    keys = [key('k', 'iPhone, 3 Nov', MADE), key('b', 'My phone', MADE)]
+    localStorage.setItem(MEMORY, JSON.stringify({ handed: { keyId: 'k', replaces: [] } }))
     await show()
-    expect(screen.queryByText(/arrives twice/)).not.toBeInTheDocument()
+    expect(screen.getByText(OLDER)).toAppearBefore(screen.getByRole('link', { name: 'Add a bank' }))
+  })
+
+  it.each([
+    ['the other key was never used', [key('b', 'My phone')], {}],
+    ['this phone is the only one', [key('k', 'iPhone, 3 Nov', MADE)], { handed: { keyId: 'k', replaces: [] } }],
+  ])('says nothing of an older shortcut when %s', async (_, made, memory) => {
+    keys = made
+    localStorage.setItem(MEMORY, JSON.stringify(memory))
+    await show()
+    expect(screen.queryByText(OLDER)).not.toBeInTheDocument()
   })
 })
 
@@ -696,7 +709,7 @@ describe('setting it up by hand instead', () => {
     await show()
     await press('Set it up by hand')
     expect(screen.getByText('1. Make a key and copy it')).toBeInTheDocument()
-    expect(screen.getByText('5. Add the action')).toBeInTheDocument()
+    expect(screen.getByText('4. Add the action')).toBeInTheDocument()
     expect(button('Make a key')).toBeInTheDocument()
     expect(screen.queryByText('Connected phones')).not.toBeInTheDocument()
     expect(button('Back to the shared shortcut')).toHaveFocus()
@@ -710,7 +723,7 @@ describe('setting it up by hand instead', () => {
     await press('Set it up by hand')
     first.unmount()
     render(<CaptureSetupSetting />)
-    expect(await screen.findByText('5. Add the action')).toBeInTheDocument()
+    expect(await screen.findByText('4. Add the action')).toBeInTheDocument()
     expect(button('Back to the shared shortcut')).not.toHaveFocus()
   })
 
@@ -718,7 +731,7 @@ describe('setting it up by hand instead', () => {
     status({ connectShortcutUrl: null })
     localStorage.setItem(MEMORY, JSON.stringify({ byHand: true }))
     render(<CaptureSetupSetting />)
-    await screen.findByText('5. Add the action')
+    await screen.findByText('4. Add the action')
     expect(screen.queryByRole('button', { name: 'Back to the shared shortcut' })).not.toBeInTheDocument()
   })
 })
@@ -755,7 +768,7 @@ describe('on each kind of device', () => {
 
   it.each([
     ['the steps of the older shared shortcut when there is one', LINK, '4. Paste your key'],
-    ['the steps by hand', null, '5. Add the action'],
+    ['the steps by hand', null, '4. Add the action'],
   ])('shows %s in the iPhone app, which cannot open Shortcuts from the page', async (_name, shortcutUrl, step) => {
     vi.stubGlobal('webkit', { messageHandlers: { keel: { postMessage: vi.fn() } } })
     status({ shortcutUrl })

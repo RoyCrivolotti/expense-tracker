@@ -18,8 +18,8 @@ export function AddShortcutLink({ href, arrived, onByHand }: { href: string; arr
         Add the shortcut
       </a>
       <p id={hint}>
-        This opens Shortcuts&rsquo; Add Shortcut page in a new window. Add it there, then come back here. The next three
-        steps are edits you make inside it. The address it posts to is already in it.
+        This opens Shortcuts in a new window. Tap <b>Add Shortcut</b> there, then come back here. The next three steps
+        are edits you make inside it.
       </p>
       <p>The shortcut did not install, or the page did not open?</p>
       <SwitchButton label="Set it up by hand" arrived={arrived} onSwitch={onByHand} />

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AddShortcutLink } from './AddShortcutStep'
-import { BEFORE_ADDRESS, NO_EMPTY_HEADER, OLDER_SOURCE, afterAddress } from './manualSteps'
+import { BEFORE_ADDRESS, NO_EMPTY_HEADER, afterAddress } from './manualSteps'
 import { Address } from './SetupAddress'
 import type { Setup } from './SetupStep'
 
@@ -16,31 +16,19 @@ const keyStep = (setup: Setup): SetupStepSpec => ({
   title: `Make a key and copy it${setup.keys && setup.keys.length > 0 ? ' (a key already exists)' : ''}`,
   body: (
     <p>
-      In <b>Capture key</b> below, type a name for your phone and tap <b>Make a key</b>. Tap <b>Copy</b> at once: the
-      key is shown once.
+      In <b>Capture key</b> below, type a name for your phone and tap <b>Make a key</b>. Tap <b>Copy</b> and paste it
+      into a note at once: the key is shown once.
     </p>
   ),
 })
 
-/** Said in the shared list, which has no step of its own for it: the shortcut arrives with the choice already made. */
-const RUNS_UNASKED: ReactNode = (
-  <>
-    set to run without asking you each time (on iOS 18 that option is called <b>Run Immediately</b>; on your phone it
-    may be worded differently)
-  </>
-)
-
-const automationStep = (shared: boolean): SetupStepSpec => ({
+const automationStep = (): SetupStepSpec => ({
   id: 'automation',
   title: 'Check the automation is on',
   body: (
     <p>
-      {shared ? 'A shared shortcut may arrive with its automation switched off; that is not tried yet. ' : ''}Open the
-      automation and keep <b>Automation</b> on,{' '}
-      {shared ? RUNS_UNASKED : 'still set to run without asking, as you chose when you made it'}. Turn on{' '}
-      <b>Allow Running When Locked</b> (info button, Privacy). Notify was off on the automations that were tried, and
-      whether it matters is not tried yet. The editor can say Automation is turned off while it runs, so trust the
-      automation list and your first real payment.
+      In Shortcuts, tap the back arrow until you see <b>Library</b>, then tap <b>Automation</b>. The switch beside your
+      bank&rsquo;s name must be on.
     </p>
   ),
 })
@@ -50,9 +38,7 @@ const purchaseStep = (): SetupStepSpec => ({
   title: 'Make one purchase and watch the line below',
   body: (
     <p>
-      Pay with your card; a small amount will do. If iOS asks whether the shortcut may send data, allow it and choose
-      the option that remembers the answer. If it asks again on every payment, an unattended run cannot work yet. That
-      is untested, so tell us.
+      Pay with your card; a small amount will do. If your phone asks whether the shortcut may connect, tap <b>Allow</b>.
     </p>
   ),
 })
@@ -76,8 +62,8 @@ export function fileSteps(
       title: 'Choose your bank’s app',
       body: (
         <p>
-          In the shortcut, tap the app name in the trigger <b>When I receive a notification from</b> and choose your
-          bank&rsquo;s app.
+          In Shortcuts, tap the new shortcut, then <b>Edit</b>. Beside <b>When I receive a notification from</b>, tap{' '}
+          <b>App</b> and choose your bank&rsquo;s app.
         </p>
       ),
     },
@@ -86,8 +72,8 @@ export function fileSteps(
       title: 'Paste your key',
       body: (
         <p>
-          In the header <b>Authorization</b>, replace <b>KEY_HERE</b> with your key. Keep <b>Bearer</b> and the space
-          after it in front of the key. {NO_EMPTY_HEADER}
+          Under <b>Get contents of</b>, tap the round arrow, then <b>Headers</b>. Beside <b>Authorization</b>, replace{' '}
+          <b>KEY_HERE</b> with the key from your note. Keep <b>Bearer</b> and the space after it. {NO_EMPTY_HEADER}
         </p>
       ),
     },
@@ -96,14 +82,13 @@ export function fileSteps(
       title: 'Check the app field',
       body: (
         <p>
-          In the JSON, the <b>app</b> field holds the notification&rsquo;s <b>App</b> variable, so the bank app&rsquo;s
-          name is sent for you. If your copy has a <b>source</b> field with <b>CARD_NAME_HERE</b> instead, delete it,
-          tap <b>Add new field</b>, choose <b>Text</b>, set the key to <b>app</b> and pick the notification&rsquo;s{' '}
-          <b>App</b> variable. {OLDER_SOURCE}
+          Under <b>Request Body</b>, the key <b>app</b> must have <b>App</b> beside it. If your copy has <b>source</b>{' '}
+          and <b>CARD_NAME_HERE</b> instead, delete that row, tap <b>Add new field</b>, choose <b>Text</b>, and make one
+          with the key <b>app</b> and the notification&rsquo;s <b>App</b>.
         </p>
       ),
     },
-    automationStep(true),
+    automationStep(),
     purchaseStep(),
   ]
 }
@@ -119,15 +104,15 @@ export function manualSteps(setup: Setup): SetupStepSpec[] {
       body: (
         <>
           <p>
-            Tap <b>Copy</b> here, then in the action tap <b>URL</b> and paste. The <b>/capture</b> at the end is part of
-            the address:
+            Tap <b>Copy</b> here. In Shortcuts, tap the pale word <b>URL</b>, press and hold it, and tap <b>Paste</b>.
+            Close the keyboard with its blue tick.
           </p>
           <Address setup={setup} />
         </>
       ),
     },
     ...afterAddress(),
-    automationStep(false),
+    automationStep(),
     purchaseStep(),
   ]
 }

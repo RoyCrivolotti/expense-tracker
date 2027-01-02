@@ -10,6 +10,7 @@ import { Waiting } from './CaptureSetupCheck'
 import styles from './CaptureSetupSetting.module.css'
 import { ConnectCard } from './ConnectCard'
 import { ConnectedPhones } from './ConnectedPhones'
+import { OlderFirst } from './ConnectSteps'
 import { Step, type Setup } from './SetupStep'
 import { fileSteps, manualSteps } from './setupSteps'
 import { StepsFold } from './StepsFold'
@@ -28,14 +29,11 @@ const shared = (link: string | null | undefined): string | null =>
  */
 const connectLink = (setup: Setup): string | null => (inTheApp() ? null : shared(setup.status?.connectShortcutUrl))
 
-const REQUIREMENT =
-  'Needs an iPhone or iPad with the Shortcuts app and its notification trigger; proven on iOS 27, untested on older versions. Your version is in Settings, General, About.'
+const REQUIREMENT = 'Needs an iPhone or iPad with iOS 27. Your version is in Settings, General, About.'
 const ELSEWHERE =
   'Capture reads your bank app\u2019s notifications through a Shortcut on your iPhone or iPad. It does not exist on Android or on a computer. Set it up from Settings on that iPhone or iPad; what it captures shows here as well.'
-const BY_HAND =
-  'A shortcut built by hand from steps like these worked on one phone. It has not been tried on a second phone. We have not seen the iOS 27 screens beyond the trigger, so names here may differ from yours: tell us what does.'
-const FROM_LINK =
-  'The shortcut was installed from a shared copy on one phone and worked. It has not been tried on a second phone. The names on these screens come from that file and one phone: tell us what differs.'
+const BY_HAND = 'You build one shortcut in the Shortcuts app. It saves as you go, so you can stop after any step.'
+const FROM_LINK = 'You add a shared shortcut, then make three edits in it.'
 
 /**
  * Getting a bank app's notifications into the app: how to set a phone up, a live check that the first one arrived, and the
@@ -164,6 +162,7 @@ function StepsCard({
         >
           <p className={tabStyles.settingHint}>{REQUIREMENT}</p>
           <p className={tabStyles.settingHint}>{shortcutUrl === null ? BY_HAND : FROM_LINK}</p>
+          <OlderFirst setup={setup} className={tabStyles.settingHint} />
           {onBack ? (
             <div className={styles.switch}>
               <p className={tabStyles.settingHint}>
