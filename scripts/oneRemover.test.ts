@@ -28,6 +28,10 @@ const TABLE_FROM_A_VARIABLE = new Map([
     'removes people for real, sign-ins and all, but only from staging: the reset it is part of refuses production',
   ],
   ['scripts/scaling/cleanup.ts', 'ledger tables, for the owner a measurement made up'],
+  [
+    'scripts/rehearse-capture-move.ts',
+    'capture tables and payments, for the one owner it makes up, never in production',
+  ],
 ])
 
 /** Who may call the two ways in. */
